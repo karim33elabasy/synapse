@@ -336,7 +336,10 @@ PowerSync reads the Postgres replication stream and sends each device its clinic
 
 2. In the PowerSync dashboard, connect the instance to the Supabase database with that role, and
    enable Supabase Auth so devices authenticate with their Supabase session token.
-3. Sync rules live in `powersync/sync-rules.yaml`. Shape:
+3. Sync config lives in `powersync/sync-config.yaml`. **Superseded for slice 002**: use Sync
+   Streams (`config: edition: 3`), the current PowerSync default; the stream is in
+   `specs/002-signin-clinic-sync/contracts/server-contract.md`. The legacy shape is kept below for
+   reference only:
 
    ```yaml
    bucket_definitions:
@@ -387,9 +390,32 @@ Manual steps for Karim, to be ticked and dated when done:
 - [ ] Create the PowerSync account and instance; connect it (section 7).
 - [ ] Put the dev URL and anon key in `env/dev.json`.
 
-Migrations expected: `organizations`, `branches`, `members`, `devices`, `member_devices`, `roles`
-(one seeded Owner and one Receptionist), `contacts`, `sync_issues`, `my_org_ids()`,
-`my_member_id()`.
+- [ ] Authentication → JWT: confirm the project uses the new (asymmetric) signing keys, so
+      PowerSync needs no shared secret.
+- [ ] Edge Functions: deploy `staff-admin` (`supabase functions deploy staff-admin`); the service
+      role key is available to it by default and is never copied anywhere else.
+- [ ] Create your own platform-admin account (Authentication → Add user, with the internal address
+      of your sign-in name, see the plan's research R2), then insert its `user_id` into
+      `platform_admins` (the one data insert done by hand; write the date here).
+- [ ] Create the test clinics with `dart run tool/admin.dart` (quickstart).
+
+Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
+
+- Migrations: `organizations`, `branches` (+ `device_seq`), `roles` (+ `key`; Owner and
+  Receptionist from `supabase/seed/role_templates.sql`), `members` (+ `sign_in_name`,
+  `must_change_password`, `disabled_reason`), `devices` (+ `retired_at`), `member_devices`,
+  `platform_admins`, `audit_log` (insert-only), `contacts` (+ `field_times`, server only),
+  `events`.
+- Functions: `my_org_ids()`, `my_member_id()`, `has_permission()`, `is_platform_admin()`,
+  `server_now()`, `create_clinic()`, `register_device()`, `enroll_member_device()`,
+  `revoke_member_device()`, `set_my_pin()`, `clear_must_change_password()`,
+  `set_idle_lock_minutes()`, `merge_contact()` and the `staff_*` functions behind `staff-admin`.
+- `sync_issues` is **not** a server table in this slice: refused changes are kept on the PC that
+  holds them (plan research R7).
+- Sync config is `powersync/sync-config.yaml` using Sync Streams (`config: edition: 3`), not the
+  legacy `bucket_definitions` shown in §7. The publication lists only the synced tables.
+- Local development: `supabase start` plus the PowerSync service container from
+  `powersync/docker-compose.yaml` (`sslmode: disable` as its own key for local Postgres).
 
 ## 9. Tips and known problems
 
@@ -413,3 +439,4 @@ Migrations expected: `organizations`, `branches`, `members`, `devices`, `member_
 | 2026-11-11 | — | File created with conventions, snippets and the plan for slices 001 and 002. No project exists yet |
 | 2026-11-11 | 001 (built) | No Supabase work was done. Local tables `contacts` and `events` are in the PowerSync client schema with the columns slice 002 must create on the server (`specs/001-app-shell-patients/data-model.md`); `local_counters` and `device_settings` never sync |
 | 2026-11-11 | 001 (plan) | Decided: pre-sign-in local data is cleared, not rewritten; `contacts` gains `search_text` and `birth_date_is_estimate` |
+| 2026-11-12 | 002 (plan) | Planned tables, functions, the `staff-admin` Edge Function, Sync Streams and the local PowerSync container; `sync_issues` stays on the PC; sign-in names map to internal addresses. No project created yet |

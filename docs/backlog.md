@@ -15,4 +15,7 @@ One line each: the idea, where it came from, and the slice or release it might j
 | Tax authority e-receipt link | Master Plan §15 | When a pilot clinic is required to |
 | Windows installer (Inno Setup, as in DentFlow) and a code-signing certificate | Slice 001 build | Before the first clinic install |
 | Component goldens for every shared component (slice 001 covers buttons, chips, empty state and whole screens) | Slice 001 review | Add with each component's next change |
+| Server copy of "Needs attention" items, so support can see refused changes | Slice 002 plan, R7 | Slice 020 (admin console) |
+| PIN hash only on the PCs where the member signed in (per-device sync parameter) | Slice 002 plan, R11 | Before the first paying clinic |
+| Idle lock time per branch or per PC instead of per clinic | Slice 002 clarify | When a clinic asks |
 | Windows toast on a real PC (`flutter_local_notifications` Windows part) | Slice 001, T096 | Needs a Windows PC to prove |

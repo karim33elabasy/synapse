@@ -82,7 +82,7 @@ Building and piloting costs about the price of a domain. With paying clinics the
 | Local data and sync | PowerSync: SQLite on each PC kept in sync with Postgres | Free plan: 2 GB synced a month, 50 devices online at once, paused after 1 week with no activity ([pricing](https://www.powersync.com/pricing)) | Pro from $49/month, or the free self-hosted Open Edition on a small server |
 | Database, auth, files, RLS | Supabase | Free plan (pauses after a week idle, no backups) | Pro $25/month from the first real clinic, for backups and no pausing |
 | Automation clock | `pg_cron` + SQL functions inside Supabase | $0 | $0 |
-| Outbound workers (Phase 2) | Supabase Edge Functions, 500,000 calls a month free | $0 | $0 at this scale |
+| Outbound workers (Phase 2) | Supabase Edge Functions, 500,000 calls a month free. One function, `staff-admin`, arrives in Phase 1 (slice 002) because staff accounts need the Auth admin key | $0 | $0 at this scale |
 | Staff alerts on desktop | An in-app alerts list fed by synced rows (approvals, items to review, tasks), so it also works offline; a Windows toast through `flutter_local_notifications` when the window is in the background | $0 | $0 |
 | Push to phones (later) | Firebase Cloud Messaging, for the mobile screens and the patient app. The Flutter FCM plugin does not support Windows, so it is not used on desktop | $0 | $0 |
 | Receipts and reports | PDF generated on the PC | $0 | $0 |
@@ -240,12 +240,17 @@ organizations   name, vertical ('clinic'|'academy'|'med_sales'), timezone ('Afri
                 locale ('ar'), currency ('EGP'), public_slug, brand jsonb, settings jsonb,
                 onboarding_step
                 -- brand: logo, colors, phone, whatsapp, address (receipts now, landing pages later)
-branches        name, code (short, used in numbers), address, phone, map_url, is_active
-roles           name, is_system, permissions jsonb, limits jsonb
+                -- settings: {idle_lock_minutes (1..30, default 5), ...}
+branches        name, code (short, used in numbers), address, phone, map_url, is_active,
+                device_seq int   -- last device code issued; only goes up, so codes are never reused
+roles           key ('owner'|'receptionist'|... stable), name, is_system, permissions jsonb, limits jsonb
                 -- permissions: {"billing.payment.collect": true, ...}
                 -- limits: {max_discount_pct, branch_ids | "all", edit_days_back}
-members         user_id -> auth.users, role_id, display_name, phone, pin_hash, locale, is_active
-devices         branch_id, name, code ('A'..'Z', then 'AA'..; unique per branch), last_seen_at, app_version
+members         user_id -> auth.users, role_id, display_name, sign_in_name (unique, lower case),
+                phone, pin_hash, must_change_password, locale, is_active, disabled_reason
+                -- staff sign in with sign_in_name + password; no email needed (slice 002)
+devices         branch_id, name, code ('A'..'Z', then 'AA'..; unique per branch), last_seen_at, app_version,
+                retired_at null
 member_devices  member_id, device_id, enrolled_at, revoked_at null
                 -- a member signed in on this device; PIN unlock is allowed only for these
 subscriptions   plan, period ('monthly'|'yearly'), starts_on, ends_on,
@@ -294,7 +299,9 @@ contacts        code (patient number: branch code, device letter, serial), full_
                 first_branch_id, guardian_name, family_id null,
                 alerts jsonb, notes, flags text[], payer_id null, payer_member_no,
                 score int default 0, attributes jsonb, lifecycle ('lead'|'active'|'inactive'),
-                search_text, deleted_at
+                search_text, deleted_at, field_times jsonb (server only)
+                -- field_times: when each column's current value was made, so the change made
+                --   last wins per field even when an older one arrives later (slice 002)
                 -- search_text: normalised name, phone digits and code, written by every writer of
                 --   contacts (app and import tool); lets search forgive Arabic spelling variants
                 -- phone is NOT unique: a parent and children often share one number.
