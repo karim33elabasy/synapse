@@ -22,11 +22,11 @@ Supabase or PowerSync documentation when the slice starts, then remove the mark.
 
 | Item | State |
 | --- | --- |
-| Supabase project (dev) | Not created yet. Created in slice 002 |
+| Supabase project (dev) | Exists since 2026-11-11: project `synapse` (ref `cusbnavrvygblecvqlcj`), free plan, region eu-west-3 (Paris). Used as `synapse-dev`. URL and publishable key are in `env/dev.json` (git-ignored). Sign-in keys are asymmetric (ES256, checked 2026-11-12) |
 | Supabase project (production) | Not created yet. Created before the dental pilot goes live, on Pro |
-| PowerSync instance | Not created yet. Created in slice 002 |
-| `supabase/` folder in the repo | Not created yet. Created in slice 002 |
-| Cloud sessions | Claude's cloud environment "Synapse and DentFlow" allows `mcp.supabase.com`, `api.supabase.com` and `supabase.com`. The Supabase plugin's tools attach only to a session started on that environment. Add the project's own host (`<ref>.supabase.co`) when the project exists |
+| PowerSync instance | Not created yet. Karim creates it in slice 002 (§8, T064) |
+| `supabase/` folder in the repo | Created 2026-11-12 (`supabase init`, CLI 3.1.0; `enable_signup = false`). Migrations are applied to the dev project from files, with the same SQL |
+| Cloud sessions | Claude's cloud environment "Synapse and DentFlow" allows `mcp.supabase.com`, `api.supabase.com` and `supabase.com`. The Supabase plugin's tools attach only to a session started on that environment. The project's own host `cusbnavrvygblecvqlcj.supabase.co` was reachable from the cloud session on 2026-11-12; if a session cannot reach it, add that host to the environment allowlist |
 | Slice 001 | Uses no Supabase at all: the app runs on the local PowerSync database, not connected |
 
 ## 2. Projects and environments
@@ -318,6 +318,25 @@ Apply new migrations to the linked cloud project:
 supabase db push
 ```
 
+### Local PowerSync (development)
+
+Needs Docker and the local Supabase stack (`supabase start`). Files: `powersync/docker-compose.yaml`
+(pinned `journeyapps/powersync-service:1.28.2` plus its own storage Postgres),
+`powersync/service.local.yaml`, `powersync/sync-config.yaml`. **(verify)** on the first run on a
+machine with Docker; fix the files and record the result in §9.
+
+```bash
+export POWERSYNC_CONFIG_B64=$(base64 -w0 powersync/service.local.yaml)   # macOS: base64 -i powersync/service.local.yaml | tr -d '\n'
+export POWERSYNC_SYNC_CONFIG_B64=$(base64 -w0 powersync/sync-config.yaml)
+docker compose -f powersync/docker-compose.yaml up
+```
+
+The app then uses `POWERSYNC_URL=http://localhost:8080` in `env/local.json`.
+
+Without Docker (the cloud session) migrations are applied to the dev project with the Supabase MCP
+`apply_migration` using the same SQL as the file, and pgTAP files are run through `execute_sql` in a
+transaction that rolls back.
+
 Order for every schema change: `migration new` → write SQL → `db reset` → `test db` → run the app
 against local → `db push` to dev. Production is pushed only at a release gate.
 
@@ -383,16 +402,22 @@ What each slice did in Supabase. Add a row group per slice; keep manual steps ex
 
 Manual steps for Karim, to be ticked and dated when done:
 
-- [ ] Create the Supabase account and the `synapse-dev` project; store the database password.
-- [ ] Authentication → Providers: enable Email; turn off public sign-ups (members are created by an
-      owner or by us).
+- [x] Create the Supabase account and the dev project; store the database password (project
+      `synapse` created 2026-11-11; the password is in Karim's password manager).
+- [x] Authentication → Providers: Email is enabled (checked 2026-11-12 through the public
+      settings endpoint).
+- [ ] Authentication → Sign In / Providers → **turn off "Allow new users to sign up"**
+      (members are created by an owner or by us). On 2026-11-12 the endpoint still said
+      `disable_signup: false`. Dashboard path: Authentication → Sign In / Providers → User Signups.
 - [ ] Authentication → Sessions: leave refresh tokens without a time limit, so a member's saved
-      session on a clinic PC survives offline days.
+      session on a clinic PC survives offline days. Check that "Time-box user sessions" and
+      "Inactivity timeout" are **empty/off** (Pro-only settings; on the free plan nothing to do
+      except confirm they are not set). Tick it when you have looked.
 - [ ] Create the PowerSync account and instance; connect it (section 7).
-- [ ] Put the dev URL and anon key in `env/dev.json`.
+- [x] Put the dev URL and anon key in `env/dev.json` (done 2026-11-12 from the Supabase MCP; `POWERSYNC_URL` stays empty until the PowerSync step).
 
-- [ ] Authentication → JWT: confirm the project uses the new (asymmetric) signing keys, so
-      PowerSync needs no shared secret.
+- [x] Authentication → JWT: the project uses asymmetric signing keys (JWKS shows one ES256 key,
+      checked 2026-11-12), so PowerSync needs no shared secret.
 - [ ] Edge Functions: deploy `staff-admin` (`supabase functions deploy staff-admin`); the service
       role key is available to it by default and is never copied anywhere else.
 - [ ] Create your own platform-admin account (Authentication → Add user, with the internal address
@@ -442,3 +467,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-11 | 001 (built) | No Supabase work was done. Local tables `contacts` and `events` are in the PowerSync client schema with the columns slice 002 must create on the server (`specs/001-app-shell-patients/data-model.md`); `local_counters` and `device_settings` never sync |
 | 2026-11-11 | 001 (plan) | Decided: pre-sign-in local data is cleared, not rewritten; `contacts` gains `search_text` and `birth_date_is_estimate` |
 | 2026-11-12 | 002 (plan) | Planned tables, functions, the `staff-admin` Edge Function, Sync Streams and the local PowerSync container; `sync_issues` stays on the PC; sign-in names map to internal addresses. No project created yet |
+| 2026-11-12 | 002 | `supabase/` created (`supabase init`, sign-ups off in `config.toml`); `powersync/` local files and `env.example.json` added; dev project found empty (no tables, no users), pgTAP available, ES256 keys confirmed; cloud session has no Docker, so migrations go from file to dev with the same SQL and pgTAP runs through the MCP. Open for Karim: turn off public sign-ups in the dashboard |

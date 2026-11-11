@@ -84,7 +84,7 @@ touches them runs them and removes the mark, as `docs/SUPABASE.md` requires.
 ## R5. Field-level "made last wins" on the server
 
 - **Decision**: `contacts` uploads go through `public.merge_contact(p_id, p_op, p_data, p_device_ts)`
-  (`security invoker`, so RLS still applies). The server keeps `contacts.field_times jsonb` with
+  (`security definer`, `set search_path = ''`; because `contacts` has no insert or update policy, the function itself checks org membership, `patients.create`/`patients.edit` and `actor_mismatch`, so RLS cannot be bypassed and direct writes stay impossible; decided 2026-11-12 after analyze). The server keeps `contacts.field_times jsonb` with
   the effective time of the last accepted value of each column. For each column in `p_data`, the
   effective time is `least(p_device_ts, now())`; the value is applied only when that time is equal
   to or later than the stored time for the column. A PUT of an existing id is treated as a PATCH of

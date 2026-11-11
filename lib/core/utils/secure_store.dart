@@ -4,6 +4,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 abstract class SecureStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
+  Future<void> delete(String key);
+
+  /// Every entry whose key starts with [prefix], keyed by the full key.
+  Future<Map<String, String>> readAll(String prefix);
 }
 
 class FlutterSecureStore implements SecureStore {
@@ -21,4 +25,16 @@ class FlutterSecureStore implements SecureStore {
 
   @override
   Future<void> write(String key, String value) => _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+
+  @override
+  Future<Map<String, String>> readAll(String prefix) async {
+    final all = await _storage.readAll();
+    return <String, String>{
+      for (final e in all.entries)
+        if (e.key.startsWith(prefix)) e.key: e.value,
+    };
+  }
 }

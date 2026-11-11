@@ -40,7 +40,7 @@ cannot insert a row whose `updated_by` is another member.
 | `set_my_pin(p_pin_hash text)` | definer | Any active member, own row only | Validates the hash format, writes `pin_hash` | `pin_hash_invalid` |
 | `clear_must_change_password()` | definer | Own row | Sets `must_change_password = false` (called after the member's own `auth.updateUser(password)` succeeds) | — |
 | `set_idle_lock_minutes(p_org_id uuid, p_minutes int)` | definer | `settings.clinic` | Updates `organizations.settings`, writes `audit_log` `idle_lock_changed` | `not_allowed`, `out_of_range` |
-| `merge_contact(p_id uuid, p_op text, p_data jsonb, p_device_ts timestamptz)` → `timestamptz` | invoker | `patients.create` / `patients.edit` (RLS + check inside) | Field-level "made last wins" (research R5); insert when the id is new; returns `now()` | `not_allowed`, `actor_mismatch` (data's `updated_by` ≠ caller), `invalid_op` |
+| `merge_contact(p_id uuid, p_op text, p_data jsonb, p_device_ts timestamptz)` → `timestamptz` | definer | `patients.create` / `patients.edit` (checked inside, with org membership and actor; no write policy on `contacts`) | Field-level "made last wins" (research R5); insert when the id is new; returns `now()` | `not_allowed`, `actor_mismatch` (data's `updated_by` ≠ caller), `invalid_op` |
 
 `merge_contact` rules, as a case table shared by pgTAP and the Dart two-device test:
 

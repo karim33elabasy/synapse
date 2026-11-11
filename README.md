@@ -15,3 +15,16 @@ Clinic management system: Windows first, tablet-adaptive, offline-first, Arabic 
   resolves on both Flutter 3.44 and 3.47; `flutter pub get` picks the newest each SDK allows.
 - Windows is the product platform. The macOS runner works for development (the data key is kept in
   the classic keychain, which needs no signing entitlement).
+
+## Running against a backend (slice 002)
+
+The app reads three public values at build time. Copy `env.example.json` to `env/dev.json`
+(`env/` is git-ignored) and fill it in, then:
+
+```bash
+flutter run -d windows --dart-define-from-file=env/dev.json
+```
+
+Without the file the app still builds; it shows a "not configured" screen in development builds.
+Never put the service role key or any password in these files. Backend steps are in
+[`docs/SUPABASE.md`](docs/SUPABASE.md).

@@ -1,0 +1,24 @@
+# PowerSync service config for the LOCAL stack only. No secret here: these are the
+# well-known defaults of `supabase start`. Cloud settings live in the PowerSync dashboard.
+# (verify) key names against the PowerSync self-host docs on first run (specs/002 research R13).
+telemetry:
+  disable_telemetry_sharing: true
+
+replication:
+  connections:
+    - type: postgresql
+      uri: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+      sslmode: disable
+
+storage:
+  type: postgresql
+  uri: postgresql://powersync:powersync_local@powersync-storage:5432/powersync_storage
+  sslmode: disable
+
+port: 8080
+
+client_auth:
+  # Local Supabase signing keys (research R13). If the local stack still signs with a shared
+  # secret, use `supabase: true` with the local JWT secret instead.
+  jwks_uri: http://host.docker.internal:54321/auth/v1/.well-known/jwks.json
+  audience: ["authenticated"]

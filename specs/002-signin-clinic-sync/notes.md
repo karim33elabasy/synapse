@@ -1,0 +1,34 @@
+# Slice 002 · implementation notes
+
+Running record of what was verified, measured and learned while building the slice.
+
+## Toolchain (T001)
+
+- Flutter 3.47.9 stable (preinstalled in the cloud session at `/opt/flutter`), 170 slice 001 tests green at the start.
+- Supabase CLI 3.1.0, installed with `npm i supabase` in a scratch folder (no Docker in the cloud session).
+- **The cloud session has no Docker.** Consequences, decided with Karim 2026-11-12:
+  - Migrations are written as files in `supabase/migrations`, then applied to the dev project with
+    the Supabase MCP `apply_migration` using the same SQL.
+  - pgTAP files in `supabase/tests` are run against the dev project through the MCP
+    (`execute_sql`, wrapped in a transaction that rolls back). `supabase test db` and the local
+    PowerSync container are run on the Mac (steps below).
+  - `flutter test --tags sync` (two real databases against a backend) runs against the dev project
+    and PowerSync Cloud, or on the Mac against the local stack.
+- The dev project is the Supabase project named `synapse` (ref `cusbnavrvygblecvqlcj`, region
+  eu-west-3 Paris, free plan), created by Karim before this slice. `docs/SUPABASE.md` calls it
+  `synapse-dev`; it was not renamed.
+
+## Decisions made while building
+
+| Decision | Reason |
+| --- | --- |
+| `merge_contact` is `security definer` (not invoker) | `contacts` has no write policy, so an invoker function would be refused by RLS; the function checks org, permission and actor itself. Analyze finding, approved 2026-11-12 |
+| `role_templates()` lives in a migration, `supabase/seed/` only keeps a note | `db reset` seeds run only locally; the cloud project gets schema from migrations only |
+
+## Steps for the Mac (Docker)
+
+To be filled as tasks need them (local stack, `supabase test db`, local PowerSync).
+
+## Windows checks
+
+See `windows-checks.md` in this folder.

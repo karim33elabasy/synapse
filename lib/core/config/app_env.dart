@@ -1,0 +1,14 @@
+/// Build-time configuration, passed with `--dart-define-from-file=env/<name>.json`.
+/// Holds only public values (project URL, anon key, sync URL). No secret ever goes here
+/// (docs/SUPABASE.md §3).
+class AppEnv {
+  const AppEnv._();
+
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const String powerSyncUrl = String.fromEnvironment('POWERSYNC_URL');
+
+  /// True when the three values were provided at build time.
+  static bool get isConfigured =>
+      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty && powerSyncUrl.isNotEmpty;
+}

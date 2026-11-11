@@ -1,0 +1,30 @@
+# Local PowerSync service for development (docs/SUPABASE.md §6).
+# Start the local Supabase stack first (`supabase start`), then:
+#   export POWERSYNC_CONFIG_B64=$(base64 -w0 powersync/service.local.yaml)      # macOS: base64 -i … | tr -d '\n'
+#   export POWERSYNC_SYNC_CONFIG_B64=$(base64 -w0 powersync/sync-config.yaml)
+#   docker compose -f powersync/docker-compose.yaml up
+services:
+  powersync-storage:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: powersync
+      POSTGRES_PASSWORD: powersync_local
+      POSTGRES_DB: powersync_storage
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U powersync -d powersync_storage"]
+      interval: 5s
+      retries: 10
+
+  powersync:
+    image: journeyapps/powersync-service:1.28.2
+    command: ["start", "-r", "unified"]
+    depends_on:
+      powersync-storage:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      POWERSYNC_CONFIG_B64: ${POWERSYNC_CONFIG_B64}
+      POWERSYNC_SYNC_CONFIG_B64: ${POWERSYNC_SYNC_CONFIG_B64}
