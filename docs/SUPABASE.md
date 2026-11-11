@@ -369,7 +369,11 @@ What each slice did in Supabase. Add a row group per slice; keep manual steps ex
   the same column names it will have on the server (Master Plan §6.3), so slice 002 can connect it
   without changing the app's queries.
 - `org_id`, `created_by`, `updated_by` and `device_id` are filled with fixed local placeholder ids
-  until slice 002 provides real ones. Slice 002 must rewrite them on first sign-in.
+  (`specs/001-app-shell-patients/data-model.md`). Everything made before sign-in is test data:
+  slice 002 clears the local database at the first sign-in instead of rewriting those ids, so no
+  placeholder id ever reaches the server.
+- Two columns were added to `contacts` beyond the first draft of the schema: `search_text` and
+  `birth_date_is_estimate`. The slice 002 migration for `contacts` must include them.
 
 ### Slice 002 · Sign-in, clinic, device and sync (planned)
 
@@ -407,3 +411,4 @@ Migrations expected: `organizations`, `branches`, `members`, `devices`, `member_
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-11 | — | File created with conventions, snippets and the plan for slices 001 and 002. No project exists yet |
+| 2026-11-11 | 001 (plan) | Decided: pre-sign-in local data is cleared, not rewritten; `contacts` gains `search_text` and `birth_date_is_estimate` |

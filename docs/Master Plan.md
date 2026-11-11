@@ -289,12 +289,14 @@ event_types     key, label, signal ('strong'|'weak'), score_points int, is_syste
 
 ```sql
 contacts        code (patient number: branch code, device letter, serial), full_name,
-                phone_e164, phone2, gender, birth_date, area, national_id null,
+                phone_e164, phone2, gender, birth_date, birth_date_is_estimate bool, area, national_id null,
                 source ('walk_in'|'referral'|'ad'|'website'|'import'|'landing_page'),
                 first_branch_id, guardian_name, family_id null,
                 alerts jsonb, notes, flags text[], payer_id null, payer_member_no,
                 score int default 0, attributes jsonb, lifecycle ('lead'|'active'|'inactive'),
-                deleted_at
+                search_text, deleted_at
+                -- search_text: normalised name, phone digits and code, written by every writer of
+                --   contacts (app and import tool); lets search forgive Arabic spelling variants
                 -- phone is NOT unique: a parent and children often share one number.
                 --   Same phone on save shows "same family?" and links them by family_id
                 -- alerts: {allergies, chronic, medications, pregnant, other}
@@ -918,7 +920,7 @@ synapse/                        # Flutter app at the root: Windows first, tablet
 - One use-case class per action. Cubits call use cases only; a list cubit subscribes to a watch use case.
 - Rules that exist on both sides (permissions, invoice totals) are written once in SQL as the authority and mirrored in Dart for instant feedback, with shared test cases.
 - Screens are built only from the shared `App*` components and design tokens.
-- Packages kept short: `flutter_bloc`, `get_it`, `dartz`, `equatable`, `go_router`, `supabase_flutter`, `powersync`, `flutter_secure_storage`, `easy_localization`, `intl`, `pdf`, `printing`, `flutter_local_notifications`, `phosphor_flutter`, `fl_chart`, `file_picker`; tests with `mocktail` and `bloc_test`. `firebase_messaging` joins only with the mobile screens. Any other package needs a reason written in the spec's plan.
+- Packages kept short: `flutter_bloc`, `get_it`, `dartz`, `equatable`, `go_router`, `supabase_flutter`, `powersync`, `flutter_secure_storage`, `easy_localization`, `intl`, `pdf`, `printing`, `flutter_local_notifications`, `phosphor_flutter`, `phone_numbers_parser`, `uuid`, `logging`, `path_provider`, `fl_chart`, `file_picker`; tests with `mocktail` and `bloc_test`. `firebase_messaging` joins only with the mobile screens. Any other package needs a reason written in the spec's plan.
 - Layout: desktop above 900 px with a navigation rail, side panels and keyboard shortcuts; tablet below it with larger touch targets.
 
 ## 12. Executing with Spec Kit
