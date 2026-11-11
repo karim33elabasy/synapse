@@ -226,7 +226,7 @@ enforced by tokens, shared components and checks rather than by taste.
 | Printing | `pdf` + `printing`, generated on the device |
 | Staff alerts | In-app list fed by synced rows; `flutter_local_notifications` for the Windows toast |
 | Secure storage | `flutter_secure_storage` (sessions, database key) |
-| Icons and fonts | `phosphor_flutter`; IBM Plex Sans and IBM Plex Sans Arabic, bundled |
+| Icons and fonts | `lucide_icons_flutter`; IBM Plex Sans and IBM Plex Sans Arabic, bundled |
 | Tests | `flutter_test`, `mocktail`, `bloc_test`, pgTAP |
 
 Repository layout: the Flutter project stays at the repository root.

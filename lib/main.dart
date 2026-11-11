@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:synapse/app.dart';
+import 'package:synapse/app_providers.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 
 Future<void> main() async {
@@ -13,7 +14,7 @@ Future<void> main() async {
       path: 'assets/translations',
       startLocale: const Locale('ar'),
       fallbackLocale: const Locale('en'),
-      child: const SynapseApp(),
+      child: const AppProviders(child: SynapseApp()),
     ),
   );
 }

@@ -22,6 +22,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Pinned so golden pictures and builds do not change by surprise. Raise it on purpose.
+          flutter-version: 3.47.9
           cache: true
       - run: flutter pub get
       - run: dart format --set-exit-if-changed .
@@ -37,6 +39,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Pinned so golden pictures and builds do not change by surprise. Raise it on purpose.
+          flutter-version: 3.47.9
           cache: true
       - run: flutter pub get
       - name: Build clinic app

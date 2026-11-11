@@ -1,17 +1,69 @@
+import 'dart:ui';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synapse/core/router/app_router.dart';
+import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
+import 'package:synapse/core/settings/manager/theme_cubit.dart';
+import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/theme/app_theme.dart';
+import 'package:synapse/core/theme/density.dart';
 
-/// Placeholder root until the shell is built (US1).
-class SynapseApp extends StatelessWidget {
-  const SynapseApp({super.key});
+/// Root widget: themes from the tokens, both languages, one router.
+class SynapseApp extends StatefulWidget {
+  const SynapseApp({this.router, super.key});
+
+  /// Tests may pass their own router.
+  final GoRouter? router;
+
+  @override
+  State<SynapseApp> createState() => _SynapseAppState();
+}
+
+class _SynapseAppState extends State<SynapseApp> {
+  late final GoRouter _router = widget.router ?? AppRouter.create();
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final ThemeModeSetting mode = context.watch<ThemeCubit>().state;
+    return MaterialApp.router(
+      onGenerateTitle: (_) => CommonStrings.appName.tr(),
+      debugShowCheckedModeBanner: false,
+      routerConfig: _router,
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,
       locale: context.locale,
-      home: Scaffold(body: Center(child: Text('common.app_name'.tr()))),
+      theme: AppTheme.light(context.locale),
+      darkTheme: AppTheme.dark(context.locale),
+      themeMode: mode == ThemeModeSetting.dark
+          ? ThemeMode.dark
+          : ThemeMode.light,
+      scrollBehavior: const AppScrollBehavior(),
+      builder: (BuildContext context, Widget? child) {
+        final MediaQueryData mq = MediaQuery.of(context);
+        return MediaQuery(
+          // Text follows the system size, up to 130% (design system section 3).
+          data: mq.copyWith(
+            textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3),
+          ),
+          child: DensityScope(child: child ?? const SizedBox.shrink()),
+        );
+      },
     );
   }
+}
+
+/// Lists also scroll by dragging with a mouse or trackpad.
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => <PointerDeviceKind>{
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 }

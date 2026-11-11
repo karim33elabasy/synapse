@@ -9,5 +9,49 @@
     "storage_locked_body": "The key that opens the data is missing on this device. Do not create a new file. Contact us and we will help you recover your data.",
     "not_found": "We could not find this page",
     "try_again": "Try again"
+  },
+  "shell": {
+    "nav": {
+      "today": "Today",
+      "patients": "Patients",
+      "calendar": "Calendar",
+      "queue": "Queue",
+      "money": "Money",
+      "reports": "Reports",
+      "settings": "Settings",
+      "gallery": "Design gallery"
+    },
+    "soon_tag": "Soon",
+    "coming_soon": {
+      "title": "This part is coming soon",
+      "body": "We are still building it. You can keep working in Patients for now.",
+      "back": "Back to Patients"
+    },
+    "status": {
+      "saved_on_device": "Saved on this device",
+      "saved_on_device_hint": "Everything you enter is saved on this device at once, even with no internet."
+    },
+    "language": {
+      "switch_to": "العربية"
+    },
+    "theme": {
+      "light": "Light mode",
+      "dark": "Dark mode"
+    },
+    "search": {
+      "placeholder": "Find a patient by name, phone or number"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "empty": "No new alerts"
+    }
+  },
+  "patients": {
+    "title": "Patients",
+    "new_patient": "New patient",
+    "empty": {
+      "title": "No patients yet",
+      "body": "As soon as you register a patient they appear here, and you can find them by name or phone."
+    }
   }
 }

@@ -1,0 +1,48 @@
+/// Spacing, radius, control sizes and breakpoints (docs/DESIGN_SYSTEM.md sections 4 and 5).
+abstract class AppSizes {
+  // Spacing, 4-point grid.
+  static const double s2 = 2;
+  static const double s4 = 4;
+  static const double s8 = 8;
+  static const double s12 = 12;
+  static const double s16 = 16;
+  static const double s20 = 20;
+  static const double s24 = 24;
+  static const double s32 = 32;
+  static const double s40 = 40;
+  static const double s48 = 48;
+  static const double s64 = 64;
+
+  // Radius.
+  static const double r6 = 6;
+  static const double r8 = 8;
+  static const double r12 = 12;
+  static const double r16 = 16;
+
+  // Controls.
+  static const double controlDesktop = 40;
+  static const double controlTouch = 48;
+  static const double rowDesktop = 44;
+  static const double rowTouch = 56;
+  static const double iconDesktop = 20;
+  static const double iconTouch = 24;
+
+  // Breakpoints (logical pixels).
+  static const double bpTablet = 600;
+  static const double bpDesktop = 900;
+  static const double bpDesktopWide = 1280;
+
+  // Shell.
+  static const double railCollapsed = 72;
+  static const double railExpanded = 232;
+  static const double topBarHeight = 64;
+  static const double pageGutterDesktop = 24;
+  static const double pageGutterTablet = 16;
+
+  // Sheets and dialogs.
+  static const double sheetNarrow = 480;
+  static const double sheetWide = 640;
+  static const double dialogMax = 560;
+  static const double formMax = 720;
+  static const double textMax = 920;
+}

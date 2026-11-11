@@ -263,7 +263,7 @@ Screens never use raw `Scaffold`, `ElevatedButton`, `TextFormField`, `DataTable`
 
 ## 7. Icons and illustration
 
-- One icon set: Phosphor, regular weight; the fill weight marks the active rail item only.
+- One icon set: Lucide, through the `AppIcons` class. The active rail item is marked by its pill, not by a different icon weight. (Phosphor was the first choice; its Flutter package no longer compiles with current Flutter.)
 - Icons that imply direction (back, next, chevrons, send) mirror in RTL. Icons for real-world objects
   (phone, clock, check) do not.
 - Every daily action shows icon and label together. Icon-only buttons are allowed for row actions

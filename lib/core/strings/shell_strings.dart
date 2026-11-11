@@ -1,0 +1,22 @@
+abstract class ShellStrings {
+  static const String navToday = 'shell.nav.today';
+  static const String navPatients = 'shell.nav.patients';
+  static const String navCalendar = 'shell.nav.calendar';
+  static const String navQueue = 'shell.nav.queue';
+  static const String navMoney = 'shell.nav.money';
+  static const String navReports = 'shell.nav.reports';
+  static const String navSettings = 'shell.nav.settings';
+  static const String navGallery = 'shell.nav.gallery';
+  static const String soonTag = 'shell.soon_tag';
+  static const String comingSoonTitle = 'shell.coming_soon.title';
+  static const String comingSoonBody = 'shell.coming_soon.body';
+  static const String comingSoonBack = 'shell.coming_soon.back';
+  static const String statusSaved = 'shell.status.saved_on_device';
+  static const String statusSavedHint = 'shell.status.saved_on_device_hint';
+  static const String languageSwitch = 'shell.language.switch_to';
+  static const String themeLight = 'shell.theme.light';
+  static const String themeDark = 'shell.theme.dark';
+  static const String searchPlaceholder = 'shell.search.placeholder';
+  static const String alertsTitle = 'shell.alerts.title';
+  static const String alertsEmpty = 'shell.alerts.empty';
+}

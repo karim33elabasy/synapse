@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
+
+/// Screen title at the start, exactly one primary action at the end.
+class AppPageHeader extends StatelessWidget {
+  const AppPageHeader({
+    required this.title,
+    this.subtitle,
+    this.primaryAction,
+    this.leading,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? primaryAction;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
+      child: Row(
+        children: <Widget>[
+          if (leading != null) ...<Widget>[
+            leading!,
+            const SizedBox(width: AppSizes.s8),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.headline.copyWith(color: c.textPrimary),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: context.type.body.copyWith(color: c.textSecondary),
+                  ),
+              ],
+            ),
+          ),
+          if (primaryAction != null) ...<Widget>[
+            const SizedBox(width: AppSizes.s16),
+            primaryAction!,
+          ],
+        ],
+      ),
+    );
+  }
+}

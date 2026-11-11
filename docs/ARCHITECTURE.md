@@ -57,7 +57,7 @@ Nov 11, 2026 · v2.0 (rewritten for SYNAPSE: Supabase + PowerSync, offline-first
 | Formatting | `intl` | Behind `AppFormat` |
 | PDF | `pdf`, `printing` | Builders in `core/printing` |
 | Alerts | `flutter_local_notifications` | Behind `AlertsService`; the in-app list works without it |
-| Icons | `phosphor_flutter` | Through `AppIcons` constants |
+| Icons | `lucide_icons_flutter` | Through `AppIcons` constants |
 | Tests | `flutter_test`, `mocktail`, `bloc_test` | pgTAP for SQL |
 
 A package outside this table needs a reason in the spec's plan. No second state manager, DI
@@ -431,6 +431,11 @@ cases (grouped per feature).
 - `test/core/strings/translations_test.dart` fails when the two JSON files do not have identical
   keys, when a `<Feature>Strings` constant has no entry, or when a JSON key has no constant.
 - Words come from `docs/glossary.md`.
+- `.tr()` does not make a widget rebuild when the language changes. Always switch language through
+  `LanguageSwitcher.switchTo` (`core/utils/language_switcher.dart`): it loads the new words and then
+  recreates every page once (each page is wrapped in a widget keyed by a language generation, so
+  every route must be created through `AppRouter._page`). Never call
+  `context.setLocale` directly, and do not work around this per screen.
 
 ---
 

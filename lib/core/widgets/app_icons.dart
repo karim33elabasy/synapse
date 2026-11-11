@@ -1,0 +1,61 @@
+import 'package:flutter/widgets.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+/// The one icon set (Lucide). Screens use these names, never the package directly,
+/// so the set can be changed in one place.
+abstract class AppIcons {
+  static const IconData today = LucideIcons.house;
+  static const IconData patients = LucideIcons.users;
+  static const IconData calendar = LucideIcons.calendar;
+  static const IconData queue = LucideIcons.listOrdered;
+  static const IconData money = LucideIcons.coins;
+  static const IconData reports = LucideIcons.chartColumn;
+  static const IconData settings = LucideIcons.settings;
+  static const IconData gallery = LucideIcons.paintbrush;
+
+  static const IconData search = LucideIcons.search;
+  static const IconData bell = LucideIcons.bell;
+  static const IconData language = LucideIcons.languages;
+  static const IconData sun = LucideIcons.sun;
+  static const IconData moon = LucideIcons.moon;
+  static const IconData add = LucideIcons.plus;
+  static const IconData close = LucideIcons.x;
+  static const IconData check = LucideIcons.check;
+  static const IconData checkCircle = LucideIcons.circleCheck;
+  static const IconData warning = LucideIcons.triangleAlert;
+  static const IconData info = LucideIcons.info;
+  static const IconData error = LucideIcons.circleAlert;
+  static const IconData copy = LucideIcons.copy;
+  static const IconData edit = LucideIcons.pencil;
+  static const IconData saved = LucideIcons.hardDrive;
+  static const IconData user = LucideIcons.user;
+  static const IconData family = LucideIcons.usersRound;
+  static const IconData phone = LucideIcons.phone;
+  static const IconData history = LucideIcons.history;
+  static const IconData lock = LucideIcons.lockKeyhole;
+  static const IconData hint = LucideIcons.circleQuestionMark;
+  static const IconData emptyPatients = LucideIcons.userRoundPlus;
+  static const IconData comingSoon = LucideIcons.hammer;
+
+  static const IconData _back = LucideIcons.arrowLeft;
+  static const IconData _next = LucideIcons.arrowRight;
+  static const IconData _chevronStart = LucideIcons.chevronLeft;
+  static const IconData _chevronEnd = LucideIcons.chevronRight;
+
+  /// Icons that imply direction mirror in right-to-left.
+  static IconData back(BuildContext context) =>
+      Directionality.of(context) == TextDirection.rtl ? _next : _back;
+
+  static IconData next(BuildContext context) =>
+      Directionality.of(context) == TextDirection.rtl ? _back : _next;
+
+  static IconData chevronStart(BuildContext context) =>
+      Directionality.of(context) == TextDirection.rtl
+      ? _chevronEnd
+      : _chevronStart;
+
+  static IconData chevronEnd(BuildContext context) =>
+      Directionality.of(context) == TextDirection.rtl
+      ? _chevronStart
+      : _chevronEnd;
+}

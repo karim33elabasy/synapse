@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_motion.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/core/widgets/app_pressable.dart';
+
+enum AppButtonVariant { primary, secondary, soft, ghost, danger }
+
+enum AppButtonSize { md, lg }
+
+/// The button. One primary per view (docs/DESIGN_SYSTEM.md section 6).
+class AppButton extends StatelessWidget {
+  const AppButton({
+    required this.label,
+    required this.onPressed,
+    this.variant = AppButtonVariant.primary,
+    this.size = AppButtonSize.md,
+    this.icon,
+    this.isLoading = false,
+    this.shortcutHint,
+    this.expand = false,
+    this.autofocus = false,
+    this.focusNode,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final AppButtonVariant variant;
+  final AppButtonSize size;
+  final IconData? icon;
+
+  /// Keeps the width and shows a spinner in place of the icon.
+  final bool isLoading;
+
+  /// Key hint shown after the label, for example "F2".
+  final String? shortcutHint;
+  final bool expand;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    final AppTypography t = context.type;
+    final bool enabled = onPressed != null && !isLoading;
+    final double height = size == AppButtonSize.lg
+        ? AppSizes.controlTouch
+        : AppDensity.controlHeight(context);
+
+    return AppPressable(
+      onPressed: enabled ? onPressed : null,
+      autofocus: autofocus,
+      focusNode: focusNode,
+      semanticLabel: label,
+      builder: (BuildContext context, PressState s) {
+        final _Tones tones = _tones(c, s, onPressed != null);
+        final Widget leading = isLoading
+            ? SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: tones.fg,
+                ),
+              )
+            : (icon == null
+                  ? const SizedBox.shrink()
+                  : Icon(
+                      icon,
+                      size: AppDensity.iconSize(context),
+                      color: tones.fg,
+                    ));
+        final bool hasLeading = isLoading || icon != null;
+        return AnimatedContainer(
+          duration: AppMotion.of(context, AppMotion.instant),
+          height: height,
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSizes.s16,
+          ),
+          decoration: BoxDecoration(
+            color: tones.bg,
+            borderRadius: BorderRadius.circular(AppSizes.r8),
+            border: Border.all(color: tones.border),
+          ),
+          child: Row(
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              if (hasLeading) ...<Widget>[
+                leading,
+                const SizedBox(width: AppSizes.s8),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: (size == AppButtonSize.lg ? t.subtitle : t.label)
+                      .copyWith(color: tones.fg),
+                ),
+              ),
+              if (shortcutHint != null) ...<Widget>[
+                const SizedBox(width: AppSizes.s8),
+                Text(
+                  shortcutHint!,
+                  style: t
+                      .numeric(t.caption)
+                      .copyWith(color: tones.fg.withValues(alpha: 0.75)),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  _Tones _tones(AppColors c, PressState s, bool notDisabled) {
+    const Color none = AppColors.transparent;
+    if (!notDisabled) {
+      return _Tones(
+        c.surfaceSunken,
+        c.textMuted,
+        variant == AppButtonVariant.secondary ? c.border : none,
+      );
+    }
+    switch (variant) {
+      case AppButtonVariant.primary:
+        return _Tones(
+          s.pressed
+              ? c.primaryPressed
+              : (s.hovered ? c.primaryHover : c.primary),
+          c.onPrimary,
+          none,
+        );
+      case AppButtonVariant.danger:
+        return _Tones(
+          c.danger.withValues(alpha: s.pressed ? 0.8 : (s.hovered ? 0.9 : 1)),
+          c.onPrimary,
+          none,
+        );
+      case AppButtonVariant.secondary:
+        return _Tones(
+          s.pressed ? c.surfaceSunken : (s.hovered ? c.canvas : c.surface),
+          c.textPrimary,
+          c.borderControl,
+        );
+      case AppButtonVariant.soft:
+        return _Tones(
+          c.primarySoft.withValues(alpha: s.hovered || s.pressed ? 0.75 : 1),
+          c.primary,
+          none,
+        );
+      case AppButtonVariant.ghost:
+        return _Tones(
+          s.pressed || s.hovered ? c.surfaceSunken : none,
+          c.textPrimary,
+          none,
+        );
+    }
+  }
+}
+
+class _Tones {
+  const _Tones(this.bg, this.fg, this.border);
+  final Color bg;
+  final Color fg;
+  final Color border;
+}

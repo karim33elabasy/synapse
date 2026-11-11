@@ -920,7 +920,7 @@ synapse/                        # Flutter app at the root: Windows first, tablet
 - One use-case class per action. Cubits call use cases only; a list cubit subscribes to a watch use case.
 - Rules that exist on both sides (permissions, invoice totals) are written once in SQL as the authority and mirrored in Dart for instant feedback, with shared test cases.
 - Screens are built only from the shared `App*` components and design tokens.
-- Packages kept short: `flutter_bloc`, `get_it`, `dartz`, `equatable`, `go_router`, `supabase_flutter`, `powersync`, `flutter_secure_storage`, `easy_localization`, `intl`, `pdf`, `printing`, `flutter_local_notifications`, `phosphor_flutter`, `phone_numbers_parser`, `uuid`, `logging`, `path_provider`, `fl_chart`, `file_picker`; tests with `mocktail` and `bloc_test`. `firebase_messaging` joins only with the mobile screens. Any other package needs a reason written in the spec's plan.
+- Packages kept short: `flutter_bloc`, `get_it`, `dartz`, `equatable`, `go_router`, `supabase_flutter`, `powersync`, `flutter_secure_storage`, `easy_localization`, `intl`, `pdf`, `printing`, `flutter_local_notifications`, `lucide_icons_flutter`, `phone_numbers_parser`, `uuid`, `logging`, `path_provider`, `fl_chart`, `file_picker`; tests with `mocktail` and `bloc_test`. `firebase_messaging` joins only with the mobile screens. Any other package needs a reason written in the spec's plan.
 - Layout: desktop above 900 px with a navigation rail, side panels and keyboard shortcuts; tablet below it with larger touch targets.
 
 ## 12. Executing with Spec Kit

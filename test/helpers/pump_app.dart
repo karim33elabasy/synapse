@@ -1,0 +1,146 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:dartz/dartz.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/single_child_widget.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:synapse/app.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/settings/domain/device_settings_repo.dart';
+import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
+import 'package:synapse/core/settings/domain/theme_usecases.dart';
+import 'package:synapse/core/settings/manager/theme_cubit.dart';
+import 'package:synapse/core/theme/app_theme.dart';
+import 'package:synapse/core/theme/density.dart';
+
+/// Reads the real translation files from disk (tests run from the project root).
+class FileAssetLoader extends AssetLoader {
+  const FileAssetLoader();
+
+  @override
+  Future<Map<String, dynamic>?> load(String path, Locale locale) async {
+    return jsonDecode(
+          File('$path/${locale.languageCode}.json').readAsStringSync(),
+        )
+        as Map<String, dynamic>;
+  }
+}
+
+class FakeDeviceSettingsRepo implements DeviceSettingsRepo {
+  FakeDeviceSettingsRepo([this.mode = ThemeModeSetting.light]);
+
+  ThemeModeSetting mode;
+
+  @override
+  Stream<Either<Failure, ThemeModeSetting>> watchThemeMode() {
+    return Stream<Either<Failure, ThemeModeSetting>>.value(
+      Right<Failure, ThemeModeSetting>(mode),
+    );
+  }
+
+  @override
+  Future<Either<Failure, void>> setThemeMode({
+    required ThemeModeSetting mode,
+  }) async {
+    this.mode = mode;
+    return const Right<Failure, void>(null);
+  }
+}
+
+Future<void> setSurface(WidgetTester tester, Size size) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+}
+
+/// Pumps the whole app (shell and router) with real translations.
+Future<void> pumpApp(
+  WidgetTester tester, {
+  required GoRouter router,
+  Locale locale = const Locale('en'),
+  ThemeModeSetting mode = ThemeModeSetting.light,
+  Size size = const Size(1366, 768),
+  List<SingleChildWidget> providers = const <SingleChildWidget>[],
+}) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  await tester.runAsync(EasyLocalization.ensureInitialized);
+  await setSurface(tester, size);
+  final FakeDeviceSettingsRepo repo = FakeDeviceSettingsRepo(mode);
+  await tester.pumpWidget(
+    EasyLocalization(
+      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+      path: 'assets/translations',
+      startLocale: locale,
+      fallbackLocale: const Locale('en'),
+      saveLocale: false,
+      assetLoader: const FileAssetLoader(),
+      child: MultiBlocProvider(
+        providers: <SingleChildWidget>[
+          BlocProvider<ThemeCubit>(
+            create: (_) => ThemeCubit(
+              watchThemeModeUsecase: WatchThemeModeUsecase(repo: repo),
+              setThemeModeUsecase: SetThemeModeUsecase(repo: repo),
+            )..watch(),
+          ),
+          ...providers,
+        ],
+        child: SynapseApp(router: router),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Pumps one component with the real theme, for component tests and goldens.
+Future<void> pumpComponent(
+  WidgetTester tester,
+  Widget child, {
+  Locale locale = const Locale('en'),
+  bool dark = false,
+  Size size = const Size(800, 600),
+  bool touch = false,
+}) async {
+  await setSurface(tester, size);
+  final bool rtl = locale.languageCode == 'ar';
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: dark ? AppTheme.dark(locale) : AppTheme.light(locale),
+      home: Localizations(
+        locale: locale,
+        delegates: const <LocalizationsDelegate<dynamic>>[
+          DefaultWidgetsLocalizations.delegate,
+          DefaultMaterialLocalizations.delegate,
+        ],
+        child: Directionality(
+          textDirection: rtl ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+          child: AppDensity(
+            isTouch: touch,
+            child: Builder(
+              builder: (BuildContext context) => Material(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: Padding(padding: const EdgeInsets.all(24), child: child),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+/// The four combinations every shared component must look right in.
+const List<({String name, Locale locale, bool dark})> fourCombos =
+    <({String name, Locale locale, bool dark})>[
+      (name: 'light_en', locale: Locale('en'), dark: false),
+      (name: 'light_ar', locale: Locale('ar'), dark: false),
+      (name: 'dark_en', locale: Locale('en'), dark: true),
+      (name: 'dark_ar', locale: Locale('ar'), dark: true),
+    ];
