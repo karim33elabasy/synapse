@@ -1,0 +1,95 @@
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/local_counters_cols.dart';
+import 'package:synapse/core/db/tables.dart';
+
+/// Patient number format: branch code, device code, 6-digit serial (`LOC-A-000001`).
+abstract class PatientCodeFormat {
+  static String prefix(String branchCode, String deviceCode) =>
+      '$branchCode-$deviceCode-';
+
+  static String format(String branchCode, String deviceCode, int serial) {
+    return '${prefix(branchCode, deviceCode)}${serial.toString().padLeft(6, '0')}';
+  }
+
+  /// The serial of [code], or null when it does not belong to this branch and device.
+  static int? parseSerial(String code, String branchCode, String deviceCode) {
+    final String p = prefix(branchCode, deviceCode);
+    if (!code.startsWith(p)) {
+      return null;
+    }
+    return int.tryParse(code.substring(p.length));
+  }
+}
+
+/// Issues numbers on the device. A number is taken inside the same transaction as the
+/// row that uses it, so a failed save never burns or repeats a number.
+class NumberingService {
+  const NumberingService({required this.db, required this.identity});
+
+  final AppDatabase db;
+  final CurrentIdentity identity;
+
+  String get _counterId =>
+      'contact:${identity.branchCode}-${identity.deviceCode}';
+
+  Future<String> nextPatientCode(DbTransaction tx) async {
+    final DbRow? row = await tx.getOptional(
+      'SELECT ${LocalCountersCols.value} FROM ${Tables.localCounters} WHERE ${CommonCols.id} = ?',
+      <Object?>[_counterId],
+    );
+    final int next = ((row?[LocalCountersCols.value] as int?) ?? 0) + 1;
+    await _write(tx, next);
+    return PatientCodeFormat.format(
+      identity.branchCode,
+      identity.deviceCode,
+      next,
+    );
+  }
+
+  /// Run at start: raises the counter to the highest serial already used, so a lost
+  /// counter can never reissue a number.
+  Future<void> reconcile() {
+    return db.writeTransaction((DbTransaction tx) async {
+      final String prefix = PatientCodeFormat.prefix(
+        identity.branchCode,
+        identity.deviceCode,
+      );
+      final DbRow? max = await tx.getOptional(
+        'SELECT MAX(${ContactsCols.code}) AS m FROM ${Tables.contacts} '
+        'WHERE ${ContactsCols.code} LIKE ?',
+        <Object?>['$prefix%'],
+      );
+      final String? code = max?['m'] as String?;
+      final int used = code == null
+          ? 0
+          : (PatientCodeFormat.parseSerial(
+                  code,
+                  identity.branchCode,
+                  identity.deviceCode,
+                ) ??
+                0);
+      final DbRow? row = await tx.getOptional(
+        'SELECT ${LocalCountersCols.value} FROM ${Tables.localCounters} WHERE ${CommonCols.id} = ?',
+        <Object?>[_counterId],
+      );
+      final int current = (row?[LocalCountersCols.value] as int?) ?? 0;
+      if (used > current) {
+        await _write(tx, used);
+      }
+    });
+  }
+
+  Future<void> _write(DbTransaction tx, int value) async {
+    await tx.executeLocal(
+      'DELETE FROM ${Tables.localCounters} WHERE ${CommonCols.id} = ?',
+      <Object?>[_counterId],
+    );
+    await tx.executeLocal(
+      'INSERT INTO ${Tables.localCounters} (${CommonCols.id}, ${LocalCountersCols.value}) VALUES (?, ?)',
+      <Object?>[_counterId, value],
+    );
+  }
+}

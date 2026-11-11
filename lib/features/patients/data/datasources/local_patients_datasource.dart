@@ -1,0 +1,291 @@
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/event_keys.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/age_util.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/numbering_service.dart';
+import 'package:synapse/core/utils/phone_util.dart';
+import 'package:synapse/core/utils/search_normalizer.dart';
+import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
+import 'package:synapse/features/patients/data/datasources/patients_sql.dart';
+import 'package:synapse/features/patients/data/models/patient_history_entry_model.dart';
+import 'package:synapse/features/patients/data/models/patient_model.dart';
+import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
+import 'package:synapse/features/patients/domain/params/update_patient_params.dart';
+import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
+
+/// Patients on the local database. Every user action is one transaction that also
+/// writes its history event.
+class LocalPatientsDatasource implements MainPatientsDatasource {
+  const LocalPatientsDatasource({
+    required this.db,
+    required this.identity,
+    required this.clock,
+    required this.numbering,
+  });
+
+  final AppDatabase db;
+  final CurrentIdentity identity;
+  final ClockService clock;
+  final NumberingService numbering;
+
+  //══════════════════════════════════════════════
+  // WATCH
+  //══════════════════════════════════════════════
+
+  @override
+  Stream<List<PatientSummaryModel>> watchPatients({
+    required String query,
+    required int limit,
+  }) {
+    final Stream<List<DbRow>> rows = query.isEmpty
+        ? db.watch(PatientsSql.recent, parameters: <Object?>[limit])
+        : db.watch(
+            PatientsSql.search,
+            parameters: PatientsSql.searchParams(query, limit),
+          );
+    return rows.map(
+      (List<DbRow> r) =>
+          r.map(PatientSummaryModel.fromRow).toList(growable: false),
+    );
+  }
+
+  @override
+  Stream<PatientModel> watchPatient({required String id}) {
+    return db.watch(PatientsSql.byId, parameters: <Object?>[id]).map((
+      List<DbRow> rows,
+    ) {
+      if (rows.isEmpty) {
+        throw const NotFoundException();
+      }
+      return PatientModel.fromRow(rows.first);
+    });
+  }
+
+  @override
+  Stream<List<PatientSummaryModel>> watchFamilyMembers({
+    required String patientId,
+  }) {
+    return db
+        .watch(
+          PatientsSql.familyMembers,
+          parameters: <Object?>[patientId, patientId],
+        )
+        .map(
+          (List<DbRow> r) =>
+              r.map(PatientSummaryModel.fromRow).toList(growable: false),
+        );
+  }
+
+  @override
+  Stream<List<PatientHistoryEntryModel>> watchPatientHistory({
+    required String patientId,
+  }) {
+    return db
+        .watch(PatientsSql.history, parameters: <Object?>[patientId])
+        .map(
+          (List<DbRow> r) =>
+              r.map(PatientHistoryEntryModel.fromRow).toList(growable: false),
+        );
+  }
+
+  @override
+  Future<List<PatientSummaryModel>> findByPhone({
+    required PhoneNumber phone,
+    String? exceptPatientId,
+  }) async {
+    final List<DbRow> rows = await db.getAll(PatientsSql.byPhone, <Object?>[
+      phone.e164,
+    ]);
+    return rows
+        .map(PatientSummaryModel.fromRow)
+        .where((PatientSummaryModel p) => p.id != exceptPatientId)
+        .toList(growable: false);
+  }
+
+  //══════════════════════════════════════════════
+  // REGISTER
+  //══════════════════════════════════════════════
+
+  @override
+  Future<PatientModel> registerPatient({
+    required RegisterPatientParams params,
+  }) {
+    final PhoneNumber phone = PhoneUtil.parse(params.phoneInput)!;
+    final String name = PatientValidators.tidyName(params.fullName);
+    return db.writeTransaction((DbTransaction tx) async {
+      final String? familyId = params.familyOfPatientId == null
+          ? null
+          : await _joinFamily(
+              tx,
+              relativeId: params.familyOfPatientId!,
+              phoneE164: phone.e164,
+            );
+      final String code = await numbering.nextPatientCode(tx);
+      final String id = await tx.insert(Tables.contacts, <String, Object?>{
+        ContactsCols.code: code,
+        ContactsCols.fullName: name,
+        ContactsCols.phoneE164: phone.e164,
+        ContactsCols.birthDateIsEstimate: 0,
+        ContactsCols.familyId: familyId,
+        ContactsCols.source: 'walk_in',
+        ContactsCols.lifecycle: 'active',
+        ContactsCols.firstBranchId: identity.branchId,
+        ContactsCols.searchText: SearchNormalizer.buildSearchText(
+          fullName: name,
+          code: code,
+          phones: <String?>[phone.e164],
+        ),
+      });
+      await tx.insertEvent(contactId: id, typeKey: EventKeys.contactCreated);
+      return PatientModel.fromRow(
+        (await tx.getOptional(PatientsSql.byId, <Object?>[id]))!,
+      );
+    });
+  }
+
+  //══════════════════════════════════════════════
+  // UPDATE
+  //══════════════════════════════════════════════
+
+  @override
+  Future<PatientModel> updatePatient({required UpdatePatientParams params}) {
+    final PhoneNumber phone = PhoneUtil.parse(params.phoneInput)!;
+    final PhoneNumber? phone2 = (params.phone2Input ?? '').trim().isEmpty
+        ? null
+        : PhoneUtil.parse(params.phone2Input!);
+    final bool fromAge = params.ageYears != null;
+    final DateTime? birthDate = fromAge
+        ? AgeUtil.birthDateFromAge(params.ageYears!, clock.now())
+        : params.birthDate;
+    String? tidy(String? v) => (v ?? '').trim().isEmpty ? null : v!.trim();
+
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? current = await tx.getOptional(PatientsSql.byId, <Object?>[
+        params.id,
+      ]);
+      if (current == null) {
+        throw const NotFoundException();
+      }
+      final PatientModel before = PatientModel.fromRow(current);
+      // An age that still matches the stored estimate keeps the stored date.
+      final bool keepEstimate =
+          fromAge &&
+          before.isBirthDateEstimate &&
+          before.birthDate != null &&
+          AgeUtil.ageFrom(before.birthDate!, clock.now()) == params.ageYears;
+      final DbRow wanted = PatientModel.detailsRow(
+        fullName: PatientValidators.tidyName(params.fullName),
+        phoneE164: phone.e164,
+        phone2: phone2?.e164,
+        gender: params.gender,
+        birthDate: keepEstimate ? before.birthDate : birthDate,
+        isBirthDateEstimate: fromAge,
+        area: tidy(params.area),
+        notes: tidy(params.notes),
+      );
+
+      final DbRow changes = <String, Object?>{};
+      final Map<String, Object?> diff = <String, Object?>{};
+      wanted.forEach((String col, Object? to) {
+        final Object? from = current[col];
+        final bool same =
+            (from ?? '') == (to ?? '') || (from == null && to == 0);
+        if (!same) {
+          changes[col] = to;
+          diff[col] = <String, Object?>{'from': from, 'to': to};
+        }
+      });
+
+      String? reason;
+      if (params.familyOfPatientId != null) {
+        final String familyId = await _joinFamily(
+          tx,
+          relativeId: params.familyOfPatientId!,
+          phoneE164: phone.e164,
+        );
+        if (familyId != current[ContactsCols.familyId]) {
+          changes[ContactsCols.familyId] = familyId;
+          reason = 'family_link';
+        }
+      }
+
+      if (changes.isEmpty) {
+        return before;
+      }
+      changes[ContactsCols.searchText] = SearchNormalizer.buildSearchText(
+        fullName: wanted[ContactsCols.fullName]! as String,
+        code: before.code,
+        phones: <String?>[phone.e164, phone2?.e164],
+      );
+      await tx.update(Tables.contacts, params.id, changes);
+      await tx.insertEvent(
+        contactId: params.id,
+        typeKey: EventKeys.contactUpdated,
+        data: <String, Object?>{
+          if (diff.isNotEmpty) 'changes': diff,
+          'reason': ?reason,
+        },
+      );
+      return PatientModel.fromRow(
+        (await tx.getOptional(PatientsSql.byId, <Object?>[params.id]))!,
+      );
+    });
+  }
+
+  //══════════════════════════════════════════════
+  // FAMILY LINK
+  //══════════════════════════════════════════════
+
+  /// Returns the family id the new member joins. When nobody on [phoneE164] has a family
+  /// yet, one is created and written to every existing patient on that phone (and to
+  /// [relativeId]), each with a history event, in the caller's transaction.
+  Future<String> _joinFamily(
+    DbTransaction tx, {
+    required String relativeId,
+    required String phoneE164,
+  }) async {
+    final DbRow? relative = await tx.getOptional(
+      PatientsSql.familyOf,
+      <Object?>[relativeId],
+    );
+    final String? existing = relative?[ContactsCols.familyId] as String?;
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+    final List<DbRow> onPhone = await tx.getAll(
+      'SELECT ${CommonCols.id}, ${ContactsCols.familyId} FROM ${Tables.contacts} '
+      'WHERE ${CommonCols.deletedAt} IS NULL AND ${ContactsCols.phoneE164} = ?',
+      <Object?>[phoneE164],
+    );
+    for (final DbRow r in onPhone) {
+      final String? f = r[ContactsCols.familyId] as String?;
+      if (f != null && f.isNotEmpty) {
+        return f;
+      }
+    }
+    final String familyId = RowStamper(
+      identity: identity,
+      clock: clock,
+    ).newId();
+    final Set<String> members = <String>{
+      relativeId,
+      ...onPhone.map((DbRow r) => r[CommonCols.id]! as String),
+    };
+    for (final String id in members) {
+      await tx.update(Tables.contacts, id, <String, Object?>{
+        ContactsCols.familyId: familyId,
+      });
+      await tx.insertEvent(
+        contactId: id,
+        typeKey: EventKeys.contactUpdated,
+        data: <String, Object?>{'reason': 'family_link'},
+      );
+    }
+    return familyId;
+  }
+}

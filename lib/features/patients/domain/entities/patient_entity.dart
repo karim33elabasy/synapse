@@ -1,0 +1,80 @@
+import 'package:equatable/equatable.dart';
+import 'package:synapse/core/utils/age_util.dart';
+import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
+
+/// A person the clinic serves. Stored in the generic `contacts` table.
+class PatientEntity extends Equatable {
+  const PatientEntity({
+    required this.id,
+    required this.code,
+    required this.fullName,
+    required this.phone,
+    required this.createdAt,
+    required this.updatedAt,
+    this.phone2,
+    this.gender,
+    this.birthDate,
+    this.isBirthDateEstimate = false,
+    this.area,
+    this.notes,
+    this.familyId,
+  });
+
+  final String id;
+
+  /// Patient number made on the device: branch code, device code, serial (LOC-A-000001).
+  /// Never changes.
+  final String code;
+  final String fullName;
+
+  /// E.164, for example +201012345678. Not unique: a family can share one number.
+  final String phone;
+
+  /// Optional second phone, E.164.
+  final String? phone2;
+  final PatientGender? gender;
+
+  /// Date only (UTC midnight).
+  final DateTime? birthDate;
+
+  /// True when [birthDate] was derived from an age in years.
+  final bool isBirthDateEstimate;
+  final String? area;
+  final String? notes;
+
+  /// Shared by patients of one family.
+  final String? familyId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  bool get hasFamily => familyId != null;
+
+  int? ageYears(DateTime now) =>
+      birthDate == null ? null : AgeUtil.ageFrom(birthDate!, now);
+
+  /// Sample data for tests and the gallery.
+  static final PatientEntity fake = PatientEntity(
+    id: '11111111-1111-4111-8111-111111111111',
+    code: 'LOC-A-000001',
+    fullName: 'أحمد مصطفى',
+    phone: '+201012345678',
+    createdAt: DateTime.utc(2026, 11, 11, 9),
+    updatedAt: DateTime.utc(2026, 11, 11, 9),
+  );
+
+  @override
+  List<Object?> get props => <Object?>[
+    id,
+    code,
+    fullName,
+    phone,
+    phone2,
+    gender,
+    birthDate,
+    isBirthDateEstimate,
+    area,
+    notes,
+    familyId,
+    updatedAt,
+  ];
+}

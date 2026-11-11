@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/failure_mapper.dart';
@@ -13,12 +15,25 @@ mixin RepoExecutor {
     }
   }
 
+  /// Errors of a live query become `Left` events, so the screen always hears about them.
   Stream<Either<Failure, T>> executeStream<T>(Stream<T> Function() source) {
+    // The data source may return a stream of a subtype (models); widen it first.
     return source()
-        .map<Either<Failure, T>>(Right<Failure, T>.new)
-        .handleError(
-          (Object e, StackTrace trace) =>
-              Left<Failure, T>(FailureMapper.map(e, trace)),
+        .map<T>((T data) => data)
+        .transform(
+          StreamTransformer<T, Either<Failure, T>>.fromHandlers(
+            handleData: (T data, EventSink<Either<Failure, T>> sink) {
+              sink.add(Right<Failure, T>(data));
+            },
+            handleError:
+                (
+                  Object e,
+                  StackTrace trace,
+                  EventSink<Either<Failure, T>> sink,
+                ) {
+                  sink.add(Left<Failure, T>(FailureMapper.map(e, trace)));
+                },
+          ),
         );
   }
 }
