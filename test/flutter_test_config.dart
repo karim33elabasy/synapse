@@ -15,9 +15,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     final Map<String, dynamic> family = f as Map<String, dynamic>;
     final FontLoader loader = FontLoader(family['family'] as String);
     for (final dynamic font in family['fonts'] as List<dynamic>) {
-      loader.addFont(
-        rootBundle.load((font as Map<String, dynamic>)['asset'] as String),
-      );
+      loader.addFont(rootBundle.load((font as Map<String, dynamic>)['asset'] as String));
     }
     await loader.load();
   }

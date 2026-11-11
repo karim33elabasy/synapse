@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_motion.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/core/widgets/app_pressable.dart';
+
+class AppSegment<T> {
+  const AppSegment({required this.value, required this.label});
+
+  final T value;
+  final String label;
+}
+
+/// A small set of exclusive choices shown side by side (gender, birth date or age).
+class AppSegmented<T> extends StatelessWidget {
+  const AppSegmented({
+    required this.segments,
+    required this.value,
+    required this.onChanged,
+    this.label,
+    super.key,
+  });
+
+  final List<AppSegment<T>> segments;
+  final T value;
+  final ValueChanged<T> onChanged;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (label != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4 + 2),
+            child: Text(label!, style: context.type.label.copyWith(color: c.textSecondary)),
+          ),
+        Container(
+          padding: const EdgeInsets.all(AppSizes.s2),
+          decoration: BoxDecoration(
+            color: c.surfaceSunken,
+            borderRadius: BorderRadius.circular(AppSizes.r8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (final AppSegment<T> s in segments)
+                AppPressable(
+                  key: ValueKey<String>('segment_${s.value}'),
+                  onPressed: () => onChanged(s.value),
+                  radius: AppSizes.r6,
+                  semanticLabel: s.label,
+                  builder: (BuildContext context, PressState state) {
+                    final bool on = s.value == value;
+                    return AnimatedContainer(
+                      duration: AppMotion.of(context, AppMotion.instant),
+                      height: AppDensity.controlHeight(context) - 8,
+                      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: on ? c.surface : AppColors.transparent,
+                        borderRadius: BorderRadius.circular(AppSizes.r6),
+                        border: Border.all(color: on ? c.border : AppColors.transparent),
+                      ),
+                      child: Text(
+                        s.label,
+                        style: context.type.label.copyWith(
+                          color: on ? c.textPrimary : c.textSecondary,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -20,9 +20,7 @@ class AppPhoneText extends StatelessWidget {
       PhoneUtil.display(e164),
       textDirection: ui.TextDirection.ltr,
       maxLines: 1,
-      style: t.numeric(
-        style ?? t.body.copyWith(color: context.colors.textPrimary),
-      ),
+      style: t.numeric(style ?? t.body.copyWith(color: context.colors.textPrimary)),
     );
   }
 }
@@ -41,9 +39,7 @@ class AppCodeText extends StatelessWidget {
       code,
       textDirection: ui.TextDirection.ltr,
       maxLines: 1,
-      style: t.numeric(
-        style ?? t.body.copyWith(color: context.colors.textSecondary),
-      ),
+      style: t.numeric(style ?? t.body.copyWith(color: context.colors.textSecondary)),
     );
   }
 }
@@ -62,9 +58,7 @@ class AppDateText extends StatelessWidget {
     return Text(
       withTime ? AppFormat.dateTime(value, lang) : AppFormat.date(value, lang),
       maxLines: 1,
-      style:
-          style ??
-          context.type.body.copyWith(color: context.colors.textSecondary),
+      style: style ?? context.type.body.copyWith(color: context.colors.textSecondary),
     );
   }
 }

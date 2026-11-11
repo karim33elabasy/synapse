@@ -119,13 +119,9 @@ class AppRail extends StatelessWidget {
             SizedBox(
               height: AppSizes.topBarHeight,
               child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSizes.s16,
-                ),
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
                 child: Row(
-                  mainAxisAlignment: expanded
-                      ? MainAxisAlignment.start
-                      : MainAxisAlignment.center,
+                  mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
                   children: <Widget>[
                     Container(
                       width: 32,
@@ -139,10 +135,7 @@ class AppRail extends StatelessWidget {
                         'S',
                         style: context.type
                             .numeric(context.type.subtitle)
-                            .copyWith(
-                              color: c.rail,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            .copyWith(color: c.rail, fontWeight: FontWeight.w600),
                       ),
                     ),
                     if (expanded) ...<Widget>[
@@ -167,15 +160,11 @@ class AppRail extends StatelessWidget {
             const SizedBox(height: AppSizes.s8),
             Expanded(
               child: ListView(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSizes.s12,
-                ),
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
                 children: <Widget>[
                   for (final RailDestination d in railDestinations())
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        bottom: AppSizes.s4,
-                      ),
+                      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4),
                       child: _RailItem(
                         destination: d,
                         active: _isActive(d),
@@ -219,22 +208,15 @@ class _RailItem extends StatelessWidget {
         final Color fg = active ? white : (s.hovered ? white : c.onRail);
         final Color bg = active
             ? c.railActive
-            : (s.hovered
-                  ? white.withValues(alpha: 0.08)
-                  : AppColors.transparent);
+            : (s.hovered ? white.withValues(alpha: 0.08) : AppColors.transparent);
         return Container(
           height: 44,
           padding: EdgeInsetsDirectional.symmetric(
             horizontal: expanded ? AppSizes.s12 : AppSizes.s4,
           ),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
-          ),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppSizes.r8)),
           child: Row(
-            mainAxisAlignment: expanded
-                ? MainAxisAlignment.start
-                : MainAxisAlignment.center,
+            mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
             children: <Widget>[
               Icon(destination.icon, size: 22, color: fg),
               if (expanded) ...<Widget>[
@@ -272,9 +254,7 @@ class _RailItem extends StatelessWidget {
       return item;
     }
     return Tooltip(
-      message: destination.isLive
-          ? label
-          : '$label · ${ShellStrings.soonTag.tr()}',
+      message: destination.isLive ? label : '$label · ${ShellStrings.soonTag.tr()}',
       child: item,
     );
   }

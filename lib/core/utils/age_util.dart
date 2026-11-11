@@ -1,13 +1,11 @@
 /// Ages and estimated birth dates (data-model.md, "Age entry").
 abstract class AgeUtil {
   /// An age of N years is stored as 1 July of (current year - N).
-  static DateTime birthDateFromAge(int years, DateTime now) =>
-      DateTime.utc(now.year - years, 7);
+  static DateTime birthDateFromAge(int years, DateTime now) => DateTime.utc(now.year - years, 7);
 
   static int ageFrom(DateTime birthDate, DateTime now) {
     int age = now.year - birthDate.year;
-    if (now.month < birthDate.month ||
-        (now.month == birthDate.month && now.day < birthDate.day)) {
+    if (now.month < birthDate.month || (now.month == birthDate.month && now.day < birthDate.day)) {
       age--;
     }
     return age < 0 ? 0 : age;

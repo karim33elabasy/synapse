@@ -22,10 +22,8 @@ import 'package:synapse/features/patients/presentation/widgets/phone_matches_pan
 
 /// How the register sheet ended.
 class RegisterSheetResult {
-  const RegisterSheetResult.registered(PatientEntity this.patient)
-    : existingPatientId = null;
-  const RegisterSheetResult.openExisting(String this.existingPatientId)
-    : patient = null;
+  const RegisterSheetResult.registered(PatientEntity this.patient) : existingPatientId = null;
+  const RegisterSheetResult.openExisting(String this.existingPatientId) : patient = null;
 
   /// A new patient was saved.
   final PatientEntity? patient;
@@ -46,14 +44,9 @@ Future<RegisterSheetResult?> showRegisterPatientSheet(
     builder: (_) => MultiBlocProvider(
       providers: <BlocProvider<dynamic>>[
         BlocProvider<PatientCubit>(create: (_) => factory.createPatientCubit()),
-        BlocProvider<PhoneMatchesCubit>(
-          create: (_) => factory.createPhoneMatchesCubit(),
-        ),
+        BlocProvider<PhoneMatchesCubit>(create: (_) => factory.createPhoneMatchesCubit()),
       ],
-      child: RegisterPatientSheet(
-        initialName: initialName,
-        initialPhone: initialPhone,
-      ),
+      child: RegisterPatientSheet(initialName: initialName, initialPhone: initialPhone),
     ),
   );
 }
@@ -70,12 +63,8 @@ class RegisterPatientSheet extends StatefulWidget {
 }
 
 class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
-  late final TextEditingController _name = TextEditingController(
-    text: widget.initialName ?? '',
-  );
-  late final TextEditingController _phone = TextEditingController(
-    text: widget.initialPhone ?? '',
-  );
+  late final TextEditingController _name = TextEditingController(text: widget.initialName ?? '');
+  late final TextEditingController _phone = TextEditingController(text: widget.initialPhone ?? '');
   final FocusNode _nameFocus = FocusNode();
   final FocusNode _phoneFocus = FocusNode();
   String? _nameError;
@@ -98,15 +87,12 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
     super.dispose();
   }
 
-  bool get _isDirty =>
-      _name.text.trim().isNotEmpty || _phone.text.trim().isNotEmpty;
+  bool get _isDirty => _name.text.trim().isNotEmpty || _phone.text.trim().isNotEmpty;
 
   /// Shows what is missing in plain words and moves to the first field with a problem.
   bool _validate() {
     final ValidationFailure? nameProblem = PatientValidators.name(_name.text);
-    final ValidationFailure? phoneProblem = PatientValidators.phone(
-      _phone.text,
-    );
+    final ValidationFailure? phoneProblem = PatientValidators.phone(_phone.text);
     setState(() {
       _nameError = nameProblem?.messageKey.tr();
       _phoneError = phoneProblem?.messageKey.tr();
@@ -127,9 +113,9 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
       return;
     }
     // Look up now, so a fast typist cannot skip the "same person?" question.
-    final List<PatientSummaryEntity> matches = await context
-        .read<PhoneMatchesCubit>()
-        .lookUp(_phone.text);
+    final List<PatientSummaryEntity> matches = await context.read<PhoneMatchesCubit>().lookUp(
+      _phone.text,
+    );
     if (!mounted || matches.isNotEmpty) {
       return;
     }
@@ -144,8 +130,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
     }
     final String typed = SearchNormalizer.normalize(_name.text);
     final bool sameName = matches.any(
-      (PatientSummaryEntity p) =>
-          SearchNormalizer.normalize(p.fullName) == typed,
+      (PatientSummaryEntity p) => SearchNormalizer.normalize(p.fullName) == typed,
     );
     if (sameName) {
       final bool different = await showAppConfirm(
@@ -201,11 +186,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
           }
         });
       } else {
-        AppToast.show(
-          context,
-          message: f.messageKey.tr(),
-          tone: AppTone.danger,
-        );
+        AppToast.show(context, message: f.messageKey.tr(), tone: AppTone.danger);
       }
     }
   }
@@ -216,9 +197,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
       listener: _onState,
       builder: (BuildContext context, PatientState state) {
         final bool saving = state is LoadingPatientState;
-        final List<PatientSummaryEntity> matches = context
-            .watch<PhoneMatchesCubit>()
-            .state;
+        final List<PatientSummaryEntity> matches = context.watch<PhoneMatchesCubit>().state;
         final bool mustChoose = matches.isNotEmpty;
         return AppSideSheet(
           title: PatientsStrings.registerTitle.tr(),
@@ -289,9 +268,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                   matches: matches,
                   isSaving: saving,
                   onSamePerson: (PatientSummaryEntity p) {
-                    Navigator.of(
-                      context,
-                    ).pop(RegisterSheetResult.openExisting(p.id));
+                    Navigator.of(context).pop(RegisterSheetResult.openExisting(p.id));
                   },
                   onFamilyMember: () => _saveAsFamilyMember(matches),
                 ),

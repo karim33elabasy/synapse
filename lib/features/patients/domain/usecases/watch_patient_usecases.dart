@@ -17,30 +17,24 @@ class WatchPatientUsecase extends StreamUsecase<PatientEntity, String> {
   }
 }
 
-class WatchFamilyMembersUsecase
-    extends StreamUsecase<List<PatientSummaryEntity>, String> {
+class WatchFamilyMembersUsecase extends StreamUsecase<List<PatientSummaryEntity>, String> {
   const WatchFamilyMembersUsecase({required this.repo});
 
   final PatientsRepo repo;
 
   @override
-  Stream<Either<Failure, List<PatientSummaryEntity>>> call({
-    required String params,
-  }) {
+  Stream<Either<Failure, List<PatientSummaryEntity>>> call({required String params}) {
     return repo.watchFamilyMembers(patientId: params);
   }
 }
 
-class WatchPatientHistoryUsecase
-    extends StreamUsecase<List<PatientHistoryEntryEntity>, String> {
+class WatchPatientHistoryUsecase extends StreamUsecase<List<PatientHistoryEntryEntity>, String> {
   const WatchPatientHistoryUsecase({required this.repo});
 
   final PatientsRepo repo;
 
   @override
-  Stream<Either<Failure, List<PatientHistoryEntryEntity>>> call({
-    required String params,
-  }) {
+  Stream<Either<Failure, List<PatientHistoryEntryEntity>>> call({required String params}) {
     return repo.watchPatientHistory(patientId: params);
   }
 }

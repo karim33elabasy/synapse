@@ -15,10 +15,8 @@ class AppProviders extends StatelessWidget {
     return MultiBlocProvider(
       providers: <SingleChildWidget>[
         BlocProvider<ThemeCubit>(
-          create: (_) => ThemeCubit(
-            watchThemeModeUsecase: getIt(),
-            setThemeModeUsecase: getIt(),
-          )..watch(),
+          create: (_) =>
+              ThemeCubit(watchThemeModeUsecase: getIt(), setThemeModeUsecase: getIt())..watch(),
         ),
       ],
       child: child,

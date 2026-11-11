@@ -5,11 +5,9 @@ import 'package:synapse/core/theme/app_typography.dart';
 
 /// Builds `ThemeData` only from the tokens (docs/DESIGN_SYSTEM.md).
 abstract class AppTheme {
-  static ThemeData light(Locale locale) =>
-      _build(AppColors.light, Brightness.light, locale);
+  static ThemeData light(Locale locale) => _build(AppColors.light, Brightness.light, locale);
 
-  static ThemeData dark(Locale locale) =>
-      _build(AppColors.dark, Brightness.dark, locale);
+  static ThemeData dark(Locale locale) => _build(AppColors.dark, Brightness.dark, locale);
 
   static ThemeData _build(AppColors c, Brightness b, Locale locale) {
     final AppTypography t = AppTypography.forLocale(locale);
@@ -34,10 +32,7 @@ abstract class AppTheme {
       canvasColor: c.canvas,
       fontFamily: t.body.fontFamily,
       fontFamilyFallback: t.body.fontFamilyFallback,
-      textTheme: t.toTextTheme().apply(
-        bodyColor: c.textPrimary,
-        displayColor: c.textPrimary,
-      ),
+      textTheme: t.toTextTheme().apply(bodyColor: c.textPrimary, displayColor: c.textPrimary),
       dividerColor: c.border,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
@@ -52,9 +47,7 @@ abstract class AppTheme {
         waitDuration: const Duration(milliseconds: 400),
       ),
       scrollbarTheme: ScrollbarThemeData(
-        thumbColor: WidgetStatePropertyAll<Color>(
-          c.borderControl.withValues(alpha: 0.5),
-        ),
+        thumbColor: WidgetStatePropertyAll<Color>(c.borderControl.withValues(alpha: 0.5)),
         radius: const Radius.circular(AppSizes.r6),
       ),
       extensions: <ThemeExtension<dynamic>>[c],

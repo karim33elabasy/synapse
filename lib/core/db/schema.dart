@@ -40,15 +40,9 @@ const Schema appSchema = Schema(<Table>[
     ],
     indexes: <Index>[
       Index('contacts_code', <IndexedColumn>[IndexedColumn(ContactsCols.code)]),
-      Index('contacts_phone', <IndexedColumn>[
-        IndexedColumn(ContactsCols.phoneE164),
-      ]),
-      Index('contacts_family', <IndexedColumn>[
-        IndexedColumn(ContactsCols.familyId),
-      ]),
-      Index('contacts_updated', <IndexedColumn>[
-        IndexedColumn(CommonCols.updatedAt),
-      ]),
+      Index('contacts_phone', <IndexedColumn>[IndexedColumn(ContactsCols.phoneE164)]),
+      Index('contacts_family', <IndexedColumn>[IndexedColumn(ContactsCols.familyId)]),
+      Index('contacts_updated', <IndexedColumn>[IndexedColumn(CommonCols.updatedAt)]),
     ],
   ),
   Table(
@@ -70,10 +64,6 @@ const Schema appSchema = Schema(<Table>[
       ]),
     ],
   ),
-  Table.localOnly(Tables.localCounters, <Column>[
-    Column.integer(LocalCountersCols.value),
-  ]),
-  Table.localOnly(Tables.deviceSettings, <Column>[
-    Column.text(DeviceSettingsCols.value),
-  ]),
+  Table.localOnly(Tables.localCounters, <Column>[Column.integer(LocalCountersCols.value)]),
+  Table.localOnly(Tables.deviceSettings, <Column>[Column.text(DeviceSettingsCols.value)]),
 ]);

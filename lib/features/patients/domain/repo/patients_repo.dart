@@ -36,13 +36,9 @@ abstract class PatientsRepo {
 
   /// Insert the patient, its number, its family link and its event in one transaction.
   /// [params] must already be valid.
-  Future<Either<Failure, PatientEntity>> registerPatient({
-    required RegisterPatientParams params,
-  });
+  Future<Either<Failure, PatientEntity>> registerPatient({required RegisterPatientParams params});
 
   /// Update details, family link and event in one transaction. The code never changes.
   /// [params] must already be valid.
-  Future<Either<Failure, PatientEntity>> updatePatient({
-    required UpdatePatientParams params,
-  });
+  Future<Either<Failure, PatientEntity>> updatePatient({required UpdatePatientParams params});
 }

@@ -18,39 +18,32 @@ void main() {
   setUp(() async => h = await PatientsHarness.open());
   tearDown(() => h.dispose());
 
-  Future<List<DbRow>> rows(String table) =>
-      h.t.db.getAll('SELECT * FROM $table');
+  Future<List<DbRow>> rows(String table) => h.t.db.getAll('SELECT * FROM $table');
 
   group('register', () {
-    test(
-      'inserts one stamped contact with a code and one contact_created event',
-      () async {
-        final PatientModel p = await h.add('  Mona   Ali ', '01012345678');
-        expect(p.code, 'LOC-A-000001');
-        expect(p.fullName, 'Mona Ali');
-        expect(p.phone, '+201012345678');
+    test('inserts one stamped contact with a code and one contact_created event', () async {
+      final PatientModel p = await h.add('  Mona   Ali ', '01012345678');
+      expect(p.code, 'LOC-A-000001');
+      expect(p.fullName, 'Mona Ali');
+      expect(p.phone, '+201012345678');
 
-        final DbRow c = (await rows(Tables.contacts)).single;
-        expect(c['source'], 'walk_in');
-        expect(c['lifecycle'], 'active');
-        expect(c['org_id'], '00000000-0000-4000-8000-000000000001');
-        expect(c['first_branch_id'], '00000000-0000-4000-8000-000000000002');
-        expect(c['created_by'], '00000000-0000-4000-8000-000000000003');
-        expect(c['updated_by'], '00000000-0000-4000-8000-000000000003');
-        expect(c['device_id'], '00000000-0000-4000-8000-000000000004');
-        expect(c['created_at'], isNotNull);
-        expect(c['deleted_at'], isNull);
-        expect(
-          c['search_text'],
-          'mona ali 201012345678 01012345678 loc-a-000001',
-        );
+      final DbRow c = (await rows(Tables.contacts)).single;
+      expect(c['source'], 'walk_in');
+      expect(c['lifecycle'], 'active');
+      expect(c['org_id'], '00000000-0000-4000-8000-000000000001');
+      expect(c['first_branch_id'], '00000000-0000-4000-8000-000000000002');
+      expect(c['created_by'], '00000000-0000-4000-8000-000000000003');
+      expect(c['updated_by'], '00000000-0000-4000-8000-000000000003');
+      expect(c['device_id'], '00000000-0000-4000-8000-000000000004');
+      expect(c['created_at'], isNotNull);
+      expect(c['deleted_at'], isNull);
+      expect(c['search_text'], 'mona ali 201012345678 01012345678 loc-a-000001');
 
-        final DbRow e = (await rows(Tables.events)).single;
-        expect(e['event_type_key'], 'contact_created');
-        expect(e['contact_id'], p.id);
-        expect(e['source'], 'manual');
-      },
-    );
+      final DbRow e = (await rows(Tables.events)).single;
+      expect(e['event_type_key'], 'contact_created');
+      expect(e['contact_id'], p.id);
+      expect(e['source'], 'manual');
+    });
 
     test('numbers are sequential and never repeat', () async {
       final Set<String> codes = <String>{};
@@ -71,20 +64,17 @@ void main() {
       expect((await h.add('C Three', '01012345678')).code, 'LOC-A-000003');
     });
 
-    test(
-      'a failure inside the transaction leaves no row and burns no number',
-      () async {
-        await expectLater(
-          h.t.db.writeTransaction((DbTransaction tx) async {
-            await h.numbering.nextPatientCode(tx);
-            throw StateError('boom');
-          }),
-          throwsA(anything),
-        );
-        expect(await rows(Tables.contacts), isEmpty);
-        expect((await h.add('First', '01012345678')).code, 'LOC-A-000001');
-      },
-    );
+    test('a failure inside the transaction leaves no row and burns no number', () async {
+      await expectLater(
+        h.t.db.writeTransaction((DbTransaction tx) async {
+          await h.numbering.nextPatientCode(tx);
+          throw StateError('boom');
+        }),
+        throwsA(anything),
+      );
+      expect(await rows(Tables.contacts), isEmpty);
+      expect((await h.add('First', '01012345678')).code, 'LOC-A-000001');
+    });
   });
 
   group('search', () {
@@ -114,12 +104,9 @@ void main() {
       expect(await find('فاطمه'), <String>['فاطمة الزهراء']);
     });
 
-    test(
-      'Latin name ignores case; starts-with ranks before word-starts-with',
-      () async {
-        expect(await find('ahmed'), <String>['Ahmed Samir', 'Mohamed Ahmed']);
-      },
-    );
+    test('Latin name ignores case; starts-with ranks before word-starts-with', () async {
+      expect(await find('ahmed'), <String>['Ahmed Samir', 'Mohamed Ahmed']);
+    });
 
     test('any part of a phone, in national form', () async {
       expect(await find('5432'), <String>['فاطمة الزهراء']);
@@ -137,9 +124,7 @@ void main() {
 
     test('the list updates by itself when a patient is added', () async {
       final List<int> sizes = <int>[];
-      final sub = h.ds.watchPatients(query: '', limit: 50).listen((
-        List<PatientSummaryModel> l,
-      ) {
+      final sub = h.ds.watchPatients(query: '', limit: 50).listen((List<PatientSummaryModel> l) {
         sizes.add(l.length);
       });
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -152,77 +137,46 @@ void main() {
   });
 
   group('family', () {
-    test(
-      'findByPhone returns everyone on the number and honours exceptPatientId',
-      () async {
-        final PatientModel mona = await h.add('Mona', '01012345678');
-        await h.add('Omar', '01012345678');
-        await h.add('Other', '01112345678');
-        final PhoneNumber phone = PhoneUtil.parse('01012345678')!;
-        expect((await h.ds.findByPhone(phone: phone)).length, 2);
-        expect(
-          (await h.ds.findByPhone(
-            phone: phone,
-            exceptPatientId: mona.id,
-          )).single.fullName,
-          'Omar',
-        );
-      },
-    );
+    test('findByPhone returns everyone on the number and honours exceptPatientId', () async {
+      final PatientModel mona = await h.add('Mona', '01012345678');
+      await h.add('Omar', '01012345678');
+      await h.add('Other', '01112345678');
+      final PhoneNumber phone = PhoneUtil.parse('01012345678')!;
+      expect((await h.ds.findByPhone(phone: phone)).length, 2);
+      expect(
+        (await h.ds.findByPhone(phone: phone, exceptPatientId: mona.id)).single.fullName,
+        'Omar',
+      );
+    });
 
-    test(
-      'family member with no existing family links everyone on the phone',
-      () async {
-        final PatientModel mona = await h.add('Mona', '01012345678');
-        final PatientModel omar = await h.add(
-          'Omar',
-          '01012345678',
-          familyOf: mona.id,
-        );
-        final List<DbRow> c = await rows(Tables.contacts);
-        expect(c.map((DbRow r) => r['family_id']).toSet().length, 1);
-        expect(c.first['family_id'], isNotNull);
-        expect(omar.familyId, isNotNull);
-        expect(omar.code, 'LOC-A-000002');
+    test('family member with no existing family links everyone on the phone', () async {
+      final PatientModel mona = await h.add('Mona', '01012345678');
+      final PatientModel omar = await h.add('Omar', '01012345678', familyOf: mona.id);
+      final List<DbRow> c = await rows(Tables.contacts);
+      expect(c.map((DbRow r) => r['family_id']).toSet().length, 1);
+      expect(c.first['family_id'], isNotNull);
+      expect(omar.familyId, isNotNull);
+      expect(omar.code, 'LOC-A-000002');
 
-        final List<DbRow> monaEvents = await h.t.db.getAll(
-          'SELECT * FROM ${Tables.events} WHERE contact_id = ? AND event_type_key = ?',
-          <Object?>[mona.id, 'contact_updated'],
-        );
-        expect(
-          jsonDecode(monaEvents.single['data']! as String),
-          <String, dynamic>{'reason': 'family_link'},
-        );
+      final List<DbRow> monaEvents = await h.t.db.getAll(
+        'SELECT * FROM ${Tables.events} WHERE contact_id = ? AND event_type_key = ?',
+        <Object?>[mona.id, 'contact_updated'],
+      );
+      expect(jsonDecode(monaEvents.single['data']! as String), <String, dynamic>{
+        'reason': 'family_link',
+      });
 
-        expect(
-          (await h.ds.watchFamilyMembers(patientId: omar.id).first)
-              .single
-              .fullName,
-          'Mona',
-        );
-        expect(
-          (await h.ds.watchFamilyMembers(patientId: mona.id).first)
-              .single
-              .fullName,
-          'Omar',
-        );
-      },
-    );
+      expect((await h.ds.watchFamilyMembers(patientId: omar.id).first).single.fullName, 'Mona');
+      expect((await h.ds.watchFamilyMembers(patientId: mona.id).first).single.fullName, 'Omar');
+    });
 
     test('joining an existing family changes no existing row', () async {
       final PatientModel mona = await h.add('Mona', '01012345678');
       await h.add('Omar', '01012345678', familyOf: mona.id);
       final int eventsBefore = (await rows(Tables.events)).length;
-      final PatientModel sara = await h.add(
-        'Sara',
-        '01012345678',
-        familyOf: mona.id,
-      );
+      final PatientModel sara = await h.add('Sara', '01012345678', familyOf: mona.id);
       expect((await rows(Tables.events)).length, eventsBefore + 1);
-      expect(
-        (await h.ds.watchFamilyMembers(patientId: sara.id).first).length,
-        2,
-      );
+      expect((await h.ds.watchFamilyMembers(patientId: sara.id).first).length, 2);
     });
 
     test('a patient without a family has no members', () async {
@@ -262,41 +216,32 @@ void main() {
       );
     }
 
-    test(
-      'changes only what changed and writes one event listing those columns',
-      () async {
-        final PatientModel after = await h.ds.updatePatient(
-          params: params(
-            name: 'Ahmed Mostafa',
-            gender: PatientGender.male,
-            area: 'Maadi',
-          ),
-        );
-        expect(after.fullName, 'Ahmed Mostafa');
-        expect(after.code, p.code);
-        expect(after.createdAt, p.createdAt);
-        expect(after.updatedAt.isAfter(p.updatedAt), isTrue);
+    test('changes only what changed and writes one event listing those columns', () async {
+      final PatientModel after = await h.ds.updatePatient(
+        params: params(name: 'Ahmed Mostafa', gender: PatientGender.male, area: 'Maadi'),
+      );
+      expect(after.fullName, 'Ahmed Mostafa');
+      expect(after.code, p.code);
+      expect(after.createdAt, p.createdAt);
+      expect(after.updatedAt.isAfter(p.updatedAt), isTrue);
 
-        final List<DbRow> events = await h.t.db.getAll(
-          'SELECT * FROM ${Tables.events} WHERE event_type_key = ?',
-          <Object?>['contact_updated'],
-        );
-        final Map<String, dynamic> data =
-            jsonDecode(events.single['data']! as String)
-                as Map<String, dynamic>;
-        final Map<String, dynamic> changes =
-            data['changes'] as Map<String, dynamic>;
-        expect(changes.keys.toSet(), <String>{'full_name', 'gender', 'area'});
-        expect(changes['full_name'], <String, dynamic>{
-          'from': 'Ahmd Mostafa',
-          'to': 'Ahmed Mostafa',
-        });
-        expect(changes.containsKey('search_text'), isFalse);
+      final List<DbRow> events = await h.t.db.getAll(
+        'SELECT * FROM ${Tables.events} WHERE event_type_key = ?',
+        <Object?>['contact_updated'],
+      );
+      final Map<String, dynamic> data =
+          jsonDecode(events.single['data']! as String) as Map<String, dynamic>;
+      final Map<String, dynamic> changes = data['changes'] as Map<String, dynamic>;
+      expect(changes.keys.toSet(), <String>{'full_name', 'gender', 'area'});
+      expect(changes['full_name'], <String, dynamic>{
+        'from': 'Ahmd Mostafa',
+        'to': 'Ahmed Mostafa',
+      });
+      expect(changes.containsKey('search_text'), isFalse);
 
-        final DbRow row = (await rows(Tables.contacts)).single;
-        expect(row['search_text'], contains('ahmed mostafa'));
-      },
-    );
+      final DbRow row = (await rows(Tables.contacts)).single;
+      expect(row['search_text'], contains('ahmed mostafa'));
+    });
 
     test('nothing changed: no write and no event', () async {
       final PatientModel after = await h.ds.updatePatient(params: params());
@@ -304,20 +249,15 @@ void main() {
       expect((await rows(Tables.events)).length, 1);
     });
 
-    test(
-      'age is stored as an estimated birth date and stays stable on re-save',
-      () async {
-        final PatientModel a = await h.ds.updatePatient(
-          params: params(age: 34),
-        );
-        expect(a.birthDate, DateTime.utc(1992, 7));
-        expect(a.isBirthDateEstimate, isTrue);
-        expect(a.ageYears(h.t.clock.now()), 34);
-        final int events = (await rows(Tables.events)).length;
-        await h.ds.updatePatient(params: params(age: 34));
-        expect((await rows(Tables.events)).length, events);
-      },
-    );
+    test('age is stored as an estimated birth date and stays stable on re-save', () async {
+      final PatientModel a = await h.ds.updatePatient(params: params(age: 34));
+      expect(a.birthDate, DateTime.utc(1992, 7));
+      expect(a.isBirthDateEstimate, isTrue);
+      expect(a.ageYears(h.t.clock.now()), 34);
+      final int events = (await rows(Tables.events)).length;
+      await h.ds.updatePatient(params: params(age: 34));
+      expect((await rows(Tables.events)).length, events);
+    });
 
     test('an exact birth date clears the estimate flag', () async {
       await h.ds.updatePatient(params: params(age: 34));
@@ -328,64 +268,37 @@ void main() {
       expect(b.isBirthDateEstimate, isFalse);
     });
 
-    test(
-      'second phone is searchable; clearing optional fields stores null',
-      () async {
-        await h.ds.updatePatient(
-          params: params(phone2: '01112223334', notes: 'note'),
-        );
-        expect(
-          (await h.ds.watchPatients(query: '2223334', limit: 5).first)
-              .single
-              .id,
-          p.id,
-        );
-        final PatientModel cleared = await h.ds.updatePatient(params: params());
-        expect(cleared.phone2, isNull);
-        expect(cleared.notes, isNull);
-      },
-    );
+    test('second phone is searchable; clearing optional fields stores null', () async {
+      await h.ds.updatePatient(
+        params: params(phone2: '01112223334', notes: 'note'),
+      );
+      expect((await h.ds.watchPatients(query: '2223334', limit: 5).first).single.id, p.id);
+      final PatientModel cleared = await h.ds.updatePatient(params: params());
+      expect(cleared.phone2, isNull);
+      expect(cleared.notes, isNull);
+    });
 
     test('watchPatient emits the new value; history is newest first', () async {
       await h.ds.updatePatient(params: params(name: 'Ahmed Mostafa'));
-      expect(
-        (await h.ds.watchPatient(id: p.id).first).fullName,
-        'Ahmed Mostafa',
-      );
+      expect((await h.ds.watchPatient(id: p.id).first).fullName, 'Ahmed Mostafa');
       final List<PatientHistoryEntryEntity> hist = await h.ds
           .watchPatientHistory(patientId: p.id)
           .first;
-      expect(
-        hist.map((PatientHistoryEntryEntity e) => e.type).toList(),
-        <PatientHistoryType>[
-          PatientHistoryType.detailsChanged,
-          PatientHistoryType.registered,
-        ],
-      );
+      expect(hist.map((PatientHistoryEntryEntity e) => e.type).toList(), <PatientHistoryType>[
+        PatientHistoryType.detailsChanged,
+        PatientHistoryType.registered,
+      ]);
       expect(hist.first.changedFields, <String>['full_name']);
     });
 
     test('unknown id: watch and update report not found', () async {
-      await expectLater(
-        h.ds.watchPatient(id: 'nope').first,
-        throwsA(isA<NotFoundException>()),
-      );
+      await expectLater(h.ds.watchPatient(id: 'nope').first, throwsA(isA<NotFoundException>()));
       final result = await h.repo.updatePatient(
-        params: const UpdatePatientParams(
-          id: 'nope',
-          fullName: 'Xx',
-          phoneInput: '01012345678',
-        ),
+        params: const UpdatePatientParams(id: 'nope', fullName: 'Xx', phoneInput: '01012345678'),
       );
-      expect(
-        result.fold((Failure f) => f, (_) => null),
-        isA<NotFoundFailure>(),
-      );
+      expect(result.fold((Failure f) => f, (_) => null), isA<NotFoundFailure>());
       final watched = await h.repo.watchPatient(id: 'nope').first;
-      expect(
-        watched.fold((Failure f) => f, (_) => null),
-        isA<NotFoundFailure>(),
-      );
+      expect(watched.fold((Failure f) => f, (_) => null), isA<NotFoundFailure>());
     });
   });
 }

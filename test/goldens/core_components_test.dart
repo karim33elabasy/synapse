@@ -23,24 +23,10 @@ void main() {
           spacing: AppSizes.s12,
           runSpacing: AppSizes.s12,
           children: <Widget>[
-            for (final AppButtonVariant v
-                in AppButtonVariant.values) ...<Widget>[
-              AppButton(
-                label: _t(l, 'Save', 'حفظ'),
-                variant: v,
-                onPressed: () {},
-              ),
-              AppButton(
-                label: _t(l, 'Save', 'حفظ'),
-                variant: v,
-                onPressed: null,
-              ),
-              AppButton(
-                label: _t(l, 'Save', 'حفظ'),
-                variant: v,
-                onPressed: () {},
-                isLoading: true,
-              ),
+            for (final AppButtonVariant v in AppButtonVariant.values) ...<Widget>[
+              AppButton(label: _t(l, 'Save', 'حفظ'), variant: v, onPressed: () {}),
+              AppButton(label: _t(l, 'Save', 'حفظ'), variant: v, onPressed: null),
+              AppButton(label: _t(l, 'Save', 'حفظ'), variant: v, onPressed: () {}, isLoading: true),
             ],
             AppButton(
               label: _t(l, 'New patient', 'مريض جديد'),
@@ -50,28 +36,11 @@ void main() {
               onPressed: () {},
             ),
             AppIconButton(icon: AppIcons.bell, tooltip: 'x', onPressed: () {}),
-            AppIconButton(
-              icon: AppIcons.edit,
-              tooltip: 'x',
-              onPressed: () {},
-              isActive: true,
-            ),
-            AppChip(
-              label: _t(l, 'All', 'الكل'),
-              selected: true,
-              onPressed: () {},
-            ),
-            AppChip(
-              label: _t(l, 'Family', 'عائلة'),
-              icon: AppIcons.family,
-              onPressed: () {},
-            ),
+            AppIconButton(icon: AppIcons.edit, tooltip: 'x', onPressed: () {}, isActive: true),
+            AppChip(label: _t(l, 'All', 'الكل'), selected: true, onPressed: () {}),
+            AppChip(label: _t(l, 'Family', 'عائلة'), icon: AppIcons.family, onPressed: () {}),
             for (final AppTone tone in AppTone.values)
-              AppStatusChip(
-                label: _t(l, 'Status', 'الحالة'),
-                tone: tone,
-                icon: AppIcons.info,
-              ),
+              AppStatusChip(label: _t(l, 'Status', 'الحالة'), tone: tone, icon: AppIcons.info),
           ],
         ),
         locale: l,
@@ -90,15 +59,8 @@ void main() {
         AppEmptyState(
           icon: AppIcons.emptyPatients,
           title: _t(l, 'No patients yet', 'لسه مفيش مرضى'),
-          body: _t(
-            l,
-            'They appear here once registered.',
-            'هيظهروا هنا أول ما يتسجلوا.',
-          ),
-          action: AppButton(
-            label: _t(l, 'New patient', 'مريض جديد'),
-            onPressed: () {},
-          ),
+          body: _t(l, 'They appear here once registered.', 'هيظهروا هنا أول ما يتسجلوا.'),
+          action: AppButton(label: _t(l, 'New patient', 'مريض جديد'), onPressed: () {}),
         ),
         locale: l,
         dark: combo.dark,

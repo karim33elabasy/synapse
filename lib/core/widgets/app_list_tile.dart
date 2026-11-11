@@ -25,14 +25,13 @@ class AppAvatar extends StatelessWidget {
       return first.toUpperCase();
     }
     // Arabic letters join when adjacent, so keep a thin space between the two initials.
-    return '$first ${String.fromCharCode(parts.last.runes.first)}'
-        .toUpperCase();
+    return '$first ${String.fromCharCode(parts.last.runes.first)}'.toUpperCase();
   }
 
   @override
   Widget build(BuildContext context) {
-    final Color hue = AppColors
-        .departmentHues[name.hashCode.abs() % AppColors.departmentHues.length];
+    final Color hue =
+        AppColors.departmentHues[name.hashCode.abs() % AppColors.departmentHues.length];
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,
@@ -83,17 +82,12 @@ class AppListTile extends StatelessWidget {
           vertical: AppSizes.s8,
         ),
         decoration: BoxDecoration(
-          color: selected
-              ? c.primarySoft
-              : (hovered ? c.surfaceSunken : AppColors.transparent),
+          color: selected ? c.primarySoft : (hovered ? c.surfaceSunken : AppColors.transparent),
           borderRadius: BorderRadius.circular(AppSizes.r8),
         ),
         child: Row(
           children: <Widget>[
-            if (leading != null) ...<Widget>[
-              leading!,
-              const SizedBox(width: AppSizes.s12),
-            ],
+            if (leading != null) ...<Widget>[leading!, const SizedBox(width: AppSizes.s12)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,18 +97,13 @@ class AppListTile extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.type.bodyStrong.copyWith(
-                      color: c.textPrimary,
-                    ),
+                    style: context.type.bodyStrong.copyWith(color: c.textPrimary),
                   ),
                   ?subtitle,
                 ],
               ),
             ),
-            if (trailing != null) ...<Widget>[
-              const SizedBox(width: AppSizes.s8),
-              trailing!,
-            ],
+            if (trailing != null) ...<Widget>[const SizedBox(width: AppSizes.s8), trailing!],
           ],
         ),
       );

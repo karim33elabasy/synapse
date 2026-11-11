@@ -26,17 +26,11 @@ abstract class PhoneUtil {
     }
     try {
       final pnp.IsoCode region = pnp.IsoCode.values.byName(defaultRegion);
-      final pnp.PhoneNumber parsed = pnp.PhoneNumber.parse(
-        cleaned,
-        callerCountry: region,
-      );
+      final pnp.PhoneNumber parsed = pnp.PhoneNumber.parse(cleaned, callerCountry: region);
       if (!parsed.isValid()) {
         return null;
       }
-      return PhoneNumber(
-        e164: parsed.international,
-        national: _display(parsed, region),
-      );
+      return PhoneNumber(e164: parsed.international, national: _display(parsed, region));
     } catch (_) {
       return null;
     }
@@ -51,9 +45,7 @@ abstract class PhoneUtil {
     if (parsed.isoCode == home) {
       // National form as people say and type it: leading 0, grouped 3-4-4 for mobiles.
       final String n = '0${parsed.nsn}';
-      return n.length == 11
-          ? '${n.substring(0, 3)} ${n.substring(3, 7)} ${n.substring(7)}'
-          : n;
+      return n.length == 11 ? '${n.substring(0, 3)} ${n.substring(3, 7)} ${n.substring(7)}' : n;
     }
     return '+${parsed.countryCode} ${parsed.formatNsn(format: pnp.NsnFormat.international)}';
   }

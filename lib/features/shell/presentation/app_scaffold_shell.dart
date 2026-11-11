@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_rail.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_top_bar.dart';
+import 'package:synapse/features/shell/presentation/widgets/global_search.dart';
 
 /// The application frame: rail, top bar and the current page on the canvas.
 class AppScaffoldShell extends StatelessWidget {
-  const AppScaffoldShell({
-    required this.location,
-    required this.child,
-    super.key,
-  });
+  const AppScaffoldShell({required this.location, required this.child, super.key});
 
   final String location;
   final Widget child;
@@ -29,15 +28,15 @@ class AppScaffoldShell extends StatelessWidget {
       // Fixed shortcuts (docs/DESIGN_SYSTEM.md section 8). They do not fire while a
       // sheet or dialog is open, because focus is then outside the shell.
       bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.f2): () =>
-            context.go(AppRoutes.patientsNew),
+        const SingleActivator(LogicalKeyboardKey.f2): () => context.go(AppRoutes.patientsNew),
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _openSearch(context),
       },
-      child: Focus(
-        autofocus: true,
-        skipTraversal: true,
-        child: _frame(context, wide, gutter),
-      ),
+      child: Focus(autofocus: true, skipTraversal: true, child: _frame(context, wide, gutter)),
     );
+  }
+
+  void _openSearch(BuildContext context) {
+    showGlobalSearch(context, cubitFactory: context.read<GlobalSearchFactory>().create);
   }
 
   Widget _frame(BuildContext context, bool wide, double gutter) {
@@ -53,15 +52,10 @@ class AppScaffoldShell extends StatelessWidget {
           Expanded(
             child: Column(
               children: <Widget>[
-                const AppTopBar(),
+                AppTopBar(onSearch: () => _openSearch(context)),
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      gutter,
-                      gutter,
-                      gutter,
-                      0,
-                    ),
+                    padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter, gutter, 0),
                     child: child,
                   ),
                 ),
@@ -72,4 +66,11 @@ class AppScaffoldShell extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Creates the patient list cubit the global search uses. Provided by the router.
+class GlobalSearchFactory {
+  const GlobalSearchFactory(this.create);
+
+  final WatchPatientsCubit Function() create;
 }

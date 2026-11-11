@@ -40,12 +40,9 @@ abstract class PatientsStrings {
   static const String samePhoneExplain = 'patients.same_phone.explain';
   static const String samePerson = 'patients.same_phone.same_person';
   static const String familyMember = 'patients.same_phone.family_member';
-  static const String sameNameTitle =
-      'patients.same_phone.same_name_confirm_title';
-  static const String sameNameBody =
-      'patients.same_phone.same_name_confirm_body';
-  static const String sameNameConfirm =
-      'patients.same_phone.same_name_confirm_yes';
+  static const String sameNameTitle = 'patients.same_phone.same_name_confirm_title';
+  static const String sameNameBody = 'patients.same_phone.same_name_confirm_body';
+  static const String sameNameConfirm = 'patients.same_phone.same_name_confirm_yes';
 
   // Validation
   static const String vNameRequired = 'patients.validation.name_required';

@@ -24,10 +24,7 @@ void main() {
     await ds.setThemeMode(mode: ThemeModeSetting.dark);
     await ds.setThemeMode(mode: ThemeModeSetting.dark);
     expect(await ds.watchThemeMode().first, ThemeModeSetting.dark);
-    expect(
-      (await t.db.getAll('SELECT * FROM ${Tables.deviceSettings}')).length,
-      1,
-    );
+    expect((await t.db.getAll('SELECT * FROM ${Tables.deviceSettings}')).length, 1);
     await ds.setThemeMode(mode: ThemeModeSetting.light);
     expect(await ds.watchThemeMode().first, ThemeModeSetting.light);
   });

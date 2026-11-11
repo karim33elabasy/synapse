@@ -14,9 +14,7 @@ abstract class FailureMapper {
       return const NotFoundFailure();
     }
     // Only the type is kept: an exception message could contain patient data.
-    final String type = error is AppException
-        ? error.type
-        : error.runtimeType.toString();
+    final String type = error is AppException ? error.type : error.runtimeType.toString();
     AppLogger.error('failure: $type');
     if (error is StorageException) {
       return StorageFailure(errorMessage: type);

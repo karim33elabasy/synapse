@@ -8,7 +8,9 @@ import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
+import 'package:synapse/features/patients/presentation/patient_profile_screen.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/patients_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
@@ -27,27 +29,24 @@ abstract class AppRouter {
             return MultiRepositoryProvider(
               providers: <SingleChildWidget>[
                 RepositoryProvider<ClockService>.value(value: getIt()),
-                RepositoryProvider<PatientsFactory>.value(
-                  value: patientsFactory(),
+                RepositoryProvider<PatientsFactory>.value(value: patientsFactory()),
+                RepositoryProvider<GlobalSearchFactory>.value(
+                  value: GlobalSearchFactory(
+                    () => WatchPatientsCubit(watchPatientsUsecase: getIt(), limit: 8),
+                  ),
                 ),
               ],
               child: AppScaffoldShell(location: state.uri.path, child: child),
             );
           },
           routes: <RouteBase>[
-            GoRoute(
-              path: AppRoutes.root,
-              redirect: (_, _) => AppRoutes.patients,
-            ),
+            GoRoute(path: AppRoutes.root, redirect: (_, _) => AppRoutes.patients),
             GoRoute(
               path: AppRoutes.patientsNew,
               redirect: (_, GoRouterState s) {
                 return Uri(
                   path: AppRoutes.patients,
-                  queryParameters: <String, String>{
-                    'new': '1',
-                    ...s.uri.queryParameters,
-                  },
+                  queryParameters: <String, String>{'new': '1', ...s.uri.queryParameters},
                 ).toString();
               },
             ),
@@ -58,12 +57,36 @@ abstract class AppRouter {
                 return _page(
                   s,
                   BlocProvider<WatchPatientsCubit>(
-                    create: (_) =>
-                        WatchPatientsCubit(watchPatientsUsecase: getIt()),
+                    create: (_) => WatchPatientsCubit(watchPatientsUsecase: getIt()),
                     child: PatientsScreen(
                       registerRequest: q['new'] == '1'
                           ? RegisterRequest(name: q['name'], phone: q['phone'])
                           : null,
+                    ),
+                  ),
+                );
+              },
+            ),
+            GoRoute(
+              path: AppRoutes.patientProfile,
+              pageBuilder: (_, GoRouterState s) {
+                return _page(
+                  s,
+                  MultiBlocProvider(
+                    providers: <SingleChildWidget>[
+                      BlocProvider<WatchPatientCubit>(
+                        create: (_) => WatchPatientCubit(watchPatientUsecase: getIt()),
+                      ),
+                      BlocProvider<WatchFamilyCubit>(
+                        create: (_) => WatchFamilyCubit(watchFamilyMembersUsecase: getIt()),
+                      ),
+                      BlocProvider<WatchHistoryCubit>(
+                        create: (_) => WatchHistoryCubit(watchPatientHistoryUsecase: getIt()),
+                      ),
+                    ],
+                    child: PatientProfileScreen(
+                      key: ValueKey<String>(s.pathParameters['id'] ?? ''),
+                      patientId: s.pathParameters['id'] ?? '',
                     ),
                   ),
                 );
@@ -85,10 +108,7 @@ abstract class AppRouter {
       errorPageBuilder: (BuildContext context, GoRouterState state) {
         return _page(
           state,
-          AppScaffoldShell(
-            location: state.uri.path,
-            child: const NotFoundScreen(),
-          ),
+          AppScaffoldShell(location: state.uri.path, child: const NotFoundScreen()),
         );
       },
     );
@@ -96,14 +116,10 @@ abstract class AppRouter {
 
   static PatientsFactory patientsFactory() {
     return PatientsFactory(
-      createPatientCubit: () => PatientCubit(
-        registerPatientUsecase: getIt(),
-        updatePatientUsecase: getIt(),
-      ),
-      createPhoneMatchesCubit: ({String? exceptPatientId}) => PhoneMatchesCubit(
-        findPatientsByPhoneUsecase: getIt(),
-        exceptPatientId: exceptPatientId,
-      ),
+      createPatientCubit: () =>
+          PatientCubit(registerPatientUsecase: getIt(), updatePatientUsecase: getIt()),
+      createPhoneMatchesCubit: ({String? exceptPatientId}) =>
+          PhoneMatchesCubit(findPatientsByPhoneUsecase: getIt(), exceptPatientId: exceptPatientId),
     );
   }
 

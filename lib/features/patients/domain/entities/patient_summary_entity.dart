@@ -29,12 +29,5 @@ class PatientSummaryEntity extends Equatable {
   );
 
   @override
-  List<Object?> get props => <Object?>[
-    id,
-    code,
-    fullName,
-    phone,
-    birthDate,
-    updatedAt,
-  ];
+  List<Object?> get props => <Object?>[id, code, fullName, phone, birthDate, updatedAt];
 }

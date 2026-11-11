@@ -19,31 +19,19 @@ class PatientsHarness {
   static Future<PatientsHarness> open() async {
     final TestDatabase t = await TestDatabase.open();
     const TemporaryIdentity identity = TemporaryIdentity();
-    final NumberingService numbering = NumberingService(
-      db: t.db,
-      identity: identity,
-    );
+    final NumberingService numbering = NumberingService(db: t.db, identity: identity);
     final LocalPatientsDatasource ds = LocalPatientsDatasource(
       db: t.db,
       identity: identity,
       clock: t.clock,
       numbering: numbering,
     );
-    return PatientsHarness._(
-      t,
-      numbering,
-      ds,
-      PatientsRepoImpl(datasource: ds),
-    );
+    return PatientsHarness._(t, numbering, ds, PatientsRepoImpl(datasource: ds));
   }
 
   Future<PatientModel> add(String name, String phone, {String? familyOf}) {
     return ds.registerPatient(
-      params: RegisterPatientParams(
-        fullName: name,
-        phoneInput: phone,
-        familyOfPatientId: familyOf,
-      ),
+      params: RegisterPatientParams(fullName: name, phoneInput: phone, familyOfPatientId: familyOf),
     );
   }
 

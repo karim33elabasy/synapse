@@ -12,20 +12,11 @@ typedef DbRow = Map<String, Object?>;
 /// and money tables are insert-only (constitution, Principle III).
 abstract class AppDatabase {
   /// Live query: emits now and again whenever one of the tables it reads changes.
-  Stream<List<DbRow>> watch(
-    String sql, {
-    List<Object?> parameters = const <Object?>[],
-  });
+  Stream<List<DbRow>> watch(String sql, {List<Object?> parameters = const <Object?>[]});
 
-  Future<List<DbRow>> getAll(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]);
+  Future<List<DbRow>> getAll(String sql, [List<Object?> parameters = const <Object?>[]]);
 
-  Future<DbRow?> getOptional(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]);
+  Future<DbRow?> getOptional(String sql, [List<Object?> parameters = const <Object?>[]]);
 
   /// Everything the action writes is saved together or not at all.
   Future<T> writeTransaction<T>(Future<T> Function(DbTransaction tx) action);
@@ -35,15 +26,9 @@ abstract class AppDatabase {
 
 /// Writes inside one transaction. Stamps are added here so no feature can forget them.
 abstract class DbTransaction {
-  Future<List<DbRow>> getAll(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]);
+  Future<List<DbRow>> getAll(String sql, [List<Object?> parameters = const <Object?>[]]);
 
-  Future<DbRow?> getOptional(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]);
+  Future<DbRow?> getOptional(String sql, [List<Object?> parameters = const <Object?>[]]);
 
   /// Inserts [row] with `id` (made here when missing), `org_id`, `created_*`, `updated_*`
   /// and `device_id`. Returns the id.
@@ -62,10 +47,7 @@ abstract class DbTransaction {
   });
 
   /// Raw statement for device-only tables (counters, settings). Never for synced tables.
-  Future<void> executeLocal(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]);
+  Future<void> executeLocal(String sql, [List<Object?> parameters = const <Object?>[]]);
 }
 
 /// Shared stamping rules, used by the real database and by test doubles.

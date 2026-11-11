@@ -26,9 +26,7 @@ class LocalDeviceSettingsDatasource implements MainDeviceSettingsDatasource {
         )
         .map(
           (List<DbRow> rows) => ThemeModeSetting.fromValue(
-            rows.isEmpty
-                ? null
-                : rows.first[DeviceSettingsCols.value] as String?,
+            rows.isEmpty ? null : rows.first[DeviceSettingsCols.value] as String?,
           ),
         );
   }

@@ -7,19 +7,15 @@ import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
 import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
 
 /// Quick registration: name and phone only. Nothing is written when a rule fails.
-class RegisterPatientUsecase
-    extends MainUsecase<PatientEntity, RegisterPatientParams> {
+class RegisterPatientUsecase extends MainUsecase<PatientEntity, RegisterPatientParams> {
   const RegisterPatientUsecase({required this.repo});
 
   final PatientsRepo repo;
 
   @override
-  Future<Either<Failure, PatientEntity>> call({
-    required RegisterPatientParams params,
-  }) async {
+  Future<Either<Failure, PatientEntity>> call({required RegisterPatientParams params}) async {
     final ValidationFailure? problem =
-        PatientValidators.name(params.fullName) ??
-        PatientValidators.phone(params.phoneInput);
+        PatientValidators.name(params.fullName) ?? PatientValidators.phone(params.phoneInput);
     if (problem != null) {
       return Left<Failure, PatientEntity>(problem);
     }

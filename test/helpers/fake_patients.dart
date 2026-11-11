@@ -32,9 +32,7 @@ class FakePatientsRepo implements PatientsRepo {
   final List<PatientEntity> patients = <PatientEntity>[];
   final Map<String, List<PatientHistoryEntryEntity>> history =
       <String, List<PatientHistoryEntryEntity>>{};
-  final StreamController<void> _changed = StreamController<void>.broadcast(
-    sync: true,
-  );
+  final StreamController<void> _changed = StreamController<void>.broadcast(sync: true);
   int _serial = 0;
   int _ids = 0;
 
@@ -82,11 +80,7 @@ class FakePatientsRepo implements PatientsRepo {
     phones: <String?>[p.phone, p.phone2],
   );
 
-  void _log(
-    String id,
-    PatientHistoryType type, [
-    List<String> fields = const <String>[],
-  ]) {
+  void _log(String id, PatientHistoryType type, [List<String> fields = const <String>[]]) {
     history
         .putIfAbsent(id, () => <PatientHistoryEntryEntity>[])
         .insert(
@@ -108,15 +102,9 @@ class FakePatientsRepo implements PatientsRepo {
     return _live(() {
       final List<PatientEntity> list =
           patients
-              .where(
-                (PatientEntity p) =>
-                    query.isEmpty || _searchText(p).contains(query),
-              )
+              .where((PatientEntity p) => query.isEmpty || _searchText(p).contains(query))
               .toList()
-            ..sort(
-              (PatientEntity a, PatientEntity b) =>
-                  b.updatedAt.compareTo(a.updatedAt),
-            );
+            ..sort((PatientEntity a, PatientEntity b) => b.updatedAt.compareTo(a.updatedAt));
       return list.take(limit).map(_summary).toList();
     });
   }
@@ -155,9 +143,7 @@ class FakePatientsRepo implements PatientsRepo {
     required String patientId,
   }) {
     return _live(
-      () => List<PatientHistoryEntryEntity>.of(
-        history[patientId] ?? <PatientHistoryEntryEntity>[],
-      ),
+      () => List<PatientHistoryEntryEntity>.of(history[patientId] ?? <PatientHistoryEntryEntity>[]),
     );
   }
 
@@ -168,19 +154,14 @@ class FakePatientsRepo implements PatientsRepo {
   }) async {
     return Right<Failure, List<PatientSummaryEntity>>(
       patients
-          .where(
-            (PatientEntity p) =>
-                p.phone == phone.e164 && p.id != exceptPatientId,
-          )
+          .where((PatientEntity p) => p.phone == phone.e164 && p.id != exceptPatientId)
           .map(_summary)
           .toList(),
     );
   }
 
   String _joinFamily(String relativeId, String phone) {
-    final PatientEntity relative = patients.firstWhere(
-      (PatientEntity p) => p.id == relativeId,
-    );
+    final PatientEntity relative = patients.firstWhere((PatientEntity p) => p.id == relativeId);
     if (relative.familyId != null) {
       return relative.familyId!;
     }
@@ -286,8 +267,7 @@ class FakePatientsRepo implements PatientsRepo {
 
 /// Registers the use cases the router needs, backed by [repo]. Call `getIt.reset()` after.
 FakePatientsRepo registerFakeLocator([FakePatientsRepo? repo]) {
-  final FakeClockService clock =
-      repo?.clock ?? FakeClockService(DateTime.utc(2026, 11, 11, 9));
+  final FakeClockService clock = repo?.clock ?? FakeClockService(DateTime.utc(2026, 11, 11, 9));
   final FakePatientsRepo r = repo ?? FakePatientsRepo(clock);
   getIt.registerSingleton<ClockService>(clock);
   getIt.registerSingleton<PatientsRepo>(r);
@@ -297,8 +277,6 @@ FakePatientsRepo registerFakeLocator([FakePatientsRepo? repo]) {
   getIt.registerLazySingleton(() => WatchPatientHistoryUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => FindPatientsByPhoneUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RegisterPatientUsecase(repo: getIt()));
-  getIt.registerLazySingleton(
-    () => UpdatePatientUsecase(repo: getIt(), clock: getIt()),
-  );
+  getIt.registerLazySingleton(() => UpdatePatientUsecase(repo: getIt(), clock: getIt()));
   return r;
 }

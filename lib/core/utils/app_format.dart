@@ -6,9 +6,7 @@ import 'package:intl/intl.dart';
 abstract class AppFormat {
   /// 11 Nov 2026 / 11 نوفمبر 2026.
   static String date(DateTime d, String languageCode) {
-    final String month = DateFormat.MMM(
-      languageCode == 'ar' ? 'ar' : 'en',
-    ).format(d);
+    final String month = DateFormat.MMM(languageCode == 'ar' ? 'ar' : 'en').format(d);
     return '${d.day} $month ${d.year}';
   }
 

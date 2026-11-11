@@ -19,10 +19,7 @@ class LoadingWatchPatientsState extends WatchPatientsState {
 }
 
 class SuccessWatchPatientsState extends WatchPatientsState {
-  const SuccessWatchPatientsState({
-    required this.patients,
-    required this.query,
-  });
+  const SuccessWatchPatientsState({required this.patients, required this.query});
 
   final List<PatientSummaryEntity> patients;
 
@@ -49,8 +46,7 @@ class WatchPatientsCubit extends Cubit<WatchPatientsState> {
   final int limit;
   final Duration debounce;
 
-  StreamSubscription<Either<Failure, List<PatientSummaryEntity>>>?
-  _subscription;
+  StreamSubscription<Either<Failure, List<PatientSummaryEntity>>>? _subscription;
   Timer? _timer;
   String _query = '';
 

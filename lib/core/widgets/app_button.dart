@@ -61,25 +61,16 @@ class AppButton extends StatelessWidget {
             ? SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: tones.fg,
-                ),
+                child: CircularProgressIndicator(strokeWidth: 2, color: tones.fg),
               )
             : (icon == null
                   ? const SizedBox.shrink()
-                  : Icon(
-                      icon,
-                      size: AppDensity.iconSize(context),
-                      color: tones.fg,
-                    ));
+                  : Icon(icon, size: AppDensity.iconSize(context), color: tones.fg));
         final bool hasLeading = isLoading || icon != null;
         return AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.instant),
           height: height,
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSizes.s16,
-          ),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
           decoration: BoxDecoration(
             color: tones.bg,
             borderRadius: BorderRadius.circular(AppSizes.r8),
@@ -89,26 +80,22 @@ class AppButton extends StatelessWidget {
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              if (hasLeading) ...<Widget>[
-                leading,
-                const SizedBox(width: AppSizes.s8),
-              ],
+              if (hasLeading) ...<Widget>[leading, const SizedBox(width: AppSizes.s8)],
               Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: (size == AppButtonSize.lg ? t.subtitle : t.label)
-                      .copyWith(color: tones.fg),
+                  style: (size == AppButtonSize.lg ? t.subtitle : t.label).copyWith(
+                    color: tones.fg,
+                  ),
                 ),
               ),
               if (shortcutHint != null) ...<Widget>[
                 const SizedBox(width: AppSizes.s8),
                 Text(
                   shortcutHint!,
-                  style: t
-                      .numeric(t.caption)
-                      .copyWith(color: tones.fg.withValues(alpha: 0.75)),
+                  style: t.numeric(t.caption).copyWith(color: tones.fg.withValues(alpha: 0.75)),
                 ),
               ],
             ],
@@ -130,9 +117,7 @@ class AppButton extends StatelessWidget {
     switch (variant) {
       case AppButtonVariant.primary:
         return _Tones(
-          s.pressed
-              ? c.primaryPressed
-              : (s.hovered ? c.primaryHover : c.primary),
+          s.pressed ? c.primaryPressed : (s.hovered ? c.primaryHover : c.primary),
           c.onPrimary,
           none,
         );
@@ -155,11 +140,7 @@ class AppButton extends StatelessWidget {
           none,
         );
       case AppButtonVariant.ghost:
-        return _Tones(
-          s.pressed || s.hovered ? c.surfaceSunken : none,
-          c.textPrimary,
-          none,
-        );
+        return _Tones(s.pressed || s.hovered ? c.surfaceSunken : none, c.textPrimary, none);
     }
   }
 }

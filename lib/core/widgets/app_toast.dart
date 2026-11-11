@@ -70,8 +70,7 @@ class _ToastView extends StatefulWidget {
   State<_ToastView> createState() => _ToastViewState();
 }
 
-class _ToastViewState extends State<_ToastView>
-    with SingleTickerProviderStateMixin {
+class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMixin {
   // The controller is the toast's lifetime: fade in, stay, fade out.
   late final AnimationController _life = AnimationController(
     vsync: this,
@@ -103,19 +102,11 @@ class _ToastViewState extends State<_ToastView>
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
     final ({Color fg, Color bg}) tc = toneColors(c, widget.tone);
-    final Animation<double> opacity = TweenSequence<double>(
-      <TweenSequenceItem<double>>[
-        TweenSequenceItem<double>(
-          tween: Tween<double>(begin: 0, end: 1),
-          weight: 5,
-        ),
-        TweenSequenceItem<double>(tween: ConstantTween<double>(1), weight: 90),
-        TweenSequenceItem<double>(
-          tween: Tween<double>(begin: 1, end: 0),
-          weight: 5,
-        ),
-      ],
-    ).animate(_life);
+    final Animation<double> opacity = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(tween: Tween<double>(begin: 0, end: 1), weight: 5),
+      TweenSequenceItem<double>(tween: ConstantTween<double>(1), weight: 90),
+      TweenSequenceItem<double>(tween: Tween<double>(begin: 1, end: 0), weight: 5),
+    ]).animate(_life);
     return PositionedDirectional(
       start: AppSizes.s24,
       bottom: AppSizes.s24,
@@ -144,9 +135,7 @@ class _ToastViewState extends State<_ToastView>
                 const SizedBox(width: AppSizes.s12),
                 Flexible(
                   child: Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      vertical: AppSizes.s8,
-                    ),
+                    padding: const EdgeInsetsDirectional.symmetric(vertical: AppSizes.s8),
                     child: Text(
                       widget.message,
                       style: context.type.body.copyWith(color: c.textPrimary),

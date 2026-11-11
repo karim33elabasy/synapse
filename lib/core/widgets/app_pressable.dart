@@ -73,9 +73,7 @@ class _AppPressableState extends State<AppPressable> {
         enabled: _enabled,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
-        mouseCursor: _enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
+        mouseCursor: _enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
         onShowHoverHighlight: (bool v) => setState(() => _hovered = v),
         onShowFocusHighlight: (bool v) => setState(() => _focused = v),
         shortcuts: const <ShortcutActivator, Intent>{
@@ -100,10 +98,7 @@ class _AppPressableState extends State<AppPressable> {
             duration: AppMotion.of(context, AppMotion.instant),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(widget.radius + 2),
-              border: Border.all(
-                color: ring ? c.primary : AppColors.transparent,
-                width: 2,
-              ),
+              border: Border.all(color: ring ? c.primary : AppColors.transparent, width: 2),
             ),
             padding: const EdgeInsets.all(0),
             child: widget.builder(context, state),

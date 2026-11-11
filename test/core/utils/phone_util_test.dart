@@ -22,22 +22,12 @@ void main() {
     expect(PhoneUtil.parse('0223456789'), isNotNull);
   });
 
-  for (final String input in <String>[
-    '12345',
-    'abc',
-    '',
-    '   ',
-    '0101234',
-    '010123456789012345',
-  ]) {
+  for (final String input in <String>['12345', 'abc', '', '   ', '0101234', '010123456789012345']) {
     test('"$input" is refused', () => expect(PhoneUtil.parse(input), isNull));
   }
 
-  test(
-    'Egyptian numbers display in national form, others in international form',
-    () {
-      expect(PhoneUtil.parse('+201012345678')!.national, startsWith('010'));
-      expect(PhoneUtil.parse('+966501234567')!.national, startsWith('+966'));
-    },
-  );
+  test('Egyptian numbers display in national form, others in international form', () {
+    expect(PhoneUtil.parse('+201012345678')!.national, startsWith('010'));
+    expect(PhoneUtil.parse('+966501234567')!.national, startsWith('+966'));
+  });
 }

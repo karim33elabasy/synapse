@@ -75,21 +75,15 @@ void registerDependencies({
     () => LocalDeviceSettingsDatasource(db: getIt()),
   );
   getIt.registerLazySingleton<MainPatientsDatasource>(
-    () => LocalPatientsDatasource(
-      db: getIt(),
-      identity: getIt(),
-      clock: getIt(),
-      numbering: getIt(),
-    ),
+    () =>
+        LocalPatientsDatasource(db: getIt(), identity: getIt(), clock: getIt(), numbering: getIt()),
   );
 
   // ====================== Repositories ====================
   getIt.registerLazySingleton<DeviceSettingsRepo>(
     () => DeviceSettingsRepoImpl(datasource: getIt()),
   );
-  getIt.registerLazySingleton<PatientsRepo>(
-    () => PatientsRepoImpl(datasource: getIt()),
-  );
+  getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
 
   // ======================= Use cases ======================
   // Settings
@@ -102,7 +96,5 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchPatientHistoryUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => FindPatientsByPhoneUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RegisterPatientUsecase(repo: getIt()));
-  getIt.registerLazySingleton(
-    () => UpdatePatientUsecase(repo: getIt(), clock: getIt()),
-  );
+  getIt.registerLazySingleton(() => UpdatePatientUsecase(repo: getIt(), clock: getIt()));
 }

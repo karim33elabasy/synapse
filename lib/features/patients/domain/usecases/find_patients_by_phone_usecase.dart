@@ -26,13 +26,8 @@ class FindPatientsByPhoneUsecase
   }) async {
     final PhoneNumber? phone = PhoneUtil.parse(params.phoneInput);
     if (phone == null) {
-      return const Right<Failure, List<PatientSummaryEntity>>(
-        <PatientSummaryEntity>[],
-      );
+      return const Right<Failure, List<PatientSummaryEntity>>(<PatientSummaryEntity>[]);
     }
-    return repo.findByPhone(
-      phone: phone,
-      exceptPatientId: params.exceptPatientId,
-    );
+    return repo.findByPhone(phone: phone, exceptPatientId: params.exceptPatientId);
   }
 }

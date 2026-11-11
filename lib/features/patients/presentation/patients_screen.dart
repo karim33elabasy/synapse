@@ -60,8 +60,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
   @override
   void didUpdateWidget(PatientsScreen old) {
     super.didUpdateWidget(old);
-    if (widget.registerRequest != null &&
-        !identical(widget.registerRequest, old.registerRequest)) {
+    if (widget.registerRequest != null && !identical(widget.registerRequest, old.registerRequest)) {
       _handleRequest();
     }
   }
@@ -120,10 +119,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
     AppToast.show(
       context,
       message: PatientsStrings.registeredToast.tr(
-        namedArgs: <String, String>{
-          'name': result.patient!.fullName,
-          'code': result.patient!.code,
-        },
+        namedArgs: <String, String>{'name': result.patient!.fullName, 'code': result.patient!.code},
       ),
       actionLabel: PatientsStrings.open.tr(),
       onAction: () => router.go(AppRoutes.patient(id)),
@@ -132,10 +128,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
 
   void _registerTyped(String text) {
     final bool looksLikePhone = RegExp('^[0-9٠-٩+ ]+\$').hasMatch(text);
-    _openRegister(
-      name: looksLikePhone ? null : text,
-      phone: looksLikePhone ? text : null,
-    );
+    _openRegister(name: looksLikePhone ? null : text, phone: looksLikePhone ? text : null);
   }
 
   List<AppTableColumn<PatientSummaryEntity>> _columns(BuildContext context) {
@@ -178,17 +171,13 @@ class _PatientsScreenState extends State<PatientsScreen> {
         label: PatientsStrings.colAge.tr(),
         cell: (BuildContext context, PatientSummaryEntity p) {
           if (p.birthDate == null) {
-            return Text(
-              '—',
-              style: context.type.body.copyWith(color: c.textMuted),
-            );
+            return Text('—', style: context.type.body.copyWith(color: c.textMuted));
           }
           final int years =
               now.year -
               p.birthDate!.year -
               ((now.month < p.birthDate!.month ||
-                      (now.month == p.birthDate!.month &&
-                          now.day < p.birthDate!.day))
+                      (now.month == p.birthDate!.month && now.day < p.birthDate!.day))
                   ? 1
                   : 0);
           return Text(
@@ -200,8 +189,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
       AppTableColumn<PatientSummaryEntity>(
         label: PatientsStrings.colChanged.tr(),
         flex: 2,
-        cell: (_, PatientSummaryEntity p) =>
-            AppDateText(p.updatedAt, withTime: true),
+        cell: (_, PatientSummaryEntity p) => AppDateText(p.updatedAt, withTime: true),
       ),
     ];
   }
@@ -250,9 +238,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
                   return AppErrorState(
                     message: state.failure.messageKey.tr(),
                     retryLabel: ErrorStrings.tryAgain.tr(),
-                    onRetry: () => context.read<WatchPatientsCubit>().watch(
-                      query: _search.text,
-                    ),
+                    onRetry: () => context.read<WatchPatientsCubit>().watch(query: _search.text),
                   );
                 }
                 if (state is! SuccessWatchPatientsState) {
@@ -294,8 +280,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
                   idOf: (PatientSummaryEntity p) => p.id,
                   highlightedId: _highlightedId,
                   focusNode: _tableFocus,
-                  onOpen: (PatientSummaryEntity p) =>
-                      context.go(AppRoutes.patient(p.id)),
+                  onOpen: (PatientSummaryEntity p) => context.go(AppRoutes.patient(p.id)),
                 );
               },
             ),

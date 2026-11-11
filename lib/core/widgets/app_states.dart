@@ -17,8 +17,7 @@ class AppSkeleton extends StatefulWidget {
   State<AppSkeleton> createState() => _AppSkeletonState();
 }
 
-class _AppSkeletonState extends State<AppSkeleton>
-    with SingleTickerProviderStateMixin {
+class _AppSkeletonState extends State<AppSkeleton> with SingleTickerProviderStateMixin {
   late final AnimationController _delay = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 200),
@@ -44,9 +43,7 @@ class _AppSkeletonState extends State<AppSkeleton>
           for (int i = 0; i < widget.rows; i++)
             Container(
               height: row,
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSizes.s16,
-              ),
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
               decoration: BoxDecoration(
                 border: BorderDirectional(bottom: BorderSide(color: c.border)),
               ),
@@ -98,11 +95,7 @@ class AppErrorState extends StatelessWidget {
     return AppEmptyState(
       icon: AppIcons.error,
       title: message,
-      action: AppButton(
-        label: retryLabel,
-        variant: AppButtonVariant.secondary,
-        onPressed: onRetry,
-      ),
+      action: AppButton(label: retryLabel, variant: AppButtonVariant.secondary, onPressed: onRetry),
     );
   }
 }
@@ -128,10 +121,7 @@ class AppBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppSizes.s12),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppSizes.r8),
-      ),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppSizes.r8)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -140,15 +130,10 @@ class AppBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: fg),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: fg),
             ),
           ),
-          if (action != null) ...<Widget>[
-            const SizedBox(width: AppSizes.s8),
-            action!,
-          ],
+          if (action != null) ...<Widget>[const SizedBox(width: AppSizes.s8), action!],
         ],
       ),
     );

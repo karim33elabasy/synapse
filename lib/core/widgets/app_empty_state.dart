@@ -5,13 +5,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 
 /// Says what will appear here and offers the action that fills it.
 class AppEmptyState extends StatelessWidget {
-  const AppEmptyState({
-    required this.icon,
-    required this.title,
-    this.body,
-    this.action,
-    super.key,
-  });
+  const AppEmptyState({required this.icon, required this.title, this.body, this.action, super.key});
 
   final IconData icon;
   final String title;
@@ -34,10 +28,7 @@ class AppEmptyState extends StatelessWidget {
               Container(
                 width: 88,
                 height: 88,
-                decoration: BoxDecoration(
-                  color: c.surfaceSunken,
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: c.surfaceSunken, shape: BoxShape.circle),
                 child: Stack(
                   alignment: Alignment.center,
                   children: <Widget>[
@@ -48,10 +39,7 @@ class AppEmptyState extends StatelessWidget {
                       child: Container(
                         width: 10,
                         height: 10,
-                        decoration: BoxDecoration(
-                          color: c.signal,
-                          shape: BoxShape.circle,
-                        ),
+                        decoration: BoxDecoration(color: c.signal, shape: BoxShape.circle),
                       ),
                     ),
                   ],
@@ -71,10 +59,7 @@ class AppEmptyState extends StatelessWidget {
                   style: context.type.body.copyWith(color: c.textSecondary),
                 ),
               ],
-              if (action != null) ...<Widget>[
-                const SizedBox(height: AppSizes.s24),
-                action!,
-              ],
+              if (action != null) ...<Widget>[const SizedBox(height: AppSizes.s24), action!],
             ],
           ),
         ),

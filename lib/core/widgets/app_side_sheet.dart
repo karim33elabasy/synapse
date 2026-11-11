@@ -32,15 +32,14 @@ Future<T?> showAppSideSheet<T>(
         ),
       );
     },
-    transitionBuilder:
-        (BuildContext context, Animation<double> a, _, Widget child) {
-          final bool rtl = Directionality.of(context) == ui.TextDirection.rtl;
-          final Animation<Offset> slide = Tween<Offset>(
-            begin: Offset(rtl ? -1 : 1, 0),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: a, curve: AppMotion.emphasized));
-          return SlideTransition(position: slide, child: child);
-        },
+    transitionBuilder: (BuildContext context, Animation<double> a, _, Widget child) {
+      final bool rtl = Directionality.of(context) == ui.TextDirection.rtl;
+      final Animation<Offset> slide = Tween<Offset>(
+        begin: Offset(rtl ? -1 : 1, 0),
+        end: Offset.zero,
+      ).animate(CurvedAnimation(parent: a, curve: AppMotion.emphasized));
+      return SlideTransition(position: slide, child: child);
+    },
   );
 }
 
@@ -76,10 +75,7 @@ class AppSideSheet extends StatelessWidget {
       },
       child: DecoratedBox(
         // The shadow sits behind the sheet's surface, never on top of it.
-        decoration: BoxDecoration(
-          color: c.surface,
-          boxShadow: AppShadows.level3(c),
-        ),
+        decoration: BoxDecoration(color: c.surface, boxShadow: AppShadows.level3(c)),
         child: Material(
           color: AppColors.transparent,
           child: SafeArea(
@@ -98,9 +94,7 @@ class AppSideSheet extends StatelessWidget {
                       Expanded(
                         child: Text(
                           title,
-                          style: context.type.title.copyWith(
-                            color: c.textPrimary,
-                          ),
+                          style: context.type.title.copyWith(color: c.textPrimary),
                         ),
                       ),
                       AppIconButton(

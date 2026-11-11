@@ -13,14 +13,8 @@ final List<UiRule> uiRules = <UiRule>[
   UiRule('raw colour', RegExp(r'\bColor\(\s*0x')),
   UiRule('Colors.* constant', RegExp(r'\bColors\.[a-zA-Z]')),
   UiRule('raw TextStyle', RegExp(r'\bTextStyle\(')),
-  UiRule(
-    'left/right inset',
-    RegExp(r'EdgeInsets\.(only\(\s*(left|right)\s*:|fromLTRB\()'),
-  ),
-  UiRule(
-    'left/right alignment',
-    RegExp(r'Alignment\.(center|top|bottom)(Left|Right)\b'),
-  ),
+  UiRule('left/right inset', RegExp(r'EdgeInsets\.(only\(\s*(left|right)\s*:|fromLTRB\()')),
+  UiRule('left/right alignment', RegExp(r'Alignment\.(center|top|bottom)(Left|Right)\b')),
   UiRule('literal text in Text()', RegExp('''\\bText\\(\\s*['"]''')),
 ];
 

@@ -28,9 +28,7 @@ class AppShortcut extends StatelessWidget {
       child: Text(
         keys,
         textDirection: ui.TextDirection.ltr,
-        style: context.type
-            .numeric(context.type.caption)
-            .copyWith(color: c.textMuted),
+        style: context.type.numeric(context.type.caption).copyWith(color: c.textMuted),
       ),
     );
   }

@@ -20,9 +20,7 @@ class PatientsRepoImpl with RepoExecutor implements PatientsRepo {
     required String query,
     int limit = 50,
   }) {
-    return executeStream(
-      () => datasource.watchPatients(query: query, limit: limit),
-    );
+    return executeStream(() => datasource.watchPatients(query: query, limit: limit));
   }
 
   @override
@@ -34,18 +32,14 @@ class PatientsRepoImpl with RepoExecutor implements PatientsRepo {
   Stream<Either<Failure, List<PatientSummaryEntity>>> watchFamilyMembers({
     required String patientId,
   }) {
-    return executeStream(
-      () => datasource.watchFamilyMembers(patientId: patientId),
-    );
+    return executeStream(() => datasource.watchFamilyMembers(patientId: patientId));
   }
 
   @override
   Stream<Either<Failure, List<PatientHistoryEntryEntity>>> watchPatientHistory({
     required String patientId,
   }) {
-    return executeStream(
-      () => datasource.watchPatientHistory(patientId: patientId),
-    );
+    return executeStream(() => datasource.watchPatientHistory(patientId: patientId));
   }
 
   @override
@@ -53,25 +47,16 @@ class PatientsRepoImpl with RepoExecutor implements PatientsRepo {
     required PhoneNumber phone,
     String? exceptPatientId,
   }) {
-    return execute(
-      () => datasource.findByPhone(
-        phone: phone,
-        exceptPatientId: exceptPatientId,
-      ),
-    );
+    return execute(() => datasource.findByPhone(phone: phone, exceptPatientId: exceptPatientId));
   }
 
   @override
-  Future<Either<Failure, PatientEntity>> registerPatient({
-    required RegisterPatientParams params,
-  }) {
+  Future<Either<Failure, PatientEntity>> registerPatient({required RegisterPatientParams params}) {
     return execute(() => datasource.registerPatient(params: params));
   }
 
   @override
-  Future<Either<Failure, PatientEntity>> updatePatient({
-    required UpdatePatientParams params,
-  }) {
+  Future<Either<Failure, PatientEntity>> updatePatient({required UpdatePatientParams params}) {
     return execute(() => datasource.updatePatient(params: params));
   }
 }

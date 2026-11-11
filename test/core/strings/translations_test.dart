@@ -21,18 +21,12 @@ Set<String> _constants() {
   final Set<String> keys = <String>{};
   for (final FileSystemEntity f in Directory('lib/core/strings').listSync()) {
     if (f is File && f.path.endsWith('_strings.dart')) {
-      keys.addAll(
-        re.allMatches(f.readAsStringSync()).map((RegExpMatch m) => m.group(1)!),
-      );
+      keys.addAll(re.allMatches(f.readAsStringSync()).map((RegExpMatch m) => m.group(1)!));
     }
   }
   for (final FileSystemEntity f in Directory('lib').listSync(recursive: true)) {
-    if (f is File &&
-        f.path.endsWith('_strings.dart') &&
-        !f.path.startsWith('lib/core/strings')) {
-      keys.addAll(
-        re.allMatches(f.readAsStringSync()).map((RegExpMatch m) => m.group(1)!),
-      );
+    if (f is File && f.path.endsWith('_strings.dart') && !f.path.startsWith('lib/core/strings')) {
+      keys.addAll(re.allMatches(f.readAsStringSync()).map((RegExpMatch m) => m.group(1)!));
     }
   }
   return keys;
@@ -40,12 +34,10 @@ Set<String> _constants() {
 
 void main() {
   final Set<String> ar = _flatten(
-    jsonDecode(File('assets/translations/ar.json').readAsStringSync())
-        as Map<String, dynamic>,
+    jsonDecode(File('assets/translations/ar.json').readAsStringSync()) as Map<String, dynamic>,
   );
   final Set<String> en = _flatten(
-    jsonDecode(File('assets/translations/en.json').readAsStringSync())
-        as Map<String, dynamic>,
+    jsonDecode(File('assets/translations/en.json').readAsStringSync()) as Map<String, dynamic>,
   );
 
   test('ar.json and en.json have identical keys', () {
@@ -63,9 +55,7 @@ void main() {
     // Plural and nested sub-keys are referenced through their parent constant.
     final Set<String> orphans = en
         .where(
-          (String k) =>
-              !constants.contains(k) &&
-              !constants.any((String c) => k.startsWith('$c.')),
+          (String k) => !constants.contains(k) && !constants.any((String c) => k.startsWith('$c.')),
         )
         .toSet();
     expect(orphans, isEmpty);

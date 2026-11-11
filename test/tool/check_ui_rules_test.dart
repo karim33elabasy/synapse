@@ -22,9 +22,6 @@ void main() {
   });
 
   test('comments are ignored', () {
-    expect(
-      checkSource('c.dart', "// Color(0xFF000000) is fine in a comment"),
-      isEmpty,
-    );
+    expect(checkSource('c.dart', "// Color(0xFF000000) is fine in a comment"), isEmpty);
   });
 }

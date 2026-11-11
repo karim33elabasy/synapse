@@ -25,10 +25,7 @@ class AppPageHeader extends StatelessWidget {
       padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
       child: Row(
         children: <Widget>[
-          if (leading != null) ...<Widget>[
-            leading!,
-            const SizedBox(width: AppSizes.s8),
-          ],
+          if (leading != null) ...<Widget>[leading!, const SizedBox(width: AppSizes.s8)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,10 +38,7 @@ class AppPageHeader extends StatelessWidget {
                   style: context.type.headline.copyWith(color: c.textPrimary),
                 ),
                 if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: context.type.body.copyWith(color: c.textSecondary),
-                  ),
+                  Text(subtitle!, style: context.type.body.copyWith(color: c.textSecondary)),
               ],
             ),
           ),

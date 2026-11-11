@@ -37,17 +37,13 @@ class _SynapseAppState extends State<SynapseApp> {
       locale: context.locale,
       theme: AppTheme.light(context.locale),
       darkTheme: AppTheme.dark(context.locale),
-      themeMode: mode == ThemeModeSetting.dark
-          ? ThemeMode.dark
-          : ThemeMode.light,
+      themeMode: mode == ThemeModeSetting.dark ? ThemeMode.dark : ThemeMode.light,
       scrollBehavior: const AppScrollBehavior(),
       builder: (BuildContext context, Widget? child) {
         final MediaQueryData mq = MediaQuery.of(context);
         return MediaQuery(
           // Text follows the system size, up to 130% (design system section 3).
-          data: mq.copyWith(
-            textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3),
-          ),
+          data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
           child: DensityScope(child: child ?? const SizedBox.shrink()),
         );
       },

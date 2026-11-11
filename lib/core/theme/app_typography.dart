@@ -8,15 +8,13 @@ class AppTypography {
 
   final bool isArabic;
 
-  factory AppTypography.forLocale(Locale locale) =>
-      AppTypography._(locale.languageCode == 'ar');
+  factory AppTypography.forLocale(Locale locale) => AppTypography._(locale.languageCode == 'ar');
 
   static const String _latin = 'IBMPlexSans';
   static const String _arabic = 'IBMPlexSansArabic';
 
   String get _family => isArabic ? _arabic : _latin;
-  List<String> get _fallback =>
-      isArabic ? const <String>[_latin] : const <String>[_arabic];
+  List<String> get _fallback => isArabic ? const <String>[_latin] : const <String>[_arabic];
   double get _extra => isArabic ? 2 : 0;
 
   TextStyle _s(double size, double height, FontWeight w) {
@@ -64,6 +62,5 @@ class AppTypography {
 }
 
 extension BuildContextTypography on BuildContext {
-  AppTypography get type =>
-      AppTypography.forLocale(Localizations.localeOf(this));
+  AppTypography get type => AppTypography.forLocale(Localizations.localeOf(this));
 }

@@ -10,8 +10,7 @@ class AppDensity extends InheritedWidget {
   final bool isTouch;
 
   static bool isTouchOf(BuildContext context) {
-    final AppDensity? d = context
-        .dependOnInheritedWidgetOfExactType<AppDensity>();
+    final AppDensity? d = context.dependOnInheritedWidgetOfExactType<AppDensity>();
     return d?.isTouch ?? false;
   }
 
@@ -47,9 +46,7 @@ class _DensityScopeState extends State<DensityScope> {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (PointerDownEvent e) {
-        final bool touch =
-            e.kind == PointerDeviceKind.touch ||
-            e.kind == PointerDeviceKind.stylus;
+        final bool touch = e.kind == PointerDeviceKind.touch || e.kind == PointerDeviceKind.stylus;
         if (touch != _touchPointer) {
           setState(() => _touchPointer = touch);
         }

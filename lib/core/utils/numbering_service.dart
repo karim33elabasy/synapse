@@ -7,8 +7,7 @@ import 'package:synapse/core/db/tables.dart';
 
 /// Patient number format: branch code, device code, 6-digit serial (`LOC-A-000001`).
 abstract class PatientCodeFormat {
-  static String prefix(String branchCode, String deviceCode) =>
-      '$branchCode-$deviceCode-';
+  static String prefix(String branchCode, String deviceCode) => '$branchCode-$deviceCode-';
 
   static String format(String branchCode, String deviceCode, int serial) {
     return '${prefix(branchCode, deviceCode)}${serial.toString().padLeft(6, '0')}';
@@ -32,8 +31,7 @@ class NumberingService {
   final AppDatabase db;
   final CurrentIdentity identity;
 
-  String get _counterId =>
-      'contact:${identity.branchCode}-${identity.deviceCode}';
+  String get _counterId => 'contact:${identity.branchCode}-${identity.deviceCode}';
 
   Future<String> nextPatientCode(DbTransaction tx) async {
     final DbRow? row = await tx.getOptional(
@@ -42,21 +40,14 @@ class NumberingService {
     );
     final int next = ((row?[LocalCountersCols.value] as int?) ?? 0) + 1;
     await _write(tx, next);
-    return PatientCodeFormat.format(
-      identity.branchCode,
-      identity.deviceCode,
-      next,
-    );
+    return PatientCodeFormat.format(identity.branchCode, identity.deviceCode, next);
   }
 
   /// Run at start: raises the counter to the highest serial already used, so a lost
   /// counter can never reissue a number.
   Future<void> reconcile() {
     return db.writeTransaction((DbTransaction tx) async {
-      final String prefix = PatientCodeFormat.prefix(
-        identity.branchCode,
-        identity.deviceCode,
-      );
+      final String prefix = PatientCodeFormat.prefix(identity.branchCode, identity.deviceCode);
       final DbRow? max = await tx.getOptional(
         'SELECT MAX(${ContactsCols.code}) AS m FROM ${Tables.contacts} '
         'WHERE ${ContactsCols.code} LIKE ?',
@@ -65,12 +56,7 @@ class NumberingService {
       final String? code = max?['m'] as String?;
       final int used = code == null
           ? 0
-          : (PatientCodeFormat.parseSerial(
-                  code,
-                  identity.branchCode,
-                  identity.deviceCode,
-                ) ??
-                0);
+          : (PatientCodeFormat.parseSerial(code, identity.branchCode, identity.deviceCode) ?? 0);
       final DbRow? row = await tx.getOptional(
         'SELECT ${LocalCountersCols.value} FROM ${Tables.localCounters} WHERE ${CommonCols.id} = ?',
         <Object?>[_counterId],

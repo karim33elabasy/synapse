@@ -29,10 +29,7 @@ abstract class PatientsSql {
       'ELSE 2 END, ${CommonCols.updatedAt} DESC LIMIT ?';
 
   static String _escape(String term) {
-    return term
-        .replaceAll('\\', '\\\\')
-        .replaceAll('%', '\\%')
-        .replaceAll('_', '\\_');
+    return term.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
   }
 
   static List<Object?> searchParams(String normalizedQuery, int limit) {

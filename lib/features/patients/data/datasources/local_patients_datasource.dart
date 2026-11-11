@@ -38,27 +38,16 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
   //══════════════════════════════════════════════
 
   @override
-  Stream<List<PatientSummaryModel>> watchPatients({
-    required String query,
-    required int limit,
-  }) {
+  Stream<List<PatientSummaryModel>> watchPatients({required String query, required int limit}) {
     final Stream<List<DbRow>> rows = query.isEmpty
         ? db.watch(PatientsSql.recent, parameters: <Object?>[limit])
-        : db.watch(
-            PatientsSql.search,
-            parameters: PatientsSql.searchParams(query, limit),
-          );
-    return rows.map(
-      (List<DbRow> r) =>
-          r.map(PatientSummaryModel.fromRow).toList(growable: false),
-    );
+        : db.watch(PatientsSql.search, parameters: PatientsSql.searchParams(query, limit));
+    return rows.map((List<DbRow> r) => r.map(PatientSummaryModel.fromRow).toList(growable: false));
   }
 
   @override
   Stream<PatientModel> watchPatient({required String id}) {
-    return db.watch(PatientsSql.byId, parameters: <Object?>[id]).map((
-      List<DbRow> rows,
-    ) {
+    return db.watch(PatientsSql.byId, parameters: <Object?>[id]).map((List<DbRow> rows) {
       if (rows.isEmpty) {
         throw const NotFoundException();
       }
@@ -67,30 +56,17 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
   }
 
   @override
-  Stream<List<PatientSummaryModel>> watchFamilyMembers({
-    required String patientId,
-  }) {
+  Stream<List<PatientSummaryModel>> watchFamilyMembers({required String patientId}) {
     return db
-        .watch(
-          PatientsSql.familyMembers,
-          parameters: <Object?>[patientId, patientId],
-        )
-        .map(
-          (List<DbRow> r) =>
-              r.map(PatientSummaryModel.fromRow).toList(growable: false),
-        );
+        .watch(PatientsSql.familyMembers, parameters: <Object?>[patientId, patientId])
+        .map((List<DbRow> r) => r.map(PatientSummaryModel.fromRow).toList(growable: false));
   }
 
   @override
-  Stream<List<PatientHistoryEntryModel>> watchPatientHistory({
-    required String patientId,
-  }) {
+  Stream<List<PatientHistoryEntryModel>> watchPatientHistory({required String patientId}) {
     return db
         .watch(PatientsSql.history, parameters: <Object?>[patientId])
-        .map(
-          (List<DbRow> r) =>
-              r.map(PatientHistoryEntryModel.fromRow).toList(growable: false),
-        );
+        .map((List<DbRow> r) => r.map(PatientHistoryEntryModel.fromRow).toList(growable: false));
   }
 
   @override
@@ -98,9 +74,7 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
     required PhoneNumber phone,
     String? exceptPatientId,
   }) async {
-    final List<DbRow> rows = await db.getAll(PatientsSql.byPhone, <Object?>[
-      phone.e164,
-    ]);
+    final List<DbRow> rows = await db.getAll(PatientsSql.byPhone, <Object?>[phone.e164]);
     return rows
         .map(PatientSummaryModel.fromRow)
         .where((PatientSummaryModel p) => p.id != exceptPatientId)
@@ -112,19 +86,13 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
   //══════════════════════════════════════════════
 
   @override
-  Future<PatientModel> registerPatient({
-    required RegisterPatientParams params,
-  }) {
+  Future<PatientModel> registerPatient({required RegisterPatientParams params}) {
     final PhoneNumber phone = PhoneUtil.parse(params.phoneInput)!;
     final String name = PatientValidators.tidyName(params.fullName);
     return db.writeTransaction((DbTransaction tx) async {
       final String? familyId = params.familyOfPatientId == null
           ? null
-          : await _joinFamily(
-              tx,
-              relativeId: params.familyOfPatientId!,
-              phoneE164: phone.e164,
-            );
+          : await _joinFamily(tx, relativeId: params.familyOfPatientId!, phoneE164: phone.e164);
       final String code = await numbering.nextPatientCode(tx);
       final String id = await tx.insert(Tables.contacts, <String, Object?>{
         ContactsCols.code: code,
@@ -142,9 +110,7 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         ),
       });
       await tx.insertEvent(contactId: id, typeKey: EventKeys.contactCreated);
-      return PatientModel.fromRow(
-        (await tx.getOptional(PatientsSql.byId, <Object?>[id]))!,
-      );
+      return PatientModel.fromRow((await tx.getOptional(PatientsSql.byId, <Object?>[id]))!);
     });
   }
 
@@ -165,9 +131,7 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
     String? tidy(String? v) => (v ?? '').trim().isEmpty ? null : v!.trim();
 
     return db.writeTransaction((DbTransaction tx) async {
-      final DbRow? current = await tx.getOptional(PatientsSql.byId, <Object?>[
-        params.id,
-      ]);
+      final DbRow? current = await tx.getOptional(PatientsSql.byId, <Object?>[params.id]);
       if (current == null) {
         throw const NotFoundException();
       }
@@ -193,8 +157,7 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
       final Map<String, Object?> diff = <String, Object?>{};
       wanted.forEach((String col, Object? to) {
         final Object? from = current[col];
-        final bool same =
-            (from ?? '') == (to ?? '') || (from == null && to == 0);
+        final bool same = (from ?? '') == (to ?? '') || (from == null && to == 0);
         if (!same) {
           changes[col] = to;
           diff[col] = <String, Object?>{'from': from, 'to': to};
@@ -226,14 +189,9 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
       await tx.insertEvent(
         contactId: params.id,
         typeKey: EventKeys.contactUpdated,
-        data: <String, Object?>{
-          if (diff.isNotEmpty) 'changes': diff,
-          'reason': ?reason,
-        },
+        data: <String, Object?>{if (diff.isNotEmpty) 'changes': diff, 'reason': ?reason},
       );
-      return PatientModel.fromRow(
-        (await tx.getOptional(PatientsSql.byId, <Object?>[params.id]))!,
-      );
+      return PatientModel.fromRow((await tx.getOptional(PatientsSql.byId, <Object?>[params.id]))!);
     });
   }
 
@@ -249,10 +207,7 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
     required String relativeId,
     required String phoneE164,
   }) async {
-    final DbRow? relative = await tx.getOptional(
-      PatientsSql.familyOf,
-      <Object?>[relativeId],
-    );
+    final DbRow? relative = await tx.getOptional(PatientsSql.familyOf, <Object?>[relativeId]);
     final String? existing = relative?[ContactsCols.familyId] as String?;
     if (existing != null && existing.isNotEmpty) {
       return existing;
@@ -268,18 +223,13 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         return f;
       }
     }
-    final String familyId = RowStamper(
-      identity: identity,
-      clock: clock,
-    ).newId();
+    final String familyId = RowStamper(identity: identity, clock: clock).newId();
     final Set<String> members = <String>{
       relativeId,
       ...onPhone.map((DbRow r) => r[CommonCols.id]! as String),
     };
     for (final String id in members) {
-      await tx.update(Tables.contacts, id, <String, Object?>{
-        ContactsCols.familyId: familyId,
-      });
+      await tx.update(Tables.contacts, id, <String, Object?>{ContactsCols.familyId: familyId});
       await tx.insertEvent(
         contactId: id,
         typeKey: EventKeys.contactUpdated,

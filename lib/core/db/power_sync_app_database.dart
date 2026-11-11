@@ -31,9 +31,7 @@ class PowerSyncAppDatabase implements AppDatabase {
     final PowerSyncDatabase db = PowerSyncDatabase(
       schema: schema,
       path: path,
-      encryption: encryptionKey == null
-          ? null
-          : EncryptionOptions(key: encryptionKey),
+      encryption: encryptionKey == null ? null : EncryptionOptions(key: encryptionKey),
     );
     try {
       await db.initialize();
@@ -48,47 +46,31 @@ class PowerSyncAppDatabase implements AppDatabase {
       }
       rethrowAsStorage(e);
     }
-    return PowerSyncAppDatabase._(
-      db,
-      RowStamper(identity: identity, clock: clock),
-    );
+    return PowerSyncAppDatabase._(db, RowStamper(identity: identity, clock: clock));
   }
 
   @override
-  Stream<List<DbRow>> watch(
-    String sql, {
-    List<Object?> parameters = const <Object?>[],
-  }) {
+  Stream<List<DbRow>> watch(String sql, {List<Object?> parameters = const <Object?>[]}) {
     return _db
         .watch(sql, parameters: parameters)
         .map(
-          (ResultSet r) => r
-              .map((Map<String, Object?> e) => Map<String, Object?>.of(e))
-              .toList(),
+          (ResultSet r) => r.map((Map<String, Object?> e) => Map<String, Object?>.of(e)).toList(),
         )
         .handleError((Object e) => rethrowAsStorage(e));
   }
 
   @override
-  Future<List<DbRow>> getAll(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]) async {
+  Future<List<DbRow>> getAll(String sql, [List<Object?> parameters = const <Object?>[]]) async {
     try {
       final ResultSet r = await _db.getAll(sql, parameters);
-      return r
-          .map((Map<String, Object?> e) => Map<String, Object?>.of(e))
-          .toList();
+      return r.map((Map<String, Object?> e) => Map<String, Object?>.of(e)).toList();
     } catch (e) {
       rethrowAsStorage(e);
     }
   }
 
   @override
-  Future<DbRow?> getOptional(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]) async {
+  Future<DbRow?> getOptional(String sql, [List<Object?> parameters = const <Object?>[]]) async {
     try {
       final Map<String, Object?>? r = await _db.getOptional(sql, parameters);
       return r == null ? null : Map<String, Object?>.of(r);
@@ -98,9 +80,7 @@ class PowerSyncAppDatabase implements AppDatabase {
   }
 
   @override
-  Future<T> writeTransaction<T>(
-    Future<T> Function(DbTransaction tx) action,
-  ) async {
+  Future<T> writeTransaction<T>(Future<T> Function(DbTransaction tx) action) async {
     try {
       return await _db.writeTransaction((SqliteWriteContext ctx) {
         return action(_PowerSyncTransaction(ctx, _stamper));
@@ -121,21 +101,13 @@ class _PowerSyncTransaction implements DbTransaction {
   final RowStamper _stamper;
 
   @override
-  Future<List<DbRow>> getAll(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]) async {
+  Future<List<DbRow>> getAll(String sql, [List<Object?> parameters = const <Object?>[]]) async {
     final ResultSet r = await _ctx.getAll(sql, parameters);
-    return r
-        .map((Map<String, Object?> e) => Map<String, Object?>.of(e))
-        .toList();
+    return r.map((Map<String, Object?> e) => Map<String, Object?>.of(e)).toList();
   }
 
   @override
-  Future<DbRow?> getOptional(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]) async {
+  Future<DbRow?> getOptional(String sql, [List<Object?> parameters = const <Object?>[]]) async {
     final Map<String, Object?>? r = await _ctx.getOptional(sql, parameters);
     return r == null ? null : Map<String, Object?>.of(r);
   }
@@ -181,10 +153,7 @@ class _PowerSyncTransaction implements DbTransaction {
   }
 
   @override
-  Future<void> executeLocal(
-    String sql, [
-    List<Object?> parameters = const <Object?>[],
-  ]) async {
+  Future<void> executeLocal(String sql, [List<Object?> parameters = const <Object?>[]]) async {
     await _ctx.execute(sql, parameters);
   }
 }

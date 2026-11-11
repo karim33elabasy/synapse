@@ -23,22 +23,13 @@ void main() {
       testWidgets('shell at $width in ${locale.languageCode} has no overflow', (
         WidgetTester tester,
       ) async {
-        await pumpApp(
-          tester,
-          router: AppRouter.create(),
-          locale: locale,
-          size: Size(width, 768),
-        );
+        await pumpApp(tester, router: AppRouter.create(), locale: locale, size: Size(width, 768));
         expect(tester.takeException(), isNull);
         final double railWidth = tester.getSize(find.byType(AppRail)).width;
         expect(railWidth, width >= 1280 ? 232 : 72);
         final double railLeft = tester.getTopLeft(find.byType(AppRail)).dx;
         if (locale.languageCode == 'ar') {
-          expect(
-            railLeft,
-            width - railWidth,
-            reason: 'rail sits on the right in Arabic',
-          );
+          expect(railLeft, width - railWidth, reason: 'rail sits on the right in Arabic');
         } else {
           expect(railLeft, 0);
         }
@@ -62,11 +53,7 @@ void main() {
   testWidgets('language switch changes every label and mirrors the layout', (
     WidgetTester tester,
   ) async {
-    await pumpApp(
-      tester,
-      router: AppRouter.create(),
-      locale: const Locale('ar'),
-    );
+    await pumpApp(tester, router: AppRouter.create(), locale: const Locale('ar'));
     expect(find.text('المرضى'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey<String>('language_switch')));
     await tester.pumpAndSettle();
@@ -75,25 +62,15 @@ void main() {
     expect(tester.getTopLeft(find.byType(AppRail)).dx, 0);
   });
 
-  testWidgets('appearance switch turns the app dark', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('appearance switch turns the app dark', (WidgetTester tester) async {
     await pumpApp(tester, router: AppRouter.create());
-    expect(
-      Theme.of(tester.element(find.byType(AppRail))).brightness,
-      Brightness.light,
-    );
+    expect(Theme.of(tester.element(find.byType(AppRail))).brightness, Brightness.light);
     await tester.tap(find.byKey(const ValueKey<String>('theme_switch')));
     await tester.pumpAndSettle();
-    expect(
-      Theme.of(tester.element(find.byType(AppRail))).brightness,
-      Brightness.dark,
-    );
+    expect(Theme.of(tester.element(find.byType(AppRail))).brightness, Brightness.dark);
   });
 
-  testWidgets('status says work is saved on this device', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('status says work is saved on this device', (WidgetTester tester) async {
     await pumpApp(tester, router: AppRouter.create());
     expect(find.text('Saved on this device'), findsOneWidget);
   });
@@ -101,10 +78,7 @@ void main() {
   testWidgets('an unknown address shows the not-found page inside the shell', (
     WidgetTester tester,
   ) async {
-    await pumpApp(
-      tester,
-      router: AppRouter.create(initialLocation: '/coming-soon/nonsense'),
-    );
+    await pumpApp(tester, router: AppRouter.create(initialLocation: '/coming-soon/nonsense'));
     expect(find.text('We could not find this page'), findsOneWidget);
   });
 }

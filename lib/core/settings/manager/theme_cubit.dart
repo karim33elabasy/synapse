@@ -9,10 +9,8 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 
 /// App-wide appearance. State is the current mode; light until the stored one arrives.
 class ThemeCubit extends Cubit<ThemeModeSetting> {
-  ThemeCubit({
-    required this.watchThemeModeUsecase,
-    required this.setThemeModeUsecase,
-  }) : super(ThemeModeSetting.light);
+  ThemeCubit({required this.watchThemeModeUsecase, required this.setThemeModeUsecase})
+    : super(ThemeModeSetting.light);
 
   final WatchThemeModeUsecase watchThemeModeUsecase;
   final SetThemeModeUsecase setThemeModeUsecase;
@@ -35,9 +33,7 @@ class ThemeCubit extends Cubit<ThemeModeSetting> {
 
   Future<void> toggle() {
     return setThemeMode(
-      state == ThemeModeSetting.dark
-          ? ThemeModeSetting.light
-          : ThemeModeSetting.dark,
+      state == ThemeModeSetting.dark ? ThemeModeSetting.light : ThemeModeSetting.dark,
     );
   }
 

@@ -34,13 +34,9 @@ class PhoneMatchesCubit extends Cubit<List<PatientSummaryEntity>> {
   Future<List<PatientSummaryEntity>> lookUp(String input) async {
     _timer?.cancel();
     final int request = ++_request;
-    final Either<Failure, List<PatientSummaryEntity>> result =
-        await findPatientsByPhoneUsecase(
-          params: FindByPhoneParams(
-            phoneInput: input,
-            exceptPatientId: exceptPatientId,
-          ),
-        );
+    final Either<Failure, List<PatientSummaryEntity>> result = await findPatientsByPhoneUsecase(
+      params: FindByPhoneParams(phoneInput: input, exceptPatientId: exceptPatientId),
+    );
     final List<PatientSummaryEntity> matches = result.getOrElse(
       () => const <PatientSummaryEntity>[],
     );

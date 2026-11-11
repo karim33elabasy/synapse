@@ -4,7 +4,9 @@ import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
+import 'package:synapse/features/patients/domain/params/update_patient_params.dart';
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
 
 import '../helpers/fake_patients.dart';
@@ -22,9 +24,7 @@ void main() {
   });
 
   for (final ({String name, Locale locale, bool dark}) combo in fourCombos) {
-    testWidgets('shell empty patients ${combo.name}', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('shell empty patients ${combo.name}', (WidgetTester tester) async {
       await pumpApp(
         tester,
         router: AppRouter.create(),
@@ -45,10 +45,7 @@ void main() {
       locale: const Locale('ar'),
       size: const Size(800, 768),
     );
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('images/shell_tablet_ar.png'),
-    );
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('images/shell_tablet_ar.png'));
   });
 
   Future<void> seed(FakePatientsRepo repo) async {
@@ -82,15 +79,11 @@ void main() {
       );
     });
 
-    testWidgets('register sheet with shared phone ${combo.name}', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('register sheet with shared phone ${combo.name}', (WidgetTester tester) async {
       await seed(getIt<PatientsRepo>() as FakePatientsRepo);
       await pumpApp(
         tester,
-        router: AppRouter.create(
-          initialLocation: '/patients/new?phone=01555555555',
-        ),
+        router: AppRouter.create(initialLocation: '/patients/new?phone=01555555555'),
         locale: combo.locale,
         mode: combo.dark ? ThemeModeSetting.dark : ThemeModeSetting.light,
       );
@@ -110,10 +103,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey<String>('register_save')));
     await tester.pumpAndSettle();
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('images/register_errors_ar.png'),
-    );
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('images/register_errors_ar.png'));
   });
 
   testWidgets('search with no result en', (WidgetTester tester) async {
@@ -131,5 +121,68 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('images/search_no_result_en.png'),
     );
+  });
+
+  for (final ({String name, Locale locale, bool dark}) combo in fourCombos) {
+    testWidgets('profile ${combo.name}', (WidgetTester tester) async {
+      final FakePatientsRepo repo = getIt<PatientsRepo>() as FakePatientsRepo;
+      await repo.registerPatient(
+        params: const RegisterPatientParams(fullName: 'منى علي', phoneInput: '01555555555'),
+      );
+      final String id = repo.patients.first.id;
+      await repo.registerPatient(
+        params: RegisterPatientParams(
+          fullName: 'عمر علي',
+          phoneInput: '01555555555',
+          familyOfPatientId: id,
+        ),
+      );
+      await repo.updatePatient(
+        params: UpdatePatientParams(
+          id: id,
+          fullName: 'منى علي حسن',
+          phoneInput: '01555555555',
+          phone2Input: '01112223334',
+          gender: PatientGender.female,
+          ageYears: 34,
+          area: 'المعادي',
+          notes: 'تفضل المواعيد الصباحية',
+        ),
+      );
+      await pumpApp(
+        tester,
+        router: AppRouter.create(initialLocation: '/patients/$id'),
+        locale: combo.locale,
+        mode: combo.dark ? ThemeModeSetting.dark : ThemeModeSetting.light,
+      );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('images/profile_${combo.name}.png'),
+      );
+    });
+  }
+
+  testWidgets('edit sheet en', (WidgetTester tester) async {
+    final FakePatientsRepo repo = getIt<PatientsRepo>() as FakePatientsRepo;
+    await repo.registerPatient(
+      params: const RegisterPatientParams(fullName: 'Mona Ali', phoneInput: '01555555555'),
+    );
+    await pumpApp(
+      tester,
+      router: AppRouter.create(initialLocation: '/patients/${repo.patients.first.id}'),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('profile_edit')));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('images/edit_sheet_en.png'));
+  });
+
+  testWidgets('global search overlay ar', (WidgetTester tester) async {
+    await seed(getIt<PatientsRepo>() as FakePatientsRepo);
+    await pumpApp(tester, router: AppRouter.create(), locale: const Locale('ar'));
+    await tester.tap(find.byKey(const ValueKey<String>('global_search_trigger')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey<String>('overlay_search_field')), 'علي');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('images/search_overlay_ar.png'));
   });
 }

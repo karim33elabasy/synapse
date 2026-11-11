@@ -18,24 +18,16 @@ void main() {
     expect(r.fold((Failure f) => f, (_) => null), isA<NotFoundFailure>());
   });
 
-  test(
-    'executeStream: an error becomes a Left event and the stream keeps going',
-    () async {
-      final StreamController<int> c = StreamController<int>();
-      final Future<List<Either<Failure, int>>> all = repo
-          .executeStream(() => c.stream)
-          .toList();
-      c.add(1);
-      c.addError(const StorageException('X'));
-      c.add(2);
-      await c.close();
-      final List<Either<Failure, int>> events = await all;
-      expect(events.length, 3);
-      expect(
-        events[1].fold((Failure f) => f, (_) => null),
-        isA<StorageFailure>(),
-      );
-      expect(events[2].isRight(), isTrue);
-    },
-  );
+  test('executeStream: an error becomes a Left event and the stream keeps going', () async {
+    final StreamController<int> c = StreamController<int>();
+    final Future<List<Either<Failure, int>>> all = repo.executeStream(() => c.stream).toList();
+    c.add(1);
+    c.addError(const StorageException('X'));
+    c.add(2);
+    await c.close();
+    final List<Either<Failure, int>> events = await all;
+    expect(events.length, 3);
+    expect(events[1].fold((Failure f) => f, (_) => null), isA<StorageFailure>());
+    expect(events[2].isRight(), isTrue);
+  });
 }

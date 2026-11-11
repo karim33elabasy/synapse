@@ -26,12 +26,7 @@ enum AppTone { neutral, info, primary, success, warning, danger }
 /// Status chip: takes a meaning, never a colour, and always shows an icon or a word
 /// so meaning is not carried by colour alone.
 class AppStatusChip extends StatelessWidget {
-  const AppStatusChip({
-    required this.label,
-    this.tone = AppTone.neutral,
-    this.icon,
-    super.key,
-  });
+  const AppStatusChip({required this.label, this.tone = AppTone.neutral, this.icon, super.key});
 
   final String label;
   final AppTone tone;
@@ -45,10 +40,7 @@ class AppStatusChip extends StatelessWidget {
         horizontal: AppSizes.s8,
         vertical: AppSizes.s4,
       ),
-      decoration: BoxDecoration(
-        color: tc.bg,
-        borderRadius: BorderRadius.circular(AppSizes.r6),
-      ),
+      decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.r6)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -61,10 +53,7 @@ class AppStatusChip extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.type.caption.copyWith(
-                color: tc.fg,
-                fontWeight: FontWeight.w500,
-              ),
+              style: context.type.caption.copyWith(color: tc.fg, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -75,13 +64,7 @@ class AppStatusChip extends StatelessWidget {
 
 /// Selectable chip for filters and tags.
 class AppChip extends StatelessWidget {
-  const AppChip({
-    required this.label,
-    this.selected = false,
-    this.onPressed,
-    this.icon,
-    super.key,
-  });
+  const AppChip({required this.label, this.selected = false, this.onPressed, this.icon, super.key});
 
   final String label;
   final bool selected;
@@ -103,9 +86,7 @@ class AppChip extends StatelessWidget {
             vertical: AppSizes.s4 + 2,
           ),
           decoration: BoxDecoration(
-            color: selected
-                ? c.primarySoft
-                : (s.hovered ? c.surfaceSunken : c.surface),
+            color: selected ? c.primarySoft : (s.hovered ? c.surfaceSunken : c.surface),
             borderRadius: BorderRadius.circular(AppSizes.r6),
             border: Border.all(color: selected ? c.primary : c.border),
           ),

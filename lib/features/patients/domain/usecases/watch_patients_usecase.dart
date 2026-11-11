@@ -13,19 +13,13 @@ class WatchPatientsParams {
   final int limit;
 }
 
-class WatchPatientsUsecase
-    extends StreamUsecase<List<PatientSummaryEntity>, WatchPatientsParams> {
+class WatchPatientsUsecase extends StreamUsecase<List<PatientSummaryEntity>, WatchPatientsParams> {
   const WatchPatientsUsecase({required this.repo});
 
   final PatientsRepo repo;
 
   @override
-  Stream<Either<Failure, List<PatientSummaryEntity>>> call({
-    required WatchPatientsParams params,
-  }) {
-    return repo.watchPatients(
-      query: SearchNormalizer.normalize(params.query),
-      limit: params.limit,
-    );
+  Stream<Either<Failure, List<PatientSummaryEntity>>> call({required WatchPatientsParams params}) {
+    return repo.watchPatients(query: SearchNormalizer.normalize(params.query), limit: params.limit);
   }
 }

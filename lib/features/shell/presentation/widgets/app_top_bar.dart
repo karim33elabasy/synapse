@@ -73,9 +73,7 @@ class AppTopBar extends StatelessWidget {
             key: const ValueKey<String>('theme_switch'),
             icon: mode == ThemeModeSetting.dark ? AppIcons.sun : AppIcons.moon,
             tooltip:
-                (mode == ThemeModeSetting.dark
-                        ? ShellStrings.themeLight
-                        : ShellStrings.themeDark)
+                (mode == ThemeModeSetting.dark ? ShellStrings.themeLight : ShellStrings.themeDark)
                     .tr(),
             onPressed: () => context.read<ThemeCubit>().toggle(),
           ),
@@ -85,10 +83,7 @@ class AppTopBar extends StatelessWidget {
             label: ShellStrings.languageSwitch.tr(),
             icon: AppIcons.language,
             variant: AppButtonVariant.ghost,
-            onPressed: () => LanguageSwitcher.switchTo(
-              context,
-              Locale(isArabic ? 'en' : 'ar'),
-            ),
+            onPressed: () => LanguageSwitcher.switchTo(context, Locale(isArabic ? 'en' : 'ar')),
           ),
         ],
       ),
@@ -111,9 +106,7 @@ class _SearchTrigger extends StatelessWidget {
       builder: (BuildContext context, PressState s) {
         return Container(
           height: 40,
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSizes.s12,
-          ),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
           decoration: BoxDecoration(
             color: s.hovered ? c.surfaceSunken : c.canvas,
             borderRadius: BorderRadius.circular(AppSizes.r8),
@@ -145,9 +138,7 @@ class _SearchTrigger extends StatelessWidget {
                 child: Text(
                   'Ctrl K',
                   textDirection: ui.TextDirection.ltr,
-                  style: context.type
-                      .numeric(context.type.caption)
-                      .copyWith(color: c.textMuted),
+                  style: context.type.numeric(context.type.caption).copyWith(color: c.textMuted),
                 ),
               ),
             ],

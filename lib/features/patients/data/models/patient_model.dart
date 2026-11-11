@@ -6,8 +6,7 @@ import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 
-DateTime _time(Object? v) =>
-    DateTime.tryParse(v as String? ?? '')?.toUtc() ?? DateTime.utc(1970);
+DateTime _time(Object? v) => DateTime.tryParse(v as String? ?? '')?.toUtc() ?? DateTime.utc(1970);
 
 String? _text(Object? v) {
   final String? s = v as String?;
@@ -45,8 +44,7 @@ class PatientModel extends PatientEntity {
       phone2: _text(row[ContactsCols.phone2]),
       gender: PatientGender.fromValue(row[ContactsCols.gender] as String?),
       birthDate: AgeUtil.parseDateText(row[ContactsCols.birthDate] as String?),
-      isBirthDateEstimate:
-          (row[ContactsCols.birthDateIsEstimate] as int? ?? 0) == 1,
+      isBirthDateEstimate: (row[ContactsCols.birthDateIsEstimate] as int? ?? 0) == 1,
       area: _text(row[ContactsCols.area]),
       notes: _text(row[ContactsCols.notes]),
       familyId: _text(row[ContactsCols.familyId]),
@@ -76,12 +74,8 @@ class PatientModel extends PatientEntity {
       ContactsCols.phoneE164: phoneE164,
       ContactsCols.phone2: phone2,
       ContactsCols.gender: gender?.value,
-      ContactsCols.birthDate: birthDate == null
-          ? null
-          : AgeUtil.toDateText(birthDate),
-      ContactsCols.birthDateIsEstimate: birthDate != null && isBirthDateEstimate
-          ? 1
-          : 0,
+      ContactsCols.birthDate: birthDate == null ? null : AgeUtil.toDateText(birthDate),
+      ContactsCols.birthDateIsEstimate: birthDate != null && isBirthDateEstimate ? 1 : 0,
       ContactsCols.area: area,
       ContactsCols.notes: notes,
     };

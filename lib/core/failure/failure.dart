@@ -5,11 +5,7 @@ import 'package:equatable/equatable.dart';
 /// [errorMessage] is for logs only: exception type and ids, never patient data.
 /// [messageKey] is a translation key resolved in the UI with `.tr()`.
 class Failure extends Equatable {
-  const Failure({
-    required this.errorMessage,
-    required this.messageKey,
-    this.errorTrace = '',
-  });
+  const Failure({required this.errorMessage, required this.messageKey, this.errorTrace = ''});
 
   final String errorMessage;
   final String messageKey;
@@ -31,8 +27,7 @@ class ValidationFailure extends Failure {
 }
 
 class NotFoundFailure extends Failure {
-  const NotFoundFailure()
-    : super(errorMessage: 'not_found', messageKey: 'errors.not_found');
+  const NotFoundFailure() : super(errorMessage: 'not_found', messageKey: 'errors.not_found');
 }
 
 class StorageFailure extends Failure {
@@ -43,10 +38,7 @@ class StorageFailure extends Failure {
 /// The database file exists but its key is missing or wrong. Never recreate the file.
 class StorageLockedFailure extends Failure {
   const StorageLockedFailure()
-    : super(
-        errorMessage: 'storage_locked',
-        messageKey: 'errors.storage_locked',
-      );
+    : super(errorMessage: 'storage_locked', messageKey: 'errors.storage_locked');
 }
 
 /// Exceptions thrown by data sources. Repositories turn them into [Failure]s.

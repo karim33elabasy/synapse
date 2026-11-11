@@ -39,10 +39,8 @@ class FailurePatientState extends PatientState {
 
 /// One-shot patient actions: register and update.
 class PatientCubit extends Cubit<PatientState> {
-  PatientCubit({
-    required this.registerPatientUsecase,
-    required this.updatePatientUsecase,
-  }) : super(const InitialPatientState());
+  PatientCubit({required this.registerPatientUsecase, required this.updatePatientUsecase})
+    : super(const InitialPatientState());
 
   final RegisterPatientUsecase registerPatientUsecase;
   final UpdatePatientUsecase updatePatientUsecase;
@@ -54,9 +52,7 @@ class PatientCubit extends Cubit<PatientState> {
       return;
     }
     emit(const LoadingPatientState());
-    final Either<Failure, PatientEntity> result = await registerPatientUsecase(
-      params: params,
-    );
+    final Either<Failure, PatientEntity> result = await registerPatientUsecase(params: params);
     if (isClosed) {
       return;
     }
@@ -71,9 +67,7 @@ class PatientCubit extends Cubit<PatientState> {
       return;
     }
     emit(const LoadingPatientState());
-    final Either<Failure, PatientEntity> result = await updatePatientUsecase(
-      params: params,
-    );
+    final Either<Failure, PatientEntity> result = await updatePatientUsecase(params: params);
     if (isClosed) {
       return;
     }

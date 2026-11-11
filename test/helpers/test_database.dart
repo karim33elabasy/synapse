@@ -21,11 +21,8 @@ class TestDatabase {
     String? encryptionKey,
     Directory? existingDir,
   }) async {
-    final Directory dir =
-        existingDir ?? await Directory.systemTemp.createTemp('synapse_test_');
-    final FakeClockService clock = FakeClockService(
-      DateTime.utc(2026, 11, 11, 9),
-    );
+    final Directory dir = existingDir ?? await Directory.systemTemp.createTemp('synapse_test_');
+    final FakeClockService clock = FakeClockService(DateTime.utc(2026, 11, 11, 9));
     final AppDatabase db = await PowerSyncAppDatabase.open(
       path: '${dir.path}/test.db',
       schema: schema ?? appSchema,

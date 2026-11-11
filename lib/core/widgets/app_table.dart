@@ -72,9 +72,7 @@ class _AppTableState<T> extends State<AppTable<T>> {
     if (widget.items.isEmpty) {
       return;
     }
-    setState(
-      () => _selected = (_selected + delta).clamp(0, widget.items.length - 1),
-    );
+    setState(() => _selected = (_selected + delta).clamp(0, widget.items.length - 1));
     final double row = AppDensity.rowHeight(context);
     final double target = _selected * row;
     if (_scroll.hasClients) {
@@ -104,9 +102,7 @@ class _AppTableState<T> extends State<AppTable<T>> {
           Container(
             height: 40,
             color: c.surfaceSunken,
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: AppSizes.s16,
-            ),
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
             child: Row(
               children: <Widget>[
                 for (final AppTableColumn<T> col in widget.columns)
@@ -146,8 +142,7 @@ class _AppTableState<T> extends State<AppTable<T>> {
                   _move(-1);
                   return KeyEventResult.handled;
                 }
-                if (e.logicalKey == LogicalKeyboardKey.enter &&
-                    _selected >= 0) {
+                if (e.logicalKey == LogicalKeyboardKey.enter && _selected >= 0) {
                   widget.onOpen(widget.items[_selected]);
                   return KeyEventResult.handled;
                 }
@@ -244,9 +239,7 @@ class _RowState<T> extends State<_Row<T>> with SingleTickerProviderStateMixin {
           animation: _flash,
           builder: (BuildContext context, Widget? child) {
             final double flash = _flash.isAnimating ? (1 - _flash.value) : 0;
-            final Color base = widget.selected
-                ? c.primarySoft
-                : (_hovered ? c.canvas : c.surface);
+            final Color base = widget.selected ? c.primarySoft : (_hovered ? c.canvas : c.surface);
             return AnimatedContainer(
               duration: AppMotion.of(context, AppMotion.instant),
               decoration: BoxDecoration(
@@ -259,10 +252,7 @@ class _RowState<T> extends State<_Row<T>> with SingleTickerProviderStateMixin {
                   ),
                 ),
               ),
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSizes.s16 - 3,
-                end: AppSizes.s16,
-              ),
+              padding: const EdgeInsetsDirectional.only(start: AppSizes.s16 - 3, end: AppSizes.s16),
               child: child,
             );
           },

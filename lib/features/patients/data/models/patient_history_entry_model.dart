@@ -17,9 +17,7 @@ class PatientHistoryEntryModel extends PatientHistoryEntryEntity {
   factory PatientHistoryEntryModel.fromRow(DbRow row) {
     Map<String, dynamic> data = const <String, dynamic>{};
     try {
-      final Object? decoded = jsonDecode(
-        row[EventsCols.data] as String? ?? '{}',
-      );
+      final Object? decoded = jsonDecode(row[EventsCols.data] as String? ?? '{}');
       if (decoded is Map<String, dynamic>) {
         data = decoded;
       }
@@ -35,13 +33,9 @@ class PatientHistoryEntryModel extends PatientHistoryEntryEntity {
       id: row[CommonCols.id] as String? ?? '',
       type: type,
       occurredAt:
-          DateTime.tryParse(
-            row[EventsCols.occurredAt] as String? ?? '',
-          )?.toUtc() ??
+          DateTime.tryParse(row[EventsCols.occurredAt] as String? ?? '')?.toUtc() ??
           DateTime.utc(1970),
-      changedFields: changes is Map<String, dynamic>
-          ? changes.keys.toList()
-          : const <String>[],
+      changedFields: changes is Map<String, dynamic> ? changes.keys.toList() : const <String>[],
     );
   }
 }

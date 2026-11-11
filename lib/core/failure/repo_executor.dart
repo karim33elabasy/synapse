@@ -25,14 +25,9 @@ mixin RepoExecutor {
             handleData: (T data, EventSink<Either<Failure, T>> sink) {
               sink.add(Right<Failure, T>(data));
             },
-            handleError:
-                (
-                  Object e,
-                  StackTrace trace,
-                  EventSink<Either<Failure, T>> sink,
-                ) {
-                  sink.add(Left<Failure, T>(FailureMapper.map(e, trace)));
-                },
+            handleError: (Object e, StackTrace trace, EventSink<Either<Failure, T>> sink) {
+              sink.add(Left<Failure, T>(FailureMapper.map(e, trace)));
+            },
           ),
         );
   }

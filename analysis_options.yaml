@@ -23,3 +23,6 @@ linter:
     directives_ordering: true
     require_trailing_commas: true
     always_use_package_imports: true
+
+formatter:
+  page_width: 100

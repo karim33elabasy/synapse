@@ -49,8 +49,7 @@ class PatientEntity extends Equatable {
 
   bool get hasFamily => familyId != null;
 
-  int? ageYears(DateTime now) =>
-      birthDate == null ? null : AgeUtil.ageFrom(birthDate!, now);
+  int? ageYears(DateTime now) => birthDate == null ? null : AgeUtil.ageFrom(birthDate!, now);
 
   /// Sample data for tests and the gallery.
   static final PatientEntity fake = PatientEntity(

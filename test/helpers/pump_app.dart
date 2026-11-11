@@ -25,9 +25,7 @@ class FileAssetLoader extends AssetLoader {
 
   @override
   Future<Map<String, dynamic>?> load(String path, Locale locale) async {
-    return jsonDecode(
-          File('$path/${locale.languageCode}.json').readAsStringSync(),
-        )
+    return jsonDecode(File('$path/${locale.languageCode}.json').readAsStringSync())
         as Map<String, dynamic>;
   }
 }
@@ -39,15 +37,11 @@ class FakeDeviceSettingsRepo implements DeviceSettingsRepo {
 
   @override
   Stream<Either<Failure, ThemeModeSetting>> watchThemeMode() {
-    return Stream<Either<Failure, ThemeModeSetting>>.value(
-      Right<Failure, ThemeModeSetting>(mode),
-    );
+    return Stream<Either<Failure, ThemeModeSetting>>.value(Right<Failure, ThemeModeSetting>(mode));
   }
 
   @override
-  Future<Either<Failure, void>> setThemeMode({
-    required ThemeModeSetting mode,
-  }) async {
+  Future<Either<Failure, void>> setThemeMode({required ThemeModeSetting mode}) async {
     this.mode = mode;
     return const Right<Failure, void>(null);
   }

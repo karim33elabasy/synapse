@@ -50,12 +50,8 @@ abstract class AppIcons {
       Directionality.of(context) == TextDirection.rtl ? _back : _next;
 
   static IconData chevronStart(BuildContext context) =>
-      Directionality.of(context) == TextDirection.rtl
-      ? _chevronEnd
-      : _chevronStart;
+      Directionality.of(context) == TextDirection.rtl ? _chevronEnd : _chevronStart;
 
   static IconData chevronEnd(BuildContext context) =>
-      Directionality.of(context) == TextDirection.rtl
-      ? _chevronStart
-      : _chevronEnd;
+      Directionality.of(context) == TextDirection.rtl ? _chevronStart : _chevronEnd;
 }

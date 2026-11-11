@@ -21,8 +21,7 @@ abstract class PatientValidators {
   static const int ageMax = 120;
 
   /// Trimmed, single spaces.
-  static String tidyName(String input) =>
-      input.trim().replaceAll(RegExp(r'\s+'), ' ');
+  static String tidyName(String input) => input.trim().replaceAll(RegExp(r'\s+'), ' ');
 
   static ValidationFailure? name(String input) {
     final String v = tidyName(input);
@@ -65,16 +64,10 @@ abstract class PatientValidators {
     }
     final DateTime today = DateTime.utc(now.year, now.month, now.day);
     if (date.isAfter(today)) {
-      return _f(
-        PatientFields.birthDate,
-        'patients.validation.birth_date_future',
-      );
+      return _f(PatientFields.birthDate, 'patients.validation.birth_date_future');
     }
     if (date.isBefore(DateTime.utc(now.year - ageMax, now.month, now.day))) {
-      return _f(
-        PatientFields.birthDate,
-        'patients.validation.birth_date_too_old',
-      );
+      return _f(PatientFields.birthDate, 'patients.validation.birth_date_too_old');
     }
     return null;
   }

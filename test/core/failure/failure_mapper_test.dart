@@ -11,25 +11,19 @@ void main() {
   });
 
   test('not found maps to NotFoundFailure', () {
-    expect(
-      FailureMapper.map(const NotFoundException(), StackTrace.empty),
-      isA<NotFoundFailure>(),
-    );
+    expect(FailureMapper.map(const NotFoundException(), StackTrace.empty), isA<NotFoundFailure>());
   });
 
-  test(
-    'a patient name inside an exception message never reaches the failure',
-    () {
-      final Failure f = FailureMapper.map(
-        Exception('could not save patient Ahmed Mostafa 01012345678'),
-        StackTrace.empty,
-      );
-      expect(f.errorMessage, isNot(contains('Ahmed')));
-      expect(f.errorMessage, isNot(contains('0101')));
-      expect(f.messageKey, 'errors.generic');
-      expect(f.toString(), isNot(contains('Ahmed')));
-    },
-  );
+  test('a patient name inside an exception message never reaches the failure', () {
+    final Failure f = FailureMapper.map(
+      Exception('could not save patient Ahmed Mostafa 01012345678'),
+      StackTrace.empty,
+    );
+    expect(f.errorMessage, isNot(contains('Ahmed')));
+    expect(f.errorMessage, isNot(contains('0101')));
+    expect(f.messageKey, 'errors.generic');
+    expect(f.toString(), isNot(contains('Ahmed')));
+  });
 
   test('storage exception keeps only its type', () {
     final Failure f = FailureMapper.map(

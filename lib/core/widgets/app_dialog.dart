@@ -30,9 +30,7 @@ Future<bool> showAppConfirm(
           ),
           AppButton(
             label: confirmLabel,
-            variant: danger
-                ? AppButtonVariant.danger
-                : AppButtonVariant.primary,
+            variant: danger ? AppButtonVariant.danger : AppButtonVariant.primary,
             autofocus: true,
             onPressed: () => Navigator.of(context).pop(true),
           ),
@@ -44,12 +42,7 @@ Future<bool> showAppConfirm(
 }
 
 class AppDialog extends StatelessWidget {
-  const AppDialog({
-    required this.title,
-    this.body,
-    this.actions = const <Widget>[],
-    super.key,
-  });
+  const AppDialog({required this.title, this.body, this.actions = const <Widget>[], super.key});
 
   final String title;
   final Widget? body;
@@ -77,10 +70,7 @@ class AppDialog extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    title,
-                    style: context.type.title.copyWith(color: c.textPrimary),
-                  ),
+                  Text(title, style: context.type.title.copyWith(color: c.textPrimary)),
                   if (body != null) ...<Widget>[
                     const SizedBox(height: AppSizes.s8),
                     DefaultTextStyle.merge(

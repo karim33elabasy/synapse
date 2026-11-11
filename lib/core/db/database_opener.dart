@@ -26,15 +26,9 @@ abstract class DatabaseOpener {
     required ClockService clock,
     String? directoryPath,
   }) async {
-    final String dir =
-        directoryPath ?? (await getApplicationSupportDirectory()).path;
+    final String dir = directoryPath ?? (await getApplicationSupportDirectory()).path;
     final String path = p.join(dir, fileName);
-    return openAt(
-      path: path,
-      secureStore: secureStore,
-      identity: identity,
-      clock: clock,
-    );
+    return openAt(path: path, secureStore: secureStore, identity: identity, clock: clock);
   }
 
   static Future<AppDatabase> openAt({
