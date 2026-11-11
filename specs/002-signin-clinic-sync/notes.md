@@ -32,3 +32,16 @@ To be filled as tasks need them (local stack, `supabase test db`, local PowerSyn
 ## Windows checks
 
 See `windows-checks.md` in this folder.
+
+## Server foundation (T007–T015, 2026-11-12)
+
+- Applied to dev: six migrations, `staff-admin` Edge Function. Advisors: only the expected
+  warnings (see `docs/SUPABASE.md` §9).
+- pgTAP results on dev: `tenancy_isolation` 26/26, `create_clinic` 11/11. Run through the MCP with
+  the wrapper `/tmp/.../wrap.py` idea: strip `begin`/`rollback`, create pgtap inside the
+  transaction, prefix each pgTAP `select` with `insert into tap_out(line)`, and end with a
+  `raise exception` that prints `tap_out`. Nothing persisted (checked: 0 orgs, 0 users, no pgtap).
+- Deviation from T008: its select policies are in the `create_tenant_functions` migration, because
+  a policy cannot be created before the function it calls. RLS is enabled in `create_tenancy`.
+- Deviation from T010: `role_templates()` lives in a migration, not `supabase/seed/` (see README there).
+- T016 and T018 wait for Karim's platform-admin account (`docs/SUPABASE.md` §8).

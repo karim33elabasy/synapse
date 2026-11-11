@@ -418,12 +418,23 @@ Manual steps for Karim, to be ticked and dated when done:
 
 - [x] Authentication → JWT: the project uses asymmetric signing keys (JWKS shows one ES256 key,
       checked 2026-11-12), so PowerSync needs no shared secret.
-- [ ] Edge Functions: deploy `staff-admin` (`supabase functions deploy staff-admin`); the service
-      role key is available to it by default and is never copied anywhere else.
-- [ ] Create your own platform-admin account (Authentication → Add user, with the internal address
-      of your sign-in name, see the plan's research R2), then insert its `user_id` into
-      `platform_admins` (the one data insert done by hand; write the date here).
-- [ ] Create the test clinics with `dart run tool/admin.dart` (quickstart).
+- [x] Edge Functions: `staff-admin` (create_clinic only so far) deployed to the dev project on
+      2026-11-12 with the Supabase MCP (same file as `supabase/functions/staff-admin/index.ts`,
+      `verify_jwt` on). Its service role key is supplied by Supabase to the function and is never
+      copied anywhere else. An unauthenticated call returns `401 not_allowed` (checked).
+- [ ] **Create your own platform-admin account (Karim).** Exact steps:
+      1. Dashboard → Authentication → Users → **Add user** → **Create new user**.
+      2. Email: `<your sign-in name>@staff.synapse.invalid`, for example
+         `karim@staff.synapse.invalid` (your sign-in name is 3 to 32 characters: a to z, 0 to 9,
+         dot or hyphen, starting with a letter). Password: a strong one from your password
+         manager. Tick **Auto Confirm User**. Press Create.
+      3. If the dashboard refuses the `.invalid` address, write that to Claude; the fallback in
+         research R2 is a one-line change.
+      4. Click the new user's row and copy its **UID** (a uuid, not a secret).
+      5. Paste the UID and your chosen sign-in name to Claude. Claude inserts the row into
+         `platform_admins` with the Supabase MCP (the one data insert done outside a migration)
+         and writes the date here. Do not paste the password.
+- [ ] Create the test clinics with `dart run tool/admin.dart` (quickstart). Procedure for any new clinic (FR-036c): `dart run tool/admin.dart --env dev create-clinic --name "<clinic>" --branch "<Branch>:<CODE>" --owner-name "<Owner>" --owner-login <sign-in-name> --owner-password "<first password>"`; it asks for the platform admin's sign-in name and password; it prints the clinic id. Give the owner their sign-in name and first password in person, and check by signing in on a PC. The command is also how the two isolation-test clinics are made.
 
 Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 
@@ -447,6 +458,8 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 
 | Topic | Tip |
 | --- | --- |
+| Advisor warning "SECURITY DEFINER function executable by authenticated" | Expected for `my_org_ids`, `my_member_id`, `has_permission`, `is_platform_admin` (RLS needs them; they reveal only the caller's own facts) and `create_clinic` (checks `is_platform_admin()` or the service role inside, tested in `create_clinic.test.sql`). Do not revoke from `authenticated` without checking RLS still works. Info "RLS enabled, no policy" on `member_devices` and `platform_admins` is intentional (functions only) |
+| pgTAP without Docker | Run a test file through the Supabase MCP `execute_sql` in one transaction: create the extension inside it, send every pgTAP result to a temp table, and end with a `raise exception` that prints it, so everything rolls back (a wrapper is in the slice 002 notes). `supabase test db` on a machine with Docker runs the same files |
 | Free project paused | A free project pauses after a week idle. Restore it from the dashboard; nothing is lost, but devices cannot sync meanwhile |
 | "No rows" with no error | Almost always RLS: the policy does not match, or the session is not the member's. Test the query with the member's JWT, not in the SQL editor (which runs as `postgres` and bypasses RLS) |
 | New table not syncing | Check the publication, the sync rules and the client schema (convention 9) |
@@ -468,3 +481,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-11 | 001 (plan) | Decided: pre-sign-in local data is cleared, not rewritten; `contacts` gains `search_text` and `birth_date_is_estimate` |
 | 2026-11-12 | 002 (plan) | Planned tables, functions, the `staff-admin` Edge Function, Sync Streams and the local PowerSync container; `sync_issues` stays on the PC; sign-in names map to internal addresses. No project created yet |
 | 2026-11-12 | 002 | `supabase/` created (`supabase init`, sign-ups off in `config.toml`); `powersync/` local files and `env.example.json` added; dev project found empty (no tables, no users), pgTAP available, ES256 keys confirmed; cloud session has no Docker, so migrations go from file to dev with the same SQL and pgTAP runs through the MCP. Open for Karim: turn off public sign-ups in the dashboard |
+| 2026-11-12 | 002 | Migrations applied to dev from files with the same SQL: `create_shared_helpers`, `create_tenancy` (7 tables, RLS on, no write policies), `create_tenant_functions` (`my_org_ids`, `my_member_id`, `has_permission`, `is_platform_admin` and the select policies), `create_audit_log` (insert-only, insert policy), `create_role_templates`, `create_clinic_function`. pgTAP `tenancy_isolation` (26 checks) and `create_clinic` (11 checks) pass on dev. Edge Function `staff-admin` (create_clinic) deployed. The select policies moved from `create_tenancy` to `create_tenant_functions` because they call the helpers; RLS is still on from the first migration. Migration versions on dev carry the MCP's own timestamps; names match the files |
