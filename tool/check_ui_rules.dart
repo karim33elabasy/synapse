@@ -34,8 +34,9 @@ List<String> checkSource(String path, String source) {
       continue;
     }
     for (final UiRule rule in uiRules) {
-      if (rule.pattern.hasMatch(line))
+      if (rule.pattern.hasMatch(line)) {
         found.add('$path:${i + 1}: ${rule.name}');
+      }
     }
   }
   return found;
