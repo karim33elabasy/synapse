@@ -86,9 +86,9 @@ running exactly as slice 001.
 - [ ] T013 pgTAP `supabase/tests/tenancy_isolation.test.sql` (pattern `docs/SUPABASE.md` §5.6): two clinics with one member each; clinic A's member sees only its own `organizations`, `branches`, `roles`, `members`, `devices` rows; cannot insert or update any of them; a disabled member (`is_active = false`) sees nothing; `member_devices`, `platform_admins`, `audit_log` return nothing to `authenticated`
 - [ ] T014 [P] pgTAP `supabase/tests/create_clinic.test.sql`: platform admin creates a clinic with two branches; roles exist with the seeded permissions; a non-admin call raises `not_allowed`
 - [ ] T015 Edge Function `supabase/functions/staff-admin/index.ts` with only the action `create_clinic` for now (contract: `contracts/server-contract.md` "Edge Function"): verify the caller's JWT, require `is_platform_admin()`, create the Auth user for the first Owner with the internal address `<sign_in_name>@staff.synapse.invalid` (research R2) and `email_confirm: true`, then call `public.create_clinic` with the service-role client; on any failure after the user was created, delete that user; return `{ "code": … }` errors only, never stack traces
-- [ ] T016 (verify) Prove research R2 against the real Auth: run `create_clinic` once; if GoTrue refuses the `.invalid` domain, switch the constant to the fallback sub-domain in both `index.ts` and `lib/core/auth/data/auth_constants.dart` (T024), and record the result in `research.md` R2 and `docs/SUPABASE.md` §9
+- [ ] T016 (verify) Prove research R2 against the real Auth: run `create_clinic` once (needs a platform admin, so run it after T018 on the dev project, or with the service role on the local stack); if GoTrue refuses the `.invalid` domain, switch the constant to the fallback sub-domain in both `index.ts` and `lib/core/auth/data/auth_constants.dart` (T024), and record the result in `research.md` R2 and `docs/SUPABASE.md` §9
 - [ ] T017 [P] `tool/admin.dart`: `dart run tool/admin.dart --env <local|dev> create-clinic --name … --branch "Name:CODE" (repeatable) --owner-name … --owner-login … --owner-password …`; reads URL and anon key from `env/<env>.json`; asks for the platform admin's sign-in name and password on stdin (never as arguments); signs in, calls `staff-admin` `create_clinic`, prints the clinic id
-- [ ] T018 (Karim) Document and do once per environment: create your own platform-admin Auth user (dashboard "Add user" with the internal address of your sign-in name) and insert its `user_id` into `platform_admins`; tick in `docs/SUPABASE.md` §8 with the date
+- [ ] T018 (Karim) Document and do once per environment: create your own platform-admin Auth user (dashboard "Add user" with the internal address of your sign-in name) and insert its `user_id` into `platform_admins`; tick in `docs/SUPABASE.md` §8 with the date; also write the clinic-creation procedure (FR-036c: the `tool/admin.dart` command, what to hand the owner, how to check it worked) in `docs/SUPABASE.md` §8
 
 ### App foundation
 
@@ -240,7 +240,7 @@ device code; practice data from slice 001 is removed after confirmation.
 - [ ] T076 [P] [US5] `test/core/sync/sync_status_test.dart`: the priority order in `data-model.md` "Sync status" (needsAttention > offline > waiting > upToDate) from PowerSync status, queue count and open issues
 - [ ] T077 [US5] `SyncRepo.watchStatus`, `WatchSyncStatusUsecase`, real `SyncStatusCubit` in `lib/core/sync/manager/sync_status_cubit.dart` provided in `lib/app_providers.dart` (replaces the fixed "saved on this device" status from slice 001)
 - [ ] T078 [P] [US5] Components `AppSyncStatus` (dot + word, never colour alone) and `AppSyncPanel` (last contact, waiting count, link to the list) in `lib/core/widgets/`; gallery and goldens
-- [ ] T079 [US5] Put `AppSyncStatus` in the top bar; widget test across the four states in both languages
+- [ ] T079 [US5] Put `AppSyncStatus` in the top bar; widget test across the four states in both languages; the patient list shows an "updating" line while the first download of a clinic is running (spec edge case "Many patients arriving at once"), from the sync status's downloading flag
 
 **Checkpoint**: the top bar tells the truth about sync.
 
@@ -295,8 +295,8 @@ device code; practice data from slice 001 is removed after confirmation.
 - [ ] T092 [P] Translations test green; every new term in `docs/glossary.md`
 - [ ] T093 [P] Log audit: grep that no sign-in name, password, PIN, token or patient field is passed to `AppLogger`; add a test that runs the sign-in and sync flows with a log capture and asserts none appear
 - [ ] T094 The 1,000-change test with power-off, app close and network cut mid-send (SC-003) and the slice 001 speed targets with sync running (SC-009); record in `notes.md`
-- [ ] T095 [P] Docs: `docs/SUPABASE.md` final pass (every slice 002 checkbox ticked or removed with a reason, no "(verify)" left for slice 002 items, change log complete); `docs/ARCHITECTURE.md` gains short notes on `MemberSessionPool`, metadata stamps and parking; `README.md` run instructions with env files
-- [ ] T096 (Karim) Quickstart on two real PCs against `synapse-dev`, including a day with the internet cut for an hour; record in `notes.md`
+- [ ] T095 [P] Docs: `docs/SUPABASE.md` final pass (every slice 002 checkbox ticked or removed with a reason, no "(verify)" left for slice 002 items, change log complete; SC-011: note that every service used is on its free plan); `docs/ARCHITECTURE.md` gains short notes on `MemberSessionPool`, metadata stamps and parking; `README.md` run instructions with env files
+- [ ] T096 (Karim) Quickstart on two real PCs against `synapse-dev`, including a day with the internet cut for an hour; record in `notes.md` (includes SC-005: a first-time owner registers a PC and a receptionist sets a PIN in under 3 minutes)
 - [ ] T097 Run `/speckit-analyze`-style consistency check: every FR in `spec.md` maps to a done task; list any gap in `notes.md`
 
 ---
