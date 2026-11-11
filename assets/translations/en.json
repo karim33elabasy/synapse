@@ -52,6 +52,105 @@
     "empty": {
       "title": "No patients yet",
       "body": "As soon as you register a patient they appear here, and you can find them by name or phone."
+    },
+    "columns": {
+      "name": "Name",
+      "code": "Patient number",
+      "phone": "Phone",
+      "age": "Age",
+      "changed": "Last changed"
+    },
+    "age_years": "{} y",
+    "search": {
+      "placeholder": "Search by name, phone or patient number",
+      "no_results": "No patient found",
+      "no_results_body": "Check the spelling, or register them as a new patient.",
+      "register_typed": "Register “{text}” as a new patient"
+    },
+    "quick_register": {
+      "title": "New patient",
+      "name_label": "Patient name",
+      "name_hint": "The name as the patient says it",
+      "phone_label": "Phone number",
+      "phone_hint": "Example: 01012345678",
+      "phone_help": "If the patient has no phone, enter a relative's number. One number can belong to several patients.",
+      "save": "Register patient",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "registered_toast": "{name} registered · {code}",
+    "open": "Open file",
+    "discard": {
+      "title": "Discard what you typed?",
+      "body": "What you entered will not be saved.",
+      "discard": "Yes, discard",
+      "keep": "Keep typing"
+    },
+    "same_phone": {
+      "question": "This number is already registered. Same person, or a family member?",
+      "explain": "If it is the same person, open their file. If it is someone else in the family, register them and we will link them.",
+      "same_person": "Same person",
+      "family_member": "Family member · register",
+      "same_name_confirm_title": "Same name and same number",
+      "same_name_confirm_body": "A patient with this name and number is already registered. Are you sure this is a different person?",
+      "same_name_confirm_yes": "Yes, a different person"
+    },
+    "validation": {
+      "name_required": "Enter the patient's name",
+      "name_too_short": "The name is too short. Enter at least 2 letters",
+      "name_too_long": "The name is too long",
+      "phone_invalid": "This phone number is not valid. Example: 01012345678",
+      "phone2_invalid": "The second number is not valid",
+      "phone2_same": "The second number is the same as the first",
+      "birth_date_future": "The birth date is in the future",
+      "birth_date_too_old": "The birth date is too far back",
+      "age_invalid": "Age must be between 0 and 120",
+      "age_or_birth_date": "Enter the age or the birth date, not both",
+      "too_long": "This text is too long",
+      "birth_date_format": "Enter the date as day/month/year"
+    },
+    "profile": {
+      "edit": "Edit details",
+      "back": "Back",
+      "details": "Details",
+      "family": "Family",
+      "family_empty": "No family members registered",
+      "history": "History",
+      "not_set": "Not set",
+      "copy_code": "Copy number",
+      "code_copied": "Patient number copied",
+      "not_found": "We could not find this patient"
+    },
+    "fields": {
+      "phone2": "Second phone",
+      "gender": "Gender",
+      "birth_date": "Birth date",
+      "age": "Age",
+      "area": "Area",
+      "notes": "Notes",
+      "code": "Patient number",
+      "code_hint": "The patient number is permanent and cannot be changed"
+    },
+    "gender": {
+      "male": "Male",
+      "female": "Female",
+      "not_set": "Not set"
+    },
+    "approximate": "approximate",
+    "optional": "optional",
+    "edit": {
+      "title": "Edit patient details",
+      "save": "Save",
+      "saved_toast": "{name}'s details saved",
+      "birth_date_hint": "Day/month/year, example: 5/3/1992",
+      "age_hint": "If the birth date is unknown, enter the age in years",
+      "use_birth_date": "Birth date",
+      "use_age": "Age"
+    },
+    "history": {
+      "registered": "Registered",
+      "details_changed": "Details changed",
+      "family_linked": "Linked to family"
     }
   }
 }

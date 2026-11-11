@@ -1,13 +1,22 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
+import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
+import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/patients_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/coming_soon_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 
-/// All routes sit inside one shell (rail and top bar).
+/// All routes sit inside one shell (rail and top bar). This file is part of the
+/// composition root: it is the only place besides `app_providers.dart` that reads `getIt`.
 abstract class AppRouter {
   static GoRouter create({String initialLocation = AppRoutes.root}) {
     return GoRouter(
@@ -15,7 +24,15 @@ abstract class AppRouter {
       routes: <RouteBase>[
         ShellRoute(
           builder: (BuildContext context, GoRouterState state, Widget child) {
-            return AppScaffoldShell(location: state.uri.path, child: child);
+            return MultiRepositoryProvider(
+              providers: <SingleChildWidget>[
+                RepositoryProvider<ClockService>.value(value: getIt()),
+                RepositoryProvider<PatientsFactory>.value(
+                  value: patientsFactory(),
+                ),
+              ],
+              child: AppScaffoldShell(location: state.uri.path, child: child),
+            );
           },
           routes: <RouteBase>[
             GoRoute(
@@ -23,9 +40,34 @@ abstract class AppRouter {
               redirect: (_, _) => AppRoutes.patients,
             ),
             GoRoute(
+              path: AppRoutes.patientsNew,
+              redirect: (_, GoRouterState s) {
+                return Uri(
+                  path: AppRoutes.patients,
+                  queryParameters: <String, String>{
+                    'new': '1',
+                    ...s.uri.queryParameters,
+                  },
+                ).toString();
+              },
+            ),
+            GoRoute(
               path: AppRoutes.patients,
-              pageBuilder: (_, GoRouterState s) =>
-                  _page(s, const PatientsScreen()),
+              pageBuilder: (_, GoRouterState s) {
+                final Map<String, String> q = s.uri.queryParameters;
+                return _page(
+                  s,
+                  BlocProvider<WatchPatientsCubit>(
+                    create: (_) =>
+                        WatchPatientsCubit(watchPatientsUsecase: getIt()),
+                    child: PatientsScreen(
+                      registerRequest: q['new'] == '1'
+                          ? RegisterRequest(name: q['name'], phone: q['phone'])
+                          : null,
+                    ),
+                  ),
+                );
+              },
             ),
             GoRoute(
               path: AppRoutes.comingSoon,
@@ -49,6 +91,19 @@ abstract class AppRouter {
           ),
         );
       },
+    );
+  }
+
+  static PatientsFactory patientsFactory() {
+    return PatientsFactory(
+      createPatientCubit: () => PatientCubit(
+        registerPatientUsecase: getIt(),
+        updatePatientUsecase: getIt(),
+      ),
+      createPhoneMatchesCubit: ({String? exceptPatientId}) => PhoneMatchesCubit(
+        findPatientsByPhoneUsecase: getIt(),
+        exceptPatientId: exceptPatientId,
+      ),
     );
   }
 

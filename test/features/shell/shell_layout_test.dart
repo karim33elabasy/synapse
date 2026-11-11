@@ -2,13 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
+import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_rail.dart';
 
+import '../../helpers/fake_patients.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
-  setUp(() => DevTools.debugOverride = false);
-  tearDown(() => DevTools.debugOverride = null);
+  setUp(() {
+    DevTools.debugOverride = false;
+    registerFakeLocator();
+  });
+  tearDown(() async {
+    DevTools.debugOverride = null;
+    await getIt.reset();
+  });
 
   for (final Locale locale in const <Locale>[Locale('ar'), Locale('en')]) {
     for (final double width in <double>[1366, 1024, 800]) {

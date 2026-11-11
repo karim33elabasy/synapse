@@ -9,44 +9,100 @@ import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/features/patients/data/datasources/local_patients_datasource.dart';
+import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
+import 'package:synapse/features/patients/data/repo/patients_repo_impl.dart';
+import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
+import 'package:synapse/features/patients/domain/usecases/find_patients_by_phone_usecase.dart';
+import 'package:synapse/features/patients/domain/usecases/register_patient_usecase.dart';
+import 'package:synapse/features/patients/domain/usecases/update_patient_usecase.dart';
+import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
+import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 
 final GetIt getIt = GetIt.instance;
 
-/// Registers every dependency once, in the order set by docs/ARCHITECTURE.md section 5.
-/// Registered by abstract type; `getIt` is read only in the composition root.
+/// Opens the database and registers every dependency. Called once in `main`.
+/// Throws `StorageLockedException` when the database cannot be opened with its key.
 Future<void> setupLocator() async {
   AppLogger.init();
+  const ClockService clock = SystemClockService();
+  const CurrentIdentity identity = TemporaryIdentity();
+  const SecureStore secureStore = FlutterSecureStore();
+  final AppDatabase database = await DatabaseOpener.openDefault(
+    secureStore: secureStore,
+    identity: identity,
+    clock: clock,
+  );
+  registerDependencies(
+    database: database,
+    clock: clock,
+    identity: identity,
+    secureStore: secureStore,
+  );
+  await getIt<NumberingService>().reconcile();
+}
 
+/// Registers everything by abstract type, in the order of docs/ARCHITECTURE.md section 5.
+/// `getIt` is read only in the composition root (app providers and route builders).
+/// Tests call this with a temporary database.
+void registerDependencies({
+  required AppDatabase database,
+  required ClockService clock,
+  required CurrentIdentity identity,
+  SecureStore? secureStore,
+}) {
   // ========================= Core =========================
-  getIt.registerLazySingleton<ClockService>(() => const SystemClockService());
+  getIt.registerSingleton<ClockService>(clock);
 
   // ===================== Secure storage ===================
-  getIt.registerLazySingleton<SecureStore>(() => const FlutterSecureStore());
-
-  // ======================== Auth ==========================
-  getIt.registerLazySingleton<CurrentIdentity>(() => const TemporaryIdentity());
+  if (secureStore != null) {
+    getIt.registerSingleton<SecureStore>(secureStore);
+  }
 
   // ====================== Database ========================
-  final AppDatabase database = await DatabaseOpener.openDefault(
-    secureStore: getIt(),
-    identity: getIt(),
-    clock: getIt(),
-  );
   getIt.registerSingleton<AppDatabase>(database);
+
+  // ======================== Auth ==========================
+  getIt.registerSingleton<CurrentIdentity>(identity);
+  getIt.registerLazySingleton<NumberingService>(
+    () => NumberingService(db: getIt(), identity: getIt()),
+  );
 
   // ===================== Data sources =====================
   getIt.registerLazySingleton<MainDeviceSettingsDatasource>(
     () => LocalDeviceSettingsDatasource(db: getIt()),
+  );
+  getIt.registerLazySingleton<MainPatientsDatasource>(
+    () => LocalPatientsDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      numbering: getIt(),
+    ),
   );
 
   // ====================== Repositories ====================
   getIt.registerLazySingleton<DeviceSettingsRepo>(
     () => DeviceSettingsRepoImpl(datasource: getIt()),
   );
+  getIt.registerLazySingleton<PatientsRepo>(
+    () => PatientsRepoImpl(datasource: getIt()),
+  );
 
   // ======================= Use cases ======================
   // Settings
   getIt.registerLazySingleton(() => WatchThemeModeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetThemeModeUsecase(repo: getIt()));
+  // Patients
+  getIt.registerLazySingleton(() => WatchPatientsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPatientUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchFamilyMembersUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPatientHistoryUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => FindPatientsByPhoneUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RegisterPatientUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => UpdatePatientUsecase(repo: getIt(), clock: getIt()),
+  );
 }

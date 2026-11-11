@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_rail.dart';
@@ -23,6 +25,22 @@ class AppScaffoldShell extends StatelessWidget {
     final double gutter = width >= AppSizes.bpDesktop
         ? AppSizes.pageGutterDesktop
         : AppSizes.pageGutterTablet;
+    return CallbackShortcuts(
+      // Fixed shortcuts (docs/DESIGN_SYSTEM.md section 8). They do not fire while a
+      // sheet or dialog is open, because focus is then outside the shell.
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.f2): () =>
+            context.go(AppRoutes.patientsNew),
+      },
+      child: Focus(
+        autofocus: true,
+        skipTraversal: true,
+        child: _frame(context, wide, gutter),
+      ),
+    );
+  }
+
+  Widget _frame(BuildContext context, bool wide, double gutter) {
     return Material(
       color: context.colors.canvas,
       child: Row(

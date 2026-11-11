@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_pressable.dart';
+
+/// Initials on a tint derived from the name, so the same person always has the same colour.
+class AppAvatar extends StatelessWidget {
+  const AppAvatar({required this.name, this.size = 36, super.key});
+
+  final String name;
+  final double size;
+
+  String get _initials {
+    final List<String> parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((String p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) {
+      return '?';
+    }
+    final String first = String.fromCharCode(parts.first.runes.first);
+    if (parts.length == 1) {
+      return first.toUpperCase();
+    }
+    // Arabic letters join when adjacent, so keep a thin space between the two initials.
+    return '$first ${String.fromCharCode(parts.last.runes.first)}'
+        .toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color hue = AppColors
+        .departmentHues[name.hashCode.abs() % AppColors.departmentHues.length];
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: hue.withValues(alpha: dark ? 0.28 : 0.14),
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        _initials,
+        style: context.type.label.copyWith(
+          color: dark ? context.colors.textPrimary : hue,
+          fontSize: size * 0.36,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+/// A row for a person or item in a list: leading, title, subtitle, trailing action.
+class AppListTile extends StatelessWidget {
+  const AppListTile({
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.onPressed,
+    this.selected = false,
+    super.key,
+  });
+
+  final String title;
+  final Widget? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onPressed;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    Widget content(bool hovered) {
+      return Container(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSizes.s12,
+          vertical: AppSizes.s8,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? c.primarySoft
+              : (hovered ? c.surfaceSunken : AppColors.transparent),
+          borderRadius: BorderRadius.circular(AppSizes.r8),
+        ),
+        child: Row(
+          children: <Widget>[
+            if (leading != null) ...<Widget>[
+              leading!,
+              const SizedBox(width: AppSizes.s12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.type.bodyStrong.copyWith(
+                      color: c.textPrimary,
+                    ),
+                  ),
+                  ?subtitle,
+                ],
+              ),
+            ),
+            if (trailing != null) ...<Widget>[
+              const SizedBox(width: AppSizes.s8),
+              trailing!,
+            ],
+          ],
+        ),
+      );
+    }
+
+    if (onPressed == null) {
+      return content(false);
+    }
+    return AppPressable(
+      onPressed: onPressed,
+      semanticLabel: title,
+      builder: (BuildContext context, PressState s) => content(s.hovered),
+    );
+  }
+}

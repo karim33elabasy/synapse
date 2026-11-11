@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 /// Loads every bundled font (IBM Plex, Phosphor icons) so widget tests and goldens render
 /// real text instead of boxes.
@@ -20,5 +21,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     }
     await loader.load();
   }
+  await initializeDateFormatting('ar');
+  await initializeDateFormatting('en');
   await testMain();
 }

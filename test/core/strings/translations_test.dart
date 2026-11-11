@@ -17,7 +17,7 @@ Set<String> _flatten(Map<String, dynamic> map, [String prefix = '']) {
 }
 
 Set<String> _constants() {
-  final RegExp re = RegExp(r"static const String \w+ = '([^']+)'");
+  final RegExp re = RegExp(r"static const String \w+\s*=\s*'([^']+)'");
   final Set<String> keys = <String>{};
   for (final FileSystemEntity f in Directory('lib/core/strings').listSync()) {
     if (f is File && f.path.endsWith('_strings.dart')) {
