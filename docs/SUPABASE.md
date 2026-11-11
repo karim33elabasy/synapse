@@ -411,4 +411,5 @@ Migrations expected: `organizations`, `branches`, `members`, `devices`, `member_
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-11 | — | File created with conventions, snippets and the plan for slices 001 and 002. No project exists yet |
+| 2026-11-11 | 001 (built) | No Supabase work was done. Local tables `contacts` and `events` are in the PowerSync client schema with the columns slice 002 must create on the server (`specs/001-app-shell-patients/data-model.md`); `local_counters` and `device_settings` never sync |
 | 2026-11-11 | 001 (plan) | Decided: pre-sign-in local data is cleared, not rewritten; `contacts` gains `search_text` and `birth_date_is_estimate` |

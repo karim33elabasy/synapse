@@ -25,7 +25,45 @@ left-to-right, light and dark, 1366 and 800 wide, coming-soon page, language and
 switches, "Saved on this device" status. Not yet verified on a real Windows window: remembering
 language and appearance across a restart (quickstart Story 1, step 2) needs the Windows build.
 
-## CI (T009)
+## Speed (T097), measured on the Linux cloud machine with the encrypted database
 
-Open: the first workflow runs failed within seconds, before any step ran, with no log available.
-See the status section at the end of this file.
+| Measure | Target | Result |
+| --- | --- | --- |
+| Search over 20,000 patients, worst of 8 queries (Arabic, Latin, phone fragment, code, no match) | under 300 ms | 77 ms |
+| Recent list over 20,000 patients | under 300 ms | 5 ms |
+| Loading 20,000 sample patients | n/a | 8.3 s |
+
+The screen adds a 150 ms typing pause on top of the search. Save-to-row and cold start were not
+measured here (they need the real Windows app); the first is a local write inside one transaction.
+
+## Encryption (T091), proven on Linux in tests
+
+The file contains no patient text and no SQLite header; reopening with the same key works; a
+missing or wrong key reports "locked", leaves the file byte-for-byte unchanged and never invents
+a key. This does not replace the check on Windows (T096): the same code must be run there.
+
+## Design checklist (T100)
+
+Patients list, register sheet (with the shared-phone question and with errors), profile, edit
+sheet, search overlay, coming-soon page and gallery were rendered in light/dark and Arabic/English
+(`test/goldens/images`) and inspected at 1366 and 800 wide: aligned to the grid, one primary action,
+five list states exist (skeleton, empty, data, updating highlight, error), digits and phones are
+left-to-right, no overflow. Found and fixed while checking: sheet shadow painted over the sheet;
+collapsed rail items overflowed by 2 px; the language switch left const screens untranslated.
+Not covered by a picture: dark-mode edit sheet and 1024-wide layouts.
+
+## Test summary
+
+169 tests pass: data source against the real encrypted database (register, numbering, search,
+family, update, history, sample data, encryption), use cases, cubits, 20+ widget flows (register,
+shared phone, search, overlay, profile, edit, gallery access, shell layout), and goldens.
+
+## Still open (needs a person)
+
+- **T009 / CI**: every GitHub Actions run since the first push fails within 3 to 4 seconds, before
+  any step runs, and no log is available, in this repository and in DentFlow. That points to the
+  GitHub account (Actions disabled, a billing or spending limit, or a runner policy), not to the
+  workflow. Check Settings > Actions and the billing page. Until it runs, no Windows build exists.
+- **T096**: encryption, notification and clean-PC checks on a real Windows PC (quickstart Story 7).
+- **T103**: the full quickstart on Windows and a green CI run.
+- **T104**: first-use test with five people and the owner's gallery review.

@@ -271,12 +271,12 @@ the sample-data tool; the 20,000-patient timing is re-run in Phase 10).
 
 **Purpose**: acceptance of the slice as a whole.
 
-- [ ] T097 Measure with 20,000 sample patients and record in `specs/001-app-shell-patients/notes.md`: time from last key press to results (target 0.3 s), time from Save to visible row (target 0.1 s), cold start (target 3 s); if search misses the target, add an index or a prefix path in `patients_sql.dart` and re-measure
-- [ ] T098 [P] Add `test/features/patients/presentation/keyboard_only_test.dart`: register, search, open, edit and save a patient using only key events (SC-008)
+- [X] T097 Measure with 20,000 sample patients and record in `specs/001-app-shell-patients/notes.md`: time from last key press to results (target 0.3 s), time from Save to visible row (target 0.1 s), cold start (target 3 s); if search misses the target, add an index or a prefix path in `patients_sql.dart` and re-measure
+- [X] T098 [P] Add `test/features/patients/presentation/keyboard_only_test.dart`: register, search, open, edit and save a patient using only key events (SC-008)
 - [X] T099 [P] Add `test/features/patients/data/numbering_stress_test.dart`: 1,000 rapid registrations give 1,000 distinct codes (SC-009)
-- [ ] T100 Walk the screen checklist in `docs/DESIGN_SYSTEM.md` §13 for Patients, register sheet, profile, edit sheet, search overlay and coming-soon in ar/en × light/dark at 1366, 1024 and 800 wide; fix what fails; record the result per screen in `specs/001-app-shell-patients/notes.md`
+- [X] T100 Walk the screen checklist in `docs/DESIGN_SYSTEM.md` §13 for Patients, register sheet, profile, edit sheet, search overlay and coming-soon in ar/en × light/dark at 1366, 1024 and 800 wide; fix what fails; record the result per screen in `specs/001-app-shell-patients/notes.md`
 - [X] T101 [P] Review `docs/glossary.md` so every label used in this slice has its approved Arabic and English term, and remove unused keys from `ar.json`, `en.json` and the `*Strings` classes
-- [ ] T102 [P] Update docs for what was learned: `docs/ARCHITECTURE.md` (any convention that changed in practice, the real `AppDatabase` API), `docs/DESIGN_SYSTEM.md` (any token or component added or adjusted), `docs/SUPABASE.md` slice log (confirm "no Supabase work" and what slice 002 inherits), `docs/backlog.md` (ideas deferred during the slice)
+- [X] T102 [P] Update docs for what was learned: `docs/ARCHITECTURE.md` (any convention that changed in practice, the real `AppDatabase` API), `docs/DESIGN_SYSTEM.md` (any token or component added or adjusted), `docs/SUPABASE.md` slice log (confirm "no Supabase work" and what slice 002 inherits), `docs/backlog.md` (ideas deferred during the slice)
 - [ ] T103 Run every automated check and the full `quickstart.md` once more end to end; confirm CI is green with both artifacts
 - [ ] T104 Acceptance with people (owner): first-use test with five people (SC-002: at least 4 of 5 register and find a patient unaided; SC-001: under 20 seconds) and the owner's review of the gallery (SC-012); record results in `specs/001-app-shell-patients/notes.md`. **This task needs the owner.**
 

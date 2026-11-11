@@ -327,6 +327,21 @@ lib/features/dev_gallery/  Every component in every state, switchable AR/EN and 
 - A lint check fails the build on `Color(0x…)`, `Colors.`, `EdgeInsets.only(left:` or `right:`, and
   raw `TextStyle(` inside `lib/features`.
 
+## 12.1 As built in slice 001
+
+- Components that exist: `AppButton`, `AppIconButton`, `AppChip`, `AppStatusChip`, `AppTextField`,
+  `AppHint`, `AppShortcut`, `AppSegmented`, `AppCard`, `AppSection`, `AppTable`, `AppListTile`,
+  `AppAvatar`, `AppDialog` (`showAppConfirm`), `AppSideSheet`, `AppToast`, `AppBanner`,
+  `AppEmptyState`, `AppSkeleton`, `AppErrorState`, `AppPageHeader`, `AppSearchOverlay`,
+  `AppPhoneText`, `AppCodeText`, `AppDateText`, and the shell (`AppRail`, `AppTopBar`).
+- Not yet built: `AppMoney`, `AppDateField` (dates are typed as day/month/year in a text field),
+  `AppCombobox`, `AppSelect`, `AppCheckbox`, `AppSwitch`, `AppStepCard`, `AppPatientHeader` and the
+  alert strip.
+- Tokens added beyond section 2: `onRailStrong`, `railActive`, `scrim`, `shadow` and the
+  `AppColors.transparent` constant (the rules check forbids raw colours in features).
+- Icons are Lucide (see section 7).
+- The gallery (`/dev/gallery`) and its pictures (`test/goldens/images`) are the visual record.
+
 ## 13. Screen checklist ("is it premium?")
 
 A screen is not done until every line is true:

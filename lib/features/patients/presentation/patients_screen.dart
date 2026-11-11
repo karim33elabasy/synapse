@@ -8,6 +8,7 @@ import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
@@ -171,7 +172,10 @@ class _PatientsScreenState extends State<PatientsScreen> {
         label: PatientsStrings.colAge.tr(),
         cell: (BuildContext context, PatientSummaryEntity p) {
           if (p.birthDate == null) {
-            return Text('—', style: context.type.body.copyWith(color: c.textMuted));
+            return Text(
+              AppFormat.emptyValue,
+              style: context.type.body.copyWith(color: c.textMuted),
+            );
           }
           final int years =
               now.year -

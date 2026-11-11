@@ -13,3 +13,6 @@ One line each: the idea, where it came from, and the slice or release it might j
 | Doctor workspace (login, dental chart, prescriptions) | Master Plan, later modules | After 2B |
 | Phone layouts and the patient app | Master Plan §1 | After 2B |
 | Tax authority e-receipt link | Master Plan §15 | When a pilot clinic is required to |
+| Windows installer (Inno Setup, as in DentFlow) and a code-signing certificate | Slice 001 build | Before the first clinic install |
+| Component goldens for every shared component (slice 001 covers buttons, chips, empty state and whole screens) | Slice 001 review | Add with each component's next change |
+| Windows toast on a real PC (`flutter_local_notifications` Windows part) | Slice 001, T096 | Needs a Windows PC to prove |
