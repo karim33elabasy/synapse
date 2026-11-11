@@ -1,0 +1,59 @@
+import 'package:dartz/dartz.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/router/app_router.dart';
+import 'package:synapse/core/utils/dev_tools.dart';
+import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
+import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
+
+import '../../helpers/fake_patients.dart';
+import '../../helpers/pump_app.dart';
+
+class _SampleRepo implements SampleDataRepo {
+  @override
+  Future<Either<Failure, int>> loadSamplePatients({required int count}) async =>
+      Right<Failure, int>(count);
+
+  @override
+  Future<Either<Failure, int>> clearSamplePatients() async => const Right<Failure, int>(0);
+}
+
+void main() {
+  setUp(registerFakeLocator);
+  tearDown(() async {
+    DevTools.debugOverride = null;
+    await getIt.reset();
+  });
+
+  testWidgets('clinic build: the gallery route is not found and the rail has no entry', (
+    WidgetTester tester,
+  ) async {
+    DevTools.debugOverride = false;
+    await pumpApp(tester, router: AppRouter.create(initialLocation: '/dev/gallery'));
+    expect(find.text('We could not find this page'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('rail_gallery')), findsNothing);
+  });
+
+  testWidgets('review build: the gallery opens and its switches change the page', (
+    WidgetTester tester,
+  ) async {
+    DevTools.debugOverride = true;
+    getIt
+      ..registerLazySingleton<LoadSamplePatientsUsecase>(
+        () => LoadSamplePatientsUsecase(repo: _SampleRepo()),
+      )
+      ..registerLazySingleton<ClearSamplePatientsUsecase>(
+        () => ClearSamplePatientsUsecase(repo: _SampleRepo()),
+      );
+    await pumpApp(tester, router: AppRouter.create(initialLocation: '/dev/gallery'), settle: false);
+    expect(find.text('Design gallery'), findsWidgets);
+    expect(find.byKey(const ValueKey<String>('rail_gallery')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('language_switch')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('معرض التصميم'), findsWidgets);
+    expect(find.text('Design gallery'), findsNothing);
+  });
+}

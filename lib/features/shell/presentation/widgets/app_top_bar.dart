@@ -15,6 +15,7 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
+import 'package:synapse/features/shell/presentation/widgets/alerts_bell.dart';
 
 /// Top bar: global search, "saved on this device" status, alerts, language, appearance.
 class AppTopBar extends StatelessWidget {
@@ -63,12 +64,7 @@ class AppTopBar extends StatelessWidget {
                   ),
           ),
           const SizedBox(width: AppSizes.s8),
-          alerts ??
-              AppIconButton(
-                icon: AppIcons.bell,
-                tooltip: ShellStrings.alertsTitle.tr(),
-                onPressed: () {},
-              ),
+          alerts ?? const AlertsBell(),
           AppIconButton(
             key: const ValueKey<String>('theme_switch'),
             icon: mode == ThemeModeSetting.dark ? AppIcons.sun : AppIcons.moon,

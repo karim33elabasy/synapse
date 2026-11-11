@@ -4,8 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
+import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
@@ -88,6 +91,21 @@ abstract class AppRouter {
                       key: ValueKey<String>(s.pathParameters['id'] ?? ''),
                       patientId: s.pathParameters['id'] ?? '',
                     ),
+                  ),
+                );
+              },
+            ),
+            GoRoute(
+              path: AppRoutes.gallery,
+              pageBuilder: (_, GoRouterState s) {
+                if (!DevTools.enabled) {
+                  return _page(s, const NotFoundScreen());
+                }
+                return _page(
+                  s,
+                  BlocProvider<SampleDataCubit>(
+                    create: (_) => SampleDataCubit(loadUsecase: getIt(), clearUsecase: getIt()),
+                    child: const GalleryScreen(),
                   ),
                 );
               },

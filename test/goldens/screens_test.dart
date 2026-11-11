@@ -1,9 +1,13 @@
+import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
+import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
 import 'package:synapse/features/patients/domain/params/update_patient_params.dart';
@@ -185,4 +189,31 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('images/search_overlay_ar.png'));
   });
+
+  testWidgets('gallery en', (WidgetTester tester) async {
+    DevTools.debugOverride = true;
+    getIt
+      ..registerLazySingleton<LoadSamplePatientsUsecase>(
+        () => LoadSamplePatientsUsecase(repo: _SampleRepo()),
+      )
+      ..registerLazySingleton<ClearSamplePatientsUsecase>(
+        () => ClearSamplePatientsUsecase(repo: _SampleRepo()),
+      );
+    await pumpApp(
+      tester,
+      router: AppRouter.create(initialLocation: '/dev/gallery'),
+      size: const Size(1366, 1400),
+      settle: false,
+    );
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('images/gallery_en.png'));
+  });
+}
+
+class _SampleRepo implements SampleDataRepo {
+  @override
+  Future<Either<Failure, int>> loadSamplePatients({required int count}) async =>
+      Right<Failure, int>(count);
+
+  @override
+  Future<Either<Failure, int>> clearSamplePatients() async => const Right<Failure, int>(0);
 }

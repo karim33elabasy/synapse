@@ -9,6 +9,7 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/dev_tools.dart';
 
 /// [AppDatabase] on PowerSync. Opened but never connected to a server in slice 001.
 class PowerSyncAppDatabase implements AppDatabase {
@@ -150,6 +151,17 @@ class _PowerSyncTransaction implements DbTransaction {
       'data': jsonEncode(data),
       'source': source,
     });
+  }
+
+  @override
+  Future<int> deleteDevOnly(String table, String where, List<Object?> parameters) async {
+    if (!DevTools.enabled) {
+      throw StateError('Deleting rows is only allowed in development tools');
+    }
+    final int before =
+        (await _ctx.get('SELECT count(*) AS n FROM $table WHERE $where', parameters))['n']! as int;
+    await _ctx.execute('DELETE FROM $table WHERE $where', parameters);
+    return before;
   }
 
   @override

@@ -46,6 +46,10 @@ abstract class DbTransaction {
     String source = 'manual',
   });
 
+  /// Removes rows. Development tools only (sample data): throws when dev tools are off.
+  /// Real data is never deleted; use `deleted_at`.
+  Future<int> deleteDevOnly(String table, String where, List<Object?> parameters);
+
   /// Raw statement for device-only tables (counters, settings). Never for synced tables.
   Future<void> executeLocal(String sql, [List<Object?> parameters = const <Object?>[]]);
 }

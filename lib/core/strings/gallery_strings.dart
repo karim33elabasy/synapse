@@ -1,0 +1,34 @@
+abstract class GalleryStrings {
+  static const String title = 'gallery.title';
+  static const String intro = 'gallery.intro';
+  static const String colors = 'gallery.colors';
+  static const String type = 'gallery.type';
+  static const String buttons = 'gallery.buttons';
+  static const String inputs = 'gallery.inputs';
+  static const String selection = 'gallery.selection';
+  static const String chips = 'gallery.chips';
+  static const String cards = 'gallery.cards';
+  static const String feedback = 'gallery.feedback';
+  static const String tools = 'gallery.tools';
+  static const String normal = 'gallery.normal';
+  static const String disabled = 'gallery.disabled';
+  static const String loading = 'gallery.loading';
+  static const String toastSuccess = 'gallery.toast_success';
+  static const String toastError = 'gallery.toast_error';
+  static const String showToast = 'gallery.show_toast';
+  static const String showDialog = 'gallery.show_dialog';
+  static const String dialogTitle = 'gallery.dialog_title';
+  static const String dialogBody = 'gallery.dialog_body';
+  static const String showSheet = 'gallery.show_sheet';
+  static const String sheetTitle = 'gallery.sheet_title';
+  static const String sendAlert = 'gallery.send_alert';
+  static const String alertScheduled = 'gallery.alert_scheduled';
+  static const String loadSamples = 'gallery.load_samples';
+  static const String clearSamples = 'gallery.clear_samples';
+  static const String samplesLoaded = 'gallery.samples_loaded';
+  static const String samplesCleared = 'gallery.samples_cleared';
+  static const String samplesWorking = 'gallery.samples_working';
+  static const String sampleName = 'gallery.sample_name';
+  static const String emptyTitle = 'gallery.empty_title';
+  static const String errorTitle = 'gallery.error_title';
+}

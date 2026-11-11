@@ -19,4 +19,7 @@ abstract class ShellStrings {
   static const String searchPlaceholder = 'shell.search.placeholder';
   static const String alertsTitle = 'shell.alerts.title';
   static const String alertsEmpty = 'shell.alerts.empty';
+  static const String alertsTestTitle = 'shell.alerts.test_title';
+  static const String alertsTestBody = 'shell.alerts.test_body';
+  static const String alertsMarkRead = 'shell.alerts.mark_read';
 }

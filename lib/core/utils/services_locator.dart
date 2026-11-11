@@ -1,4 +1,7 @@
 import 'package:get_it/get_it.dart';
+import 'package:synapse/core/alerts/data/alerts_repo_impl.dart';
+import 'package:synapse/core/alerts/domain/alerts_repo.dart';
+import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
@@ -11,6 +14,9 @@ import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
+import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
+import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/patients/data/datasources/local_patients_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
 import 'package:synapse/features/patients/data/repo/patients_repo_impl.dart';
@@ -84,11 +90,20 @@ void registerDependencies({
     () => DeviceSettingsRepoImpl(datasource: getIt()),
   );
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton<AlertsRepo>(() => AlertsRepoImpl(service: getIt()));
+  getIt.registerLazySingleton<SampleDataRepo>(() => SampleDataRepoImpl(datasource: getIt()));
 
   // ======================= Use cases ======================
   // Settings
   getIt.registerLazySingleton(() => WatchThemeModeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetThemeModeUsecase(repo: getIt()));
+  // Alerts
+  getIt.registerLazySingleton(() => WatchAlertsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RaiseAlertUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkAlertsReadUsecase(repo: getIt()));
+  // Sample data (development tools)
+  getIt.registerLazySingleton(() => LoadSamplePatientsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ClearSamplePatientsUsecase(repo: getIt()));
   // Patients
   getIt.registerLazySingleton(() => WatchPatientsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientUsecase(repo: getIt()));

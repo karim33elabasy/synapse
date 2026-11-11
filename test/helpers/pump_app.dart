@@ -11,6 +11,10 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:synapse/app.dart';
+import 'package:synapse/core/alerts/data/alerts_repo_impl.dart';
+import 'package:synapse/core/alerts/data/alerts_service.dart';
+import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
+import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
@@ -61,6 +65,9 @@ Future<void> pumpApp(
   ThemeModeSetting mode = ThemeModeSetting.light,
   Size size = const Size(1366, 768),
   List<SingleChildWidget> providers = const <SingleChildWidget>[],
+
+  /// False for screens with endless animations (spinners in the gallery).
+  bool settle = true,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   await tester.runAsync(EasyLocalization.ensureInitialized);
@@ -76,6 +83,16 @@ Future<void> pumpApp(
       assetLoader: const FileAssetLoader(),
       child: MultiBlocProvider(
         providers: <SingleChildWidget>[
+          BlocProvider<AlertsCubit>(
+            create: (_) {
+              final AlertsRepoImpl alertsRepo = AlertsRepoImpl(service: _NoToastService());
+              return AlertsCubit(
+                watchAlertsUsecase: WatchAlertsUsecase(repo: alertsRepo),
+                raiseAlertUsecase: RaiseAlertUsecase(repo: alertsRepo),
+                markAlertsReadUsecase: MarkAlertsReadUsecase(repo: alertsRepo),
+              )..watch();
+            },
+          ),
           BlocProvider<ThemeCubit>(
             create: (_) => ThemeCubit(
               watchThemeModeUsecase: WatchThemeModeUsecase(repo: repo),
@@ -88,7 +105,12 @@ Future<void> pumpApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
 }
 
 /// Pumps one component with the real theme, for component tests and goldens.
@@ -138,3 +160,8 @@ const List<({String name, Locale locale, bool dark})> fourCombos =
       (name: 'dark_en', locale: Locale('en'), dark: true),
       (name: 'dark_ar', locale: Locale('ar'), dark: true),
     ];
+
+class _NoToastService implements AlertsService {
+  @override
+  Future<void> show({required int id, required String title, String? body}) async {}
+}

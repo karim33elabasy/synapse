@@ -1,0 +1,152 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/gallery_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_segmented.dart';
+import 'package:synapse/core/widgets/app_shortcut.dart';
+import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/features/dev_gallery/presentation/sections/gallery_section.dart';
+
+/// Buttons, fields, choices and chips, each in its states.
+class InputSections extends StatefulWidget {
+  const InputSections({super.key});
+
+  @override
+  State<InputSections> createState() => _InputSectionsState();
+}
+
+class _InputSectionsState extends State<InputSections> {
+  String _choice = 'a';
+
+  @override
+  Widget build(BuildContext context) {
+    final String normal = GalleryStrings.normal.tr();
+    final String disabled = GalleryStrings.disabled.tr();
+    final String loading = GalleryStrings.loading.tr();
+    void noop() {}
+    return Column(
+      children: <Widget>[
+        GallerySection(
+          title: GalleryStrings.buttons.tr(),
+          child: Wrap(
+            spacing: AppSizes.s16,
+            runSpacing: AppSizes.s16,
+            children: <Widget>[
+              for (final AppButtonVariant v in AppButtonVariant.values) ...<Widget>[
+                GalleryExample(
+                  label: '${v.name} · $normal',
+                  child: AppButton(label: PatientsStrings.save.tr(), variant: v, onPressed: noop),
+                ),
+                GalleryExample(
+                  label: '${v.name} · $disabled',
+                  child: AppButton(label: PatientsStrings.save.tr(), variant: v, onPressed: null),
+                ),
+                GalleryExample(
+                  label: '${v.name} · $loading',
+                  child: AppButton(
+                    label: PatientsStrings.save.tr(),
+                    variant: v,
+                    isLoading: true,
+                    onPressed: noop,
+                  ),
+                ),
+              ],
+              GalleryExample(
+                label: 'lg + icon + shortcut',
+                child: AppButton(
+                  label: PatientsStrings.newPatient.tr(),
+                  icon: AppIcons.add,
+                  shortcutHint: 'F2',
+                  size: AppButtonSize.lg,
+                  onPressed: noop,
+                ),
+              ),
+              GalleryExample(
+                label: 'icon button',
+                child: AppIconButton(icon: AppIcons.bell, tooltip: 'Bell', onPressed: noop),
+              ),
+              const GalleryExample(label: 'shortcut', child: AppShortcut('Ctrl K')),
+            ],
+          ),
+        ),
+        GallerySection(
+          title: GalleryStrings.inputs.tr(),
+          child: Wrap(
+            spacing: AppSizes.s16,
+            runSpacing: AppSizes.s16,
+            children: <Widget>[
+              SizedBox(
+                width: 320,
+                child: AppTextField(
+                  label: PatientsStrings.nameLabel.tr(),
+                  hint: PatientsStrings.nameHint.tr(),
+                  help: PatientsStrings.phoneHelp.tr(),
+                ),
+              ),
+              SizedBox(
+                width: 320,
+                child: AppTextField(
+                  label: PatientsStrings.phoneLabel.tr(),
+                  kind: AppTextFieldKind.phone,
+                  errorText: PatientsStrings.vPhoneInvalid.tr(),
+                ),
+              ),
+              SizedBox(
+                width: 320,
+                child: AppTextField(
+                  label: disabled,
+                  enabled: false,
+                  optionalTag: PatientsStrings.optional.tr(),
+                ),
+              ),
+              SizedBox(
+                width: 320,
+                child: AppTextField(
+                  kind: AppTextFieldKind.search,
+                  placeholder: PatientsStrings.searchPlaceholder.tr(),
+                ),
+              ),
+              SizedBox(
+                width: 320,
+                child: AppTextField(
+                  label: PatientsStrings.fieldNotes.tr(),
+                  kind: AppTextFieldKind.multiline,
+                ),
+              ),
+            ],
+          ),
+        ),
+        GallerySection(
+          title: GalleryStrings.selection.tr(),
+          child: AppSegmented<String>(
+            value: _choice,
+            onChanged: (String v) => setState(() => _choice = v),
+            segments: const <AppSegment<String>>[
+              AppSegment<String>(value: 'a', label: 'A'),
+              AppSegment<String>(value: 'b', label: 'B'),
+              AppSegment<String>(value: 'c', label: 'C'),
+            ],
+          ),
+        ),
+        GallerySection(
+          title: GalleryStrings.chips.tr(),
+          child: Wrap(
+            spacing: AppSizes.s8,
+            runSpacing: AppSizes.s8,
+            children: <Widget>[
+              AppChip(label: normal, onPressed: noop),
+              AppChip(label: normal, selected: true, onPressed: noop),
+              for (final AppTone tone in AppTone.values)
+                AppStatusChip(label: tone.name, tone: tone, icon: AppIcons.info),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

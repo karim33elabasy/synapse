@@ -43,7 +43,10 @@
     },
     "alerts": {
       "title": "Alerts",
-      "empty": "No new alerts"
+      "empty": "No new alerts",
+      "test_title": "Test alert",
+      "test_body": "This alert checks that notifications work on this device.",
+      "mark_read": "Mark all as read"
     }
   },
   "patients": {
@@ -152,5 +155,39 @@
       "details_changed": "Details changed",
       "family_linked": "Linked to family"
     }
+  },
+  "gallery": {
+    "title": "Design gallery",
+    "intro": "Every component in each of its states. Switch language and appearance above.",
+    "colors": "Colours",
+    "type": "Type",
+    "buttons": "Buttons",
+    "inputs": "Fields",
+    "selection": "Choices",
+    "chips": "Chips",
+    "cards": "Cards and table",
+    "feedback": "Messages and states",
+    "tools": "Test tools",
+    "normal": "Normal",
+    "disabled": "Disabled",
+    "loading": "Loading",
+    "toast_success": "Saved successfully",
+    "toast_error": "Something went wrong",
+    "show_toast": "Show a message",
+    "show_dialog": "Show a confirmation",
+    "dialog_title": "Test confirmation",
+    "dialog_body": "This confirmation is only for trying.",
+    "show_sheet": "Open a side sheet",
+    "sheet_title": "Side sheet",
+    "send_alert": "Send a test alert in 3 seconds",
+    "alert_scheduled": "The alert arrives in 3 seconds. Minimise the window and look for a Windows notification.",
+    "load_samples": "Load 20,000 sample patients",
+    "clear_samples": "Clear sample patients",
+    "samples_loaded": "{count} sample patients loaded",
+    "samples_cleared": "{count} sample patients cleared",
+    "samples_working": "Working…",
+    "sample_name": "Sample name",
+    "empty_title": "Empty state",
+    "error_title": "Something went wrong"
   }
 }

@@ -1,8 +1,140 @@
 # SYNAPSE Glossary
 
-Words come from here. Every label in the app uses the approved Arabic and English term below, in
-everyday language a receptionist uses. A new label is added here in the same change that adds it.
+Words come from here. Every label in the app uses the approved Arabic and English term below,
+in everyday language a receptionist uses. A new label is added here in the same change that
+adds it. Arabic is written for a female receptionist ("سجّلي") as the default voice of the
+product; the wording is plain Egyptian Arabic, not formal terms.
 
-| Key area | Arabic (default) | English |
+Generated from `assets/translations` for slice 001 and then edited by hand; the key column is
+the translation key. The design gallery's test texts are left out.
+
+## App
+
+| Key | Arabic | English |
 | --- | --- | --- |
-| App name | سيناپس | SYNAPSE |
+| `common.app_name` | سيناپس | SYNAPSE |
+
+## Errors
+
+| Key | Arabic | English |
+| --- | --- | --- |
+| `errors.generic` | حصلت مشكلة. جرّب تاني. | Something went wrong. Please try again. |
+| `errors.storage` | مقدرناش نحفظ أو نقرا البيانات على الجهاز. | We could not save or read the data on this device. |
+| `errors.storage_locked` | البيانات على الجهاز مقفولة | The data on this device is locked |
+| `errors.storage_locked_body` | مفتاح فتح البيانات مش موجود على الجهاز ده. متحاولش تعمل ملف جديد. كلّمنا علشان نساعدك نرجّع بياناتك. | The key that opens the data is missing on this device. Do not create a new file. Contact us and we will help you recover your data. |
+| `errors.not_found` | مش لاقيين الصفحة دي | We could not find this page |
+| `errors.try_again` | جرّب تاني | Try again |
+
+## Frame and navigation
+
+| Key | Arabic | English |
+| --- | --- | --- |
+| `shell.nav.today` | النهارده | Today |
+| `shell.nav.patients` | المرضى | Patients |
+| `shell.nav.calendar` | المواعيد | Calendar |
+| `shell.nav.queue` | الدور | Queue |
+| `shell.nav.money` | الفلوس | Money |
+| `shell.nav.reports` | التقارير | Reports |
+| `shell.nav.settings` | الإعدادات | Settings |
+| `shell.nav.gallery` | معرض التصميم | Design gallery |
+| `shell.soon_tag` | قريب | Soon |
+| `shell.coming_soon.title` | الجزء ده جاي قريب | This part is coming soon |
+| `shell.coming_soon.body` | لسه بنجهّزه. تقدري تكمّلي شغلك في المرضى دلوقتي. | We are still building it. You can keep working in Patients for now. |
+| `shell.coming_soon.back` | ارجعي للمرضى | Back to Patients |
+| `shell.status.saved_on_device` | متحفّظ على الجهاز | Saved on this device |
+| `shell.status.saved_on_device_hint` | كل اللي بتكتبيه بيتحفظ على الجهاز ده فوراً، حتى من غير نت. | Everything you enter is saved on this device at once, even with no internet. |
+| `shell.language.switch_to` | English | العربية |
+| `shell.theme.light` | الوضع الفاتح | Light mode |
+| `shell.theme.dark` | الوضع الغامق | Dark mode |
+| `shell.search.placeholder` | دوّري على مريض بالاسم أو التليفون أو الرقم | Find a patient by name, phone or number |
+| `shell.alerts.title` | التنبيهات | Alerts |
+| `shell.alerts.empty` | مفيش تنبيهات جديدة | No new alerts |
+| `shell.alerts.test_title` | تنبيه تجريبي | Test alert |
+| `shell.alerts.test_body` | ده تنبيه للتأكد إن الإشعارات شغالة على الجهاز. | This alert checks that notifications work on this device. |
+| `shell.alerts.mark_read` | علّمي الكل مقروء | Mark all as read |
+
+## Patients
+
+| Key | Arabic | English |
+| --- | --- | --- |
+| `patients.title` | المرضى | Patients |
+| `patients.new_patient` | مريض جديد | New patient |
+| `patients.empty.title` | لسه مفيش مرضى | No patients yet |
+| `patients.empty.body` | أول ما تسجّلي مريض هيظهر هنا، وتقدري تدوّري عليه بالاسم أو التليفون. | As soon as you register a patient they appear here, and you can find them by name or phone. |
+| `patients.columns.name` | الاسم | Name |
+| `patients.columns.code` | رقم المريض | Patient number |
+| `patients.columns.phone` | التليفون | Phone |
+| `patients.columns.age` | السن | Age |
+| `patients.columns.changed` | آخر تعديل | Last changed |
+| `patients.age_years` | {} سنة | {} y |
+| `patients.search.placeholder` | دوّري بالاسم أو التليفون أو رقم المريض | Search by name, phone or patient number |
+| `patients.search.no_results` | مش لاقيين مريض بالاسم ده | No patient found |
+| `patients.search.no_results_body` | اتأكدي من الكتابة، أو سجّليه كمريض جديد. | Check the spelling, or register them as a new patient. |
+| `patients.search.register_typed` | سجّلي «{text}» كمريض جديد | Register “{text}” as a new patient |
+| `patients.quick_register.title` | مريض جديد | New patient |
+| `patients.quick_register.name_label` | اسم المريض | Patient name |
+| `patients.quick_register.name_hint` | الاسم زي ما المريض بيقوله | The name as the patient says it |
+| `patients.quick_register.phone_label` | رقم التليفون | Phone number |
+| `patients.quick_register.phone_hint` | مثال: 01012345678 | Example: 01012345678 |
+| `patients.quick_register.phone_help` | لو المريض معندوش تليفون، اكتبي رقم حد من أهله. نفس الرقم ينفع لأكتر من مريض. | If the patient has no phone, enter a relative's number. One number can belong to several patients. |
+| `patients.quick_register.save` | سجّلي المريض | Register patient |
+| `patients.quick_register.cancel` | إلغاء | Cancel |
+| `patients.quick_register.close` | اقفلي | Close |
+| `patients.registered_toast` | اتسجّل {name} · {code} | {name} registered · {code} |
+| `patients.open` | افتحي الملف | Open file |
+| `patients.discard.title` | تسيبي اللي كتبتيه؟ | Discard what you typed? |
+| `patients.discard.body` | البيانات اللي كتبتيها مش هتتحفظ. | What you entered will not be saved. |
+| `patients.discard.discard` | أيوه، امسحيها | Yes, discard |
+| `patients.discard.keep` | كمّلي كتابة | Keep typing |
+| `patients.same_phone.question` | الرقم ده متسجّل قبل كده. نفس الشخص ولا حد من الأسرة؟ | This number is already registered. Same person, or a family member? |
+| `patients.same_phone.explain` | لو هو نفس الشخص افتحي ملفه. لو حد تاني من الأسرة سجّليه مريض جديد وهنربطهم ببعض. | If it is the same person, open their file. If it is someone else in the family, register them and we will link them. |
+| `patients.same_phone.same_person` | نفس الشخص | Same person |
+| `patients.same_phone.family_member` | حد من الأسرة · سجّليه | Family member · register |
+| `patients.same_phone.same_name_confirm_title` | نفس الاسم ونفس الرقم | Same name and same number |
+| `patients.same_phone.same_name_confirm_body` | فيه مريض متسجّل بنفس الاسم والرقم. متأكدة إنه شخص تاني؟ | A patient with this name and number is already registered. Are you sure this is a different person? |
+| `patients.same_phone.same_name_confirm_yes` | أيوه، شخص تاني | Yes, a different person |
+| `patients.validation.name_required` | اكتبي اسم المريض | Enter the patient's name |
+| `patients.validation.name_too_short` | الاسم قصير أوي. اكتبي حرفين على الأقل | The name is too short. Enter at least 2 letters |
+| `patients.validation.name_too_long` | الاسم طويل أوي | The name is too long |
+| `patients.validation.phone_invalid` | رقم التليفون مش مظبوط. مثال: 01012345678 | This phone number is not valid. Example: 01012345678 |
+| `patients.validation.phone2_invalid` | الرقم التاني مش مظبوط | The second number is not valid |
+| `patients.validation.phone2_same` | الرقم التاني هو نفس الرقم الأول | The second number is the same as the first |
+| `patients.validation.birth_date_future` | تاريخ الميلاد لسه مجاش | The birth date is in the future |
+| `patients.validation.birth_date_too_old` | تاريخ الميلاد قديم أوي | The birth date is too far back |
+| `patients.validation.age_invalid` | السن لازم يبقى من 0 لـ 120 | Age must be between 0 and 120 |
+| `patients.validation.age_or_birth_date` | اكتبي السن أو تاريخ الميلاد، مش الاتنين | Enter the age or the birth date, not both |
+| `patients.validation.too_long` | الكلام طويل أوي | This text is too long |
+| `patients.validation.birth_date_format` | اكتبي التاريخ كده: يوم/شهر/سنة | Enter the date as day/month/year |
+| `patients.profile.edit` | عدّلي البيانات | Edit details |
+| `patients.profile.back` | رجوع | Back |
+| `patients.profile.details` | البيانات | Details |
+| `patients.profile.family` | الأسرة | Family |
+| `patients.profile.family_empty` | مفيش حد من الأسرة متسجّل | No family members registered |
+| `patients.profile.history` | اللي حصل | History |
+| `patients.profile.not_set` | مش مكتوب | Not set |
+| `patients.profile.copy_code` | انسخي الرقم | Copy number |
+| `patients.profile.code_copied` | اتنسخ رقم المريض | Patient number copied |
+| `patients.profile.not_found` | مش لاقيين المريض ده | We could not find this patient |
+| `patients.fields.phone2` | تليفون تاني | Second phone |
+| `patients.fields.gender` | النوع | Gender |
+| `patients.fields.birth_date` | تاريخ الميلاد | Birth date |
+| `patients.fields.age` | السن | Age |
+| `patients.fields.area` | المنطقة | Area |
+| `patients.fields.notes` | ملاحظات | Notes |
+| `patients.fields.code` | رقم المريض | Patient number |
+| `patients.fields.code_hint` | رقم المريض ثابت ومبيتغيرش | The patient number is permanent and cannot be changed |
+| `patients.gender.male` | ذكر | Male |
+| `patients.gender.female` | أنثى | Female |
+| `patients.gender.not_set` | مش مكتوب | Not set |
+| `patients.approximate` | تقريبي | approximate |
+| `patients.optional` | اختياري | optional |
+| `patients.edit.title` | تعديل بيانات المريض | Edit patient details |
+| `patients.edit.save` | احفظي | Save |
+| `patients.edit.saved_toast` | اتحفظت بيانات {name} | {name}'s details saved |
+| `patients.edit.birth_date_hint` | يوم/شهر/سنة، مثال: 5/3/1992 | Day/month/year, example: 5/3/1992 |
+| `patients.edit.age_hint` | لو مش عارفة تاريخ الميلاد اكتبي السن بالسنين | If the birth date is unknown, enter the age in years |
+| `patients.edit.use_birth_date` | تاريخ الميلاد | Birth date |
+| `patients.edit.use_age` | السن | Age |
+| `patients.history.registered` | اتسجّل | Registered |
+| `patients.history.details_changed` | اتعدّلت البيانات | Details changed |
+| `patients.history.family_linked` | اتربط بالأسرة | Linked to family |
