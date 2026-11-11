@@ -7,8 +7,9 @@ Users: receptionist, accountant, branch manager, owner (custom roles per clinic)
 Doctors have profiles, schedules and accounts but do not sign in. Patients are not users.
 
 Source documents: `docs/Master Plan.md` (product, schema, modules), `docs/SYNAPSE — سجل القرارات
-والمتطلبات.md` (decision log) and `docs/ARCHITECTURE.md` (code conventions). Where they disagree
-with each other or with this file, this file wins (see "Decisions that override the docs").
+والمتطلبات.md` (decision log), `docs/ARCHITECTURE.md` (code conventions) and
+`docs/DESIGN_SYSTEM.md` (look, components, interaction). Where any of them disagrees with this
+file, this file wins.
 
 ## Core Principles
 
@@ -37,8 +38,12 @@ reception work are caught while they are cheap to fix.
 - Row ids (UUID) and human numbers (patient code, ticket, invoice, receipt: branch code + device
   letter + serial) are created on the device and never changed afterwards.
 - Deletes are soft deletes. Every row stores device time and server arrival time.
-- A change the server refuses MUST appear in the "Needs attention" list with a plain explanation
-  and the available choices. It is never dropped silently.
+- A non-money change the server refuses MUST appear in the "Needs attention" list with a plain
+  explanation and the available choices. It is never dropped silently. Money rows follow
+  Principle III.
+- Staff alerts (approval requests, conflicts, items to review, tasks) are synced rows shown in an
+  in-app alerts list, so they work offline. An operating-system toast is an optional extra.
+  Supabase Realtime is not required in Phase 1.
 - Every feature that writes data MUST have an offline test: write with no connection, reconnect,
   verify the result on a second device or on the server.
 
@@ -49,7 +54,18 @@ reception work are caught while they are cheap to fix.
 - Balances are SQL views or computed queries, never stored columns.
 - A doctor's earning is created when money is collected, with a snapshot of the rule used.
 - Money is stored and calculated as integer minor units (piastres), never floating point.
+- The server MUST NOT refuse or discard a well-formed money row from a member of the clinic for
+  breaking a business rule (limit exceeded, missing permission, closed day, disabled account,
+  expired licence). It keeps the row and writes a `review_flags` row; the owner accepts it or
+  reverses it with a reason, and both are logged. The device prevents what it can beforehand.
+- Uploading a money row twice has no effect (the row id is the key).
+- A cash day opens and closes offline. A drawer is used from one device; drawer money carries the
+  id of the cash day it was taken in (`cash_day_id`), and belongs to that day by the id, never by
+  its clock time. Closing inserts a closing row. A row that arrives for an already closed day is
+  kept and flagged as a late entry.
 - A closed cash day cannot be changed; corrections are entries on a later day.
+- The app MUST refuse to open a cash day when the device clock is earlier than the last server
+  time it has seen.
 
 ### IV. The database is the authority
 
@@ -61,10 +77,18 @@ reception work are caught while they are cheap to fix.
   for instant feedback, and both sides share the same test cases.
 - Permissions are data (`roles.permissions`, `roles.limits`). The app hides what a user cannot do
   and the server checks the same permission again.
+- Identity: each staff member signs in online once on each device and afterwards unlocks with a
+  personal PIN, which works offline. Every row records the member who wrote it (`updated_by`), and
+  each change is uploaded with that member's own session. The server MUST take the actor from the
+  session, never from a value the app sends.
+- Sessions and the local database key are kept in the operating system's secure store. Five wrong
+  PINs require the full sign-in; the app locks after idle time.
 - Migrations are append-only SQL files in `supabase/migrations`. A released migration is never
   edited.
 - No secrets in the app, in `assets/` or in git. Service keys live only on the server.
 - The local database is encrypted. No patient data in logs, URLs or error reports.
+- Local encryption and Windows notifications MUST be proven in a Windows build in slice 001,
+  before any later slice depends on them.
 
 ### V. Nothing is lost
 
@@ -161,13 +185,33 @@ reception work are caught while they are cheap to fix.
 - The engine runs on the server only. Events recorded offline trigger automation when they arrive;
   a message whose moment has passed is skipped, not sent late.
 
+### XIII. Premium, consistent design
+
+- `docs/DESIGN_SYSTEM.md` is binding for every screen and every printed document.
+- Screens are built only from shared `App*` components and design tokens (colour, type, spacing,
+  radius, depth, motion). A missing token or component is added to the design system and to the
+  component gallery first, then used. An automated check fails the build on raw colours, raw text
+  styles, left/right insets and literal text inside `lib/features`.
+- Light and dark themes, Arabic and English, desktop and tablet are supported by every shared
+  component from the task that creates it.
+- The component gallery is a running screen in debug builds. Core components have golden tests in
+  light and dark, Arabic and English.
+- Every colour pair meets WCAG AA contrast. Meaning is never carried by colour alone. Everything
+  reachable by mouse is reachable by keyboard.
+- A local action responds within 100 ms and never shows a spinner.
+- A screen is done only when it passes the screen checklist in the design system (§13).
+
+Rationale: the receptionist looks at this product all day and the owner judges it in the first
+minute. Consistency is what makes it feel premium, and consistency only survives when it is
+enforced by tokens, shared components and checks rather than by taste.
+
 ## Technology and Structure
 
 | Concern | Choice |
 | --- | --- |
 | App | Flutter, one codebase: Windows desktop first, tablet-adaptive, phones later |
 | Local data and sync | PowerSync (SQLite on each device) |
-| Backend | Supabase: Postgres, Auth, RLS, Storage, Realtime, `pg_cron`; Edge Functions in Phase 2 |
+| Backend | Supabase: Postgres, Auth, RLS, Storage, `pg_cron`; Edge Functions in Phase 2 |
 | State | `flutter_bloc` |
 | Dependency injection | `get_it` |
 | Errors | `dartz` `Either<Failure, T>` |
@@ -175,7 +219,9 @@ reception work are caught while they are cheap to fix.
 | Routing | `go_router` |
 | Translations | `easy_localization`, JSON per language |
 | Printing | `pdf` + `printing`, generated on the device |
-| Staff notifications | Supabase Realtime + local notifications (no Firebase Messaging on Windows) |
+| Staff alerts | In-app list fed by synced rows; `flutter_local_notifications` for the Windows toast |
+| Secure storage | `flutter_secure_storage` (sessions, database key) |
+| Icons and fonts | `phosphor_flutter`; IBM Plex Sans and IBM Plex Sans Arabic, bundled |
 | Tests | `flutter_test`, `mocktail`, `bloc_test`, pgTAP |
 
 Repository layout: the Flutter project stays at the repository root.
@@ -189,43 +235,57 @@ supabase/seed/       presets: specialties, role templates
 supabase/tests/      pgTAP
 powersync/           sync rules
 specs/               Spec Kit output, one folder per spec
-docs/                master plan, decision log, architecture guide, backlog.md
+docs/                master plan, decision log, architecture guide, design system, backlog.md
 ```
 
-### Decisions that override the docs
+### Settled decisions
 
-| Topic | Decision | Replaces |
-| --- | --- | --- |
-| State, DI, errors | `flutter_bloc`, `get_it`, `dartz` | Riverpod and `freezed` in Master Plan §11 |
-| Translations | `easy_localization` JSON with `<Feature>Strings` | ARB files in Master Plan §2, §11, §12 |
-| Use cases | One class per action, always | "Only where the logic is real" in Master Plan §11 |
-| Routing | `go_router` | Named routes with `onGenerateRoute` in ARCHITECTURE.md §6.2 |
-| Backend names | Supabase, PowerSync, RLS, Postgres failure mapper | Firebase, Firestore rules in ARCHITECTURE.md |
-| Connectivity check | None before local reads and writes | `RepoExecutor` network check in ARCHITECTURE.md §4.2 |
-| List cubits | Subscribe to live queries | Fetch-and-cache cubits in ARCHITECTURE.md §4.4 |
-| Project location | Flutter at repository root | `app/` folder in Master Plan §11 |
-| Spec order | Vertical slices below | Foundation-first order in Master Plan §12 |
+These were open or contradictory in earlier drafts. The docs were aligned with them on 2026-11-11.
+
+| Topic | Decision |
+| --- | --- |
+| State, DI, errors | `flutter_bloc`, `get_it`, `dartz` (not Riverpod) |
+| Translations | `easy_localization` JSON with `<Feature>Strings` keys (not ARB) |
+| Use cases | One class per action, always |
+| Routing | `go_router` |
+| Lists | Cubits subscribe to live queries; no fetch-and-cache |
+| Connectivity | Never checked before local reads and writes |
+| Project location | Flutter at the repository root |
+| Who acted | Taken from the uploading member's session |
+| Money that breaks a rule | Kept and flagged, never refused |
+| Cash day | Opens and closes offline; membership by `cash_day_id` |
+| Staff alerts | Synced rows in an in-app list |
 
 ## Delivery Workflow
 
 One Spec Kit cycle per slice: specify, clarify, plan, tasks, analyze, implement. Each slice ends
 with a demo in the running app before the next one starts.
 
-**Slice order to a full reception day (Release 1A)**
+**Release 1A · Reception day** (dental pilot). Two booking policies (fixed time, walk-in and their
+mix), two fixed roles (Owner, Receptionist), and the clinic is set up by us.
 
 | # | Slice | You can see |
 | --- | --- | --- |
-| 001 | App shell and patients on the local database | Launch the app in Arabic or English, quick-register a patient, search instantly |
-| 002 | Sign-in, clinic, device and sync | Two PCs edit different patients offline, reconnect, and both show both; two clinics cannot see each other |
+| 001 | App shell and patients on the local database | The designed shell and component gallery; launch in Arabic or English; quick-register a patient and search instantly. Encryption and notifications proven on Windows |
+| 002 | Sign-in, clinic, device and sync | Sign in, unlock by PIN, switch user; two PCs edit different patients offline, reconnect, and both show both; two clinics cannot see each other |
 | 003 | Services, prices and doctors | The clinic's price list and its doctors with working hours |
 | 004 | Booking and queue | Book a patient, check in, call next, reorder with a reason |
-| 005 | Visit, invoice and collection | Record a visit, collect a part payment, print a PDF receipt, all offline |
-| 006 | Cash day and Today screen | Open and close the day; the five large actions on one home screen |
+| 005 | Visit, invoice and collection | Record a visit, collect a part payment, print a PDF receipt, all offline; a rule-breaking row appears under "To review" |
+| 006 | Cash day and Today screen | Open and close the day offline; the five large actions on one home screen |
 
-After 006 the remaining 1A work is thickening, each still a runnable slice: full patient profile,
-alerts, family and merge; roles editor, limits and approvals; licence states and PIN unlock;
-remaining booking policies and conflicts; doctor absence; setup wizard; guided steps. Then Release
-1B, 2A and 2B follow the module list in the Master Plan, re-cut the same way.
+**Release 1A+ · Reception complete** (multi-specialty pilot)
+
+| # | Slice |
+| --- | --- |
+| 007 | Roles, limits and approvals |
+| 008 | Licence states |
+| 009 | Full patient profile: alerts, family, timeline, merge |
+| 010 | All booking policies and conflicts |
+| 011 | Doctor absence |
+| 012 | Setup wizard |
+| 013 | Guided steps engine |
+
+Releases 1B, 2A and 2B follow the slice list in Master Plan §12, cut the same way.
 
 **Rules for every slice**
 
@@ -245,7 +305,7 @@ remaining booking policies and conflicts; doctor absence; setup wizard; guided s
   added or materially expanded, PATCH for wording.
 - Compliance: `/speckit-analyze` runs before `/speckit-implement` on every slice, and every review
   checks the principles. An exception is written in the plan's Complexity Tracking with its reason.
-- `docs/ARCHITECTURE.md` is the day-to-day coding guide where it does not conflict with the table
-  "Decisions that override the docs".
+- `docs/ARCHITECTURE.md` is the day-to-day coding guide and `docs/DESIGN_SYSTEM.md` the day-to-day
+  design guide. Both are subordinate to this file.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-11
+**Version**: 1.1.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-11

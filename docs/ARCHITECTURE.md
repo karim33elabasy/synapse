@@ -1,223 +1,196 @@
-# Flutter Architecture & Coding Guide (feature-first Clean Architecture)
+# SYNAPSE Architecture & Coding Guide
 
-> **How to use this file.** Copy it into a new project (as `CLAUDE.md`, `AGENTS.md`, or
-> `docs/ARCHITECTURE.md` and reference it from your AI tool's instructions). Tell the AI:
-> *"Follow `docs/ARCHITECTURE.md` exactly for every file you create or edit. If a request conflicts
-> with it, say so before writing code."*
+Nov 11, 2026 · v2.0 (rewritten for SYNAPSE: Supabase + PowerSync, offline-first)
+
+> **How to use this file.** Follow it exactly for every file you create or edit. If a request
+> conflicts with it, say so before writing code. Order of authority:
+> `.specify/memory/constitution.md` → this file and `docs/DESIGN_SYSTEM.md` → `docs/Master Plan.md`.
 >
-> This guide was extracted from the DentalX app (Flutter + Firebase + Cloudflare R2, 3 languages,
-> admin + student roles) and **corrected where the original code was not best practice**.
-> Every rule marked **[FIX]** is a deliberate improvement over how DentalX was first written.
-> New projects must follow the corrected version. Section 17 lists every fix and what to do
-> about it in an existing codebase.
+> The conventions come from the DentalX guide (feature-first clean architecture, bloc, get_it,
+> dartz). Everything specific to Firebase was replaced, and the rules that do not fit an
+> offline-first app were changed. Section 16 lists the differences.
 
 ---
 
-## 0. TL;DR rules for the AI (read this first)
+## 0. Rules to read first
 
-1. **Feature-first folders.** `lib/core/` for shared code, `lib/features/<feature>/` for everything
+1. **Vertical slices.** A task builds one user story through all three layers and ends with the
+   story working in the running app. Never "all entities first".
+2. **Feature-first folders.** `lib/core/` for shared code, `lib/features/<feature>/` for everything
    else. Each feature has exactly three layers: `domain/`, `data/`, `presentation/`.
-2. **Dependency direction:** `presentation → domain ← data`. Domain imports nothing from Flutter,
-   Firebase, Dio, or any other layer. Presentation never imports `data/`.
-3. **Errors never throw past the repository.** Data sources throw; the repository catches and returns
-   `Either<Failure, T>` (dartz). Use cases and cubits only ever see `Either`.
-4. **One use case = one action = one class**, extends `MainUsecase<T, Param>`, single `call({required Param params})`.
-5. **State management = `flutter_bloc`.** `Cubit` for CRUD/list screens, `Bloc` + events only when
-   there are many distinct, overlapping events (auth). States are plain `abstract class` +
-   `Initial / Loading / Success / Failure` subclasses.
-6. **DI = `get_it`**, registered once in `core/utils/services_locator.dart`, registered **by abstract
-   type** **[FIX]**. `getIt` is used only in `AppProviders` / composition root, **never inside widgets**.
-7. **No hardcoded user-visible strings, colors, sizes, collection names or field names.** They live in
-   `core/strings`, `core/constants`, `core/api_data`. **[FIX: the original code leaked many literals into screens.]**
-8. **No secrets in the app.** No API keys, service accounts, or storage secrets in Dart code or
-   `assets/`. **[FIX: the original shipped some; see §15.]**
-9. **Entities are immutable `Equatable`s with `copyWith`.** Models extend entities and own all
-   JSON/Firestore conversion.
-10. **Soft delete** (`isDeleted`) instead of hard delete for user-facing content.
-11. **Every new entity gets a Mason brick run** (`get_cubit`, `save_cubit`) before hand-writing cubits.
-12. **Write tests** for every use case, repository, and cubit you add. **[FIX: original had none.]**
+3. **Dependency direction:** `presentation → domain ← data`. Domain imports nothing from Flutter,
+   Supabase, PowerSync or SQLite. Presentation never imports `data/`.
+4. **Local first.** Data sources read and write the local PowerSync database. Nothing in a daily
+   screen calls Supabase. There is no connectivity check before a read or a write.
+5. **Lists are streams.** A list comes from a watch query and updates by itself.
+6. **Errors never throw past the repository.** Data sources throw; the repository returns
+   `Either<Failure, T>` or `Stream<Either<Failure, T>>`.
+7. **One use case = one action = one class**, including pass-through ones.
+8. **State = `flutter_bloc`.** Cubits by default; Bloc with events only for flows with many
+   overlapping events (session and lock).
+9. **DI = `get_it`**, registered by abstract type; read only in the composition root.
+10. **No hardcoded strings, colours, sizes, table names or column names.** They live in
+    `core/strings`, `core/theme`, `core/db`.
+11. **Money is an integer** of minor units, in a `Money` value object. Never `double`.
+12. **Money rows are insert-only**; other rows are soft-deleted. No `DELETE`, no `UPDATE` of amounts.
+13. **Every write stamps** `id` (UUID made on the device), `org_id`, `updated_by`, `device_id`,
+    `updated_at`, and sensitive actions also write `audit_log` and `events` rows in the same
+    transaction.
+14. **No secrets in the app.** The Supabase URL and anon key are public by design; nothing else.
+15. **Tests are part of the task** (section 14).
 
 ---
 
-## 1. Tech stack (defaults for every new project)
+## 1. Tech stack
 
 | Concern | Package | Notes |
 | --- | --- | --- |
-| State management | `flutter_bloc` | Cubits by default |
-| Functional errors | `dartz` | `Either<Failure, T>` |
-| Value equality | `equatable` | Entities and states that carry data |
-| DI | `get_it` | Single `setupLocator()` |
-| Backend | `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_messaging` | Swap the data layer for REST/Supabase by replacing datasources only |
-| HTTP | `dio` | Only inside datasources/services |
-| Localization | `easy_localization` | JSON files in `assets/translations/`, one per locale |
-| Local prefs | `shared_preferences` wrapped in `SharedPrefServices` | Never call the plugin from UI |
-| Connectivity | `internet_connection_checker_plus` behind `NetworkInfo` | Abstracted so it can be mocked |
-| Images | `cached_network_image`, `flutter_svg`, `image_picker`, `flutter_image_compress` | |
-| Loading UI | `skeletonizer` | Prefer skeletons over spinners for lists |
-| Scaffolding | `mason_cli` bricks in `/bricks` | Generates cubits + states |
-| Tests (add) | `flutter_test`, `mocktail`, `bloc_test` | **[FIX]** |
+| State | `flutter_bloc` | Cubits by default |
+| Errors | `dartz` | `Either<Failure, T>` |
+| Equality | `equatable` | Entities and data-carrying states |
+| DI | `get_it` | One `setupLocator()` |
+| Routing | `go_router` | Shell route for the app frame |
+| Local data and sync | `powersync` | SQLite with SQLCipher encryption |
+| Backend | `supabase_flutter` | Auth and RPC only; used in `core/sync`, `core/auth`, reports and the admin console |
+| Secure storage | `flutter_secure_storage` | Sessions and the database key (Windows credential store) |
+| Translations | `easy_localization` | `assets/translations/ar.json`, `en.json` |
+| Formatting | `intl` | Behind `AppFormat` |
+| PDF | `pdf`, `printing` | Builders in `core/printing` |
+| Alerts | `flutter_local_notifications` | Behind `AlertsService`; the in-app list works without it |
+| Icons | `phosphor_flutter` | Through `AppIcons` constants |
+| Tests | `flutter_test`, `mocktail`, `bloc_test` | pgTAP for SQL |
+
+A package outside this table needs a reason in the spec's plan. No second state manager, DI
+container, router or HTTP client.
 
 ---
 
 ## 2. Project structure
 
-```
+```text
 lib/
-├── main.dart                     # bootstrap only (Firebase, locale, DI, runApp)
-├── app.dart                      # MaterialApp, theme, routes
-├── app_providers.dart            # MultiBlocProvider for APP-WIDE cubits only
-├── firebase_options.dart         # generated, committed, not a secret
+├── main.dart                     # bootstrap only (locale, DI, database, runApp)
+├── app.dart                      # MaterialApp.router, theme, localization
+├── app_providers.dart            # app-wide cubits only (Session, Sync status, Locale, Alerts)
 ├── core/
-│   ├── api_data/                 # ApiData (collection + field names), enums that map to backend values
-│   ├── constants/                # AppColors, AppSizes, AppAssets, AppGradient
-│   ├── failure/                  # Failure, AppException types, FirebaseFailureMapper
-│   ├── network/                  # NetworkInfo (abstract) + NetworkInfoImpl
-│   ├── strings/                  # <Feature>Strings classes (localization keys)
-│   ├── themes/                   # MyTheme + widget_themes/ (one file per widget theme)
-│   ├── usecases/                 # MainUsecase<T, Param>, NoParams
-│   ├── utils/                    # services_locator, app_routes, *_service.dart (device, biometrics, notifications...)
-│   ├── validators_and_helpers/   # validation.dart, formatters, small pure helpers
-│   ├── variables_and_enums/      # SharedPrefVariables, UI enums
-│   └── widgets/                  # App* shared widgets (AppScaffold, AppBtn, AppTff...) + dialogs/ snack_bars/
+│   ├── auth/                     # sessions per member, PIN, current member, permissions
+│   ├── db/                       # Tables, Cols (name constants), AppDatabase wrapper, write stamps
+│   ├── failure/                  # Failure, AppException types, FailureMapper, RepoExecutor
+│   ├── printing/                 # PDF builders
+│   ├── router/                   # AppRouter, route names, guards
+│   ├── strings/                  # <Feature>Strings (translation keys)
+│   ├── sync/                     # PowerSync schema, connector, sync issues, review flags
+│   ├── theme/                    # tokens: AppColors, AppTypography, AppSizes, AppMotion, AppTheme
+│   ├── usecases/                 # MainUsecase, StreamUsecase, NoParams
+│   ├── utils/                    # services_locator, AppFormat, Money, numbering, small helpers
+│   └── widgets/                  # App* shared components
 └── features/
-    └── <feature>/                # auth, courses, home, profile, notifications, admin, ...
+    └── <feature>/
         ├── domain/
         │   ├── entities/         # <name>_entity.dart
-        │   ├── params/           # <action>_params.dart (only when a use case needs >1 input)
-        │   ├── repo/             # <feature>_repo.dart  (abstract)
+        │   ├── params/           # <action>_params.dart (when a use case needs more than one input)
+        │   ├── repo/             # <feature>_repo.dart (abstract)
         │   └── usecases/         # <verb>_<name>_usecase.dart
         ├── data/
         │   ├── models/           # <name>_model.dart (extends entity)
-        │   ├── datasources/      # main_<feature>_datasource.dart (abstract) + firestore_<feature>_datasource.dart
+        │   ├── datasources/      # main_<feature>_datasource.dart + local_<feature>_datasource.dart
         │   └── repo/             # <feature>_repo_impl.dart
         └── presentation/
             ├── <screen>_screen.dart
-            ├── manager/          # cubits / blocs + states (+ events)
-            │   ├── get_<name>s_cubit/   # list/fetch cubit
-            │   └── <name>_cubit/        # save/edit/delete cubit
-            ├── params/           # navigation argument classes (e.g. video_screen_params.dart)
+            ├── manager/          # cubits and states
+            ├── params/           # navigation argument classes
             └── widgets/          # widgets used only by this feature
 ```
 
+Beside `lib/`: `assets/translations`, `assets/fonts`, `supabase/` (migrations, seed, tests),
+`powersync/` (sync rules), `specs/`, `docs/`.
+
 Rules:
-- A widget used by **two or more features** moves to `core/widgets/`. Used by one feature → stays in that
-  feature's `widgets/`.
-- A feature may depend on another feature's **domain** (entities/use cases) but never its `data` or `presentation` internals.
-- **[FIX] File size limit:** ≤ 300 lines per screen file and ≤ 400 lines per datasource. When a file passes the
-  limit, split it: extract private widgets into `widgets/`, split a god-datasource by sub-entity
-  (e.g. `courses`, `lessons`, `lives`, `instructors` datasources instead of one 900-line file).
+
+- A widget used by two or more features moves to `core/widgets/`.
+- A feature may depend on another feature's **domain**, never its `data` or `presentation`.
+- File size: at most 300 lines per screen file and 400 per data source. Split before passing it.
+- A screen gets `presentation/desktop/` and `presentation/tablet/` variants only when the layout
+  truly differs; cubits and everything below are shared.
 
 ---
 
-## 3. Naming conventions
+## 3. Naming
 
 | Thing | Convention | Example |
 | --- | --- | --- |
-| Files | `snake_case.dart` | `get_countries_usecase.dart` |
-| Classes | `PascalCase` | `CountryEntity` |
-| Entity / Model | `<Name>Entity` / `<Name>Model` | `CourseEntity`, `CourseModel` |
-| Abstract repo | `<Feature>Repo` | `CountryRepo` |
-| Repo impl | `<Feature>RepoImpl` | `CountryRepoImpl` **[FIX: original mixed `Impl`, `Implem`, `Implem`; use `Impl` only]** |
-| Abstract datasource | `Main<Feature>Datasource` | `MainCountryDatasource` |
-| Datasource impl | `<Backend><Feature>Datasource` | `FirestoreCountryDatasource` |
-| Use case | `<Verb><Name>Usecase` | `GetCountriesUsecase`, `SaveCountryUsecase` |
-| Cubit | `<Name>Cubit`, list cubit `Get<Name>sCubit` | `CountryCubit`, `GetInstructorsCubit` |
-| States base | `<Name>States` (plural `s`) | `CountryStates` |
-| States | `Initial<Name>State`, `Loading<Name>State`, `Success<Name>State`, `Failure<Name>State` | `FailureCountryState` |
-| Screens | `<name>_screen.dart` / `<Name>Screen` | `CountriesScreen` |
-| Shared widgets | `App<Thing>` | `AppBtn`, `AppScaffold`, `AppTff` |
-| Strings classes | `<Feature>Strings` | `AuthStrings` |
-| Route constants | `k<Name>Screen` in `AppRoutes` | `kSigninScreen` |
-| Booleans | `is/has/can` prefix | `isDeleted`, `hasWhatsapp` |
-| Private members | leading `_` | `_execute`, `_fetch` |
+| Files | `snake_case.dart` | `watch_patients_usecase.dart` |
+| Entity / Model | `<Name>Entity` / `<Name>Model` | `PatientEntity`, `PatientModel` |
+| Abstract repo / impl | `<Feature>Repo` / `<Feature>RepoImpl` | `PatientsRepo`, `PatientsRepoImpl` |
+| Data source | `Main<Feature>Datasource` / `Local<Feature>Datasource` | `LocalPatientsDatasource` |
+| Use case | `<Verb><Name>Usecase` | `WatchPatientsUsecase`, `RegisterPatientUsecase` |
+| List cubit | `Watch<Name>sCubit` | `WatchPatientsCubit` |
+| Action cubit | `<Name>Cubit` | `PatientCubit` |
+| States | `Initial…`, `Loading…`, `Success…`, `Failure…` + `<Name>State` | `FailurePatientState` |
+| Screens | `<Name>Screen` in `<name>_screen.dart` | `PatientsScreen` |
+| Shared widgets | `App<Thing>` | `AppButton`, `AppTable` |
+| Strings classes | `<Feature>Strings` | `PatientsStrings` |
+| Routes | `AppRoutes.<name>` | `AppRoutes.patientProfile` |
+| Booleans | `is/has/can` prefix | `isActive`, `hasAlerts` |
 
-**[FIX]** Spelling matters (`device_indentifier_service` was misspelled). The AI must spell-check new file and
-class names, and must not rename existing ones without being asked.
+The product word is "patient" in the UI and in feature code; the table is the generic `contacts`
+(Master Plan §5). The mapping lives in the model only.
 
 ---
 
 ## 4. Layer contracts
 
-### 4.1 Domain layer (pure Dart)
+### 4.1 Domain (pure Dart)
 
-**Entity**: immutable, `Equatable`, `const` constructor, `copyWith`, optional `fake` for previews/tests, computed getters for
-presentation-friendly derived values, a readable `toString`.
+**Entity:** immutable, `Equatable`, `const` constructor, `copyWith`, a `fake` for tests and the
+gallery, computed getters for derived values.
 
 ```dart
-import 'package:equatable/equatable.dart';
-
-class CountryEntity extends Equatable {
+class PatientEntity extends Equatable {
   final String id;
-  final String name;
 
-  /// eg, sa, ae ...
-  final String countryIso;
+  /// Patient number made on the device: branch code, device code, serial (MN-A-000123).
+  final String code;
+  final String fullName;
 
-  /// EGP, SAR, AED ...
-  final String currency;
+  /// E.164. Not unique: a family can share one number.
+  final String phone;
+  final String? familyId;
+  final PatientAlerts alerts;
+  final DateTime? deletedAt;
 
-  final List<String> supportPhones;
-
-  /// [FIX] non-nullable. The original used `bool?`, which forced `!= true` checks everywhere.
-  final bool isDeleted;
-
-  const CountryEntity({
+  const PatientEntity({
     required this.id,
-    required this.name,
-    required this.countryIso,
-    required this.currency,
-    required this.supportPhones,
-    this.isDeleted = false,
+    required this.code,
+    required this.fullName,
+    required this.phone,
+    this.familyId,
+    this.alerts = PatientAlerts.none,
+    this.deletedAt,
   });
 
-  /// Sample data for previews and tests.
-  static const fake = CountryEntity(
-    id: 'egypt',
-    name: 'Egypt',
-    countryIso: 'eg',
-    currency: 'EGP',
-    supportPhones: ['+20123456789'],
-  );
+  bool get hasAlerts => alerts.isNotEmpty;
 
-  CountryEntity copyWith({
-    String? id,
-    String? name,
-    String? countryIso,
-    String? currency,
-    List<String>? supportPhones,
-    bool? isDeleted,
-  }) {
-    return CountryEntity(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      countryIso: countryIso ?? this.countryIso,
-      currency: currency ?? this.currency,
-      supportPhones: supportPhones ?? this.supportPhones,
-      isDeleted: isDeleted ?? this.isDeleted,
-    );
-  }
-
-  bool get hasSupportPhone => supportPhones.isNotEmpty;
-  String? get primarySupportPhone => supportPhones.isEmpty ? null : supportPhones.first;
-
-  @override
-  List<Object?> get props => [id, name, countryIso, currency, supportPhones, isDeleted];
+  // copyWith, fake, props ...
 }
 ```
 
-**Abstract repository**: one method per use case, always `Future<Either<Failure, T>>`, named parameters, doc comment per method.
+**Repository (abstract):** one method per use case, named parameters, a doc comment each.
 
 ```dart
-abstract class CountryRepo {
-  /// Get all non-deleted countries.
-  Future<Either<Failure, List<CountryEntity>>> getCountries();
+abstract class PatientsRepo {
+  /// Live list of patients matching [query] (name, phone or code). Empty query = recent patients.
+  Stream<Either<Failure, List<PatientEntity>>> watchPatients({required String query});
 
-  /// Create or update a country.
-  Future<Either<Failure, void>> saveCountry({required CountryEntity country});
+  /// People already registered on this phone number.
+  Future<Either<Failure, List<PatientEntity>>> findByPhone({required String phone});
+
+  /// Create a patient from name and phone. Returns the saved patient with its code.
+  Future<Either<Failure, PatientEntity>> registerPatient({required RegisterPatientParams params});
 }
 ```
 
-**Use case**: base contract in `core/usecases/main_usecase.dart`:
+**Use cases:** two base contracts in `core/usecases/`.
 
 ```dart
 abstract class MainUsecase<T, Param> {
@@ -225,763 +198,395 @@ abstract class MainUsecase<T, Param> {
   Future<Either<Failure, T>> call({required Param params});
 }
 
-class NoParams {
-  const NoParams();
+abstract class StreamUsecase<T, Param> {
+  const StreamUsecase();
+  Stream<Either<Failure, T>> call({required Param params});
 }
 ```
 
-Concrete use case: thin, depends only on the abstract repo.
+- Every cubit call goes through a use case, even when it only forwards to the repository.
+- Business rules live in use cases or in small pure domain services they call: invoice pricing,
+  doctor share, queue order, numbering, permission and limit checks. These are mirrored from SQL
+  and share test cases with pgTAP (Master Plan §11).
+
+### 4.2 Data
+
+**Model** extends the entity and owns all conversion: `fromRow`, `toRow`, `fromEntity`. Column names
+come from `Cols`, never raw strings. Parse defensively with safe defaults.
+
+**Data source** talks to the local database only, and throws.
 
 ```dart
-class GetCountriesUsecase extends MainUsecase<List<CountryEntity>, NoParams> {
-  final CountryRepo countryRepo;
-  const GetCountriesUsecase({required this.countryRepo});
+class LocalPatientsDatasource implements MainPatientsDatasource {
+  final AppDatabase db;
+  const LocalPatientsDatasource({required this.db});
 
   @override
-  Future<Either<Failure, List<CountryEntity>>> call({required NoParams params}) {
-    return countryRepo.getCountries();
+  Stream<List<PatientModel>> watchPatients({required String query}) {
+    return db
+        .watch(PatientsSql.search, parameters: [PatientsSql.like(query)])
+        .map((rows) => rows.map(PatientModel.fromRow).toList(growable: false));
   }
-}
-
-class SaveCountryUsecase extends MainUsecase<void, CountryEntity> {
-  final CountryRepo countryRepo;
-  const SaveCountryUsecase({required this.countryRepo});
 
   @override
-  Future<Either<Failure, void>> call({required CountryEntity params}) {
-    return countryRepo.saveCountry(country: params);
+  Future<PatientModel> registerPatient({required PatientModel patient}) {
+    return db.writeTransaction((tx) async {
+      await tx.insert(Tables.contacts, patient.toRow());
+      await tx.insertEvent(EventKeys.contactCreated, contactId: patient.id);
+      return patient;
+    });
   }
 }
 ```
 
-- Need more than one input → create a `params` class in `domain/params/` (e.g. `GetBannersParams(isAdmin, currentCountryIso)`).
-- A use case may hold business rules (validation, ordering, permission) when they are not UI concerns. Pure pass-through is fine; **don't skip the use case** to call a repo from a cubit.
+Data source rules:
 
-### 4.2 Data layer
+- SQL text lives in a `<feature>_sql.dart` file beside the data source, built from `Tables` and
+  `Cols` constants, always with bound parameters.
+- `AppDatabase` (in `core/db`) wraps PowerSync. Its `insert` and `update` add the write stamps
+  (`org_id`, `updated_by`, `device_id`, `updated_at`) so no feature can forget them. It exposes no
+  `delete`: use `softDelete`, and for money tables only `insert`.
+- A user action that touches several tables is **one** `writeTransaction`, including its `events`
+  and `audit_log` rows.
+- Every read adds `deleted_at IS NULL` unless the screen shows deleted rows on purpose.
+- Queries that feed lists have a `LIMIT`; long lists page or search.
+- Reads that need the server (heavy reports, admin console) use a `Remote<Feature>Datasource` with
+  `supabase.rpc(...)`. Only these may fail for lack of internet.
 
-**Model** extends the entity. It owns *all* serialization: `fromEntity`, `toEntity`, `fromFirestore`, `fromJson`, `toJson`, `copyWith`.
-
-```dart
-class CountryModel extends CountryEntity {
-  const CountryModel({
-    required super.id,
-    required super.name,
-    required super.countryIso,
-    required super.currency,
-    required super.supportPhones,
-    super.isDeleted,
-  });
-
-  //==========================================================================
-  // FROM ENTITY / TO ENTITY
-  //==========================================================================
-
-  factory CountryModel.fromEntity(CountryEntity e) => CountryModel(
-        id: e.id,
-        name: e.name,
-        countryIso: e.countryIso,
-        currency: e.currency,
-        supportPhones: List<String>.from(e.supportPhones),
-        isDeleted: e.isDeleted,
-      );
-
-  CountryEntity toEntity() => this;
-
-  //==========================================================================
-  // FROM FIRESTORE / FROM JSON
-  //==========================================================================
-
-  factory CountryModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) =>
-      CountryModel.fromJson(doc.data() ?? const {}, id: doc.id);
-
-  factory CountryModel.fromJson(Map<String, dynamic> json, {required String id}) {
-    return CountryModel(
-      id: id,
-      name: json[ApiData.name] as String? ?? '',
-      countryIso: json[ApiData.iso] as String? ?? '',
-      currency: json[ApiData.currency] as String? ?? '',
-      supportPhones: List<String>.from(json[ApiData.supportPhones] ?? const []),
-      isDeleted: json[ApiData.isDeleted] as bool? ?? false,
-    );
-  }
-
-  //==========================================================================
-  // TO JSON
-  //==========================================================================
-
-  Map<String, dynamic> toJson() => {
-        ApiData.name: name,
-        ApiData.iso: countryIso,
-        ApiData.currency: currency,
-        ApiData.supportPhones: supportPhones,
-        ApiData.isDeleted: isDeleted,
-      };
-}
-```
-
-Rules:
-- Parse defensively: every field has a safe default (`as String? ?? ''`, `(x as num?)?.toDouble() ?? 0.0`).
-- **[FIX]** JSON keys come from `ApiData.<field>` constants, never raw string literals (the original mixed both, which makes
-  renames dangerous).
-- Multilingual content is stored as three fields or a map (`titleEn`, `titleAr`, `titleFr`) and resolved to the current locale
-  in the model/entity getter, not in widgets.
-- Section comments use the `//====` banner style shown above.
-
-**Abstract datasource** (so the backend can be swapped and mocked):
+**Repository implementation:** the only place that turns exceptions into `Failure`, through one
+mixin. It does not check connectivity.
 
 ```dart
-abstract class MainCountryDatasource {
-  Future<List<CountryModel>> getCountries();
-  Future<void> saveCountry({required CountryModel country});
-}
-```
-
-**Concrete datasource**: talks to Firestore only. It **throws** (`FirebaseException`, `AppException`, `ArgumentError`); it never returns `Either`.
-
-```dart
-class FirestoreCountryDatasource implements MainCountryDatasource {
-  final FirebaseFirestore firestore;
-  const FirestoreCountryDatasource({required this.firestore});
-
-  CollectionReference<Map<String, dynamic>> get _countries =>
-      firestore.collection(ApiData.countriesCollection);
-
-  //══════════════════════════════════════════════
-  // GET COUNTRIES
-  //══════════════════════════════════════════════
-
-  @override
-  Future<List<CountryModel>> getCountries() async {
-    final snapshot = await _countries.where(ApiData.isDeleted, isEqualTo: false).get();
-
-    final countries = snapshot.docs.map(CountryModel.fromFirestore).toList(growable: false)
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-
-    return countries;
-  }
-
-  //══════════════════════════════════════════════
-  // SAVE COUNTRY
-  //══════════════════════════════════════════════
-
-  @override
-  Future<void> saveCountry({required CountryModel country}) async {
-    await _countries.doc(country.id).set(country.toJson(), SetOptions(merge: true));
-  }
-}
-```
-
-Datasource conventions:
-- Collections are exposed through private getters (`_countries`) built from `ApiData` constants.
-- Deterministic document ids where a pair must be unique (e.g. `'${userId}_$courseId'` for enrollments) so existence checks need no query.
-- Soft delete = `isDeleted: true` and a `where(isDeleted == false)` in reads. Keep it consistent in every read.
-- File/image uploads go through a dedicated service (`ImageStorageService`) called from the datasource. When a stable object key is
-  reused, append a cache-busting `?v=<timestamp>` to the stored URL.
-- **[FIX]** Never read `Firestore` snapshots with unbounded `.get()` on large collections. Paginate with `limit()` + `startAfterDocument`.
-
-**Repository implementation**: the only place that converts exceptions → `Failure`. **[FIX]** Do not copy `_execute` into every repo (the
-original did). Put it in one mixin and reuse it:
-
-```dart
-// core/failure/repo_executor.dart
 mixin RepoExecutor {
-  NetworkInfo get networkInfo;
-
   Future<Either<Failure, T>> execute<T>(Future<T> Function() action) async {
     try {
-      if (!await networkInfo.isConnected) {
-        return Left(Failure.noInternet());
-      }
       return Right(await action());
-    } on FirebaseException catch (e, trace) {
-      return Left(FirebaseFailureMapper.map(e, trace));
-    } on AppException catch (e, trace) {
-      return Left(Failure.fromException(e, trace));
-    } on Failure catch (e) {
-      return Left(e);
     } catch (e, trace) {
-      // [FIX] never show e.toString() to the user. Log it, show a generic message.
-      return Left(Failure.unknown(error: e, trace: trace));
+      return Left(FailureMapper.map(e, trace));
     }
+  }
+
+  Stream<Either<Failure, T>> executeStream<T>(Stream<T> Function() source) {
+    return source()
+        .map<Either<Failure, T>>(Right.new)
+        .handleError((Object e, StackTrace trace) => Left<Failure, T>(FailureMapper.map(e, trace)));
   }
 }
 ```
 
+### 4.3 Failure
+
 ```dart
-class CountryRepoImpl with RepoExecutor implements CountryRepo {
-  final MainCountryDatasource datasource;
-  @override
-  final NetworkInfo networkInfo;
+class Failure extends Equatable {
+  /// Technical text for logs. Never shown, and never contains patient data.
+  final String errorMessage;
 
-  const CountryRepoImpl({required this.datasource, required this.networkInfo});
+  /// Translation key, resolved in the UI with `.tr()`.
+  final String messageKey;
+  final String errorTrace;
 
-  //==========================================================================
-  // GET COUNTRIES
-  //==========================================================================
+  const Failure({required this.errorMessage, required this.messageKey, this.errorTrace = ''});
+}
+```
 
-  @override
-  Future<Either<Failure, List<CountryEntity>>> getCountries() {
-    return execute(() async {
-      final models = await datasource.getCountries();
-      return models.map((m) => m.toEntity()).toList(growable: false);
+- `const` and side-effect free. Logging happens in `FailureMapper`, in debug and to Sentry, with
+  patient data removed.
+- `FailureMapper.map` is the single table from exception (SQLite, PowerSync, Supabase `AuthException`
+  and `PostgrestException`, `AppException`) to `Failure`.
+- A `Failure` subclass exists only when the UI must branch on the type (`ValidationFailure` with the
+  field, `PermissionFailure`, `NeedsInternetFailure`).
+
+### 4.4 Presentation
+
+**States** are plain classes: `Initial / Loading / Success / Failure`.
+
+**List cubit** subscribes to a watch use case. The stream is the single source of truth; there are
+no `addItem` or `updateItem` methods, because a saved row comes back through the stream.
+
+```dart
+class WatchPatientsCubit extends Cubit<WatchPatientsState> {
+  final WatchPatientsUsecase watchPatientsUsecase;
+  WatchPatientsCubit({required this.watchPatientsUsecase}) : super(const InitialWatchPatientsState());
+
+  StreamSubscription<Either<Failure, List<PatientEntity>>>? _subscription;
+
+  void watch({String query = ''}) {
+    _subscription?.cancel();
+    if (state is! SuccessWatchPatientsState) emit(const LoadingWatchPatientsState());
+    _subscription = watchPatientsUsecase(params: query).listen((result) {
+      result.fold(
+        (failure) => emit(FailureWatchPatientsState(failure)),
+        (patients) => emit(SuccessWatchPatientsState(patients)),
+      );
     });
   }
 
-  //==========================================================================
-  // SAVE COUNTRY
-  //==========================================================================
-
   @override
-  Future<Either<Failure, void>> saveCountry({required CountryEntity country}) {
-    return execute(() => datasource.saveCountry(country: CountryModel.fromEntity(country)));
+  Future<void> close() {
+    _subscription?.cancel();
+    return super.close();
   }
 }
 ```
 
-### 4.3 Failure model
+**Action cubit** runs one-shot actions (register, edit, collect).
 
 ```dart
-class Failure {
-  final String errorMessage;       // technical, for logs
-  final String userFriendlyMessage; // localized, safe to show
-  final String errorTrace;         // stack trace, for logs
+class PatientCubit extends Cubit<PatientState> {
+  final RegisterPatientUsecase registerPatientUsecase;
+  PatientCubit({required this.registerPatientUsecase}) : super(const InitialPatientState());
 
-  const Failure({
-    required this.errorMessage,
-    required this.userFriendlyMessage,
-    required this.errorTrace,
-  });
-}
-```
-
-- **[FIX]** The constructor must be `const` and side-effect free. The original `debugPrint`ed inside the constructor with a decorative
-  `'/* ' * 20` banner. Log in the repository (`log(...)`/a logger) instead, and only in debug.
-- **[FIX]** `userFriendlyMessage` must be a **localization key resolved with `.tr()`**, never a hardcoded English sentence. The original
-  `FirebaseFailureMapper` and `AuthFailure` hardcoded English, which broke the Arabic/French UI.
-  ```dart
-  case 'user-not-found':
-    return Failure(
-      errorMessage: e.message ?? e.code,
-      errorTrace: trace.toString(),
-      userFriendlyMessage: ErrorStrings.userNotFound.tr(),
-    );
-  ```
-- Use `FirebaseFailureMapper.map(e, trace)` for **every** Firebase exception (auth + Firestore + storage) so there is one mapping table.
-- Add a `Failure` subclass only when the UI must branch on the type (e.g. `AuthFailure`). Otherwise use the base class.
-
-### 4.4 Presentation layer
-
-**States** (plain classes, no codegen):
-
-```dart
-abstract class CountryStates {
-  const CountryStates();
-}
-
-class InitialCountryState extends CountryStates {
-  const InitialCountryState();
-}
-
-class LoadingCountryState extends CountryStates {
-  const LoadingCountryState();
-}
-
-class SuccessCountriesState extends CountryStates {
-  final List<CountryEntity> countries;
-  const SuccessCountriesState(this.countries);
-}
-
-class SuccessSaveCountryState extends CountryStates {
-  final CountryEntity country;
-  const SuccessSaveCountryState(this.country);
-}
-
-class FailureCountryState extends CountryStates {
-  final Failure failure;
-  const FailureCountryState(this.failure);
-}
-```
-
-Naming: `Loading` states may be action-specific (`LoadingSigninAuthState`, `LoadingSaveCourseState`) when one cubit runs several actions and the UI must tell them apart.
-
-**Fetch cubit** (list, with a cache that is the single source of truth). Generated by the `get_cubit` brick:
-
-```dart
-class GetInstructorsCubit extends Cubit<GetInstructorsStates> {
-  final GetInstructorsUsecase getInstructorsUsecase;
-  GetInstructorsCubit({required this.getInstructorsUsecase}) : super(const InitialGetInstructorsState());
-
-  /// Local cache (single source of truth). Never expose the mutable list.
-  final List<InstructorEntity> _instructors = [];
-  List<InstructorEntity> get instructors => List.unmodifiable(_instructors);
-
-  Future<void> load() async {
-    emit(const LoadingGetInstructorsState());
-    await _fetch();
-  }
-
-  Future<void> refresh() => _fetch();   // no Loading state → UI keeps showing cached data
-
-  Future<void> _fetch() async {
-    final result = await getInstructorsUsecase(params: const NoParams());
+  Future<void> register(RegisterPatientParams params) async {
+    emit(const LoadingPatientState());
+    final result = await registerPatientUsecase(params: params);
+    if (isClosed) return;
     result.fold(
-      (failure) => emit(FailureGetInstructorsState(failure: failure)),
-      (items) {
-        _instructors
-          ..clear()
-          ..addAll(items);
-        emit(SuccessGetInstructorsState(instructors: instructors));
-      },
+      (failure) => emit(FailurePatientState(failure)),
+      (patient) => emit(SuccessRegisterPatientState(patient)),
     );
   }
-
-  // Local mutations after a successful save/delete: keep the list in sync without a refetch.
-  void addItem(InstructorEntity item) { _instructors.add(item); _emitSuccess(); }
-  void updateItem(InstructorEntity item) {
-    final i = _instructors.indexWhere((e) => e.id == item.id);
-    if (i == -1) return;
-    _instructors[i] = item;
-    _emitSuccess();
-  }
-  void removeItem(InstructorEntity item) { _instructors.removeWhere((e) => e.id == item.id); _emitSuccess(); }
-  void clear() { _instructors.clear(); _emitSuccess(); }
-
-  void _emitSuccess() => emit(SuccessGetInstructorsState(instructors: instructors));
 }
 ```
-
-**[FIX]** Do not `_items.clear()` *before* the fetch completes (the original brick did, so a failed refresh wiped the cached list). Clear only inside the success branch.
-**[FIX]** Always compare by `id` in `removeItem`, not by object equality.
-
-**Save cubit** (create / edit / delete one entity). Generated by the `save_cubit` brick:
-
-```dart
-class InstructorCubit extends Cubit<InstructorStates> {
-  final SaveInstructorUsecase saveInstructorUsecase;
-  InstructorCubit({required this.saveInstructorUsecase}) : super(const InitialInstructorState());
-
-  Future<void> saveInstructor(InstructorEntity instructor) async {
-    emit(const LoadingInstructorState());
-    final result = await saveInstructorUsecase(params: instructor);
-    result.fold(
-      (failure) => emit(FailureInstructorState(failure: failure)),
-      (saved) => emit(SuccessInstructorState(instructor: saved)),
-    );
-  }
-
-  void reset() => emit(const InitialInstructorState());
-}
-```
-
-Linking the two cubits: the **screen** listens to the save cubit and, on success, calls `getCubit.updateItem(...)` / `addItem(...)`.
-Cubits do not hold references to each other.
 
 Cubit rules:
-- Cubits call **use cases only**, never repositories or datasources, and never `FirebaseFirestore`/`Dio`.
-- Cubits never touch `BuildContext`, `Navigator`, or show snack bars. They emit states; the UI reacts.
-- Always `emit` inside `fold` callbacks and guard with `if (isClosed) return;` after any long `await` where the screen can be popped.
-- Use `final result = ...` (not `var`).
-- Soft delete is a **save** with `copyWith(isDeleted: true)`, through the same save use case.
 
-**Bloc + events** only for flows with many different, possibly concurrent events (auth). Events are in `<name>_event.dart`, handlers are
-private `_signin`, `_signup` ... registered with `on<Event>(_handler)`.
+- Cubits call **use cases only**. They never touch `BuildContext`, navigation, toasts, the database
+  or Supabase.
+- Cubits do not hold references to each other. The screen listens and reacts.
+- Search input is debounced in the cubit (150 ms) before re-subscribing.
+- After any `await`, check `if (isClosed) return;`.
 
 **Screens**
-- `StatelessWidget` by default; `StatefulWidget` only for controllers, `initState` loading, animations.
-- Trigger initial loads in `initState` via `context.read<Cubit>().load()`; app-wide data (countries, banners) is loaded in `AppProviders` with `..load()`.
-- Use `BlocConsumer`: `listener` for side effects (snack bars, navigation), `builder` for UI. Use `BlocBuilder` when there are no side effects, with `buildWhen` to limit rebuilds.
-- Every list screen handles **five** UI states explicitly: initial/loading (skeleton or `AppLoadingWidget`), failure with nothing cached (`AppFailureWidget` with retry), empty (`NoDataWidget`), data, and refreshing-with-cached-data (thin `LinearProgressIndicator` over the list, never blank the list).
-- Admin-only UI is guarded by `context.read<AuthBloc>().isAdmin`; the **authorization itself is also enforced by Firestore Security Rules** (UI hiding is not security).
-- Confirm destructive actions with a dialog widget extracted to its own class.
-- Private sub-widgets are classes (`_DeleteCountryDialog`), **not** helper methods that return widgets.
-- Use `const` constructors everywhere possible; `ListView.separated`/`.builder` for lists.
 
-Reference screen skeleton:
-
-```dart
-class CountriesScreen extends StatefulWidget {
-  const CountriesScreen({super.key});
-  @override
-  State<CountriesScreen> createState() => _CountriesScreenState();
-}
-
-class _CountriesScreenState extends State<CountriesScreen> {
-  @override
-  void initState() {
-    super.initState();
-    context.read<CountryCubit>().getCountries();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppScaffold(
-      appBar: AppAppbar(title: CountryStrings.countries.tr()),            // [FIX] never a raw literal
-      body: BlocConsumer<CountryCubit, CountryStates>(
-        listener: (context, state) {
-          if (state is FailureCountryState) {
-            SnackBarServices.error(message: state.failure.userFriendlyMessage);
-          }
-          if (state is SuccessSaveCountryState) {
-            SnackBarServices.success(message: CountryStrings.countrySaved.tr());
-          }
-        },
-        builder: (context, state) {
-          final countries = context.read<CountryCubit>().countries;
-
-          if (state is LoadingCountryState && countries.isEmpty) return const AppLoadingWidget();
-          if (state is FailureCountryState && countries.isEmpty) {
-            return AppFailureWidget(
-              failure: state.failure,
-              retry: () => context.read<CountryCubit>().getCountries(forceRefresh: true),
-            );
-          }
-          if (countries.isEmpty) return NoDataWidget(message: CountryStrings.noCountriesYet.tr());
-
-          return ListView.separated(
-            padding: const EdgeInsets.all(AppSizes.horizontalScaffoldPadding),
-            itemCount: countries.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (_, i) => CardCountry(country: countries[i]),
-          );
-        },
-      ),
-    );
-  }
-}
-```
+- Built only from `App*` components and tokens (`docs/DESIGN_SYSTEM.md`). No raw `Scaffold`,
+  `ElevatedButton`, `TextFormField`, `DataTable`, `Color(…)` or `TextStyle(…)` in a feature.
+- `BlocConsumer`: `listener` for side effects (toast, navigation), `builder` for UI, `buildWhen` to
+  limit rebuilds.
+- Every list handles the five states in the design system §6.1.
+- Permissions: `context.can(Permission.billingDiscount)` hides or disables. The server checks again;
+  hiding is not security.
+- Private sub-widgets are classes, not methods that return widgets. `const` wherever possible.
+- Keyboard: every daily action has a shortcut registered with `AppShortcut`.
 
 ---
 
-## 5. Dependency injection (`core/utils/services_locator.dart`)
+## 5. Dependency injection
 
-One `setupLocator()` called in `main()` before `runApp`, with banner-commented sections **in this order**:
-Core → Shared Preferences → Firebase → Network → Data Sources → Repositories → Use Cases (grouped per feature).
+One `setupLocator()` in `core/utils/services_locator.dart`, called in `main()`, with sections in
+this order: Core → Secure storage → Database and sync → Auth → Data sources → Repositories → Use
+cases (grouped per feature).
 
-```dart
-final GetIt getIt = GetIt.instance;
-
-Future<void> setupLocator() async {
-  // ========================= Core =========================
-  getIt.registerLazySingleton<Dio>(() => Dio());
-
-  // =================== Shared Preferences =================
-  final prefs = await SharedPreferences.getInstance();
-  getIt.registerLazySingleton<SharedPreferences>(() => prefs);
-
-  // ====================== Firebase ========================
-  getIt.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
-  getIt.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
-
-  // ======================= Network ========================
-  getIt.registerLazySingleton<InternetConnection>(() => InternetConnection());
-  getIt.registerLazySingleton<NetworkInfo>(() => NetworkInfoImpl(internetConnection: getIt()));
-
-  // ====================== Data sources ====================
-  getIt.registerLazySingleton<MainCountryDatasource>(
-    () => FirestoreCountryDatasource(firestore: getIt()),
-  );
-
-  // ====================== Repositories ====================
-  getIt.registerLazySingleton<CountryRepo>(
-    () => CountryRepoImpl(datasource: getIt(), networkInfo: getIt()),
-  );
-
-  // ======================= Use cases ======================
-  // Countries
-  getIt.registerLazySingleton(() => GetCountriesUsecase(countryRepo: getIt()));
-  getIt.registerLazySingleton(() => SaveCountryUsecase(countryRepo: getIt()));
-}
-```
-
-**[FIX]** Register datasources and repositories **by their abstract type** (`<MainCountryDatasource>`, `<CountryRepo>`). The original registered
-concrete types (`getIt<CountryRepoImpl>()`), which defeats the abstraction and makes mocking impossible.
-
-**[FIX]** `getIt` may be read only in `app_providers.dart` / route builders (the composition root). Any `getIt.get()` call inside a widget
-or cubit is a violation. Pass dependencies through constructors.
-
-Cubits are **not** registered in `get_it`; they are created in `BlocProvider`.
+- Data sources and repositories are registered **by abstract type**.
+- `getIt` is read only in `app_providers.dart` and route builders. A `getIt` call inside a widget,
+  cubit, use case or repository is a violation; pass dependencies through constructors.
+- Cubits are not registered in `get_it`; they are created in `BlocProvider`.
 
 ---
 
 ## 6. Providers and routing
 
-### 6.1 `app_providers.dart`
-`MultiBlocProvider` above `App` with a `BlocListener` for cross-cutting reactions (logout → clear stack and go to sign-in; profile updated → sync
-the cached user in `AuthBloc`).
-
-```dart
-BlocProvider(create: (_) => CountryCubit(
-  getCountriesUsecase: getIt(),
-  saveCountryUsecase: getIt(),
-)..getCountries()),
-```
-
-**[FIX]** Put only **app-wide** cubits here (Auth, Country, Locale/Settings, Notifications badge, current user profile). The original registered ~30
-cubits globally, including admin-only and single-screen cubits, which wastes memory and starts work at launch. Screen-scoped cubits are provided at
-the route level:
-
-```dart
-case kCourseScreen:
-  return MaterialPageRoute(
-    builder: (_) => BlocProvider(
-      create: (_) => CourseCubit(saveCourseUsecase: getIt()),
-      child: CourseScreen(course: args as CourseEntity),
-    ),
-  );
-```
-
-### 6.2 `AppRoutes` (named routes with typed args)
-- Route names are `static const kXxxScreen`. Single `onGenerateRoute` with a `switch`.
-- Arguments are validated with `if (args is T)`; otherwise return `_errorRoute()` (renders `NoDataScreen`).
-- When a screen needs more than one argument, create `<Screen>Params` in `presentation/params/` instead of passing a `Map`.
-- **[FIX]** Delete dead constants (the original kept `kPatientScreen`, `kClinicsScreen`, `kAddBookingScreen` from a previous app).
-- Use `navigatorKey` (declared once in `main.dart`) only for navigation triggered outside the widget tree (logout, notification tap).
+- `app_providers.dart` holds only app-wide cubits: `SessionBloc` (who is unlocked, lock, switch
+  user), `SyncStatusCubit`, `LocaleCubit`, `AlertsCubit`. Everything else is provided at its route.
+- `go_router` with one `ShellRoute` for the frame (rail, top bar, colleague panel). Route paths are
+  constants in `AppRoutes`. Arguments that are not a simple id use a typed `<Screen>Params` passed
+  as `extra`; a missing or wrong argument shows the not-found screen.
+- Redirects, in order: no device registration → device setup; no unlocked member → lock screen;
+  licence read-only → allow read routes only; missing permission → no-permission screen.
+- No patient data in a route path or query string: ids only.
 
 ---
 
-## 7. Theming, design tokens, and shared widgets
+## 7. Theme, tokens and shared widgets
 
-Single dark/light theme in `core/themes/my_theme.dart`, built from small files in `widget_themes/` (`appbar_theme.dart`, `text_field_theme.dart`...).
+`docs/DESIGN_SYSTEM.md` is the specification. In code:
 
-- **Colors:** only `AppColors.<token>` (`primary`, `scaffoldBG`, `surface`, `card`, `textPrimary`, `textSecondary`, `border`, `success`, `error`...). Grouped with
-  `//====` banners: BRAND, BACKGROUNDS, SURFACES, GLASS, TEXT, ICONS, BORDERS, GLOWS, domain-specific (difficulty, rating, video).
-  **[FIX]** No `Color(0xFF...)` or `Colors.white.withValues(alpha: .6)` in screens. If a shade is missing, add a token to `AppColors` first
-  (the original repeated `Color(0xFF0D1424)` and `Colors.white.withValues(alpha: .6)` in many screens).
-- **Sizes/spacing:** `AppSizes` (`horizontalScaffoldPadding`, `containerBorderRadius`...). **[FIX]** Use a spacing scale (4, 8, 12, 16, 24, 32) as `AppSizes.s4 ... s32` instead of magic numbers.
-- **Text:** `Theme.of(context).textTheme.<style>`; fonts declared once in the theme.
-- **Assets:** constants in `AppAssets`; never inline a path string.
-- **Shared widgets** are prefixed `App` and live in `core/widgets/`: `AppScaffold` (safe area, edge-to-edge status bar, horizontal padding), `AppAppbar`, `AppBtn`
-  (`onPressed`, `isLoading`, `text`, optional gradient/outline), `AppTff` (text field), `AppBottomSheet`, `AppLoadingWidget`, `AppFailureWidget`, `NoDataWidget`,
-  `AppBadge`, `AppAvatarWidget`, `AppContainer`, `AppGlassContainer`... A new screen is assembled from these; do not use raw `Scaffold`, `ElevatedButton`, or `TextFormField`.
-- **[FIX]** Shared widgets must use theme/tokens too. The original `AppFailureWidget` used a light-theme palette inside a dark app, and hardcoded `"Something Wrong!"` and `"Retry"`.
-- Feedback: `SnackBarServices.success/error/info(message: ...)`. Dialogs live in `core/widgets/dialogs/`.
-- Loading: `Skeletonizer` for list/detail placeholders (configured once in `App` via `SkeletonizerConfig`).
-- RTL: use `EdgeInsetsDirectional`, `AlignmentDirectional`, `start/end` (not left/right) so Arabic works. Use `Directionality` from `context`, never assume LTR.
-- Accessibility: tap targets ≥ 48 dp, `Semantics`/`tooltip` on icon-only buttons, text scales with the system.
+- `core/theme/app_colors.dart` is a `ThemeExtension` with every colour token for light and dark,
+  read as `context.colors.<token>`. `AppSizes`, `AppTypography`, `AppMotion`, `AppShadows` hold the
+  rest. `AppTheme` builds `ThemeData` only from these.
+- A missing shade or size is added to the tokens and to the design system first.
+- Shared components are prefixed `App`, live in `core/widgets/`, and appear in the component gallery
+  (`features/dev_gallery`) in the same task that creates them.
+- RTL: `EdgeInsetsDirectional`, `AlignmentDirectional`, start and end only.
+- Amounts, dates and phones are rendered only through `AppMoney`, `AppDateText`, `AppPhoneText`.
 
 ---
 
-## 8. Localization
+## 8. Translations
 
-- `easy_localization`, JSON per locale in `assets/translations/` (`en-US.json`, `ar-EG.json`, `fr-MA.json`). Supported locales declared in `AppLocalization`.
-- **Every** user-visible string is a constant in a `core/strings/<feature>_strings.dart` class and rendered with `.tr()`:
+- `easy_localization` with `assets/translations/ar.json` and `en.json`. Arabic is the default and
+  the fallback is English.
+- Every user-visible string is a constant in `core/strings/<feature>_strings.dart` with a semantic
+  dotted key, rendered with `.tr()`:
 
   ```dart
-  abstract class AuthStrings {
-    static const String signIn = 'auth.sign_in';
-    static const String waitBeforeRequestingAnotherEmail = 'auth.wait_before_another_email';
+  abstract class PatientsStrings {
+    static const String quickRegisterTitle = 'patients.quick_register.title';
+    static const String samePhoneQuestion = 'patients.same_phone.question';
   }
-  // usage
-  Text(AuthStrings.signIn.tr())
   ```
 
-  **[FIX]** DentalX used the English sentence itself as the key (`"Sign in to continue your learning journey"`). That breaks when the English copy is edited and
-  collides on duplicates. New projects use **semantic dotted keys** (`feature.thing`) and keep the English text only in `en-US.json`. Keep the three JSON files key-identical (add a CI check).
-- Arguments: `'courses.lessons_count'.tr(namedArgs: {'count': '$n'})` with `{count}` in the JSON.
-- **Multilingual backend content** (course titles, descriptions): stored per language in Firestore, chosen by the entity getter for the current locale with English fallback.
-- **[FIX]** Don't embed literals in screens or widgets (`"Countries"`, `"Retry"`, `"Delete country?"`, `"Country saved"`). Lint rule or review check: grep for `Text("` and `Text('` in `lib/features`.
-- Dates/currency/numbers: `intl` formatters from `core/validators_and_helpers/date_time_formatter.dart` using the active locale.
+- Arguments use named args (`{name}`, `{amount}`); plurals use the plural form of the package, since
+  Arabic has six plural forms.
+- `Failure.messageKey`, validation messages, PDF text and guided-step text are keys too.
+- `test/core/strings/translations_test.dart` fails when the two JSON files do not have identical
+  keys, when a `<Feature>Strings` constant has no entry, or when a JSON key has no constant.
+- Words come from `docs/glossary.md`.
 
 ---
 
-## 9. Constants for backend names (`core/api_data/api_data.dart`)
+## 9. Database names and the local schema
 
-One `abstract class ApiData` with sections: Firebase Collections, Object-storage sub-folders, User Fields, Course Fields, ... Every Firestore collection and field name is a constant.
-
-```dart
-abstract class ApiData {
-  // ===== Collections =====
-  static const String usersCollection = 'users';
-  static const String countriesCollection = 'countries';
-
-  // ===== Common fields =====
-  static const String isDeleted = 'isDeleted';
-  static const String order = 'order';
-}
-```
-
-Enums that map to stored values (user roles, resource types, difficulty, payment type) live beside it with a `fromString`/`value` pair and a safe default.
-**[FIX]** Split `ApiData` per feature once it passes ~150 lines (the original reached 339 lines).
+- `core/db/tables.dart` holds table names; `core/db/cols/<table>_cols.dart` holds column names, one
+  file per table.
+- `core/sync/schema.dart` is the PowerSync schema. A table is added to it, to the Supabase
+  migration, to the RLS policies and to `powersync/sync-rules.yaml` in the **same task**, only when a
+  slice needs it.
+- Values stored as text (statuses, kinds, modes) are explicit string codes with a Dart enum that has
+  `value` and `fromValue` with a safe default. Never store `enum.toString()` or an index.
+- Dates are stored as UTC ISO-8601 text; business dates (cash day, appointment day) as `YYYY-MM-DD`.
+- Migrations are append-only files in `supabase/migrations`; a released one is never edited. Changes
+  are additive: new tables, new nullable columns or columns with a default.
 
 ---
 
-## 10. Local storage
+## 10. Sync, identity and money
 
-- `SharedPrefServices` is a thin wrapper over the plugin (`getBool/setBool/getString...`).
-- `SharedPrefVariables` exposes typed static getters/setters with defaults and an in-memory cache:
+**Upload connector (`core/sync`)**
 
-  ```dart
-  static bool get isAutoPlay { ... }       // default true, written back if missing
-  static set isAutoPlay(bool v) { ... }
-  ```
-- UI never calls `SharedPreferences` directly. Never store tokens or secrets in plain `SharedPreferences`; use `flutter_secure_storage`. **[FIX]**
+- Each queued change is uploaded with the Supabase session of the member in its `updated_by`, so
+  the server identifies the actor from the session. The app never sends "who did this" as trusted
+  data.
+- Plain tables are written under RLS. Tables with rules go through an RPC (`book_appointment`,
+  `post_payment`, `close_cash_day`).
+- A refused non-money change becomes a `sync_issues` row shown in "Needs attention". It is never
+  dropped.
+- Money rows are never refused for breaking a business rule. The server keeps the row and writes a
+  `review_flags` row, shown to the owner under "To review".
+- Uploads are idempotent: the row id is the key, so a retry does nothing.
+
+**Identity (`core/auth`)**
+
+- A member signs in online once per device; the session is stored with `flutter_secure_storage`.
+- Unlock is by PIN, checked against a salted hash kept locally. Five wrong attempts require the
+  full sign-in. The app locks after idle time.
+- `CurrentMember` (member id, role, permissions, limits) is read from the session bloc and injected
+  into `AppDatabase` for write stamps.
+
+**Money**
+
+- `Money` wraps an `int` of minor units, with `+`, `-`, `percent()` and one rounding rule
+  defined once (half up, to the piastre). Parsing and display go through `AppFormat`.
+- Money tables are insert-only: a correction is a new row pointing at the one it reverses, with a
+  reason.
+- Balances are computed by query; never stored.
+- Numbers (patient code, ticket, invoice, receipt) come from `NumberingService`: branch code +
+  device code + a serial kept in a local counter table, inside the same transaction as the row.
+- Drawer money carries the `cash_day_id` of the open day. Closing a day inserts a
+  `cash_day_closings` row and works offline.
 
 ---
 
 ## 11. Core services
 
-Platform/utility services live in `core/utils/` as small classes with one job, injected via `get_it` when they hold state:
-`DeviceIdentifierService`, `BiometricService`, `NotificationsServices`, `ScheduleNotificationServices`, `PhoneUtil`, `WhatsappUtil`.
-- Static utility classes are fine for pure helpers (`PhoneUtil.format`). Anything that touches the platform or network is an **instance** registered in DI so it can be mocked.
-- Notification payload → navigation goes through a single handler that uses `navigatorKey` and `AppRoutes`.
+Small classes with one job in `core/`, registered in DI when they hold state or touch the platform:
+`AlertsService`, `PdfService`, `NumberingService`, `DeviceService`, `ClockService` (device time plus
+the last server time seen), `SecureStore`. Pure helpers may be static (`PhoneUtil.toE164`).
+
+`ClockService` is the only source of "now", so tests can control time and the cash day guard can
+compare against server time.
 
 ---
 
-## 12. Auth, roles, and security-sensitive behavior
+## 12. Errors and logging
 
-- `AuthBloc` owns the in-memory current user (`user`, `isAdmin`); `ProfileCubit` updates push the new user back into `AuthBloc` via a `BlocListener` in `AppProviders`.
-- **[FIX]** Avoid `context.read<AuthBloc>().user!` (the original had 24 force-unwraps that crash if the session expires). Expose `UserEntity get requireUser` that throws a typed `AuthException`, or navigate to sign-in when `user == null`.
-- Roles are an enum (`UserRole.admin/student`) from `ApiData`.
-- Sign-in flow: email + password → email verification screen → home. Optional biometric re-login using `local_auth`; the stored credential must live in secure storage.
-- One-device policy: store a device id per user and block sign-in from a second device unless signed out (admin can reset).
-- Content protection: `NoScreenshot.screenshotOff()` only in release; the screenshot service goes through DI.
-- Account restriction (block with reason) and in-app account deletion are required by app stores. Keep both from day one.
-- **Authorization is enforced server-side.** Every admin action must be backed by Firestore Security Rules (or a Cloud Function), not only by `isAdmin` in the UI.
-
----
-
-## 13. Error handling & logging checklist
-
-1. Datasource: throws.
-2. Repository: `execute()` converts to `Left(Failure)`.
-3. Use case: passes through (or applies a domain rule and returns its own `Failure`).
-4. Cubit: `fold` → `FailureXState(failure)`.
-5. Screen: listener shows `failure.userFriendlyMessage` via `SnackBarServices.error`; builder shows `AppFailureWidget` with retry when there is nothing cached.
-6. Logging: technical details (`errorMessage`, `errorTrace`) go to a logger/Crashlytics, not to the UI. **[FIX]** use `package:logging` or `firebase_crashlytics`, remove stray `print`.
+1. Data source: throws.
+2. Repository: `execute` / `executeStream` → `Left(Failure)`.
+3. Use case: passes through, or returns its own `Failure` for a broken rule.
+4. Cubit: `fold` → `Failure…State`.
+5. Screen: toast with `failure.messageKey.tr()`; `AppErrorState` with retry when there is nothing to
+   show.
+6. Logging: `package:logging` and Sentry. No `print`. No names, phones, diagnoses or amounts in any
+   log line or error report: ids only.
 
 ---
 
-## 14. Code style
+## 13. Code style
 
-- `flutter_lints` is on, **[FIX]** plus these in `analysis_options.yaml`: `prefer_const_constructors`, `prefer_const_literals_to_create_immutables`, `avoid_print`,
-  `always_declare_return_types`, `prefer_final_locals`, `unawaited_futures`, `use_build_context_synchronously`, `directives_ordering`, `require_trailing_commas`. Run `dart format .` and `flutter analyze` with zero warnings before finishing a task.
-- Imports: `package:<app>/...` absolute imports everywhere. **[FIX]** The original mixed relative (`'../../domain/...'`, `'main.dart'`) and absolute. Use absolute only. Order: dart, flutter, packages, project.
-- After `await`, check `if (!mounted) return;` (widgets) or `if (isClosed) return;` (cubits) before using `context`/`emit`.
-- Prefer `final`, `const`, named parameters, and trailing commas.
-- No commented-out code, no `TODO` without an owner/issue. **[FIX]** Remove dead code (e.g. unused `/*..autoSignIn()*/`).
-- Section banners inside long files use `//====` blocks as in the examples above; keep them short.
-- Doc comments (`///`) on entities' non-obvious fields (units, formats, example values) and on public repo/use-case methods.
-- Comments explain **why**, not what. Write them in English.
-- Keep `main.dart` to bootstrap only. Anything else goes in a service.
-
----
-
-## 15. Secrets & configuration **[FIX: highest priority]**
-
-The original project contained, in client code and assets, credentials that **anyone can extract from the app binary**:
-an object-storage access key + secret in a Dart file, and a Google service-account JSON in `assets/`, used to send FCM pushes from the device.
-This is a critical vulnerability. In every new project:
-
-1. **Never** put API secrets, storage secret keys, or service-account files in Dart, `assets/`, or git. Anything in the app bundle is public.
-2. File uploads: the app asks a backend (Cloud Function / small server) for a **pre-signed upload URL** or uploads to Firebase Storage under Security Rules.
-3. Push notifications: send from a **Cloud Function / server** using the Admin SDK. The app only writes a "notification request" document or calls the function.
-4. Public-by-design values (Firebase `google-services.json`, `firebase_options.dart`, public bucket URLs) are fine; restrict them with App Check and rules.
-5. Build-time config uses `--dart-define-from-file=env/<flavor>.json` (git-ignored) for non-secret per-environment values.
-6. Android signing: `key.properties` and keystores are git-ignored; CI injects them.
-7. Add to `.gitignore`: `assets/service_account*.json`, `android/key.properties`, `*.jks`, `*.keystore`, `.env*`, `env/`.
-8. If a secret was ever committed: **rotate it immediately** and purge history; deleting the file is not enough.
-
-**Action for the existing DentalX repo:** rotate the object-storage keys and the service account now, remove them from the repo and history, and move uploads and FCM to server-side code.
+- `flutter_lints` plus: `prefer_const_constructors`, `prefer_const_literals_to_create_immutables`,
+  `avoid_print`, `always_declare_return_types`, `prefer_final_locals`, `unawaited_futures`,
+  `use_build_context_synchronously`, `directives_ordering`, `require_trailing_commas`,
+  `always_use_package_imports`.
+- `tool/check_ui_rules.dart` (run in CI) fails on raw colours, raw text styles, `left`/`right`
+  insets and string literals passed to `Text(` inside `lib/features`.
+- Absolute `package:synapse/...` imports only.
+- `main.dart` is bootstrap only.
+- Comments explain why, in English. No commented-out code; no `TODO` without an issue.
+- Before finishing a task: `dart format .`, `flutter analyze` with zero issues, `flutter test`.
 
 ---
 
-## 16. Testing **[FIX: the original had only the default broken counter test]**
+## 14. Testing
 
 | Layer | What to test | Tools |
 | --- | --- | --- |
-| Models | `fromJson` ↔ `toJson` round-trip, defaults on missing fields | `flutter_test` |
-| Use cases | forwards params to the repo, returns its result | `mocktail` |
-| Repository impl | success → `Right`; each exception type → expected `Failure`; no network → `Failure.noInternet` | `mocktail` |
-| Cubits | emitted state sequence for success and failure; cache behavior | `bloc_test` |
-| Widgets | each of the 5 UI states of a list screen; golden for key shared widgets | `flutter_test` |
+| Models | `fromRow` ↔ `toRow` round trip, defaults on missing columns | `flutter_test` |
+| Domain rules | Pricing, shares, queue order, numbering, limits, with the shared case tables | `flutter_test` |
+| Use cases | Forwards params, returns the repo result | `mocktail` |
+| Repositories | Success → `Right`; each exception → expected `Failure` | `mocktail` |
+| Data sources | Real queries against an in-memory SQLite with the app schema | `flutter_test` |
+| Cubits | State sequence for success and failure; stream updates | `bloc_test` |
+| Widgets | One test per main flow; five states of a list; goldens for core components (light/dark × AR/EN) | `flutter_test` |
+| Offline | Per feature that writes: write with no connection, reconnect, verify on the server | integration |
+| SQL | RLS isolation between two clinics, money rules, permission checks, flags | pgTAP |
 
-Test file path mirrors source: `test/features/<feature>/<layer>/<file>_test.dart`. Use `Entity.fake` for fixtures. Delete or fix `widget_test.dart` if it does not match the app.
-
-Template:
-
-```dart
-blocTest<CountryCubit, CountryStates>(
-  'emits [Loading, SuccessCountries] when use case succeeds',
-  build: () {
-    when(() => getCountries(params: any(named: 'params')))
-        .thenAnswer((_) async => const Right([CountryEntity.fake]));
-    return CountryCubit(getCountriesUsecase: getCountries, saveCountryUsecase: saveCountry);
-  },
-  act: (c) => c.getCountries(),
-  expect: () => [isA<LoadingCountryState>(), isA<SuccessCountriesState>()],
-);
-```
+Test paths mirror the source: `test/features/<feature>/<layer>/<file>_test.dart`. Use `Entity.fake`.
+For money and sync, tests are written before the code.
 
 ---
 
-## 17. Corrections applied to the DentalX style (summary)
+## 15. Checklist: add a user story
 
-| # | Original behavior | Corrected rule | Section |
-| --- | --- | --- | --- |
-| 1 | Storage secret keys and a service-account JSON shipped in the app | No secrets client-side; server-side uploads and push | 15 |
-| 2 | Hardcoded English in `Failure` mappers, shared widgets, and screens | Everything through `<Feature>Strings` + `.tr()` | 4.3, 7, 8 |
-| 3 | `Failure` printed to console inside its constructor | Const, side-effect-free; log in repo/logger | 4.3, 13 |
-| 4 | `catch (e)` exposed `e.toString()` to users | Generic localized message; details to logs | 4.2 |
-| 5 | `_execute` copy-pasted into every repository | One `RepoExecutor` mixin | 4.2 |
-| 6 | DI registered concrete `…Impl`, `getIt` used inside a screen | Register by abstract type; `getIt` only in composition root | 5 |
-| 7 | ~30 cubits provided globally at launch | App-wide cubits only; others per route | 6.1 |
-| 8 | `user!` force-unwrapped 24× | `requireUser` / null-safe flow | 12 |
-| 9 | Fetch cubit cleared cache before fetching | Replace cache only on success | 4.4 |
-| 10 | Public mutable list on cubit (`countries`) | Private list + unmodifiable getter | 4.4 |
-| 11 | `bool? isDeleted` | Non-null `bool isDeleted = false` | 4.1 |
-| 12 | Raw `Color(0xFF…)` and magic numbers in screens | Tokens in `AppColors` / `AppSizes` | 7 |
-| 13 | Mixed `Impl` / `Implem` suffixes, typos in file names | `Impl` only; spell-check | 3 |
-| 14 | 800–900 line screens and datasources | ≤ 300 / ≤ 400 lines; split | 2 |
-| 15 | English sentence used as translation key | Semantic dotted keys | 8 |
-| 16 | JSON keys sometimes raw strings, sometimes `ApiData` | Always `ApiData` | 4.2, 9 |
-| 17 | Mixed relative and absolute imports | Absolute only | 14 |
-| 18 | Empty lint rules, leftover dead routes and commented code | Stricter lints, remove dead code | 6.2, 14 |
-| 19 | No real tests | Test pyramid per layer | 16 |
-| 20 | Unbounded `.get()` reads | Pagination with `limit` + cursor | 4.2 |
+Work through one story at a time, in this order, and run the app at the end.
+
+1. **Words:** add keys to `<Feature>Strings`, `ar.json`, `en.json` (from the glossary).
+2. **Schema (only if needed):** migration, RLS policy, sync rule, PowerSync schema, `Tables`/`Cols`.
+3. **Domain:** entity → repo method → use case (+ params).
+4. **Data:** model → data source method and SQL → repo impl.
+5. **DI:** register by abstract type.
+6. **Presentation:** cubit and states → screen and widgets from `App*` components → route.
+7. **Tests:** as in section 14 for what was added.
+8. **Verify:** format, analyze, test; run the story in Arabic and English; walk the screen
+   checklist in `docs/DESIGN_SYSTEM.md` §13; try it with the network off.
 
 ---
 
-## 18. Checklist: add a new feature (the AI must follow in this order)
+## 16. What changed from the DentalX guide
 
-Example: feature `<feature>`, entity `<Name>`.
-
-1. **ApiData:** add collection and field constants.
-2. **Strings:** add `core/strings/<feature>_strings.dart` keys and add them to all locale JSON files.
-3. **Domain:** `entities/<name>_entity.dart` → `repo/<feature>_repo.dart` → `usecases/get_<name>s_usecase.dart`, `save_<name>_usecase.dart` (+ `params/` if needed).
-4. **Data:** `models/<name>_model.dart` → `datasources/main_<feature>_datasource.dart` + `firestore_<feature>_datasource.dart` → `repo/<feature>_repo_impl.dart` (with `RepoExecutor`).
-5. **DI:** register datasource, repo (abstract types), and use cases in `services_locator.dart`.
-6. **Cubits:** run `mason make get_cubit --name <Name> --feature <feature>` and `mason make save_cubit --name <Name> --feature <feature>`; adapt states if needed.
-7. **Providers:** provide the cubits at the route (or in `AppProviders` if app-wide).
-8. **UI:** screens + `widgets/` using `App*` widgets, `AppColors`, `AppSizes`, `.tr()`; handle the 5 list states.
-9. **Routes:** add `kXxxScreen` and the `case` (with typed args/params).
-10. **Security rules:** add Firestore rules for the new collection (read/write by role).
-11. **Tests:** model, use case, repo, cubit tests.
-12. **Verify:** `dart format .`, `flutter analyze` (0 issues), `flutter test`, run the screen in English and Arabic (RTL).
-
----
-
-## 19. Mason bricks (scaffolding)
-
-`mason.yaml` registers two bricks under `/bricks`; keep them in the repo and reuse in every project (copy the `bricks/` folder and update the package name in templates).
-
-- `get_cubit` → `Get<Name>sCubit` + `Get<Name>sStates` (fetch + cache + add/update/remove/clear).
-- `save_cubit` → `<Name>Cubit` + `<Name>States` (save/edit/delete).
-
-Vars: `name` (singular PascalCase), `feature` (folder name). Generated path:
-`lib/features/<feature>/presentation/manager/<name>s/...`.
-Update the brick templates with the fixes in §4.4 (clear cache only on success, compare by `id`, `const` initial states).
-`analysis_options.yaml` excludes `bricks/**`.
+| Topic | DentalX guide | SYNAPSE |
+| --- | --- | --- |
+| Backend | Firebase, Firestore rules | Supabase Postgres with RLS, PowerSync local SQLite |
+| Reads | Fetch, cache in the cubit, `addItem`/`updateItem` | Watch queries; the stream is the cache |
+| Connectivity | Checked before every repository call | Never checked for local work |
+| Deletes | `isDeleted` flag | `deleted_at`; money tables insert-only |
+| Routing | Named routes with `onGenerateRoute` | `go_router` |
+| Colours | Static `AppColors` | `ThemeExtension` tokens, light and dark |
+| Failure text | Localized string | Translation key, resolved in the UI |
+| Backend names | `ApiData` | `Tables` and `Cols` |
+| Scaffolding | Mason bricks required | Optional; not required |
+| Security | Firestore rules | RLS plus validating SQL functions; actor taken from the session |
+| Build order | Layer by layer per feature | One user story through all layers |
 
 ---
 
-## 20. What the AI must NOT do
+## 17. What not to do
 
-- Don't add packages that duplicate existing ones (another state manager, another DI, another HTTP client, another router) without asking.
-- Don't call Firebase, Dio, or SharedPreferences from cubits or widgets.
-- Don't put business logic in widgets; don't put UI code in cubits.
-- Don't hardcode strings, colors, sizes, collection/field names, or asset paths.
-- Don't add secrets to the repo; don't "temporarily" hardcode keys.
-- Don't hard-delete user content; soft delete.
-- Don't create one giant file; split by responsibility.
-- Don't change files unrelated to the task; don't rename or reformat existing files unasked.
-- Don't skip the checklist in §18 or the tests in §16.
+- Don't add a package that duplicates an existing one, or any package without a written reason.
+- Don't call Supabase, PowerSync or secure storage from cubits or widgets.
+- Don't put business logic in widgets or UI code in cubits.
+- Don't hardcode strings, colours, sizes, table or column names, or asset paths.
+- Don't use `double` for money, or update or delete a money row.
+- Don't hard-delete anything; don't write a row without its stamps.
+- Don't block a local action on the internet, and don't show a spinner for local work.
+- Don't put patient data in logs, routes or error reports.
+- Don't build a layer ahead of the story that needs it.
+- Don't change files unrelated to the task.

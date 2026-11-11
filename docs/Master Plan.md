@@ -4,7 +4,7 @@ Nov 9, 2026 · @Karim
 
 ## 1. Product summary
 
-Status: draft for confirmation, revised 10 November 2026. Once confirmed, each feature gets an execution brief for smaller models (section 12).
+Status: revised 11 November 2026 after the Spec Kit setup. The binding rules are in `.specify/memory/constitution.md`; where this plan and the constitution differ, the constitution wins. The look and behaviour of every screen is defined in `docs/DESIGN_SYSTEM.md`, and code conventions in `docs/ARCHITECTURE.md`.
 
 SYNAPSE is one multi-tenant system for medical facilities, built in two phases. Phase 1 is the clinic's official daily system: patients, doctors, booking and queue, billing, cash, doctor accounts and reports, working with or without internet. Phase 2 adds the marketing engine on the same data: tags, rules, WhatsApp journeys, offer pages and message reports.
 
@@ -26,7 +26,8 @@ Roles are fully custom per clinic (section 5); the four above are templates each
 
 | Release | What it contains | Proven when |
 | --- | --- | --- |
-| 1A · Reception core | Licence, roles, setup wizard, patients, doctors and shifts, booking policies, queue, visit recording, invoices and payments, cash day, PDF receipts, offline sync, Arabic and English, guided steps | The dental pilot clinic runs full working days on it, including a day with the internet cut |
+| 1A · Reception day | Patients, sign-in with PIN, sync, services and prices, doctors and shifts, fixed-time and walk-in booking, queue, visit recording, invoices and payments, cash day, PDF receipts, Today screen, Arabic and English. Two fixed roles (Owner, Receptionist); we set the clinic up ourselves | The dental pilot clinic runs full working days on it, including a day with the internet cut |
+| 1A+ · Reception complete | Role editor, limits and approvals, licence states, the other three booking policies and conflicts, doctor absence, full patient profile and merge, setup wizard, guided steps engine | The multi-specialty pilot clinic runs its reception on it with several booking policies side by side |
 | 1B · Full accounts | Expenses, doctor earnings and payouts, insurance and contracted companies, treatment plans and instalments, attachments, owner reports, daily summary, data import | The multi-specialty pilot clinic closes a month and the doctor statements match its own books |
 | 2A · Marketing core | Consent, tags, rules, templates, journey engine and list builder, WhatsApp Cloud API, message tracking | A real journey sends on schedule and stops when the patient books |
 | 2B · Pages and reports | Offer landing pages, marketing reports, replies inbox | Bookings are attributed to journeys |
@@ -50,7 +51,7 @@ Two sets of rules govern every feature: how we build, and what the receptionist 
 3. **Near-zero running cost.** Free tiers while building and piloting; a small fixed bill only once clinics pay (section 3).
 4. **Money is never edited.** Invoices, payments, expenses and payouts are insert-only. A mistake is fixed by a reversing entry with a written reason.
 5. **Generic core, vertical presets.** Core tables speak of contacts, items and events. A clinic is a preset (labels, specialties, services, starter journeys); academies and medical sales become new presets, not new code.
-6. **Clean architecture, lightly.** Three layers per feature (domain, data, presentation). No use-case class when a repository method is enough.
+6. **Clean architecture, feature first.** Three layers per feature (domain, data, presentation), one use-case class per action, built as runnable vertical slices: every spec ends with a screen that works in the app (`docs/ARCHITECTURE.md`).
 7. **The database is the source of truth.** Rules that must never break (tenant isolation, permissions, totals, consent, dedupe) live in Postgres constraints, RLS and functions, not only in Flutter.
 8. **Consent beats everything.** Opt-out and quiet hours are checked at send time, every time.
 9. **Safe by default.** Anything risky starts as a draft, needs a reason, or needs approval.
@@ -61,14 +62,15 @@ Two sets of rules govern every feature: how we build, and what the receptionist 
 | # | Promise | How it is enforced |
 | --- | --- | --- |
 | 1 | Usable with no training by a receptionist with basic education | Acceptance test for every release: a new person registers, books, checks in and collects from one patient without help |
-| 2 | Arabic and English from day one; a new language is one translation file | All text lives in ARB files; a lint rule rejects text written inside widgets; right-to-left and left-to-right layouts both tested |
+| 2 | Arabic and English from day one; a new language is one translation file | All text lives in one JSON file per language (`easy_localization`) behind `<Feature>Strings` keys; a test fails when the files differ or text is written inside widgets; right-to-left and left-to-right layouts both tested |
 | 3 | Plain everyday words, not terms | One approved glossary per language; every field that can confuse has a short hint beside it |
 | 4 | The most frequent actions are the most visible | The Today screen opens on five large actions (new patient, book, check in, collect, queue); rare actions sit in menus; keyboard shortcuts for the five |
+| 8 | It looks and feels premium | One design system (`docs/DESIGN_SYSTEM.md`): tokens, shared components, a running component gallery, and a checklist every screen passes |
 | 5 | The system behaves like a helpful colleague | Guided steps: short cards that say what to do next, each with a button that does it and a "Done" tick (section 7.2) |
 | 6 | Nothing is lost | Queue moves, discounts, voids, refunds and schedule changes need a reason and are logged with who and when |
 | 7 | Work never stops when the internet does | Offline-first design (section 4), tested by cutting the network during a working day |
 
-One accepted trade-off: low cost comes before hardened security, but three basics stay because they are free and the data is medical. Row Level Security for tenant isolation, an encrypted local database on each PC, and no patient data in logs or URLs.
+One accepted trade-off: low cost comes before hardened security, but three basics stay because they are free and the data is medical. Row Level Security for tenant isolation, an encrypted local database on each PC (PowerSync's SQLCipher build, key kept in the Windows credential store; proven on Windows in slice 001), and no patient data in logs or URLs.
 
 ## 3. Tech stack and running cost
 
@@ -81,7 +83,7 @@ Building and piloting costs about the price of a domain. With paying clinics the
 | Database, auth, files, RLS | Supabase | Free plan (pauses after a week idle, no backups) | Pro $25/month from the first real clinic, for backups and no pausing |
 | Automation clock | `pg_cron` + SQL functions inside Supabase | $0 | $0 |
 | Outbound workers (Phase 2) | Supabase Edge Functions, 500,000 calls a month free | $0 | $0 at this scale |
-| Staff notifications on desktop | Supabase Realtime + Windows local notifications | $0 | $0 |
+| Staff alerts on desktop | An in-app alerts list fed by synced rows (approvals, items to review, tasks), so it also works offline; a Windows toast through `flutter_local_notifications` when the window is in the background | $0 | $0 |
 | Push to phones (later) | Firebase Cloud Messaging, for the mobile screens and the patient app. The Flutter FCM plugin does not support Windows, so it is not used on desktop | $0 | $0 |
 | Receipts and reports | PDF generated on the PC | $0 | $0 |
 | WhatsApp (Phase 2) | Meta Cloud API, connected directly | $0 | Each clinic pays Meta per message |
@@ -107,7 +109,7 @@ The app reads and writes a local SQLite database, so reception never waits for t
 
 1. The receptionist saves. The row is written to local SQLite and the screen updates at once.
 2. The change waits in the upload queue. When the PC is online, the sync connector sends it to Supabase.
-3. Simple rows are saved under Row Level Security. Sensitive actions go through a database function (`book_appointment`, `post_payment`, `close_cash_day`) that validates and may refuse.
+3. Each change is uploaded with the session of the staff member who made it, so the server knows who acted without trusting a field sent by the app. Simple rows are saved under Row Level Security. Sensitive actions go through a database function (`book_appointment`, `post_payment`, `close_cash_day`) that validates. A function may refuse a booking or an edit; it never refuses a money row (see "Money that breaks a rule" below).
 4. Postgres is the source of truth. PowerSync streams every accepted change to all the clinic's devices.
 5. A refused change is never dropped silently: it appears in a "Needs attention" list on the device with a plain explanation and the choices available.
 
@@ -118,17 +120,34 @@ The app reads and writes a local SQLite database, so reception never waits for t
 | Patient, doctor and settings fields | The latest change to each field wins; the other value stays in the audit log | Two people rarely edit the same field; nothing is lost |
 | Invoices, payments, expenses, payouts | No conflict is possible: rows are only added | Corrections are new reversing rows |
 | Fixed-time appointments | The server accepts the first booking of a slot; the second becomes `conflict` and shows in the reception's conflict list | A person decides who moves |
-| Queue tickets | Each PC issues numbers with its own letter (A-12, B-7); order is by check-in time; manual moves keep their reason | Numbers never repeat, even offline |
+| Queue tickets | Each PC issues numbers with its own device code (A-12, B-7; one letter, two after the 26th device of a branch); order is by check-in time; manual moves keep their reason | Numbers never repeat, even offline |
 | Receipt and invoice numbers | Made on the PC as branch code, device letter, serial (for example `MN-A-000123`) and never renumbered | A printed receipt always matches the system |
 | Deletes | Soft delete only | A late edit from an offline PC cannot revive or lose a row |
-| Time | Each row stores device time and server arrival time; the server time rules for cash-day closing and the licence | A wrong PC clock cannot move money between days |
+| Time | Each row stores device time and server arrival time. A payment belongs to a cash day by the day's id, written on the device when the money is taken, never by its clock time. Server time rules the licence. The app refuses to open a cash day when the PC clock is earlier than the last time it saw from the server | A wrong PC clock cannot move money between days, and the day can be closed offline |
+| Cash day closing | Works offline. Each drawer is used from one PC, so its day is complete on that PC. A row that reaches the server for an already closed day is kept and listed as a late entry on that closing | Closing never waits for the internet and nothing is lost |
 | Licence | Checked whenever online; a PC that stays offline keeps working for 14 days, then becomes read-only | The clinic is never locked out by a short outage |
 | Attachments | Queued and uploaded when online, with retry | The visit can be saved first |
 | Marketing engine (Phase 2) | Runs on the server only; events recorded offline trigger automation when they arrive, and messages already too late are skipped | No duplicate or stale messages |
 
 **What each device holds:** only its own clinic's data. All patients, doctors, prices and open balances; visits and money rows of the last 12 months; older history loads on demand when online. The local database is encrypted.
 
-**Signing in offline:** the first sign-in on a PC needs the internet. After that each staff member unlocks with a personal PIN, which works offline and lets several people share one reception PC while every action is logged under the right name.
+**Signing in and shared PCs**
+
+- A PC is registered once to a branch by an owner or by us, and gets its device code.
+- Each staff member signs in once on each PC they use, online, with their own account. Their session is kept in the Windows credential store.
+- After that they unlock with a personal PIN (4 to 6 digits), which works offline. "Switch user" and "Lock" are one click; the PC locks by itself after a few idle minutes. Five wrong PINs require the full sign-in again.
+- Every row records who wrote it (`updated_by`). When the PC is online, each person's changes are uploaded with that person's own session, so permissions are checked on the server against the real actor, and a modified app cannot claim to be someone else.
+- If a person's account was disabled before their offline work was uploaded, their ordinary changes wait in "Needs attention" for someone who can approve them; their money rows are kept and flagged.
+- Accepted limit: someone with full control of the Windows account on the PC could reach the saved sessions. We accept this for the pilots, since the local database is encrypted and each clinic controls its PCs.
+
+**Money that breaks a rule**
+
+Money may already be in the drawer and the receipt printed before the server sees the row, so the server never throws a money row away.
+
+- The device prevents what it can: the discount limit, a closed day, an expired licence. A discount above the limit needs an approver's PIN on the same PC (works offline; the approval is uploaded with the approver's session) or an approval from their own device.
+- The server accepts every well-formed money row from a member of the clinic, exactly once (the row id makes a repeated upload harmless).
+- If the row breaks a rule on arrival (limit exceeded, no permission, closed day, disabled account), it is kept and a `review_flags` row is created. The owner sees it under "To review" and either accepts it or reverses it with a reason. Both choices are logged.
+- The only money rows the server refuses are malformed ones and ones for another clinic.
 
 **Phase 2 automation loop.** The marketing engine runs entirely on the server:
 
@@ -143,7 +162,7 @@ A reception action writes an event; `handle_event()` applies rules and creates e
 - **Postgres (Supabase):** all tables, RLS, validating functions, reports as SQL views, and in Phase 2 the rule and journey engines.
 - **pg\_cron:** nightly jobs in Phase 1 (daily summary, licence status); the one-minute engine clock in Phase 2.
 - **Edge Functions (Phase 2):** `dispatch` (send), `webhooks` (delivery status and replies), `go` (tracked links). API keys live only here.
-- **Supabase Realtime + local notifications:** alerts on the desktop (a booking conflict, an approval request, later a patient reply).
+- **Alerts:** a booking conflict, an approval request, an item to review and (later) a patient reply are rows that arrive through sync and appear in the in-app alerts list, with a Windows toast when the window is in the background. Supabase Realtime is not needed in Phase 1.
 
 ## 5. Tenancy, permissions and licensing
 
@@ -154,7 +173,7 @@ One shared database with an `org_id` on every business table keeps clinics apart
 - **Organization** = the customer we bill (a clinic or clinic group; later an academy or a medical sales company).
 - **Branch** = a physical location. Patients are shared across branches; money, cash days, queues and schedules belong to one branch. Each patient records the branch that first registered them, and every visit, appointment and payment records its branch.
 - **Member** = a staff login inside an organization, with one role and a personal PIN.
-- **Device** = one PC or tablet, registered to a branch and given a letter used in ticket and receipt numbers.
+- **Device** = one PC or tablet, registered to a branch and given a code (a letter) used in ticket and receipt numbers. A cash drawer is used from one device.
 
 **How isolation works**
 
@@ -180,8 +199,8 @@ A role is a named set of permissions plus limits. Each clinic starts with four t
 | Marketing (Phase 2) | tags and rules, templates, journeys, landing pages, inbox |
 
 - **Limits per role:** maximum discount percent, which branches the role covers, and how many days back it may edit.
-- **Approvals:** an action above a limit (a larger discount, a void, a refund) creates an approval request. Someone with the right permission approves on the same PC with their PIN, or from their own device.
-- **Where it is enforced:** the app hides what a user cannot do; the validating database functions check the same permission again, so a modified app cannot bypass it.
+- **Approvals:** an action above a limit (a larger discount, a void, a refund) creates an approval request. Someone with the right permission approves on the same PC with their PIN (works offline), or from their own device.
+- **Where it is enforced:** the app hides what a user cannot do; the server identifies the actor from the session that uploaded the change and checks the same permission again, so a modified app cannot bypass it. A booking or edit without permission is refused; a money row without permission is kept and flagged for the owner.
 - **The role editor is plain language:** each permission is a sentence with a switch ("Can give a discount, up to \_\_ %").
 
 **Licensing**
@@ -212,7 +231,7 @@ A role is a named set of permissions plus limits. Each clinic starts with four t
 
 ## 6. Database schema
 
-Groups 6.1 to 6.7 are Phase 1; 6.8 and 6.9 are Phase 2, with three more Phase 2 tables in sections 13 and 14. Every table also has `id uuid pk` (created on the device), `org_id uuid not null` (except `organizations` and `platform_admins`), `created_at`, `updated_at`, `created_by` and `device_id`; they are left out below. Flexible settings go in `jsonb` columns instead of extra tables.
+Groups 6.1 to 6.7 are Phase 1; 6.8 and 6.9 are Phase 2, with three more Phase 2 tables in sections 13 and 14. Every table also has `id uuid pk` (created on the device), `org_id uuid not null` (except `organizations` and `platform_admins`), `created_at`, `updated_at`, `created_by`, `updated_by` (the member who made the change, set on every write) and `device_id`; they are left out below. Money amounts are whole numbers of the smallest currency unit (piastres). Flexible settings go in `jsonb` columns instead of extra tables.
 
 **6.1 Tenancy, access and licence**
 
@@ -226,7 +245,9 @@ roles           name, is_system, permissions jsonb, limits jsonb
                 -- permissions: {"billing.payment.collect": true, ...}
                 -- limits: {max_discount_pct, branch_ids | "all", edit_days_back}
 members         user_id -> auth.users, role_id, display_name, phone, pin_hash, locale, is_active
-devices         branch_id, name, letter ('A'..'Z', unique per branch), last_seen_at, app_version
+devices         branch_id, name, code ('A'..'Z', then 'AA'..; unique per branch), last_seen_at, app_version
+member_devices  member_id, device_id, enrolled_at, revoked_at null
+                -- a member signed in on this device; PIN unlock is allowed only for these
 subscriptions   plan, period ('monthly'|'yearly'), starts_on, ends_on,
                 status ('trial'|'active'|'grace'|'expired'|'suspended'), amount, notes
                 -- one row per period; written only by a platform admin
@@ -238,6 +259,10 @@ audit_log       actor_member_id, entity, entity_id, action, reason, diff jsonb, 
                 -- insert-only; every sensitive action writes one row
 sync_issues     entity, entity_id, problem, details jsonb, status ('open'|'resolved'), resolved_by
                 -- changes the server refused; shown as "Needs attention"
+review_flags    entity, entity_id, rule ('over_discount_limit'|'no_permission'|'closed_day'|
+                'late_entry'|'member_disabled'|'licence_expired'), details jsonb,
+                status ('open'|'accepted'|'reversed'), decided_by, decided_at, reason
+                -- money rows the server kept although they broke a rule; shown as "To review"
 ```
 
 **6.2 Catalog, prices and money settings**
@@ -328,6 +353,7 @@ invoices        number (branch code, device letter, serial), contact_id, visit_i
 invoice_lines   invoice_id, item_id, description, qty, unit_price, discount, total, doctor_id,
                 external_cost default 0      -- lab or material cost for this line
 payments        number, invoice_id null, contact_id, branch_id, payment_method_id, cash_account_id,
+                cash_day_id null (set on the device for drawer money),
                 amount (negative = refund), kind ('payment'|'deposit'|'refund'|'opening_balance'),
                 reference, received_by, paid_at, reverses_payment_id null
 payer_claims    payer_id, invoice_id, amount, status ('pending'|'submitted'|'paid'|'rejected'),
@@ -340,10 +366,12 @@ installments    plan_id null, invoice_id null, contact_id, due_on, amount, statu
 **6.6 Cash, expenses and doctor accounts (insert-only)**
 
 ```sql
-cash_days       branch_id, cash_account_id, date, opened_by, opening_balance, expected_closing,
-                counted_closing, difference, difference_reason, closed_by, closed_at, status ('open'|'closed')
+cash_days       branch_id, cash_account_id, device_id, business_date, opened_by, opened_at, opening_balance
+cash_day_closings cash_day_id, expected_closing, counted_closing, difference, difference_reason,
+                closed_by, closed_at
+                -- insert-only: a day is closed when it has a closing row; closing works offline
 cash_transfers  from_account_id, to_account_id, amount, reason, moved_at   -- drawer to bank, to owner
-expenses        branch_id, category_id, amount, cash_account_id, description, paid_to, spent_at,
+expenses        branch_id, category_id, amount, cash_account_id, cash_day_id null, description, paid_to, spent_at,
                 reverses_expense_id null
 doctor_earnings doctor_id, branch_id, payment_id, invoice_line_id, basis_amount, share_amount,
                 rule_snapshot jsonb, earned_at
@@ -357,7 +385,8 @@ doctor_payouts  doctor_id, branch_id, amount, cash_account_id, period_from, peri
 v_contact_balance   -- sum(invoices.patient_share) - sum(payments.amount) per contact
 v_payer_balance     -- sum(payer_share) - sum(paid claims) per payer
 v_doctor_balance    -- sum(doctor_earnings.share_amount) - sum(doctor_payouts.amount) per doctor
-v_cash_position     -- opening + payments in - expenses - payouts - transfers per cash account and day
+v_cash_position     -- opening + payments in - expenses - payouts - transfers per cash day (by cash_day_id)
+v_cash_day_late     -- rows that reached the server after their cash day was closed
 ```
 
 **6.8 Automation (Phase 2)**
@@ -405,7 +434,9 @@ inbound_messages contact_id null, channel, from_address, body, provider_message_
 - **Money rows are insert-only.** Nothing in 6.5 or 6.6 is edited or deleted, apart from status columns. A wrong payment is reversed by a new negative row that points to it. This gives a clean audit trail and makes offline sync conflict-free.
 - **Balances are calculated, never stored.** A stored balance can drift from its rows; a view cannot.
 - **Doctor earnings are created at collection time** with a snapshot of the rule used, so changing a doctor's percentage later never rewrites history. For `percent_after_costs`, the line's `external_cost` is deducted first.
-- **Numbers are made on the device** (branch code, device letter, serial), so receipts printed offline keep their number forever.
+- **Numbers are made on the device** (branch code, device code, serial), so receipts printed offline keep their number forever.
+- **The server never discards money.** A money row that breaks a rule is kept and flagged in `review_flags` for the owner.
+- **Doctor earnings are written by the server** when a payment arrives, so a device cannot invent them; the device shows an estimate until then.
 - **Phone is not a unique key.** Families share numbers; the patient code identifies a person, and consent follows the phone number.
 - **Events are recorded from Phase 1.** Every booking, visit, diagnosis and payment writes an append-only event, so the marketing engine starts with real history.
 - **Journey steps live as `jsonb` inside a version** (Phase 2), so publishing a new version never breaks contacts already inside the old one.
@@ -418,11 +449,11 @@ Phase 1 is fourteen modules that together replace the clinic's paper and spreads
 
 | # | Module | Release | Daily user |
 | --- | --- | --- | --- |
-| 7.1 | Setup wizard | 1A | Owner, with us |
-| 7.2 | Today screen and the reception colleague | 1A | Receptionist |
-| 7.3 | Patients | 1A | Receptionist |
-| 7.4 | Doctors, shifts and absence | 1A | Owner, receptionist |
-| 7.5 | Booking and queue | 1A | Receptionist |
+| 7.1 | Setup wizard | 1A+ (we set up the 1A pilot ourselves) | Owner, with us |
+| 7.2 | Today screen and the reception colleague | 1A (two fixed flows), engine in 1A+ | Receptionist |
+| 7.3 | Patients | 1A (register, search, basic profile), rest in 1A+ | Receptionist |
+| 7.4 | Doctors, shifts and absence | 1A (profiles, shifts), absence in 1A+ | Owner, receptionist |
+| 7.5 | Booking and queue | 1A (fixed time, walk-in, mixed), other policies in 1A+ | Receptionist |
 | 7.6 | Visit recording | 1A | Receptionist |
 | 7.7 | Billing and collection | 1A | Receptionist |
 | 7.8 | Cash day | 1A | Receptionist, accountant |
@@ -462,7 +493,7 @@ The **colleague** is a panel of guided steps. It watches what is happening and s
 | End of day | 2 patients still waiting · Count the drawer · Close the day |
 | Something needs attention | A booking clash to fix · A discount waiting for approval · This PC has been offline for 2 hours |
 
-- Steps are defined as data (trigger, text key, action, done condition), so new flows are added without new screens.
+- Steps are defined as data (trigger, text key, action, done condition), so new flows are added without new screens. Release 1A ships the two daily flows (patient arrives, patient leaves the doctor) as fixed steps; the data-driven engine and the other flows come in 1A+.
 - Every label has a "What is this?" hint; a Help switch turns on fuller explanations for new staff.
 - Mistakes are prevented, not explained afterwards: the Save button says what is missing in plain words.
 
@@ -529,6 +560,9 @@ Doctors do not use the system yet, so the receptionist records the visit from th
 - Closing shows: expected cash (opening + cash payments - cash expenses - payouts), the counted amount, and the difference with a required reason.
 - Non-cash methods (card, InstaPay, wallets) are totalled separately for checking against the bank.
 - A closed day cannot be changed; a correction is a new entry on a later day.
+- Opening and closing work offline. Each drawer belongs to one PC, and every payment and expense carries the id of the day it was taken in, so the PC that closes the day has all of its rows.
+- The working date is chosen when the day is opened, so a clinic that works past midnight keeps one day.
+- A row that reaches the server after its day was closed is kept, listed as a late entry on that closing, and shown to the owner under "To review".
 - Transfers: drawer to bank, drawer to owner.
 
 ### 7.9 Expenses
@@ -798,7 +832,7 @@ WhatsApp through Meta's Cloud API, connected directly, is the channel from the f
 | Call task for reception | The engine adds "call this patient" to the reception colleague, with the reason and a result to record | $0 | Depends on staff time | 2A |
 | WhatsApp click-to-send | One click opens WhatsApp Desktop with the text filled in; staff press send | $0 | Manual; no delivery or read status | Emergency fallback only (API down, number not yet approved) |
 | Email | Resend or Brevo; unsubscribe link required | $0 on free tier | Rarely read by patients in Egypt | 2A, optional |
-| Desktop notification to staff | Supabase Realtime + Windows notification: new reply, approval needed | $0 | None | 1A |
+| Alert to staff on desktop | In-app alerts list fed by synced rows, plus a Windows toast: new reply, approval needed, item to review | $0 | None | 1A |
 | Push to the patient app | Firebase Cloud Messaging; the app registers with the patient's id | $0 | Needs the patient app | Later |
 | SMS | Local gateway | Per message | Cost | Later, on demand |
 | Unofficial WhatsApp automation | Automates a normal WhatsApp number | $0 | Against WhatsApp's terms; the clinic's number can be banned | Never |
@@ -821,45 +855,48 @@ WhatsApp through Meta's Cloud API, connected directly, is the channel from the f
 
 **One adapter per channel.** The `dispatch` function calls `ChannelAdapter.send(message)` and gets back `{ok, providerId, error, retryable}`. Adding SMS or a patient app later is one new adapter, nothing else.
 
-## 11. Flutter structure (clean architecture, kept light)
+## 11. Flutter structure (feature-first clean architecture)
 
-Feature-first folders with three layers each. Riverpod for state and dependency injection, `go_router` for navigation, PowerSync for local data, `supabase_flutter` for sign-in and server functions. One repository holds the app, the database and the specs.
+Feature-first folders with three layers each. `flutter_bloc` for state, `get_it` for dependency injection, `dartz` for errors, `go_router` for navigation, PowerSync for local data, `supabase_flutter` for sign-in and server functions, `easy_localization` for Arabic and English. One repository holds the app, the database and the specs; the Flutter project sits at the repository root. The full coding rules are in `docs/ARCHITECTURE.md` and the visual rules in `docs/DESIGN_SYSTEM.md`.
 
 ```text
-synapse/
-  app/                          # Flutter app: Windows first, tablet-adaptive, mobile later
-    lib/
-      core/
-        sync/                   # PowerSync schema, connector (upload queue), sync issues
-        auth/                   # session, PIN unlock, current member, permission checks
-        l10n/                   # ARB files: app_ar.arb, app_en.arb (one file per language)
-        printing/               # PDF builders: receipt, slip, statements
-        theme/  router/  widgets/  errors/  utils/
-      features/
-        setup_wizard/
-        today/                  # Today screen + reception colleague (guided steps)
-        patients/
-          domain/               # entities + repository interfaces (pure Dart)
-          data/                 # local SQLite queries, models, repository implementation
-          presentation/         # screens, widgets, Riverpod providers
-            desktop/  tablet/   # only where the layout truly differs
-        doctors/                # profiles, shifts, absences
-        scheduling/             # policies, calendar, appointments
-        queue/
-        visits/
-        billing/                # invoices, payments, receipts, approvals
-        cash/                   # cash days, transfers
-        expenses/
-        doctor_accounts/
-        payers/
-        treatment_plans/
-        attachments/
-        reports/
-        settings/               # roles, users, prices, policies
-        admin_console/          # platform admins only
-        # Phase 2
-        tags_rules/  templates/  journeys/  landing_pages/  inbox/  marketing_reports/
-      main.dart
+synapse/                        # Flutter app at the root: Windows first, tablet-adaptive, mobile later
+  lib/
+    core/
+      sync/                     # PowerSync schema, connector (upload queue), sync issues
+      auth/                     # sessions per member, PIN unlock, current member, permission checks
+      strings/                  # <Feature>Strings key classes
+      theme/                    # design tokens: colours, typography, sizes, motion (DESIGN_SYSTEM.md)
+      widgets/                  # App* shared components
+      printing/                 # PDF builders: receipt, slip, statements
+      db/  failure/  usecases/  router/  utils/
+    features/
+      dev_gallery/              # every shared component in every state (debug builds)
+      setup_wizard/
+      today/                    # Today screen + reception colleague (guided steps)
+      patients/
+        domain/                 # entities, params, repository interface, use cases (pure Dart)
+        data/                   # models, local data source (SQLite queries), repository implementation
+        presentation/           # screens, widgets, manager/ (cubits and states)
+      doctors/                  # profiles, shifts, absences
+      scheduling/               # policies, calendar, appointments
+      queue/
+      visits/
+      billing/                  # invoices, payments, receipts, approvals
+      cash/                     # cash days, transfers
+      expenses/
+      doctor_accounts/
+      payers/
+      treatment_plans/
+      attachments/
+      reports/
+      settings/                 # roles, users, prices, policies
+      admin_console/            # platform admins only
+      # Phase 2
+      tags_rules/  templates/  journeys/  landing_pages/  inbox/  marketing_reports/
+    main.dart
+  assets/translations/          # ar.json, en.json (one file per language)
+  assets/fonts/                 # IBM Plex Sans, IBM Plex Sans Arabic
   pages/                        # Phase 2: static landing-page renderer for Cloudflare Pages
   supabase/
     migrations/                 # all SQL: tables, RLS, functions, views, cron jobs
@@ -867,109 +904,91 @@ synapse/
     seed/                       # presets: clinic specialties, role templates, later verticals
     tests/                      # pgTAP: RLS isolation, money rules, later the engine
   powersync/                    # sync rules (which rows go to which device)
-  specs/                        # Spec Kit output, one folder per spec
+  specs/                        # Spec Kit output, one folder per slice
   .specify/                     # constitution and templates
+  docs/                         # this plan, decision log, ARCHITECTURE, DESIGN_SYSTEM, backlog
 ```
 
 **Rules for the code**
 
 - The domain layer has no Flutter, Supabase or PowerSync imports.
 - Screens read from local SQLite through watch queries; they never call Supabase to read. The exceptions are heavy reports and the admin console, which need the internet anyway.
-- Every write goes to the local database. Writes that need server validation are still local rows; the sync connector uploads them through a database function and records a sync issue if refused.
-- No text inside widgets: every string comes from the ARB files. Numbers, dates and money are formatted through one helper that respects the language.
-- Use-case classes only where the logic is real (pricing an invoice, computing a doctor's share, ordering a queue, validating a journey); otherwise providers call repositories directly.
+- Every write goes to the local database. Writes that need server validation are still local rows; the sync connector uploads them through a database function, with the session of the member who wrote them, and records a sync issue if refused.
+- No text inside widgets: every string is a `<Feature>Strings` key stored in the JSON files. Numbers, dates and money are formatted through one helper that respects the language.
+- One use-case class per action. Cubits call use cases only; a list cubit subscribes to a watch use case.
 - Rules that exist on both sides (permissions, invoice totals) are written once in SQL as the authority and mirrored in Dart for instant feedback, with shared test cases.
-- Packages kept short: `flutter_riverpod`, `go_router`, `supabase_flutter`, `powersync`, `freezed`, `json_serializable`, `flutter_localizations` with `intl`, `pdf`, `printing`, `flutter_local_notifications`, `fl_chart`, `file_picker`. `firebase_messaging` joins only with the mobile screens. Any other package needs a reason written in the spec's plan.
-- Layout: desktop above 900 px with side panels and keyboard shortcuts; tablet below it with larger touch targets.
+- Screens are built only from the shared `App*` components and design tokens.
+- Packages kept short: `flutter_bloc`, `get_it`, `dartz`, `equatable`, `go_router`, `supabase_flutter`, `powersync`, `flutter_secure_storage`, `easy_localization`, `intl`, `pdf`, `printing`, `flutter_local_notifications`, `phosphor_flutter`, `fl_chart`, `file_picker`; tests with `mocktail` and `bloc_test`. `firebase_messaging` joins only with the mobile screens. Any other package needs a reason written in the spec's plan.
+- Layout: desktop above 900 px with a navigation rail, side panels and keyboard shortcuts; tablet below it with larger touch targets.
 
 ## 12. Executing with Spec Kit
 
-Run one constitution once, then one Spec Kit cycle per feature in the order below; each cycle is specify, clarify, plan, tasks, analyze, implement ([Spec Kit](https://github.com/github/spec-kit)).
+The constitution is ratified in `.specify/memory/constitution.md`. Work is one Spec Kit cycle per slice, in the order below; each cycle is specify, clarify, plan, tasks, analyze, implement ([Spec Kit](https://github.com/github/spec-kit)).
 
-**Setup**
+**Setup (done)**
 
 ```bash
 uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
-specify init synapse --ai claude
 ```
 
-**Constitution (paste into `/speckit.constitution`)**
-
-```text
-Product: SYNAPSE, a multi-tenant, offline-first clinic management system (Phase 1) with a
-marketing journey engine on the same data (Phase 2). Market: Egypt first.
-Users: receptionist, accountant, branch manager, owner (custom roles), platform admin.
-Doctors have profiles, schedules and accounts but do not log in. Patients are not users.
-Stack: Flutter (Windows desktop first, tablet-adaptive), PowerSync (local SQLite sync),
-Supabase (Postgres, Auth, RLS, pg_cron, Edge Functions in TypeScript for Phase 2).
-Principles:
-1. Simplicity over cleverness. Scope is the current spec only; other ideas go to backlog.md.
-2. Offline-first: UI reads and writes local SQLite; no Phase 1 screen needs the internet.
-3. Money tables are insert-only; corrections are reversing rows with a reason.
-4. Balances are SQL views, never stored columns.
-5. Multi-tenant: org_id on every table, RLS on every table, isolation tests required.
-6. Permissions are data (roles.permissions); checked in the UI and again in SQL functions.
-7. Clean architecture per feature: domain (pure Dart), data, presentation. Riverpod, go_router.
-8. Generic core tables (contacts, catalog_items, events); verticals are seed presets.
-9. Every booking, visit, diagnosis and payment writes an append-only event.
-10. All UI text in ARB files (Arabic and English); RTL and LTR both tested; no text in widgets.
-11. UX contract: plain words, most-used actions largest, guided next steps, a reason for
-    every sensitive change, usable by a new receptionist without training.
-12. Sensitive actions (discount, void, refund, queue move, price override) write audit_log.
-13. Tests: pgTAP for RLS and money rules; unit tests for pricing, shares and queue order;
-    one widget test per main flow; an offline test per feature that writes data.
-14. Migrations are append-only SQL files in supabase/migrations.
-15. Phase 2: consent and opt-out are checked at queue time and at send time; message
-    statuses only move forward.
+```bash
+specify init --here --force --integration claude
 ```
 
-**Feature order (one `/speckit.specify` each)**
+The commands are `/speckit-constitution`, `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze` and `/speckit-implement`.
 
-| # | Spec | Scope in one line | Done when |
+**The main rule: runnable vertical slices.** Every slice ends with a screen that works in the running app. Domain, data and presentation are built together, one user story at a time; tables, policies and sync rules are added only for what the slice shows. Cross-cutting parts start thin (one seeded Owner role, a fixed PIN screen) and are thickened by later slices.
+
+**Slice order (one `/speckit-specify` each)**
+
+| # | Slice | Scope in one line | Done when |
 | --- | --- | --- | --- |
-|  | **Release 1A · Reception core** |  |  |
-| 001 | Foundation and sync | Repo, Supabase, PowerSync, local schema, sync connector, sync issues list, app shell, Arabic and English, theme | Two PCs edit different patients offline, reconnect, and both show both |
-| 002 | Tenancy, sign-in and devices | Organizations, branches, members, PIN unlock, device registration and letters, licence states | Two clinics cannot see each other; a PC works offline after first sign-in |
-| 003 | Roles, approvals and audit | Custom roles and limits, plain-language role editor, approval requests, audit log | A receptionist cannot exceed her discount limit, even with a modified app |
-| 004 | Catalog and setup wizard | Specialty presets, services and prices, price overrides, payment methods, cash accounts, wizard | A new clinic is ready for its first patient in one session |
-| 005 | Patients | Quick register, full profile, alerts, family links, search, timeline, merge | A patient is registered in under 20 seconds |
-| 006 | Doctors, shifts and absence | Profiles, shifts, absence with substitute or reschedule, call list | Marking a doctor absent lists every affected patient with a choice for each |
-| 007 | Booking | Booking policies, calendar, appointment statuses, conflict handling | Each of the five policies books correctly; an offline double booking shows as a conflict |
-| 008 | Queue | Check-in, tickets, call next, reorder with reason, urgent | Queue order follows the doctor's policy; every move is logged |
-| 009 | Visits, invoices and payments | Visit slip, visit recording, pricing, discounts, part payment, deposits, void and refund, PDF receipt | A visit is recorded, invoiced and collected in under a minute, offline |
-| 010 | Cash day | Open, close, count, difference, transfers | The day's expected cash equals the sum of its rows |
-| 011 | Today screen and reception colleague | Home screen, guided steps engine, hints, help mode | A new receptionist completes a full patient visit using only the guided steps |
+|  | **Release 1A · Reception day** |  |  |
+| 001 | App shell and patients (local) | Design tokens, core components and gallery, shell with rail and search, Arabic and English, encrypted local database, quick register, search, basic profile. Checks: encryption and notifications build on Windows | A patient is registered in under 20 seconds and found instantly, in both languages |
+| 002 | Sign-in, clinic, device and sync | Supabase project, organizations, branches, members, device registration, per-member session with PIN unlock, RLS, sync rules, connector, "Needs attention" list | Two PCs edit different patients offline, reconnect, and both show both; two clinics cannot see each other |
+| 003 | Services, prices and doctors | Departments, catalog from a specialty preset, prices, doctor profiles and shifts | The clinic's price list and doctors are entered in one sitting |
+| 004 | Booking and queue | Fixed-time and walk-in (mixed) policies, calendar, statuses, check-in, tickets, call next, reorder with reason, urgent | A patient is booked, checked in and called; every queue move is logged |
+| 005 | Visit, invoice and collection | Visit slip, visit recording, pricing, discount within the limit, part payment, deposit, void and refund by reversal, PDF receipt, events, "To review" flags | A visit is recorded, invoiced and collected in under a minute, offline |
+| 006 | Cash day and Today screen | Open, count, close offline, transfers, late entries; Today screen with the five actions and the two fixed guided flows | The day's expected cash equals the sum of its rows; a new receptionist completes a visit from the Today screen |
+|  | **Release 1A+ · Reception complete** |  |  |
+| 007 | Roles, limits and approvals | Role editor in plain language, limits, approval requests from another device, audit log screen | A receptionist cannot exceed her discount limit, and an over-limit row sent by a modified app is flagged |
+| 008 | Licence states | Trial, active, grace, expired, suspended; 14 days offline | An expired clinic can read, print and export only |
+| 009 | Full patient profile | Alerts strip, family links, guardian, payer, timeline, flags, consent, merge | A shared phone number links a family; two records merge with a preview |
+| 010 | All booking policies and conflicts | Period first-come, booking order, walk-in only; overbooking; offline double booking | Each of the five policies books correctly; an offline double booking shows as a conflict |
+| 011 | Doctor absence | Absence, substitute, reschedule, call list; late or leaving early | Marking a doctor absent lists every affected patient with a choice for each |
+| 012 | Setup wizard | The nine steps in 7.1, practice run | A new clinic is ready for its first patient in one session |
+| 013 | Guided steps engine | Steps as data, all flows in 7.2, hints, help mode | A new receptionist completes a full day using only the guided steps |
 |  | **Release 1B · Full accounts** |  |  |
-| 012 | Expenses | Categories, expenses, recurring, bill photo | Net income is correct for a test month |
-| 013 | Doctor accounts | Four share models, earnings at collection, statements, payouts | Statements match a hand-calculated month for each model |
-| 014 | Insurance and companies | Payers, coverage, own prices, claims | Patient and payer shares split correctly; a paid claim releases the doctor's share |
-| 015 | Treatment plans and instalments | Plans, progress, instalment schedule, overdue calls | A six-session plan tracks done, paid and owed |
-| 016 | Attachments | Compressed upload queue, viewer | A photo taken offline uploads later by itself |
-| 017 | Reports and daily summary | All reports in 7.13, PDF and Excel export, owner summary | The owner receives a correct summary after closing |
-| 018 | Admin console and import tool | Create clinic from preset, licence management, sync health, data import | A clinic's old patient list and balances are imported with a preview |
+| 014 | Expenses | Categories, expenses, recurring, bill photo | Net income is correct for a test month |
+| 015 | Doctor accounts | Four share models, earnings at collection, statements, payouts | Statements match a hand-calculated month for each model |
+| 016 | Insurance and companies | Payers, coverage, own prices, claims | Patient and payer shares split correctly; a paid claim releases the doctor's share |
+| 017 | Treatment plans and instalments | Plans, progress, instalment schedule, overdue calls | A six-session plan tracks done, paid and owed |
+| 018 | Attachments | Compressed upload queue, viewer | A photo taken offline uploads later by itself |
+| 019 | Reports and daily summary | All reports in 7.13, PDF and Excel export, owner summary | The owner receives a correct summary after closing |
+| 020 | Admin console and import tool | Create clinic from preset, licence management, sync health, data import | A clinic's old patient list and balances are imported with a preview |
 |  | **Release 2A · Marketing core** |  |  |
-| 019 | Consent, tags and rules | Consent capture, tags, When-If-Then rules with dry run, rule library (8.10) | A recorded diagnosis adds the right tag by itself |
-| 020 | Templates and WhatsApp connection | Template editor, approval status, Cloud API adapter, number setup | An approved template reaches a test phone |
-| 021 | Journey engine (SQL) | Enrollments, tick, all step types (8.2, 8.8), goals, exits, versions, caps, windows | Every case in section 9 passes in tests |
-| 022 | Journey builder | List builder, settings, validation, preview path, test mode, funnel library (8.9) | We build and publish a journey in ten minutes |
-| 023 | Dispatch, webhooks and tracking | Outbox dispatch, status webhooks, replies, tracked links | A message's status moves from sent to read to clicked |
+| 021 | Consent, tags and rules | Consent capture, tags, When-If-Then rules with dry run, rule library (8.10) | A recorded diagnosis adds the right tag by itself |
+| 022 | Templates and WhatsApp connection | Template editor, approval status, Cloud API adapter, number setup | An approved template reaches a test phone |
+| 023 | Journey engine (SQL) | Enrollments, tick, all step types (8.2, 8.8), goals, exits, versions, caps, windows | Every case in section 9 passes in tests |
+| 024 | Journey builder | List builder, settings, validation, preview path, test mode, funnel library (8.9) | We build and publish a journey in ten minutes |
+| 025 | Dispatch, webhooks and tracking | Outbox dispatch, status webhooks, replies, tracked links | A message's status moves from sent to read to clicked |
 |  | **Release 2B · Pages and reports** |  |  |
-| 024 | Marketing reports and inbox | Reports in section 14, follow-up queue, replies inbox | The owner sees bookings per journey |
-| 025 | Landing pages and offers | Block builder, static renderer, booking and claim forms, codes, redeem | A patient claims an offer and reception redeems it |
+| 026 | Marketing reports and inbox | Reports in section 14, follow-up queue, replies inbox | The owner sees bookings per journey |
+| 027 | Landing pages and offers | Block builder, static renderer, booking and claim forms, codes, redeem | A patient claims an offer and reception redeems it |
 |  | **Later** |  |  |
-| 026+ | Inventory and labs, doctor workspace, visual canvas, mobile screens, patient app, tax e-receipt link | One spec each when scheduled |  |
+| 028+ | Inventory and labs, doctor workspace, visual canvas, mobile screens, patient app, tax e-receipt link | One spec each when scheduled |  |
 
-**Working rhythm per spec**
+**Working rhythm per slice**
 
-1. `/speckit.specify` with the prompt above plus the relevant section of this doc pasted in.
-2. `/speckit.clarify` and answer its questions; this is where most mistakes are caught.
-3. `/speckit.plan` with: "Use the schema in section 6 and the Flutter structure in section 11."
-4. `/speckit.tasks`, then `/speckit.analyze` to check spec, plan and tasks agree.
-5. `/speckit.implement`, review, run tests, commit, then the next spec.
+1. `/speckit-specify` with the slice's row above plus the relevant section of this doc pasted in.
+2. `/speckit-clarify` and answer its questions; this is where most mistakes are caught.
+3. `/speckit-plan` with: "Use the schema in section 6, `docs/ARCHITECTURE.md` and `docs/DESIGN_SYSTEM.md`."
+4. `/speckit-tasks` (grouped by user story, never by layer), then `/speckit-analyze` to check spec, plan and tasks agree.
+5. `/speckit-implement`, run the app and the tests, walk the screen checklist in the design system, commit, then the next slice.
 
-Specs 001 (sync), 009 (money) and 021 (engine) carry the most risk: give them the most time in clarify, and write their tests before the code.
+Slices 002 (sync and identity), 005 (money) and 023 (engine) carry the most risk: give them the most time in clarify, and write their tests before the code.
 
-**Execution briefs for smaller models.** After this plan is confirmed, each spec gets a brief written so a smaller, cheaper model can build it without making design decisions: the exact tables and columns, the files to create, the function signatures, the text keys in both languages, the acceptance tests to pass, and what is out of scope. The larger model writes specs, plans and reviews; smaller models implement task by task.
+**Execution briefs for smaller models.** Each slice can get a brief written so a smaller, cheaper model can build it without making design decisions: the exact tables and columns, the files to create, the function signatures, the text keys in both languages, the components to use, the acceptance tests to pass, and what is out of scope. The larger model writes specs, plans and reviews; smaller models implement task by task.
 
 ## 13. Phase 2 · Landing pages and offers
 
@@ -1064,16 +1083,16 @@ tracked_links   code (short, unique), outbox_id, contact_id, target_url, page_id
 
 ## 15. Roadmap, risks and open items
 
-Working full-time with Spec Kit, the dental pilot can start on release 1A after about 8 weeks, Phase 1 is complete at about week 14, and the marketing engine is live at about week 22. These are estimates for one developer; the gates are the commitment, not the dates.
+Working full-time with Spec Kit, the dental pilot can start on release 1A after about 8 weeks, 1A+ is ready for the multi-specialty pilot at about week 12, Phase 1 is complete at about week 18, and the marketing engine is live at about week 26. Release 1A was cut down to one reception day (two booking policies, two fixed roles, clinic set up by us) so that 8 weeks is realistic for one developer; the work moved to 1A+ is why Phase 1 ends later than the first estimate of 14 weeks. These are estimates; the gates are the commitment, not the dates.
 
 &#91;embedded content: roadmap · 4 releases, 4 gates\]
 
-Each release ends at a gate: the next one does not start until its test passes in a real clinic. The highlighted release holds the custom engine, the riskiest part of the build; release 1A is the longest because it carries the offline foundation.
+Each release ends at a gate: the next one does not start until its test passes in a real clinic. Release 2A holds the custom engine, the riskiest part of the build; release 1A is the longest because it carries the offline foundation. (The embedded roadmap picture predates release 1A+.)
 
 **Pilot plan**
 
 - **Dental clinic (our friend's):** starts on 1A. It tests fixed-time booking and part payments, then treatment plans and lab costs in 1B.
-- **Multi-specialty clinic (where Karim works):** starts once 1A is stable. It tests several booking policies side by side, the queue, doctor accounts and insurance.
+- **Multi-specialty clinic (where Karim works):** starts on 1A+, once 1A is stable in the dental clinic. It tests several booking policies side by side, the queue, doctor accounts and insurance.
 - Both keep their paper or old system in parallel for the first two weeks.
 - We are on site or on call for each clinic's first week, and we import their old data ourselves.
 - Move Supabase to Pro before a clinic stops keeping a parallel record.
@@ -1083,7 +1102,10 @@ Each release ends at a gate: the next one does not start until its test passes i
 | Risk | Answer in the plan |
 | --- | --- |
 | Offline sync loses or duplicates data | Insert-only money, ids and numbers made on the device, a visible "Needs attention" list, an offline test for every feature, parallel paper during the pilot |
-| One developer and a large scope | Four gated releases; 1A alone is a usable product; later modules are named and kept out |
+| Money collected offline breaks a rule | The device prevents it where it can; the server keeps the row and flags it for the owner instead of refusing it |
+| A shared PC hides who did what | Per-member sessions unlocked by PIN; each change is uploaded as the person who made it |
+| A package does not work on Windows | Local encryption and Windows notifications are built and tested in slice 001, before anything depends on them |
+| One developer and a large scope | Five gated releases built as runnable slices; 1A alone is a usable product; later modules are named and kept out |
 | Reception staff do not adopt it | The UX contract is tested with a real receptionist at every release; guided steps; we sit with them in the first week |
 | Free tiers pause or run out | Supabase Pro at first real use; PowerSync Pro or self-hosting at the 50-device limit |
 | Meta restricts a clinic's WhatsApp number | Consent by the patient's first message, frequency caps, quiet hours, one-tap opt-out; each clinic owns its number and account |
@@ -1092,7 +1114,9 @@ Each release ends at a gate: the next one does not start until its test passes i
 
 **Open items**
 
-- [ ] Confirm this plan. Execution briefs for smaller models are then written, starting with spec 001.
+- [x] Confirm this plan and ratify the constitution (11 November 2026).
+- [ ] Glossary of approved words in Arabic and English (`docs/glossary.md`), started in slice 001.
+- [ ] Confirm with the dental pilot that fixed-time plus walk-in booking covers its first weeks.
 - [ ] Subscription prices: monthly and yearly, one subscription per clinic covering all branches. Decide whether the price is flat or grows with size, and whether marketing is a paid add-on.
 - [ ] Tax: ask each pilot clinic's accountant whether it is already required to issue electronic receipts through the Egyptian Tax Authority, which has been adding taxpayers to its e-receipt system in phases. Until a link is built, SYNAPSE receipts are internal documents, and clinics must be told so.
 - [ ] Legal: a privacy policy, a data agreement with each clinic, and the patient consent wording, reviewed against Egypt's Personal Data Protection Law (151 of 2020).
