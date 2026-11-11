@@ -1,17 +1,9 @@
-# synapse
+# SYNAPSE
 
-Clinic management system
+Clinic management system: Windows first, tablet-adaptive, offline-first, Arabic and English.
 
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- Product and plan: [`docs/Master Plan.md`](docs/Master%20Plan.md)
+- Rules for the code: [`.specify/memory/constitution.md`](.specify/memory/constitution.md),
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md),
+  [`docs/SUPABASE.md`](docs/SUPABASE.md)
+- Current slice: [`specs/001-app-shell-patients`](specs/001-app-shell-patients/quickstart.md)

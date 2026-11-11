@@ -1,0 +1,61 @@
+# Analyses, tests and builds SYNAPSE on every push.
+# Windows artifacts: SYNAPSE-windows (clinic build) and SYNAPSE-windows-review (adds the design
+# gallery and sample-data tools). Download them from the run's page under "Artifacts".
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed .
+      - run: flutter analyze
+      - run: dart run tool/check_ui_rules.dart
+      - run: flutter test
+
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build clinic app
+        run: flutter build windows --release
+      - name: Zip clinic app
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath SYNAPSE-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SYNAPSE-windows
+          path: SYNAPSE-windows.zip
+          retention-days: 14
+      - name: Build review app (gallery and sample data)
+        run: flutter build windows --release --dart-define=SYNAPSE_DEV_TOOLS=true
+      - name: Zip review app
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath SYNAPSE-windows-review.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SYNAPSE-windows-review
+          path: SYNAPSE-windows-review.zip
+          retention-days: 14
