@@ -1,0 +1,190 @@
+import 'dart:convert';
+
+import 'package:powersync/powersync.dart';
+import 'package:sqlite3/common.dart' show ResultSet;
+import 'package:sqlite_async/sqlite_async.dart' show SqliteWriteContext;
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+
+/// [AppDatabase] on PowerSync. Opened but never connected to a server in slice 001.
+class PowerSyncAppDatabase implements AppDatabase {
+  PowerSyncAppDatabase._(this._db, this._stamper);
+
+  final PowerSyncDatabase _db;
+  final RowStamper _stamper;
+
+  /// Opens (or creates) the database file at [path].
+  ///
+  /// With [encryptionKey] the file is encrypted. A wrong key makes opening fail,
+  /// which is reported as [StorageLockedException]; the file is never recreated.
+  static Future<PowerSyncAppDatabase> open({
+    required String path,
+    required Schema schema,
+    required CurrentIdentity identity,
+    required ClockService clock,
+    String? encryptionKey,
+  }) async {
+    final PowerSyncDatabase db = PowerSyncDatabase(
+      schema: schema,
+      path: path,
+      encryption: encryptionKey == null
+          ? null
+          : EncryptionOptions(key: encryptionKey),
+    );
+    try {
+      await db.initialize();
+      // A wrong key only shows up on the first read.
+      await db.getAll('SELECT count(*) FROM sqlite_master');
+    } catch (e) {
+      try {
+        await db.close();
+      } catch (_) {}
+      if (encryptionKey != null) {
+        throw const StorageLockedException();
+      }
+      rethrowAsStorage(e);
+    }
+    return PowerSyncAppDatabase._(
+      db,
+      RowStamper(identity: identity, clock: clock),
+    );
+  }
+
+  @override
+  Stream<List<DbRow>> watch(
+    String sql, {
+    List<Object?> parameters = const <Object?>[],
+  }) {
+    return _db
+        .watch(sql, parameters: parameters)
+        .map(
+          (ResultSet r) => r
+              .map((Map<String, Object?> e) => Map<String, Object?>.of(e))
+              .toList(),
+        )
+        .handleError((Object e) => rethrowAsStorage(e));
+  }
+
+  @override
+  Future<List<DbRow>> getAll(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]) async {
+    try {
+      final ResultSet r = await _db.getAll(sql, parameters);
+      return r
+          .map((Map<String, Object?> e) => Map<String, Object?>.of(e))
+          .toList();
+    } catch (e) {
+      rethrowAsStorage(e);
+    }
+  }
+
+  @override
+  Future<DbRow?> getOptional(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]) async {
+    try {
+      final Map<String, Object?>? r = await _db.getOptional(sql, parameters);
+      return r == null ? null : Map<String, Object?>.of(r);
+    } catch (e) {
+      rethrowAsStorage(e);
+    }
+  }
+
+  @override
+  Future<T> writeTransaction<T>(
+    Future<T> Function(DbTransaction tx) action,
+  ) async {
+    try {
+      return await _db.writeTransaction((SqliteWriteContext ctx) {
+        return action(_PowerSyncTransaction(ctx, _stamper));
+      });
+    } catch (e) {
+      rethrowAsStorage(e);
+    }
+  }
+
+  @override
+  Future<void> close() => _db.close();
+}
+
+class _PowerSyncTransaction implements DbTransaction {
+  _PowerSyncTransaction(this._ctx, this._stamper);
+
+  final SqliteWriteContext _ctx;
+  final RowStamper _stamper;
+
+  @override
+  Future<List<DbRow>> getAll(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]) async {
+    final ResultSet r = await _ctx.getAll(sql, parameters);
+    return r
+        .map((Map<String, Object?> e) => Map<String, Object?>.of(e))
+        .toList();
+  }
+
+  @override
+  Future<DbRow?> getOptional(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]) async {
+    final Map<String, Object?>? r = await _ctx.getOptional(sql, parameters);
+    return r == null ? null : Map<String, Object?>.of(r);
+  }
+
+  @override
+  Future<String> insert(String table, DbRow row) async {
+    final DbRow full = _stamper.forInsert(row);
+    final List<String> cols = full.keys.toList();
+    final String sql =
+        'INSERT INTO $table (${cols.join(', ')}) '
+        'VALUES (${List<String>.filled(cols.length, '?').join(', ')})';
+    await _ctx.execute(sql, cols.map((String c) => full[c]).toList());
+    return full[CommonCols.id]! as String;
+  }
+
+  @override
+  Future<void> update(String table, String id, DbRow changes) async {
+    final DbRow full = _stamper.forUpdate(changes);
+    final List<String> cols = full.keys.toList();
+    final String sql =
+        'UPDATE $table SET ${cols.map((String c) => '$c = ?').join(', ')} '
+        'WHERE ${CommonCols.id} = ?';
+    await _ctx.execute(sql, <Object?>[...cols.map((String c) => full[c]), id]);
+  }
+
+  @override
+  Future<void> insertEvent({
+    required String contactId,
+    required String typeKey,
+    Map<String, Object?> data = const <String, Object?>{},
+    String source = 'manual',
+  }) async {
+    final String now = _stamper.nowText();
+    await insert(Tables.events, <String, Object?>{
+      'contact_id': contactId,
+      'event_type_key': typeKey,
+      'occurred_at': now,
+      'branch_id': _stamper.identity.branchId,
+      'actor_member_id': _stamper.identity.memberId,
+      'data': jsonEncode(data),
+      'source': source,
+    });
+  }
+
+  @override
+  Future<void> executeLocal(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]) async {
+    await _ctx.execute(sql, parameters);
+  }
+}

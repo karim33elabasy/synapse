@@ -1,0 +1,9 @@
+/// Translation keys for errors shown to the user.
+abstract class ErrorStrings {
+  static const String generic = 'errors.generic';
+  static const String storage = 'errors.storage';
+  static const String storageLocked = 'errors.storage_locked';
+  static const String storageLockedBody = 'errors.storage_locked_body';
+  static const String notFound = 'errors.not_found';
+  static const String tryAgain = 'errors.try_again';
+}

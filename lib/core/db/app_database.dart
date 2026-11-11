@@ -1,0 +1,126 @@
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:uuid/uuid.dart';
+
+typedef DbRow = Map<String, Object?>;
+
+/// What a feature may do with the local database.
+///
+/// There is deliberately no delete: rows are soft-deleted with `deleted_at`,
+/// and money tables are insert-only (constitution, Principle III).
+abstract class AppDatabase {
+  /// Live query: emits now and again whenever one of the tables it reads changes.
+  Stream<List<DbRow>> watch(
+    String sql, {
+    List<Object?> parameters = const <Object?>[],
+  });
+
+  Future<List<DbRow>> getAll(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]);
+
+  Future<DbRow?> getOptional(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]);
+
+  /// Everything the action writes is saved together or not at all.
+  Future<T> writeTransaction<T>(Future<T> Function(DbTransaction tx) action);
+
+  Future<void> close();
+}
+
+/// Writes inside one transaction. Stamps are added here so no feature can forget them.
+abstract class DbTransaction {
+  Future<List<DbRow>> getAll(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]);
+
+  Future<DbRow?> getOptional(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]);
+
+  /// Inserts [row] with `id` (made here when missing), `org_id`, `created_*`, `updated_*`
+  /// and `device_id`. Returns the id.
+  Future<String> insert(String table, DbRow row);
+
+  /// Changes columns of one row and refreshes `updated_at`, `updated_by`, `device_id`.
+  /// Cannot change `id`, `org_id`, `created_at` or `created_by`.
+  Future<void> update(String table, String id, DbRow changes);
+
+  /// Appends one history row for a patient (or other contact).
+  Future<void> insertEvent({
+    required String contactId,
+    required String typeKey,
+    Map<String, Object?> data = const <String, Object?>{},
+    String source = 'manual',
+  });
+
+  /// Raw statement for device-only tables (counters, settings). Never for synced tables.
+  Future<void> executeLocal(
+    String sql, [
+    List<Object?> parameters = const <Object?>[],
+  ]);
+}
+
+/// Shared stamping rules, used by the real database and by test doubles.
+class RowStamper {
+  RowStamper({required this.identity, required this.clock});
+
+  final CurrentIdentity identity;
+  final ClockService clock;
+
+  static const Uuid _uuid = Uuid();
+
+  static const Set<String> _protected = <String>{
+    CommonCols.id,
+    CommonCols.orgId,
+    CommonCols.createdAt,
+    CommonCols.createdBy,
+  };
+
+  String newId() => _uuid.v4();
+
+  String nowText() => clock.now().toUtc().toIso8601String();
+
+  DbRow forInsert(DbRow row) {
+    final String now = nowText();
+    return <String, Object?>{
+      ...row,
+      CommonCols.id: row[CommonCols.id] ?? newId(),
+      CommonCols.orgId: identity.orgId,
+      CommonCols.createdAt: now,
+      CommonCols.updatedAt: now,
+      CommonCols.createdBy: identity.memberId,
+      CommonCols.updatedBy: identity.memberId,
+      CommonCols.deviceId: identity.deviceId,
+    };
+  }
+
+  DbRow forUpdate(DbRow changes) {
+    for (final String key in changes.keys) {
+      if (_protected.contains(key)) {
+        throw StateError('Column $key cannot be changed');
+      }
+    }
+    return <String, Object?>{
+      ...changes,
+      CommonCols.updatedAt: nowText(),
+      CommonCols.updatedBy: identity.memberId,
+      CommonCols.deviceId: identity.deviceId,
+    };
+  }
+}
+
+/// Wraps unexpected errors so only the type reaches logs and failures.
+Never rethrowAsStorage(Object error) {
+  if (error is AppException) {
+    throw error;
+  }
+  throw StorageException(error.runtimeType.toString());
+}
