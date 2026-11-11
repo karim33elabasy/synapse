@@ -4,7 +4,7 @@ Nov 9, 2026 · @Karim
 
 ## 1. Product summary
 
-Status: revised 11 November 2026 after the Spec Kit setup. The binding rules are in `.specify/memory/constitution.md`; where this plan and the constitution differ, the constitution wins. The look and behaviour of every screen is defined in `docs/DESIGN_SYSTEM.md`, and code conventions in `docs/ARCHITECTURE.md`.
+Status: revised 11 November 2026 after the Spec Kit setup. The binding rules are in `.specify/memory/constitution.md`; where this plan and the constitution differ, the constitution wins. The look and behaviour of every screen is defined in `docs/DESIGN_SYSTEM.md`, code conventions in `docs/ARCHITECTURE.md`, and every Supabase step, convention and snippet in `docs/SUPABASE.md`.
 
 SYNAPSE is one multi-tenant system for medical facilities, built in two phases. Phase 1 is the clinic's official daily system: patients, doctors, booking and queue, billing, cash, doctor accounts and reports, working with or without internet. Phase 2 adds the marketing engine on the same data: tags, rules, WhatsApp journeys, offer pages and message reports.
 

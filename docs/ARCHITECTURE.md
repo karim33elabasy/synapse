@@ -446,6 +446,8 @@ cases (grouped per feature).
 - Dates are stored as UTC ISO-8601 text; business dates (cash day, appointment day) as `YYYY-MM-DD`.
 - Migrations are append-only files in `supabase/migrations`; a released one is never edited. Changes
   are additive: new tables, new nullable columns or columns with a default.
+- `docs/SUPABASE.md` holds the backend conventions, reusable SQL, commands and the per-slice log.
+  Read it before touching the backend and update it in the same commit.
 
 ---
 

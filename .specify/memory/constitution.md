@@ -8,8 +8,8 @@ Doctors have profiles, schedules and accounts but do not sign in. Patients are n
 
 Source documents: `docs/Master Plan.md` (product, schema, modules), `docs/SYNAPSE — سجل القرارات
 والمتطلبات.md` (decision log), `docs/ARCHITECTURE.md` (code conventions) and
-`docs/DESIGN_SYSTEM.md` (look, components, interaction). Where any of them disagrees with this
-file, this file wins.
+`docs/DESIGN_SYSTEM.md` (look, components, interaction) and `docs/SUPABASE.md` (backend runbook).
+Where any of them disagrees with this file, this file wins.
 
 ## Core Principles
 
@@ -85,6 +85,11 @@ reception work are caught while they are cheap to fix.
   PINs require the full sign-in; the app locks after idle time.
 - Migrations are append-only SQL files in `supabase/migrations`. A released migration is never
   edited.
+- `docs/SUPABASE.md` is the single runbook for the backend. Any task that touches Supabase or the
+  PowerSync connection (a table, policy, function, sync rule, dashboard setting, command, key
+  location, or a problem and its fix) MUST record it there in the same commit, following the
+  conventions in that file. Schema, policies and functions are never changed by hand in the
+  dashboard.
 - No secrets in the app, in `assets/` or in git. Service keys live only on the server.
 - The local database is encrypted. No patient data in logs, URLs or error reports.
 - Local encryption and Windows notifications MUST be proven in a Windows build in slice 001,
@@ -235,7 +240,8 @@ supabase/seed/       presets: specialties, role templates
 supabase/tests/      pgTAP
 powersync/           sync rules
 specs/               Spec Kit output, one folder per spec
-docs/                master plan, decision log, architecture guide, design system, backlog.md
+docs/                master plan, decision log, architecture guide, design system, Supabase
+                     runbook, backlog.md
 ```
 
 ### Settled decisions
@@ -291,6 +297,8 @@ Releases 1B, 2A and 2B follow the slice list in Master Plan §12, cut the same w
 
 - The plan's Constitution Check lists each principle above as pass or as a justified exception.
 - Tables, RLS policies, sync rules and seed data are added only for what the slice shows.
+- A plan that touches the backend lists its Supabase steps, including the manual dashboard steps
+  for the owner, and `docs/SUPABASE.md` is updated before the slice is called done.
 - Thin versions of cross-cutting parts are allowed early (`org_id` on every table and the audit and
   event writes are required from the slice that first needs them; their management screens are not).
 - A release ends at a gate tested in a real clinic. The next release does not start until it passes.
@@ -308,4 +316,4 @@ Releases 1B, 2A and 2B follow the slice list in Master Plan §12, cut the same w
 - `docs/ARCHITECTURE.md` is the day-to-day coding guide and `docs/DESIGN_SYSTEM.md` the day-to-day
   design guide. Both are subordinate to this file.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-11
+**Version**: 1.2.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-11

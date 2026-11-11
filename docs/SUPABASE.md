@@ -1,0 +1,409 @@
+# SYNAPSE Supabase Runbook
+
+Nov 11, 2026 · living file
+
+Everything about Supabase (and the PowerSync connection that depends on it) is kept here: setup
+steps, dashboard settings, conventions, reusable SQL, commands, tips and problems we hit. The
+constitution (Principle IV) requires that any task which touches Supabase updates this file in the
+same commit.
+
+**How to use it**
+
+- Before a slice that touches Supabase: read sections 1 to 6.
+- While working: follow the conventions in section 4 and copy from the snippets in section 5.
+- After each Supabase step: add it to the slice log (section 8) and to the change log (section 10).
+  A manual dashboard step that is not written here did not happen.
+- Never write a secret in this file. Write where the secret lives.
+
+Snippets marked **verify** were written before the step was run. Check them against the current
+Supabase or PowerSync documentation when the slice starts, then remove the mark.
+
+## 1. Status
+
+| Item | State |
+| --- | --- |
+| Supabase project (dev) | Not created yet. Created in slice 002 |
+| Supabase project (production) | Not created yet. Created before the dental pilot goes live, on Pro |
+| PowerSync instance | Not created yet. Created in slice 002 |
+| `supabase/` folder in the repo | Not created yet. Created in slice 002 |
+| Slice 001 | Uses no Supabase at all: the app runs on the local PowerSync database, not connected |
+
+## 2. Projects and environments
+
+| Environment | Plan | Used for | Notes |
+| --- | --- | --- | --- |
+| Local (Supabase CLI + Docker) | Free | Migrations, pgTAP tests, development | The default while building |
+| `synapse-dev` (cloud) | Free | Testing sync between real PCs | Pauses after 1 week without activity; no backups |
+| `synapse-prod` (cloud) | Pro, $25/month | Real clinics | Switch on before a clinic stops keeping a parallel paper record |
+
+- Region: the closest to Egypt that Supabase offers at creation time (a European region; choose
+  once, it cannot be changed later). PowerSync is created in the matching region.
+- One database for all clinics (multi-tenant by `org_id`). A new clinic is rows, not a new project.
+- The app chooses its environment at build time with
+  `--dart-define-from-file=env/<name>.json` (git-ignored), holding only `SUPABASE_URL`,
+  `SUPABASE_ANON_KEY` and `POWERSYNC_URL`.
+
+## 3. Keys and secrets
+
+| Value | Public? | Where it lives |
+| --- | --- | --- |
+| Project URL, anon (publishable) key | Yes, by design | `env/<name>.json`, compiled into the app |
+| Service role (secret) key | **No** | Supabase dashboard only; later Edge Function secrets. Never in the app, `assets/`, git, or this file |
+| Database password, PowerSync replication password | **No** | Password manager; PowerSync dashboard |
+| Member sessions | Per device | Windows credential store through `flutter_secure_storage` |
+| Meta WhatsApp tokens (Phase 2) | **No** | Edge Function secrets, per clinic |
+
+The anon key is safe to ship only because Row Level Security is on for every table. A table without
+RLS is readable by anyone who has the app.
+
+## 4. Conventions (binding)
+
+1. **Every business table** has `id uuid primary key` (made on the device), `org_id uuid not null`,
+   `created_at`, `updated_at`, `created_by`, `updated_by`, `device_id`, `server_received_at`, and
+   `deleted_at` where rows can be removed. Exceptions: `organizations`, `platform_admins`.
+2. **RLS is enabled in the same migration that creates the table**, with policies based on
+   `my_org_ids()`. No table is ever created without it.
+3. **Money columns are `bigint`** minor units (piastres). No `numeric`, no `float`.
+4. **Money tables are insert-only**, enforced by a trigger (5.4), not only by the app.
+5. **The actor is `auth.uid()`**. A function or policy never trusts `updated_by` or any member id
+   sent by the app; it resolves the member from the session.
+6. **`security definer` functions** always set `search_path = ''` and use fully qualified names
+   (`public.members`), and always filter by `org_id`.
+7. **Rules live in functions:** `book_appointment`, `post_payment`, `close_cash_day`. A money
+   function keeps the row and writes `review_flags` when a rule is broken; it does not raise.
+8. **Migrations are append-only.** One file per change in `supabase/migrations`, named by the CLI.
+   A migration that has reached the cloud project is never edited; fix forward with a new one.
+   Changes are additive: new tables, new nullable columns, or columns with a default.
+9. **A table reaches devices only when all five exist:** the migration, the RLS policies, the sync
+   rule in `powersync/sync-rules.yaml`, the PowerSync client schema in `lib/core/sync/schema.dart`,
+   and the name constants in `lib/core/db`. They are added in the same task.
+10. **Text codes, not enums:** statuses and kinds are `text` with a `check` constraint. A new value
+    is a new migration that widens the check; Postgres enum types are not used (they are awkward to
+    change and to sync).
+11. **Timestamps are `timestamptz`** in UTC. Business dates (cash day, appointment day) are `date`.
+12. **Tests:** every table gets a pgTAP isolation test (two clinics cannot see each other); every
+    money rule gets a pgTAP test that shares its cases with the Dart unit test.
+13. **No dashboard-only changes** to schema, policies or functions. The SQL editor is for looking,
+    not for changing. If something had to be changed by hand, write it here and capture it in a
+    migration the same day.
+
+## 5. Reusable SQL
+
+### 5.1 Tenant helper **(verify)**
+
+```sql
+-- The organizations the signed-in user belongs to. Used by every RLS policy.
+create or replace function public.my_org_ids()
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.org_id
+  from public.members m
+  where m.user_id = (select auth.uid())
+    and m.is_active
+$$;
+
+-- The signed-in user's member row inside one organization.
+create or replace function public.my_member_id(p_org_id uuid)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.id
+  from public.members m
+  where m.user_id = (select auth.uid())
+    and m.org_id = p_org_id
+    and m.is_active
+$$;
+```
+
+### 5.2 Table template **(verify)**
+
+```sql
+create table public.contacts (
+  id                 uuid primary key,
+  org_id             uuid not null references public.organizations (id),
+  -- business columns ...
+  full_name          text not null,
+  phone_e164         text,
+  created_at         timestamptz not null,
+  updated_at         timestamptz not null,
+  created_by         uuid not null references public.members (id),
+  updated_by         uuid not null references public.members (id),
+  device_id          uuid not null references public.devices (id),
+  server_received_at timestamptz not null default now(),
+  deleted_at         timestamptz
+);
+
+create index contacts_org_idx on public.contacts (org_id);
+
+alter table public.contacts enable row level security;
+
+create policy contacts_select on public.contacts
+  for select to authenticated
+  using (org_id in (select public.my_org_ids()));
+
+create policy contacts_insert on public.contacts
+  for insert to authenticated
+  with check (
+    org_id in (select public.my_org_ids())
+    and updated_by = public.my_member_id(org_id)
+  );
+
+create policy contacts_update on public.contacts
+  for update to authenticated
+  using (org_id in (select public.my_org_ids()))
+  with check (
+    org_id in (select public.my_org_ids())
+    and updated_by = public.my_member_id(org_id)
+  );
+
+-- No delete policy: rows are soft-deleted by setting deleted_at.
+```
+
+`updated_by = my_member_id(org_id)` is what makes "who acted" trustworthy: the app must upload the
+row with the session of the member named in it, or the write is refused.
+
+### 5.3 Server arrival time **(verify)**
+
+```sql
+create or replace function public.stamp_server_received_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.server_received_at := now();
+  return new;
+end;
+$$;
+
+create trigger contacts_stamp
+  before insert or update on public.contacts
+  for each row execute function public.stamp_server_received_at();
+```
+
+### 5.4 Insert-only guard for money tables **(verify)**
+
+```sql
+create or replace function public.forbid_change()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'Rows in % are insert-only. Add a reversing row instead.', tg_table_name;
+end;
+$$;
+
+create trigger payments_insert_only
+  before update or delete on public.payments
+  for each row execute function public.forbid_change();
+```
+
+For tables where a status column may change (`invoices.status`), the trigger compares `old` and
+`new` and allows a change to that column only.
+
+### 5.5 Money function pattern: keep and flag **(verify)**
+
+```sql
+-- Called by the upload connector for each new payment row.
+-- It never refuses a well-formed row from a member of the clinic.
+create or replace function public.post_payment(p jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_org    uuid := (p ->> 'org_id')::uuid;
+  v_member uuid := public.my_member_id(v_org);
+begin
+  if v_member is null then
+    raise exception 'not a member of this organization';   -- the only refusal: wrong clinic
+  end if;
+
+  insert into public.payments
+    select * from jsonb_populate_record(null::public.payments, p)
+  on conflict (id) do nothing;                              -- a repeated upload does nothing
+
+  if not found then
+    return;
+  end if;
+
+  -- Rule checks go here. A broken rule writes a flag; it does not raise.
+  -- insert into public.review_flags (id, org_id, entity, entity_id, rule, details, status)
+  -- values (gen_random_uuid(), v_org, 'payments', (p ->> 'id')::uuid, 'closed_day', '{}', 'open');
+
+  -- Doctor earnings and events are written here, on the server.
+end;
+$$;
+```
+
+### 5.6 pgTAP isolation test **(verify)**
+
+```sql
+-- supabase/tests/contacts_isolation.test.sql
+begin;
+select plan(2);
+
+-- Arrange: two organizations, one member each, one contact each (inserted as postgres).
+-- ...
+
+-- Act as the user of clinic A.
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a"}';
+
+select is(
+  (select count(*) from public.contacts)::int, 1,
+  'clinic A sees only its own contact'
+);
+
+select is_empty(
+  $$ select 1 from public.contacts where org_id = '00000000-0000-0000-0000-0000000000b0' $$,
+  'clinic A cannot see clinic B'
+);
+
+select * from finish();
+rollback;
+```
+
+## 6. Commands
+
+Run from the repository root. The Supabase CLI needs Docker for the local stack.
+
+Create the `supabase/` folder (once, in slice 002):
+
+```bash
+supabase init
+```
+
+Start the local stack:
+
+```bash
+supabase start
+```
+
+Create a migration file:
+
+```bash
+supabase migration new create_contacts
+```
+
+Rebuild the local database from all migrations and the seed:
+
+```bash
+supabase db reset
+```
+
+Run the pgTAP tests:
+
+```bash
+supabase test db
+```
+
+Connect the folder to the cloud project (once per machine):
+
+```bash
+supabase link --project-ref <project-ref>
+```
+
+Apply new migrations to the linked cloud project:
+
+```bash
+supabase db push
+```
+
+Order for every schema change: `migration new` → write SQL → `db reset` → `test db` → run the app
+against local → `db push` to dev. Production is pushed only at a release gate.
+
+## 7. PowerSync connection **(verify in slice 002)**
+
+PowerSync reads the Postgres replication stream and sends each device its clinic's rows.
+
+1. In Supabase, create a replication role for PowerSync and a publication:
+
+   ```sql
+   create role powersync_role with replication bypassrls login password '<in the password manager>';
+   grant select on all tables in schema public to powersync_role;
+   alter default privileges in schema public grant select on tables to powersync_role;
+
+   create publication powersync for all tables;
+   ```
+
+2. In the PowerSync dashboard, connect the instance to the Supabase database with that role, and
+   enable Supabase Auth so devices authenticate with their Supabase session token.
+3. Sync rules live in `powersync/sync-rules.yaml`. Shape:
+
+   ```yaml
+   bucket_definitions:
+     org:
+       # One bucket per organization the signed-in member belongs to.
+       parameters: select org_id from members where user_id = request.user_id() and is_active
+       data:
+         - select * from contacts where org_id = bucket.org_id
+   ```
+
+4. The 12-month window for visits and money rows (Master Plan §4) is a `where` clause on those
+   tables' data queries.
+
+Notes:
+
+- The download stream uses the session of the member who is currently unlocked. Uploads use the
+  session of the member named in each row's `updated_by` (Master Plan §4).
+- The PowerSync free plan pauses an instance after 1 week without activity and allows 50 devices
+  online at once.
+- A table missing from the publication or from the sync rules simply never reaches the devices,
+  with no error. Check both first when "the data is not syncing".
+
+## 8. Slice log
+
+What each slice did in Supabase. Add a row group per slice; keep manual steps exact.
+
+### Slice 001 · App shell and patients (local)
+
+- No Supabase work. The local table `contacts` is defined only in the PowerSync client schema, with
+  the same column names it will have on the server (Master Plan §6.3), so slice 002 can connect it
+  without changing the app's queries.
+- `org_id`, `created_by`, `updated_by` and `device_id` are filled with fixed local placeholder ids
+  until slice 002 provides real ones. Slice 002 must rewrite them on first sign-in.
+
+### Slice 002 · Sign-in, clinic, device and sync (planned)
+
+Manual steps for Karim, to be ticked and dated when done:
+
+- [ ] Create the Supabase account and the `synapse-dev` project; store the database password.
+- [ ] Authentication → Providers: enable Email; turn off public sign-ups (members are created by an
+      owner or by us).
+- [ ] Authentication → Sessions: leave refresh tokens without a time limit, so a member's saved
+      session on a clinic PC survives offline days.
+- [ ] Create the PowerSync account and instance; connect it (section 7).
+- [ ] Put the dev URL and anon key in `env/dev.json`.
+
+Migrations expected: `organizations`, `branches`, `members`, `devices`, `member_devices`, `roles`
+(one seeded Owner and one Receptionist), `contacts`, `sync_issues`, `my_org_ids()`,
+`my_member_id()`.
+
+## 9. Tips and known problems
+
+| Topic | Tip |
+| --- | --- |
+| Free project paused | A free project pauses after a week idle. Restore it from the dashboard; nothing is lost, but devices cannot sync meanwhile |
+| "No rows" with no error | Almost always RLS: the policy does not match, or the session is not the member's. Test the query with the member's JWT, not in the SQL editor (which runs as `postgres` and bypasses RLS) |
+| New table not syncing | Check the publication, the sync rules and the client schema (convention 9) |
+| `security definer` | Without `set search_path = ''` it is a known injection risk. Always set it |
+| Policies and performance | Wrap `auth.uid()` as `(select auth.uid())` so it is evaluated once per query, and index `org_id` on every table |
+| Dashboard edits | A change made in the dashboard is lost on the next `db reset` and missing from production. Always a migration |
+| Backups | The free plan has none. Before real data: Pro, plus our own weekly export |
+| Storage (attachments, 1B) | Private bucket, path `org_id/contact_id/file`, with a storage policy on the first path segment. Compress images on the device first |
+| `pg_cron` (1B, Phase 2) | Enable the extension in a migration; jobs are created in migrations too, so they exist in every environment |
+| Edge Functions (Phase 2) | Secrets with `supabase secrets set`; never in the repo |
+
+## 10. Change log
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-11 | — | File created with conventions, snippets and the plan for slices 001 and 002. No project exists yet |
