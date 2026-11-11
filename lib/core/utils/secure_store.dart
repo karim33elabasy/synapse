@@ -9,7 +9,12 @@ abstract class SecureStore {
 class FlutterSecureStore implements SecureStore {
   const FlutterSecureStore();
 
-  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  /// macOS: use the classic keychain. The "data protection" keychain needs a keychain
+  /// entitlement tied to a signing team and fails with error -34018 on development builds.
+  /// The classic keychain needs no entitlement and still keeps the key out of the data file.
+  static const FlutterSecureStorage _storage = FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
 
   @override
   Future<String?> read(String key) => _storage.read(key: key);

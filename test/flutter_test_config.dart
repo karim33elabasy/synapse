@@ -1,14 +1,40 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+/// Golden pictures differ by a few pixels between Flutter versions (anti-aliasing). A change
+/// of up to 1% of the pixels is accepted; a real layout, colour or text change is far larger.
+class TolerantGoldenComparator extends LocalFileComparator {
+  TolerantGoldenComparator(super.testFile, {this.tolerance = 0.01});
+
+  final double tolerance;
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final ComparisonResult result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    if (!result.passed && result.diffPercent > tolerance) {
+      final String error = await generateFailureOutput(result, golden, basedir);
+      throw FlutterError(error);
+    }
+    return true;
+  }
+}
 
 /// Loads every bundled font (IBM Plex, Phosphor icons) so widget tests and goldens render
 /// real text instead of boxes.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  goldenFileComparator = TolerantGoldenComparator(
+    Uri.parse('${Directory.current.path}/test/goldens/_.dart'),
+  );
   final String manifest = await rootBundle.loadString('FontManifest.json');
   final List<dynamic> families = jsonDecode(manifest) as List<dynamic>;
   for (final dynamic f in families) {

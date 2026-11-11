@@ -25,6 +25,19 @@ left-to-right, light and dark, 1366 and 800 wide, coming-soon page, language and
 switches, "Saved on this device" status. Not yet verified on a real Windows window: remembering
 language and appearance across a restart (quickstart Story 1, step 2) needs the Windows build.
 
+## Found by running on a Mac (Flutter 3.44.9)
+
+| Problem | Cause | Fix |
+| --- | --- | --- |
+| `pub get` failed: `intl ^0.20.3` | `easy_localization` forces `intl 0.20.2` through `flutter_localizations` | `intl: ^0.20.2` |
+| `pub get` failed: `sqlite3 ^3.9.1` | newer `sqlite3` needs `meta ^1.19`, Flutter 3.44 pins `meta 1.18` | `sqlite3: ^3.5.2`; pub still picks 3.9.1 on Flutter 3.47 |
+| Unhandled `PlatformException -34018` at start, blank window | macOS data-protection keychain needs a signing entitlement | `MacOsOptions(usesDataProtectionKeychain: false)`; also added `network.client` entitlement for slice 002 |
+| Any start-up failure left a blank window | `main` only handled the locked-data case | New `StartupFailedScreen` for every other failure (only the exception type is logged) |
+
+Both Flutter 3.44.9 and 3.47.9 were installed in the cloud session and the full suite (169 tests)
+passes on each. Golden pictures differ by about 0.2% between the two versions, so goldens are
+compared with a 1% tolerance (`test/flutter_test_config.dart`).
+
 ## Speed (T097), measured on the Linux cloud machine with the encrypted database
 
 | Measure | Target | Result |

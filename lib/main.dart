@@ -5,7 +5,9 @@ import 'package:synapse/app.dart';
 import 'package:synapse/app_providers.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/theme/app_theme.dart';
+import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/shell/presentation/startup_failed_screen.dart';
 import 'package:synapse/features/shell/presentation/storage_locked_screen.dart';
 
 Future<void> main() async {
@@ -13,12 +15,17 @@ Future<void> main() async {
   await EasyLocalization.ensureInitialized();
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
-  bool locked = false;
+  Widget home = const AppProviders(child: SynapseApp());
   try {
     await setupLocator();
   } on StorageLockedException {
     // The data file exists but its key is missing or wrong: show a blocking screen.
-    locked = true;
+    home = const _MessageApp(StorageLockedScreen());
+  } catch (e) {
+    // Anything else (for example the secure store is unavailable): a plain screen, never
+    // a blank window. Only the type is logged, never the message.
+    AppLogger.error('startup failed: ${e.runtimeType}');
+    home = const _MessageApp(StartupFailedScreen());
   }
   runApp(
     EasyLocalization(
@@ -26,13 +33,16 @@ Future<void> main() async {
       path: 'assets/translations',
       startLocale: const Locale('ar'),
       fallbackLocale: const Locale('en'),
-      child: locked ? const _LockedApp() : const AppProviders(child: SynapseApp()),
+      child: home,
     ),
   );
 }
 
-class _LockedApp extends StatelessWidget {
-  const _LockedApp();
+/// A minimal app that shows one blocking message screen.
+class _MessageApp extends StatelessWidget {
+  const _MessageApp(this.screen);
+
+  final Widget screen;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +52,7 @@ class _LockedApp extends StatelessWidget {
       supportedLocales: context.supportedLocales,
       locale: context.locale,
       theme: AppTheme.light(context.locale),
-      home: const StorageLockedScreen(),
+      home: screen,
     );
   }
 }
