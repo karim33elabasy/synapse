@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:synapse/core/alerts/data/alerts_repo_impl.dart';
+import 'package:synapse/core/alerts/data/alerts_service.dart';
 import 'package:synapse/core/alerts/domain/alerts_repo.dart';
 import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
 import 'package:synapse/core/auth/current_identity.dart';
@@ -14,6 +15,7 @@ import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/features/dev_gallery/data/datasources/sample_data_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
@@ -79,6 +81,10 @@ void registerDependencies({
   // ===================== Data sources =====================
   getIt.registerLazySingleton<MainDeviceSettingsDatasource>(
     () => LocalDeviceSettingsDatasource(db: getIt()),
+  );
+  getIt.registerLazySingleton<AlertsService>(LocalNotificationsAlertsService.new);
+  getIt.registerLazySingleton<MainSampleDataDatasource>(
+    () => LocalSampleDataDatasource(db: getIt()),
   );
   getIt.registerLazySingleton<MainPatientsDatasource>(
     () =>

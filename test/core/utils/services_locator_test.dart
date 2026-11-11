@@ -1,0 +1,57 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/core/alerts/domain/alerts_repo.dart';
+import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
+import 'package:synapse/core/auth/temporary_identity.dart';
+import 'package:synapse/core/settings/domain/device_settings_repo.dart';
+import 'package:synapse/core/settings/domain/theme_usecases.dart';
+import 'package:synapse/core/utils/numbering_service.dart';
+import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
+import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
+import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
+import 'package:synapse/features/patients/domain/usecases/find_patients_by_phone_usecase.dart';
+import 'package:synapse/features/patients/domain/usecases/register_patient_usecase.dart';
+import 'package:synapse/features/patients/domain/usecases/update_patient_usecase.dart';
+import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
+import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
+
+import '../../helpers/test_database.dart';
+
+/// The real registrations, with a real database. Every dependency the app asks for at
+/// start-up and on its screens must be resolvable; a missing registration only shows when
+/// that object is first built, so this test builds them all.
+void main() {
+  late TestDatabase t;
+
+  setUp(() async => t = await TestDatabase.open());
+  tearDown(() async {
+    await getIt.reset();
+    await t.dispose();
+  });
+
+  test('every registered dependency can be created', () {
+    registerDependencies(database: t.db, clock: t.clock, identity: const TemporaryIdentity());
+    final List<Object> built = <Object>[
+      getIt<NumberingService>(),
+      getIt<DeviceSettingsRepo>(),
+      getIt<WatchThemeModeUsecase>(),
+      getIt<SetThemeModeUsecase>(),
+      getIt<AlertsRepo>(),
+      getIt<WatchAlertsUsecase>(),
+      getIt<RaiseAlertUsecase>(),
+      getIt<MarkAlertsReadUsecase>(),
+      getIt<SampleDataRepo>(),
+      getIt<LoadSamplePatientsUsecase>(),
+      getIt<ClearSamplePatientsUsecase>(),
+      getIt<PatientsRepo>(),
+      getIt<WatchPatientsUsecase>(),
+      getIt<WatchPatientUsecase>(),
+      getIt<WatchFamilyMembersUsecase>(),
+      getIt<WatchPatientHistoryUsecase>(),
+      getIt<FindPatientsByPhoneUsecase>(),
+      getIt<RegisterPatientUsecase>(),
+      getIt<UpdatePatientUsecase>(),
+    ];
+    expect(built, everyElement(isNotNull));
+  });
+}
