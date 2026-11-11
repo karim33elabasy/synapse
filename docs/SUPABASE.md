@@ -26,6 +26,7 @@ Supabase or PowerSync documentation when the slice starts, then remove the mark.
 | Supabase project (production) | Not created yet. Created before the dental pilot goes live, on Pro |
 | PowerSync instance | Not created yet. Created in slice 002 |
 | `supabase/` folder in the repo | Not created yet. Created in slice 002 |
+| Cloud sessions | Claude's cloud environment "Synapse and DentFlow" allows `mcp.supabase.com`, `api.supabase.com` and `supabase.com`. The Supabase plugin's tools attach only to a session started on that environment. Add the project's own host (`<ref>.supabase.co`) when the project exists |
 | Slice 001 | Uses no Supabase at all: the app runs on the local PowerSync database, not connected |
 
 ## 2. Projects and environments
@@ -411,5 +412,6 @@ Migrations expected: `organizations`, `branches`, `members`, `devices`, `member_
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-11 | — | File created with conventions, snippets and the plan for slices 001 and 002. No project exists yet |
+| 2026-11-11 | — | Cloud environment network allowlist extended for the Supabase plugin (see Status) |
 | 2026-11-11 | 001 (built) | No Supabase work was done. Local tables `contacts` and `events` are in the PowerSync client schema with the columns slice 002 must create on the server (`specs/001-app-shell-patients/data-model.md`); `local_counters` and `device_settings` never sync |
 | 2026-11-11 | 001 (plan) | Decided: pre-sign-in local data is cleared, not rewritten; `contacts` gains `search_text` and `birth_date_is_estimate` |
