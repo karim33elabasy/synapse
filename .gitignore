@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Environment files with Supabase and PowerSync URLs and keys (docs/SUPABASE.md §2)
+env/
+*.env
+.env*
