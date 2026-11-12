@@ -464,6 +464,37 @@
       "price_negative": "A price cannot be negative.",
       "price_too_high": "That price is too high. The largest is 1,000,000.",
       "price_decimals": "Too many decimals for this currency."
+    },
+    "title": "Services and prices",
+    "search_hint": "Search services",
+    "needs_price_chip": "Needs a price ({})",
+    "all_specialties": "All specialties",
+    "empty_title": "No services yet",
+    "empty_body": "Start from your specialties and we will suggest the common services.",
+    "columns": {
+      "name": "Service",
+      "specialty": "Specialty",
+      "minutes": "Minutes",
+      "price": "Price"
+    },
+    "minutes": "{} min",
+    "price": {
+      "needs": "Needs a price",
+      "free": "Free"
+    },
+    "services_count": "{} services",
+    "no_search_results": "No service matches this search.",
+    "choose": {
+      "title": "Start from your specialties",
+      "intro": "Tick the specialties you work in. We will suggest their common services; you can change them later.",
+      "next": "Choose services",
+      "back": "Back to specialties",
+      "add": "Add {} services",
+      "nothing": "Tick at least one service.",
+      "already": "Already added",
+      "done": "{} services added.",
+      "step_specialties": "Your specialties",
+      "step_services": "Services to add"
     }
   },
   "money": {

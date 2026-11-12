@@ -12,6 +12,9 @@ import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
+import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
+import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
@@ -47,6 +50,10 @@ void main() {
       getIt<NumberingService>(),
       getIt<DeviceRepo>(),
       getIt<SessionRepo>(),
+      getIt<CatalogRepo>(),
+      getIt<PresetRepo>(),
+      getIt<WatchServicesUsecase>(),
+      getIt<ApplyPresetUsecase>(),
       getIt<WatchRegistrationUsecase>(),
       getIt<FetchBranchesUsecase>(),
       getIt<RegisterDeviceUsecase>(),

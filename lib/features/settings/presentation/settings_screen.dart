@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -38,6 +39,13 @@ class SettingsScreen extends StatelessWidget {
                     leading: const Icon(AppIcons.pc, size: 20),
                     trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                     onPressed: () => context.go(AppRoutes.thisPc),
+                  ),
+                  AppListTile(
+                    key: const ValueKey<String>('settings_catalog'),
+                    title: CatalogStrings.title.tr(),
+                    leading: const Icon(AppIcons.settings, size: 20),
+                    trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                    onPressed: () => context.go(AppRoutes.catalog),
                   ),
                   if (canManageStaff)
                     AppListTile(

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/single_child_widget.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
@@ -10,6 +11,9 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/catalog/presentation/catalog_screen.dart';
+import 'package:synapse/features/catalog/presentation/manager/catalog_list_cubit.dart';
+import 'package:synapse/features/catalog/presentation/manager/choose_specialties_cubit.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
@@ -201,6 +205,29 @@ abstract class AppRouter {
               ),
               routes: <RouteBase>[
                 GoRoute(
+                  path: 'catalog',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) => BlocProvider<CatalogListCubit>(
+                        create: (_) => CatalogListCubit(
+                          watchServicesUsecase: getIt(),
+                          watchDepartmentsUsecase: getIt(),
+                          watchNeedingPriceCountUsecase: getIt(),
+                        )..watch(),
+                        child: CatalogScreen(
+                          createChooseCubit: () => ChooseSpecialtiesCubit(
+                            loadPresetUsecase: getIt(),
+                            watchServicesUsecase: getIt(),
+                            applyPresetUsecase: getIt(),
+                            member: lock ? _currentMember(c) : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                GoRoute(
                   path: 'staff',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
@@ -342,6 +369,11 @@ abstract class AppRouter {
   static String? _userName(BuildContext context) {
     final SessionState s = context.watch<SessionBloc>().state;
     return s is SessionUnlocked ? s.member.displayName : null;
+  }
+
+  static CurrentMember? _currentMember(BuildContext context) {
+    final SessionState s = context.read<SessionBloc>().state;
+    return s is SessionUnlocked ? s.member : null;
   }
 
   static bool _can(BuildContext context, Permission p) {

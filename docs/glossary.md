@@ -167,6 +167,12 @@ the translation key. The design gallery's test texts are left out.
 | `staff.errors.name_taken` | اسم الدخول ده مستخدم. اختاري اسم تاني. | This sign-in name is already used. Choose another. |
 | `staff.validation.name_length` | الاسم لازم يبقى من 2 لـ 60 حرف. | The name must be 2 to 60 characters. |
 | `settings.validation.idle_minutes_range` | اكتبي عدد دقايق صحيح من 1 لـ 30. | Enter a whole number of minutes from 1 to 30. |
+| `catalog.title` | الخدمات والأسعار | Services and prices |
+| `catalog.choose.title` | ابدئي بتخصصات العيادة | Start from your specialties |
+| `catalog.choose.add` | أضيفي {} خدمة | Add {} services |
+| `catalog.price.needs` | محتاجة سعر | Needs a price |
+| `catalog.price.free` | مجاني | Free |
+| `catalog.columns.specialty` | التخصص | Specialty |
 | `staff.title` | الفريق | Staff |
 | `staff.intro` | ضيفي الناس اللي بتشتغل في العيادة، أو غيّري كلمة سر، أو اقفلي حساب. | Add the people who work in your clinic, reset a password, or turn an account off. |
 | `staff.offline_hint` | تغيير الفريق محتاج نت. لسه تقدري تشوفي القايمة. | Changing staff needs the internet. You can still see the list. |

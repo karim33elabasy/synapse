@@ -58,3 +58,28 @@ hamza-insensitive search.
 ## Open items
 
 - None blocking Phase 3. The Karim-only checks (T122) remain for the end of the slice.
+
+## Phase 5, US1: start from your specialties (T044–T064)
+
+- Preset: `assets/presets/clinic_catalog.json` (declared in `pubspec.yaml`): ten specialties, 135
+  services (dentistry 30, dermatology 20, physiotherapy 15, internal medicine 10, paediatrics 10,
+  obstetrics and gynaecology 12, ophthalmology 10, ENT 10, orthopaedics 10, general practice 8). Every
+  service has both names, a service type from the five allowed values and a duration in five-minute
+  steps. Every specialty has `"reviewed": false`: the dental pilot review (T122) sets it true.
+- Apply: one local transaction; a specialty already in the clinic is reused (same derived id); a service
+  with the same preset key, or the same name in either language, is not added again; one `audit_log`
+  row (`department_changed`, the added keys) is queued. Ids are `DeterministicId` of the clinic and the
+  preset key, so two PCs adding the same specialty make the same rows.
+- Permission: `ApplyPresetUsecase` refuses without `catalog.manage` (`NotAllowedFailure`, the app's
+  permission failure; no separate class exists). The server checks the same permission for every row.
+- Decisions taken without asking (to review at the end):
+  - The chooser's services step shows every service expanded, not in collapsible panels (simpler;
+    the same choices).
+  - `PresetRepo` is a separate small repository so `CatalogRepo` keeps only the four methods in T052.
+  - Services are stored with the Arabic name as `name` and both names in `name_i18n`; the screen
+    shows the name in the app's language.
+- Tests: `preset_merge_test` (4), `local_catalog_datasource_test` (offline, 4), `choose_specialties_
+  flow_test` (2), `services_locator_test` extended.
+- Manual checks not run here (no display in the cloud session): run the app as the owner, add
+  dentistry, see the services (T062); run as owner and as receptionist, the receptionist sees no add
+  button (T063). Mark these with the date when done.

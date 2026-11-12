@@ -1,0 +1,1331 @@
+{
+  "version": 1,
+  "vertical": "clinic",
+  "specialties": [
+    {
+      "key": "dentistry",
+      "names": {
+        "ar": "أسنان",
+        "en": "Dentistry"
+      },
+      "color_index": 0,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "dentistry.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "dentistry.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "dentistry.scaling",
+          "names": {
+            "ar": "تنظيف جير",
+            "en": "Scaling and polishing"
+          },
+          "service_type": "procedure",
+          "duration_min": 45
+        },
+        {
+          "key": "dentistry.composite_filling",
+          "names": {
+            "ar": "حشو كومبوزيت",
+            "en": "Composite filling"
+          },
+          "service_type": "procedure",
+          "duration_min": 45
+        },
+        {
+          "key": "dentistry.root_canal",
+          "names": {
+            "ar": "علاج عصب",
+            "en": "Root canal treatment"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.extraction",
+          "names": {
+            "ar": "خلع",
+            "en": "Tooth extraction"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "dentistry.zirconia_crown",
+          "names": {
+            "ar": "تركيبة زيركون",
+            "en": "Zirconia crown"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.ortho_follow_up",
+          "names": {
+            "ar": "تقويم – زيارة متابعة",
+            "en": "Orthodontic follow-up"
+          },
+          "service_type": "follow_up",
+          "duration_min": 20
+        },
+        {
+          "key": "dentistry.implant",
+          "names": {
+            "ar": "زراعة",
+            "en": "Dental implant"
+          },
+          "service_type": "procedure",
+          "duration_min": 90
+        },
+        {
+          "key": "dentistry.whitening",
+          "names": {
+            "ar": "تبييض",
+            "en": "Teeth whitening"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.xray",
+          "names": {
+            "ar": "أشعة",
+            "en": "X-ray"
+          },
+          "service_type": "other",
+          "duration_min": 10
+        },
+        {
+          "key": "dentistry.ortho_consult",
+          "names": {
+            "ar": "استشارة تقويم",
+            "en": "Orthodontic consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "dentistry.braces_fitting",
+          "names": {
+            "ar": "تركيب تقويم",
+            "en": "Braces fitting"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.removable_denture",
+          "names": {
+            "ar": "طقم أسنان متحرك",
+            "en": "Removable denture"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.porcelain_crown",
+          "names": {
+            "ar": "تركيبة بورسلين",
+            "en": "Porcelain crown"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.bridge",
+          "names": {
+            "ar": "كوبري",
+            "en": "Bridge"
+          },
+          "service_type": "procedure",
+          "duration_min": 90
+        },
+        {
+          "key": "dentistry.partial_denture",
+          "names": {
+            "ar": "طقم جزئي",
+            "en": "Partial denture"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.pulp_cap",
+          "names": {
+            "ar": "تغطية عصب",
+            "en": "Pulp capping"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "dentistry.sealant",
+          "names": {
+            "ar": "سيلانت",
+            "en": "Fissure sealant"
+          },
+          "service_type": "procedure",
+          "duration_min": 20
+        },
+        {
+          "key": "dentistry.fluoride",
+          "names": {
+            "ar": "فلورايد",
+            "en": "Fluoride application"
+          },
+          "service_type": "procedure",
+          "duration_min": 15
+        },
+        {
+          "key": "dentistry.gum_treatment",
+          "names": {
+            "ar": "علاج اللثة",
+            "en": "Gum treatment"
+          },
+          "service_type": "procedure",
+          "duration_min": 45
+        },
+        {
+          "key": "dentistry.wisdom_extraction",
+          "names": {
+            "ar": "خلع ضرس العقل",
+            "en": "Wisdom tooth extraction"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.children_filling",
+          "names": {
+            "ar": "حشو أطفال",
+            "en": "Children's filling"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "dentistry.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "dentistry.night_guard",
+          "names": {
+            "ar": "جهاز ليلي",
+            "en": "Night guard"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "dentistry.veneer",
+          "names": {
+            "ar": "فينير",
+            "en": "Veneer"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.inlay_onlay",
+          "names": {
+            "ar": "إنلاي",
+            "en": "Inlay or onlay"
+          },
+          "service_type": "procedure",
+          "duration_min": 60
+        },
+        {
+          "key": "dentistry.post_core",
+          "names": {
+            "ar": "بوست وكور",
+            "en": "Post and core"
+          },
+          "service_type": "procedure",
+          "duration_min": 45
+        },
+        {
+          "key": "dentistry.panoramic_xray",
+          "names": {
+            "ar": "أشعة بانوراما",
+            "en": "Panoramic X-ray"
+          },
+          "service_type": "other",
+          "duration_min": 15
+        },
+        {
+          "key": "dentistry.second_opinion",
+          "names": {
+            "ar": "استشارة ثانية",
+            "en": "Second opinion consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        }
+      ]
+    },
+    {
+      "key": "dermatology",
+      "names": {
+        "ar": "جلدية",
+        "en": "Dermatology"
+      },
+      "color_index": 1,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "dermatology.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "dermatology.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "dermatology.acne_treatment",
+          "names": {
+            "ar": "علاج حب الشباب",
+            "en": "Acne treatment"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.laser_hair",
+          "names": {
+            "ar": "ليزر شعر",
+            "en": "Laser hair removal"
+          },
+          "service_type": "session",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.botox",
+          "names": {
+            "ar": "بوتوكس",
+            "en": "Botox injection"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.fillers",
+          "names": {
+            "ar": "فيلر",
+            "en": "Dermal fillers"
+          },
+          "service_type": "procedure",
+          "duration_min": 45
+        },
+        {
+          "key": "dermatology.peel",
+          "names": {
+            "ar": "تقشير",
+            "en": "Chemical peel"
+          },
+          "service_type": "procedure",
+          "duration_min": 45
+        },
+        {
+          "key": "dermatology.mesotherapy",
+          "names": {
+            "ar": "ميزوثيرابي",
+            "en": "Mesotherapy"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "dermatology.wart_removal",
+          "names": {
+            "ar": "إزالة الثآليل",
+            "en": "Wart removal"
+          },
+          "service_type": "procedure",
+          "duration_min": 20
+        },
+        {
+          "key": "dermatology.biopsy",
+          "names": {
+            "ar": "خزعة جلدية",
+            "en": "Skin biopsy"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.psoriasis_care",
+          "names": {
+            "ar": "علاج الصدفية",
+            "en": "Psoriasis care"
+          },
+          "service_type": "follow_up",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.vitiligo_care",
+          "names": {
+            "ar": "علاج البهاق",
+            "en": "Vitiligo care"
+          },
+          "service_type": "follow_up",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.eczema_care",
+          "names": {
+            "ar": "علاج الأكزيما",
+            "en": "Eczema care"
+          },
+          "service_type": "follow_up",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.hair_consult",
+          "names": {
+            "ar": "استشارة الشعر",
+            "en": "Hair consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.laser_skin",
+          "names": {
+            "ar": "ليزر بشرة",
+            "en": "Laser skin treatment"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "dermatology.mole_check",
+          "names": {
+            "ar": "فحص الشامات",
+            "en": "Mole check"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "dermatology.cryotherapy",
+          "names": {
+            "ar": "تجميد",
+            "en": "Cryotherapy"
+          },
+          "service_type": "procedure",
+          "duration_min": 20
+        },
+        {
+          "key": "dermatology.hyperhidrosis",
+          "names": {
+            "ar": "علاج التعرق",
+            "en": "Sweating treatment"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.patch_test",
+          "names": {
+            "ar": "اختبار حساسية",
+            "en": "Patch test"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "dermatology.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        }
+      ]
+    },
+    {
+      "key": "physiotherapy",
+      "names": {
+        "ar": "علاج طبيعي",
+        "en": "Physiotherapy"
+      },
+      "color_index": 2,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "physiotherapy.assessment",
+          "names": {
+            "ar": "تقييم",
+            "en": "Assessment"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "physiotherapy.session",
+          "names": {
+            "ar": "جلسة علاج طبيعي",
+            "en": "Physiotherapy session"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "physiotherapy.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 30
+        },
+        {
+          "key": "physiotherapy.electrotherapy",
+          "names": {
+            "ar": "كهرباء علاجية",
+            "en": "Electrotherapy"
+          },
+          "service_type": "session",
+          "duration_min": 30
+        },
+        {
+          "key": "physiotherapy.ultrasound",
+          "names": {
+            "ar": "موجات فوق صوتية",
+            "en": "Ultrasound therapy"
+          },
+          "service_type": "session",
+          "duration_min": 20
+        },
+        {
+          "key": "physiotherapy.manual_therapy",
+          "names": {
+            "ar": "علاج يدوي",
+            "en": "Manual therapy"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "physiotherapy.exercise_program",
+          "names": {
+            "ar": "برنامج تمارين",
+            "en": "Exercise programme"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "physiotherapy.back_pain",
+          "names": {
+            "ar": "علاج آلام الظهر",
+            "en": "Back pain treatment"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "physiotherapy.neck_pain",
+          "names": {
+            "ar": "علاج آلام الرقبة",
+            "en": "Neck pain treatment"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "physiotherapy.knee_rehab",
+          "names": {
+            "ar": "تأهيل الركبة",
+            "en": "Knee rehabilitation"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "physiotherapy.shoulder_rehab",
+          "names": {
+            "ar": "تأهيل الكتف",
+            "en": "Shoulder rehabilitation"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "physiotherapy.post_surgery",
+          "names": {
+            "ar": "تأهيل بعد العملية",
+            "en": "Post-surgery rehabilitation"
+          },
+          "service_type": "session",
+          "duration_min": 45
+        },
+        {
+          "key": "physiotherapy.laser_therapy",
+          "names": {
+            "ar": "ليزر علاجي",
+            "en": "Laser therapy"
+          },
+          "service_type": "session",
+          "duration_min": 20
+        },
+        {
+          "key": "physiotherapy.dry_needling",
+          "names": {
+            "ar": "إبر جافة",
+            "en": "Dry needling"
+          },
+          "service_type": "session",
+          "duration_min": 30
+        },
+        {
+          "key": "physiotherapy.home_visit",
+          "names": {
+            "ar": "زيارة منزلية",
+            "en": "Home visit"
+          },
+          "service_type": "other",
+          "duration_min": 60
+        }
+      ]
+    },
+    {
+      "key": "internal_medicine",
+      "names": {
+        "ar": "باطنة",
+        "en": "Internal medicine"
+      },
+      "color_index": 3,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "internal_medicine.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "internal_medicine.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "internal_medicine.diabetes_review",
+          "names": {
+            "ar": "متابعة السكر",
+            "en": "Diabetes review"
+          },
+          "service_type": "follow_up",
+          "duration_min": 20
+        },
+        {
+          "key": "internal_medicine.hypertension_review",
+          "names": {
+            "ar": "متابعة الضغط",
+            "en": "Blood pressure review"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "internal_medicine.ecg",
+          "names": {
+            "ar": "رسم قلب",
+            "en": "ECG"
+          },
+          "service_type": "other",
+          "duration_min": 15
+        },
+        {
+          "key": "internal_medicine.nebulization",
+          "names": {
+            "ar": "بخاخ",
+            "en": "Nebulization"
+          },
+          "service_type": "session",
+          "duration_min": 20
+        },
+        {
+          "key": "internal_medicine.iv_fluids",
+          "names": {
+            "ar": "محلول وريدي",
+            "en": "IV fluids"
+          },
+          "service_type": "session",
+          "duration_min": 60
+        },
+        {
+          "key": "internal_medicine.injection",
+          "names": {
+            "ar": "حقنة",
+            "en": "Injection"
+          },
+          "service_type": "procedure",
+          "duration_min": 10
+        },
+        {
+          "key": "internal_medicine.health_check",
+          "names": {
+            "ar": "فحص شامل",
+            "en": "Full health check"
+          },
+          "service_type": "consultation",
+          "duration_min": 45
+        },
+        {
+          "key": "internal_medicine.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        }
+      ]
+    },
+    {
+      "key": "paediatrics",
+      "names": {
+        "ar": "أطفال",
+        "en": "Paediatrics"
+      },
+      "color_index": 4,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "paediatrics.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "paediatrics.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "paediatrics.vaccination",
+          "names": {
+            "ar": "تطعيم",
+            "en": "Vaccination"
+          },
+          "service_type": "procedure",
+          "duration_min": 10
+        },
+        {
+          "key": "paediatrics.growth_check",
+          "names": {
+            "ar": "متابعة النمو",
+            "en": "Growth check"
+          },
+          "service_type": "follow_up",
+          "duration_min": 20
+        },
+        {
+          "key": "paediatrics.newborn_check",
+          "names": {
+            "ar": "كشف حديثي الولادة",
+            "en": "Newborn check"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "paediatrics.nebulization",
+          "names": {
+            "ar": "بخاخ",
+            "en": "Nebulization"
+          },
+          "service_type": "session",
+          "duration_min": 20
+        },
+        {
+          "key": "paediatrics.ear_wash",
+          "names": {
+            "ar": "غسيل أذن",
+            "en": "Ear wash"
+          },
+          "service_type": "procedure",
+          "duration_min": 15
+        },
+        {
+          "key": "paediatrics.wound_care",
+          "names": {
+            "ar": "تضميد جرح",
+            "en": "Wound dressing"
+          },
+          "service_type": "procedure",
+          "duration_min": 15
+        },
+        {
+          "key": "paediatrics.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "paediatrics.feeding_advice",
+          "names": {
+            "ar": "استشارة تغذية",
+            "en": "Feeding advice"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        }
+      ]
+    },
+    {
+      "key": "obstetrics_gynaecology",
+      "names": {
+        "ar": "نساء وتوليد",
+        "en": "Obstetrics and gynaecology"
+      },
+      "color_index": 5,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "obstetrics_gynaecology.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "obstetrics_gynaecology.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "obstetrics_gynaecology.pregnancy_visit",
+          "names": {
+            "ar": "متابعة حمل",
+            "en": "Pregnancy follow-up"
+          },
+          "service_type": "follow_up",
+          "duration_min": 20
+        },
+        {
+          "key": "obstetrics_gynaecology.ultrasound",
+          "names": {
+            "ar": "سونار",
+            "en": "Ultrasound scan"
+          },
+          "service_type": "other",
+          "duration_min": 20
+        },
+        {
+          "key": "obstetrics_gynaecology.pap_smear",
+          "names": {
+            "ar": "مسحة عنق الرحم",
+            "en": "Pap smear"
+          },
+          "service_type": "procedure",
+          "duration_min": 20
+        },
+        {
+          "key": "obstetrics_gynaecology.iud",
+          "names": {
+            "ar": "تركيب لولب",
+            "en": "IUD insertion"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "obstetrics_gynaecology.family_planning",
+          "names": {
+            "ar": "استشارة تنظيم أسرة",
+            "en": "Family planning consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "obstetrics_gynaecology.fertility_consult",
+          "names": {
+            "ar": "استشارة خصوبة",
+            "en": "Fertility consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 40
+        },
+        {
+          "key": "obstetrics_gynaecology.menopause_consult",
+          "names": {
+            "ar": "استشارة سن اليأس",
+            "en": "Menopause consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "obstetrics_gynaecology.colposcopy",
+          "names": {
+            "ar": "منظار مهبل",
+            "en": "Colposcopy"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "obstetrics_gynaecology.minor_procedure",
+          "names": {
+            "ar": "إجراء بسيط",
+            "en": "Minor procedure"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "obstetrics_gynaecology.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        }
+      ]
+    },
+    {
+      "key": "ophthalmology",
+      "names": {
+        "ar": "عيون",
+        "en": "Ophthalmology"
+      },
+      "color_index": 6,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "ophthalmology.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "ophthalmology.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "ophthalmology.vision_test",
+          "names": {
+            "ar": "قياس النظر",
+            "en": "Vision test"
+          },
+          "service_type": "other",
+          "duration_min": 15
+        },
+        {
+          "key": "ophthalmology.glasses_prescription",
+          "names": {
+            "ar": "روشتة نظارة",
+            "en": "Glasses prescription"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "ophthalmology.eye_pressure",
+          "names": {
+            "ar": "ضغط العين",
+            "en": "Eye pressure test"
+          },
+          "service_type": "other",
+          "duration_min": 15
+        },
+        {
+          "key": "ophthalmology.fundus_exam",
+          "names": {
+            "ar": "فحص قاع العين",
+            "en": "Fundus examination"
+          },
+          "service_type": "other",
+          "duration_min": 20
+        },
+        {
+          "key": "ophthalmology.laser_treatment",
+          "names": {
+            "ar": "ليزر عيون",
+            "en": "Eye laser treatment"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "ophthalmology.cataract_consult",
+          "names": {
+            "ar": "استشارة الماء الأزرق",
+            "en": "Cataract consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "ophthalmology.injection",
+          "names": {
+            "ar": "حقنة عين",
+            "en": "Eye injection"
+          },
+          "service_type": "procedure",
+          "duration_min": 15
+        },
+        {
+          "key": "ophthalmology.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        }
+      ]
+    },
+    {
+      "key": "ent",
+      "names": {
+        "ar": "أنف وأذن وحنجرة",
+        "en": "Ear, nose and throat"
+      },
+      "color_index": 7,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "ent.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "ent.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "ent.audiometry",
+          "names": {
+            "ar": "قياس السمع",
+            "en": "Hearing test"
+          },
+          "service_type": "other",
+          "duration_min": 30
+        },
+        {
+          "key": "ent.nasal_endoscopy",
+          "names": {
+            "ar": "منظار أنف",
+            "en": "Nasal endoscopy"
+          },
+          "service_type": "other",
+          "duration_min": 20
+        },
+        {
+          "key": "ent.ear_cleaning",
+          "names": {
+            "ar": "تنظيف أذن",
+            "en": "Ear cleaning"
+          },
+          "service_type": "procedure",
+          "duration_min": 15
+        },
+        {
+          "key": "ent.nebulization",
+          "names": {
+            "ar": "بخاخ",
+            "en": "Nebulization"
+          },
+          "service_type": "session",
+          "duration_min": 20
+        },
+        {
+          "key": "ent.tonsil_consult",
+          "names": {
+            "ar": "استشارة اللوز",
+            "en": "Tonsil consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "ent.sinus_treatment",
+          "names": {
+            "ar": "علاج الجيوب",
+            "en": "Sinus treatment"
+          },
+          "service_type": "session",
+          "duration_min": 30
+        },
+        {
+          "key": "ent.vertigo_treatment",
+          "names": {
+            "ar": "علاج الدوخة",
+            "en": "Vertigo treatment"
+          },
+          "service_type": "session",
+          "duration_min": 30
+        },
+        {
+          "key": "ent.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        }
+      ]
+    },
+    {
+      "key": "orthopaedics",
+      "names": {
+        "ar": "عظام",
+        "en": "Orthopaedics"
+      },
+      "color_index": 8,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "orthopaedics.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "orthopaedics.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "orthopaedics.x_ray_review",
+          "names": {
+            "ar": "مراجعة الأشعة",
+            "en": "X-ray review"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "orthopaedics.cast",
+          "names": {
+            "ar": "جبس",
+            "en": "Plaster cast"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "orthopaedics.joint_injection",
+          "names": {
+            "ar": "حقنة مفصل",
+            "en": "Joint injection"
+          },
+          "service_type": "procedure",
+          "duration_min": 20
+        },
+        {
+          "key": "orthopaedics.fracture_check",
+          "names": {
+            "ar": "متابعة كسر",
+            "en": "Fracture follow-up"
+          },
+          "service_type": "follow_up",
+          "duration_min": 20
+        },
+        {
+          "key": "orthopaedics.knee_consult",
+          "names": {
+            "ar": "استشارة الركبة",
+            "en": "Knee consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "orthopaedics.spine_consult",
+          "names": {
+            "ar": "استشارة العمود الفقري",
+            "en": "Spine consultation"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "orthopaedics.brace_fitting",
+          "names": {
+            "ar": "تركيب دعامة",
+            "en": "Brace fitting"
+          },
+          "service_type": "procedure",
+          "duration_min": 30
+        },
+        {
+          "key": "orthopaedics.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        }
+      ]
+    },
+    {
+      "key": "general_practice",
+      "names": {
+        "ar": "طب عام",
+        "en": "General practice"
+      },
+      "color_index": 9,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "general_practice.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "general_practice.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "general_practice.injection",
+          "names": {
+            "ar": "حقنة",
+            "en": "Injection"
+          },
+          "service_type": "procedure",
+          "duration_min": 10
+        },
+        {
+          "key": "general_practice.dressing",
+          "names": {
+            "ar": "تضميد",
+            "en": "Dressing"
+          },
+          "service_type": "procedure",
+          "duration_min": 15
+        },
+        {
+          "key": "general_practice.blood_pressure",
+          "names": {
+            "ar": "قياس ضغط",
+            "en": "Blood pressure check"
+          },
+          "service_type": "other",
+          "duration_min": 10
+        },
+        {
+          "key": "general_practice.health_certificate",
+          "names": {
+            "ar": "شهادة صحية",
+            "en": "Health certificate"
+          },
+          "service_type": "other",
+          "duration_min": 20
+        },
+        {
+          "key": "general_practice.nebulization",
+          "names": {
+            "ar": "بخاخ",
+            "en": "Nebulization"
+          },
+          "service_type": "session",
+          "duration_min": 20
+        },
+        {
+          "key": "general_practice.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        }
+      ]
+    }
+  ]
+}

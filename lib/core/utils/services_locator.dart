@@ -42,6 +42,12 @@ import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
+import 'package:synapse/features/catalog/data/datasources/preset_source.dart';
+import 'package:synapse/features/catalog/data/repo/catalog_repo_impl.dart';
+import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
+import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
+import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/sample_data_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
@@ -147,6 +153,10 @@ void registerDependencies({
   getIt.registerLazySingleton<MainSampleDataDatasource>(
     () => LocalSampleDataDatasource(db: getIt()),
   );
+  getIt.registerLazySingleton(() => const PresetSource());
+  getIt.registerLazySingleton(
+    () => LocalCatalogDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
   getIt.registerLazySingleton<MainPatientsDatasource>(
     () =>
         LocalPatientsDatasource(db: getIt(), identity: getIt(), clock: getIt(), numbering: getIt()),
@@ -172,6 +182,9 @@ void registerDependencies({
   getIt.registerLazySingleton<ClinicSettingsRepo>(
     () => ClinicSettingsRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
   );
+  // Catalog (slice 003)
+  getIt.registerLazySingleton<PresetRepo>(() => PresetRepoImpl(source: getIt()));
+  getIt.registerLazySingleton<CatalogRepo>(() => CatalogRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<AlertsRepo>(() => AlertsRepoImpl(service: getIt()));
   getIt.registerLazySingleton<SampleDataRepo>(() => SampleDataRepoImpl(datasource: getIt()));
@@ -190,6 +203,12 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ChangeOwnPasswordUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchIdleLockMinutesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SignOutOfThisPcUsecase(repo: getIt()));
+  // Catalog (slice 003)
+  getIt.registerLazySingleton(() => WatchDepartmentsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchServicesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchNeedingPriceCountUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadPresetUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ApplyPresetUsecase(repo: getIt()));
   // Sync
   getIt.registerLazySingleton(() => WatchSyncStatusUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchSyncIssuesUsecase(repo: getIt()));
