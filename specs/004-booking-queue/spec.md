@@ -83,7 +83,7 @@ A patient walks in without a booking. The receptionist picks the doctor and pres
 
 ### User Story 4 - Run the queue: call next, in the room, done (Priority: P1)
 
-The receptionist opens the queue of a doctor (or of all doctors in the branch). She sees who is waiting, who was called, who is in the room and who is done today. "Call next" picks the right patient: urgent ones first, then booked patients whose time has come in order of their booked time, then everyone else in order of arrival. She marks "In the room" when the patient goes in and "Done" when they come out. The queue updates by itself on every PC at the desk.
+The receptionist opens the queue of a doctor (or of all doctors in the branch). She sees who is waiting, who was called, who is in the room and who is done today. "Call next" picks the right patient: urgent ones first, then everyone by when they are due — a booked patient who came on time is due at the booked time, a walk-in or a late arrival is due when they arrived. The order never reshuffles by itself as the clock moves, so what she tells a patient ("3 before you") stays true. She marks "In the room" when the patient goes in and "Done" when they come out. The queue updates by itself on every PC at the desk.
 
 **Why this priority**: Calling the next patient is the last part of the slice's "done" definition, and the moment where a calm waiting room is won or lost.
 
@@ -91,7 +91,7 @@ The receptionist opens the queue of a doctor (or of all doctors in the branch). 
 
 **Acceptance Scenarios**:
 
-1. **Given** the queue holds an urgent walk-in, a booked patient whose time has come and a walk-in who arrived first, **When** she presses "Call next", **Then** the urgent patient is called first, then the booked patient, then the earlier walk-in.
+1. **Given** at 18:35 the queue holds an urgent walk-in, a walk-in who arrived at 18:10 and a patient booked for 18:30 who came on time, **When** she presses "Call next" three times, **Then** the urgent patient is called first, then the 18:10 walk-in, then the 18:30 patient.
 2. **Given** a patient was called but did not answer, **When** she presses "Called again later", **Then** the patient goes back to waiting after the next person, and the move is recorded.
 3. **Given** a patient left without being seen, **When** she marks "Left", **Then** they leave the queue and the day's counts show it.
 4. **Given** the queue is open on two PCs, **When** one PC calls the next patient, **Then** the other shows the change within 5 seconds when online, and within one minute of reconnecting when not.
@@ -134,9 +134,11 @@ The receptionist and the owner see a day calendar: one column per doctor, filter
 
 ---
 
-### User Story 7 - Set how each doctor takes patients (Priority: P2)
+### User Story 7 - Set how each doctor takes patients, and the clinic's own rules (Priority: P2)
 
 The owner chooses, for each doctor, how they take patients: by fixed time, walk-in only, or mixed. For mixed she sets the share of each period kept for walk-ins. She can also set the most patients per period, whether going over that is allowed, how many minutes late counts as "didn't come", and how many days after a visit a return counts as a follow-up. Clinics start with sensible defaults so nothing has to be set before the first booking.
+
+The owner also sets the clinic's own rules, because clinics in Egypt and in the Gulf work differently: the country (which suggests the time zone, the first day of the week, the phone number format and the currency), a 12-hour or 24-hour clock, the clinic-wide defaults for new doctors, and the lists of reasons the receptionist picks from when she moves or cancels a patient.
 
 **Why this priority**: The queue order and the free times depend on these settings, but defaults let the P1 stories work first. The owner tunes them in the first week.
 
@@ -149,6 +151,11 @@ The owner chooses, for each doctor, how they take patients: by fixed time, walk-
 3. **Given** a doctor has a maximum of 20 patients per period, **When** the 20th is booked or walked in, **Then** further patients are refused with a clear message unless the owner allowed going over.
 4. **Given** the receptionist is not the owner, **When** she opens these settings, **Then** she can read them but not change them.
 5. **Given** a setting changes, **When** it is saved, **Then** existing appointments keep their times; only new bookings follow the new setting.
+6. **Given** a new clinic in Saudi Arabia, **When** the owner picks the country, **Then** the time zone, the first day of the week, the currency and the phone format follow it, and she can still change each one.
+7. **Given** the clinic is in Saudi Arabia, **When** the receptionist types a patient's phone as 0501234567, **Then** it is accepted as a Saudi number; in an Egyptian clinic 01012345678 is accepted as an Egyptian one.
+8. **Given** the owner chooses a 24-hour clock, **When** anyone opens the calendar, the queue or a booking, **Then** every time shows as 18:30 rather than 6:30 pm.
+9. **Given** the owner adds "Came for results" to the reasons for moving a patient and hides "Child", **When** the receptionist moves a patient, **Then** she sees the clinic's list, in her language.
+10. **Given** the owner changes the clinic-wide defaults, **When** she chooses "Apply to all doctors", **Then** every doctor's booking settings take the new values; otherwise only doctors added later do.
 
 ---
 
@@ -227,7 +234,7 @@ Two receptionists at different PCs book the same doctor at the same time while t
 **Running the queue**
 
 - **FR-016**: Receptionists MUST be able to see the queue of one doctor or of all doctors in the branch, in four groups: waiting, called, in the room, done.
-- **FR-017**: "Call next" MUST pick, in this order: urgent patients; then booked patients whose time has come, by booked time; then everyone else, by arrival time. Manual moves (FR-020) override this order for the patients moved.
+- **FR-017**: "Call next" MUST pick urgent patients first, then everyone else by when they are due: a booked patient who arrived within the lateness limit is due at the booked time; a walk-in or a late arrival is due at the arrival time; equal times go to the earlier ticket. The order MUST NOT change by itself as time passes, and manual moves (FR-020) override it for the patients moved.
 - **FR-018**: Receptionists MUST be able to mark a called patient as in the room, done, called again later (goes back after the next patient), or left.
 - **FR-019**: The queue MUST update by itself on every PC of the branch when another PC changes it, within 5 seconds when online and within one minute of reconnecting when offline.
 
@@ -252,6 +259,14 @@ Two receptionists at different PCs book the same doctor at the same time while t
 - **FR-030**: A new doctor MUST start with defaults (fixed time, service lengths, 30-minute default length, no maximum, no walk-in share, going over not allowed, 15-minute lateness limit, follow-up window 14 days) so booking works before anything is set.
 - **FR-031**: Only the owner MUST be able to change these settings; receptionists MUST be able to read them. A change MUST apply to new bookings only.
 
+**Clinic rules (owner)**
+
+- **FR-040**: The owner MUST be able to set the clinic's country. The country MUST suggest the time zone, the first day of the week, the phone number format and the currency, and each of these MUST stay changeable by the owner. At least Egypt, Saudi Arabia, the United Arab Emirates, Kuwait, Qatar, Bahrain and Oman MUST be offered. The currency MUST only be changeable while the clinic has no prices and no money recorded.
+- **FR-041**: The owner MUST be able to choose a 12-hour or a 24-hour clock for the whole clinic.
+- **FR-042**: The owner MUST be able to set clinic-wide defaults for the booking settings of FR-029 and apply them to all doctors at once or only to doctors added later.
+- **FR-043**: The owner MUST be able to add, rename, reorder and hide the reasons offered for moving a patient in the queue and for cancelling an appointment. The starting lists MUST come in Arabic and English; a reason the owner adds MUST be entered in each language the clinic uses.
+- **FR-044**: A phone number typed without a country code MUST be read in the format of the clinic's country.
+
 **Confirm tomorrow**
 
 - **FR-032**: Receptionists MUST be able to open a list of the next working day's booked patients with time, doctor and phone, uncalled ones first, and mark each as confirmed, no answer (with the call time), or cancelled (with a reason).
@@ -271,6 +286,7 @@ Two receptionists at different PCs book the same doctor at the same time while t
 
 ### Key Entities
 
+- **Clinic rules**: country, time zone, first day of the week, clock (12 or 24 hours), currency, the clinic-wide booking defaults, and the reason lists for moves and cancellations. One set per clinic, owned by the owner.
 - **Booking settings (per doctor)**: how the doctor takes patients (fixed time, walk-in only, mixed), walk-in share, default length, maximum per period, going over allowed, lateness limit, follow-up window. Belongs to one doctor; defaults apply until set.
 - **Appointment**: one patient's planned or walk-in visit with one doctor at one branch on one day: service, start and end time (none for walk-in only), kind, how it was made, status, cancel reason, notes, the clash mark, who made it and when. Belongs to a patient, a doctor and a branch.
 - **Queue ticket**: a patient's place in one doctor's queue on one day: ticket number (PC code and running number), arrival time, urgent mark, position, called, in-room and done times, status (waiting, called, in the room, done, left). Belongs to one appointment.
@@ -310,3 +326,5 @@ Two receptionists at different PCs book the same doctor at the same time while t
 - **No waiting-room display screen.** A TV screen showing the called number goes to the backlog.
 - **Defaults** (FR-030) are reasonable for an Egyptian clinic and are confirmed with the pilot dental clinic in its first week.
 - **"Today" and lateness** use the clinic's time zone and the day it sets, as in slice 003.
+- **Digits** stay Western (0–9) in both languages, as the design system decided; a choice of Arabic-Indic digits is not a clinic setting in this slice.
+- **Gulf specifics left for later**: value-added tax on invoices (slice 005), Hijri dates beside Gregorian ones, and a Gulf Arabic wording of the interface (one more translation file) are in the backlog.

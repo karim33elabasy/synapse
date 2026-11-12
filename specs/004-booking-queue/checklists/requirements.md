@@ -41,3 +41,8 @@
 - No open questions were left in the spec. Four defaults are worth confirming with the pilot dental
   clinic in `/speckit-clarify`; they are listed in `workflow-guide.md` step 2.
 - Model to use for each next step: `workflow-guide.md`.
+- Updated during `/speckit-plan` (2026-11-12): FR-017 and User Story 4 now use "first due, first served"
+  (research R3); User Story 7 and FR-040–FR-044 add the owner's clinic rules for Egypt and the Gulf
+  (country, time zone, week start, currency lock, clock, booking defaults, reason lists, phone format).
+  Re-checked: every new requirement is testable, measurable where it needs to be, and free of
+  implementation detail; all items still pass.
