@@ -16,6 +16,7 @@ import 'package:synapse/features/catalog/domain/entities/department_entity.dart'
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/domain/rules/bulk_plan.dart';
 import 'package:synapse/features/catalog/domain/rules/preset_merge.dart';
 import 'package:uuid/uuid.dart';
@@ -226,5 +227,183 @@ class LocalCatalogDatasource {
     return db
         .watch(PriceChangeModel.historySql, parameters: <Object?>[itemId])
         .map((List<DbRow> rows) => rows.map(PriceChangeModel.fromRow).toList());
+  }
+
+  /// Writes an `audit_log` row (insert-only: queued for upload, not readable on the PC).
+  Future<void> _audit(
+    DbTransaction tx,
+    String entity,
+    String action,
+    String entityId,
+    Map<String, Object?> diff,
+  ) {
+    return tx.insert(Tables.auditLog, <String, Object?>{
+      'actor_member_id': identity.memberId,
+      'entity': entity,
+      'entity_id': entityId,
+      'action': action,
+      'diff': jsonEncode(diff),
+      'at': clock.now().toUtc().toIso8601String(),
+    });
+  }
+
+  static String? _code(String? raw) {
+    final String t = (raw ?? '').trim().toUpperCase();
+    return t.isEmpty ? null : t;
+  }
+
+  /// Creates a service, or changes its name, type, minutes, code or specialty. Returns its id, or the
+  /// [NameExistsWarning] when another service of the specialty has the same name and it is not confirmed.
+  Future<Object> saveService({required SaveServiceParams params}) {
+    final String? id = params.id;
+    return db.writeTransaction((DbTransaction tx) async {
+      final String wanted = SearchNormalizer.normalize(params.name);
+      final List<DbRow> same = await tx.getAll(
+        'SELECT id, name, name_i18n FROM ${Tables.catalogItems} WHERE department_id = ? AND kind = ? AND deleted_at IS NULL',
+        <Object?>[params.departmentId, 'service'],
+      );
+      final bool taken = same.any((DbRow r) {
+        if (r['id'] == id) {
+          return false;
+        }
+        final Set<String> names = <String>{
+          SearchNormalizer.normalize((r['name'] as String?) ?? ''),
+          for (final String v in DepartmentModel.decodeNames(r['name_i18n'] as String?).values)
+            SearchNormalizer.normalize(v),
+        };
+        return names.contains(wanted);
+      });
+      if (taken && !params.confirmedDuplicate) {
+        return const NameExistsWarning();
+      }
+
+      final String searchable = SearchNormalizer.normalize(
+        <String>[params.name, ...params.nameI18n.values, _code(params.code) ?? ''].join(' '),
+      );
+      final Map<String, Object?> values = <String, Object?>{
+        'department_id': params.departmentId,
+        'service_type': params.serviceType.value,
+        'name': params.name.trim(),
+        'name_i18n': jsonEncode(params.nameI18n),
+        'code': _code(params.code),
+        'duration_min': params.durationMin,
+        'search_text': searchable,
+      };
+
+      if (id == null) {
+        final String newId = await tx.insert(Tables.catalogItems, <String, Object?>{
+          ...values,
+          'kind': 'service',
+          'default_price_minor': params.price?.minor,
+          'is_active': 1,
+        });
+        await _audit(tx, 'catalog_items', 'item_changed', newId, <String, Object?>{
+          'created': true,
+        });
+        return newId;
+      }
+
+      final DbRow? before = await tx.getOptional(
+        'SELECT department_id, service_type, name, name_i18n, code, duration_min FROM ${Tables.catalogItems} WHERE id = ?',
+        <Object?>[id],
+      );
+      if (before == null) {
+        throw const NotFoundException();
+      }
+      final List<String> changed = <String>[
+        for (final String k in <String>[
+          'department_id',
+          'service_type',
+          'name',
+          'name_i18n',
+          'code',
+          'duration_min',
+        ])
+          if ('${before[k]}' != '${values[k]}') k,
+      ];
+      await tx.update(Tables.catalogItems, id, values);
+      if (changed.isNotEmpty) {
+        await _audit(tx, 'catalog_items', 'item_changed', id, <String, Object?>{
+          'changed': changed,
+        });
+      }
+      return id;
+    });
+  }
+
+  Future<void> setServiceActive({required String id, required bool active}) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? row = await tx.getOptional(
+        'SELECT is_active FROM ${Tables.catalogItems} WHERE id = ?',
+        <Object?>[id],
+      );
+      if (row == null) {
+        throw const NotFoundException();
+      }
+      await tx.update(Tables.catalogItems, id, <String, Object?>{'is_active': active ? 1 : 0});
+      await _audit(tx, 'catalog_items', 'item_changed', id, <String, Object?>{'is_active': active});
+    });
+  }
+
+  Future<String> saveDepartment({required SaveDepartmentParams params}) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final Map<String, Object?> values = <String, Object?>{
+        'name': params.name.trim(),
+        'name_i18n': jsonEncode(params.nameI18n),
+        'color_index': params.colorIndex,
+      };
+      if (params.id == null) {
+        final String newId = await tx.insert(Tables.departments, <String, Object?>{
+          ...values,
+          'is_active': 1,
+        });
+        await _audit(tx, 'departments', 'department_changed', newId, <String, Object?>{
+          'created': true,
+        });
+        return newId;
+      }
+      final DbRow? before = await tx.getOptional(
+        'SELECT name FROM ${Tables.departments} WHERE id = ?',
+        <Object?>[params.id],
+      );
+      if (before == null) {
+        throw const NotFoundException();
+      }
+      await tx.update(Tables.departments, params.id!, values);
+      await _audit(tx, 'departments', 'department_changed', params.id!, <String, Object?>{
+        'changed': values.keys.toList(),
+      });
+      return params.id!;
+    });
+  }
+
+  /// Turns a specialty off. Returns the counts of doctors and services still working in it; nothing is
+  /// changed when either is above zero.
+  Future<({int doctors, int services})> setDepartmentActive({
+    required String id,
+    required bool active,
+  }) {
+    return db.writeTransaction((DbTransaction tx) async {
+      if (!active) {
+        final DbRow doctors = (await tx.getOptional(
+          'SELECT COUNT(*) AS n FROM ${Tables.doctors} WHERE department_id = ? AND is_active = 1 AND deleted_at IS NULL',
+          <Object?>[id],
+        ))!;
+        final DbRow services = (await tx.getOptional(
+          'SELECT COUNT(*) AS n FROM ${Tables.catalogItems} WHERE department_id = ? AND kind = ? AND is_active = 1 AND deleted_at IS NULL',
+          <Object?>[id, 'service'],
+        ))!;
+        final int d = (doctors['n'] as int?) ?? 0;
+        final int sv = (services['n'] as int?) ?? 0;
+        if (d > 0 || sv > 0) {
+          return (doctors: d, services: sv);
+        }
+      }
+      await tx.update(Tables.departments, id, <String, Object?>{'is_active': active ? 1 : 0});
+      await _audit(tx, 'departments', 'department_changed', id, <String, Object?>{
+        'is_active': active,
+      });
+      return (doctors: 0, services: 0);
+    });
   }
 }

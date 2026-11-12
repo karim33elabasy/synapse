@@ -162,3 +162,21 @@ class ServerCodeException extends AppException {
 class AccountDisabledException extends AppException {
   const AccountDisabledException() : super('AccountDisabled');
 }
+
+/// A specialty cannot be turned off while doctors or services still work in it (specs/003 T078).
+class DependencyFailure extends Failure {
+  const DependencyFailure({required this.activeDoctors, required this.activeServices})
+    : super(errorMessage: 'dependency', messageKey: 'catalog.errors.still_in_use');
+
+  final int activeDoctors;
+  final int activeServices;
+
+  @override
+  List<Object?> get props => <Object?>[errorMessage, messageKey, activeDoctors, activeServices];
+}
+
+/// A service with the same name already exists in the specialty: asked once, then saved if confirmed.
+class NameExistsWarning extends Failure {
+  const NameExistsWarning()
+    : super(errorMessage: 'name_exists', messageKey: 'catalog.validation.name_exists');
+}

@@ -15,6 +15,7 @@ import 'package:synapse/features/catalog/presentation/catalog_screen.dart';
 import 'package:synapse/features/catalog/presentation/manager/bulk_change_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/catalog_list_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/choose_specialties_cubit.dart';
+import 'package:synapse/features/catalog/presentation/manager/manage_catalog_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/price_entry_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/service_detail_cubit.dart';
 import 'package:synapse/features/catalog/presentation/price_entry_screen.dart';
@@ -236,9 +237,17 @@ abstract class AppRouter {
                             watchHistoryUsecase: getIt(),
                             setPriceUsecase: getIt(),
                             watchCurrencyUsecase: getIt(),
+                            setActiveUsecase: getIt(),
                             itemId: itemId,
                             member: lock ? _currentMember(c) : null,
                           ),
+                          createManageCubit: () => ManageCatalogCubit(
+                            saveServiceUsecase: getIt(),
+                            saveDepartmentUsecase: getIt(),
+                            setServiceActiveUsecase: getIt(),
+                            setDepartmentActiveUsecase: getIt(),
+                          ),
+                          member: lock ? _currentMember(c) : null,
                         ),
                       ),
                     ),

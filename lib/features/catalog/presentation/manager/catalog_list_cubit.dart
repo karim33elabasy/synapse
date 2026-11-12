@@ -17,6 +17,7 @@ class CatalogListState extends Equatable {
     this.query = '',
     this.departmentId,
     this.onlyNeedingPrice = false,
+    this.includeInactive = false,
     this.loaded = false,
     this.failure,
   });
@@ -27,13 +28,15 @@ class CatalogListState extends Equatable {
   final String query;
   final String? departmentId;
   final bool onlyNeedingPrice;
+  final bool includeInactive;
 
   /// True once the first list has arrived (a blank screen is not an empty clinic).
   final bool loaded;
   final Failure? failure;
 
   /// Nothing has been typed and nothing is filtered.
-  bool get unfiltered => query.isEmpty && departmentId == null && !onlyNeedingPrice;
+  bool get unfiltered =>
+      query.isEmpty && departmentId == null && !onlyNeedingPrice && !includeInactive;
 
   CatalogListState copyWith({
     List<ServiceEntity>? services,
@@ -43,6 +46,7 @@ class CatalogListState extends Equatable {
     String? departmentId,
     bool clearDepartment = false,
     bool? onlyNeedingPrice,
+    bool? includeInactive,
     bool? loaded,
     Failure? failure,
     bool clearFailure = false,
@@ -54,6 +58,7 @@ class CatalogListState extends Equatable {
       query: query ?? this.query,
       departmentId: clearDepartment ? null : (departmentId ?? this.departmentId),
       onlyNeedingPrice: onlyNeedingPrice ?? this.onlyNeedingPrice,
+      includeInactive: includeInactive ?? this.includeInactive,
       loaded: loaded ?? this.loaded,
       failure: clearFailure ? null : (failure ?? this.failure),
     );
@@ -67,6 +72,7 @@ class CatalogListState extends Equatable {
     query,
     departmentId,
     onlyNeedingPrice,
+    includeInactive,
     loaded,
     failure,
   ];
@@ -118,6 +124,11 @@ class CatalogListCubit extends Cubit<CatalogListState> {
 
   void filterDepartment(String? departmentId) {
     _emitIfOpen(state.copyWith(departmentId: departmentId, clearDepartment: departmentId == null));
+    _resubscribeServices();
+  }
+
+  void toggleInactive() {
+    _emitIfOpen(state.copyWith(includeInactive: !state.includeInactive));
     _resubscribeServices();
   }
 

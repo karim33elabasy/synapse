@@ -126,6 +126,25 @@ class _DetailBodyState extends State<_DetailBody> {
                   ),
                 ),
               ],
+              if (widget.canManage)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppButton(
+                    key: const ValueKey<String>('detail_active'),
+                    label: (s.isActive ? CatalogStrings.turnOff : CatalogStrings.turnOn).tr(),
+                    variant: AppButtonVariant.secondary,
+                    isLoading: state.busy,
+                    onPressed: state.busy
+                        ? null
+                        : () async {
+                            final ServiceDetailCubit cubit = context.read<ServiceDetailCubit>();
+                            await cubit.setActive(active: !s.isActive);
+                            if (mounted && cubit.state.failure == null) {
+                              widget.onClose();
+                            }
+                          },
+                  ),
+                ),
               Text(
                 CatalogStrings.detailHistory.tr(),
                 style: context.type.bodyStrong.copyWith(color: c.textPrimary),

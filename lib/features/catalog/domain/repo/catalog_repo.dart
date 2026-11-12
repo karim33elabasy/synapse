@@ -5,6 +5,7 @@ import 'package:synapse/features/catalog/domain/entities/department_entity.dart'
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/apply_preset_params.dart';
+import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/domain/params/price_params.dart';
 
 abstract class CatalogRepo {
@@ -36,4 +37,15 @@ abstract class CatalogRepo {
 
   /// The clinic's currency, live (EGP until the clinic says otherwise).
   Stream<Either<Failure, CurrencyCode>> watchClinicCurrency();
+
+  /// Creates or changes a service; returns its id. Asks for confirmation on a duplicate name.
+  Future<Either<Failure, String>> saveService({required SaveServiceParams params});
+
+  Future<Either<Failure, Unit>> setServiceActive({required SetActiveParams params});
+
+  /// Creates or changes a specialty; returns its id.
+  Future<Either<Failure, String>> saveDepartment({required SaveDepartmentParams params});
+
+  /// Turns a specialty off; refused (DependencyFailure) while doctors or services still work in it.
+  Future<Either<Failure, Unit>> setDepartmentActive({required SetActiveParams params});
 }

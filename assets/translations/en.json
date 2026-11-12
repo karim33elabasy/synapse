@@ -464,7 +464,12 @@
       "price_negative": "A price cannot be negative.",
       "price_too_high": "That price is too high. The largest is 1,000,000.",
       "price_decimals": "Too many decimals for this currency.",
-      "bulk_percent": "Enter a percent from -90 to 300, not zero."
+      "bulk_percent": "Enter a percent from -90 to 300, not zero.",
+      "name_length": "The name must be 2 to 80 characters.",
+      "department_name_length": "The name must be 2 to 60 characters.",
+      "duration": "Minutes: 5 to 480, in steps of 5.",
+      "code_length": "The code can be up to 12 characters.",
+      "name_exists": "A service with this name already exists in this specialty."
     },
     "title": "Services and prices",
     "search_hint": "Search services",
@@ -534,6 +539,42 @@
       "from_to": "From {} to {}",
       "by": "by {} on {}",
       "note": "Note"
+    },
+    "errors": {
+      "still_in_use": "Still in use: {} doctors and {} services work in this specialty."
+    },
+    "type": {
+      "consultation": "Consultation",
+      "follow_up": "Follow-up",
+      "procedure": "Procedure",
+      "session": "Session",
+      "other": "Other"
+    },
+    "show_turned_off": "Show turned off",
+    "turn_off": "Turn off",
+    "turn_on": "Turn on",
+    "turn_off_specialty": "Turn off specialty",
+    "new_service": "New service",
+    "new_specialty": "New specialty",
+    "add_specialty": "Add a specialty",
+    "fields": {
+      "name": "Service name",
+      "other_name": "Name in {}",
+      "specialty": "Specialty",
+      "type": "Kind of visit",
+      "minutes": "Minutes",
+      "code": "Code (optional)",
+      "price": "Clinic price (optional)",
+      "color": "Colour"
+    },
+    "save_service": "Save service",
+    "save_specialty": "Save specialty",
+    "duplicate": {
+      "title": "Same name already here",
+      "confirm": "Save anyway"
+    },
+    "turn_off_blocked": {
+      "title": "This specialty cannot be turned off yet"
     }
   },
   "money": {

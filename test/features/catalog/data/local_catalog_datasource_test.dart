@@ -11,6 +11,7 @@ import 'package:synapse/features/catalog/data/datasources/local_catalog_datasour
 import 'package:synapse/features/catalog/data/models/service_model.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/domain/rules/bulk_plan.dart';
 
 import '../../../helpers/fake_clock.dart';
@@ -230,6 +231,107 @@ void main() {
       expect(pa.single['default_price_minor'], 20000);
       expect(pb.single['default_price_minor'], 10000);
       expect(await t.db.getAll('SELECT id FROM price_changes'), isEmpty);
+    });
+  });
+
+  group('services and specialties (T077-T078)', () {
+    Future<String> makeDept(String name) => ds.saveDepartment(
+      params: SaveDepartmentParams(
+        name: name,
+        nameI18n: <String, String>{'en': name},
+        colorIndex: 2,
+      ),
+    );
+
+    SaveServiceParams svc(String dept, String name, {String? id, bool confirmed = false}) =>
+        SaveServiceParams(
+          id: id,
+          departmentId: dept,
+          serviceType: ServiceType.procedure,
+          name: name,
+          nameI18n: <String, String>{'en': name},
+          durationMin: 30,
+          confirmedDuplicate: confirmed,
+        );
+
+    test(
+      'a new service is saved, and a second one with the same name waits for confirmation',
+      () async {
+        final String dept = await makeDept('Surgery');
+        final Object first = await ds.saveService(params: svc(dept, 'Extraction'));
+        expect(first, isA<String>());
+        final Object dup = await ds.saveService(params: svc(dept, 'EXTRACTION'));
+        expect(dup, isA<NameExistsWarning>(), reason: 'the same name in the specialty asks first');
+        final Object confirmed = await ds.saveService(
+          params: svc(dept, 'EXTRACTION', confirmed: true),
+        );
+        expect(confirmed, isA<String>());
+        expect(
+          await t.db.getAll('SELECT id FROM catalog_items WHERE department_id = ?', <Object?>[
+            dept,
+          ]),
+          hasLength(2),
+        );
+      },
+    );
+
+    test('changing a service writes the changed column, and its audit row is queued', () async {
+      final String dept = await makeDept('Clinic work');
+      final String id = (await ds.saveService(params: svc(dept, 'Check-up'))) as String;
+      await ds.saveService(
+        params: SaveServiceParams(
+          id: id,
+          departmentId: dept,
+          serviceType: ServiceType.procedure,
+          name: 'Check-up',
+          nameI18n: const <String, String>{'en': 'Check-up'},
+          durationMin: 45,
+        ),
+      );
+      final List<DbRow> rows = await t.db.getAll(
+        'SELECT duration_min FROM catalog_items WHERE id = ?',
+        <Object?>[id],
+      );
+      expect(rows.single['duration_min'], 45);
+      final List<DbRow> audit = await t.db.getAll(
+        "SELECT data FROM ps_crud WHERE data LIKE '%item_changed%' AND data LIKE '%duration_min%'",
+      );
+      expect(audit, isNotEmpty);
+    });
+
+    test(
+      'a specialty with a service working in it cannot be turned off; the counts are given',
+      () async {
+        final String dept = await makeDept('Imaging');
+        await ds.saveService(params: svc(dept, 'X-ray'));
+        final ({int doctors, int services}) left = await ds.setDepartmentActive(
+          id: dept,
+          active: false,
+        );
+        expect(left.services, 1);
+        expect(left.doctors, 0);
+        final List<DbRow> still = await t.db.getAll(
+          'SELECT is_active FROM departments WHERE id = ?',
+          <Object?>[dept],
+        );
+        expect(still.single['is_active'], 1, reason: 'nothing changed');
+      },
+    );
+
+    test('once its services are turned off the specialty can be turned off', () async {
+      final String dept = await makeDept('Lab');
+      final String id = (await ds.saveService(params: svc(dept, 'Blood test'))) as String;
+      await ds.setServiceActive(id: id, active: false);
+      final ({int doctors, int services}) left = await ds.setDepartmentActive(
+        id: dept,
+        active: false,
+      );
+      expect(left.services, 0);
+      final List<DbRow> row = await t.db.getAll(
+        'SELECT is_active FROM departments WHERE id = ?',
+        <Object?>[dept],
+      );
+      expect(row.single['is_active'], 0);
     });
   });
 }

@@ -17,6 +17,7 @@ import 'package:synapse/features/catalog/domain/entities/preset.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/apply_preset_params.dart';
+import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/domain/params/price_params.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
@@ -84,6 +85,22 @@ class _CatalogRepo implements CatalogRepo {
       Stream<Either<Failure, CurrencyCode>>.value(
         Right<Failure, CurrencyCode>(CurrencyCode.of('EGP')),
       );
+
+  @override
+  Future<Either<Failure, String>> saveService({required SaveServiceParams params}) async =>
+      Right<Failure, String>(params.id ?? 'new-service');
+
+  @override
+  Future<Either<Failure, Unit>> setServiceActive({required SetActiveParams params}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
+  Future<Either<Failure, String>> saveDepartment({required SaveDepartmentParams params}) async =>
+      Right<Failure, String>(params.id ?? 'new-dept');
+
+  @override
+  Future<Either<Failure, Unit>> setDepartmentActive({required SetActiveParams params}) async =>
+      const Right<Failure, Unit>(unit);
 }
 
 PresetCatalog _catalog() {

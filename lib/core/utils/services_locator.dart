@@ -48,6 +48,7 @@ import 'package:synapse/features/catalog/data/repo/catalog_repo_impl.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
+import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/sample_data_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
@@ -215,6 +216,10 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ApplyBulkChangeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPriceHistoryUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClinicCurrencyUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveServiceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveDepartmentUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetServiceActiveUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetDepartmentActiveUsecase(repo: getIt()));
   // Sync
   getIt.registerLazySingleton(() => WatchSyncStatusUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchSyncIssuesUsecase(repo: getIt()));

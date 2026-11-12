@@ -63,4 +63,36 @@ abstract class CatalogStrings {
   static const String detailBy = 'catalog.detail.by';
   static const String detailNote = 'catalog.detail.note';
   static const String bulkPercentInvalid = 'catalog.validation.bulk_percent';
+
+  static const String nameLengthService = 'catalog.validation.name_length';
+  static const String nameLengthDepartment = 'catalog.validation.department_name_length';
+  static const String durationInvalid = 'catalog.validation.duration';
+  static const String codeLength = 'catalog.validation.code_length';
+  static const String nameExists = 'catalog.validation.name_exists';
+  static const String stillInUse = 'catalog.errors.still_in_use';
+  static const String typeConsultation = 'catalog.type.consultation';
+  static const String typeFollowUp = 'catalog.type.follow_up';
+  static const String typeProcedure = 'catalog.type.procedure';
+  static const String typeSession = 'catalog.type.session';
+  static const String typeOther = 'catalog.type.other';
+  static const String showTurnedOff = 'catalog.show_turned_off';
+  static const String turnOff = 'catalog.turn_off';
+  static const String turnOn = 'catalog.turn_on';
+  static const String turnOffSpecialty = 'catalog.turn_off_specialty';
+  static const String newService = 'catalog.new_service';
+  static const String newSpecialty = 'catalog.new_specialty';
+  static const String addSpecialty = 'catalog.add_specialty';
+  static const String fieldName = 'catalog.fields.name';
+  static const String fieldOtherName = 'catalog.fields.other_name';
+  static const String fieldSpecialty = 'catalog.fields.specialty';
+  static const String fieldType = 'catalog.fields.type';
+  static const String fieldMinutes = 'catalog.fields.minutes';
+  static const String fieldCode = 'catalog.fields.code';
+  static const String fieldPrice = 'catalog.fields.price';
+  static const String saveService = 'catalog.save_service';
+  static const String saveSpecialty = 'catalog.save_specialty';
+  static const String duplicateTitle = 'catalog.duplicate.title';
+  static const String duplicateConfirm = 'catalog.duplicate.confirm';
+  static const String turnOffBlockedTitle = 'catalog.turn_off_blocked.title';
+  static const String specialtyColor = 'catalog.fields.color';
 }

@@ -9,6 +9,7 @@ import 'package:synapse/features/catalog/domain/entities/preset.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/apply_preset_params.dart';
+import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/domain/params/price_params.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
@@ -85,6 +86,44 @@ class CatalogRepoImpl with RepoExecutor implements CatalogRepo {
   @override
   Stream<Either<Failure, CurrencyCode>> watchClinicCurrency() {
     return executeStream<CurrencyCode>(datasource.watchClinicCurrency);
+  }
+
+  @override
+  Future<Either<Failure, String>> saveService({required SaveServiceParams params}) {
+    return execute<String>(() async {
+      final Object r = await datasource.saveService(params: params);
+      if (r is Failure) {
+        throw r;
+      }
+      return r as String;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> setServiceActive({required SetActiveParams params}) {
+    return execute<Unit>(() async {
+      await datasource.setServiceActive(id: params.id, active: params.active);
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, String>> saveDepartment({required SaveDepartmentParams params}) {
+    return execute<String>(() => datasource.saveDepartment(params: params));
+  }
+
+  @override
+  Future<Either<Failure, Unit>> setDepartmentActive({required SetActiveParams params}) {
+    return execute<Unit>(() async {
+      final ({int doctors, int services}) left = await datasource.setDepartmentActive(
+        id: params.id,
+        active: params.active,
+      );
+      if (left.doctors > 0 || left.services > 0) {
+        throw DependencyFailure(activeDoctors: left.doctors, activeServices: left.services);
+      }
+      return unit;
+    });
   }
 }
 

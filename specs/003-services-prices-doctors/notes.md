@@ -104,3 +104,26 @@ hamza-insensitive search.
 - Manual checks (no display here): run the app and price five services with the keyboard only
   (T073); +10% on dentistry and compare the preview with the list (T074); history shows the two
   changes (T075). Mark with the date when done.
+
+## Phase 7, US6: keep the service list right (T077–T081)
+
+- Saves: `saveService` (insert or change; only changed columns are written; the search text is rebuilt;
+  one `item_changed` audit row), `setServiceActive`, `saveDepartment`, `setDepartmentActive` (refused
+  with the doctor and service counts while either is above zero; nothing changed then).
+- Duplicate name: a second service with the same name (in either language, however the hamza was typed)
+  in the same specialty returns `NameExistsWarning`; the sheet asks once and saves on confirmation.
+- Rules: name 2 to 80, minutes 5 to 480 in steps of five, code up to 12; a specialty name 2 to 60. All
+  refused without `catalog.manage`.
+- Tests: `local_catalog_datasource_test` (4 more: duplicate and confirmation, changed columns with the audit
+  row, the turn-off refusal with counts, turning off once services are off), `manage_usecases_test` (4).
+- Decisions taken without asking:
+  - "Show turned off" is a checkbox (no switch component exists yet; the doctor "no longer working"
+    switch in T093 will add one).
+  - The service sheet has no kind selector (only `service` exists in this slice) and no price field: a new
+    service needs a price added afterwards on the detail sheet or in Enter prices. The spec allows an
+    optional price here; left out to keep the sheet short.
+  - The specialty colour is a number choice (1 to 8) in the dialog, not colour swatches.
+  - Ctrl+N opens the new service sheet and Ctrl+F focuses the search, in the catalog screen.
+- Manual checks (no display here): new service "Teeth whitening" with an English name, then search for
+  its Arabic name (T080); turn off dentistry while it has services and see the counts (T081); turn it on
+  again from the detail sheet. Mark with the date when done.

@@ -9,7 +9,9 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
+import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/domain/params/price_params.dart';
+import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
 
 class ServiceDetailState extends Equatable {
@@ -53,6 +55,7 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
     required this.watchHistoryUsecase,
     required this.setPriceUsecase,
     required this.watchCurrencyUsecase,
+    required this.setActiveUsecase,
     required this.itemId,
     required this.member,
   }) : super(const ServiceDetailState());
@@ -60,6 +63,7 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
   final WatchPriceHistoryUsecase watchHistoryUsecase;
   final SetClinicPriceUsecase setPriceUsecase;
   final WatchClinicCurrencyUsecase watchCurrencyUsecase;
+  final SetServiceActiveUsecase setActiveUsecase;
   final String itemId;
   final CurrentMember? member;
 
@@ -93,6 +97,18 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
       (_) => _emitIfOpen(state.copyWith(busy: false, clearFailure: true)),
     );
     return ok;
+  }
+
+  /// Turns the service off (kept, hidden from new work) or on again.
+  Future<void> setActive({required bool active}) async {
+    _emitIfOpen(state.copyWith(busy: true, clearFailure: true));
+    final Either<Failure, Unit> r = await setActiveUsecase(
+      params: SetActiveParams(id: itemId, active: active, member: member),
+    );
+    r.fold(
+      (Failure f) => _emitIfOpen(state.copyWith(busy: false, failure: f)),
+      (_) => _emitIfOpen(state.copyWith(busy: false, clearFailure: true)),
+    );
   }
 
   void _emitIfOpen(ServiceDetailState s) {
