@@ -171,6 +171,16 @@ the translation key. The design gallery's test texts are left out.
 | `sync.status.offline` | شغّالين من غير نت | Working offline |
 | `sync.status.waiting` | {} تعديلات مستنية | {} changes waiting |
 | `sync.status.needs_attention` | محتاج انتباه | Needs attention |
+| `sync.status.updating` | بنحدّث من العيادة… | Updating from the clinic… |
+| `sync.panel.title` | المزامنة مع العيادة | Sync with the clinic |
+| `sync.panel.up_to_date` | كل اللي اتعمل على الجهاز ده وصل للعيادة، والجهاز ده فيه كل اللي عند العيادة. | Everything on this PC has reached the clinic, and this PC has everything the clinic has. |
+| `sync.panel.offline` | الجهاز ده مش متّصل بالعيادة. تقدري تكملي شغل؛ التعديلات محفوظة هنا وهتتبعت أول ما النت يرجع. | This PC is not in touch with the clinic. You can keep working; changes are kept safe here and sent when the connection is back. |
+| `sync.panel.waiting` | التعديلات اللي اتعملت هنا في طريقها للعيادة. مفيش حاجة هتضيع. | Changes made here are on their way to the clinic. Nothing is lost. |
+| `sync.panel.attention` | فيه تعديلات معرفناش نحفظها في العيادة. افتحي القايمة وجرّبي تاني أو سيبيها على جنب. | Some changes could not be saved at the clinic. Open the list to retry or set them aside. |
+| `sync.panel.last_contact` | آخر اتصال بالعيادة: {} | Last in touch with the clinic: {} |
+| `sync.panel.never_contacted` | الجهاز ده لسه ما اتصلش بالعيادة. | This PC has not been in touch with the clinic yet. |
+| `sync.panel.open_attention` | شوفي إيه اللي محتاج انتباه | See what needs attention |
+| `sync.panel.close` | إغلاق | Close |
 | `auth.validation.password_required` | اكتبي كلمة السر. | Enter your password. |
 | `auth.welcome.title` | سجّلي دخول على سيناپس | Sign in to SYNAPSE |
 | `auth.welcome.intro` | سجّلي دخول مرة علشان نجهّز الجهاز ده لعيادتك. | Sign in once to set this PC up for your clinic. |

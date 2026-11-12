@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/domain/entities/device_registration_entity.dar
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
+import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -18,6 +19,7 @@ import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/features/shell/presentation/widgets/alerts_bell.dart';
+import 'package:synapse/features/shell/presentation/widgets/sync_status_slot.dart';
 import 'package:synapse/features/shell/presentation/widgets/user_menu.dart';
 
 /// Top bar: global search, "saved on this device" status, alerts, language, appearance.
@@ -30,8 +32,23 @@ class AppTopBar extends StatelessWidget {
     this.onLock,
     this.onSwitchUser,
     this.onChangePin,
+    this.onOpenAttention,
     super.key,
   });
+
+  /// Opens "Needs attention" from the sync panel.
+  final VoidCallback? onOpenAttention;
+
+  /// Without a sync status cubit above (gallery, plain widget tests) the bar keeps the plain
+  /// "saved on this device" chip.
+  static bool _hasSyncStatus(BuildContext context) {
+    try {
+      context.read<SyncStatusCubit>();
+      return true;
+    } on ProviderNotFoundException {
+      return false;
+    }
+  }
 
   /// The member working now and the account menu actions (absent where there is no session).
   final String? userName;
@@ -77,17 +94,20 @@ class AppTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSizes.s16),
-          Tooltip(
-            message: ShellStrings.statusSavedHint.tr(),
-            child: compact
-                ? Icon(AppIcons.saved, size: 20, color: c.success)
-                : AppStatusChip(
-                    key: const ValueKey<String>('status_chip'),
-                    label: ShellStrings.statusSaved.tr(),
-                    tone: AppTone.success,
-                    icon: AppIcons.saved,
-                  ),
-          ),
+          if (_hasSyncStatus(context))
+            SyncStatusSlot(compact: compact, onOpenAttention: onOpenAttention)
+          else
+            Tooltip(
+              message: ShellStrings.statusSavedHint.tr(),
+              child: compact
+                  ? Icon(AppIcons.saved, size: 20, color: c.success)
+                  : AppStatusChip(
+                      key: const ValueKey<String>('status_chip'),
+                      label: ShellStrings.statusSaved.tr(),
+                      tone: AppTone.success,
+                      icon: AppIcons.saved,
+                    ),
+            ),
           const SizedBox(width: AppSizes.s8),
           alerts ?? const AlertsBell(),
           AppIconButton(

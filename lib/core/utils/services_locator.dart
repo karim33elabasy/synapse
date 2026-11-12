@@ -33,7 +33,10 @@ import 'package:synapse/core/sync/data/synapse_connector.dart';
 import 'package:synapse/core/sync/data/sync_controller.dart';
 import 'package:synapse/core/sync/data/sync_credentials.dart';
 import 'package:synapse/core/sync/data/sync_issues_store.dart';
+import 'package:synapse/core/sync/data/sync_repo_impl.dart';
 import 'package:synapse/core/sync/data/upload_remote.dart';
+import 'package:synapse/core/sync/domain/repo/sync_repo.dart';
+import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -151,6 +154,7 @@ void registerDependencies({
   );
   getIt.registerLazySingleton<SessionRepo>(() => SessionRepoImpl(local: getIt(), remote: getIt()));
   getIt.registerLazySingleton<IdleLockRepo>(() => IdleLockRepoImpl(db: getIt()));
+  getIt.registerLazySingleton<SyncRepo>(() => SyncRepoImpl(db: getIt()));
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<AlertsRepo>(() => AlertsRepoImpl(service: getIt()));
   getIt.registerLazySingleton<SampleDataRepo>(() => SampleDataRepoImpl(datasource: getIt()));
@@ -169,6 +173,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ChangeOwnPasswordUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchIdleLockMinutesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SignOutOfThisPcUsecase(repo: getIt()));
+  // Sync
+  getIt.registerLazySingleton(() => WatchSyncStatusUsecase(repo: getIt()));
   // Settings
   getIt.registerLazySingleton(() => WatchThemeModeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetThemeModeUsecase(repo: getIt()));

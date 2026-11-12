@@ -5,9 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
+import 'package:synapse/core/strings/sync_strings.dart';
+import 'package:synapse/core/sync/domain/sync_status_entity.dart';
+import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -249,16 +253,18 @@ class _PatientsScreenState extends State<PatientsScreen> {
                   return const AppSkeleton();
                 }
                 if (state.patients.isEmpty && state.query.isEmpty) {
-                  return AppEmptyState(
-                    icon: AppIcons.emptyPatients,
-                    title: PatientsStrings.emptyTitle.tr(),
-                    body: PatientsStrings.emptyBody.tr(),
-                    action: AppButton(
-                      label: PatientsStrings.newPatient.tr(),
-                      icon: AppIcons.add,
-                      shortcutHint: 'F2',
-                      variant: AppButtonVariant.soft,
-                      onPressed: _openRegister,
+                  return _WithUpdatingLine(
+                    child: AppEmptyState(
+                      icon: AppIcons.emptyPatients,
+                      title: PatientsStrings.emptyTitle.tr(),
+                      body: PatientsStrings.emptyBody.tr(),
+                      action: AppButton(
+                        label: PatientsStrings.newPatient.tr(),
+                        icon: AppIcons.add,
+                        shortcutHint: 'F2',
+                        variant: AppButtonVariant.soft,
+                        onPressed: _openRegister,
+                      ),
                     ),
                   );
                 }
@@ -292,5 +298,63 @@ class _PatientsScreenState extends State<PatientsScreen> {
         ),
       ],
     );
+  }
+}
+
+/// While a new PC is still receiving the clinic's data, an empty list is not the truth yet:
+/// say so above it instead of inviting the person to register someone who may already exist.
+class _WithUpdatingLine extends StatelessWidget {
+  const _WithUpdatingLine({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final SyncStatusCubit? cubit = _maybeSync(context);
+    if (cubit == null) {
+      return child;
+    }
+    return BlocBuilder<SyncStatusCubit, StreamState<SyncStatusEntity>>(
+      bloc: cubit,
+      builder: (BuildContext context, StreamState<SyncStatusEntity> state) {
+        final bool updating =
+            state is SuccessStreamState<SyncStatusEntity> && state.data.firstDownload;
+        if (!updating) {
+          return child;
+        }
+        return Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+              child: Row(
+                key: const ValueKey<String>('patients_updating'),
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: AppSizes.s8),
+                  Text(
+                    SyncStrings.updating.tr(),
+                    style: context.type.caption.copyWith(color: context.colors.textMuted),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: child),
+          ],
+        );
+      },
+    );
+  }
+
+  static SyncStatusCubit? _maybeSync(BuildContext context) {
+    try {
+      return context.read<SyncStatusCubit>();
+    } on ProviderNotFoundException {
+      return null;
+    }
   }
 }

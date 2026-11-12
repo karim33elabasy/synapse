@@ -237,10 +237,10 @@ device code; practice data from slice 001 is removed after confirmation.
 
 **Independent Test**: quickstart "US5 Status".
 
-- [ ] T076 [P] [US5] `test/core/sync/sync_status_test.dart`: the priority order in `data-model.md` "Sync status" (needsAttention > offline > waiting > upToDate) from PowerSync status, queue count and open issues
-- [ ] T077 [US5] `SyncRepo.watchStatus`, `WatchSyncStatusUsecase`, real `SyncStatusCubit` in `lib/core/sync/manager/sync_status_cubit.dart` provided in `lib/app_providers.dart` (replaces the fixed "saved on this device" status from slice 001)
-- [ ] T078 [P] [US5] Components `AppSyncStatus` (dot + word, never colour alone) and `AppSyncPanel` (last contact, waiting count, link to the list) in `lib/core/widgets/`; gallery and goldens
-- [ ] T079 [US5] Put `AppSyncStatus` in the top bar; widget test across the four states in both languages; the patient list shows an "updating" line while the first download of a clinic is running (spec edge case "Many patients arriving at once"), from the sync status's downloading flag
+- [X] T076 [P] [US5] `test/core/sync/sync_status_test.dart`: the priority order in `data-model.md` "Sync status" (needsAttention > offline > waiting > upToDate) from PowerSync status, queue count and open issues
+- [X] T077 [US5] `SyncRepo.watchStatus`, `WatchSyncStatusUsecase`, real `SyncStatusCubit` in `lib/core/sync/manager/sync_status_cubit.dart` provided in `lib/app_providers.dart` (replaces the fixed "saved on this device" status from slice 001)
+- [X] T078 [P] [US5] Components `AppSyncStatus` (dot + word, never colour alone) and `AppSyncPanel` (last contact, waiting count, link to the list) in `lib/core/widgets/`; gallery and goldens
+- [X] T079 [US5] Put `AppSyncStatus` in the top bar; widget test across the four states in both languages; the patient list shows an "updating" line while the first download of a clinic is running (spec edge case "Many patients arriving at once"), from the sync status's downloading flag
 
 **Checkpoint**: the top bar tells the truth about sync.
 

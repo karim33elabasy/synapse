@@ -28,6 +28,10 @@ abstract class AppIcons {
   static const IconData copy = LucideIcons.copy;
   static const IconData edit = LucideIcons.pencil;
   static const IconData saved = LucideIcons.hardDrive;
+  static const IconData syncUpToDate = LucideIcons.cloudCheck;
+  static const IconData syncOffline = LucideIcons.cloudOff;
+  static const IconData syncWaiting = LucideIcons.cloudUpload;
+  static const IconData syncAttention = LucideIcons.triangleAlert;
   static const IconData user = LucideIcons.user;
   static const IconData family = LucideIcons.usersRound;
   static const IconData phone = LucideIcons.phone;

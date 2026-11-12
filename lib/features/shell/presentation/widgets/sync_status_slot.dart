@@ -1,0 +1,85 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart' as intl;
+import 'package:synapse/core/strings/sync_strings.dart';
+import 'package:synapse/core/sync/domain/sync_status_entity.dart';
+import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/widgets/app_sync_status.dart';
+
+/// The word for a sync status (the waiting count is part of it).
+String syncLabel(SyncStatusEntity s) => switch (s.state) {
+  SyncState.needsAttention => SyncStrings.needsAttention.tr(),
+  SyncState.offline => SyncStrings.offline.tr(),
+  SyncState.waiting => SyncStrings.waiting.tr(args: <String>['${s.waitingCount}']),
+  SyncState.upToDate => SyncStrings.upToDate.tr(),
+};
+
+/// The sync status in the top bar. Press opens the panel with the details.
+class SyncStatusSlot extends StatelessWidget {
+  const SyncStatusSlot({required this.compact, this.onOpenAttention, super.key});
+
+  final bool compact;
+
+  /// Opens "Needs attention" (offered in the panel only when something needs it).
+  final VoidCallback? onOpenAttention;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<SyncStatusCubit, StreamState<SyncStatusEntity>>(
+      builder: (BuildContext context, StreamState<SyncStatusEntity> state) {
+        final SyncStatusEntity status = state is SuccessStreamState<SyncStatusEntity>
+            ? state.data
+            : const SyncStatusEntity(state: SyncState.offline);
+        return KeyedSubtree(
+          key: const ValueKey<String>('sync_status'),
+          child: AppSyncStatus(
+            state: status.state,
+            label: syncLabel(status),
+            compact: compact,
+            onPressed: () => _openPanel(context, status),
+          ),
+        );
+      },
+    );
+  }
+
+  void _openPanel(BuildContext context, SyncStatusEntity status) {
+    final String? last = status.lastContactAt == null
+        ? null
+        : intl.DateFormat.yMMMd(
+            context.locale.toString(),
+          ).add_jm().format(status.lastContactAt!.toLocal());
+    showDialog<void>(
+      context: context,
+      barrierColor: context.colors.scrim,
+      builder: (BuildContext dialogContext) => AppSyncPanel(
+        state: status.state,
+        statusLabel: syncLabel(status),
+        title: SyncStrings.panelTitle.tr(),
+        explanation: switch (status.state) {
+          SyncState.needsAttention => SyncStrings.panelAttention.tr(),
+          SyncState.offline => SyncStrings.panelOffline.tr(),
+          SyncState.waiting => SyncStrings.panelWaiting.tr(),
+          SyncState.upToDate => SyncStrings.panelUpToDate.tr(),
+        },
+        lastContact: last == null
+            ? SyncStrings.neverContacted.tr()
+            : SyncStrings.lastContact.tr(args: <String>[last]),
+        closeLabel: SyncStrings.close.tr(),
+        openAttentionLabel: status.state == SyncState.needsAttention
+            ? SyncStrings.openAttention.tr()
+            : null,
+        onClose: () => Navigator.of(dialogContext).pop(),
+        onOpenAttention: onOpenAttention == null
+            ? null
+            : () {
+                Navigator.of(dialogContext).pop();
+                onOpenAttention!();
+              },
+      ),
+    );
+  }
+}

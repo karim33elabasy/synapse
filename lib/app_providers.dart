@@ -7,6 +7,7 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/manager/idle_lock_cubit.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
+import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
@@ -43,6 +44,9 @@ class AppProviders extends StatelessWidget {
         ),
         BlocProvider<IdleLockCubit>(
           create: (_) => IdleLockCubit(watchIdleLockMinutesUsecase: getIt())..watch(),
+        ),
+        BlocProvider<SyncStatusCubit>(
+          create: (_) => SyncStatusCubit(watchSyncStatusUsecase: getIt())..watch(),
         ),
         BlocProvider<ThemeCubit>(
           create: (_) =>

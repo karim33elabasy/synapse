@@ -95,6 +95,28 @@ class PowerSyncAppDatabase implements AppDatabase {
     }
   }
 
+  static ConnectionStatus _status(SyncStatus s) => ConnectionStatus(
+    connected: s.connected,
+    downloading: s.downloading,
+    uploading: s.uploading,
+    hasSynced: s.hasSynced ?? false,
+    lastSyncedAt: s.lastSyncedAt,
+  );
+
+  @override
+  Stream<ConnectionStatus> watchConnection() async* {
+    yield _status(_db.currentStatus);
+    yield* _db.statusStream.map(_status);
+  }
+
+  @override
+  Stream<int> watchPendingUploads() {
+    return _db
+        .watch('SELECT COUNT(*) AS n FROM ps_crud', triggerOnTables: const <String>{'ps_crud'})
+        .map((ResultSet r) => (r.first['n'] as int?) ?? 0)
+        .distinct();
+  }
+
   @override
   Future<void> clearSyncedData() async {
     try {

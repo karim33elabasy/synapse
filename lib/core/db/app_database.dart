@@ -9,6 +9,26 @@ import 'package:uuid/uuid.dart';
 
 typedef DbRow = Map<String, Object?>;
 
+/// How this PC stands with the clinic's server (the sync connection), without exposing the
+/// sync library to features.
+class ConnectionStatus {
+  const ConnectionStatus({
+    this.connected = false,
+    this.downloading = false,
+    this.uploading = false,
+    this.hasSynced = false,
+    this.lastSyncedAt,
+  });
+
+  final bool connected;
+  final bool downloading;
+  final bool uploading;
+
+  /// The first full download of the clinic's data has completed on this PC.
+  final bool hasSynced;
+  final DateTime? lastSyncedAt;
+}
+
 /// What a feature may do with the local database.
 ///
 /// There is deliberately no delete: rows are soft-deleted with `deleted_at`,
@@ -20,6 +40,12 @@ abstract class AppDatabase {
   Future<List<DbRow>> getAll(String sql, [List<Object?> parameters = const <Object?>[]]);
 
   Future<DbRow?> getOptional(String sql, [List<Object?> parameters = const <Object?>[]]);
+
+  /// The sync connection, live: connected or not, downloading, uploading, last synced.
+  Stream<ConnectionStatus> watchConnection();
+
+  /// How many local changes have not been sent to the server yet, live.
+  Stream<int> watchPendingUploads();
 
   /// Everything the action writes is saved together or not at all.
   Future<T> writeTransaction<T>(Future<T> Function(DbTransaction tx) action);

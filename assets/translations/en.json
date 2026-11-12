@@ -335,7 +335,19 @@
       "up_to_date": "Up to date",
       "offline": "Working offline",
       "waiting": "{} changes waiting",
-      "needs_attention": "Needs attention"
+      "needs_attention": "Needs attention",
+      "updating": "Updating from the clinic…"
+    },
+    "panel": {
+      "title": "Sync with the clinic",
+      "up_to_date": "Everything on this PC has reached the clinic, and this PC has everything the clinic has.",
+      "offline": "This PC is not in touch with the clinic. You can keep working; changes are kept safe here and sent when the connection is back.",
+      "waiting": "Changes made here are on their way to the clinic. Nothing is lost.",
+      "attention": "Some changes could not be saved at the clinic. Open the list to retry or set them aside.",
+      "last_contact": "Last in touch with the clinic: {}",
+      "never_contacted": "This PC has not been in touch with the clinic yet.",
+      "open_attention": "See what needs attention",
+      "close": "Close"
     }
   }
 }
