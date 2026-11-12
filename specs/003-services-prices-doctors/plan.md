@@ -123,7 +123,7 @@ lib/features/doctors/
   presentation/ (doctors_screen [today, week, all], doctor_profile_screen, doctor_sheet,
                  period_editor, manager/, widgets/)
 lib/features/settings/presentation/settings_screen.dart   # adds the Services and prices card
-supabase/migrations/ (17 files, contracts/server-contract.md) · supabase/tests/catalog_security.test.sql
+supabase/migrations/ (15 files, contracts/server-contract.md) · supabase/tests/catalog_security.test.sql
 powersync/sync-config.yaml                  # eight queries added to the clinic stream
 test/… mirrors lib/; test/goldens/ new screens and components
 ```
