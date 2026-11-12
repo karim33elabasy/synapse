@@ -132,3 +132,34 @@ hamza-insensitive search.
 
 - T082–T084 done: doctor and service-rule entities, `OfferedServices.resolve` (inactive services never offered; include wins over exclude; flag off gives only includes), its six tests, and the `DoctorsStrings` validation keys (en and ar).
 - Remaining in Phase 8: doctors repo and datasource (T085+), use cases wiring, doctors screen and sheets.
+
+## Known failures for review (recorded 2026-11-12, not caused by slice 003 Phase 8)
+
+Full `flutter test` on branch claude/stoic-gates-nedwap after commit 707def4 (the user's lock-screen and clinic-settings commit):
+
+- `test/goldens/slice2_screens_test.dart`: clinic settings (light/dark, en/ar), staff at tablet width ar, needs-attention dark_en/dark_ar. Pixel diffs (e.g. clinic settings light_en 22.19%). Cause: the clinic-settings redesign was not followed by a golden regeneration. Failure images are under `test/goldens/failures/` (not committed).
+- `test/goldens/lock_components_test.dart` (person tiles and lock frame, light/dark, en/ar): pixel diffs after the lock-screen redesign. Same cause.
+- `test/sync/two_devices_test.dart`: `(setUpAll)` error in the full run only; run alone it only skips. Not investigated.
+
+Decision for the reviewer: regenerate the goldens for the redesigned screens (`flutter test --update-goldens`) after a visual check, and investigate the two_devices setUpAll under the full run. The gate is NOT green on this branch until these are resolved; slice 003 work continues on top of it.
+
+### Phase 8 status (doctors) — for the reviewer
+
+Ticked after code and tests passed: T085 (repo, model, SQL), T086 (local datasource and repo impl), T087 (per-doctor price), T088 (offline doctors test, 8 cases), T089 (use cases, registered), T090 (strings and glossary; the `doctors.*` JSON sections are generated from one table, so the constants and the JSON keys match).
+
+Implemented but NOT ticked (their verify step is "run the app", which this cloud session cannot do; the widget test covers only the list):
+- T091 doctors screen: list, search, show-turned-off, Today and This week empty states. Widget test: `test/features/doctors/presentation/doctors_screen_test.dart` (3 cases, passing).
+- T092 doctor sheet: built as a dialog (`doctor_sheet.dart`), not a 640 side sheet. Duplicate-name confirm is wired. No widget test yet.
+- T093 doctor profile: header, Details, "Working hours" tab (empty until US4), "No longer working" with confirm. No widget test yet.
+- T094 services tab: "offers every service" switch, offered list with own price (AppMoneyField, catalog.manage), remove, add from another specialty. No widget test yet.
+
+Manual checks for the owner (cannot run here): open Doctors, add three doctors, open a profile, give one doctor an own price, turn one doctor off and on.
+
+Deviations, for the reviewer:
+- The task list names separate use-case files (T089); the use cases are in `doctor_usecases.dart`.
+- There is no `AppSwitch` widget in the repo, so "No longer working" is a button with a confirm dialog (T093), not a switch.
+- The sheet is a dialog, not a 640 side sheet (T092).
+- The doctor's branch list is shown as "All branches" or "Some branches" because branch names are not loaded on this screen yet.
+- The offered-services and own-price data come through one profile cubit (`DoctorProfileCubit`), which reads the doctor, the offered services, the clinic services, the currency and the doctor's own prices together.
+
+Gate on this commit: format, analyze, UI rules and no-stubs pass; `flutter test` has the 8 known golden and two_devices failures listed above and nothing new (doctor tests: 17 passing).

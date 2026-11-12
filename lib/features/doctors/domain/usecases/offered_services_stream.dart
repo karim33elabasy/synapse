@@ -56,3 +56,29 @@ Stream<R> combineLatest3<A, B, C, R>(
   );
   return out.stream;
 }
+
+/// Two-stream version of [combineLatest3].
+Stream<R> combineLatest2<A, B, R>(Stream<A> a, Stream<B> b, R Function(A a, B b) combine) {
+  return combineLatest3<A, B, bool, R>(
+    a,
+    b,
+    Stream<bool>.value(true),
+    (A x, B y, bool _) => combine(x, y),
+  );
+}
+
+/// Four-stream version (the doctor profile watches the doctor, the offered services, the clinic's services
+/// and the currency).
+Stream<R> combineLatest4<A, B, C, D, R>(
+  Stream<A> a,
+  Stream<B> b,
+  Stream<C> c,
+  Stream<D> d,
+  R Function(A a, B b, C c, D d) combine,
+) {
+  return combineLatest2<(A, B), (C, D), R>(
+    combineLatest2<A, B, (A, B)>(a, b, (A x, B y) => (x, y)),
+    combineLatest2<C, D, (C, D)>(c, d, (C x, D y) => (x, y)),
+    (ab, cd) => combine(ab.$1, ab.$2, cd.$1, cd.$2),
+  );
+}

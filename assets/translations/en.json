@@ -616,6 +616,83 @@
     }
   },
   "doctors": {
+    "title": "Doctors",
+    "new_doctor": "New doctor",
+    "search_hint": "Search doctors",
+    "tab": {
+      "today": "Today",
+      "this_week": "This week",
+      "all": "All doctors"
+    },
+    "empty": {
+      "title": "No doctors yet",
+      "body": "Add the doctors who work in the clinic."
+    },
+    "soon": {
+      "title": "Nothing to show yet",
+      "body": "This view comes with the working hours."
+    },
+    "columns": {
+      "name": "Doctor",
+      "specialty": "Specialty",
+      "phone": "Phone",
+      "state": "State"
+    },
+    "state": {
+      "active": "Working",
+      "inactive": "No longer working"
+    },
+    "show_inactive": "Show doctors no longer working",
+    "sheet": {
+      "new_title": "New doctor",
+      "edit_title": "Edit doctor"
+    },
+    "field": {
+      "name": "Name",
+      "title": "Title",
+      "title_hint": "Dr., Prof.",
+      "specialty": "Specialty",
+      "specialty_placeholder": "Choose a specialty",
+      "phone": "Phone",
+      "notes": "Notes",
+      "offers_all": "Offers every service of the specialty"
+    },
+    "save": "Save",
+    "duplicate": {
+      "title": "A doctor has this name",
+      "body": "Another doctor has the same name. Save this one anyway?",
+      "save_anyway": "Save anyway"
+    },
+    "profile": {
+      "edit": "Edit",
+      "tab": {
+        "details": "Details",
+        "services": "Services and prices",
+        "hours": "Working hours"
+      },
+      "hours_soon": "Working hours come with the next update.",
+      "turn_off": "Mark as no longer working",
+      "turn_on": "Working here again",
+      "turn_off_title": "Mark as no longer working?",
+      "turn_off_body": "The doctor stays in the records and can be turned back on."
+    },
+    "details": {
+      "phone": "Phone",
+      "branches": "Branches",
+      "notes": "Notes",
+      "branches_some": "Some branches"
+    },
+    "all_branches": "All branches",
+    "services": {
+      "offers_all": "Offers every service of {}",
+      "add": "Add a service from another specialty",
+      "add_placeholder": "Choose a service",
+      "own_price": "Own price",
+      "clinic_price": "Clinic price",
+      "remove": "Remove",
+      "empty": "No services yet."
+    },
+    "saved": "Doctor saved",
     "validation": {
       "name_length": "The name must be 2 to 80 characters.",
       "title_length": "The title is too long (up to 20 characters).",

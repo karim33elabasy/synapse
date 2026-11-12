@@ -24,6 +24,10 @@ import 'package:synapse/features/catalog/presentation/manager/service_detail_cub
 import 'package:synapse/features/catalog/presentation/price_entry_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
+import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
+import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
+import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
+import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
@@ -399,11 +403,45 @@ abstract class AppRouter {
                 );
               },
             ),
-            // Doctors: a temporary page until the Doctors screens arrive (specs/003 T089).
+            // Doctors (specs/003 T091-T094): the list, and one doctor's profile.
             GoRoute(
               path: AppRoutes.doctors,
-              pageBuilder: (_, GoRouterState s) =>
-                  _page(s, const ComingSoonScreen(section: 'doctors')),
+              pageBuilder: (_, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) => BlocProvider<DepartmentsCubit>(
+                    create: (_) => DepartmentsCubit(watchUsecase: getIt())..watch(),
+                    child: BlocProvider<DoctorsListCubit>(
+                      create: (_) => DoctorsListCubit(watchUsecase: getIt())..watch(),
+                      child: DoctorsScreen(actions: _doctorActions(c, lock)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: AppRoutes.doctorProfile,
+              pageBuilder: (_, GoRouterState s) {
+                final String id = s.pathParameters['id'] ?? '';
+                return _page(
+                  s,
+                  Builder(
+                    builder: (BuildContext c) => BlocProvider<DepartmentsCubit>(
+                      create: (_) => DepartmentsCubit(watchUsecase: getIt())..watch(),
+                      child: BlocProvider<DoctorProfileCubit>(
+                        create: (_) => DoctorProfileCubit(
+                          watchDoctorUsecase: getIt(),
+                          watchOfferedUsecase: getIt(),
+                          watchServicesUsecase: getIt(),
+                          watchCurrencyUsecase: getIt(),
+                          watchOwnPricesUsecase: getIt(),
+                        )..watch(id),
+                        child: DoctorProfileScreen(doctorId: id, actions: _doctorActions(c, lock)),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
             GoRoute(
               path: AppRoutes.comingSoon,
@@ -436,6 +474,16 @@ abstract class AppRouter {
     final SessionState s = context.read<SessionBloc>().state;
     return s is SessionUnlocked ? s.member : null;
   }
+
+  static DoctorActions _doctorActions(BuildContext c, bool lock) => DoctorActions(
+    canManageDoctors: lock && _can(c, Permission.doctorsManage),
+    canManagePrices: lock && _can(c, Permission.catalogManage),
+    member: lock ? _currentMember(c) : null,
+    saveUsecase: getIt(),
+    setActiveUsecase: getIt(),
+    setRuleUsecase: getIt(),
+    setPriceUsecase: getIt(),
+  );
 
   static bool _can(BuildContext context, Permission p) {
     final SessionState s = context.read<SessionBloc>().state;

@@ -230,6 +230,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetDoctorActiveUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetServiceRuleUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorPriceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchOwnPricesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetClinicPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => const PlanBulkChangeUsecase());
   getIt.registerLazySingleton(() => ApplyBulkChangeUsecase(repo: getIt()));

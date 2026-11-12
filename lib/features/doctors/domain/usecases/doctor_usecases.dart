@@ -96,17 +96,26 @@ class SaveDoctorUsecase extends MainUsecase<String, SaveDoctorParams> {
   static Failure? validate(SaveDoctorParams p) {
     final int n = p.name.trim().length;
     if (n < 2 || n > 80) {
-      return const ValidationFailure(field: 'name', messageKey: DoctorsStrings.nameLengthError);
+      return const ValidationFailure(
+        field: 'name',
+        messageKey: DoctorsStrings.validationNameLength,
+      );
     }
     if ((p.title ?? '').trim().length > 20) {
-      return const ValidationFailure(field: 'title', messageKey: DoctorsStrings.titleLengthError);
+      return const ValidationFailure(
+        field: 'title',
+        messageKey: DoctorsStrings.validationTitleLength,
+      );
     }
     if ((p.notes ?? '').length > 1000) {
-      return const ValidationFailure(field: 'notes', messageKey: DoctorsStrings.notesLengthError);
+      return const ValidationFailure(
+        field: 'notes',
+        messageKey: DoctorsStrings.validationNotesLength,
+      );
     }
     final String phone = (p.phoneInput ?? '').trim();
     if (phone.isNotEmpty && PhoneUtil.parse(phone) == null) {
-      return const ValidationFailure(field: 'phone', messageKey: DoctorsStrings.phoneError);
+      return const ValidationFailure(field: 'phone', messageKey: DoctorsStrings.validationPhone);
     }
     return null;
   }
@@ -170,4 +179,15 @@ class SetDoctorPriceUsecase extends MainUsecase<Unit, SetDoctorPriceParams> {
     }
     return repo.setDoctorPrice(params: params);
   }
+}
+
+/// The doctor's own prices, live (the services tab shows them beside each service).
+class WatchOwnPricesUsecase extends StreamUsecase<Map<String, int>, String> {
+  const WatchOwnPricesUsecase({required this.repo});
+
+  final DoctorsRepo repo;
+
+  @override
+  Stream<Either<Failure, Map<String, int>>> call({required String params}) =>
+      repo.watchOwnPrices(params);
 }

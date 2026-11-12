@@ -13,6 +13,9 @@ abstract class DoctorsRepo {
 
   Stream<Either<Failure, DoctorEntity?>> watchDoctor(String id);
 
+  /// The doctor's own prices (item id to minor units), live.
+  Stream<Either<Failure, Map<String, int>>> watchOwnPrices(String doctorId);
+
   /// The service exceptions of one doctor, live.
   Stream<Either<Failure, List<DoctorServiceRuleEntity>>> watchServiceRules(String doctorId);
 

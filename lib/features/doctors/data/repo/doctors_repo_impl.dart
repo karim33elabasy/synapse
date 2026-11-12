@@ -28,6 +28,11 @@ class DoctorsRepoImpl with RepoExecutor implements DoctorsRepo {
   }
 
   @override
+  Stream<Either<Failure, Map<String, int>>> watchOwnPrices(String doctorId) {
+    return executeStream<Map<String, int>>(() => datasource.watchOwnPrices(doctorId));
+  }
+
+  @override
   Stream<Either<Failure, List<DoctorServiceRuleEntity>>> watchServiceRules(String doctorId) {
     return executeStream<List<DoctorServiceRuleEntity>>(
       () => datasource.watchServiceRules(doctorId),

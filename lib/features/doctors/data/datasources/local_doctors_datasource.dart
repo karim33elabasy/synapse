@@ -40,6 +40,20 @@ class LocalDoctorsDatasource {
         .map((List<DbRow> rows) => rows.isEmpty ? null : DoctorModel.fromRow(rows.first));
   }
 
+  /// The doctor's own prices, item id to minor units, live (specs/003 T087).
+  Stream<Map<String, int>> watchOwnPrices(String doctorId) {
+    return db
+        .watch(
+          'SELECT item_id, price_minor FROM ${Tables.itemPrices} WHERE doctor_id = ? AND deleted_at IS NULL',
+          parameters: <Object?>[doctorId],
+        )
+        .map(
+          (List<DbRow> rows) => <String, int>{
+            for (final DbRow r in rows) r['item_id']! as String: r['price_minor']! as int,
+          },
+        );
+  }
+
   Stream<List<DoctorServiceRuleEntity>> watchServiceRules(String doctorId) {
     return db
         .watch(DoctorsSql.serviceRules, parameters: <Object?>[doctorId])

@@ -330,3 +330,68 @@ the translation key. The design gallery's test texts are left out.
 | `devices.this_pc.sign_out_cancel` | خليكي مسجّلة | Stay signed in |
 
 Terms used across slice 002 screens: sign in = سجّلي دخول; sign-in name = اسم الدخول; password = كلمة السر; PIN = الرقم السري; lock = اقفلي الشاشة; switch user = غيّري المستخدم; this PC = الجهاز ده; staff = الموظفين; needs attention = محتاج انتباه; up to date = كله متحدّث; working offline = شغّالين من غير نت; changes waiting = تعديلات مستنية.
+
+
+## Doctors (slice 003)
+
+Keys added with the doctors screens (specs/003 T090). The rows come from `assets/translations/*.json`.
+
+| Key | Arabic | English |
+|---|---|---|
+| `doctors.all_branches` | كل الفروع | All branches |
+| `doctors.columns.name` | الدكتور | Doctor |
+| `doctors.columns.phone` | التليفون | Phone |
+| `doctors.columns.specialty` | التخصص | Specialty |
+| `doctors.columns.state` | الحالة | State |
+| `doctors.details.branches` | الفروع | Branches |
+| `doctors.details.branches_some` | بعض الفروع | Some branches |
+| `doctors.details.notes` | ملاحظات | Notes |
+| `doctors.details.phone` | التليفون | Phone |
+| `doctors.duplicate.body` | فيه دكتور تاني بنفس الاسم. تحبي تحفظيه برضه؟ | Another doctor has the same name. Save this one anyway? |
+| `doctors.duplicate.save_anyway` | احفظي برضه | Save anyway |
+| `doctors.duplicate.title` | فيه دكتور بنفس الاسم | A doctor has this name |
+| `doctors.empty.body` | ضيفي الدكاترة اللي بيشتغلوا في العيادة. | Add the doctors who work in the clinic. |
+| `doctors.empty.title` | مفيش دكاترة لسه | No doctors yet |
+| `doctors.field.name` | الاسم | Name |
+| `doctors.field.notes` | ملاحظات | Notes |
+| `doctors.field.offers_all` | بيقدّم كل خدمات التخصص | Offers every service of the specialty |
+| `doctors.field.phone` | التليفون | Phone |
+| `doctors.field.specialty` | التخصص | Specialty |
+| `doctors.field.specialty_placeholder` | اختاري التخصص | Choose a specialty |
+| `doctors.field.title` | اللقب | Title |
+| `doctors.field.title_hint` | د.، أ.د. | Dr., Prof. |
+| `doctors.new_doctor` | دكتور جديد | New doctor |
+| `doctors.profile.edit` | تعديل | Edit |
+| `doctors.profile.hours_soon` | المواعيد هتيجي في التحديث الجاي. | Working hours come with the next update. |
+| `doctors.profile.tab.details` | التفاصيل | Details |
+| `doctors.profile.tab.hours` | مواعيد الشغل | Working hours |
+| `doctors.profile.tab.services` | الخدمات والأسعار | Services and prices |
+| `doctors.profile.turn_off` | علّمي إنه مش شغال هنا | Mark as no longer working |
+| `doctors.profile.turn_off_body` | الدكتور هيفضل في السجلات وممكن يرجع يشتغل. | The doctor stays in the records and can be turned back on. |
+| `doctors.profile.turn_off_title` | نعلّم إنه مش شغال هنا؟ | Mark as no longer working? |
+| `doctors.profile.turn_on` | رجع يشتغل هنا | Working here again |
+| `doctors.save` | حفظ | Save |
+| `doctors.saved` | اتحفظ الدكتور | Doctor saved |
+| `doctors.search_hint` | ابحثي عن دكتور | Search doctors |
+| `doctors.services.add` | أضيفي خدمة من تخصص تاني | Add a service from another specialty |
+| `doctors.services.add_placeholder` | اختاري خدمة | Choose a service |
+| `doctors.services.clinic_price` | سعر العيادة | Clinic price |
+| `doctors.services.empty` | مفيش خدمات لسه. | No services yet. |
+| `doctors.services.offers_all` | بيقدّم كل خدمات {} | Offers every service of {} |
+| `doctors.services.own_price` | سعره الخاص | Own price |
+| `doctors.services.remove` | شيليها | Remove |
+| `doctors.sheet.edit_title` | تعديل الدكتور | Edit doctor |
+| `doctors.sheet.new_title` | دكتور جديد | New doctor |
+| `doctors.show_inactive` | اعرضي الدكاترة اللي مش شغالين | Show doctors no longer working |
+| `doctors.soon.body` | العرض ده هييجي مع مواعيد الشغل. | This view comes with the working hours. |
+| `doctors.soon.title` | لسه مفيش حاجة تتعرض | Nothing to show yet |
+| `doctors.state.active` | شغال | Working |
+| `doctors.state.inactive` | مش شغال هنا | No longer working |
+| `doctors.tab.all` | كل الدكاترة | All doctors |
+| `doctors.tab.this_week` | الأسبوع ده | This week |
+| `doctors.tab.today` | النهارده | Today |
+| `doctors.title` | الأطباء | Doctors |
+| `doctors.validation.name_length` | الاسم لازم يكون من 2 لحد 80 حرف. | The name must be 2 to 80 characters. |
+| `doctors.validation.notes_length` | الملاحظات طويلة (لحد 1000 حرف). | The notes are too long (up to 1000 characters). |
+| `doctors.validation.phone` | رقم التليفون ده مش صحيح. مثال: 01012345678 | This phone number is not valid. Example: 01012345678 |
+| `doctors.validation.title_length` | اللقب طويل (لحد 20 حرف). | The title is too long (up to 20 characters). |
