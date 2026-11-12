@@ -131,7 +131,7 @@ the main flow) and nothing more.
 - [X] T011 Migration `20261113100700_extend_audit_log_booking.sql`: add `queue_moved`, `queue_urgent`, `queue_arrival_undone`, `appointment_cancelled`, `appointment_rescheduled`, `appointment_no_show`, `booking_settings_changed` and `clinic_rules_changed` to `audit_log_action_check` (copy `20261112111100_extend_audit_log_catalog.sql`, keep all existing actions).
 - [X] T012 Migration `20261113100800_publication_booking.sql`: add the four tables to the PowerSync publication (copy `20261112111300_publication_catalog.sql`). Add four queries to `powersync/sync-config.yaml`, with columns listed explicitly and without `field_times`, in the same style as the doctors queries.
 - [ ] T013 Apply T004–T012 to dev in order with MCP `apply_migration` (same SQL as the files), then run `get_advisors` (security and performance). Record the result in `specs/004-booking-queue/notes.md` (create it).
-- [ ] T014 pgTAP `supabase/tests/booking_security.test.sql` with **6 checks**, using fixtures like `supabase/tests/catalog_security.test.sql`:
+- [X] T014 pgTAP `supabase/tests/booking_security.test.sql` with **6 checks**, using fixtures like `supabase/tests/catalog_security.test.sql`:
   1. clinic B cannot read clinic A's appointments;
   2. a member without `appointments.manage` cannot book through `merge_row`;
   3. a member with only `queue.manage` can set `status = 'arrived'` but not `starts`;

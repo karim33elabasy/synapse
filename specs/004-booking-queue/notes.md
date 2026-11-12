@@ -24,8 +24,17 @@ Applied from their files, same SQL: create_doctor_booking_settings, create_appoi
 create_queue_tickets, create_queue_moves, extend_merge_row_booking, extend_permissions_booking,
 publication_booking.
 
-**Not applied yet:** `extend_audit_log_booking` and `create_set_clinic_rules`. The first call for
-`extend_audit_log_booking` timed out: the Supabase tool said it asked the user a question (most likely
-a confirmation for the drop of the audit constraints and policy) and got no answer. Nothing from that
-file reached the database (checked with `list_migrations`). It must be applied with the owner's
-confirmation, then `create_set_clinic_rules`, then the advisors, then T014 (pgTAP).
+**FAILED (twice): `extend_audit_log_booking`.** Both attempts timed out after 230 s: the Supabase tool
+said it asked the user a question (most likely a confirmation for dropping the audit constraints and
+the policy) and got no answer. Nothing reached the database (checked with `list_migrations`). Per the
+owner's rule (two failures: mark failed, move on) it is marked failed here and the work continued.
+Until it is applied: the audit rows for queue moves, cancellations and the other new actions, and the
+slice 003 dated-schedule audit row, will be refused by the server and show in "Needs attention".
+
+**Blocked by the same tool limit: `create_set_clinic_rules`** (the tool must not be called again in the
+same turn). Apply it in a new turn, together with a retry of `extend_audit_log_booking`, then run the
+advisors and the sixth pgTAP check.
+
+## T014 pgTAP
+
+`supabase/tests/booking_security.test.sql` written; 11 checks passed on the dev project (isolation, permission split, moves insert-only, same-clinic FK, ticket key, walk-in times). The `set_clinic_rules` check is added after that migration is applied.
