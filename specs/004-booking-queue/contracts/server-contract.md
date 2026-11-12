@@ -40,8 +40,9 @@ win; the same field goes to the later device time (capped at server time).
 - Merges the patch into `settings` (unknown keys refused with `invalid_value`), writes `timezone` and
   `currency` columns, and inserts one `audit_log` row `clinic_rules_changed` with the old and new
   values.
-- Returns the stored settings. The PC applies the change locally first (optimistic), then calls the
-  function when online; offline, the call waits in the upload queue like other writes (slice 002).
+- Returns the stored settings. The PC calls it directly, like `set_idle_lock_minutes` (slice 002):
+  owner settings are not daily reception work, so they need the internet, and offline the screen says
+  so (`NeedsInternetFailure`). The synced `organizations` row then brings the change to every PC.
 
 ## Sync (`powersync/sync-config.yaml`, clinic stream)
 

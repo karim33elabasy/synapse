@@ -58,7 +58,7 @@ RegionDefaults.forCountry(String code) -> RegionPreset                          
 | `SetUrgentUsecase` | ticket, urgent, reason | `queue.manage` | move row and audit |
 | `WatchQueueMovesUsecase` | branch, day | read | for the owner |
 | `WatchClinicRulesUsecase` | — | read | typed rules |
-| `SaveClinicRulesUsecase` | patch | `settings.clinic` | local write, then `set_clinic_rules` when online |
+| `SaveClinicRulesUsecase` | patch | `settings.clinic` | calls `set_clinic_rules` (needs the internet, like the idle-lock setting) |
 
 ## Failures (new, `lib/core/failure/failure.dart` or the feature's domain)
 
