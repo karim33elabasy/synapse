@@ -3,16 +3,22 @@ import 'dart:convert';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/features/catalog/data/datasources/catalog_sql.dart';
 import 'package:synapse/features/catalog/data/models/department_model.dart';
+import 'package:synapse/features/catalog/data/models/price_change_model.dart';
 import 'package:synapse/features/catalog/data/models/service_model.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
+import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/catalog/domain/rules/bulk_plan.dart';
 import 'package:synapse/features/catalog/domain/rules/preset_merge.dart';
+import 'package:uuid/uuid.dart';
 
 /// The catalog on this PC: reads for the screens and the one write that adds a preset (specs/003
 /// T056). Every row it writes is synced to the clinic; ids are derived from the preset keys so two
@@ -131,5 +137,94 @@ class LocalCatalogDatasource {
         });
       }
     });
+  }
+
+  static const String _currencySql =
+      "COALESCE((SELECT currency FROM organizations LIMIT 1), 'EGP')";
+
+  Stream<CurrencyCode> watchClinicCurrency() {
+    return db
+        .watch('SELECT $_currencySql AS currency')
+        .map((List<DbRow> rows) => CurrencyCode.of((rows.first['currency'] as String?) ?? 'EGP'))
+        .distinct();
+  }
+
+  /// Sets the clinic's price of one service ([newMinor] null removes it) and records the change.
+  Future<void> setClinicPrice({required String itemId, required int? newMinor, String? note}) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? row = await tx.getOptional(
+        'SELECT default_price_minor FROM ${Tables.catalogItems} WHERE id = ?',
+        <Object?>[itemId],
+      );
+      if (row == null) {
+        throw const NotFoundException();
+      }
+      final DbRow currencyRow = (await tx.getOptional('SELECT $_currencySql AS currency'))!;
+      await _changePrice(
+        tx,
+        itemId: itemId,
+        oldMinor: row['default_price_minor'] as int?,
+        newMinor: newMinor,
+        currency: currencyRow['currency'] as String,
+        scope: 'clinic',
+        bulkId: null,
+        note: note,
+      );
+    });
+  }
+
+  /// Applies the rows of a bulk change in one transaction, each with its history row and one bulk id.
+  Future<void> applyBulkChange({required List<BulkRow> rows, required String note}) {
+    final String bulkId = const Uuid().v4();
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow currencyRow = (await tx.getOptional('SELECT $_currencySql AS currency'))!;
+      for (final BulkRow r in rows) {
+        if (!r.applies) {
+          continue;
+        }
+        await _changePrice(
+          tx,
+          itemId: r.service.id,
+          oldMinor: r.oldPrice?.minor,
+          newMinor: r.newPrice!.minor,
+          currency: currencyRow['currency'] as String,
+          scope: 'clinic',
+          bulkId: bulkId,
+          note: note,
+        );
+      }
+    });
+  }
+
+  Future<void> _changePrice(
+    DbTransaction tx, {
+    required String itemId,
+    required int? oldMinor,
+    required int? newMinor,
+    required String currency,
+    required String scope,
+    required String? bulkId,
+    required String? note,
+  }) async {
+    await tx.update(Tables.catalogItems, itemId, <String, Object?>{
+      'default_price_minor': newMinor,
+    });
+    await tx.insert(Tables.priceChanges, <String, Object?>{
+      'item_id': itemId,
+      'scope': scope,
+      'old_minor': oldMinor,
+      'new_minor': newMinor,
+      'currency': currency,
+      'bulk_id': bulkId,
+      'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+      'changed_at': clock.now().toUtc().toIso8601String(),
+    });
+  }
+
+  /// The price history of one service, newest first. Named members come from the synced copy.
+  Stream<List<PriceChangeEntity>> watchPriceHistory(String itemId) {
+    return db
+        .watch(PriceChangeModel.historySql, parameters: <Object?>[itemId])
+        .map((List<DbRow> rows) => rows.map(PriceChangeModel.fromRow).toList());
   }
 }

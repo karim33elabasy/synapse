@@ -31,4 +31,36 @@ abstract class CatalogStrings {
   static const String chooseDone = 'catalog.choose.done';
   static const String chooseStepSpecialties = 'catalog.choose.step_specialties';
   static const String chooseStepServices = 'catalog.choose.step_services';
+
+  static const String priceEntryTitle = 'catalog.price_entry.title';
+  static const String priceEntryOpen = 'catalog.price_entry.open';
+  static const String priceEntryRemaining = 'catalog.price_entry.remaining';
+  static const String bulkTitle = 'catalog.bulk.title';
+  static const String bulkOpen = 'catalog.bulk.open';
+  static const String bulkRaise = 'catalog.bulk.raise';
+  static const String bulkLower = 'catalog.bulk.lower';
+  static const String bulkPercent = 'catalog.bulk.percent';
+  static const String bulkRounding = 'catalog.bulk.rounding';
+  static const String bulkScope = 'catalog.bulk.scope';
+  static const String bulkScopeAll = 'catalog.bulk.scope_all';
+  static const String bulkScopeSpecialty = 'catalog.bulk.scope_specialty';
+  static const String bulkNote = 'catalog.bulk.note';
+  static const String bulkApply = 'catalog.bulk.apply';
+  static const String bulkDone = 'catalog.bulk.done';
+  static const String bulkSkipUnpriced = 'catalog.bulk.skip_unpriced';
+  static const String bulkSkipZero = 'catalog.bulk.skip_zero';
+  static const String bulkColumnNew = 'catalog.bulk.column_new';
+  static const String roundNone = 'catalog.round.none';
+  static const String roundOne = 'catalog.round.one';
+  static const String roundFive = 'catalog.round.five';
+  static const String roundTen = 'catalog.round.ten';
+  static const String roundFifty = 'catalog.round.fifty';
+  static const String detailPrice = 'catalog.detail.price';
+  static const String detailEdit = 'catalog.detail.edit';
+  static const String detailHistory = 'catalog.detail.history';
+  static const String detailNoHistory = 'catalog.detail.no_history';
+  static const String detailFromTo = 'catalog.detail.from_to';
+  static const String detailBy = 'catalog.detail.by';
+  static const String detailNote = 'catalog.detail.note';
+  static const String bulkPercentInvalid = 'catalog.validation.bulk_percent';
 }

@@ -3,8 +3,15 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
+import 'package:synapse/features/catalog/data/models/service_model.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
+import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/catalog/domain/rules/bulk_plan.dart';
 
 import '../../../helpers/fake_clock.dart';
 import '../../../helpers/test_database.dart';
@@ -123,4 +130,119 @@ void main() {
     );
     expect(await t.db.getAll('SELECT id FROM catalog_items'), hasLength(1));
   });
+
+  group('prices (T071)', () {
+    Future<String> seedService(String key, {int? price}) async {
+      final PresetSpecialty dent = spec('dentistry');
+      final PresetService svc = dent.services.firstWhere((PresetService p) => p.key == key);
+      await ds.applyPreset(
+        specialties: <PresetSpecialty>[dent],
+        chosenServiceKeys: <String, Set<String>>{
+          'dentistry': <String>{svc.key},
+        },
+        languageCode: 'ar',
+      );
+      final List<DbRow> rows = await t.db.getAll(
+        'SELECT id FROM catalog_items WHERE preset_key = ?',
+        <Object?>[svc.key],
+      );
+      final String id = rows.single['id']! as String;
+      if (price != null) {
+        await t.db.writeTransaction((DbTransaction tx) async {
+          await tx.update('catalog_items', id, <String, Object?>{'default_price_minor': price});
+        });
+      }
+      return id;
+    }
+
+    List<BulkRow> planFor(List<ServiceEntity> services, double percent) => BulkChangePlan.build(
+      services: services,
+      percent: percent,
+      step: RoundingStep.none,
+    ).getOrElse(() => fail('plan'));
+
+    Future<ServiceEntity> readService(String id) async {
+      final List<DbRow> r = await t.db.getAll('SELECT * FROM catalog_items WHERE id = ?', <Object?>[
+        id,
+      ]);
+      return ServiceModel.fromRow(r.single);
+    }
+
+    test('setting the clinic price writes the price and one history row', () async {
+      final String id = await seedService('dentistry.scaling');
+      await ds.setClinicPrice(itemId: id, newMinor: 25000, note: 'first price');
+      final List<DbRow> row = await t.db.getAll(
+        'SELECT default_price_minor FROM catalog_items WHERE id = ?',
+        <Object?>[id],
+      );
+      expect(row.single['default_price_minor'], 25000);
+      final List<DbRow> history = await t.db.getAll(
+        'SELECT * FROM price_changes WHERE item_id = ?',
+        <Object?>[id],
+      );
+      expect(history, hasLength(1));
+      expect(history.single['new_minor'], 25000);
+      expect(history.single['old_minor'], isNull);
+      expect(history.single['note'], 'first price');
+    });
+
+    test('a bulk change on three services writes three history rows with one bulk id', () async {
+      final List<String> ids = <String>[
+        await seedService('dentistry.scaling', price: 20000),
+        await seedService('dentistry.examination', price: 10000),
+        await seedService('dentistry.xray', price: 5000),
+      ];
+      final List<BulkRow> rows = <BulkRow>[
+        for (final String id in ids) ...planFor(<ServiceEntity>[await readService(id)], 10),
+      ];
+      await ds.applyBulkChange(rows: rows, note: 'May prices');
+      final List<DbRow> history = await t.db.getAll('SELECT bulk_id FROM price_changes');
+      expect(history, hasLength(3));
+      expect(history.map((DbRow h) => h['bulk_id']).toSet(), hasLength(1));
+      expect(history.first['bulk_id'], isNotNull);
+    });
+
+    test('a failing write inside a bulk change leaves every price unchanged', () async {
+      final String a = await seedService('dentistry.scaling', price: 20000);
+      final String b = await seedService('dentistry.examination', price: 10000);
+      final List<BulkRow> rows = <BulkRow>[
+        ...planFor(<ServiceEntity>[await readService(a)], 10),
+        ...planFor(<ServiceEntity>[await readService(b)], 10),
+      ];
+      // The clock fails on the second row: the first row's price write must be rolled back too.
+      final LocalCatalogDatasource failing = LocalCatalogDatasource(
+        db: t.db,
+        identity: const TemporaryIdentity(),
+        clock: _FailOnSecondCall(),
+      );
+      await expectLater(
+        failing.applyBulkChange(rows: rows, note: 'x'),
+        throwsA(isA<StorageException>()),
+      );
+      final List<DbRow> pa = await t.db.getAll(
+        'SELECT default_price_minor FROM catalog_items WHERE id = ?',
+        <Object?>[a],
+      );
+      final List<DbRow> pb = await t.db.getAll(
+        'SELECT default_price_minor FROM catalog_items WHERE id = ?',
+        <Object?>[b],
+      );
+      expect(pa.single['default_price_minor'], 20000);
+      expect(pb.single['default_price_minor'], 10000);
+      expect(await t.db.getAll('SELECT id FROM price_changes'), isEmpty);
+    });
+  });
+}
+
+class _FailOnSecondCall implements ClockService {
+  int _calls = 0;
+
+  @override
+  DateTime now() {
+    _calls++;
+    if (_calls >= 2) {
+      throw StateError('the write of the second row failed');
+    }
+    return DateTime.utc(2026, 11, 12, 9);
+  }
 }

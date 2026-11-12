@@ -83,3 +83,24 @@ hamza-insensitive search.
 - Manual checks not run here (no display in the cloud session): run the app as the owner, add
   dentistry, see the services (T062); run as owner and as receptionist, the receptionist sees no add
   button (T063). Mark these with the date when done.
+
+## Phase 6, US2: set and adjust prices (T065–T076)
+
+- Rules: `BulkChangePlan` (percent -90 to +300, not zero; unpriced services skipped; a cut to zero or
+  below skipped; rounding half up to the chosen step). Money stays integer minor units throughout.
+- Writes: `setClinicPrice` and `applyBulkChange` are one local transaction each; every change inserts
+  its `price_changes` row (scope `clinic`, one bulk id per bulk change). A failing row rolls the whole
+  bulk change back: tested by making the clock fail on the second row.
+- Price history: `price_changes` is a synced table (not insert-only on the PC) so every PC sees the
+  history; the member's name comes from the synced `members` copy.
+- Money fields use the plain text kind with left-to-right digits. The number kind filtered out the
+  decimal point and letters, which would have broken `250.5` and the error message for `abc`; this was
+  found by the price-entry test and fixed in `AppMoneyField`.
+- Tests: `bulk_plan_test` (6), offline price tests in `local_catalog_datasource_test` (3 more, including
+  the rollback), `price_entry_flow_test` (2, keyboard Enter moves on, an error keeps the focus).
+- Decisions taken without asking: the clinic currency is a new `CatalogRepo` method (the repo has five
+  methods now); the bulk sheet uses a segmented scope (all or one specialty) instead of ticked rows;
+  Shift+Enter moves back in the price entry; the service detail shows history newest first.
+- Manual checks (no display here): run the app and price five services with the keyboard only
+  (T073); +10% on dentistry and compare the preview with the list (T074); history shows the two
+  changes (T075). Mark with the date when done.

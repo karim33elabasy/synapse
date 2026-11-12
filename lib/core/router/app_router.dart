@@ -12,8 +12,12 @@ import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/catalog/presentation/catalog_screen.dart';
+import 'package:synapse/features/catalog/presentation/manager/bulk_change_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/catalog_list_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/choose_specialties_cubit.dart';
+import 'package:synapse/features/catalog/presentation/manager/price_entry_cubit.dart';
+import 'package:synapse/features/catalog/presentation/manager/service_detail_cubit.dart';
+import 'package:synapse/features/catalog/presentation/price_entry_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
@@ -216,14 +220,49 @@ abstract class AppRouter {
                           watchNeedingPriceCountUsecase: getIt(),
                         )..watch(),
                         child: CatalogScreen(
+                          canManage: lock && _can(c, Permission.catalogManage),
                           createChooseCubit: () => ChooseSpecialtiesCubit(
                             loadPresetUsecase: getIt(),
                             watchServicesUsecase: getIt(),
                             applyPresetUsecase: getIt(),
                             member: lock ? _currentMember(c) : null,
                           ),
+                          createBulkCubit: () => BulkChangeCubit(
+                            planUsecase: getIt(),
+                            applyUsecase: getIt(),
+                            member: lock ? _currentMember(c) : null,
+                          ),
+                          createDetailCubit: (String itemId) => ServiceDetailCubit(
+                            watchHistoryUsecase: getIt(),
+                            setPriceUsecase: getIt(),
+                            watchCurrencyUsecase: getIt(),
+                            itemId: itemId,
+                            member: lock ? _currentMember(c) : null,
+                          ),
                         ),
                       ),
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'catalog/price-entry',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.catalogManage)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<PriceEntryCubit>(
+                          create: (_) => PriceEntryCubit(
+                            watchServicesUsecase: getIt(),
+                            watchCurrencyUsecase: getIt(),
+                            setClinicPriceUsecase: getIt(),
+                            member: lock ? _currentMember(c) : null,
+                          )..watch(),
+                          child: const PriceEntryScreen(),
+                        );
+                      },
                     ),
                   ),
                 ),

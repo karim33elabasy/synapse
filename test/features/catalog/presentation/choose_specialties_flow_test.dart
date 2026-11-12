@@ -11,10 +11,13 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
+import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/apply_preset_params.dart';
+import 'package:synapse/features/catalog/domain/params/price_params.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
@@ -61,6 +64,26 @@ class _CatalogRepo implements CatalogRepo {
     applied.add(params);
     return const Right<Failure, Unit>(unit);
   }
+
+  @override
+  Future<Either<Failure, Unit>> setClinicPrice({required SetClinicPriceParams params}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
+  Future<Either<Failure, Unit>> applyBulkChange({required ApplyBulkChangeParams params}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
+  Stream<Either<Failure, List<PriceChangeEntity>>> watchPriceHistory(String itemId) =>
+      Stream<Either<Failure, List<PriceChangeEntity>>>.value(
+        const Right<Failure, List<PriceChangeEntity>>(<PriceChangeEntity>[]),
+      );
+
+  @override
+  Stream<Either<Failure, CurrencyCode>> watchClinicCurrency() =>
+      Stream<Either<Failure, CurrencyCode>>.value(
+        Right<Failure, CurrencyCode>(CurrencyCode.of('EGP')),
+      );
 }
 
 PresetCatalog _catalog() {

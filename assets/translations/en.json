@@ -463,7 +463,8 @@
       "price_invalid": "Enter the price as a number, for example 250.",
       "price_negative": "A price cannot be negative.",
       "price_too_high": "That price is too high. The largest is 1,000,000.",
-      "price_decimals": "Too many decimals for this currency."
+      "price_decimals": "Too many decimals for this currency.",
+      "bulk_percent": "Enter a percent from -90 to 300, not zero."
     },
     "title": "Services and prices",
     "search_hint": "Search services",
@@ -495,6 +496,44 @@
       "done": "{} services added.",
       "step_specialties": "Your specialties",
       "step_services": "Services to add"
+    },
+    "price_entry": {
+      "title": "Enter prices",
+      "open": "Enter prices",
+      "remaining": "{} still need a price"
+    },
+    "bulk": {
+      "title": "Change prices in bulk",
+      "open": "Change prices in bulk",
+      "raise": "Raise",
+      "lower": "Lower",
+      "percent": "Percent",
+      "rounding": "Round to",
+      "scope": "Which services",
+      "scope_all": "All services",
+      "scope_specialty": "One specialty",
+      "note": "Why the change",
+      "apply": "Apply to {} services",
+      "done": "Prices changed for {} services.",
+      "skip_unpriced": "no price yet",
+      "skip_zero": "would be zero",
+      "column_new": "New price"
+    },
+    "round": {
+      "none": "Exact",
+      "one": "1",
+      "five": "5",
+      "ten": "10",
+      "fifty": "50"
+    },
+    "detail": {
+      "price": "Clinic price",
+      "edit": "Change price",
+      "history": "Price history",
+      "no_history": "No price changes yet.",
+      "from_to": "From {} to {}",
+      "by": "by {} on {}",
+      "note": "Note"
     }
   },
   "money": {

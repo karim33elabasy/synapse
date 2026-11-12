@@ -8,6 +8,7 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
@@ -18,16 +19,31 @@ import 'package:synapse/core/widgets/app_table.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/catalog/presentation/bulk_change_sheet.dart';
 import 'package:synapse/features/catalog/presentation/choose_specialties_screen.dart';
+import 'package:synapse/features/catalog/presentation/manager/bulk_change_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/catalog_list_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/choose_specialties_cubit.dart';
+import 'package:synapse/features/catalog/presentation/manager/service_detail_cubit.dart';
+import 'package:synapse/features/catalog/presentation/service_detail_sheet.dart';
 
 /// Settings > Services and prices. Anyone who may see the clinic sees the list; the edits come with
 /// their stories. A clinic with no services yet starts from its specialties, here, in place.
 class CatalogScreen extends StatelessWidget {
-  const CatalogScreen({required this.createChooseCubit, super.key});
+  const CatalogScreen({
+    required this.createChooseCubit,
+    required this.canManage,
+    required this.createBulkCubit,
+    required this.createDetailCubit,
+    super.key,
+  });
 
   final ChooseSpecialtiesCubit Function() createChooseCubit;
+
+  /// catalog.manage: the price actions and the edit in the detail sheet are shown only then.
+  final bool canManage;
+  final BulkChangeCubit Function() createBulkCubit;
+  final ServiceDetailCubit Function(String itemId) createDetailCubit;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +63,28 @@ class CatalogScreen extends StatelessWidget {
                 onPressed: () => context.go(AppRoutes.settings),
               ),
               title: CatalogStrings.title.tr(),
+              primaryAction: canManage && !firstRun
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        AppButton(
+                          key: const ValueKey<String>('catalog_bulk'),
+                          label: CatalogStrings.bulkOpen.tr(),
+                          variant: AppButtonVariant.secondary,
+                          onPressed: () => showBulkChangeSheet(
+                            context,
+                            createCubit: () => createBulkCubit()..setServices(state.services),
+                          ),
+                        ),
+                        const SizedBox(width: AppSizes.s8),
+                        AppButton(
+                          key: const ValueKey<String>('catalog_enter_prices'),
+                          label: CatalogStrings.priceEntryOpen.tr(),
+                          onPressed: () => context.go(AppRoutes.priceEntry),
+                        ),
+                      ],
+                    )
+                  : null,
             ),
             if (firstRun)
               Expanded(
@@ -64,7 +102,12 @@ class CatalogScreen extends StatelessWidget {
               _FilterBar(state: state, lang: lang),
               const SizedBox(height: AppSizes.s12),
               Expanded(
-                child: _ServiceTable(state: state, lang: lang),
+                child: _ServiceTable(
+                  state: state,
+                  lang: lang,
+                  canManage: canManage,
+                  createDetailCubit: createDetailCubit,
+                ),
               ),
             ],
           ],
@@ -123,10 +166,17 @@ class _FilterBar extends StatelessWidget {
 }
 
 class _ServiceTable extends StatelessWidget {
-  const _ServiceTable({required this.state, required this.lang});
+  const _ServiceTable({
+    required this.state,
+    required this.lang,
+    required this.canManage,
+    required this.createDetailCubit,
+  });
 
   final CatalogListState state;
   final String lang;
+  final bool canManage;
+  final ServiceDetailCubit Function(String itemId) createDetailCubit;
 
   static Color _hue(BuildContext context, int index) =>
       AppColors.departmentHues[index % AppColors.departmentHues.length];
@@ -150,7 +200,12 @@ class _ServiceTable extends StatelessWidget {
       key: const ValueKey<String>('catalog_table'),
       items: state.services,
       idOf: (ServiceEntity s) => s.id,
-      onOpen: (ServiceEntity _) {},
+      onOpen: (ServiceEntity s) => showServiceDetailSheet(
+        context,
+        service: s,
+        canManage: canManage,
+        createCubit: createDetailCubit,
+      ),
       columns: <AppTableColumn<ServiceEntity>>[
         AppTableColumn<ServiceEntity>(
           label: CatalogStrings.columnName.tr(),

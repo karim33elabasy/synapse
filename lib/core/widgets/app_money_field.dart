@@ -74,7 +74,7 @@ class _AppMoneyFieldState extends State<AppMoneyField> {
       controller: _controller,
       focusNode: _node,
       label: widget.label,
-      kind: AppTextFieldKind.number,
+      kind: AppTextFieldKind.text,
       ltr: true,
       autofocus: widget.autofocus,
       enabled: widget.enabled,

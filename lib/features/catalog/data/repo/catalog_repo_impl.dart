@@ -1,12 +1,15 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/data/datasources/preset_source.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
+import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/apply_preset_params.dart';
+import 'package:synapse/features/catalog/domain/params/price_params.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
 
@@ -52,6 +55,36 @@ class CatalogRepoImpl with RepoExecutor implements CatalogRepo {
       );
       return unit;
     });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> setClinicPrice({required SetClinicPriceParams params}) {
+    return execute<Unit>(() async {
+      await datasource.setClinicPrice(
+        itemId: params.itemId,
+        newMinor: params.price?.minor,
+        note: params.note,
+      );
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> applyBulkChange({required ApplyBulkChangeParams params}) {
+    return execute<Unit>(() async {
+      await datasource.applyBulkChange(rows: params.rows, note: params.note);
+      return unit;
+    });
+  }
+
+  @override
+  Stream<Either<Failure, List<PriceChangeEntity>>> watchPriceHistory(String itemId) {
+    return executeStream<List<PriceChangeEntity>>(() => datasource.watchPriceHistory(itemId));
+  }
+
+  @override
+  Stream<Either<Failure, CurrencyCode>> watchClinicCurrency() {
+    return executeStream<CurrencyCode>(datasource.watchClinicCurrency);
   }
 }
 

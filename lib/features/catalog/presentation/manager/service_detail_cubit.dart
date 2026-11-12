@@ -1,0 +1,110 @@
+import 'dart:async';
+
+import 'package:dartz/dartz.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/money.dart';
+import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
+import 'package:synapse/features/catalog/domain/params/price_params.dart';
+import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
+
+class ServiceDetailState extends Equatable {
+  const ServiceDetailState({
+    this.currency,
+    this.history = const <PriceChangeEntity>[],
+    this.loaded = false,
+    this.failure,
+    this.busy = false,
+  });
+
+  /// The clinic's currency; null until it has been read (editing waits for it).
+  final CurrencyCode? currency;
+  final List<PriceChangeEntity> history;
+  final bool loaded;
+  final Failure? failure;
+  final bool busy;
+
+  ServiceDetailState copyWith({
+    CurrencyCode? currency,
+    List<PriceChangeEntity>? history,
+    bool? loaded,
+    Failure? failure,
+    bool clearFailure = false,
+    bool? busy,
+  }) => ServiceDetailState(
+    currency: currency ?? this.currency,
+    history: history ?? this.history,
+    loaded: loaded ?? this.loaded,
+    failure: clearFailure ? null : (failure ?? this.failure),
+    busy: busy ?? this.busy,
+  );
+
+  @override
+  List<Object?> get props => <Object?>[currency, history, loaded, failure, busy];
+}
+
+/// One service's price history, live, and the change of its clinic price.
+class ServiceDetailCubit extends Cubit<ServiceDetailState> {
+  ServiceDetailCubit({
+    required this.watchHistoryUsecase,
+    required this.setPriceUsecase,
+    required this.watchCurrencyUsecase,
+    required this.itemId,
+    required this.member,
+  }) : super(const ServiceDetailState());
+
+  final WatchPriceHistoryUsecase watchHistoryUsecase;
+  final SetClinicPriceUsecase setPriceUsecase;
+  final WatchClinicCurrencyUsecase watchCurrencyUsecase;
+  final String itemId;
+  final CurrentMember? member;
+
+  StreamSubscription<dynamic>? _history;
+  StreamSubscription<dynamic>? _currency;
+
+  void watch() {
+    _currency?.cancel();
+    _currency = watchCurrencyUsecase(params: const NoParams()).listen((dynamic r) {
+      r.fold((_) {}, (CurrencyCode c) => _emitIfOpen(state.copyWith(currency: c)));
+    });
+    _history?.cancel();
+    _history = watchHistoryUsecase(params: itemId).listen((dynamic r) {
+      r.fold(
+        (Failure f) => _emitIfOpen(state.copyWith(failure: f, loaded: true)),
+        (List<PriceChangeEntity> list) =>
+            _emitIfOpen(state.copyWith(history: list, loaded: true, clearFailure: true)),
+      );
+    });
+  }
+
+  /// [price] null removes the price (the service then needs one again). Returns true when saved.
+  Future<bool> setPrice(Money? price, {String? note}) async {
+    _emitIfOpen(state.copyWith(busy: true, clearFailure: true));
+    final Either<Failure, Unit> r = await setPriceUsecase(
+      params: SetClinicPriceParams(itemId: itemId, price: price, member: member, note: note),
+    );
+    final bool ok = r.isRight();
+    r.fold(
+      (Failure f) => _emitIfOpen(state.copyWith(busy: false, failure: f)),
+      (_) => _emitIfOpen(state.copyWith(busy: false, clearFailure: true)),
+    );
+    return ok;
+  }
+
+  void _emitIfOpen(ServiceDetailState s) {
+    if (!isClosed) {
+      emit(s);
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _history?.cancel();
+    await _currency?.cancel();
+    return super.close();
+  }
+}
