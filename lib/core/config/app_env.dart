@@ -11,7 +11,10 @@ class AppEnv {
   /// Sent to the server at registration and on each connect (`devices.app_version`).
   static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.2.0');
 
-  /// True when the three values were provided at build time.
-  static bool get isConfigured =>
-      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty && powerSyncUrl.isNotEmpty;
+  /// True when the server URL and key were provided at build time. `POWERSYNC_URL` is not
+  /// required yet: sign-in and PC registration work without sync; it is needed from the sync
+  /// story on ([isSyncConfigured]).
+  static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+
+  static bool get isSyncConfigured => isConfigured && powerSyncUrl.isNotEmpty;
 }
