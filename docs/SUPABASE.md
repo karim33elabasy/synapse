@@ -445,7 +445,7 @@ Manual steps for Karim, to be ticked and dated when done:
 
 - [x] Authentication → JWT: the project uses asymmetric signing keys (JWKS shows one ES256 key,
       checked 2026-11-12), so PowerSync needs no shared secret.
-- [x] Edge Functions: `staff-admin` (create_clinic only so far) deployed to the dev project on
+- [x] Edge Functions: `staff-admin` (create_clinic, create_member, reset_password, set_active, set_role; version 2 deployed 2026-11-12) deployed to the dev project on
       2026-11-12 with the Supabase MCP (same file as `supabase/functions/staff-admin/index.ts`,
       `verify_jwt` on). Its service role key is supplied by Supabase to the function and is never
       copied anywhere else. An unauthenticated call returns `401 not_allowed` (checked).
@@ -515,3 +515,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-12 | 002 | Migrations applied to dev from files: `create_contacts_events` (`contacts` with server-only `field_times`, insert-only `events`, `search_normalize` and `contact_search_text` mirroring the app's normaliser, RLS on both), `create_merge_contact` (`security definer`: checks organization, permission and author itself, field-level made-last-wins), `create_powersync_publication` (publication `powersync` for exactly the seven synced tables; role `powersync_role` created WITHOUT a password). pgTAP `merge_contact` (33 checks: the 8 cases, actor mismatch, cross-clinic refusal, no direct writes, events) passes on dev. Open for Karim: set the `powersync_role` password (§7) |
 | 2026-11-12 | 002 | pgTAP `contacts_events_isolation` (17 checks) and `every_synced_table_has_rls` (22 checks, one set per table of the publication) pass on dev; the Dart test `isolation_coverage_test` fails the build when a table of the publication is not named in an isolation test file |
 | 2026-11-12 | 002 | Migration `create_revoke_member_device` applied to dev from its file (closes only the caller's own enrolment). pgTAP `revoke_member_device` (5 checks) passes on dev |
+| 2026-11-12 | 002 | Migration `create_staff_functions` applied to dev from its file: `staff_assert_manager`, `staff_is_last_owner`, `staff_create_member`, `staff_reset_password_flags`, `staff_set_active` (reason required, last Owner refused, open enrolments closed), `staff_set_role` (service role only, each writes `audit_log`) and `set_idle_lock_minutes` (Owner with `settings.clinic`, 1 to 30, audited). `staff-admin` extended with `create_member`, `reset_password`, `set_active` (Auth ban or unban), `set_role` and redeployed (version 2, `verify_jwt` on). pgTAP `staff_rules` (24 checks) passes on dev |

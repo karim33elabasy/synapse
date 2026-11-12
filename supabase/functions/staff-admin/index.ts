@@ -1,7 +1,7 @@
 // staff-admin: the only place that holds the Auth admin key (constitution IV, research R19).
 // It verifies the caller's token, resolves who they are, then calls one SQL function with the
 // service role. Errors are returned as { "code": "<code>" } only, never a stack trace or message.
-// Actions: create_clinic (this task). Member actions are added in slice 002 US8.
+// Actions: create_clinic, create_member, reset_password, set_active, set_role.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Internal address for sign-in names (research R2). Change here and in
@@ -50,6 +50,11 @@ Deno.serve(async (req: Request) => {
     switch (body.action) {
       case "create_clinic":
         return await createClinic(caller, admin, body);
+      case "create_member":
+      case "reset_password":
+      case "set_active":
+      case "set_role":
+        return await memberAction(String(body.action), userData.user.id, admin, body);
       default:
         return fail(400, "invalid_input");
     }
@@ -112,4 +117,150 @@ async function createClinic(
     return fail(400, "invalid_input");
   }
   return json(200, { org_id: orgId });
+}
+
+const ROLE_KEY = /^[a-z_]{2,32}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The error codes the SQL functions raise (as the exception message) pass straight through.
+const KNOWN_CODES = new Set([
+  "not_allowed",
+  "sign_in_name_taken",
+  "reason_required",
+  "last_owner",
+  "member_not_found",
+  "role_not_found",
+]);
+
+function sqlError(message: string | undefined): Response {
+  const code = (message ?? "").trim();
+  if (KNOWN_CODES.has(code)) {
+    return fail(code === "not_allowed" ? 403 : code === "sign_in_name_taken" ? 409 : 400, code);
+  }
+  return fail(500, "server_error");
+}
+
+async function memberAction(
+  action: string,
+  callerUserId: string,
+  admin: ReturnType<typeof createClient>,
+  body: Record<string, unknown>,
+): Promise<Response> {
+  const orgId = typeof body.org_id === "string" ? body.org_id : "";
+  if (!UUID.test(orgId)) return fail(400, "invalid_input");
+
+  // The calling member, found from the verified token (never from the request body).
+  const { data: me } = await admin
+    .from("members")
+    .select("id")
+    .eq("user_id", callerUserId)
+    .eq("org_id", orgId)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (!me) return fail(403, "not_allowed");
+  const callerMemberId = me.id as string;
+
+  // Refuse early (before any Auth change) when the caller lacks the permission.
+  const guard = await admin.rpc("staff_assert_manager", {
+    p_org_id: orgId,
+    p_caller_member_id: callerMemberId,
+  });
+  if (guard.error) return sqlError(guard.error.message);
+
+  const memberId = typeof body.member_id === "string" ? body.member_id : "";
+  if (action !== "create_member" && !UUID.test(memberId)) return fail(400, "invalid_input");
+
+  if (action === "create_member") {
+    const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
+    const signInName = typeof body.sign_in_name === "string" ? body.sign_in_name.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const roleKey = typeof body.role_key === "string" ? body.role_key : "";
+    if (displayName.length < 2 || displayName.length > 60 || !ROLE_KEY.test(roleKey)) {
+      return fail(400, "invalid_input");
+    }
+    if (!SIGN_IN_NAME.test(signInName)) return fail(400, "sign_in_name_invalid");
+    if (password.length < 8 || password.length > 72 || password === signInName) {
+      return fail(400, "password_invalid");
+    }
+    const { data: taken } = await admin.from("members").select("id").eq("sign_in_name", signInName).maybeSingle();
+    if (taken) return fail(409, "sign_in_name_taken");
+
+    const created = await admin.auth.admin.createUser({
+      email: `${signInName}@${STAFF_EMAIL_DOMAIN}`,
+      password,
+      email_confirm: true,
+    });
+    if (created.error || !created.data.user) {
+      const already = (created.error?.message ?? "").toLowerCase().includes("already");
+      return already ? fail(409, "sign_in_name_taken") : fail(500, "server_error");
+    }
+    const { data: id, error } = await admin.rpc("staff_create_member", {
+      p_org_id: orgId,
+      p_caller_member_id: callerMemberId,
+      p_user_id: created.data.user.id,
+      p_display_name: displayName,
+      p_sign_in_name: signInName,
+      p_role_key: roleKey,
+    });
+    if (error) {
+      await admin.auth.admin.deleteUser(created.data.user.id);
+      return sqlError(error.message);
+    }
+    return json(200, { member_id: id });
+  }
+
+  // The member's Auth user, for password and ban changes.
+  const { data: target } = await admin
+    .from("members")
+    .select("user_id")
+    .eq("id", memberId)
+    .eq("org_id", orgId)
+    .maybeSingle();
+  if (!target) return fail(404, "member_not_found");
+  const targetUser = target.user_id as string;
+
+  if (action === "reset_password") {
+    const temporary = typeof body.temporary_password === "string" ? body.temporary_password : "";
+    if (temporary.length < 8 || temporary.length > 72) return fail(400, "password_invalid");
+    const flags = await admin.rpc("staff_reset_password_flags", {
+      p_org_id: orgId,
+      p_caller_member_id: callerMemberId,
+      p_member_id: memberId,
+    });
+    if (flags.error) return sqlError(flags.error.message);
+    const updated = await admin.auth.admin.updateUserById(targetUser, { password: temporary });
+    if (updated.error) return fail(500, "server_error");
+    return json(200, {});
+  }
+
+  if (action === "set_active") {
+    const isActive = body.is_active === true;
+    const reason = typeof body.reason === "string" ? body.reason : null;
+    // Rules first (reason, last Owner): nothing changes in Auth when the rule refuses.
+    const changed = await admin.rpc("staff_set_active", {
+      p_org_id: orgId,
+      p_caller_member_id: callerMemberId,
+      p_member_id: memberId,
+      p_is_active: isActive,
+      p_reason: reason,
+    });
+    if (changed.error) return sqlError(changed.error.message);
+    const banned = await admin.auth.admin.updateUserById(targetUser, {
+      ban_duration: isActive ? "none" : "876000h",
+    });
+    if (banned.error) return fail(500, "server_error");
+    return json(200, {});
+  }
+
+  // set_role
+  const roleKey = typeof body.role_key === "string" ? body.role_key : "";
+  if (!ROLE_KEY.test(roleKey)) return fail(400, "invalid_input");
+  const changed = await admin.rpc("staff_set_role", {
+    p_org_id: orgId,
+    p_caller_member_id: callerMemberId,
+    p_member_id: memberId,
+    p_role_key: roleKey,
+  });
+  if (changed.error) return sqlError(changed.error.message);
+  return json(200, {});
 }
