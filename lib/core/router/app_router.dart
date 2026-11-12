@@ -9,6 +9,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
@@ -21,7 +22,9 @@ import 'package:synapse/features/catalog/presentation/manager/choose_specialties
 import 'package:synapse/features/catalog/presentation/manager/manage_catalog_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/price_entry_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/service_detail_cubit.dart';
+import 'package:synapse/features/catalog/presentation/manager/what_price_cubit.dart';
 import 'package:synapse/features/catalog/presentation/price_entry_screen.dart';
+import 'package:synapse/features/catalog/presentation/what_price_dialog.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
@@ -251,6 +254,10 @@ abstract class AppRouter {
                             member: lock ? _currentMember(c) : null,
                           ),
                           createDetailCubit: (String itemId) => ServiceDetailCubit(
+                            watchOverridesUsecase: getIt(),
+                            watchBranchesUsecase: getIt(),
+                            watchDoctorsUsecase: getIt(),
+                            setBranchPriceUsecase: getIt(),
                             watchHistoryUsecase: getIt(),
                             setPriceUsecase: getIt(),
                             watchCurrencyUsecase: getIt(),
@@ -265,6 +272,37 @@ abstract class AppRouter {
                             setDepartmentActiveUsecase: getIt(),
                           ),
                           member: lock ? _currentMember(c) : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'catalog/what-price',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) => BlocProvider<WhatPriceCubit>(
+                        create: (_) => WhatPriceCubit(
+                          watchServicesUsecase: getIt(),
+                          watchBranchesUsecase: getIt(),
+                          watchDoctorsUsecase: getIt(),
+                          watchRulesUsecase: getIt(),
+                          watchCurrencyUsecase: getIt(),
+                          resolveUsecase: getIt(),
+                          setClinicPriceUsecase: getIt(),
+                          member: lock ? _currentMember(c) : null,
+                        )..watch(),
+                        child: Center(
+                          child: SizedBox(
+                            width: AppSizes.s16 * 35,
+                            child: ListView(
+                              padding: const EdgeInsets.all(AppSizes.s24),
+                              children: <Widget>[
+                                WhatPriceView(canManage: lock && _can(c, Permission.catalogManage)),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),

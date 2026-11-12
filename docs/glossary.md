@@ -395,3 +395,177 @@ Keys added with the doctors screens (specs/003 T090). The rows come from `assets
 | `doctors.validation.notes_length` | الملاحظات طويلة (لحد 1000 حرف). | The notes are too long (up to 1000 characters). |
 | `doctors.validation.phone` | رقم التليفون ده مش صحيح. مثال: 01012345678 | This phone number is not valid. Example: 01012345678 |
 | `doctors.validation.title_length` | اللقب طويل (لحد 20 حرف). | The title is too long (up to 20 characters). |
+
+
+## Catalog, doctors and money: keys added in slice 003 (T116)
+
+Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that the first glossary pass did not cover. Generated from `assets/translations/*.json`.
+
+| Key | Arabic | English |
+|---|---|---|
+| `catalog.add_specialty` | إضافة تخصص | Add a specialty |
+| `catalog.all_specialties` | كل التخصصات | All specialties |
+| `catalog.branch_prices.add` | أضيفي سعر لفرع | Add a branch price |
+| `catalog.branch_prices.none` | نفس سعر العيادة في كل الفروع. | Same as the clinic price in every branch. |
+| `catalog.branch_prices.remove` | شيليه | Remove |
+| `catalog.branch_prices.title` | أسعار الفروع | Branch prices |
+| `catalog.bulk.apply` | طبّقي على {} خدمة | Apply to {} services |
+| `catalog.bulk.column_new` | السعر الجديد | New price |
+| `catalog.bulk.done` | اتغيّرت أسعار {} خدمة. | Prices changed for {} services. |
+| `catalog.bulk.lower` | تخفيض | Lower |
+| `catalog.bulk.note` | سبب التغيير | Why the change |
+| `catalog.bulk.open` | تغيير الأسعار بالجملة | Change prices in bulk |
+| `catalog.bulk.percent` | النسبة | Percent |
+| `catalog.bulk.raise` | زيادة | Raise |
+| `catalog.bulk.rounding` | تقريب لأقرب | Round to |
+| `catalog.bulk.scope` | أي الخدمات | Which services |
+| `catalog.bulk.scope_all` | كل الخدمات | All services |
+| `catalog.bulk.scope_specialty` | تخصص واحد | One specialty |
+| `catalog.bulk.skip_unpriced` | مفيش سعر لسه | no price yet |
+| `catalog.bulk.skip_zero` | هتبقى صفر | would be zero |
+| `catalog.bulk.title` | تغيير الأسعار بالجملة | Change prices in bulk |
+| `catalog.choose.already` | مضافة قبل كده | Already added |
+| `catalog.choose.back` | رجوع للتخصصات | Back to specialties |
+| `catalog.choose.done` | اتضافت {} خدمة. | {} services added. |
+| `catalog.choose.intro` | علّمي على التخصصات اللي بتشتغلي فيها. هنقترح عليكي خدماتها الشائعة، وتقدري تغيّريها بعدين. | Tick the specialties you work in. We will suggest their common services; you can change them later. |
+| `catalog.choose.next` | اختاري الخدمات | Choose services |
+| `catalog.choose.nothing` | علّمي على خدمة واحدة على الأقل. | Tick at least one service. |
+| `catalog.choose.step_services` | الخدمات اللي هتتضاف | Services to add |
+| `catalog.choose.step_specialties` | تخصصات العيادة | Your specialties |
+| `catalog.columns.minutes` | الدقايق | Minutes |
+| `catalog.columns.name` | الخدمة | Service |
+| `catalog.columns.price` | السعر | Price |
+| `catalog.detail.by` | بواسطة {} في {} | by {} on {} |
+| `catalog.detail.edit` | غيّري السعر | Change price |
+| `catalog.detail.from_to` | من {} لـ {} | From {} to {} |
+| `catalog.detail.history` | سجل الأسعار | Price history |
+| `catalog.detail.no_history` | مفيش تغييرات في السعر لسه. | No price changes yet. |
+| `catalog.detail.note` | ملاحظة | Note |
+| `catalog.detail.price` | سعر العيادة | Clinic price |
+| `catalog.doctor_prices.none` | مفيش دكتور ليه سعر خاص للخدمة دي. | No doctor has an own price for this service. |
+| `catalog.doctor_prices.open` | افتحي الدكتور | Open the doctor |
+| `catalog.doctor_prices.title` | أسعار الدكاترة | Doctor prices |
+| `catalog.duplicate.confirm` | احفظي برضه | Save anyway |
+| `catalog.duplicate.title` | فيه اسم زي ده هنا | Same name already here |
+| `catalog.empty_body` | ابدئي بتخصصات العيادة وهنقترح عليكي الخدمات الشائعة. | Start from your specialties and we will suggest the common services. |
+| `catalog.empty_title` | مفيش خدمات لسه | No services yet |
+| `catalog.errors.still_in_use` | لسه شغالة: {} دكتور و{} خدمة في التخصص ده. | Still in use: {} doctors and {} services work in this specialty. |
+| `catalog.fields.code` | الكود (اختياري) | Code (optional) |
+| `catalog.fields.color` | اللون | Colour |
+| `catalog.fields.minutes` | الدقايق | Minutes |
+| `catalog.fields.name` | اسم الخدمة | Service name |
+| `catalog.fields.other_name` | الاسم بـ {} | Name in {} |
+| `catalog.fields.price` | سعر العيادة (اختياري) | Clinic price (optional) |
+| `catalog.fields.specialty` | التخصص | Specialty |
+| `catalog.fields.type` | نوع الزيارة | Kind of visit |
+| `catalog.minutes` | {} دقيقة | {} min |
+| `catalog.needs_price_chip` | محتاجة سعر ({}) | Needs a price ({}) |
+| `catalog.new_service` | خدمة جديدة | New service |
+| `catalog.new_specialty` | تخصص جديد | New specialty |
+| `catalog.no_search_results` | مفيش خدمة بتطابق البحث ده. | No service matches this search. |
+| `catalog.price_entry.open` | إدخال الأسعار | Enter prices |
+| `catalog.price_entry.remaining` | لسه {} محتاجين سعر | {} still need a price |
+| `catalog.price_entry.title` | إدخال الأسعار | Enter prices |
+| `catalog.price_reason.branch` | سعر الفرع | The branch price |
+| `catalog.price_reason.clinic` | سعر العيادة | The clinic price |
+| `catalog.price_reason.doctor` | سعر الدكتور الخاص | The doctor's own price |
+| `catalog.price_reason.none` | مفيش سعر متحدد | No price set |
+| `catalog.round.fifty` | 50 | 50 |
+| `catalog.round.five` | 5 | 5 |
+| `catalog.round.none` | بالظبط | Exact |
+| `catalog.round.one` | 1 | 1 |
+| `catalog.round.ten` | 10 | 10 |
+| `catalog.save_service` | احفظي الخدمة | Save service |
+| `catalog.save_specialty` | احفظي التخصص | Save specialty |
+| `catalog.search_hint` | ابحثي عن خدمة | Search services |
+| `catalog.services_count` | {} خدمة | {} services |
+| `catalog.show_turned_off` | اعرضي المقفولة | Show turned off |
+| `catalog.specialty_off` | {} (مقفول) | {} (turned off) |
+| `catalog.turn_off` | اقفلي | Turn off |
+| `catalog.turn_off_blocked.title` | التخصص ده مينفعش يتقفل لسه | This specialty cannot be turned off yet |
+| `catalog.turn_off_specialty` | اقفلي التخصص | Turn off specialty |
+| `catalog.turn_on` | افتحي | Turn on |
+| `catalog.turn_on_specialty` | افتحي التخصص | Turn on specialty |
+| `catalog.type.consultation` | كشف | Consultation |
+| `catalog.type.follow_up` | متابعة | Follow-up |
+| `catalog.type.other` | أخرى | Other |
+| `catalog.type.procedure` | إجراء | Procedure |
+| `catalog.type.session` | جلسة | Session |
+| `catalog.validation.bulk_percent` | اكتبي نسبة من -90 لـ 300، مش صفر. | Enter a percent from -90 to 300, not zero. |
+| `catalog.validation.code_length` | الكود ممكن يكون لحد 12 حرف. | The code can be up to 12 characters. |
+| `catalog.validation.department_name_length` | الاسم لازم يكون من 2 لـ 60 حرف. | The name must be 2 to 60 characters. |
+| `catalog.validation.duration` | الدقايق: من 5 لـ 480، بخطوات 5. | Minutes: 5 to 480, in steps of 5. |
+| `catalog.validation.name_exists` | فيه خدمة بنفس الاسم في التخصص ده. | A service with this name already exists in this specialty. |
+| `catalog.validation.name_length` | الاسم لازم يكون من 2 لـ 80 حرف. | The name must be 2 to 80 characters. |
+| `catalog.validation.price_decimals` | أرقام عشرية كتير للعملة دي. | Too many decimals for this currency. |
+| `catalog.validation.price_invalid` | اكتبي السعر رقم، مثلاً 250. | Enter the price as a number, for example 250. |
+| `catalog.validation.price_negative` | السعر مينفعش يكون بالسالب. | A price cannot be negative. |
+| `catalog.validation.price_too_high` | السعر ده كبير أوي. أكبر حاجة مليون. | That price is too high. The largest is 1,000,000. |
+| `catalog.what_price.branch` | الفرع | Branch |
+| `catalog.what_price.doctor` | الدكتور | Doctor |
+| `catalog.what_price.no_doctor` | بدون دكتور: سعر الفرع أو العيادة | No doctor: the branch or clinic price |
+| `catalog.what_price.none` | لسه مفيش سعر. | No price set yet. |
+| `catalog.what_price.open` | المريض هيدفع كام؟ | What will the patient pay? |
+| `catalog.what_price.save` | احفظي السعر | Save price |
+| `catalog.what_price.service` | الخدمة | Service |
+| `catalog.what_price.set_price` | حددي سعر | Set a price |
+| `catalog.what_price.title` | المريض هيدفع كام؟ | What will the patient pay? |
+| `doctors.branch.pick` | الفرع | Branch |
+| `doctors.calendar.timezone` | التوقيت بتاع العيادة | Clinic time zone |
+| `doctors.hours.empty` | مفيش مواعيد شغل لسه. | No working hours yet. |
+| `doctors.period.add` | أضيفي فترة | Add period |
+| `doctors.period.branch` | الفرع | Branch |
+| `doctors.period.copied` | اتنسخت لـ {} أيام. | Copied to {} days. |
+| `doctors.period.copy` | انسخيها لأيام تانية | Copy to other days |
+| `doctors.period.copy_confirm` | انسخي | Copy |
+| `doctors.period.copy_skipped` | متنسختش يوم {}: فيه تعارض. | Not copied on {}: it overlaps. |
+| `doctors.period.copy_title` | تنسخيها لأنهي أيام؟ | Copy to which days? |
+| `doctors.period.day` | اليوم | Day |
+| `doctors.period.day_empty` | مفيش مواعيد في اليوم ده. | No hours on this day. |
+| `doctors.period.edit` | عدّلي الفترة | Edit period |
+| `doctors.period.end` | لحد | To |
+| `doctors.period.label` | ملاحظة | Note |
+| `doctors.period.overlapping` | الفترات دي متعارضة. عدّلي واحدة فيهم. | These periods overlap. Change one of them. |
+| `doctors.period.remove` | شيليها | Remove |
+| `doctors.period.room` | الغرفة | Room |
+| `doctors.period.start` | من | From |
+| `doctors.period.time_required` | اختاري وقت البداية ووقت النهاية. | Pick the start and the end time. |
+| `doctors.reason.body` | المواعيد دي اتستخدمت قبل كده. | These hours are already in use. |
+| `doctors.reason.confirm` | احفظي التغيير | Save change |
+| `doctors.reason.correction` | تصحيح | Correction |
+| `doctors.reason.new_contract` | عقد جديد | New contract |
+| `doctors.reason.request` | طلب الدكتور | Doctor's request |
+| `doctors.reason.season` | تغيير موسم | Season change |
+| `doctors.reason.title` | ليه بتغيّري المواعيد دي؟ | Why are you changing these hours? |
+| `doctors.schedule.add_dated` | أضيفي جدول بتاريخ | Add a dated schedule |
+| `doctors.schedule.badge` | بتاريخ | Dated |
+| `doctors.schedule.from` | من | From |
+| `doctors.schedule.label` | الاسم (اختياري) | Name (optional) |
+| `doctors.schedule.range` | من {} لحد {} | {} to {} |
+| `doctors.schedule.regular` | الأسبوع العادي | Regular week |
+| `doctors.schedule.save` | احفظي الجدول | Save schedule |
+| `doctors.schedule.to` | لحد | To |
+| `doctors.today.empty` | مفيش دكتور شغال في الفرع ده النهارده. | No doctor works in this branch today. |
+| `doctors.today.finished` | خلصوا | Finished |
+| `doctors.today.from` | من {} | from {} |
+| `doctors.today.later` | بعدين النهارده | Later today |
+| `doctors.today.now` | شغالين دلوقتي | Working now |
+| `doctors.today.see_week` | شوفي الأسبوع | See the week |
+| `doctors.today.until` | لحد {} | until {} |
+| `doctors.validation.dated_overlap` | الفترة دي بتتعارض مع جدول تاريخ تاني. | This date range overlaps another dated schedule. |
+| `doctors.validation.dated_range` | تاريخ النهاية قبل تاريخ البداية. | The end date is before the start date. |
+| `doctors.validation.period_branch` | الدكتور ده مش بيشتغل في الفرع ده. | This doctor does not work in that branch. |
+| `doctors.validation.period_length` | المدة لازم تكون من 15 دقيقة لحد 16 ساعة. | A period is 15 minutes to 16 hours long. |
+| `doctors.validation.period_overlap` | بتتعارض مع فترة {} من {} لحد {}. | It overlaps the {} period from {} to {}. |
+| `doctors.validation.period_step` | المواعيد لازم تكون كل 5 دقايق. | Use times in 5-minute steps. |
+| `doctors.week.dated_here` | مواعيد بتاريخ في الأسبوع ده | Dated hours in this week |
+| `doctors.week.empty` | مفيش دكتور شغال في الفرع ده الأسبوع ده. | No doctor works in this branch this week. |
+| `doctors.week.synced_at` | اتحدّثت آخر مرة الساعة {} | Brought up to date at {} |
+| `doctors.week.this_week` | الأسبوع ده | This week |
+| `money.symbol.AED` | د.إ | AED |
+| `money.symbol.BHD` | د.ب | BHD |
+| `money.symbol.EGP` | ج.م | EGP |
+| `money.symbol.KWD` | د.ك | KWD |
+| `money.symbol.OMR` | ر.ع | OMR |
+| `money.symbol.QAR` | ر.ق | QAR |
+| `money.symbol.SAR` | ر.س | SAR |

@@ -5,6 +5,7 @@ import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/data/datasources/preset_source.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
+import 'package:synapse/features/catalog/domain/entities/item_price_overrides_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
@@ -56,6 +57,23 @@ class CatalogRepoImpl with RepoExecutor implements CatalogRepo {
       );
       return unit;
     });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> setBranchPrice({required SetBranchPriceParams params}) {
+    return execute<Unit>(() async {
+      await datasource.setBranchPrice(
+        itemId: params.itemId,
+        branchId: params.branchId,
+        newMinor: params.newMinor,
+      );
+      return unit;
+    });
+  }
+
+  @override
+  Stream<Either<Failure, ItemPriceOverrides>> watchItemPrices(String itemId) {
+    return executeStream<ItemPriceOverrides>(() => datasource.watchItemPrices(itemId));
   }
 
   @override

@@ -3,6 +3,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
+import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
@@ -14,7 +15,6 @@ import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_ent
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/rules/offered_services.dart';
-import 'package:synapse/features/doctors/domain/usecases/offered_services_stream.dart';
 
 class WatchDoctorsParams {
   const WatchDoctorsParams({this.query = '', this.includeInactive = false});

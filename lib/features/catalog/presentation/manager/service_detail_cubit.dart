@@ -8,11 +8,17 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
+import 'package:synapse/features/catalog/domain/entities/item_price_overrides_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/domain/params/price_params.dart';
 import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
+import 'package:synapse/features/catalog/domain/usecases/set_branch_price_usecase.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
+import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 
 class ServiceDetailState extends Equatable {
   const ServiceDetailState({
@@ -21,6 +27,9 @@ class ServiceDetailState extends Equatable {
     this.loaded = false,
     this.failure,
     this.busy = false,
+    this.overrides = ItemPriceOverrides.none,
+    this.branches = const <DoctorBranchEntity>[],
+    this.doctors = const <DoctorEntity>[],
   });
 
   /// The clinic's currency; null until it has been read (editing waits for it).
@@ -30,6 +39,15 @@ class ServiceDetailState extends Equatable {
   final Failure? failure;
   final bool busy;
 
+  /// Branch and doctor price overrides of this service.
+  final ItemPriceOverrides overrides;
+
+  /// The clinic's active branches (the branch section shows only with more than one).
+  final List<DoctorBranchEntity> branches;
+
+  /// The clinic's doctors, for the doctor prices list.
+  final List<DoctorEntity> doctors;
+
   ServiceDetailState copyWith({
     CurrencyCode? currency,
     List<PriceChangeEntity>? history,
@@ -37,7 +55,13 @@ class ServiceDetailState extends Equatable {
     Failure? failure,
     bool clearFailure = false,
     bool? busy,
+    ItemPriceOverrides? overrides,
+    List<DoctorBranchEntity>? branches,
+    List<DoctorEntity>? doctors,
   }) => ServiceDetailState(
+    overrides: overrides ?? this.overrides,
+    branches: branches ?? this.branches,
+    doctors: doctors ?? this.doctors,
     currency: currency ?? this.currency,
     history: history ?? this.history,
     loaded: loaded ?? this.loaded,
@@ -46,7 +70,16 @@ class ServiceDetailState extends Equatable {
   );
 
   @override
-  List<Object?> get props => <Object?>[currency, history, loaded, failure, busy];
+  List<Object?> get props => <Object?>[
+    currency,
+    history,
+    loaded,
+    failure,
+    busy,
+    overrides,
+    branches,
+    doctors,
+  ];
 }
 
 /// One service's price history, live, and the change of its clinic price.
@@ -58,6 +91,10 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
     required this.setActiveUsecase,
     required this.itemId,
     required this.member,
+    required this.watchOverridesUsecase,
+    required this.watchBranchesUsecase,
+    required this.watchDoctorsUsecase,
+    required this.setBranchPriceUsecase,
   }) : super(const ServiceDetailState());
 
   final WatchPriceHistoryUsecase watchHistoryUsecase;
@@ -66,11 +103,35 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
   final SetServiceActiveUsecase setActiveUsecase;
   final String itemId;
   final CurrentMember? member;
+  final WatchItemPricesUsecase watchOverridesUsecase;
+  final WatchBranchesUsecase watchBranchesUsecase;
+  final WatchDoctorsUsecase watchDoctorsUsecase;
+  final SetBranchPriceUsecase setBranchPriceUsecase;
 
   StreamSubscription<dynamic>? _history;
   StreamSubscription<dynamic>? _currency;
+  StreamSubscription<dynamic>? _overrides;
+  StreamSubscription<dynamic>? _branches;
+  StreamSubscription<dynamic>? _doctors;
 
   void watch() {
+    _overrides?.cancel();
+    _overrides = watchOverridesUsecase(params: itemId).listen((dynamic r) {
+      r.fold((_) {}, (ItemPriceOverrides o) => _emitIfOpen(state.copyWith(overrides: o)));
+    });
+    _branches?.cancel();
+    _branches = watchBranchesUsecase(params: const NoParams()).listen((dynamic r) {
+      r.fold(
+        (_) {},
+        (List<DoctorBranchEntity> list) => _emitIfOpen(state.copyWith(branches: list)),
+      );
+    });
+    _doctors?.cancel();
+    _doctors = watchDoctorsUsecase(params: const WatchDoctorsParams(includeInactive: true)).listen((
+      dynamic r,
+    ) {
+      r.fold((_) {}, (List<DoctorEntity> list) => _emitIfOpen(state.copyWith(doctors: list)));
+    });
     _currency?.cancel();
     _currency = watchCurrencyUsecase(params: const NoParams()).listen((dynamic r) {
       r.fold((_) {}, (CurrencyCode c) => _emitIfOpen(state.copyWith(currency: c)));
@@ -90,6 +151,25 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
     _emitIfOpen(state.copyWith(busy: true, clearFailure: true));
     final Either<Failure, Unit> r = await setPriceUsecase(
       params: SetClinicPriceParams(itemId: itemId, price: price, member: member, note: note),
+    );
+    final bool ok = r.isRight();
+    r.fold(
+      (Failure f) => _emitIfOpen(state.copyWith(busy: false, failure: f)),
+      (_) => _emitIfOpen(state.copyWith(busy: false, clearFailure: true)),
+    );
+    return ok;
+  }
+
+  /// Sets (null removes) a branch's own price of this service. Returns true when saved.
+  Future<bool> setBranchPrice(String branchId, Money? price) async {
+    _emitIfOpen(state.copyWith(busy: true, clearFailure: true));
+    final Either<Failure, Unit> r = await setBranchPriceUsecase(
+      params: SetBranchPriceParams(
+        itemId: itemId,
+        branchId: branchId,
+        newMinor: price?.minor,
+        member: member,
+      ),
     );
     final bool ok = r.isRight();
     r.fold(
@@ -121,6 +201,9 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
   Future<void> close() async {
     await _history?.cancel();
     await _currency?.cancel();
+    await _overrides?.cancel();
+    await _branches?.cancel();
+    await _doctors?.cancel();
     return super.close();
   }
 }

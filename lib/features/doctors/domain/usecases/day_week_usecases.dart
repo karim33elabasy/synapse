@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -14,7 +15,6 @@ import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/rules/schedule_resolver.dart';
-import 'package:synapse/features/doctors/domain/usecases/offered_services_stream.dart';
 
 /// The Today view at one moment: the clinic's date and minute, and the doctors' periods for that day.
 class TodayView extends Equatable {

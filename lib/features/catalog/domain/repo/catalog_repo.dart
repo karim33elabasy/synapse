@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
+import 'package:synapse/features/catalog/domain/entities/item_price_overrides_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/apply_preset_params.dart';
@@ -31,6 +32,12 @@ abstract class CatalogRepo {
 
   /// Sets (or removes, null) one doctor's own price of a service and records it in the history.
   Future<Either<Failure, Unit>> setDoctorPrice({required SetDoctorPriceParams params});
+
+  /// Sets (or removes, null) a branch's own price of a service and records it in the history.
+  Future<Either<Failure, Unit>> setBranchPrice({required SetBranchPriceParams params});
+
+  /// The branch and doctor price overrides of one service, live.
+  Stream<Either<Failure, ItemPriceOverrides>> watchItemPrices(String itemId);
 
   /// Applies the rows of a bulk change in one transaction, all with one bulk id.
   Future<Either<Failure, Unit>> applyBulkChange({required ApplyBulkChangeParams params});

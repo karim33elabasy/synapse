@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
+import 'package:synapse/features/catalog/domain/entities/item_price_overrides_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/apply_preset_params.dart';
@@ -54,6 +55,16 @@ class FakeCatalogRepo implements CatalogRepo {
     presetWrites.add(params);
     return const Right<Failure, Unit>(unit);
   }
+
+  @override
+  Future<Either<Failure, Unit>> setBranchPrice({required SetBranchPriceParams params}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
+  Stream<Either<Failure, ItemPriceOverrides>> watchItemPrices(String itemId) =>
+      Stream<Either<Failure, ItemPriceOverrides>>.value(
+        const Right<Failure, ItemPriceOverrides>(ItemPriceOverrides.none),
+      );
 
   @override
   Future<Either<Failure, Unit>> setDoctorPrice({required SetDoctorPriceParams params}) async =>

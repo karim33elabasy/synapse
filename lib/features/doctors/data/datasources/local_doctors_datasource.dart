@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/core/utils/phone_util.dart';
@@ -20,7 +21,6 @@ import 'package:synapse/features/doctors/domain/entities/doctor_week_entry_entit
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
-import 'package:synapse/features/doctors/domain/usecases/offered_services_stream.dart';
 import 'package:uuid/uuid.dart';
 
 /// The doctors on this PC (specs/003 T086). Every write is synced to the clinic.
@@ -60,6 +60,14 @@ class LocalDoctorsDatasource {
             for (final DbRow r in rows) r['item_id']! as String: r['price_minor']! as int,
           },
         );
+  }
+
+  Stream<List<DoctorServiceRuleEntity>> watchAllServiceRules() {
+    return db
+        .watch(
+          'SELECT doctor_id, item_id, rule FROM ${Tables.doctorServices} WHERE deleted_at IS NULL',
+        )
+        .map((List<DbRow> rows) => rows.map(DoctorServiceRuleModel.fromRow).toList());
   }
 
   Stream<List<DoctorServiceRuleEntity>> watchServiceRules(String doctorId) {

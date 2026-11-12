@@ -1,7 +1,7 @@
 -- catalog_security: isolation and the write rules of the catalog and doctor tables
 -- (specs/003 T025, contracts/server-contract.md "pgTAP tests").
 begin;
-select plan(19);
+select plan(23);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -123,6 +123,24 @@ select is(public.catalog_search_text('أحمد', '{}'::jsonb, null), public.cata
 
 -- 10. Checks of the two extra rules: search text includes the code and other languages.
 select is(public.catalog_search_text('أحمد فاطمة', '{"en":"Scaling"}'::jsonb, 'ab1'), 'احمد فاطمه scaling ab1', '10: the search text joins name, other language and code');
+
+-- 11-14. The effective price follows doctor, then branch, then clinic, then none (specs/003 T115).
+insert into fx select 'docX', gen_random_uuid();
+insert into public.doctors (id, org_id, name, department_id)
+values ((select v from fx where k = 'docX'), (select v from fx where k = 'orgA'), 'Dr Price', (select v from fx where k = 'deptA'));
+update public.catalog_items set default_price_minor = 10000 where id = (select v from fx where k = 'itemA');
+insert into public.item_prices (id, org_id, item_id, branch_id, price_minor)
+values (gen_random_uuid(), (select v from fx where k = 'orgA'), (select v from fx where k = 'itemA'),
+        (select v from fx where k = 'branchA'), 20000);
+insert into public.item_prices (id, org_id, item_id, doctor_id, price_minor)
+values (gen_random_uuid(), (select v from fx where k = 'orgA'), (select v from fx where k = 'itemA'),
+        (select v from fx where k = 'docX'), 30000);
+
+select is(public.effective_price((select v from fx where k = 'itemA'), (select v from fx where k = 'branchA'), (select v from fx where k = 'docX')), 30000::bigint, '11: a doctor price wins in every branch');
+select is(public.effective_price((select v from fx where k = 'itemA'), (select v from fx where k = 'branchA'), null), 20000::bigint, '12: a branch price applies when no doctor is chosen');
+select is(public.effective_price((select v from fx where k = 'itemA'), gen_random_uuid(), null), 10000::bigint, '13: the clinic price applies without a branch or doctor price');
+update public.catalog_items set default_price_minor = null where id = (select v from fx where k = 'itemA');
+select is(public.effective_price((select v from fx where k = 'itemA'), gen_random_uuid(), null), null::bigint, '14: no price anywhere gives null');
 
 select * from finish();
 rollback;

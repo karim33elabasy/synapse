@@ -99,4 +99,24 @@ abstract class CatalogStrings {
   static const String duplicateConfirm = 'catalog.duplicate.confirm';
   static const String turnOffBlockedTitle = 'catalog.turn_off_blocked.title';
   static const String specialtyColor = 'catalog.fields.color';
+  static const String branchPricesTitle = 'catalog.branch_prices.title';
+  static const String branchPriceAdd = 'catalog.branch_prices.add';
+  static const String branchPriceNone = 'catalog.branch_prices.none';
+  static const String branchPriceRemove = 'catalog.branch_prices.remove';
+  static const String doctorPricesTitle = 'catalog.doctor_prices.title';
+  static const String doctorPricesNone = 'catalog.doctor_prices.none';
+  static const String doctorPricesOpen = 'catalog.doctor_prices.open';
+  static const String whatPriceTitle = 'catalog.what_price.title';
+  static const String whatPriceService = 'catalog.what_price.service';
+  static const String whatPriceBranch = 'catalog.what_price.branch';
+  static const String whatPriceDoctor = 'catalog.what_price.doctor';
+  static const String whatPriceNone = 'catalog.what_price.none';
+  static const String whatPriceSetPrice = 'catalog.what_price.set_price';
+  static const String whatPriceOpen = 'catalog.what_price.open';
+  static const String reasonDoctor = 'catalog.price_reason.doctor';
+  static const String reasonBranch = 'catalog.price_reason.branch';
+  static const String reasonClinic = 'catalog.price_reason.clinic';
+  static const String reasonNone = 'catalog.price_reason.none';
+  static const String whatPriceNoDoctor = 'catalog.what_price.no_doctor';
+  static const String whatPriceSave = 'catalog.what_price.save';
 }

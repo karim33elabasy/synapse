@@ -30,6 +30,9 @@ abstract class DoctorsRepo {
 
   Future<Either<Failure, Unit>> setServiceRule({required SetServiceRuleParams params});
 
+  /// Every service exception of every doctor, live (for "who offers this service").
+  Stream<Either<Failure, List<DoctorServiceRuleEntity>>> watchAllServiceRules();
+
   /// The clinic's active branches by name, live.
   Stream<Either<Failure, List<DoctorBranchEntity>>> watchBranches();
 

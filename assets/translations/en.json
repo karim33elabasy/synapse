@@ -588,6 +588,34 @@
     },
     "turn_off_blocked": {
       "title": "This specialty cannot be turned off yet"
+    },
+    "branch_prices": {
+      "title": "Branch prices",
+      "add": "Add a branch price",
+      "none": "Same as the clinic price in every branch.",
+      "remove": "Remove"
+    },
+    "doctor_prices": {
+      "title": "Doctor prices",
+      "none": "No doctor has an own price for this service.",
+      "open": "Open the doctor"
+    },
+    "what_price": {
+      "title": "What will the patient pay?",
+      "service": "Service",
+      "branch": "Branch",
+      "doctor": "Doctor",
+      "none": "No price set yet.",
+      "set_price": "Set a price",
+      "open": "What will the patient pay?",
+      "no_doctor": "No doctor: the branch or clinic price",
+      "save": "Save price"
+    },
+    "price_reason": {
+      "doctor": "The doctor's own price",
+      "branch": "The branch price",
+      "clinic": "The clinic price",
+      "none": "No price set"
     }
   },
   "money": {

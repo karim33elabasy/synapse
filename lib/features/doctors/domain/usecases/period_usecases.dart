@@ -6,6 +6,7 @@ import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
@@ -238,4 +239,15 @@ class WatchClinicCalendarUsecase extends StreamUsecase<ClinicCalendarEntity, NoP
   @override
   Stream<Either<Failure, ClinicCalendarEntity>> call({required NoParams params}) =>
       repo.watchClinicCalendar();
+}
+
+/// Every service exception, live (who offers which service).
+class WatchAllServiceRulesUsecase extends StreamUsecase<List<DoctorServiceRuleEntity>, NoParams> {
+  const WatchAllServiceRulesUsecase({required this.repo});
+
+  final DoctorsRepo repo;
+
+  @override
+  Stream<Either<Failure, List<DoctorServiceRuleEntity>>> call({required NoParams params}) =>
+      repo.watchAllServiceRules();
 }

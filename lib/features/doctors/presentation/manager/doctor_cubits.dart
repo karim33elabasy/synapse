@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
+import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/utils/currency_code.dart';
@@ -18,7 +19,6 @@ import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
-import 'package:synapse/features/doctors/domain/usecases/offered_services_stream.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 
 /// The doctors list, live, filtered by the search text and the "show turned-off" switch.

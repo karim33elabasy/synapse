@@ -273,13 +273,17 @@ review_flags    entity, entity_id, rule ('over_discount_limit'|'no_permission'|'
 **6.2 Catalog, prices and money settings**
 
 ```sql
-departments     name, color, is_active                       -- Dental, Dermatology, Physiotherapy...
-catalog_items   department_id, kind ('service'|'diagnosis'|'course'|'product'), code, name,
+departments     name, name_i18n jsonb, color_index, preset_key null, is_active  -- Dental, Dermatology, Physiotherapy...
+catalog_items   department_id, kind ('service'|'diagnosis'|'course'|'product'), code, name, name_i18n jsonb,
                 service_type ('consultation'|'follow_up'|'procedure'|'session'|'other') null,
-                default_price null, duration_min null, default_tag_ids uuid[], is_active
+                default_price_minor bigint null, duration_min null, default_tag_ids uuid[], is_active,
+                preset_key null, search_text
                 -- the clinic's price list and diagnosis list, seeded from a specialty preset
-item_prices     item_id, branch_id null, doctor_id null, payer_id null, price
-                -- optional overrides; lookup order: payer, doctor+branch, doctor, branch, default_price
+item_prices     item_id, branch_id null, doctor_id null, payer_id null, price_minor bigint
+                -- optional overrides; lookup order: payer, doctor+branch, doctor, branch, default_price_minor
+price_changes   item_id, scope ('clinic'|'branch'|'doctor'), branch_id null, doctor_id null,
+                old_minor null, new_minor null, currency, bulk_id null, note null, changed_at
+                -- insert-only price history (specs/003 T087, T112); every change writes one row
 cash_accounts   branch_id, name, kind ('cash_drawer'|'bank'|'wallet'), is_active
                 -- where money physically sits
 payment_methods name, kind ('cash'|'card'|'instapay'|'wallet'|'bank_transfer'|'other'),
@@ -312,10 +316,13 @@ contact_channels contact_id, channel ('whatsapp'|'email'|'push'|'sms'|'call'), a
                 is_valid bool, last_failure_at
                 -- unique (contact_id, channel); an opt-out applies to the address,
                 --   so it covers every contact sharing that phone
-doctors         name, title, department_id, phone, branch_ids uuid[], booking_policy_id,
+doctors         name, title, department_id, phone_e164, notes, branch_ids jsonb (null = every branch),
+                offers_all_of_specialty bool, is_active, search_text, booking_policy_id,
                 share_model ('percent'|'fixed_per_item'|'salary'|'percent_after_costs'),
-                share_config jsonb, is_active
+                share_config jsonb
                 -- share_config: {default_pct, per_item: {item_id: pct or amount}, salary_amount}
+doctor_services doctor_id, item_id, rule ('include'|'exclude')
+                -- a doctor's exceptions to the specialty (specs/003 T083, T085)
 attachments     contact_id, visit_id null, kind ('xray'|'lab'|'photo'|'document'),
                 file_path, size_bytes, caption, upload_status
 events          contact_id, event_type_key, occurred_at, received_at, branch_id, actor_member_id,
@@ -332,7 +339,10 @@ contact_tags    contact_id, tag_id, added_at, added_by ('rule'|'manual'|'journey
 booking_policies name, mode ('fixed_time'|'period_first_come'|'booking_order'|'walk_in'|'mixed'),
                 slot_minutes, max_per_period, walk_in_share_pct, allow_overbook,
                 follow_up_free_days, follow_up_item_id, deposit_amount, no_show_after_min
-doctor_shifts   doctor_id, branch_id, weekday, starts, ends, period_label, room, valid_from, valid_to
+doctor_schedules doctor_id, kind ('regular'|'dated'), valid_from null, valid_to null, label null
+                -- the regular week and dated schedules; a dated one replaces the regular week for its range
+doctor_periods  schedule_id, doctor_id, branch_id, weekday (1-7), starts 'HH:MM', ends 'HH:MM', room, label
+                -- one block of hours; the times are 5-minute steps, 15 min to 16 h (specs/003 T096)
 doctor_absences doctor_id, branch_id null, from_ts, to_ts, reason, substitute_doctor_id null
 appointments    number, contact_id, branch_id, department_id, doctor_id, original_doctor_id null,
                 kind ('new'|'follow_up'|'session'|'urgent'), mode (copied from the policy),

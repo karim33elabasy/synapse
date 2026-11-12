@@ -29,6 +29,36 @@ class ApplyBulkChangeParams extends Equatable {
 }
 
 /// A doctor's own price of one service (specs/003 T087). Null [newMinor] removes it.
+/// A branch's own price of one service (specs/003 T112). Null [newMinor] removes it.
+class SetBranchPriceParams extends Equatable {
+  const SetBranchPriceParams({
+    required this.itemId,
+    required this.branchId,
+    required this.newMinor,
+    this.member,
+  });
+
+  final String itemId;
+  final String branchId;
+  final int? newMinor;
+  final CurrentMember? member;
+
+  @override
+  List<Object?> get props => <Object?>[itemId, branchId, newMinor];
+}
+
+/// The price of a service as the patient would pay it at a branch and with a doctor.
+class ResolvePriceParams extends Equatable {
+  const ResolvePriceParams({required this.itemId, this.branchId, this.doctorId});
+
+  final String itemId;
+  final String? branchId;
+  final String? doctorId;
+
+  @override
+  List<Object?> get props => <Object?>[itemId, branchId, doctorId];
+}
+
 class SetDoctorPriceParams extends Equatable {
   const SetDoctorPriceParams({
     required this.itemId,

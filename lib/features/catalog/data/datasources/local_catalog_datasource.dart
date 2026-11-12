@@ -13,6 +13,7 @@ import 'package:synapse/features/catalog/data/models/department_model.dart';
 import 'package:synapse/features/catalog/data/models/price_change_model.dart';
 import 'package:synapse/features/catalog/data/models/service_model.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
+import 'package:synapse/features/catalog/domain/entities/item_price_overrides_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
@@ -210,13 +211,47 @@ class LocalCatalogDatasource {
   }
 
   /// Sets one doctor's own price of a service (null removes it) and records the change (`scope` doctor).
-  /// The row keeps a derived id, so a doctor has one price per service, however often it changes.
   Future<void> setDoctorPrice({
     required String itemId,
     required String doctorId,
     required int? newMinor,
   }) {
-    final String id = DeterministicId.of(identity.orgId, 'doctor:$itemId:$doctorId');
+    return _setOverride(
+      itemId: itemId,
+      ownerColumn: 'doctor_id',
+      ownerId: doctorId,
+      scope: 'doctor',
+      derivedKey: 'doctor:$itemId:$doctorId',
+      newMinor: newMinor,
+    );
+  }
+
+  /// Sets a branch's own price of a service (null removes it) and records the change (`scope` branch).
+  Future<void> setBranchPrice({
+    required String itemId,
+    required String branchId,
+    required int? newMinor,
+  }) {
+    return _setOverride(
+      itemId: itemId,
+      ownerColumn: 'branch_id',
+      ownerId: branchId,
+      scope: 'branch',
+      derivedKey: 'branch:$itemId:$branchId',
+      newMinor: newMinor,
+    );
+  }
+
+  /// One override row per (service, owner): the id is derived, so setting it again changes the same row.
+  Future<void> _setOverride({
+    required String itemId,
+    required String ownerColumn,
+    required String ownerId,
+    required String scope,
+    required String derivedKey,
+    required int? newMinor,
+  }) {
+    final String id = DeterministicId.of(identity.orgId, derivedKey);
     return db.writeTransaction((DbTransaction tx) async {
       final DbRow? row = await tx.getOptional(
         'SELECT price_minor, deleted_at FROM ${Tables.itemPrices} WHERE id = ?',
@@ -235,7 +270,7 @@ class LocalCatalogDatasource {
         await tx.insert(Tables.itemPrices, <String, Object?>{
           'id': id,
           'item_id': itemId,
-          'doctor_id': doctorId,
+          ownerColumn: ownerId,
           'price_minor': newMinor,
         });
       } else {
@@ -247,8 +282,8 @@ class LocalCatalogDatasource {
       final DbRow currencyRow = (await tx.getOptional('SELECT $_currencySql AS currency'))!;
       await tx.insert(Tables.priceChanges, <String, Object?>{
         'item_id': itemId,
-        'scope': 'doctor',
-        'doctor_id': doctorId,
+        'scope': scope,
+        ownerColumn: ownerId,
         'old_minor': oldMinor,
         'new_minor': newMinor,
         'currency': currencyRow['currency'] as String,
@@ -256,6 +291,29 @@ class LocalCatalogDatasource {
         'changed_at': now,
       });
     });
+  }
+
+  /// The overrides of one service: branch prices and doctor prices, live (specs/003 T112).
+  Stream<ItemPriceOverrides> watchItemPrices(String itemId) {
+    return db
+        .watch(
+          'SELECT branch_id, doctor_id, price_minor FROM ${Tables.itemPrices} WHERE item_id = ? AND deleted_at IS NULL',
+          parameters: <Object?>[itemId],
+        )
+        .map((List<DbRow> rows) {
+          final Map<String, int> branch = <String, int>{};
+          final Map<String, int> doctor = <String, int>{};
+          for (final DbRow r in rows) {
+            final int minor = r['price_minor']! as int;
+            if (r['branch_id'] != null) {
+              branch[r['branch_id']! as String] = minor;
+            }
+            if (r['doctor_id'] != null) {
+              doctor[r['doctor_id']! as String] = minor;
+            }
+          }
+          return ItemPriceOverrides(branchMinor: branch, doctorMinor: doctor);
+        });
   }
 
   /// Applies the rows of a bulk change in one transaction, each with its history row and one bulk id.

@@ -209,21 +209,21 @@ widget, one screen) and ends with a **Verify** line. A task is not done until it
 
 ## Phase 11: US7 — What will the patient pay? (P3)
 
-- [ ] T110 [P] [US7] Create `lib/features/catalog/domain/rules/price_resolver.dart`: `PriceResolver.resolve(service, branchPrices, doctorPrices, branchId?, doctorId?)` → `AppliedPrice(price?, reason: doctor | branch | clinic | none)`, order doctor → branch → clinic → none. **Verify:** STD.
-- [ ] T111 [US7] Create test `test/features/catalog/domain/price_resolver_test.dart` covering the four reasons and "doctor price wins in every branch". **Verify:** test passes; STD.
-- [ ] T112 [US7] Add `setBranchPrice(itemId, branchId, Money?)` to repo and data source (id `DeterministicId.of(org,'branch:<item>:<branch>')`, null → `deleted_at`, history row `scope 'branch'`) and `watchItemPrices(itemId)`; use cases `set_branch_price_usecase.dart`, `resolve_price_usecase.dart`. Register. **Verify:** STD.
-- [ ] T113 [US7] In `service_detail_sheet.dart` add the Branch prices section (only with more than one branch; add/edit/remove, owner only) and Doctor prices list (read-only here, link to the doctor). **Verify:** STD.
+- [X] T110 [P] [US7] Create `lib/features/catalog/domain/rules/price_resolver.dart`: `PriceResolver.resolve(service, branchPrices, doctorPrices, branchId?, doctorId?)` → `AppliedPrice(price?, reason: doctor | branch | clinic | none)`, order doctor → branch → clinic → none. **Verify:** STD.
+- [X] T111 [US7] Create test `test/features/catalog/domain/price_resolver_test.dart` covering the four reasons and "doctor price wins in every branch". **Verify:** test passes; STD.
+- [X] T112 [US7] Add `setBranchPrice(itemId, branchId, Money?)` to repo and data source (id `DeterministicId.of(org,'branch:<item>:<branch>')`, null → `deleted_at`, history row `scope 'branch'`) and `watchItemPrices(itemId)`; use cases `set_branch_price_usecase.dart`, `resolve_price_usecase.dart`. Register. **Verify:** STD.
+- [X] T113 [US7] In `service_detail_sheet.dart` add the Branch prices section (only with more than one branch; add/edit/remove, owner only) and Doctor prices list (read-only here, link to the doctor). **Verify:** STD.
 - [ ] T114 [US7] Create `lib/features/catalog/presentation/what_price_dialog.dart` (560): service `AppSelect`, branch select (hidden with one branch), doctor select (only doctors offering the service), large `AppMoney`, reason line, "Set a price" for the owner when none; open from the catalog header overflow and route `/settings/catalog/what-price`. **Verify:** STD; run the app: quickstart US7 combinations.
-- [ ] T115 [US7] Migration `create_effective_price`: `public.effective_price(p_item uuid, p_branch uuid, p_doctor uuid) returns bigint` and view `public.v_doctor_offered_services`, both `security invoker`, mirroring T110 and T083. Add 4 checks to `catalog_security.test.sql` (one per reason) and run them. **Verify:** advisors no new ERROR; pgTAP all `ok`.
+- [X] T115 [US7] Migration `create_effective_price`: `public.effective_price(p_item uuid, p_branch uuid, p_doctor uuid) returns bigint` and view `public.v_doctor_offered_services`, both `security invoker`, mirroring T110 and T083. Add 4 checks to `catalog_security.test.sql` (one per reason) and run them. **Verify:** advisors no new ERROR; pgTAP all `ok`.
 
 ---
 
 ## Phase 12: Polish
 
-- [ ] T116 [P] Review `docs/glossary.md`: every key of `CatalogStrings`, `DoctorsStrings`, `MoneyStrings` has its row. **Verify:** `flutter test test/core/strings/translations_test.dart` passes.
-- [ ] T117 [P] Apply the schema changes listed at the end of `data-model.md` to `docs/Master Plan.md` §6.2–6.4. **Verify:** the section mentions `default_price_minor`, `doctor_schedules`, `doctor_periods`, `price_changes`.
-- [ ] T118 [P] Add a "Slice 003" section to `docs/SUPABASE.md` §8 (migration list, advisors warnings, pgTAP summary) and a change-log row. **Verify:** file renders; the listed migrations match `list_migrations` on dev.
-- [ ] T119 Create `test/features/catalog/data/bulk_speed_test.dart`: 500 services in a `TestDatabase`, `applyBulkChange` +10%; assert it finishes in under 1,000 ms; record the time in `notes.md`. **Verify:** test passes.
+- [X] T116 [P] Review `docs/glossary.md`: every key of `CatalogStrings`, `DoctorsStrings`, `MoneyStrings` has its row. **Verify:** `flutter test test/core/strings/translations_test.dart` passes.
+- [X] T117 [P] Apply the schema changes listed at the end of `data-model.md` to `docs/Master Plan.md` §6.2–6.4. **Verify:** the section mentions `default_price_minor`, `doctor_schedules`, `doctor_periods`, `price_changes`.
+- [X] T118 [P] Add a "Slice 003" section to `docs/SUPABASE.md` §8 (migration list, advisors warnings, pgTAP summary) and a change-log row. **Verify:** file renders; the listed migrations match `list_migrations` on dev.
+- [X] T119 Create `test/features/catalog/data/bulk_speed_test.dart`: 500 services in a `TestDatabase`, `applyBulkChange` +10%; assert it finishes in under 1,000 ms; record the time in `notes.md`. **Verify:** test passes.
 - [ ] T120 Walk the screen checklist of `docs/DESIGN_SYSTEM.md` §13 for: catalog, choose specialties, price entry, bulk sheet, service detail, service sheet, what price, doctors (3 tabs), doctor sheet, doctor profile (3 tabs), period dialog — in Arabic and English, light and dark, at 1366 and 800 wide; fix what fails; record per screen in `notes.md`. **Verify:** STD.
 - [ ] T121 Final run: STD; MCP `get_advisors` security and performance (no new ERROR); `bash tool/check_no_stubs.sh` → `No stubs`; every task above marked `[X]`. **Verify:** all four STD lines pass; summary written in `notes.md`.
 - [ ] T122 Manual checks for the owner (people and machines needed, not an agent): quickstart "Offline" two-PC test (needs slice 002's PowerSync instance), "Gulf readiness" test, SC-001 timing with the dental pilot, and the dental preset review (set `"reviewed": true` after it). **Verify:** `notes.md` has a dated result line for each of the four checks.

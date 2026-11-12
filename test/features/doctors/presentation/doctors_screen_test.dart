@@ -73,6 +73,12 @@ class _DoctorsRepo implements DoctorsRepo {
       const Right<Failure, Unit>(unit);
 
   @override
+  Stream<Either<Failure, List<DoctorServiceRuleEntity>>> watchAllServiceRules() =>
+      Stream<Either<Failure, List<DoctorServiceRuleEntity>>>.value(
+        const Right<Failure, List<DoctorServiceRuleEntity>>(<DoctorServiceRuleEntity>[]),
+      );
+
+  @override
   Stream<Either<Failure, List<DoctorWeekEntry>>> watchBranchWeek(String branchId) =>
       Stream<Either<Failure, List<DoctorWeekEntry>>>.value(
         const Right<Failure, List<DoctorWeekEntry>>(<DoctorWeekEntry>[]),

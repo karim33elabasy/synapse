@@ -190,3 +190,19 @@ Decisions for the reviewer:
 - T109 "Brought up to date at": shown only when the sync status is offline and the last contact is known (`SyncStatusCubit`).
 - The Today view and the week view each build their own branch list. The branch picker appears only with more than one branch.
 - The doctors screen now opens on Today (T108), not on All doctors.
+
+## Phase 11 (US7 what will the patient pay) and the Phase 12 items done in code
+
+Ticked after code and tests passed: T110 `PriceResolver` (doctor, branch, clinic, none; a doctor's price applies in every branch), T111 `price_resolver_test.dart` (5 cases), T112 branch prices (repo, datasource, `SetBranchPriceUsecase`, `ResolvePriceUsecase`; offline test `branch_price_test.dart`: one row, two history rows, removal keeps history), T113 branch and doctor price sections in the service sheet (owner edits branch prices, doctor prices link to the doctor), T115 migration `create_effective_price` (`effective_price()` and `v_doctor_offered_services`, both `security invoker`), applied to dev with pgTAP `catalog_security` at 23 checks, all `ok` (run through the rollback wrapper), advisors with no new ERROR. T116 glossary: the 166 keys that the first pass did not cover are now rows (the 57 doctor keys of phase 8 were already there); `translations` tests pass. T117 Master Plan §6.2–6.4 updated (price columns, `price_changes`, doctor fields, `doctor_services`, `doctor_schedules`, `doctor_periods`). T118 `SUPABASE.md` §8 slice 003 entry and a §10 change-log row; the migration list was checked against dev. T119 bulk speed: 500 services, +10 %, one transaction: **510 ms** (limit 1000 ms), `bulk_speed_test.dart`.
+
+Not ticked:
+- T114 what-price view: built (`what_price_dialog.dart`, `what_price_cubit.dart`, route `/settings/catalog/what-price`, a header button). Its verify step is "run the app: quickstart US7 combinations", a manual check. No widget test yet.
+- T120 design checklist (screens at 1366 and 800 wide, Arabic and English, light and dark): needs someone to look at the screens. Not done.
+- T121 final run: the gate passes except the known 8 golden and two_devices failures; advisors checked; but T121 also requires every task to be ticked, so it stays open until T103, T108, T109, T114, T120 and T122 are done.
+- T122 manual checks for the owner.
+
+Decisions for the reviewer:
+- The Dart price logic and the SQL functions must agree. `effective_price()` and the view mirror `PriceResolver` and `OfferedServices`; both are tested (Dart unit tests, pgTAP checks).
+- The what-price doctor list uses all service exceptions in one query (`watchAllServiceRules`) and filters in Dart with `OfferedServices`, so it stays one reactive query.
+- The "Brought up to date at" line reads the existing sync status; it is shown only while offline.
+- The Doctor price in the service sheet comes from the same overrides as the what-price view.

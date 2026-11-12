@@ -481,6 +481,28 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 - Local development: `supabase start` plus the PowerSync service container from
   `powersync/docker-compose.yaml` (`sslmode: disable` as its own key for local Postgres).
 
+### Slice 003 · Services, prices and doctors
+
+- Migrations (applied to dev from their files, in this order; `list_migrations` on dev matches):
+  `create_departments`, `create_catalog_items`, `create_item_prices`, `create_price_changes`,
+  `create_catalog_search_text`, `create_doctors`, `create_doctor_services`, `create_doctor_schedules`,
+  `create_doctor_periods`, `create_merge_row` (the one write path for the mergeable tables, with
+  field-level last-writer-wins), `extend_permissions_catalog`, `extend_audit_log_catalog`,
+  `extend_org_settings_region`, `publication_catalog`, `create_effective_price` (`effective_price()`
+  and the `v_doctor_offered_services` view, both `security invoker`).
+- pgTAP `catalog_security` (23 checks) passes on dev, run through the rollback wrapper: isolation of
+  the catalog and doctor tables, receptionist refusals, the Owner's create, last-writer-wins on one
+  column, a repeated id gives one row, price history cannot change, the search text, and the four
+  effective-price reasons (doctor, branch, clinic, none).
+- Advisors on dev after `create_effective_price`: security shows no new ERROR. The WARN items are
+  the existing `SECURITY DEFINER` RPCs (`merge_row` is one of them, expected: it is the write path,
+  checked by the pgTAP tests) and the leaked-password check, which is off in Auth. Performance shows
+  INFO only: unindexed foreign keys on the new tables (the same pattern as slices 001 and 002, to be
+  indexed when the query plans need it) and two unused indexes on tables with no traffic yet.
+- Decision recorded: the Dart `PriceResolver` and `OfferedServices` are the source for the app's
+  screens; the SQL functions mirror them for the server and the later slices (research R7).
+
+
 ## 9. Tips and known problems
 
 | Topic | Tip |
@@ -517,3 +539,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-12 | 002 | Migration `create_revoke_member_device` applied to dev from its file (closes only the caller's own enrolment). pgTAP `revoke_member_device` (5 checks) passes on dev |
 | 2026-11-12 | 002 | Migration `create_staff_functions` applied to dev from its file: `staff_assert_manager`, `staff_is_last_owner`, `staff_create_member`, `staff_reset_password_flags`, `staff_set_active` (reason required, last Owner refused, open enrolments closed), `staff_set_role` (service role only, each writes `audit_log`) and `set_idle_lock_minutes` (Owner with `settings.clinic`, 1 to 30, audited). `staff-admin` extended with `create_member`, `reset_password`, `set_active` (Auth ban or unban), `set_role` and redeployed (version 2, `verify_jwt` on). pgTAP `staff_rules` (24 checks) passes on dev |
 | 2026-11-12 | 002 | PowerSync instance created by Karim; URL recorded in §1 and `env/dev.json`. Probed from the cloud session: liveness 200, unauthenticated sync request 401 `PSYNC_S2106` |
+| 2026-11-12 | 003 | Slice 003 on dev: migrations `create_departments` to `publication_catalog` and `create_effective_price` applied from their files (list matches the repo). pgTAP `catalog_security` (23 checks) passes; advisors show no new ERROR. Section 8 has the details |

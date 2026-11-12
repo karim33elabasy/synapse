@@ -1,13 +1,16 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/app_format.dart';
+import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -15,9 +18,12 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
+import 'package:synapse/features/catalog/domain/entities/item_price_overrides_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/presentation/manager/service_detail_cubit.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 
 /// One service: its clinic price (changed in place by the owner) and its price history.
 Future<void> showServiceDetailSheet(
@@ -145,6 +151,25 @@ class _DetailBodyState extends State<_DetailBody> {
                           },
                   ),
                 ),
+              if (state.branches.length > 1)
+                _BranchPrices(
+                  branches: state.branches,
+                  overrides: state.overrides,
+                  clinicPrice: s.clinicPrice,
+                  currency: state.currency,
+                  canManage: widget.canManage,
+                  busy: state.busy,
+                  onSet: (String branchId, Money? price) =>
+                      context.read<ServiceDetailCubit>().setBranchPrice(branchId, price),
+                ),
+              _DoctorPrices(
+                doctors: state.doctors,
+                overrides: state.overrides,
+                onOpen: (String doctorId) {
+                  widget.onClose();
+                  context.go(AppRoutes.doctorOf(doctorId));
+                },
+              ),
               Text(
                 CatalogStrings.detailHistory.tr(),
                 style: context.type.bodyStrong.copyWith(color: c.textPrimary),
@@ -203,6 +228,122 @@ class _HistoryRow extends StatelessWidget {
         if (change.note != null)
           Text(change.note!, style: context.type.caption.copyWith(color: c.textSecondary)),
         const SizedBox(height: AppSizes.s8),
+      ],
+    );
+  }
+}
+
+/// The branch prices of one service (specs/003 T113): shown with more than one branch; the owner sets,
+/// changes or removes them.
+class _BranchPrices extends StatelessWidget {
+  const _BranchPrices({
+    required this.branches,
+    required this.overrides,
+    required this.clinicPrice,
+    required this.currency,
+    required this.canManage,
+    required this.busy,
+    required this.onSet,
+  });
+
+  final List<DoctorBranchEntity> branches;
+  final ItemPriceOverrides overrides;
+  final Money? clinicPrice;
+  final CurrencyCode? currency;
+  final bool canManage;
+  final bool busy;
+  final Future<bool> Function(String branchId, Money? price) onSet;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        Text(
+          CatalogStrings.branchPricesTitle.tr(),
+          style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+        ),
+        for (final DoctorBranchEntity b in branches)
+          Row(
+            children: <Widget>[
+              Expanded(child: Text(b.name, style: context.type.body)),
+              if (overrides.branchMinor[b.id] != null && currency != null)
+                AppMoney(Money(overrides.branchMinor[b.id]!, currency!))
+              else if (clinicPrice != null)
+                Text(
+                  CatalogStrings.branchPriceNone.tr(),
+                  style: context.type.caption.copyWith(color: c.textMuted),
+                ),
+              if (canManage && currency != null) ...<Widget>[
+                const SizedBox(width: AppSizes.s12),
+                SizedBox(
+                  width: AppSizes.s16 * 9,
+                  child: AppMoneyField(
+                    key: ValueKey<String>('branch_price_${b.id}'),
+                    currency: currency!,
+                    initial: overrides.branchMinor[b.id] == null
+                        ? null
+                        : Money(overrides.branchMinor[b.id]!, currency!),
+                    onSubmitted: (Money? m) => onSet(b.id, m),
+                  ),
+                ),
+                if (overrides.branchMinor[b.id] != null)
+                  AppButton(
+                    label: CatalogStrings.branchPriceRemove.tr(),
+                    variant: AppButtonVariant.ghost,
+                    isLoading: busy,
+                    onPressed: busy ? null : () => onSet(b.id, null),
+                  ),
+              ],
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// The doctors with their own price of this service (specs/003 T113), read-only here; each links to the doctor.
+class _DoctorPrices extends StatelessWidget {
+  const _DoctorPrices({required this.doctors, required this.overrides, required this.onOpen});
+
+  final List<DoctorEntity> doctors;
+  final ItemPriceOverrides overrides;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    final List<DoctorEntity> withPrice = <DoctorEntity>[
+      for (final DoctorEntity d in doctors)
+        if (overrides.doctorMinor[d.id] != null) d,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        Text(
+          CatalogStrings.doctorPricesTitle.tr(),
+          style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+        ),
+        if (withPrice.isEmpty)
+          Text(
+            CatalogStrings.doctorPricesNone.tr(),
+            style: context.type.body.copyWith(color: c.textMuted),
+          )
+        else
+          for (final DoctorEntity d in withPrice)
+            Row(
+              children: <Widget>[
+                Expanded(child: Text(d.displayName, style: context.type.body)),
+                AppButton(
+                  label: CatalogStrings.doctorPricesOpen.tr(),
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () => onOpen(d.id),
+                ),
+              ],
+            ),
       ],
     );
   }

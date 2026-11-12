@@ -91,15 +91,25 @@ class CatalogScreen extends StatelessWidget {
                   onPressed: () => context.go(AppRoutes.settings),
                 ),
                 title: CatalogStrings.title.tr(),
-                primaryAction: canManage && !firstRun
-                    ? _HeaderActions(
+                primaryAction: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    AppButton(
+                      key: const ValueKey<String>('catalog_what_price'),
+                      label: CatalogStrings.whatPriceOpen.tr(),
+                      variant: AppButtonVariant.ghost,
+                      onPressed: () => context.go(AppRoutes.whatPrice),
+                    ),
+                    if (canManage && !firstRun)
+                      _HeaderActions(
                         state: state,
                         lang: lang,
                         member: member,
                         createBulkCubit: createBulkCubit,
                         createManageCubit: createManageCubit,
-                      )
-                    : null,
+                      ),
+                  ],
+                ),
               ),
               if (firstRun)
                 Expanded(

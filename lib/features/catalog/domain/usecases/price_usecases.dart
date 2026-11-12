@@ -5,6 +5,7 @@ import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
+import 'package:synapse/features/catalog/domain/entities/item_price_overrides_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/price_params.dart';
@@ -98,4 +99,15 @@ class WatchClinicCurrencyUsecase extends StreamUsecase<CurrencyCode, NoParams> {
   @override
   Stream<Either<Failure, CurrencyCode>> call({required NoParams params}) =>
       repo.watchClinicCurrency();
+}
+
+/// The branch and doctor price overrides of one service, live (specs/003 T112).
+class WatchItemPricesUsecase extends StreamUsecase<ItemPriceOverrides, String> {
+  const WatchItemPricesUsecase({required this.repo});
+
+  final CatalogRepo repo;
+
+  @override
+  Stream<Either<Failure, ItemPriceOverrides>> call({required String params}) =>
+      repo.watchItemPrices(params);
 }
