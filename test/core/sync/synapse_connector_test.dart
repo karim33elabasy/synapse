@@ -1,0 +1,368 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:powersync/powersync.dart' show CrudTransaction;
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, PostgrestException;
+import 'package:synapse/core/auth/data/member_session_pool.dart';
+import 'package:synapse/core/auth/data/session_identity.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/power_sync_app_database.dart';
+import 'package:synapse/core/db/schema.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/sync/data/server_time_service.dart';
+import 'package:synapse/core/sync/data/synapse_connector.dart';
+import 'package:synapse/core/sync/data/sync_credentials.dart';
+import 'package:synapse/core/sync/data/sync_issues_store.dart';
+import 'package:synapse/core/sync/data/upload_classifier.dart';
+import 'package:synapse/core/sync/data/upload_remote.dart';
+
+import '../../helpers/fake_clock.dart';
+import '../../helpers/in_memory_secure_store.dart';
+import '../../helpers/test_database.dart';
+
+class _Call {
+  _Call(this.kind, this.memberId, this.table, this.id, this.data, this.deviceTime);
+
+  final String kind;
+  final String memberId;
+  final String table;
+  final String id;
+  final Map<String, dynamic> data;
+  final DateTime? deviceTime;
+}
+
+class _Remote implements UploadRemote {
+  final List<_Call> calls = <_Call>[];
+
+  /// Throw this for a call that matches [failWhen].
+  Object? error;
+  bool Function(_Call call)? failWhen;
+  DateTime serverClock = DateTime.utc(2026, 11, 12, 12);
+
+  void _maybeFail(_Call c) {
+    if (error != null && (failWhen == null || failWhen!(c))) {
+      throw error!;
+    }
+  }
+
+  @override
+  Future<DateTime?> mergeContact({
+    required String memberId,
+    required String id,
+    required String op,
+    required Map<String, dynamic> data,
+    required DateTime deviceTime,
+  }) async {
+    final _Call c = _Call(op, memberId, Tables.contacts, id, data, deviceTime);
+    _maybeFail(c);
+    calls.add(c);
+    return serverClock;
+  }
+
+  @override
+  Future<void> insertIgnoringDuplicates({
+    required String memberId,
+    required String table,
+    required Map<String, dynamic> row,
+  }) async {
+    final _Call c = _Call('INSERT', memberId, table, row['id'] as String, row, null);
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
+  Future<DateTime?> serverNow({
+    required String memberId,
+    required String deviceId,
+    required String appVersion,
+  }) async => serverClock;
+}
+
+CurrentMember _member(String id) => CurrentMember(
+  memberId: id,
+  displayName: id,
+  roleKey: RoleKey.receptionist,
+  permissions: const <Permission>{Permission.patientsCreate, Permission.patientsEdit},
+);
+
+void main() {
+  late TestDatabase base;
+  late SessionIdentity identity;
+  late PowerSyncAppDatabase db;
+  late FakeClockService clock;
+  late _Remote remote;
+  late Set<String> sessions;
+  late SynapseConnector connector;
+  late SyncIssuesStore issues;
+  late ServerTimeService serverTime;
+
+  setUp(() async {
+    base = await TestDatabase.open();
+    clock = FakeClockService(DateTime.utc(2026, 11, 12, 9));
+    identity = SessionIdentity()
+      ..setRegistration(
+        DeviceRegistrationEntity(
+          orgId: 'org-1',
+          branchId: 'branch-1',
+          branchCode: 'MN',
+          deviceId: 'device-1',
+          deviceCode: 'A',
+          deviceName: 'R1',
+          registeredAt: DateTime.utc(2026, 11, 12),
+        ),
+      );
+    db = await PowerSyncAppDatabase.open(
+      path: '${base.dir.path}/sync.db',
+      schema: appSchema,
+      identity: identity,
+      clock: clock,
+    );
+    remote = _Remote();
+    sessions = <String>{'mona', 'hala'};
+    issues = SyncIssuesStore(db: db);
+    serverTime = ServerTimeService(db: db);
+    connector = SynapseConnector(
+      credentials: SyncCredentials(
+        pool: MemberSessionPool(
+          secureStore: InMemorySecureStore(),
+          supabaseUrl: 'u',
+          supabaseAnonKey: 'k',
+        ),
+        endpoint: 'https://example.invalid',
+        candidateMemberIds: () async => const <String>[],
+      ),
+      remote: remote,
+      issues: issues,
+      serverTime: serverTime,
+      hasSession: (String id) => sessions.contains(id),
+    );
+  });
+
+  tearDown(() async {
+    await db.close();
+    await base.dispose();
+  });
+
+  Future<void> writePatient(
+    String member,
+    String id,
+    String name, {
+    String code = 'MN-A-000001',
+  }) async {
+    identity.setMember(_member(member));
+    await db.writeTransaction((DbTransaction tx) async {
+      await tx.insert(Tables.contacts, <String, Object?>{
+        'id': id,
+        'code': code,
+        'full_name': name,
+        'phone_e164': '+201012345678',
+      });
+      await tx.insertEvent(contactId: id, typeKey: 'contact_created');
+    });
+  }
+
+  Future<CrudTransaction?> next() => db.powerSync.getNextCrudTransaction();
+
+  Future<int> queued() async => (await db.getAll('SELECT 1 FROM ps_crud')).length;
+
+  test('a patient and its event go to the server as one transaction under the author', () async {
+    await writePatient('mona', 'p1', 'Mona Test');
+    clock.current = clock.current.add(const Duration(minutes: 1));
+    await connector.uploadTransaction((await next())!);
+
+    expect(remote.calls.map((_Call c) => '${c.kind}:${c.table}'), <String>[
+      'PUT:contacts',
+      'INSERT:events',
+    ]);
+    expect(remote.calls.every((_Call c) => c.memberId == 'mona'), isTrue);
+    final _Call contact = remote.calls.first;
+    expect(contact.data['full_name'], 'Mona Test');
+    expect(contact.data.containsKey('_metadata'), isFalse);
+    expect(contact.deviceTime, DateTime.utc(2026, 11, 12, 9));
+    final _Call event = remote.calls.last;
+    expect(event.data['data'], isA<Map<String, dynamic>>(), reason: 'JSON text became JSON');
+    expect(event.data['id'], isNotNull);
+    expect(await queued(), 0, reason: 'the transaction is completed');
+    expect(await serverTime.read(), DateTime.utc(2026, 11, 12, 12));
+  });
+
+  test('two members on one PC: each change is sent under its own author', () async {
+    await writePatient('mona', 'p1', 'Mona Test', code: 'MN-A-000001');
+    await writePatient('hala', 'p2', 'Hala Test', code: 'MN-A-000002');
+    await connector.uploadTransaction((await next())!);
+    await connector.uploadTransaction((await next())!);
+    final Map<String, Set<String>> byMember = <String, Set<String>>{};
+    for (final _Call c in remote.calls.where((_Call c) => c.table == Tables.contacts)) {
+      byMember.putIfAbsent(c.memberId, () => <String>{}).add(c.id);
+    }
+    expect(byMember, <String, Set<String>>{
+      'mona': <String>{'p1'},
+      'hala': <String>{'p2'},
+    });
+  });
+
+  test('an update sends only the changed columns', () async {
+    await writePatient('mona', 'p1', 'Mona Test');
+    await connector.uploadTransaction((await next())!);
+    identity.setMember(_member('mona'));
+    await db.writeTransaction((DbTransaction tx) async {
+      await tx.update(Tables.contacts, 'p1', <String, Object?>{'area': 'Maadi'});
+    });
+    remote.calls.clear();
+    await connector.uploadTransaction((await next())!);
+    final _Call c = remote.calls.single;
+    expect(c.kind, 'PATCH');
+    expect(c.data['area'], 'Maadi');
+    expect(c.data.containsKey('full_name'), isFalse);
+    expect(
+      c.data.containsKey('updated_by'),
+      isFalse,
+      reason: 'same author: unchanged, and the server uses the session anyway',
+    );
+  });
+
+  test(
+    'a refused change is parked with everything needed to try again, and others still go',
+    () async {
+      await writePatient('hala', 'p-bad', 'Refused Patient', code: 'MN-A-000001');
+      await writePatient('mona', 'p-ok', 'Fine Patient', code: 'MN-A-000002');
+      remote.error = const PostgrestException(message: 'not_allowed', code: 'P0001');
+      remote.failWhen = (_Call c) => c.memberId == 'hala';
+
+      await connector.uploadTransaction((await next())!);
+      expect(await queued(), isNot(0), reason: 'the other change is still waiting');
+      await connector.uploadTransaction((await next())!);
+
+      expect(await queued(), 0, reason: 'the queue moved on');
+      expect(remote.calls.where((_Call c) => c.memberId == 'mona'), isNotEmpty);
+      final List<DbRow> rows = await db.getAll('SELECT * FROM ${Tables.syncIssues}');
+      expect(rows, hasLength(1));
+      expect(rows.single['status'], 'open');
+      expect(rows.single['reason_code'], SyncReasons.refusedByServer);
+      expect(rows.single['server_code'], 'not_allowed');
+      expect(rows.single['member_id'], 'hala');
+      expect(rows.single['kind'], 'contact_new');
+      final List<dynamic> entries = jsonDecode(rows.single['entries']! as String) as List<dynamic>;
+      expect(entries, hasLength(2), reason: 'the whole transaction is kept');
+      expect((entries.first as Map<String, dynamic>)['data']['full_name'], 'Refused Patient');
+      expect(
+        (jsonDecode(rows.single['summary']! as String) as Map<String, dynamic>)['code'],
+        'MN-A-000001',
+      );
+    },
+  );
+
+  test('no saved session for the author: parked at once, nothing sent', () async {
+    await writePatient('hala', 'p1', 'No Session');
+    sessions.remove('hala');
+    await connector.uploadTransaction((await next())!);
+    expect(remote.calls, isEmpty);
+    expect(await queued(), 0);
+    final DbRow issue = (await db.getAll('SELECT * FROM ${Tables.syncIssues}')).single;
+    expect(issue['reason_code'], SyncReasons.memberSessionMissing);
+    expect(issue['member_id'], 'hala');
+  });
+
+  test('a session the server ended is parked as member_session_ended', () async {
+    await writePatient('hala', 'p1', 'Ended');
+    remote.error = const AuthException('refresh token not found', code: 'refresh_token_not_found');
+    await connector.uploadTransaction((await next())!);
+    final DbRow issue = (await db.getAll('SELECT * FROM ${Tables.syncIssues}')).single;
+    expect(issue['reason_code'], SyncReasons.memberSessionEnded);
+    expect(await queued(), 0);
+  });
+
+  test('an expired token (PGRST301) is retried, not parked', () async {
+    await writePatient('hala', 'p1', 'Expired');
+    remote.error = const PostgrestException(message: 'JWT expired', code: 'PGRST301');
+    await expectLater(
+      connector.uploadTransaction((await next())!),
+      throwsA(isA<PostgrestException>()),
+    );
+    expect(await queued(), isNot(0));
+    expect(await db.getAll('SELECT 1 FROM ${Tables.syncIssues}'), isEmpty);
+  });
+
+  test(
+    'a temporary error keeps the change and is retried; the same change then goes through',
+    () async {
+      await writePatient('mona', 'p1', 'Retry Me');
+      remote.error = TimeoutException('offline');
+      await expectLater(
+        connector.uploadTransaction((await next())!),
+        throwsA(isA<TimeoutException>()),
+      );
+      await expectLater(
+        connector.uploadTransaction((await next())!),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(await queued(), isNot(0));
+      expect(await db.getAll('SELECT 1 FROM ${Tables.syncIssues}'), isEmpty);
+
+      remote.error = null;
+      await connector.uploadTransaction((await next())!);
+      expect(await queued(), 0);
+      expect(
+        remote.calls.where((_Call c) => c.table == Tables.contacts),
+        hasLength(1),
+        reason: 'sent once',
+      );
+    },
+  );
+
+  test('an unknown error that keeps happening is parked on the 20th attempt', () async {
+    await writePatient('mona', 'p1', 'Stubborn');
+    remote.error = StateError('something odd');
+    for (int i = 1; i < UploadClassifier.maxAttempts; i++) {
+      await expectLater(connector.uploadTransaction((await next())!), throwsA(isA<StateError>()));
+    }
+    expect(await db.getAll('SELECT 1 FROM ${Tables.syncIssues}'), isEmpty);
+    await connector.uploadTransaction((await next())!);
+    final DbRow issue = (await db.getAll('SELECT * FROM ${Tables.syncIssues}')).single;
+    expect(issue['reason_code'], SyncReasons.couldNotSend);
+    expect(issue['attempts'], UploadClassifier.maxAttempts);
+    expect(await queued(), 0);
+  });
+
+  test('a patient is never deleted by sync: a delete entry is parked', () async {
+    await writePatient('mona', 'p1', 'Keep Me');
+    await connector.uploadTransaction((await next())!);
+    // Raw statement on the local table, as a stand-in for a delete that must never be sent.
+    identity.setMember(_member('mona'));
+    await db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal("DELETE FROM ${Tables.contacts} WHERE id = 'p1'");
+    });
+    remote.calls.clear();
+    await connector.uploadTransaction((await next())!);
+    expect(remote.calls, isEmpty);
+    final DbRow issue = (await db.getAll('SELECT * FROM ${Tables.syncIssues}')).single;
+    expect(issue['server_code'], 'delete_not_allowed');
+  });
+
+  test('parking the same transaction twice leaves one item', () async {
+    await writePatient('hala', 'p1', 'Twice');
+    final CrudTransaction tx = (await next())!;
+    sessions.remove('hala');
+    await issues.park(
+      entries: tx.crud,
+      reasonCode: SyncReasons.memberSessionMissing,
+      serverCode: null,
+      memberId: 'hala',
+      attempts: 0,
+    );
+    await connector.uploadTransaction(tx);
+    expect(await db.getAll('SELECT 1 FROM ${Tables.syncIssues}'), hasLength(1));
+  });
+
+  test('server time is only ever raised', () async {
+    await serverTime.raise(DateTime.utc(2026, 11, 12, 12));
+    expect(await serverTime.raise(DateTime.utc(2026, 11, 12, 10)), DateTime.utc(2026, 11, 12, 12));
+    expect(await serverTime.read(), DateTime.utc(2026, 11, 12, 12));
+    expect(await serverTime.raise(DateTime.utc(2026, 11, 13)), DateTime.utc(2026, 11, 13));
+  });
+}

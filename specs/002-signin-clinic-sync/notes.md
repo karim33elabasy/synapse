@@ -113,3 +113,29 @@ Decisions made while building (all inside the existing spec; the docs below are 
   runs again when a member unlocks.
 - macOS keychain cannot list items by prefix, so `FlutterSecureStore` keeps its own key index.
 - Added to `windows-checks.md`: the US2 checks.
+
+## US4 sync (T054–T062, 2026-11-12)
+
+- **Server** (applied to dev, same SQL as the files): `contacts` and `events`, `merge_contact`
+  (33 pgTAP checks), the publication and the replication role (no password in git; Karim sets it,
+  `docs/SUPABASE.md` §8 T064).
+- **Search text is computed on the server** (`search_normalize`, `contact_search_text`, mirrors
+  `SearchNormalizer`), from the merged row. Without it two PCs editing the name and the phone
+  separately would each upload a search column that lacks the other's change. The app's own value
+  is ignored by the server and replaced on download.
+- **Connector** (`SynapseConnector`): uploads one local transaction at a time under the author's
+  own session (member read from `_metadata`), parks refusals in `sync_issues` and completes, so one
+  member's problem never blocks the queue. Verified hermetically against a real local database with
+  a fake server: 10 connector tests plus the 28-row classifier table (`test/core/sync`). A `DELETE`
+  entry (never produced by the app) is parked as `delete_not_allowed`.
+- `SyncController` connects when registered with at least one member signed in, stays connected
+  while locked, disconnects when the last member signs out, and records the server time once per
+  connection (`ServerTimeService`, raised never lowered). It is built in `startSync()` and only when
+  the build has `POWERSYNC_URL`.
+- **Not verifiable here (no PowerSync instance, no Docker):**
+  - T056 is written (`test/sync/two_devices_test.dart`, tag `sync`, skips itself without env) but
+    has not run; T063 (make it green, record SC-001 and SC-002 timings) and T060's "(verify)" wait
+    for the PowerSync instance (Karim, T064).
+  - That test uses one member on two simulated PCs. The two-member attribution on a real server
+    (SC-006) is covered by the connector tests and is repeated on real PCs in T096 once US8 can
+    create a second member.

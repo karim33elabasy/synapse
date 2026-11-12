@@ -22,3 +22,5 @@ client_auth:
   # secret, use `supabase: true` with the local JWT secret instead.
   jwks_uri: http://host.docker.internal:54321/auth/v1/.well-known/jwks.json
   audience: ["authenticated"]
+  # host.docker.internal is a private address, which PowerSync blocks by default.
+  block_local_jwks: false

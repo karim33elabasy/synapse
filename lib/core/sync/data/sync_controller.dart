@@ -1,0 +1,142 @@
+import 'dart:async';
+
+import 'package:dartz/dartz.dart';
+import 'package:powersync/powersync.dart';
+import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
+import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
+import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
+import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
+import 'package:synapse/core/config/app_env.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/sync/data/server_time_service.dart';
+import 'package:synapse/core/sync/data/synapse_connector.dart';
+import 'package:synapse/core/sync/data/sync_credentials.dart';
+import 'package:synapse/core/sync/data/upload_remote.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/utils/app_logger.dart';
+
+/// Decides when this PC is connected to the clinic's server.
+///
+/// It connects once the PC is registered and at least one member is signed in on it, stays
+/// connected while the screen is locked (a reception PC stays on all day), and disconnects when
+/// the last member signs out. Once per connection it asks the server for the time and keeps the
+/// latest value seen (FR-019).
+class SyncController {
+  SyncController({
+    required this.database,
+    required this.connector,
+    required this.watchRegistrationUsecase,
+    required this.watchSignedInMembersUsecase,
+    required this.remote,
+    required this.credentials,
+    required this.serverTime,
+  });
+
+  final PowerSyncDatabase database;
+  final SynapseConnector connector;
+  final WatchRegistrationUsecase watchRegistrationUsecase;
+  final WatchSignedInMembersUsecase watchSignedInMembersUsecase;
+  final UploadRemote remote;
+  final SyncCredentials credentials;
+  final ServerTimeService serverTime;
+
+  DeviceRegistrationEntity? _registration;
+  int _members = 0;
+  bool _connected = false;
+  bool _wasConnectedToServer = false;
+  final List<StreamSubscription<Object?>> _subscriptions = <StreamSubscription<Object?>>[];
+
+  /// The rule, on its own so it can be tested: registered, someone signed in, and the build
+  /// knows where the sync service is.
+  static bool shouldConnect({
+    required bool registered,
+    required int signedInMembers,
+    required bool configured,
+  }) => configured && registered && signedInMembers > 0;
+
+  Future<void> start() async {
+    _subscriptions
+      ..add(
+        watchRegistrationUsecase(params: const NoParams()).listen((
+          Either<Failure, DeviceRegistrationEntity?> r,
+        ) {
+          r.fold((Failure _) {}, (DeviceRegistrationEntity? reg) => _registration = reg);
+          _evaluate();
+        }),
+      )
+      ..add(
+        watchSignedInMembersUsecase(params: const NoParams()).listen((
+          Either<Failure, List<SignedInMemberEntity>> r,
+        ) {
+          r.fold((Failure _) {}, (List<SignedInMemberEntity> list) => _members = list.length);
+          _evaluate();
+        }),
+      )
+      ..add(database.statusStream.listen(_onStatus));
+  }
+
+  Future<void> _evaluate() async {
+    final bool should = shouldConnect(
+      registered: _registration != null,
+      signedInMembers: _members,
+      configured: AppEnv.isSyncConfigured,
+    );
+    try {
+      if (should && !_connected) {
+        _connected = true;
+        await database.connect(connector: connector);
+      } else if (!should && _connected) {
+        _connected = false;
+        _wasConnectedToServer = false;
+        await database.disconnect();
+      }
+    } on Object {
+      _connected = false;
+      AppLogger.error('sync: connect or disconnect failed');
+    }
+  }
+
+  void _onStatus(SyncStatus status) {
+    if (status.connected && !_wasConnectedToServer) {
+      _wasConnectedToServer = true;
+      unawaited(_recordServerTime());
+    } else if (!status.connected) {
+      _wasConnectedToServer = false;
+    }
+  }
+
+  /// Once per connection: the server's clock, and a note that this PC was seen.
+  Future<void> _recordServerTime() async {
+    final DeviceRegistrationEntity? reg = _registration;
+    if (reg == null) {
+      return;
+    }
+    try {
+      final String? member = await credentials.anyMemberWithSession();
+      if (member == null) {
+        return;
+      }
+      final DateTime? now = await remote.serverNow(
+        memberId: member,
+        deviceId: reg.deviceId,
+        appVersion: AppEnv.appVersion,
+      );
+      if (now != null) {
+        await serverTime.raise(now);
+      }
+    } on Object {
+      AppLogger.error('sync: reading the server time failed');
+    }
+  }
+
+  Future<void> dispose() async {
+    for (final StreamSubscription<Object?> s in _subscriptions) {
+      await s.cancel();
+    }
+    _subscriptions.clear();
+    if (_connected) {
+      _connected = false;
+      await database.disconnect();
+    }
+  }
+}

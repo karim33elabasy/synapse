@@ -1,0 +1,165 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, AuthRetryableFetchException, PostgrestException;
+import 'package:synapse/core/sync/data/upload_classifier.dart';
+
+class _Row {
+  const _Row(this.name, this.error, this.action, {this.reason, this.serverCode, this.attempts = 1});
+
+  final String name;
+  final Object error;
+  final UploadAction action;
+  final String? reason;
+  final String? serverCode;
+  final int attempts;
+}
+
+/// One row per line of the failure table in specs/002 research R6.
+void main() {
+  final List<_Row> table = <_Row>[
+    // retry
+    _Row('timeout', TimeoutException('x'), UploadAction.retry),
+    const _Row('no network', SocketException('x'), UploadAction.retry),
+    const _Row('tls', HandshakeException('x'), UploadAction.retry),
+    _Row('auth fetch offline', AuthRetryableFetchException(message: 'x'), UploadAction.retry),
+    const _Row('HTTP 500', PostgrestException(message: 'x', code: '500'), UploadAction.retry),
+    const _Row('HTTP 503', PostgrestException(message: 'x', code: '503'), UploadAction.retry),
+    const _Row('HTTP 429', PostgrestException(message: 'x', code: '429'), UploadAction.retry),
+    const _Row(
+      'token expired',
+      PostgrestException(message: 'JWT expired', code: 'PGRST301'),
+      UploadAction.retry,
+    ),
+    const _Row('deadlock', PostgrestException(message: 'x', code: '40P01'), UploadAction.retry),
+    const _Row(
+      'serialisation failure',
+      PostgrestException(message: 'x', code: '40001'),
+      UploadAction.retry,
+    ),
+    const _Row(
+      'statement cancelled',
+      PostgrestException(message: 'x', code: '57014'),
+      UploadAction.retry,
+    ),
+    _Row('unknown error, first attempt', StateError('x'), UploadAction.retry),
+    _Row('unknown error, 19th attempt', StateError('x'), UploadAction.retry, attempts: 19),
+    // park
+    const _Row(
+      'the app itself refuses to send (delete of a patient)',
+      ChangeNotSendable('delete_not_allowed'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: 'delete_not_allowed',
+    ),
+    const _Row(
+      'session refresh refused (disabled, revoked)',
+      AuthException('refresh token not found', code: 'refresh_token_not_found'),
+      UploadAction.park,
+      reason: SyncReasons.memberSessionEnded,
+      serverCode: 'refresh_token_not_found',
+    ),
+    const _Row(
+      'row security',
+      PostgrestException(message: 'new row violates row-level security policy', code: '42501'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: '42501',
+    ),
+    const _Row(
+      'unique violation',
+      PostgrestException(message: 'x', code: '23505'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: '23505',
+    ),
+    const _Row(
+      'foreign key violation',
+      PostgrestException(message: 'x', code: '23503'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: '23503',
+    ),
+    const _Row(
+      'not null violation',
+      PostgrestException(message: 'x', code: '23502'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: '23502',
+    ),
+    const _Row(
+      'a rule raised by a function: the short code is kept, not a message',
+      PostgrestException(message: 'not_allowed', code: 'P0001'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: 'not_allowed',
+    ),
+    const _Row(
+      'actor mismatch',
+      PostgrestException(message: 'actor_mismatch', code: 'P0001'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: 'actor_mismatch',
+    ),
+    const _Row(
+      'invalid input',
+      PostgrestException(message: 'x', code: '22P02'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: '22P02',
+    ),
+    const _Row(
+      'PostgREST 4xx',
+      PostgrestException(message: 'x', code: 'PGRST116'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: 'PGRST116',
+    ),
+    const _Row(
+      'HTTP 400',
+      PostgrestException(message: 'x', code: '400'),
+      UploadAction.park,
+      reason: SyncReasons.refusedByServer,
+      serverCode: '400',
+    ),
+    _Row(
+      'unknown error, 20th attempt',
+      StateError('x'),
+      UploadAction.park,
+      reason: SyncReasons.couldNotSend,
+      attempts: 20,
+    ),
+    const _Row(
+      'unknown Postgres code, 20th attempt',
+      PostgrestException(message: 'x', code: 'XX000'),
+      UploadAction.park,
+      reason: SyncReasons.couldNotSend,
+      serverCode: 'XX000',
+      attempts: 20,
+    ),
+  ];
+
+  for (final _Row row in table) {
+    test(row.name, () {
+      final UploadDecision d = UploadClassifier.classify(row.error, attempts: row.attempts);
+      expect(d.action, row.action, reason: d.toString());
+      expect(d.reasonCode, row.reason);
+      expect(d.serverCode, row.serverCode);
+    });
+  }
+
+  test('no decision ever carries a server message or patient data', () {
+    final UploadDecision d = UploadClassifier.classify(
+      const PostgrestException(
+        message:
+            'duplicate key value violates unique constraint "contacts_org_code_key" Key (code)=(MN-A-000001) Mona Ali',
+        code: '23505',
+      ),
+      attempts: 1,
+    );
+    expect(d.toString(), isNot(contains('Mona')));
+    expect(d.serverCode, '23505');
+  });
+}

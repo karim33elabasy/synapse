@@ -1,0 +1,87 @@
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:synapse/core/auth/data/member_session_pool.dart';
+import 'package:synapse/core/failure/failure.dart';
+
+/// What the upload connector sends to the server, with the session of the member who made the
+/// change. Every method throws; the connector classifies the error (retry or park).
+abstract class UploadRemote {
+  /// `merge_contact`: the server applies each column only if it was made later than the value
+  /// it holds. Returns the server's time.
+  Future<DateTime?> mergeContact({
+    required String memberId,
+    required String id,
+    required String op,
+    required Map<String, dynamic> data,
+    required DateTime deviceTime,
+  });
+
+  /// Insert-only rows (`events`, `audit_log`): sending one twice has no effect.
+  Future<void> insertIgnoringDuplicates({
+    required String memberId,
+    required String table,
+    required Map<String, dynamic> row,
+  });
+
+  /// `server_now`: the server's clock, also recording that this PC was seen.
+  Future<DateTime?> serverNow({
+    required String memberId,
+    required String deviceId,
+    required String appVersion,
+  });
+}
+
+class SupabaseUploadRemote implements UploadRemote {
+  const SupabaseUploadRemote({required this.pool});
+
+  final MemberSessionPool pool;
+
+  SupabaseClient _client(String memberId) {
+    final SupabaseClient? c = pool.clientFor(memberId);
+    if (c == null) {
+      throw const NoActiveMemberException();
+    }
+    return c;
+  }
+
+  @override
+  Future<DateTime?> mergeContact({
+    required String memberId,
+    required String id,
+    required String op,
+    required Map<String, dynamic> data,
+    required DateTime deviceTime,
+  }) async {
+    final dynamic result = await _client(memberId).rpc(
+      'merge_contact',
+      params: <String, dynamic>{
+        'p_id': id,
+        'p_op': op,
+        'p_data': data,
+        'p_device_ts': deviceTime.toUtc().toIso8601String(),
+      },
+    );
+    return result is String ? DateTime.tryParse(result) : null;
+  }
+
+  @override
+  Future<void> insertIgnoringDuplicates({
+    required String memberId,
+    required String table,
+    required Map<String, dynamic> row,
+  }) async {
+    await _client(memberId).from(table).upsert(row, onConflict: 'id', ignoreDuplicates: true);
+  }
+
+  @override
+  Future<DateTime?> serverNow({
+    required String memberId,
+    required String deviceId,
+    required String appVersion,
+  }) async {
+    final dynamic result = await _client(memberId).rpc(
+      'server_now',
+      params: <String, dynamic>{'p_device_id': deviceId, 'p_app_version': appVersion},
+    );
+    return result is String ? DateTime.tryParse(result) : null;
+  }
+}

@@ -175,6 +175,23 @@ class MemberSessionPool {
     return client;
   }
 
+  /// A working access token for [memberId], refreshed when it has expired; null when the member
+  /// has no usable session on this PC. Throws when a refresh is refused (the caller decides).
+  Future<String?> accessToken(String memberId) async {
+    if (_pending.containsKey(memberId) && !await recoverPending(memberId)) {
+      return null;
+    }
+    final SupabaseClient? client = _clients[memberId];
+    final Session? session = client?.auth.currentSession;
+    if (client == null || session == null) {
+      return null;
+    }
+    if (session.isExpired) {
+      await client.auth.refreshSession();
+    }
+    return client.auth.currentSession?.accessToken;
+  }
+
   /// Remove a member's client and subscription (sign-out / session lost).
   Future<void> remove(String memberId) async {
     _pending.remove(memberId);

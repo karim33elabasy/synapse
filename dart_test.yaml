@@ -1,0 +1,9 @@
+# `sync`: needs a real Supabase project and PowerSync instance (specs/002 quickstart, US4). The
+# tests in this tag skip themselves unless the environment is given, so a plain `flutter test`
+# stays offline:
+#
+#   flutter test --tags sync --dart-define-from-file=env/dev.json \
+#     --dart-define=SYNC_TEST_LOGIN=<owner sign-in name> --dart-define=SYNC_TEST_PASSWORD=<password>
+tags:
+  sync:
+    timeout: 5m

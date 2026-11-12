@@ -1,0 +1,212 @@
+import 'dart:convert';
+
+import 'package:powersync/powersync.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/sync/data/server_time_service.dart';
+import 'package:synapse/core/sync/data/sync_credentials.dart';
+import 'package:synapse/core/sync/data/sync_issues_store.dart';
+import 'package:synapse/core/sync/data/upload_classifier.dart';
+import 'package:synapse/core/sync/data/upload_remote.dart';
+import 'package:synapse/core/utils/app_logger.dart';
+
+/// Connects the local database to the clinic's server (specs/002 research R6, R9).
+///
+/// - **Download** uses the access token of the member who is working (or the last one, or any
+///   other signed in on this PC); every member of a clinic receives the same data, so the choice
+///   never changes what is downloaded.
+/// - **Upload** takes the next local transaction, finds the member who made it from the
+///   `_metadata` stamped on each write, and sends it with that member's own session. The server
+///   takes the actor from that session. A change the server refuses, or whose member has no
+///   session, is parked in "Needs attention" and the queue moves on, so one member's problem
+///   never blocks anybody else's changes (FR-025).
+class SynapseConnector extends PowerSyncBackendConnector {
+  SynapseConnector({
+    required this.credentials,
+    required this.remote,
+    required this.issues,
+    required this.serverTime,
+    required this.hasSession,
+  });
+
+  final SyncCredentials credentials;
+  final UploadRemote remote;
+  final SyncIssuesStore issues;
+  final ServerTimeService serverTime;
+
+  /// Whether this PC holds a saved session for the member (no network needed to answer).
+  final bool Function(String memberId) hasSession;
+
+  /// Failed attempts per transaction (keyed by the first entry), for the 20-attempt rule.
+  final Map<int, int> _attempts = <int, int>{};
+
+  @override
+  Future<PowerSyncCredentials?> fetchCredentials() => credentials.fetch();
+
+  @override
+  Future<void> uploadData(PowerSyncDatabase database) async {
+    final CrudTransaction? tx = await database.getNextCrudTransaction();
+    if (tx == null) {
+      return;
+    }
+    await uploadTransaction(tx);
+  }
+
+  /// One local transaction: send, then complete or park. Throws only to retry.
+  Future<void> uploadTransaction(CrudTransaction tx) async {
+    final List<CrudEntry> entries = tx.crud;
+    if (entries.isEmpty) {
+      await tx.complete();
+      return;
+    }
+    final int key = entries.first.clientId;
+
+    // Nothing is ever deleted by sync (patients: FR-024; history is insert-only). A delete has no
+    // author stamp, so it is recognised before the author is looked up.
+    if (entries.any((CrudEntry e) => e.op == UpdateType.delete)) {
+      await _park(tx, entries, SyncReasons.refusedByServer, 'delete_not_allowed', null);
+      return;
+    }
+
+    final _Author author = _authorOf(entries);
+    if (author.memberId == null) {
+      await _park(tx, entries, author.reason!, null, null);
+      return;
+    }
+    final String memberId = author.memberId!;
+    if (!hasSession(memberId)) {
+      await _park(tx, entries, SyncReasons.memberSessionMissing, null, memberId);
+      return;
+    }
+
+    try {
+      for (final CrudEntry e in entries) {
+        await _send(memberId, e);
+      }
+      _attempts.remove(key);
+      await tx.complete();
+    } on Object catch (error) {
+      final int attempts = (_attempts[key] ?? 0) + 1;
+      _attempts[key] = attempts;
+      final UploadDecision decision = UploadClassifier.classify(error, attempts: attempts);
+      // Only the decision is logged, never the error text (it can hold patient data).
+      AppLogger.error(
+        'upload: ${decision.action.name} ${decision.reasonCode ?? ''} ${decision.serverCode ?? ''}',
+      );
+      if (decision.action == UploadAction.retry) {
+        rethrow;
+      }
+      _attempts.remove(key);
+      await _park(tx, entries, decision.reasonCode!, decision.serverCode, memberId, attempts);
+    }
+  }
+
+  Future<void> _park(
+    CrudTransaction tx,
+    List<CrudEntry> entries,
+    String reason,
+    String? serverCode,
+    String? memberId, [
+    int attempts = 0,
+  ]) async {
+    await issues.park(
+      entries: entries,
+      reasonCode: reason,
+      serverCode: serverCode,
+      memberId: memberId,
+      attempts: attempts,
+    );
+    await tx.complete();
+  }
+
+  Future<void> _send(String memberId, CrudEntry e) async {
+    switch (e.table) {
+      case Tables.contacts:
+        if (e.op == UpdateType.delete) {
+          // Patients are never deleted by sync (FR-024); there is no delete action in the app.
+          throw const ChangeNotSendable('delete_not_allowed');
+        }
+        final DateTime? at = await remote.mergeContact(
+          memberId: memberId,
+          id: e.id,
+          op: e.op.toJson(),
+          data: Map<String, dynamic>.of(e.opData ?? const <String, dynamic>{}),
+          deviceTime: _deviceTime(e) ?? DateTime.now().toUtc(),
+        );
+        if (at != null) {
+          await serverTime.raise(at);
+        }
+      case Tables.events:
+      case Tables.auditLog:
+        if (e.op != UpdateType.put) {
+          // History is insert-only: nothing else is ever sent for it.
+          throw const ChangeNotSendable('insert_only');
+        }
+        await remote.insertIgnoringDuplicates(
+          memberId: memberId,
+          table: e.table,
+          row: _jsonColumns(e),
+        );
+      default:
+        throw const ChangeNotSendable('unknown_table');
+    }
+  }
+
+  /// The row to insert. The app stores JSON columns as text; the server wants real JSON.
+  static Map<String, dynamic> _jsonColumns(CrudEntry e) {
+    final Map<String, dynamic> row = <String, dynamic>{...?e.opData, 'id': e.id};
+    final String column = e.table == Tables.events ? 'data' : 'diff';
+    final Object? raw = row[column];
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        row[column] = jsonDecode(raw);
+      } on FormatException {
+        row[column] = <String, dynamic>{};
+      }
+    }
+    return row;
+  }
+
+  static _Author _authorOf(List<CrudEntry> entries) {
+    String? member;
+    for (final CrudEntry e in entries) {
+      final String? m = _metadata(e)?['m'] as String?;
+      if (m == null || m.isEmpty) {
+        return const _Author.missing();
+      }
+      if (member != null && member != m) {
+        // One local transaction is written by one member; anything else is not sent.
+        return const _Author.confused();
+      }
+      member = m;
+    }
+    return _Author(member);
+  }
+
+  static Map<String, dynamic>? _metadata(CrudEntry e) {
+    final String? raw = e.metadata;
+    if (raw == null) {
+      return null;
+    }
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } on Object {
+      return null;
+    }
+  }
+
+  static DateTime? _deviceTime(CrudEntry e) {
+    final String? t = _metadata(e)?['t'] as String?;
+    return t == null ? null : DateTime.tryParse(t);
+  }
+}
+
+class _Author {
+  const _Author(this.memberId) : reason = null;
+
+  const _Author.missing() : memberId = null, reason = SyncReasons.memberSessionMissing;
+
+  const _Author.confused() : memberId = null, reason = SyncReasons.couldNotSend;
+
+  final String? memberId;
+  final String? reason;
+}

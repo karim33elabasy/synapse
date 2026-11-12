@@ -16,6 +16,10 @@ class PowerSyncAppDatabase implements AppDatabase {
   PowerSyncAppDatabase._(this._db, this._stamper);
 
   final PowerSyncDatabase _db;
+
+  /// The underlying PowerSync database: sync (connect, upload queue, status) is built on it in
+  /// `core/sync`. Features never use it.
+  PowerSyncDatabase get powerSync => _db;
   final RowStamper _stamper;
 
   /// Opens (or creates) the database file at [path].

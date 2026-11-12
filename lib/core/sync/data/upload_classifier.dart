@@ -1,0 +1,127 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, AuthRetryableFetchException, PostgrestException;
+
+/// Why a change was parked in "Needs attention" (one translation key each, in `SyncStrings`).
+abstract class SyncReasons {
+  /// The member's session on this PC ended (account disabled, session revoked).
+  static const String memberSessionEnded = 'member_session_ended';
+
+  /// There is no saved session for the member who made the change.
+  static const String memberSessionMissing = 'member_session_missing';
+
+  /// The server answered "no" (row security, a constraint, a rule in a function).
+  static const String refusedByServer = 'refused_by_server';
+
+  /// Something unknown kept failing: parked after [UploadClassifier.maxAttempts] tries.
+  static const String couldNotSend = 'could_not_send';
+}
+
+/// The app itself refuses to send a change (a delete of a patient, an update of insert-only
+/// history). It is parked like a refusal from the server.
+class ChangeNotSendable implements Exception {
+  const ChangeNotSendable(this.code);
+
+  final String code;
+}
+
+enum UploadAction {
+  /// Throw: PowerSync keeps the change and retries with back-off.
+  retry,
+
+  /// Keep the change in "Needs attention" and let the queue move on.
+  park,
+}
+
+class UploadDecision {
+  const UploadDecision.retry() : action = UploadAction.retry, reasonCode = null, serverCode = null;
+
+  const UploadDecision.park(this.reasonCode, {this.serverCode}) : action = UploadAction.park;
+
+  final UploadAction action;
+  final String? reasonCode;
+
+  /// The short code the server gave (`not_allowed`, `42501`, ...), for support. Never a message.
+  final String? serverCode;
+
+  @override
+  String toString() => 'UploadDecision($action, $reasonCode, $serverCode)';
+}
+
+/// Decides, for an error raised while sending a change, whether to retry or to park it
+/// (specs/002 research R6). Pure: no I/O, one case table in the tests.
+///
+/// A permanent refusal MUST be parked: a change that is never completed blocks the whole
+/// upload queue forever, and the member behind it would stop everybody else's changes.
+abstract class UploadClassifier {
+  /// Unknown errors are retried this many times, then parked (R6).
+  static const int maxAttempts = 20;
+
+  static UploadDecision classify(Object error, {required int attempts}) {
+    if (error is ChangeNotSendable) {
+      return UploadDecision.park(SyncReasons.refusedByServer, serverCode: error.code);
+    }
+    if (error is AuthRetryableFetchException) {
+      return const UploadDecision.retry();
+    }
+    if (error is AuthException) {
+      // Refreshing the member's session failed: disabled, revoked, token reused.
+      return UploadDecision.park(SyncReasons.memberSessionEnded, serverCode: error.code);
+    }
+    if (error is PostgrestException) {
+      return _postgrest(error, attempts);
+    }
+    if (_isNetwork(error)) {
+      return const UploadDecision.retry();
+    }
+    return attempts >= maxAttempts
+        ? const UploadDecision.park(SyncReasons.couldNotSend)
+        : const UploadDecision.retry();
+  }
+
+  static bool _isNetwork(Object e) {
+    if (e is TimeoutException || e is SocketException || e is HttpException || e is TlsException) {
+      return true;
+    }
+    final String type = e.runtimeType.toString();
+    return type == 'ClientException' ||
+        type == 'HandshakeException' ||
+        type == 'WebSocketException';
+  }
+
+  static UploadDecision _postgrest(PostgrestException e, int attempts) {
+    final String code = (e.code ?? '').trim();
+    // HTTP status codes that come back as the code when the body was not a Postgres error.
+    if (RegExp(r'^5\d\d$').hasMatch(code) || code == '429' || code == '408') {
+      return const UploadDecision.retry();
+    }
+    if (code == 'PGRST301' || code == 'PGRST303') {
+      // The access token expired; the next attempt refreshes it.
+      return const UploadDecision.retry();
+    }
+    // Serialisation, deadlock, shutdown, cancelled statement, connection and resource
+    // problems on the server are temporary.
+    if (code == '40001' ||
+        code == '40P01' ||
+        code == '57014' ||
+        code.startsWith('08') ||
+        code.startsWith('53') ||
+        code.startsWith('57P')) {
+      return const UploadDecision.retry();
+    }
+    if (code == '42501' ||
+        code.startsWith('23') ||
+        code.startsWith('22') ||
+        code == 'P0001' ||
+        code.startsWith('PGRST') ||
+        RegExp(r'^4\d\d$').hasMatch(code)) {
+      final String serverCode = code == 'P0001' ? e.message.trim() : code;
+      return UploadDecision.park(SyncReasons.refusedByServer, serverCode: serverCode);
+    }
+    return attempts >= maxAttempts
+        ? UploadDecision.park(SyncReasons.couldNotSend, serverCode: code.isEmpty ? null : code)
+        : const UploadDecision.retry();
+  }
+}

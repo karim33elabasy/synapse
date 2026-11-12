@@ -340,7 +340,7 @@ transaction that rolls back.
 Order for every schema change: `migration new` → write SQL → `db reset` → `test db` → run the app
 against local → `db push` to dev. Production is pushed only at a release gate.
 
-## 7. PowerSync connection **(verify in slice 002)**
+## 7. PowerSync connection **(partly verified in slice 002: database side done, instance pending)**
 
 PowerSync reads the Postgres replication stream and sends each device its clinic's rows.
 
@@ -356,10 +356,13 @@ PowerSync reads the Postgres replication stream and sends each device its clinic
 
 2. In the PowerSync dashboard, connect the instance to the Supabase database with that role, and
    enable Supabase Auth so devices authenticate with their Supabase session token.
-3. Sync config lives in `powersync/sync-config.yaml`. **Superseded for slice 002**: use Sync
-   Streams (`config: edition: 3`), the current PowerSync default; the stream is in
-   `specs/002-signin-clinic-sync/contracts/server-contract.md`. The legacy shape is kept below for
-   reference only:
+3. Sync config lives in `powersync/sync-config.yaml`, **as built for slice 002**: Sync Streams
+   (`config: edition: 3`), one auto-subscribed stream `clinic` with the CTE `my_org`, explicit
+   columns, the same shape as `contracts/server-contract.md` (syntax checked against the SDK's
+   `references/sync-config.md` on 2026-11-12; still to be validated by the PowerSync dashboard
+   on deploy). The replication role and the publication are created by the migration
+   `create_powersync_publication` (the role without a password: step 1 above). The legacy
+   shape is kept below for reference only:
 
    ```yaml
    bucket_definitions:
@@ -413,7 +416,31 @@ Manual steps for Karim, to be ticked and dated when done:
       session on a clinic PC survives offline days. Check that "Time-box user sessions" and
       "Inactivity timeout" are **empty/off** (Pro-only settings; on the free plan nothing to do
       except confirm they are not set). Tick it when you have looked.
-- [ ] Create the PowerSync account and instance; connect it (section 7).
+- [ ] **PowerSync Cloud instance (Karim, T064).** The database side is ready (migration
+      `create_powersync_publication` applied 2026-11-12: publication `powersync` and role
+      `powersync_role`, no password yet). Exact steps:
+      1. Supabase dashboard → SQL Editor → run (choose your own long random password and keep it
+         only in your password manager; never paste it in chat, git or a doc):
+         `alter role powersync_role with password 'PASTE-YOUR-PASSWORD-HERE';`
+      2. Supabase dashboard → **Connect** → **Direct connection** → copy the URI. It looks like
+         `postgresql://postgres:[YOUR-PASSWORD]@db.cusbnavrvygblecvqlcj.supabase.co:5432/postgres`.
+         Change the user to `powersync_role` and the password to the one from step 1.
+      3. [dashboard.powersync.com](https://dashboard.powersync.com) → create a project `synapse`
+         and an instance `dev`, region **Europe** (closest to the Paris database).
+      4. Instance → **Database Connections** → add a connection of type Supabase, paste the URI
+         from step 2, SSL mode `verify-full`, press **Test Connection**. It must succeed. If it
+         fails with an IPv6/network error, tell Claude the exact message (the fallback is the
+         session pooler string, user `powersync_role.cusbnavrvygblecvqlcj`).
+      5. Instance → **Client Auth** → tick **Use Supabase Auth** (the project signs with new
+         asymmetric keys, checked 2026-11-12, so no JWT secret is needed) → Save.
+      6. Instance → **Sync Streams** → paste the whole content of `powersync/sync-config.yaml`
+         (it starts with `config:` and `edition: 3`) → **Validate** → **Deploy**. Copy any
+         validation error to Claude.
+      7. Copy the **Instance URL** (`https://<id>.powersync.journeyapps.com`; not a secret) into
+         `env/dev.json` as `POWERSYNC_URL`, on every machine that runs the app.
+      8. Tell Claude "PowerSync is up" with the URL. Then run the sync test (`flutter test --tags
+         sync --dart-define-from-file=env/dev.json --dart-define=SYNC_TEST_LOGIN=owner.a
+         --dart-define=SYNC_TEST_PASSWORD=<owner password>`) or the two-PC quickstart (US4).
 - [x] Put the dev URL and anon key in `env/dev.json` (done 2026-11-12 from the Supabase MCP; `POWERSYNC_URL` stays empty until the PowerSync step).
 
 - [x] Authentication → JWT: the project uses asymmetric signing keys (JWKS shows one ES256 key,
@@ -485,3 +512,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-12 | 002 | Migration `create_device_functions` applied to dev from its file: `device_code_from_seq`, `register_device` (locks the branch row, spreadsheet codes, audit row, platform admin allowed), `enroll_member_device`, `server_now`. pgTAP `register_device` (22 checks) passes on dev |
 | 2026-11-12 | 002 | Public sign-ups turned off in the dashboard (confirmed); Sessions settings checked (no time limits); platform admin row inserted for Auth user `1b2c93e0-…` (the one data insert outside a migration). The admin signs in with a real email; the internal `.invalid` address is still untested until the first `create-clinic` (T016) |
 | 2026-11-12 | 002 | Migration `create_pin_functions` applied to dev from its file: `set_my_pin` (own row, hash format check) and `clear_must_change_password`. pgTAP `pin` (9 checks) passes on dev. Test fixtures renamed to `pgtap.*` sign-in names and scoped by organization, because the dev project now holds the real test clinic `owner.a` |
+| 2026-11-12 | 002 | Migrations applied to dev from files: `create_contacts_events` (`contacts` with server-only `field_times`, insert-only `events`, `search_normalize` and `contact_search_text` mirroring the app's normaliser, RLS on both), `create_merge_contact` (`security definer`: checks organization, permission and author itself, field-level made-last-wins), `create_powersync_publication` (publication `powersync` for exactly the seven synced tables; role `powersync_role` created WITHOUT a password). pgTAP `merge_contact` (33 checks: the 8 cases, actor mismatch, cross-clinic refusal, no direct writes, events) passes on dev. Open for Karim: set the `powersync_role` password (§7) |

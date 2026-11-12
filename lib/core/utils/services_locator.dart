@@ -23,10 +23,17 @@ import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/database_opener.dart';
+import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/settings/data/device_settings_repo_impl.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
+import 'package:synapse/core/sync/data/server_time_service.dart';
+import 'package:synapse/core/sync/data/synapse_connector.dart';
+import 'package:synapse/core/sync/data/sync_controller.dart';
+import 'package:synapse/core/sync/data/sync_credentials.dart';
+import 'package:synapse/core/sync/data/sync_issues_store.dart';
+import 'package:synapse/core/sync/data/upload_remote.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -72,6 +79,7 @@ Future<void> setupLocator() async {
     await getIt<MemberSessionPool>().restoreAll();
   }
   await getIt<RegistrationGate>().start();
+  await startSync();
   await getIt<NumberingService>().reconcile();
 }
 
@@ -178,4 +186,53 @@ void registerDependencies({
   getIt.registerLazySingleton(() => FindPatientsByPhoneUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RegisterPatientUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => UpdatePatientUsecase(repo: getIt(), clock: getIt()));
+}
+
+/// Builds and starts the sync pieces. Only in a build that knows the sync service URL
+/// ([AppEnv.isSyncConfigured]); without it the app runs fully local, as before.
+Future<void> startSync() async {
+  final AppDatabase db = getIt<AppDatabase>();
+  if (!AppEnv.isSyncConfigured || db is! PowerSyncAppDatabase) {
+    return;
+  }
+  final MemberSessionPool pool = getIt<MemberSessionPool>();
+  final SessionIdentity identity = getIt<SessionIdentity>();
+  final SyncCredentials credentials = SyncCredentials(
+    pool: pool,
+    endpoint: AppEnv.powerSyncUrl,
+    candidateMemberIds: () async {
+      final List<String> ids = <String>[if (identity.member != null) identity.member!.memberId];
+      final List<Map<String, Object?>> rows = await db.getAll(
+        'SELECT id FROM member_sessions ORDER BY last_unlock_at DESC',
+      );
+      for (final Map<String, Object?> r in rows) {
+        final String id = r['id']! as String;
+        if (!ids.contains(id)) {
+          ids.add(id);
+        }
+      }
+      return ids;
+    },
+  );
+  final UploadRemote remote = SupabaseUploadRemote(pool: pool);
+  final ServerTimeService serverTime = ServerTimeService(db: db);
+  final SynapseConnector connector = SynapseConnector(
+    credentials: credentials,
+    remote: remote,
+    issues: SyncIssuesStore(db: db),
+    serverTime: serverTime,
+    hasSession: (String id) => pool.clientFor(id) != null,
+  );
+  final SyncController controller = SyncController(
+    database: db.powerSync,
+    connector: connector,
+    watchRegistrationUsecase: getIt(),
+    watchSignedInMembersUsecase: getIt(),
+    remote: remote,
+    credentials: credentials,
+    serverTime: serverTime,
+  );
+  getIt.registerSingleton<ServerTimeService>(serverTime);
+  getIt.registerSingleton<SyncController>(controller);
+  await controller.start();
 }
