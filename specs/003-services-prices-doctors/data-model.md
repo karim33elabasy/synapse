@@ -143,9 +143,13 @@ country, research R4).
 
 ## Local tables on the PC (PowerSync schema)
 
-All server tables above except `audit_log` downloads (unchanged: upload only), declared with
-`trackMetadata: true`; `price_changes` is `insertOnly` locally for uploads but also downloaded through
-the stream. `field_times` never reaches the PC. Names in `core/db/tables.dart`, columns in
+All eight server tables above are normal synced tables declared with `trackMetadata: true`
+(`audit_log` stays upload-only as in slice 002). `price_changes` is a **normal synced table**, not
+PowerSync `insertOnly` (insert-only tables are never filled from the server, so history would not
+reach other PCs); it is insert-only by rule: the app only inserts, the connector refuses any other
+operation, and the server trigger refuses update and delete. `field_times` never reaches the PC.
+The `organizations` stream query must also carry `currency` and `timezone` (money and Today use
+them). Names in `core/db/tables.dart`, columns in
 `core/db/cols/`.
 
 ## Domain entities
