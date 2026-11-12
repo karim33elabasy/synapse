@@ -19,6 +19,11 @@ import 'package:synapse/core/auth/data/member_session_pool.dart';
 
 import '../../helpers/in_memory_secure_store.dart';
 
+class _BrokenStore extends InMemorySecureStore {
+  @override
+  Future<Map<String, String>> readAll(String prefix) async => throw StateError('keychain');
+}
+
 class _MockClient extends Mock implements SupabaseClient {}
 
 class _MockAuth extends Mock implements GoTrueClient {}
@@ -186,6 +191,18 @@ void main() {
       expect(pool.memberIds, isEmpty);
       expect(await store.read(AuthConstants.sessionKey('m1')), isNull);
     });
+  });
+
+  test('restoreAll never throws when the secure store is broken', () async {
+    final MemberSessionPool broken = MemberSessionPool(
+      secureStore: _BrokenStore(),
+      supabaseUrl: 'u',
+      supabaseAnonKey: 'k',
+      clientFactory: (String url, String key) => _Fake().client,
+    );
+    await broken.restoreAll();
+    expect(broken.memberIds, isEmpty);
+    await broken.dispose();
   });
 
   group('signIn', () {

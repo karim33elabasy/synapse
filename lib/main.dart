@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:synapse/app.dart';
 import 'package:synapse/app_providers.dart';
@@ -37,7 +38,10 @@ Future<void> main() async {
   } catch (e) {
     // Anything else (for example the secure store is unavailable): a plain screen, never
     // a blank window. Only the type is logged, never the message.
-    AppLogger.error('startup failed: ${e.runtimeType}');
+    // Type (and the platform error code, which is never user data) only.
+    AppLogger.error(
+      'startup failed: ${e.runtimeType}${e is PlatformException ? ' ${e.code}' : ''}',
+    );
     home = const _MessageApp(StartupFailedScreen());
   }
   runApp(

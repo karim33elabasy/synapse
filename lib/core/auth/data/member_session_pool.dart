@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:supabase_flutter/supabase_flutter.dart' hide StorageException;
 import 'package:synapse/core/auth/data/auth_constants.dart';
+import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/secure_store.dart';
 
 /// Holds one non-singleton [SupabaseClient] per signed-in member (research R3).
@@ -57,7 +58,14 @@ class MemberSessionPool {
   /// - A session the server refuses, or one that cannot be read, is dropped and its key
   ///   deleted; the member must sign in again.
   Future<void> restoreAll() async {
-    final Map<String, String> saved = await _secureStore.readAll(AuthConstants.sessionKeyPrefix);
+    final Map<String, String> saved;
+    try {
+      saved = await _secureStore.readAll(AuthConstants.sessionKeyPrefix);
+    } on Object {
+      // A broken secure store must never stop the app from starting; nobody is signed in.
+      AppLogger.error('restore sessions: secure store unavailable');
+      return;
+    }
     for (final MapEntry<String, String> entry in saved.entries) {
       final String memberId = entry.key.substring(AuthConstants.sessionKeyPrefix.length);
       if (_clients.containsKey(memberId)) continue;
