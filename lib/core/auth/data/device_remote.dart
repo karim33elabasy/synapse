@@ -10,8 +10,12 @@ class RegisteredDevice {
     required this.code,
     required this.orgId,
     required this.branchCode,
+    this.orgName = '',
+    this.branchName = '',
   });
 
+  final String orgName;
+  final String branchName;
   final String deviceId;
   final String code;
   final String orgId;
@@ -78,11 +82,37 @@ class SupabaseDeviceRemote implements DeviceRemote {
         .timeout(timeout);
     final Map<String, dynamic> row =
         (result is List ? result.first : result) as Map<String, dynamic>;
+    final String orgId = row['org_id'] as String;
+    final String branchCode = row['branch_code'] as String;
+    // Names for the top bar before the first sync. Best effort: registration already happened.
+    String orgName = '';
+    String branchName = '';
+    try {
+      final SupabaseClient client = _client(memberId);
+      final Map<String, dynamic> org = await client
+          .from('organizations')
+          .select('name')
+          .eq('id', orgId)
+          .single()
+          .timeout(timeout);
+      orgName = org['name'] as String;
+      final Map<String, dynamic> branch = await client
+          .from('branches')
+          .select('name')
+          .eq('id', branchId)
+          .single()
+          .timeout(timeout);
+      branchName = branch['name'] as String;
+    } on Object {
+      // The names are filled in from the synced tables later.
+    }
     return RegisteredDevice(
       deviceId: row['device_id'] as String,
       code: row['code'] as String,
-      orgId: row['org_id'] as String,
-      branchCode: row['branch_code'] as String,
+      orgId: orgId,
+      branchCode: branchCode,
+      orgName: orgName,
+      branchName: branchName,
     );
   }
 

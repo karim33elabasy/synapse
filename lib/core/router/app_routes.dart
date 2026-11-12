@@ -6,6 +6,11 @@ abstract class AppRoutes {
   static const String patientProfile = '/patients/:id';
   static const String comingSoon = '/coming-soon/:section';
   static const String gallery = '/dev/gallery';
+  static const String welcome = '/welcome';
+  static const String registerPc = '/welcome/register-pc';
+  static const String practiceData = '/welcome/practice-data';
+  static const String settings = '/settings';
+  static const String thisPc = '/settings/this-pc';
 
   static String patient(String id) => '/patients/$id';
   static String soon(String section) => '/coming-soon/$section';
@@ -16,6 +21,5 @@ abstract class AppRoutes {
     'queue',
     'money',
     'reports',
-    'settings',
   ];
 }

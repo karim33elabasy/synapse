@@ -68,11 +68,12 @@ List<RailDestination> railDestinations() {
       icon: AppIcons.reports,
       route: AppRoutes.soon('reports'),
     ),
-    RailDestination(
+    const RailDestination(
       id: 'settings',
       labelKey: ShellStrings.navSettings,
       icon: AppIcons.settings,
-      route: AppRoutes.soon('settings'),
+      route: AppRoutes.settings,
+      isLive: true,
     ),
     if (DevTools.enabled)
       const RailDestination(
@@ -101,6 +102,9 @@ class AppRail extends StatelessWidget {
   bool _isActive(RailDestination d) {
     if (d.id == 'patients') {
       return currentLocation.startsWith(AppRoutes.patients);
+    }
+    if (d.id == 'settings') {
+      return currentLocation.startsWith(AppRoutes.settings);
     }
     return currentLocation == d.route;
   }

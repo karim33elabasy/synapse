@@ -9,7 +9,11 @@ import 'package:synapse/core/widgets/app_icons.dart';
 /// Shown instead of a blank window when the app cannot start (for example the secure
 /// store is unavailable). It never shows technical text or patient data.
 class StartupFailedScreen extends StatelessWidget {
-  const StartupFailedScreen({super.key});
+  const StartupFailedScreen({this.titleKey, this.bodyKey, super.key});
+
+  /// Translation keys; the generic start-up failure by default.
+  final String? titleKey;
+  final String? bodyKey;
 
   @override
   Widget build(BuildContext context) {
@@ -20,8 +24,8 @@ class StartupFailedScreen extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
           child: AppEmptyState(
             icon: AppIcons.error,
-            title: ErrorStrings.startupFailed.tr(),
-            body: ErrorStrings.startupFailedBody.tr(),
+            title: (titleKey ?? ErrorStrings.startupFailed).tr(),
+            body: (bodyKey ?? ErrorStrings.startupFailedBody).tr(),
           ),
         ),
       ),

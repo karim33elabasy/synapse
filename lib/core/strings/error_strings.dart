@@ -11,4 +11,5 @@ abstract class ErrorStrings {
   static const String needsInternet = 'errors.needs_internet';
   static const String notAllowed = 'errors.not_allowed';
   static const String notConfigured = 'errors.not_configured';
+  static const String notConfiguredBody = 'errors.not_configured_body';
 }

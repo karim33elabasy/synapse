@@ -13,6 +13,8 @@ class DeviceRegistrationModel extends DeviceRegistrationEntity {
     required super.deviceCode,
     required super.deviceName,
     required super.registeredAt,
+    super.orgName,
+    super.branchName,
   });
 
   factory DeviceRegistrationModel.fromRow(DbRow row) {
@@ -24,6 +26,8 @@ class DeviceRegistrationModel extends DeviceRegistrationEntity {
       deviceCode: row[DeviceRegistrationCols.deviceCode]! as String,
       deviceName: row[DeviceRegistrationCols.deviceName]! as String,
       registeredAt: DateTime.parse(row[DeviceRegistrationCols.registeredAt]! as String),
+      orgName: (row[DeviceRegistrationCols.orgName] as String?) ?? '',
+      branchName: (row[DeviceRegistrationCols.branchName] as String?) ?? '',
     );
   }
 
@@ -36,6 +40,8 @@ class DeviceRegistrationModel extends DeviceRegistrationEntity {
       deviceCode: e.deviceCode,
       deviceName: e.deviceName,
       registeredAt: e.registeredAt,
+      orgName: e.orgName,
+      branchName: e.branchName,
     );
   }
 
@@ -49,5 +55,7 @@ class DeviceRegistrationModel extends DeviceRegistrationEntity {
     DeviceRegistrationCols.deviceCode: deviceCode,
     DeviceRegistrationCols.deviceName: deviceName,
     DeviceRegistrationCols.registeredAt: registeredAt.toUtc().toIso8601String(),
+    DeviceRegistrationCols.orgName: orgName,
+    DeviceRegistrationCols.branchName: branchName,
   };
 }

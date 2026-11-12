@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -12,9 +14,17 @@ import 'package:synapse/features/shell/presentation/widgets/global_search.dart';
 
 /// The application frame: rail, top bar and the current page on the canvas.
 class AppScaffoldShell extends StatelessWidget {
-  const AppScaffoldShell({required this.location, required this.child, super.key});
+  const AppScaffoldShell({
+    required this.location,
+    required this.child,
+    this.registration,
+    super.key,
+  });
 
   final String location;
+
+  /// This PC's clinic and branch, shown in the top bar. Null in tests of single screens.
+  final ValueListenable<DeviceRegistrationEntity?>? registration;
   final Widget child;
 
   @override
@@ -52,7 +62,7 @@ class AppScaffoldShell extends StatelessWidget {
           Expanded(
             child: Column(
               children: <Widget>[
-                AppTopBar(onSearch: () => _openSearch(context)),
+                AppTopBar(onSearch: () => _openSearch(context), registration: registration),
                 Expanded(
                   child: Padding(
                     padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter, gutter, 0),

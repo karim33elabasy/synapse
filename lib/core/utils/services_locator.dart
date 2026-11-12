@@ -16,6 +16,7 @@ import 'package:synapse/core/auth/domain/repo/device_repo.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
 import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
+import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/app_database.dart';
@@ -68,6 +69,7 @@ Future<void> setupLocator() async {
   if (AppEnv.isConfigured) {
     await getIt<MemberSessionPool>().restoreAll();
   }
+  await getIt<RegistrationGate>().start();
   await getIt<NumberingService>().reconcile();
 }
 
@@ -105,6 +107,10 @@ void registerDependencies({
   }
   getIt.registerLazySingleton<NumberingService>(
     () => NumberingService(db: getIt(), identity: getIt()),
+  );
+
+  getIt.registerLazySingleton<RegistrationGate>(
+    () => RegistrationGate(watchRegistrationUsecase: getIt()),
   );
 
   // ===================== Data sources =====================

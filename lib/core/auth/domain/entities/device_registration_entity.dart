@@ -10,6 +10,8 @@ class DeviceRegistrationEntity extends Equatable {
     required this.deviceCode,
     required this.deviceName,
     required this.registeredAt,
+    this.orgName = '',
+    this.branchName = '',
   });
 
   final String orgId;
@@ -20,6 +22,10 @@ class DeviceRegistrationEntity extends Equatable {
   final String deviceName;
   final DateTime registeredAt;
 
+  /// Names copied at registration (empty if they could not be read then).
+  final String orgName;
+  final String branchName;
+
   @override
   List<Object?> get props => <Object?>[
     orgId,
@@ -29,5 +35,7 @@ class DeviceRegistrationEntity extends Equatable {
     deviceCode,
     deviceName,
     registeredAt,
+    orgName,
+    branchName,
   ];
 }

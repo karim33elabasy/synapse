@@ -1,8 +1,10 @@
 import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
@@ -19,7 +21,10 @@ import 'package:synapse/features/shell/presentation/widgets/alerts_bell.dart';
 
 /// Top bar: global search, "saved on this device" status, alerts, language, appearance.
 class AppTopBar extends StatelessWidget {
-  const AppTopBar({this.onSearch, this.alerts, super.key});
+  const AppTopBar({this.onSearch, this.alerts, this.registration, super.key});
+
+  /// This PC's registration: the clinic and branch are shown at the start of the bar.
+  final ValueListenable<DeviceRegistrationEntity?>? registration;
 
   /// Opens the global search (Ctrl+K).
   final VoidCallback? onSearch;
@@ -42,6 +47,10 @@ class AppTopBar extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
+          if (registration != null && !compact) ...<Widget>[
+            _ClinicBranch(registration: registration!),
+            const SizedBox(width: AppSizes.s16),
+          ],
           Expanded(
             child: Align(
               alignment: AlignmentDirectional.centerStart,
@@ -83,6 +92,47 @@ class AppTopBar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Clinic · Branch" (the code stands in for a branch name that was not read at registration).
+class _ClinicBranch extends StatelessWidget {
+  const _ClinicBranch({required this.registration});
+
+  final ValueListenable<DeviceRegistrationEntity?> registration;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return ValueListenableBuilder<DeviceRegistrationEntity?>(
+      valueListenable: registration,
+      builder: (BuildContext context, DeviceRegistrationEntity? r, Widget? _) {
+        if (r == null) {
+          return const SizedBox.shrink();
+        }
+        final String branch = r.branchName.isEmpty ? r.branchCode : r.branchName;
+        final String text = r.orgName.isEmpty ? branch : '${r.orgName} · $branch';
+        return ConstrainedBox(
+          key: const ValueKey<String>('clinic_branch'),
+          constraints: const BoxConstraints(maxWidth: 260),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(AppIcons.branch, size: 18, color: c.textMuted),
+              const SizedBox(width: AppSizes.s8),
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.label.copyWith(color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

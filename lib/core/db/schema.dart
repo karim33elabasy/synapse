@@ -144,6 +144,8 @@ const Schema appSchema = Schema(<Table>[
     Column.text(DeviceRegistrationCols.deviceCode),
     Column.text(DeviceRegistrationCols.deviceName),
     Column.text(DeviceRegistrationCols.registeredAt),
+    Column.text(DeviceRegistrationCols.orgName),
+    Column.text(DeviceRegistrationCols.branchName),
   ]),
   Table.localOnly(Tables.syncIssues, <Column>[
     Column.text(SyncIssuesCols.kind),

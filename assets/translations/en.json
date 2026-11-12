@@ -16,7 +16,8 @@
     "startup_failed_body": "Something went wrong while opening the data on this device. Close the app and open it again. If it keeps happening, contact us.",
     "needs_internet": "This needs the internet. Connect and try again.",
     "not_allowed": "You are not allowed to do this. Ask the clinic owner.",
-    "not_configured": "This build is not connected to a clinic server."
+    "not_configured": "This build is not connected to a clinic server.",
+    "not_configured_body": "Build the app with --dart-define-from-file=env/dev.json (see README). This message appears in development builds only."
   },
   "shell": {
     "nav": {

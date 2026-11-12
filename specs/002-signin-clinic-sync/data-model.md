@@ -160,7 +160,7 @@ Declared in `lib/core/db/schema.dart`; names in `lib/core/db/tables.dart` and `c
 | `contacts`, `events` | Synced, `trackMetadata: true` | As slice 001; `_metadata` = `{"m": member id, "t": device time}` on every write (research R4) |
 | `audit_log` | `insertOnly`, `trackMetadata: true` | Discards of "Needs attention" items (research R7, R19) |
 | `member_sessions` | Local-only | **new**. Members signed in on this PC: `member_id`, `display_name`, `signed_in_at`, `failed_pin_attempts`, `pin_blocked`, `needs_password_change` (research R12) |
-| `device_registration` | Local-only | **new**. One row: `org_id`, `branch_id`, `branch_code`, `device_id`, `device_code`, `device_name`, `registered_at` |
+| `device_registration` | Local-only | **new**. One row: `org_id`, `branch_id`, `branch_code`, `device_id`, `device_code`, `device_name`, `registered_at`, and (added while building US1) `org_name`, `branch_name`: a copy of the clinic and branch names taken at registration so the top bar can show them before the first sync; the synced `organizations` and `branches` rows are the source afterwards |
 | `sync_issues` | Local-only | **new**. Parked changes (research R6, R7): `kind`, `reason_code`, `server_code`, `entries` (JSON), `member_id`, `made_at`, `status`, `resolution`, `resolved_by`, `resolved_at`, `reason`, `attempts` |
 | `local_counters` | Local-only | As slice 001; key becomes `contact:<branch code>-<device code>`; emptied at registration |
 | `device_settings` | Local-only | As slice 001, plus `last_server_time` (research R10) |
@@ -174,7 +174,7 @@ in a table.
 | --- | --- | --- |
 | `ClinicEntity` | id, name, idleLockMinutes | From `organizations` |
 | `BranchEntity` | id, name, code | |
-| `DeviceRegistrationEntity` | orgId, branchId, branchCode, deviceId, deviceCode, deviceName, registeredAt | `isRegistered` getter on the repo result |
+| `DeviceRegistrationEntity` | orgId, branchId, branchCode, deviceId, deviceCode, deviceName, registeredAt, orgName, branchName | `isRegistered` getter on the repo result |
 | `MemberEntity` | id, displayName, signInName, roleKey, isActive, hasPin, mustChangePassword | `RoleKey` enum `owner` / `receptionist` with `value` / `fromValue` |
 | `CurrentMember` | memberId, displayName, roleKey, permissions | Read from `SessionBloc`; `can(Permission p)` |
 | `Permission` | enum of the keys above | `value` / `fromValue`, unknown → no permission |

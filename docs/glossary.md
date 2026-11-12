@@ -200,5 +200,6 @@ the translation key. The design gallery's test texts are left out.
 | `devices.this_pc.title` | الجهاز ده | This PC |
 | `devices.this_pc.intro` | الجهاز ده تابع لأنهي عيادة وفرع. | Which clinic and branch this PC belongs to. |
 | `settings.title` | الإعدادات | Settings |
+| `errors.not_configured_body` | ابني التطبيق بالأمر --dart-define-from-file=env/dev.json (شوفي README). الرسالة دي بتظهر في نسخ التطوير بس. | Build the app with --dart-define-from-file=env/dev.json (see README). This message appears in development builds only. |
 
 Terms used across slice 002 screens: sign in = سجّلي دخول; sign-in name = اسم الدخول; password = كلمة السر; PIN = الرقم السري; lock = اقفلي الشاشة; switch user = غيّري المستخدم; this PC = الجهاز ده; staff = الموظفين; needs attention = محتاج انتباه; up to date = كله متحدّث; working offline = شغّالين من غير نت; changes waiting = تعديلات مستنية.

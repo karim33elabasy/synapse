@@ -62,3 +62,25 @@ See `windows-checks.md` in this folder.
   (`practiceFallback` in `setupLocator`); remove it in T050.
 - Metadata stamps: `Tables.withMetadata` lists the tables whose writes carry `_metadata`
   (`{"m": member, "t": device time}`); verified through `ps_crud` in `test/core/db/metadata_test.dart`.
+
+## US1 build (T030–T039, 2026-11-12)
+
+- Sign-in with an unknown member id: `MemberSessionPool.signInAs(email, password, resolveMemberId)`
+  signs in on a fresh client, reads the `members` row with it, then keeps the session under
+  `session.<member_id>`. `signIn(memberId, …)` stays for re-sign-in when the id is known.
+- Interim until US2: `SessionRepoImpl.signIn` makes the member who just signed in the acting member
+  (`SessionIdentity.setMember`); `SessionBloc` (T048) replaces it, and T050 removes the practice
+  fallback of `SessionIdentity`.
+- Added to the data model: `org_name` and `branch_name` on `device_registration` (see data-model.md).
+- `main.dart` shows the "not configured" screen when `AppEnv.isConfigured` is false, so a build
+  without `--dart-define-from-file=env/dev.json` no longer opens the old slice 001 app.
+- Not done: **T040** (manual check of quickstart US1 against the dev project). It needs a platform
+  admin account and a clinic first (T016/T018, `docs/SUPABASE.md` §8), then:
+  1. `dart run tool/admin.dart --env dev create-clinic --name "Test Clinic A" --branch "Main:MN" --owner-name "Owner A" --owner-login owner.a --owner-password "<first password>"`
+  2. `flutter run -d macos --dart-define-from-file=env/dev.json` (or windows).
+  3. Sign in as `owner.a`, choose Main, name the PC `Reception 1`; confirm the top bar shows the
+     clinic and branch and Settings > This PC shows code `MN-A`.
+  4. Quit, delete the app's data folder, run again on the same machine, register as `Reception 2`:
+     code must be `B`. Check in the dashboard that `devices` has two rows and `audit_log` two
+     `device_registered` rows.
+  5. Negative: sign in as a receptionist on an unregistered PC: the owner-must-set-up message.

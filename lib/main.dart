@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:synapse/app.dart';
 import 'package:synapse/app_providers.dart';
+import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/services_locator.dart';
@@ -17,7 +19,18 @@ Future<void> main() async {
   await initializeDateFormatting('en');
   Widget home = const AppProviders(child: SynapseApp());
   try {
+    if (!AppEnv.isConfigured) {
+      // Development builds without env/<name>.json: say what to do instead of failing later.
+      throw const _NotConfigured();
+    }
     await setupLocator();
+  } on _NotConfigured {
+    home = const _MessageApp(
+      StartupFailedScreen(
+        titleKey: ErrorStrings.notConfigured,
+        bodyKey: ErrorStrings.notConfiguredBody,
+      ),
+    );
   } on StorageLockedException {
     // The data file exists but its key is missing or wrong: show a blocking screen.
     home = const _MessageApp(StorageLockedScreen());
@@ -36,6 +49,10 @@ Future<void> main() async {
       child: home,
     ),
   );
+}
+
+class _NotConfigured implements Exception {
+  const _NotConfigured();
 }
 
 /// A minimal app that shows one blocking message screen.

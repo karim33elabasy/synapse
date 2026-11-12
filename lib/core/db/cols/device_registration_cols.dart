@@ -7,4 +7,8 @@ abstract class DeviceRegistrationCols {
   static const String deviceCode = 'device_code';
   static const String deviceName = 'device_name';
   static const String registeredAt = 'registered_at';
+
+  /// Names copied at registration so the top bar can show them before the first sync.
+  static const String orgName = 'org_name';
+  static const String branchName = 'branch_name';
 }

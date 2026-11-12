@@ -65,6 +65,8 @@ class DeviceRepoImpl with RepoExecutor implements DeviceRepo {
         deviceCode: device.code,
         deviceName: name,
         registeredAt: clock.now().toUtc(),
+        orgName: device.orgName,
+        branchName: device.branchName,
       );
       await local.storeRegistration(registration);
       // The Owner who registered the PC also works on it: enrol them here. A failure does not

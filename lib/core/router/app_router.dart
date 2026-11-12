@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/single_child_widget.dart';
+import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
@@ -16,17 +17,78 @@ import 'package:synapse/features/patients/presentation/manager/watch_patients_cu
 import 'package:synapse/features/patients/presentation/patient_profile_screen.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/patients_screen.dart';
+import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
+import 'package:synapse/features/settings/presentation/settings_screen.dart';
+import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/coming_soon_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+import 'package:synapse/features/sign_in/presentation/manager/register_pc_cubit.dart';
+import 'package:synapse/features/sign_in/presentation/manager/sign_in_cubit.dart';
+import 'package:synapse/features/sign_in/presentation/practice_data_screen.dart';
+import 'package:synapse/features/sign_in/presentation/register_args.dart';
+import 'package:synapse/features/sign_in/presentation/register_pc_screen.dart';
+import 'package:synapse/features/sign_in/presentation/sign_in_screen.dart';
 
 /// All routes sit inside one shell (rail and top bar). This file is part of the
 /// composition root: it is the only place besides `app_providers.dart` that reads `getIt`.
 abstract class AppRouter {
-  static GoRouter create({String initialLocation = AppRoutes.root}) {
+  /// [gate] says whether this PC belongs to a clinic. Without one (tests of single screens)
+  /// there is no gating; the app passes the real one from the locator.
+  static GoRouter create({String initialLocation = AppRoutes.root, RegistrationGate? gate}) {
+    final RegistrationGate? registration =
+        gate ?? (getIt.isRegistered<RegistrationGate>() ? getIt<RegistrationGate>() : null);
     return GoRouter(
       initialLocation: initialLocation,
+      refreshListenable: registration,
+      redirect: (BuildContext context, GoRouterState state) {
+        if (registration == null || !registration.isKnown) {
+          return null;
+        }
+        final bool onWelcome = state.uri.path.startsWith(AppRoutes.welcome);
+        if (!registration.isRegistered && !onWelcome) {
+          return AppRoutes.welcome;
+        }
+        if (registration.isRegistered && onWelcome) {
+          return AppRoutes.root;
+        }
+        return null;
+      },
       routes: <RouteBase>[
+        GoRoute(
+          path: AppRoutes.welcome,
+          pageBuilder: (_, GoRouterState s) => _page(
+            s,
+            BlocProvider<SignInCubit>(
+              create: (_) => SignInCubit(signInUsecase: getIt(), discardSignInUsecase: getIt()),
+              child: const SignInScreen(),
+            ),
+          ),
+          routes: <RouteBase>[
+            GoRoute(
+              path: 'register-pc',
+              redirect: (_, GoRouterState s) => s.extra is String ? null : AppRoutes.welcome,
+              pageBuilder: (_, GoRouterState s) => _page(
+                s,
+                BlocProvider<RegisterPcCubit>(
+                  create: (_) => _registerPcCubit(),
+                  child: RegisterPcScreen(memberId: s.extra! as String),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: 'practice-data',
+              redirect: (_, GoRouterState s) => s.extra is RegisterArgs ? null : AppRoutes.welcome,
+              pageBuilder: (_, GoRouterState s) => _page(
+                s,
+                BlocProvider<RegisterPcCubit>(
+                  create: (_) => _registerPcCubit(),
+                  child: PracticeDataScreen(args: s.extra! as RegisterArgs),
+                ),
+              ),
+            ),
+          ],
+        ),
         ShellRoute(
           builder: (BuildContext context, GoRouterState state, Widget child) {
             return MultiRepositoryProvider(
@@ -39,7 +101,11 @@ abstract class AppRouter {
                   ),
                 ),
               ],
-              child: AppScaffoldShell(location: state.uri.path, child: child),
+              child: AppScaffoldShell(
+                location: state.uri.path,
+                registration: registration,
+                child: child,
+              ),
             );
           },
           routes: <RouteBase>[
@@ -96,6 +162,22 @@ abstract class AppRouter {
               },
             ),
             GoRoute(
+              path: AppRoutes.settings,
+              pageBuilder: (_, GoRouterState s) => _page(s, const SettingsScreen()),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'this-pc',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    BlocProvider<RegistrationCubit>(
+                      create: (_) => RegistrationCubit(watchRegistrationUsecase: getIt())..watch(),
+                      child: const ThisPcScreen(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            GoRoute(
               path: AppRoutes.gallery,
               pageBuilder: (_, GoRouterState s) {
                 if (!DevTools.enabled) {
@@ -131,6 +213,12 @@ abstract class AppRouter {
       },
     );
   }
+
+  static RegisterPcCubit _registerPcCubit() => RegisterPcCubit(
+    fetchBranchesUsecase: getIt(),
+    registerDeviceUsecase: getIt(),
+    hasPracticeDataUsecase: getIt(),
+  );
 
   static PatientsFactory patientsFactory() {
     return PatientsFactory(

@@ -22,3 +22,12 @@ checks also copy `env/dev.json` (Claude will tell you where its values are; the 
 
 To be filled by Claude when US1 and US2 are demo-ready: sign-in on Windows, secure-store session
 survives restart, PIN unlock offline, two-PC sync.
+
+### B1. US1 (after the dev project has a clinic and an owner, see notes.md T040)
+
+| # | Run / do | Expect |
+| --- | --- | --- |
+| B1.1 | `flutter run -d windows --dart-define-from-file=env/dev.json` | the sign-in screen, nothing else |
+| B1.2 | Sign in as the owner, pick a branch, name the PC, confirm | the app opens; the top bar shows clinic and branch |
+| B1.3 | Settings > This PC | clinic, branch, PC name, code like `MN-A`, version |
+| B1.4 | Close and reopen the app | the app opens without the sign-in screen, because the PC is registered |
