@@ -19,6 +19,10 @@ abstract class AppRoutes {
   static const String doctors = '/doctors';
   static const String doctorProfile = '/doctors/:id';
 
+  // Slice 004 (booking and queue).
+  static const String calendar = '/calendar';
+  static const String queue = '/queue';
+
   static String doctorOf(String id) => '/doctors/$id';
   static const String thisPc = '/settings/this-pc';
   static const String staff = '/settings/staff';
@@ -30,6 +34,7 @@ abstract class AppRoutes {
 
   static const List<String> soonSections = <String>[
     'today',
+    // 'calendar' and 'queue' leave this list when their screens arrive (slice 004 T043, T054).
     'calendar',
     'queue',
     'money',

@@ -64,9 +64,9 @@ the main flow) and nothing more.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the route constants `calendar = '/calendar'` and `queue = '/queue'` to `lib/core/router/app_routes.dart`, and remove `'calendar'` and `'queue'` from `soonSections` in the same file.
-- [ ] T002 [P] Create the empty feature folders with a `.gitkeep`: `lib/features/booking/{domain/{entities,rules,params,repo,usecases},data/{datasources,models,repo},presentation/{manager,widgets}}` and `lib/features/queue/` with the same layout, plus `lib/core/region/`.
-- [ ] T003 [P] Create `lib/core/strings/booking_strings.dart` (`abstract class BookingStrings {}`) and `lib/core/strings/queue_strings.dart` (`abstract class QueueStrings {}`) with a one-line doc comment each, like `lib/core/strings/doctors_strings.dart`.
+- [X] T001 Add the route constants `calendar = '/calendar'` and `queue = '/queue'` to `lib/core/router/app_routes.dart`, and remove `'calendar'` and `'queue'` from `soonSections` in the same file.
+- [X] T002 [P] Create the empty feature folders with a `.gitkeep`: `lib/features/booking/{domain/{entities,rules,params,repo,usecases},data/{datasources,models,repo},presentation/{manager,widgets}}` and `lib/features/queue/` with the same layout, plus `lib/core/region/`.
+- [X] T003 [P] Create `lib/core/strings/booking_strings.dart` (`abstract class BookingStrings {}`) and `lib/core/strings/queue_strings.dart` (`abstract class QueueStrings {}`) with a one-line doc comment each, like `lib/core/strings/doctors_strings.dart`.
 
 ---
 
@@ -74,7 +74,7 @@ the main flow) and nothing more.
 
 ### Server (review the whole group with Opus before applying)
 
-- [ ] T004 Migration `supabase/migrations/20261113100000_create_doctor_booking_settings.sql`. Table `public.doctor_booking_settings` with the common columns of `20261112110700_create_doctor_schedules.sql` (`id uuid primary key`, `org_id`, `created_at`, `updated_at`, `created_by`, `updated_by`, `device_id`, `deleted_at`, `server_received_at`, `field_times`). Columns:
+- [X] T004 Migration `supabase/migrations/20261113100000_create_doctor_booking_settings.sql`. Table `public.doctor_booking_settings` with the common columns of `20261112110700_create_doctor_schedules.sql` (`id uuid primary key`, `org_id`, `created_at`, `updated_at`, `created_by`, `updated_by`, `device_id`, `deleted_at`, `server_received_at`, `field_times`). Columns:
   - `doctor_id uuid not null`, same-clinic FK `(doctor_id, org_id)` → `doctors (id, org_id)`, unique live `(org_id, doctor_id)`;
   - `mode text not null check (mode in ('fixed_time','walk_in','mixed'))`;
   - `queue_rule text not null default 'first_due' check (queue_rule in ('first_due','booked_when_due','booked_always'))`;
@@ -85,7 +85,7 @@ the main flow) and nothing more.
   - `follow_up_days smallint not null default 14 check (follow_up_days between 0 and 365)`.
 
   Also: the stamp trigger, RLS enabled, and a select policy `org_id in (select public.my_org_ids())`.
-- [ ] T005 Migration `20261113100100_create_appointments.sql`: table `public.appointments` with the common columns, and:
+- [X] T005 Migration `20261113100100_create_appointments.sql`: table `public.appointments` with the common columns, and:
   - `branch_id`, `doctor_id`, `contact_id` as same-clinic FKs (`contacts` for `contact_id`), and `item_id uuid` null, FK to `catalog_items`;
   - `kind text not null check (kind in ('new','follow_up','walk_in','urgent'))`;
   - `source text not null default 'desk' check (source in ('desk','phone','landing_page','whatsapp'))`;
@@ -97,7 +97,7 @@ the main flow) and nothing more.
   - `notes text check (char_length(notes) <= 500)`.
 
   Indexes `(org_id, branch_id, date)`, `(org_id, doctor_id, date)` and `(org_id, contact_id, date)`, the stamp trigger, RLS and a select policy.
-- [ ] T006 Migration `20261113100200_create_queue_tickets.sql`: table `public.queue_tickets` with the common columns, and:
+- [X] T006 Migration `20261113100200_create_queue_tickets.sql`: table `public.queue_tickets` with the common columns, and:
   - `appointment_id` same-clinic FK → `appointments`, unique live `(org_id, appointment_id)`;
   - `branch_id`, `doctor_id`, `contact_id`, and `date date not null`;
   - `ticket_no text not null check (ticket_no ~ '^[A-Z]{1,2}-[0-9]+$')`, unique live `(org_id, branch_id, date, ticket_no)`;
@@ -106,7 +106,7 @@ the main flow) and nothing more.
   - `arrived_at`, `called_at`, `in_room_at` and `done_at` (`timestamptz`).
 
   Index `(org_id, branch_id, date)`, the stamp trigger, RLS and a select policy.
-- [ ] T007 Migration `20261113100300_create_queue_moves.sql`: insert-only `public.queue_moves`. Copy the shape and policies of `20261112110300_create_price_changes.sql`. Columns:
+- [X] T007 Migration `20261113100300_create_queue_moves.sql`: insert-only `public.queue_moves`. Copy the shape and policies of `20261112110300_create_price_changes.sql`. Columns:
   - `ticket_id` and `appointment_id` as same-clinic FKs;
   - `action text not null check (action in ('move','urgent','not_urgent','called_later','undo_arrival'))`;
   - `from_key double precision`, `to_key double precision`;
@@ -114,22 +114,22 @@ the main flow) and nothing more.
   - `moved_by uuid not null references members`, `at timestamptz not null`.
 
   Insert policy: `has_permission(org_id,'queue.manage') and moved_by = my_member_id(org_id)`. Add the `forbid_change` trigger.
-- [ ] T008 Migration `20261113100400_extend_merge_row_booking.sql`: `create or replace function public.merge_row` from `20261112110900_create_merge_row.sql`, with three changes:
+- [X] T008 Migration `20261113100400_extend_merge_row_booking.sql`: `create or replace function public.merge_row` from `20261112110900_create_merge_row.sql`, with three changes:
   - add the whitelist cases from `contracts/server-contract.md` for `doctor_booking_settings` (`doctors.manage`), `appointments` and `queue_tickets` (`queue.manage`);
   - for `appointments`, require `appointments.manage`, except when the changed columns are only `status` (to `arrived`, `in_room` or `done`), `updated_at` and `device_id`, where `queue.manage` is enough; a walk-in `PUT` with `kind = 'walk_in'` is also allowed with `queue.manage`;
   - add `contact_id` → `contacts` and `appointment_id` → `appointments` to the same-clinic FK arrays.
 
   Review with Opus.
-- [ ] T009 Migration `20261113100500_extend_permissions_booking.sql`: add `appointments.manage` and `queue.manage` (true) to the `owner` and `receptionist` role templates and to existing roles with those keys. Copy `20261112111000_extend_permissions_catalog.sql`. Also add `appointmentsManage('appointments.manage')` and `queueManage('queue.manage')` to `lib/core/auth/domain/entities/permission.dart`.
-- [ ] T010 Migration `20261113100600_create_set_clinic_rules.sql`: function `public.set_clinic_rules(p_org uuid, p_patch jsonb) returns jsonb`, exactly as in `contracts/server-contract.md`:
+- [X] T009 Migration `20261113100500_extend_permissions_booking.sql`: add `appointments.manage` and `queue.manage` (true) to the `owner` and `receptionist` role templates and to existing roles with those keys. Copy `20261112111000_extend_permissions_catalog.sql`. Also add `appointmentsManage('appointments.manage')` and `queueManage('queue.manage')` to `lib/core/auth/domain/entities/permission.dart`.
+- [X] T010 Migration `20261113100600_create_set_clinic_rules.sql`: function `public.set_clinic_rules(p_org uuid, p_patch jsonb) returns jsonb`, exactly as in `contracts/server-contract.md`:
   - `security definer`, `set search_path = ''`, needs `settings.clinic`;
   - allowed keys `country`, `week_start`, `clock`, `booking`, `reasons`, `timezone`, `currency`;
   - validates each key; `currency` raises `currency_locked` when any `catalog_items.default_price_minor`, `item_prices` or `price_changes` row exists;
   - writes `timezone` and `currency` to their columns and the rest into `settings`;
   - one `audit_log` row `clinic_rules_changed`;
   - `grant execute` to authenticated.
-- [ ] T011 Migration `20261113100700_extend_audit_log_booking.sql`: add `queue_moved`, `queue_urgent`, `queue_arrival_undone`, `appointment_cancelled`, `appointment_rescheduled`, `appointment_no_show`, `booking_settings_changed` and `clinic_rules_changed` to `audit_log_action_check` (copy `20261112111100_extend_audit_log_catalog.sql`, keep all existing actions).
-- [ ] T012 Migration `20261113100800_publication_booking.sql`: add the four tables to the PowerSync publication (copy `20261112111300_publication_catalog.sql`). Add four queries to `powersync/sync-config.yaml`, with columns listed explicitly and without `field_times`, in the same style as the doctors queries.
+- [X] T011 Migration `20261113100700_extend_audit_log_booking.sql`: add `queue_moved`, `queue_urgent`, `queue_arrival_undone`, `appointment_cancelled`, `appointment_rescheduled`, `appointment_no_show`, `booking_settings_changed` and `clinic_rules_changed` to `audit_log_action_check` (copy `20261112111100_extend_audit_log_catalog.sql`, keep all existing actions).
+- [X] T012 Migration `20261113100800_publication_booking.sql`: add the four tables to the PowerSync publication (copy `20261112111300_publication_catalog.sql`). Add four queries to `powersync/sync-config.yaml`, with columns listed explicitly and without `field_times`, in the same style as the doctors queries.
 - [ ] T013 Apply T004–T012 to dev in order with MCP `apply_migration` (same SQL as the files), then run `get_advisors` (security and performance). Record the result in `specs/004-booking-queue/notes.md` (create it).
 - [ ] T014 pgTAP `supabase/tests/booking_security.test.sql` with **6 checks**, using fixtures like `supabase/tests/catalog_security.test.sql`:
   1. clinic B cannot read clinic A's appointments;
