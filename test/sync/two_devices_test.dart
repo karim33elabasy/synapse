@@ -178,6 +178,10 @@ void main() {
   late _Pc one;
   late _Pc two;
 
+  // flutter_test replaces every HTTP request with an empty 400 answer. These tests talk to the
+  // real servers, so the real HTTP client is put back.
+  setUpAll(() => HttpOverrides.global = null);
+
   setUp(() async {
     one = await _Pc.create('PC1', runId);
     two = await _Pc.create('PC2', runId);
