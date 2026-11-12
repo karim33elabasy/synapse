@@ -406,10 +406,10 @@ Manual steps for Karim, to be ticked and dated when done:
       `synapse` created 2026-11-11; the password is in Karim's password manager).
 - [x] Authentication → Providers: Email is enabled (checked 2026-11-12 through the public
       settings endpoint).
-- [ ] Authentication → Sign In / Providers → **turn off "Allow new users to sign up"**
+- [x] (2026-11-12, confirmed through the settings endpoint) Authentication → Sign In / Providers → **turn off "Allow new users to sign up"**
       (members are created by an owner or by us). On 2026-11-12 the endpoint still said
       `disable_signup: false`. Dashboard path: Authentication → Sign In / Providers → User Signups.
-- [ ] Authentication → Sessions: leave refresh tokens without a time limit, so a member's saved
+- [x] (2026-11-12, Karim's screenshot: time-box 0 = never, inactivity timeout 0 = never, refresh-token reuse interval 10 s) Authentication → Sessions: leave refresh tokens without a time limit, so a member's saved
       session on a clinic PC survives offline days. Check that "Time-box user sessions" and
       "Inactivity timeout" are **empty/off** (Pro-only settings; on the free plan nothing to do
       except confirm they are not set). Tick it when you have looked.
@@ -422,7 +422,7 @@ Manual steps for Karim, to be ticked and dated when done:
       2026-11-12 with the Supabase MCP (same file as `supabase/functions/staff-admin/index.ts`,
       `verify_jwt` on). Its service role key is supplied by Supabase to the function and is never
       copied anywhere else. An unauthenticated call returns `401 not_allowed` (checked).
-- [ ] **Create your own platform-admin account (Karim).** Exact steps:
+- [x] (2026-11-12: Auth user `1b2c93e0-…` created by Karim with a real email address, not the internal one; its row inserted into `platform_admins` with the MCP; `tool/admin.dart` accepts a full email for the admin) **Create your own platform-admin account (Karim).** Exact steps:
       1. Dashboard → Authentication → Users → **Add user** → **Create new user**.
       2. Email: `<your sign-in name>@staff.synapse.invalid`, for example
          `karim@staff.synapse.invalid` (your sign-in name is 3 to 32 characters: a to z, 0 to 9,
@@ -483,3 +483,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-12 | 002 | `supabase/` created (`supabase init`, sign-ups off in `config.toml`); `powersync/` local files and `env.example.json` added; dev project found empty (no tables, no users), pgTAP available, ES256 keys confirmed; cloud session has no Docker, so migrations go from file to dev with the same SQL and pgTAP runs through the MCP. Open for Karim: turn off public sign-ups in the dashboard |
 | 2026-11-12 | 002 | Migrations applied to dev from files with the same SQL: `create_shared_helpers`, `create_tenancy` (7 tables, RLS on, no write policies), `create_tenant_functions` (`my_org_ids`, `my_member_id`, `has_permission`, `is_platform_admin` and the select policies), `create_audit_log` (insert-only, insert policy), `create_role_templates`, `create_clinic_function`. pgTAP `tenancy_isolation` (26 checks) and `create_clinic` (11 checks) pass on dev. Edge Function `staff-admin` (create_clinic) deployed. The select policies moved from `create_tenancy` to `create_tenant_functions` because they call the helpers; RLS is still on from the first migration. Migration versions on dev carry the MCP's own timestamps; names match the files |
 | 2026-11-12 | 002 | Migration `create_device_functions` applied to dev from its file: `device_code_from_seq`, `register_device` (locks the branch row, spreadsheet codes, audit row, platform admin allowed), `enroll_member_device`, `server_now`. pgTAP `register_device` (22 checks) passes on dev |
+| 2026-11-12 | 002 | Public sign-ups turned off in the dashboard (confirmed); Sessions settings checked (no time limits); platform admin row inserted for Auth user `1b2c93e0-…` (the one data insert outside a migration). The admin signs in with a real email; the internal `.invalid` address is still untested until the first `create-clinic` (T016) |

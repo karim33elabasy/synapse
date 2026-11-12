@@ -4,7 +4,7 @@
 //     --name "Clinic name" --branch "Main:MN" [--branch "North:NR"] \
 //     --owner-name "Owner Name" --owner-login owner.login --owner-password "first password"
 //
-// URL and anon key come from env/<env>.json (git-ignored). The platform admin's sign-in name and
+// URL and anon key come from env/<env>.json (git-ignored). The platform admin's sign-in name (or email) and
 // password are asked on stdin, never as arguments, and are never printed.
 import 'dart:convert';
 import 'dart:io';
@@ -44,8 +44,10 @@ Future<void> main(List<String> args) async {
     exit(64);
   }
 
-  stdout.write('Platform admin sign-in name: ');
-  final adminName = (stdin.readLineSync() ?? '').trim().toLowerCase();
+  stdout.write('Platform admin sign-in name or email: ');
+  final adminId = (stdin.readLineSync() ?? '').trim().toLowerCase();
+  // A plain sign-in name maps to the internal address; a full email is used as typed.
+  final adminEmail = adminId.contains('@') ? adminId : '$adminId@staff.synapse.invalid';
   stdout.write('Platform admin password: ');
   final adminPassword = _readHidden();
   stdout.writeln();
