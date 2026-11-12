@@ -22,6 +22,12 @@ A reception desk lives or dies by three moments: answering "when can I come?" on
 4. **The day never stops.** Everything works with the internet down. Two PCs at the same desk never give the same ticket number. When both booked the same time while offline, the clash is shown, not lost.
 5. **Fewer empty chairs.** The day before, reception gets a list of tomorrow's patients to call and confirm. Patients who do not come are marked, so the owner sees how many chairs went empty.
 
+## Clarifications
+
+### Session 2026-11-12
+
+- Q: When a walk-in arrives before a booked patient's appointment time, who should "Call next" pick first? → A: The owner chooses the rule, as a clinic default and per doctor: "first due, first served" (the default), "booked patients first once their time comes", or "booked patients always first".
+
 ## User Scenarios & Testing *(mandatory)*
 
 The people in this slice are the **receptionist** (books, checks in, runs the queue) and the **clinic owner** (sets how each doctor takes patients, sees what happened). The doctor does not sign in; the receptionist acts for the doctor.
@@ -83,7 +89,7 @@ A patient walks in without a booking. The receptionist picks the doctor and pres
 
 ### User Story 4 - Run the queue: call next, in the room, done (Priority: P1)
 
-The receptionist opens the queue of a doctor (or of all doctors in the branch). She sees who is waiting, who was called, who is in the room and who is done today. "Call next" picks the right patient: urgent ones first, then everyone by when they are due — a booked patient who came on time is due at the booked time, a walk-in or a late arrival is due when they arrived. The order never reshuffles by itself as the clock moves, so what she tells a patient ("3 before you") stays true. She marks "In the room" when the patient goes in and "Done" when they come out. The queue updates by itself on every PC at the desk.
+The receptionist opens the queue of a doctor (or of all doctors in the branch). She sees who is waiting, who was called, who is in the room and who is done today. "Call next" picks the right patient: urgent ones first, then the order the owner chose for that doctor. By default it is "first due, first served": a booked patient who came on time is due at the booked time, a walk-in or a late arrival is due when they arrived, and the order never reshuffles by itself. The owner can instead choose "booked patients first once their time comes" or "booked patients always first" (User Story 7). She marks "In the room" when the patient goes in and "Done" when they come out. The queue updates by itself on every PC at the desk.
 
 **Why this priority**: Calling the next patient is the last part of the slice's "done" definition, and the moment where a calm waiting room is won or lost.
 
@@ -91,11 +97,13 @@ The receptionist opens the queue of a doctor (or of all doctors in the branch). 
 
 **Acceptance Scenarios**:
 
-1. **Given** at 18:35 the queue holds an urgent walk-in, a walk-in who arrived at 18:10 and a patient booked for 18:30 who came on time, **When** she presses "Call next" three times, **Then** the urgent patient is called first, then the 18:10 walk-in, then the 18:30 patient.
-2. **Given** a patient was called but did not answer, **When** she presses "Called again later", **Then** the patient goes back to waiting after the next person, and the move is recorded.
-3. **Given** a patient left without being seen, **When** she marks "Left", **Then** they leave the queue and the day's counts show it.
-4. **Given** the queue is open on two PCs, **When** one PC calls the next patient, **Then** the other shows the change within 5 seconds when online, and within one minute of reconnecting when not.
-5. **Given** the doctor finishes, **When** she marks "Done", **Then** the appointment is completed and the patient leaves the active queue.
+1. **Given** Dr. Hala uses "first due, first served" and at 18:35 the queue holds an urgent walk-in, a walk-in who arrived at 18:10 and a patient booked for 18:30 who came on time, **When** she presses "Call next" three times, **Then** the urgent patient is called first, then the 18:10 walk-in, then the 18:30 patient.
+2. **Given** the same queue but Dr. Hala uses "booked patients first once their time comes", **When** she presses "Call next" three times at 18:35, **Then** the order is the urgent patient, the 18:30 patient, then the 18:10 walk-in.
+3. **Given** Dr. Omar uses "booked patients always first" and a patient booked for 19:00 is already waiting at 18:35 with a walk-in who arrived at 18:10, **When** she presses "Call next", **Then** the booked patient is called before the walk-in.
+4. **Given** a patient was called but did not answer, **When** she presses "Called again later", **Then** the patient goes back to waiting after the next person, and the move is recorded.
+5. **Given** a patient left without being seen, **When** she marks "Left", **Then** they leave the queue and the day's counts show it.
+6. **Given** the queue is open on two PCs, **When** one PC calls the next patient, **Then** the other shows the change within 5 seconds when online, and within one minute of reconnecting when not.
+7. **Given** the doctor finishes, **When** she marks "Done", **Then** the appointment is completed and the patient leaves the active queue.
 
 ---
 
@@ -136,7 +144,7 @@ The receptionist and the owner see a day calendar: one column per doctor, filter
 
 ### User Story 7 - Set how each doctor takes patients, and the clinic's own rules (Priority: P2)
 
-The owner chooses, for each doctor, how they take patients: by fixed time, walk-in only, or mixed. For mixed she sets the share of each period kept for walk-ins. She can also set the most patients per period, whether going over that is allowed, how many minutes late counts as "didn't come", and how many days after a visit a return counts as a follow-up. Clinics start with sensible defaults so nothing has to be set before the first booking.
+The owner chooses, for each doctor, how they take patients: by fixed time, walk-in only, or mixed, and in which order the waiting patients are called (first due, first served; booked patients first once their time comes; or booked patients always first). For mixed she sets the share of each period kept for walk-ins. She can also set the most patients per period, whether going over that is allowed, how many minutes late counts as "didn't come", and how many days after a visit a return counts as a follow-up. Clinics start with sensible defaults so nothing has to be set before the first booking.
 
 The owner also sets the clinic's own rules, because clinics in Egypt and in the Gulf work differently: the country (which suggests the time zone, the first day of the week, the phone number format and the currency), a 12-hour or 24-hour clock, the clinic-wide defaults for new doctors, and the lists of reasons the receptionist picks from when she moves or cancels a patient.
 
@@ -234,7 +242,11 @@ Two receptionists at different PCs book the same doctor at the same time while t
 **Running the queue**
 
 - **FR-016**: Receptionists MUST be able to see the queue of one doctor or of all doctors in the branch, in four groups: waiting, called, in the room, done.
-- **FR-017**: "Call next" MUST pick urgent patients first, then everyone else by when they are due: a booked patient who arrived within the lateness limit is due at the booked time; a walk-in or a late arrival is due at the arrival time; equal times go to the earlier ticket. The order MUST NOT change by itself as time passes, and manual moves (FR-020) override it for the patients moved.
+- **FR-017**: "Call next" MUST pick urgent patients first, then follow the doctor's queue rule, chosen by the owner (FR-029):
+  - **first due, first served** (default): everyone by when they are due — a booked patient who arrived within the lateness limit is due at the booked time; a walk-in or a late arrival is due at the arrival time. The order MUST NOT change by itself as time passes.
+  - **booked first once their time comes**: booked patients whose time has come, by booked time; then everyone else by when they are due. The order may change as booked times arrive, and the screen MUST show each patient's current place.
+  - **booked always first**: every booked patient present, by booked time; then walk-ins and late arrivals by arrival.
+  Equal times go to the earlier ticket. Manual moves (FR-020) override the rule for the patients moved.
 - **FR-018**: Receptionists MUST be able to mark a called patient as in the room, done, called again later (goes back after the next patient), or left.
 - **FR-019**: The queue MUST update by itself on every PC of the branch when another PC changes it, within 5 seconds when online and within one minute of reconnecting when offline.
 
@@ -255,8 +267,8 @@ Two receptionists at different PCs book the same doctor at the same time while t
 
 **Doctor booking settings**
 
-- **FR-029**: The owner MUST be able to set, per doctor: how they take patients (fixed time, walk-in only, or mixed), the walk-in share for mixed, the default appointment length, the maximum patients per period, whether going over is allowed, the lateness limit in minutes, and the follow-up window in days.
-- **FR-030**: A new doctor MUST start with defaults (fixed time, service lengths, 30-minute default length, no maximum, no walk-in share, going over not allowed, 15-minute lateness limit, follow-up window 14 days) so booking works before anything is set.
+- **FR-029**: The owner MUST be able to set, per doctor: how they take patients (fixed time, walk-in only, or mixed), the queue rule (FR-017), the walk-in share for mixed, the default appointment length, the maximum patients per period, whether going over is allowed, the lateness limit in minutes, and the follow-up window in days.
+- **FR-030**: A new doctor MUST start with the clinic's defaults, which start as: fixed time, "first due, first served", service lengths, 30-minute default length, no maximum, no walk-in share, going over not allowed, 15-minute lateness limit, follow-up window 14 days — so booking works before anything is set.
 - **FR-031**: Only the owner MUST be able to change these settings; receptionists MUST be able to read them. A change MUST apply to new bookings only.
 
 **Clinic rules (owner)**
@@ -287,7 +299,7 @@ Two receptionists at different PCs book the same doctor at the same time while t
 ### Key Entities
 
 - **Clinic rules**: country, time zone, first day of the week, clock (12 or 24 hours), currency, the clinic-wide booking defaults, and the reason lists for moves and cancellations. One set per clinic, owned by the owner.
-- **Booking settings (per doctor)**: how the doctor takes patients (fixed time, walk-in only, mixed), walk-in share, default length, maximum per period, going over allowed, lateness limit, follow-up window. Belongs to one doctor; defaults apply until set.
+- **Booking settings (per doctor)**: how the doctor takes patients (fixed time, walk-in only, mixed), the queue rule, walk-in share, default length, maximum per period, going over allowed, lateness limit, follow-up window. Belongs to one doctor; defaults apply until set.
 - **Appointment**: one patient's planned or walk-in visit with one doctor at one branch on one day: service, start and end time (none for walk-in only), kind, how it was made, status, cancel reason, notes, the clash mark, who made it and when. Belongs to a patient, a doctor and a branch.
 - **Queue ticket**: a patient's place in one doctor's queue on one day: ticket number (PC code and running number), arrival time, urgent mark, position, called, in-room and done times, status (waiting, called, in the room, done, left). Belongs to one appointment.
 - **Queue move**: one recorded change of a ticket's place: from where to where, reason chosen or typed, who and when.
