@@ -58,32 +58,42 @@ appointments on the day the period started (spec edge case).
 **Alternatives.** Instants for everything (wrong across summer-time changes); minutes since midnight
 as integers (works, but breaks the `HH:MM` convention slice 003 set).
 
-## R3. Queue order: "first due, first served", stored so every PC agrees
+## R3. Queue order: the owner's rule, built on stored keys every PC agrees on
 
-**Decision.** Each queue ticket stores a `due_key` (minutes on the clinic's day, a real number) and
-an `urgent` flag. The order is: urgent first, then `due_key`, then ticket number.
+**Decision (clarified 2026-11-12).** The owner picks the queue rule, as a clinic default and per
+doctor (`queue_rule`):
 
-- At arrival: a booked patient who came within the lateness limit gets `due_key` = booked start; a
-  walk-in or a late arrival gets `due_key` = arrival time.
-- A manual move sets `due_key` halfway between the new neighbours' keys. "Called again later" sets it
-  just after the next patient.
-- `due_key` and `urgent` merge field by field (last writer wins, `merge_row`), so two PCs that worked
-  offline end with the same order (FR-023).
+| Rule | Order after urgent patients | Moves by itself? |
+| --- | --- | --- |
+| `first_due` (default) | everyone by `due_key`: a booked patient who came within the lateness limit is due at the booked start, a walk-in or late arrival at the arrival time | no |
+| `booked_when_due` | booked patients whose start has come (clinic time), by start; then everyone else by `due_key` | yes, as booked times arrive |
+| `booked_always` | every booked patient present (not late), by start; then walk-ins and late arrivals by arrival | no |
 
-The spec's FR-017 and User Story 4 were changed to this rule.
+Every ticket stores `due_key` (minutes of the clinic day), `urgent`, and whether it was booked on time
+(`booked_on_time`, set at arrival). `QueueOrder.of(tickets, rule, clinicNow)` is a pure function of
+those fields, the rule and the clinic's current minute. Ties go to the earlier `ticket_no`.
+
+- A manual move sets the moved ticket's `due_key` halfway between its new neighbours and marks it
+  `pinned`; pinned tickets are ordered by `due_key` alone, so the move holds under every rule.
+  "Called again later" places the ticket just after the next patient the same way.
+- The stored fields merge field by field (last writer wins, `merge_row`), so two PCs that worked
+  offline hold the same fields. Under `first_due` and `booked_always` they show the same order at
+  once. Under `booked_when_due` they also agree, because both use the clinic's time zone and the
+  server-checked device clock (slice 002 warns about a PC whose clock is off).
+- Under `booked_when_due` the queue screen shows each patient's current place, refreshed every minute,
+  because places can change as booked times arrive.
 
 **Rationale.**
-- The order depends only on stored fields, never on the clock, so it does not reshuffle while a
-  patient waits. What the receptionist told them ("3 before you") stays true.
-- It is explainable to a patient: "you were due at 18:30".
-- It needs no server logic and converges offline.
-- With a walk-in share (R5), booked patients are not crowded out.
+- Clinics differ: some reward the booked patient, some keep strict arrival order. The owner asked to
+  choose per clinic and per doctor.
+- `first_due` stays the default because it never reshuffles. What the receptionist told a patient
+  ("3 before you") stays true, and it is the easiest to explain.
+- One stored model serves all three rules; there is no server logic, and it works offline.
 
 **Alternatives.**
-- The first draft computed "booked whose time has come" at call time. The order then changed by
-  itself every minute and could differ between two PCs with different clocks.
-- A server-assigned position needs the internet.
-- An integer position renumbers many rows on every move, so offline merges conflict.
+- One fixed rule for everyone (rejected by the owner).
+- A server-assigned position (needs the internet).
+- An integer position (renumbers rows on every move, so offline merges conflict).
 
 ## R4. Ticket numbers: PC code + a daily serial, from the local counter
 
@@ -103,7 +113,7 @@ you") so reception can say both.
 ## R5. Booking settings: one row per doctor, clinic-wide defaults in settings
 
 **Decision.** `doctor_booking_settings` has one row per doctor: `mode` (`fixed_time`, `walk_in`,
-`mixed`), `walk_in_share_pct`, `default_minutes`, `max_per_period`, `allow_over`, `late_after_min`,
+`mixed`), `queue_rule`, `default_minutes`, `max_per_period`, `allow_over`, `late_after_min`,
 `follow_up_days`. A doctor without a row uses the clinic defaults in `settings.booking`; the
 defaults themselves start at the values of FR-030. "Apply to all doctors" writes a row per doctor.
 
@@ -143,9 +153,9 @@ are the only backward steps, both recorded.
    branch;
 2. step through each period from its start in steps of the service length (or `default_minutes`);
 3. drop times that overlap a live appointment of that doctor;
-4. for `mixed`, stop offering a period's times once booked minutes reach
-   `(100 − walk_in_share_pct) %` of the period;
-5. stop at `max_per_period` (booked plus walk-ins) unless `allow_over`.
+4. stop at `max_per_period` (booked plus walk-ins) unless `allow_over`.
+
+Nothing is reserved for walk-ins (clarified 2026-11-12): every free time can be booked ahead.
 
 Overnight periods (ending after midnight) keep the start day.
 
@@ -222,3 +232,17 @@ Live queries per branch and day, with server and local indexes on `(org_id, bran
 Two PCs offline for an evening: book, arrive, walk in, move, call; one clash on purpose; reconnect.
 Checks: no repeated ticket number, the same order on both, the clash shown on both, every move in
 `queue_moves`. Runs with slice 002's PowerSync instance (tag `sync`), as in slice 003.
+
+## R16. Walk-ins are decided by the receptionist, with a "how busy" line
+
+**Decision (clarified 2026-11-12).** No places or time are reserved for walk-ins. When she adds a
+walk-in, the step shows `DoctorBusy.of(day, now)`: the number waiting, the next free time between
+today's bookings (from `FreeTimes` with the doctor's default length), and the number still booked
+today. The period maximum (`max_per_period`) still applies when the owner set one.
+
+**Rationale.** Reception knows the doctor's pace and the waiting room better than a fixed share; the
+owner asked for walk-ins to be handled dynamically. The line gives her the facts to decide in a second.
+
+**Alternatives.** A number of places per period, or a share of the period's time (both rejected by the
+owner).
+

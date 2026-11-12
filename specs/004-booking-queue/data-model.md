@@ -19,7 +19,7 @@ Times follow research R2: a clinic day (`date`) and wall-clock `HH:MM` for plann
   "clock": "12h",             // new: "12h" | "24h"
   "booking": {                // new: clinic-wide defaults for doctors without their own row
     "mode": "fixed_time",     // "fixed_time" | "walk_in" | "mixed"
-    "walk_in_share_pct": 0,   // 0–90
+    "queue_rule": "first_due", // "first_due" | "booked_when_due" | "booked_always" (research R3)
     "default_minutes": 30,    // 5–480, step 5
     "max_per_period": null,   // null = no maximum, else 1–500
     "allow_over": false,
@@ -52,7 +52,7 @@ the same row.
 | --- | --- | --- |
 | `doctor_id` | uuid | unique per clinic; same-clinic FK to `doctors` |
 | `mode` | text | `fixed_time` \| `walk_in` \| `mixed` |
-| `walk_in_share_pct` | smallint | 0–90; only meaningful for `mixed` |
+| `queue_rule` | text | `first_due` \| `booked_when_due` \| `booked_always` (research R3) |
 | `default_minutes` | smallint | 5–480, multiple of 5 |
 | `max_per_period` | smallint null | null or 1–500 |
 | `allow_over` | boolean | |
@@ -111,11 +111,14 @@ One live ticket per arrived appointment.
 | `ticket_no` | text | `<device code>-<serial>` (research R4); unique per clinic, branch and day |
 | `due_key` | double precision | minutes of the clinic day; sets the order (research R3) |
 | `urgent` | boolean | urgent tickets come first |
+| `booked_on_time` | boolean | the patient had a booking and came within the lateness limit |
+| `pinned` | boolean | moved by hand; ordered by `due_key` alone under every rule |
 | `status` | text | `waiting` \| `called` \| `in_room` \| `done` \| `left` \| `undone` |
 | `arrived_at`, `called_at`, `in_room_at`, `done_at` | timestamptz null | |
 
-Order (`QueueOrder.of`): `urgent` desc, `due_key` asc, `ticket_no` asc. A new ticket's `due_key` is
-the booked start when the patient came within `late_after_min`, otherwise the arrival minute.
+Order: `QueueOrder.of(tickets, rule, clinicNow)` (research R3). Urgent first; then the doctor's
+`queue_rule`; ties by `ticket_no`. A new ticket's `due_key` is the booked start when the patient came
+within `late_after_min`, otherwise the arrival minute.
 
 ## 5. `queue_moves` (new, insert-only, synced and readable)
 
@@ -153,7 +156,8 @@ doctor id, and for calls the outcome).
 | Rule | Input | Output |
 | --- | --- | --- |
 | `FreeTimes.of` | day, periods in force, live appointments, service minutes, booking settings | free start times, each with "over the limit" when `allow_over` |
-| `QueueOrder.of` | tickets | ordered waiting tickets; `next` |
+| `QueueOrder.of` | tickets, queue rule, clinic minute | ordered waiting tickets; `next` |
+| `DoctorBusy.of` | a doctor's day (bookings, tickets), clinic minute | waiting count, next free time, still booked today |
 | `QueueOrder.keyBetween` | two neighbour keys | the moved ticket's new `due_key` |
 | `DueKey.at` | appointment, arrival instant, clinic time zone, `late_after_min` | `due_key` |
 | `TicketNumber.format` / `.next` | device code, serial | `A-12` |

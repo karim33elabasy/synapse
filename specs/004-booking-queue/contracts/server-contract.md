@@ -22,9 +22,9 @@ entry in the same change.
 
 | Table | Writable columns | Permission |
 | --- | --- | --- |
-| `doctor_booking_settings` | `doctor_id`, `mode`, `walk_in_share_pct`, `default_minutes`, `max_per_period`, `allow_over`, `late_after_min`, `follow_up_days`, `deleted_at`, `updated_at`, `device_id` | `doctors.manage` |
+| `doctor_booking_settings` | `doctor_id`, `mode`, `queue_rule`, `default_minutes`, `max_per_period`, `allow_over`, `late_after_min`, `follow_up_days`, `deleted_at`, `updated_at`, `device_id` | `doctors.manage` |
 | `appointments` | `branch_id`, `doctor_id`, `contact_id`, `item_id`, `kind`, `source`, `date`, `starts`, `ends`, `status`, `cancel_reason_code`, `cancel_reason_text`, `confirm_state`, `confirm_at`, `confirm_by`, `notes`, `deleted_at`, `updated_at`, `device_id` | `appointments.manage`, or `queue.manage` when only `status` changes to `arrived`, `in_room` or `done` (walk-ins are created with `queue.manage`) |
-| `queue_tickets` | `appointment_id`, `branch_id`, `doctor_id`, `contact_id`, `date`, `ticket_no`, `due_key`, `urgent`, `status`, `arrived_at`, `called_at`, `in_room_at`, `done_at`, `deleted_at`, `updated_at`, `device_id` | `queue.manage` |
+| `queue_tickets` | `appointment_id`, `branch_id`, `doctor_id`, `contact_id`, `date`, `ticket_no`, `due_key`, `urgent`, `booked_on_time`, `pinned`, `status`, `arrived_at`, `called_at`, `in_room_at`, `done_at`, `deleted_at`, `updated_at`, `device_id` | `queue.manage` |
 
 Field-level last-writer-wins as in slice 003: two PCs that change different fields of a ticket both
 win; the same field goes to the later device time (capped at server time).
@@ -60,7 +60,7 @@ well within what a PC handles. A date window can be added later if a clinic outg
 | Server code | When | Message key |
 | --- | --- | --- |
 | `not_allowed` | missing permission | `sync.reasons.not_allowed` (slice 003) |
-| `invalid_value` (23514) | a check failed (a time not on a 5-minute step, a share above 90) | `sync.reasons.invalid_value` (slice 003) |
+| `invalid_value` (23514) | a check failed (a time not on a 5-minute step, an unknown queue rule) | `sync.reasons.invalid_value` (slice 003) |
 | `currency_locked` | currency change after prices exist | `settings.clinic.currency_locked` |
 | `duplicate_ticket` (23505 on the ticket key) | two PCs with the same device code (should not happen) | `sync.reasons.duplicate_ticket` |
 

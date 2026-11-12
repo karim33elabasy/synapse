@@ -27,6 +27,7 @@ A reception desk lives or dies by three moments: answering "when can I come?" on
 ### Session 2026-11-12
 
 - Q: When a walk-in arrives before a booked patient's appointment time, who should "Call next" pick first? → A: The owner chooses the rule, as a clinic default and per doctor: "first due, first served" (the default), "booked patients first once their time comes", or "booked patients always first".
+- Q: How should the owner set aside room for walk-ins on a doctor who takes both bookings and walk-ins? → A: Nothing is reserved. No fixed number of places and no share of time: the receptionist decides each walk-in as it comes, helped by seeing how busy the doctor is.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -72,18 +73,19 @@ A booked patient arrives. The receptionist finds them in "Today's arrivals" (or 
 
 ### User Story 3 - Take a walk-in patient (Priority: P1)
 
-A patient walks in without a booking. The receptionist picks the doctor and presses "Walk-in". The patient gets a ticket and joins that doctor's queue by arrival time. For a doctor who takes both bookings and walk-ins (the "mixed" way most Egyptian clinics work), the system keeps the share of each working period the owner set aside for walk-ins, and tells her when that share is full.
+A patient walks in without a booking. The receptionist picks the doctor and presses "Walk-in". The patient gets a ticket and joins that doctor's queue by arrival time. For a doctor who takes both bookings and walk-ins (the "mixed" way most Egyptian clinics work), nothing is reserved in advance: the receptionist decides each walk-in as it comes. To help her decide, the walk-in step shows how busy the doctor is right now: how many are waiting, the next free gap between bookings, and the patients still booked today.
 
 **Why this priority**: Most clinics in Egypt mix booked and walk-in patients; the pilot dental clinic needs both from week one. Without walk-ins the queue does not match real life.
 
-**Independent Test**: For a doctor set to "mixed" with 25 % kept for walk-ins, add walk-ins until the share is full, and check that each gets a ticket in arrival order and that the "share full" message appears at the limit.
+**Independent Test**: For a doctor set to "mixed" with three bookings tonight, add two walk-ins, and check that each gets a ticket in arrival order and that the walk-in step showed the waiting count and the next free gap.
 
 **Acceptance Scenarios**:
 
 1. **Given** Dr. Omar takes walk-ins only, **When** a patient walks in, **Then** they get a ticket straight away with no time to choose.
-2. **Given** Dr. Hala is "mixed" with a quarter of each period kept for walk-ins, **When** the walk-in share of tonight is full, **Then** the receptionist sees "Walk-in places are full for tonight" and can still add the patient only if the owner allowed going over the limit.
-3. **Given** a walk-in and a booked patient are both waiting, **When** the queue is ordered, **Then** the booked patient goes in at their booked time and the walk-in goes by arrival, as described in User Story 4.
+2. **Given** Dr. Hala is "mixed" with bookings at 18:30 and 19:15 and two patients waiting, **When** the receptionist starts a walk-in at 18:40, **Then** she sees "2 waiting · next free time 20:00 · 4 more booked tonight" and decides; the walk-in is added when she confirms.
+3. **Given** a walk-in and a booked patient are both waiting, **When** the queue is ordered, **Then** they follow the doctor's queue rule, as described in User Story 4.
 4. **Given** the walk-in is a new patient, **When** she adds them, **Then** she can register them with name and phone in the same step.
+5. **Given** the owner set a maximum of 20 patients per period for Dr. Hala and 20 are booked or waiting, **When** the receptionist adds a walk-in, **Then** she is told the period is full and can add the patient only if the owner allowed going over.
 
 ---
 
@@ -144,18 +146,18 @@ The receptionist and the owner see a day calendar: one column per doctor, filter
 
 ### User Story 7 - Set how each doctor takes patients, and the clinic's own rules (Priority: P2)
 
-The owner chooses, for each doctor, how they take patients: by fixed time, walk-in only, or mixed, and in which order the waiting patients are called (first due, first served; booked patients first once their time comes; or booked patients always first). For mixed she sets the share of each period kept for walk-ins. She can also set the most patients per period, whether going over that is allowed, how many minutes late counts as "didn't come", and how many days after a visit a return counts as a follow-up. Clinics start with sensible defaults so nothing has to be set before the first booking.
+The owner chooses, for each doctor, how they take patients: by fixed time, walk-in only, or mixed (bookings and walk-ins, with no time reserved for walk-ins), and in which order the waiting patients are called (first due, first served; booked patients first once their time comes; or booked patients always first). She can also set the most patients per period, whether going over that is allowed, how many minutes late counts as "didn't come", and how many days after a visit a return counts as a follow-up. Clinics start with sensible defaults so nothing has to be set before the first booking.
 
 The owner also sets the clinic's own rules, because clinics in Egypt and in the Gulf work differently: the country (which suggests the time zone, the first day of the week, the phone number format and the currency), a 12-hour or 24-hour clock, the clinic-wide defaults for new doctors, and the lists of reasons the receptionist picks from when she moves or cancels a patient.
 
 **Why this priority**: The queue order and the free times depend on these settings, but defaults let the P1 stories work first. The owner tunes them in the first week.
 
-**Independent Test**: Switch a doctor from "fixed time" to "mixed" with 25 % for walk-ins, and check that booking offers fewer times per period and that walk-ins are accepted up to the share.
+**Independent Test**: Switch a doctor from "fixed time" to "mixed" and set a maximum of 10 per period, and check that walk-ins are now accepted and that the eleventh patient of a period is refused unless going over is allowed.
 
 **Acceptance Scenarios**:
 
-1. **Given** a new clinic, **When** a doctor is added, **Then** the doctor takes patients by fixed time with the service lengths, no maximum, no walk-in share, and a 15-minute lateness limit, without the owner setting anything.
-2. **Given** the owner sets Dr. Hala to "mixed" with 25 % for walk-ins, **When** the receptionist books tonight, **Then** only three quarters of tonight's time can be booked ahead.
+1. **Given** a new clinic, **When** a doctor is added, **Then** the doctor takes patients by fixed time with the service lengths, no maximum and a 15-minute lateness limit, without the owner setting anything.
+2. **Given** the owner sets Dr. Hala to "mixed", **When** the receptionist books tonight, **Then** every free time can be booked ahead, and walk-ins can also be added for Dr. Hala.
 3. **Given** a doctor has a maximum of 20 patients per period, **When** the 20th is booked or walked in, **Then** further patients are refused with a clear message unless the owner allowed going over.
 4. **Given** the receptionist is not the owner, **When** she opens these settings, **Then** she can read them but not change them.
 5. **Given** a setting changes, **When** it is saved, **Then** existing appointments keep their times; only new bookings follow the new setting.
@@ -236,7 +238,7 @@ Two receptionists at different PCs book the same doctor at the same time while t
 - **FR-011**: Every arrival and walk-in MUST receive a ticket number made of the PC's code and a running number for that PC and day (for example "A-12"); two PCs MUST never produce the same number for the same day, online or offline, and a number MUST never be given twice.
 - **FR-012**: After an arrival, the system MUST show the ticket number large and one plain line with the next step (the doctor and how many patients are before this one).
 - **FR-013**: A booked patient who arrives later than the clinic's lateness limit MUST be placed after the patients already waiting, and the receptionist MUST be told so.
-- **FR-014**: For doctors who mix bookings and walk-ins, the system MUST keep the owner's walk-in share of each working period free from advance booking and MUST tell the receptionist when the walk-in share or the period's maximum is full.
+- **FR-014**: For doctors who take walk-ins, the system MUST NOT reserve places or time for walk-ins. When the receptionist adds a walk-in, the system MUST show how busy the doctor is (the number waiting, the next free time between bookings today, and the number still booked today), and MUST tell her when the period's maximum (FR-029) is reached.
 - **FR-015**: Receptionists MUST be able to undo an arrival while the patient has not been called; the ticket number is then retired, not reused.
 
 **Running the queue**
@@ -267,8 +269,8 @@ Two receptionists at different PCs book the same doctor at the same time while t
 
 **Doctor booking settings**
 
-- **FR-029**: The owner MUST be able to set, per doctor: how they take patients (fixed time, walk-in only, or mixed), the queue rule (FR-017), the walk-in share for mixed, the default appointment length, the maximum patients per period, whether going over is allowed, the lateness limit in minutes, and the follow-up window in days.
-- **FR-030**: A new doctor MUST start with the clinic's defaults, which start as: fixed time, "first due, first served", service lengths, 30-minute default length, no maximum, no walk-in share, going over not allowed, 15-minute lateness limit, follow-up window 14 days — so booking works before anything is set.
+- **FR-029**: The owner MUST be able to set, per doctor: how they take patients (fixed time, walk-in only, or mixed), the queue rule (FR-017), the default appointment length, the maximum patients per period, whether going over is allowed, the lateness limit in minutes, and the follow-up window in days.
+- **FR-030**: A new doctor MUST start with the clinic's defaults, which start as: fixed time, "first due, first served", service lengths, 30-minute default length, no maximum, going over not allowed, 15-minute lateness limit, follow-up window 14 days — so booking works before anything is set.
 - **FR-031**: Only the owner MUST be able to change these settings; receptionists MUST be able to read them. A change MUST apply to new bookings only.
 
 **Clinic rules (owner)**
@@ -299,7 +301,7 @@ Two receptionists at different PCs book the same doctor at the same time while t
 ### Key Entities
 
 - **Clinic rules**: country, time zone, first day of the week, clock (12 or 24 hours), currency, the clinic-wide booking defaults, and the reason lists for moves and cancellations. One set per clinic, owned by the owner.
-- **Booking settings (per doctor)**: how the doctor takes patients (fixed time, walk-in only, mixed), the queue rule, walk-in share, default length, maximum per period, going over allowed, lateness limit, follow-up window. Belongs to one doctor; defaults apply until set.
+- **Booking settings (per doctor)**: how the doctor takes patients (fixed time, walk-in only, mixed), the queue rule, default length, maximum per period, going over allowed, lateness limit, follow-up window. Belongs to one doctor; defaults apply until set.
 - **Appointment**: one patient's planned or walk-in visit with one doctor at one branch on one day: service, start and end time (none for walk-in only), kind, how it was made, status, cancel reason, notes, the clash mark, who made it and when. Belongs to a patient, a doctor and a branch.
 - **Queue ticket**: a patient's place in one doctor's queue on one day: ticket number (PC code and running number), arrival time, urgent mark, position, called, in-room and done times, status (waiting, called, in the room, done, left). Belongs to one appointment.
 - **Queue move**: one recorded change of a ticket's place: from where to where, reason chosen or typed, who and when.

@@ -66,14 +66,19 @@ Friday" with the next working days as chips.
   Done (today). Big **Call next**; per row: In the room, Done, Called again later, Left, Move up,
   Move down, Urgent. Moves and urgent ask for a reason (`showAppReasonDialog` with the clinic's
   list).
-- **Walk-in**: from the Queue header and Ctrl+Shift+W: patient (or new), doctor; "Walk-in places
-  are full tonight" when the share is used, with "Add anyway" only when allowed.
+- **Walk-in**: from the Queue header and Ctrl+Shift+W: patient (or new), doctor, then the "how busy"
+  line ("2 waiting · next free time 20:00 · 4 more booked tonight") and Add. Nothing is reserved for
+  walk-ins; when the owner's period maximum is reached: "The period is full", with "Add anyway" only
+  when allowed.
+- **Places**: under `booked_when_due` the waiting list refreshes each minute and shows each patient's
+  current place.
 - **Moves**: a link "Changes today (5)" opens the list of today's queue moves with who, when, why.
 
 ## Doctor profile › Booking tab
 
-Way of taking patients (segmented: Fixed time · Walk-in only · Mixed), walk-in share (slider 0–90 %
-when Mixed), default length, most patients per period (blank = no limit), going over allowed, minutes
+Way of taking patients (segmented: Fixed time · Walk-in only · Mixed), queue order (First due, first
+served · Booked patients first once their time comes · Booked patients always first, each with a
+one-line example), default length, most patients per period (blank = no limit), going over allowed, minutes
 late before "didn't come", follow-up window. Each field has a one-line hint. "Use clinic defaults"
 resets the doctor to the clinic's values.
 

@@ -24,8 +24,9 @@ The owner controls how the clinic works:
 - the reasons offered for moves and cancellations.
 
 The key technical choices:
-- **Queue order:** "first due, first served", from stored keys that merge field by field, so the
-  order never reshuffles by itself and every PC agrees (research R3).
+- **Queue order:** the owner's rule per doctor (three choices, "first due, first served" by
+  default), built on stored keys that merge field by field, so every PC agrees (research R3).
+- **Walk-ins:** nothing reserved; the receptionist decides, helped by a "how busy" line (R16).
 - **Booked times:** stored as the clinic's local day and clock time, so summer-time changes in Egypt
   never move them (R2).
 - **Ticket numbers:** the PC's code plus a daily serial from the local counter (R4).
@@ -105,15 +106,19 @@ Taken in this plan and recorded in [research.md](research.md). Each can be revis
    some Gulf clinics prefer 24.
 5. **Digits stay Western** in both languages (design system decision); not a setting.
 6. **Booked times are local wall-clock times** (R2), safe across Egypt's summer-time changes.
-7. **"First due, first served"** (R3): a stable, explainable queue order. The spec was updated.
-8. **Ticket numbers are short and spoken** (`A-12`), unique per PC and day (R4); the queue also shows
+7. **The queue rule is the owner's choice** (R3, clarified): per clinic and per doctor, "first due,
+   first served" (default, never reshuffles), "booked patients first once their time comes", or
+   "booked patients always first".
+8. **Nothing is reserved for walk-ins** (R16, clarified): the receptionist decides each walk-in,
+   helped by a "how busy" line (waiting, next free time, still booked today).
+9. **Ticket numbers are short and spoken** (`A-12`), unique per PC and day (R4); the queue also shows
    each patient's place.
-9. **Booking settings per doctor, defaults per clinic** (R5), with "Apply to all doctors".
-10. **The owner edits the reason lists** in each language (R6); history keeps the words used at the
+10. **Booking settings per doctor, defaults per clinic** (R5), with "Apply to all doctors".
+11. **The owner edits the reason lists** in each language (R6); history keeps the words used at the
    time.
-11. **"Confirm tomorrow" skips the weekend by itself** (R13): Thursday shows Saturday in Egypt and
+12. **"Confirm tomorrow" skips the weekend by itself** (R13): Thursday shows Saturday in Egypt and
    Sunday in Saudi Arabia, with no weekend setting.
-12. **Left for later**: VAT on invoices (slice 005), Hijri dates and a Gulf Arabic wording (backlog),
+13. **Left for later**: VAT on invoices (slice 005), Hijri dates and a Gulf Arabic wording (backlog),
    printed tickets and a waiting-room screen (backlog), WhatsApp reminders (Phase 2).
 
 ## Project Structure
@@ -124,7 +129,7 @@ Taken in this plan and recorded in [research.md](research.md). Each can be revis
 specs/004-booking-queue/
 ├── spec.md
 ├── plan.md                 # this file
-├── research.md             # decisions R1–R15
+├── research.md             # decisions R1–R16
 ├── data-model.md           # tables, settings keys, rules
 ├── quickstart.md           # validation scenarios
 ├── workflow-guide.md       # which model for which step

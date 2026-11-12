@@ -15,7 +15,9 @@ one use case per action; `Either<Failure, T>`; get_it registration in `services_
 FreeTimes.of({required DateTime day, required List<PeriodEntity> periods, required List<AppointmentEntity> booked,
   required int minutes, required BookingSettings settings}) -> List<FreeTime>    // FreeTime: starts, ends, overLimit
 DueKey.at({required AppointmentEntity a, required ClinicNow arrival, required int lateAfterMin}) -> double
-QueueOrder.of(List<TicketEntity> waiting) -> List<TicketEntity>                 // urgent desc, dueKey asc, ticketNo asc
+QueueOrder.of(List<TicketEntity> waiting, QueueRule rule, int clinicMinute) -> List<TicketEntity>  // research R3
+DoctorBusy.of({required List<AppointmentEntity> today, required List<TicketEntity> tickets, required int clinicMinute,
+  required BookingSettings settings}) -> DoctorBusy                           // waiting, next free time, still booked
 QueueOrder.keyBetween(double? before, double? after) -> double                  // midpoint; open ends ±1
 QueueOrder.afterNext(List<TicketEntity> ordered, TicketEntity t) -> double      // "called again later"
 TicketNumber.format(String deviceCode, int serial) -> String                    // "A-12"
@@ -46,7 +48,8 @@ RegionDefaults.forCountry(String code) -> RegionPreset                          
 | `WatchPatientAppointmentsUsecase` | patient | read | upcoming and past |
 | `ArriveUsecase` | appointment | `queue.manage` | ticket number, `due_key`, event `patient_arrived` |
 | `UndoArrivalUsecase` | ticket, reason | `queue.manage` | only before the call; number retired; move row and audit |
-| `AddWalkInUsecase` | patient, doctor, branch | `queue.manage` | walk-in appointment and ticket in one transaction; share and maximum checks |
+| `WatchDoctorBusyUsecase` | doctor, branch | read | the "how busy" line of the walk-in step (research R16) |
+| `AddWalkInUsecase` | patient, doctor, branch | `queue.manage` | walk-in appointment and ticket in one transaction; period maximum check (`PeriodFullFailure` unless over allowed) |
 | `WatchQueueUsecase` | branch, doctor? | read | waiting, called, in the room, done; ordered by `QueueOrder` |
 | `WatchArrivalsUsecase` | branch | read | today's booked, not yet arrived |
 | `CallNextUsecase` | branch, doctor | `queue.manage` | the head of `QueueOrder`; event `patient_called` |
@@ -59,7 +62,7 @@ RegionDefaults.forCountry(String code) -> RegionPreset                          
 
 ## Failures (new, `lib/core/failure/failure.dart` or the feature's domain)
 
-`TimeTakenFailure`, `OutsideHoursFailure`, `PeriodFullFailure`, `WalkInShareFullFailure`,
+`TimeTakenFailure`, `OutsideHoursFailure`, `PeriodFullFailure`,
 `SameDayBookingWarning` (a warning, like `NameExistsWarning`), `NotCallableFailure` (wrong stage),
 `CurrencyLockedFailure`. `ReasonRequiredFailure` and `NotAllowedFailure` are reused.
 
