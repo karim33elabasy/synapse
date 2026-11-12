@@ -19,3 +19,9 @@ One line each: the idea, where it came from, and the slice or release it might j
 | PIN hash only on the PCs where the member signed in (per-device sync parameter) | Slice 002 plan, R11 | Before the first paying clinic |
 | Idle lock time per branch or per PC instead of per clinic | Slice 002 clarify | When a clinic asks |
 | Windows toast on a real PC (`flutter_local_notifications` Windows part) | Slice 001, T096 | Needs a Windows PC to prove |
+| Price for one doctor in one branch only | Slice 003 spec | When a clinic asks |
+| Suggested specialty list as a server table, editable from the admin console | Slice 003 research R6 | Slice 020 |
+| Clinic setting for the first day of the week (now defaulted from country) | Slice 003 research R4 | Slice 012 |
+| Country-specific preset content (Gulf naming, regulated service names) | Slice 003 plan | Gulf release |
+| VAT on services and invoices (Saudi Arabia 15%, UAE 5%) | Slice 003 research R3 | Slice 005 / Gulf release |
+

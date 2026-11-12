@@ -85,8 +85,8 @@ shows both changes with who made them and when.
    in the first unpriced service's price, Enter saves it and moves to the next, and the count of
    services still needing a price goes down as they type.
 2. **Given** a price typed as `250`, `250.5`, `٢٥٠` or `250 جنيه`, **When** it is saved, **Then** it
-   is understood as the same kind of amount, stored to the piastre, and shown in the clinic's
-   currency format.
+   is understood as the same amount, stored exactly in the currency's smallest unit (piastres
+   for Egyptian pounds, fils for Gulf currencies), and shown in the clinic's currency format.
 3. **Given** a price of zero, **When** it is saved, **Then** it is accepted and shown as "free"
    (for example a free follow-up), distinct from "needs a price".
 4. **Given** a selection (all services, one specialty, or ticked services), **When** the owner
@@ -339,9 +339,10 @@ price for one doctor; check the answer and its reason for each combination.
   offers, and to remove it.
 - **FR-015**: The price that applies MUST be, in this order: the doctor's own price, then the
   branch price, then the clinic price. The system MUST be able to state which one applied and why.
-- **FR-016**: Prices MUST be stored to the piastre, MUST NOT be negative, MUST NOT exceed one million
-  pounds, and MUST accept Western or Arabic-Indic digits, a decimal point or comma, and a trailing
-  currency word.
+- **FR-016**: Prices MUST be stored exactly in the clinic currency's smallest unit (2 decimals for
+  EGP, SAR, AED and QAR; 3 for KWD, BHD and OMR), MUST NOT be negative, MUST NOT exceed one million
+  in the currency's main unit, and MUST accept Western or Arabic-Indic digits, a decimal point or
+  comma, and a trailing currency word or symbol.
 - **FR-017**: A price of zero MUST be allowed and shown as "free", distinct from "needs a price".
 - **FR-018**: Price entry MUST let the owner type a price and move to the next service with Enter,
   without leaving the keyboard.
@@ -492,10 +493,12 @@ price for one doctor; check the answer and its reason for each combination.
   the price order in the plan) are slice 016; FR-015's order gains that step then.
 - **Branch plus doctor prices**: a price for one doctor in one branch only is not offered in this
   slice; a doctor's own price applies in every branch. Added to the backlog.
-- **Clinic currency**: amounts use the clinic's currency from slice 002 (EGP by default) and its
-  two decimal places.
-- **Week start**: the This week view starts on Saturday, the usual first working day in Egypt, until
-  a clinic setting for it exists.
+- **Clinic currency and region**: amounts use the clinic's currency from slice 002 (EGP by
+  default). Egypt launches first, then the Gulf, then other countries, so currencies with three
+  decimals (KWD, BHD, OMR) and other week starts must work without changes to this slice.
+- **Week start**: the This week view starts on the clinic's first working day, which defaults from
+  its country (Saturday in Egypt, Sunday in Saudi Arabia, Kuwait, Qatar, Bahrain and Oman, Monday in
+  the United Arab Emirates and most other countries).
 - **Reason list**: the preset reasons for schedule changes are "new contract", "season change",
   "doctor's request" and "correction", plus free text.
 - **Setup wizard**: this slice gives the specialties step its own guided first screen; the full
