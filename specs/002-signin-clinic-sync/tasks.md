@@ -291,13 +291,13 @@ device code; practice data from slice 001 is removed after confirmation.
 
 ## Phase 11: Polish & Cross-Cutting Concerns
 
-- [ ] T091 Screen checklist (`docs/DESIGN_SYSTEM.md` §13) for every new screen and overlay in light/dark × ar/en at 1366 and 800 wide; screen goldens in `test/goldens/screens_test.dart`; fix what fails
-- [ ] T092 [P] Translations test green; every new term in `docs/glossary.md`
-- [ ] T093 [P] Log audit: grep that no sign-in name, password, PIN, token or patient field is passed to `AppLogger`; add a test that runs the sign-in and sync flows with a log capture and asserts none appear
+- [X] T091 Screen checklist (`docs/DESIGN_SYSTEM.md` §13) for every new screen and overlay in light/dark × ar/en at 1366 and 800 wide; screen goldens in `test/goldens/screens_test.dart`; fix what fails
+- [X] T092 [P] Translations test green; every new term in `docs/glossary.md`
+- [X] T093 [P] Log audit: grep that no sign-in name, password, PIN, token or patient field is passed to `AppLogger`; add a test that runs the sign-in and sync flows with a log capture and asserts none appear
 - [ ] T094 The 1,000-change test with power-off, app close and network cut mid-send (SC-003) and the slice 001 speed targets with sync running (SC-009); record in `notes.md`
-- [ ] T095 [P] Docs: `docs/SUPABASE.md` final pass (every slice 002 checkbox ticked or removed with a reason, no "(verify)" left for slice 002 items, change log complete; SC-011: note that every service used is on its free plan); `docs/ARCHITECTURE.md` gains short notes on `MemberSessionPool`, metadata stamps and parking; `README.md` run instructions with env files
+- [X] T095 [P] Docs: `docs/SUPABASE.md` final pass (every slice 002 checkbox ticked or removed with a reason, no "(verify)" left for slice 002 items, change log complete; SC-011: note that every service used is on its free plan); `docs/ARCHITECTURE.md` gains short notes on `MemberSessionPool`, metadata stamps and parking; `README.md` run instructions with env files
 - [ ] T096 (Karim) Quickstart on two real PCs against `synapse-dev`, including a day with the internet cut for an hour; record in `notes.md` (includes SC-005: a first-time owner registers a PC and a receptionist sets a PIN in under 3 minutes)
-- [ ] T097 Run `/speckit-analyze`-style consistency check: every FR in `spec.md` maps to a done task; list any gap in `notes.md`
+- [X] T097 Run `/speckit-analyze`-style consistency check: every FR in `spec.md` maps to a done task; list any gap in `notes.md`
 
 ---
 

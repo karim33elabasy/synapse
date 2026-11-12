@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException, PostgrestException;
+import 'package:synapse/core/utils/safe_code.dart';
 
 /// Why a change was parked in "Needs attention" (one translation key each, in `SyncStrings`).
 abstract class SyncReasons {
@@ -117,7 +118,7 @@ abstract class UploadClassifier {
         code == 'P0001' ||
         code.startsWith('PGRST') ||
         RegExp(r'^4\d\d$').hasMatch(code)) {
-      final String serverCode = code == 'P0001' ? e.message.trim() : code;
+      final String serverCode = code == 'P0001' ? safeServerCode(e.message) : code;
       return UploadDecision.park(SyncReasons.refusedByServer, serverCode: serverCode);
     }
     return attempts >= maxAttempts

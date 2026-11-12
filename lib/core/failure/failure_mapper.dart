@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException, FunctionException, PostgrestException;
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/app_logger.dart';
+import 'package:synapse/core/utils/safe_code.dart';
 
 /// The single table from exceptions to [Failure]s.
 ///
@@ -91,7 +92,7 @@ abstract class FailureMapper {
       case 'role_not_found':
         return const NotFoundFailure();
     }
-    AppLogger.error('failure: server code $code');
+    AppLogger.error('failure: server code ${safeServerCode(code)}');
     return const Failure(errorMessage: 'server_code', messageKey: 'errors.generic');
   }
 

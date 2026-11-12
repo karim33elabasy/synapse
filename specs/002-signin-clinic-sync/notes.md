@@ -156,3 +156,37 @@ Decisions made while building (all inside the existing spec; the docs below are 
   tests. **T069** (real server, one PC, two members, SC-006) is written in
   `test/sync/two_devices_test.dart` (needs `SYNC_TEST_LOGIN2` and `SYNC_TEST_PASSWORD2`, a second
   member created in Settings > Staff after US8) and has not run: it stays open.
+
+## US5, US6, US8 and polish (2026-11-12)
+
+- **US5 sync status**: `SyncRepo.watchStatus` joins the PowerSync connection, the `ps_crud` queue
+  length and open `sync_issues` rows. Priority is needs attention > offline > waiting > up to date.
+  The top bar chip (`AppSyncStatus`) shows a word and an icon; the panel (`AppSyncPanel`) says what
+  the state means and when the PC was last in touch. A new PC that is connected but has not finished
+  its first download shows "Updating from the clinic…" above an empty patient list. Without a sync
+  status provider (plain widget tests, gallery) the bar keeps the old "saved on this device" chip.
+- **US6 Needs attention** at `/sync/attention`: list, sheet (what, who, when, why), Try again
+  (`SynapseConnector.replay`, same rules as the queue) and, with `sync.discard`, Set aside with a
+  required reason (audit row `sync_change_discarded` without patient names, queued like any
+  write). **T080** is written (a member whose session ended has the change parked while another
+  member's change still arrives) and needs the real servers: it stays open.
+- **US8 staff**: migration `create_staff_functions`, pgTAP `staff_rules` (24/24 on dev),
+  `staff-admin` v2 with `create_member`, `reset_password`, `set_active`, `set_role`. Screens at
+  `/settings/staff` and `/settings/clinic`, behind `staff.manage` and `settings.clinic`; the list is
+  readable offline, actions are disabled offline with one hint.
+- **Logging (T093)**: a static test scans every `AppLogger` call for sign-in names, passwords, PINs,
+  tokens, patient fields and raw messages. It found one leak path: a `P0001` server message was
+  stored as the "server code" and could be logged; `safeServerCode` now reduces anything that is not
+  a short code to `other`.
+
+### T097 consistency check (FR to tasks)
+
+Every FR maps to done tasks except the items below. Nothing else is missing.
+
+| FR | Gap | Why |
+| --- | --- | --- |
+| FR-031 | An item leaves the list when **Try again** is accepted or it is set aside; there is no automatic retry that clears it by itself when the clinic later accepts a newer change | Retrying automatically after a refusal risks resending a change the clinic deliberately refused. Decision for Karim: if wanted, add a periodic retry for `could_not_send` items only |
+| FR-007, FR-017, FR-021, FR-022, FR-023, FR-025, SC-002, SC-003, SC-006, SC-009 | Written and tested hermetically; the real-server runs (T056, T063, T069, T080, T094, T096) are open | No PowerSync instance yet (T064) and no second PC |
+| FR-033 | Proven on dev with pgTAP; `supabase test db` on a Mac with Docker is still to be run (T026) | No Docker in the cloud session |
+
+Open Karim-only tasks are listed in the final report and in `docs/SUPABASE.md` section 8.

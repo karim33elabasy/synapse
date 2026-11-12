@@ -1,22 +1,14 @@
-import 'dart:async';
-
-import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:synapse/core/auth/domain/entities/clinic_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
-import 'package:synapse/core/sync/domain/repo/sync_repo.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/widgets/app_button.dart';
-import 'package:synapse/features/settings/domain/params/staff_params.dart';
-import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
-import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
@@ -24,121 +16,17 @@ import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart
 import 'package:synapse/features/settings/presentation/settings_screen.dart';
 import 'package:synapse/features/settings/presentation/staff_screen.dart';
 
+import '../../helpers/fake_settings.dart';
 import '../../helpers/pump_app.dart';
-
-const MemberEntity _sara = MemberEntity(
-  id: 'sara',
-  displayName: 'Sara Owner',
-  signInName: 'sara',
-  roleKey: RoleKey.owner,
-  isActive: true,
-  hasPin: true,
-  mustChangePassword: false,
-);
-const MemberEntity _mona = MemberEntity(
-  id: 'mona',
-  displayName: 'Mona Ali',
-  signInName: 'mona.ali',
-  roleKey: RoleKey.receptionist,
-  isActive: true,
-  hasPin: true,
-  mustChangePassword: false,
-);
-
-class _FakeStaffRepo implements StaffRepo {
-  List<MemberEntity> members = <MemberEntity>[_sara, _mona];
-  Failure? fail;
-  final List<String> calls = <String>[];
-
-  Either<Failure, Unit> _result() =>
-      fail == null ? const Right<Failure, Unit>(unit) : Left<Failure, Unit>(fail!);
-
-  @override
-  Stream<Either<Failure, List<MemberEntity>>> watchStaff() =>
-      Stream<Either<Failure, List<MemberEntity>>>.value(
-        Right<Failure, List<MemberEntity>>(members),
-      );
-
-  @override
-  Future<Either<Failure, Unit>> createMember({required CreateStaffParams params}) async {
-    calls.add('create:${params.signInName}:${params.roleKey.value}');
-    return _result();
-  }
-
-  @override
-  Future<Either<Failure, Unit>> resetPassword({required ResetPasswordParams params}) async {
-    calls.add('reset:${params.memberId}');
-    return _result();
-  }
-
-  @override
-  Future<Either<Failure, Unit>> setActive({required SetActiveParams params}) async {
-    if (!params.isActive && (params.reason ?? '').trim().isEmpty) {
-      return const Left<Failure, Unit>(
-        ValidationFailure(field: 'reason', messageKey: 'common.validation.reason_required'),
-      );
-    }
-    calls.add('active:${params.memberId}:${params.isActive}:${params.reason}');
-    return _result();
-  }
-
-  @override
-  Future<Either<Failure, Unit>> setRole({required SetRoleParams params}) async {
-    calls.add('role:${params.memberId}:${params.roleKey.value}');
-    return _result();
-  }
-}
-
-class _FakeClinicRepo implements ClinicSettingsRepo {
-  final List<int?> saved = <int?>[];
-
-  @override
-  Stream<Either<Failure, ClinicEntity?>> watchClinic() =>
-      Stream<Either<Failure, ClinicEntity?>>.value(
-        const Right<Failure, ClinicEntity?>(
-          ClinicEntity(id: 'o', name: 'Nile Dental', idleLockMinutes: 5),
-        ),
-      );
-
-  @override
-  Future<Either<Failure, Unit>> setIdleLockMinutes({required SetIdleLockParams params}) async {
-    saved.add(params.minutes);
-    final int? m = params.minutes;
-    if (m == null || m < 1 || m > 30) {
-      return const Left<Failure, Unit>(
-        ValidationFailure(
-          field: 'idleMinutes',
-          messageKey: 'settings.validation.idle_minutes_range',
-        ),
-      );
-    }
-    return const Right<Failure, Unit>(unit);
-  }
-}
-
-class _FakeSyncRepo implements SyncRepo {
-  _FakeSyncRepo(this.state);
-
-  final SyncState state;
-
-  @override
-  Stream<Either<Failure, SyncStatusEntity>> watchStatus() =>
-      Stream<Either<Failure, SyncStatusEntity>>.value(
-        Right<Failure, SyncStatusEntity>(SyncStatusEntity(state: state)),
-      );
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 /// Staff and clinic settings screens (T090).
 void main() {
-  late _FakeStaffRepo staff;
-  late _FakeClinicRepo clinic;
+  late FakeStaffRepo staff;
+  late FakeClinicRepo clinic;
 
   setUp(() {
-    staff = _FakeStaffRepo();
-    clinic = _FakeClinicRepo();
+    staff = FakeStaffRepo();
+    clinic = FakeClinicRepo();
   });
 
   StaffActionCubit action() => StaffActionCubit(
@@ -174,7 +62,7 @@ void main() {
       providers: <BlocProvider<dynamic>>[
         BlocProvider<SyncStatusCubit>(
           create: (_) => SyncStatusCubit(
-            watchSyncStatusUsecase: WatchSyncStatusUsecase(repo: _FakeSyncRepo(sync)),
+            watchSyncStatusUsecase: WatchSyncStatusUsecase(repo: FakeSyncStatusRepo(sync)),
           )..watch(),
         ),
       ],
@@ -188,8 +76,8 @@ void main() {
 
   testWidgets('the list shows each member with role and state', (WidgetTester tester) async {
     staff.members = <MemberEntity>[
-      _sara,
-      _mona,
+      sampleSara,
+      sampleMona,
       const MemberEntity(
         id: 'old',
         displayName: 'Old Staff',
@@ -381,7 +269,7 @@ void main() {
         providers: <BlocProvider<dynamic>>[
           BlocProvider<SyncStatusCubit>(
             create: (_) => SyncStatusCubit(
-              watchSyncStatusUsecase: WatchSyncStatusUsecase(repo: _FakeSyncRepo(sync)),
+              watchSyncStatusUsecase: WatchSyncStatusUsecase(repo: FakeSyncStatusRepo(sync)),
             )..watch(),
           ),
         ],

@@ -25,6 +25,24 @@ The app reads three public values at build time. Copy `env.example.json` to `env
 flutter run -d windows --dart-define-from-file=env/dev.json
 ```
 
+`env/dev.json` holds `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the public publishable key) and, once the
+PowerSync instance exists, `POWERSYNC_URL`. Without `POWERSYNC_URL` the app runs fully local.
+
+Create a clinic and its first Owner with the admin tool (it asks for the platform admin's own
+sign-in; see `docs/SUPABASE.md`):
+
+```bash
+dart run tool/admin.dart --env dev create-clinic --name "Clinic name" --branch "Main:MN" \
+  --owner-name "Owner Name" --owner-login owner.login --owner-password "first password"
+```
+
+The two-PC tests need the real servers and are skipped in a plain run:
+
+```bash
+flutter test --tags sync --dart-define-from-file=env/dev.json \
+  --dart-define=SYNC_TEST_LOGIN=<owner sign-in name> --dart-define=SYNC_TEST_PASSWORD=<password>
+```
+
 Without the file the app still builds; it shows a "not configured" screen in development builds.
 Never put the service role key or any password in these files. Backend steps are in
 [`docs/SUPABASE.md`](docs/SUPABASE.md).

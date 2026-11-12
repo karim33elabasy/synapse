@@ -90,7 +90,7 @@ RLS is readable by anyone who has the app.
 
 ## 5. Reusable SQL
 
-### 5.1 Tenant helper **(verify)**
+### 5.1 Tenant helper (verified in slice 002 on the dev project)
 
 ```sql
 -- The organizations the signed-in user belongs to. Used by every RLS policy.
@@ -123,7 +123,7 @@ as $$
 $$;
 ```
 
-### 5.2 Table template **(verify)**
+### 5.2 Table template (verified in slice 002 on the dev project)
 
 ```sql
 create table public.contacts (
@@ -170,7 +170,7 @@ create policy contacts_update on public.contacts
 `updated_by = my_member_id(org_id)` is what makes "who acted" trustworthy: the app must upload the
 row with the session of the member named in it, or the write is refused.
 
-### 5.3 Server arrival time **(verify)**
+### 5.3 Server arrival time (verified in slice 002 on the dev project)
 
 ```sql
 create or replace function public.stamp_server_received_at()
@@ -244,7 +244,7 @@ end;
 $$;
 ```
 
-### 5.6 pgTAP isolation test **(verify)**
+### 5.6 pgTAP isolation test (verified in slice 002 on the dev project)
 
 ```sql
 -- supabase/tests/contacts_isolation.test.sql

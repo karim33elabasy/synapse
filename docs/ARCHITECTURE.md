@@ -479,6 +479,24 @@ cases (grouped per feature).
 - `CurrentMember` (member id, role, permissions, limits) is read from the session bloc and injected
   into `AppDatabase` for write stamps.
 
+**Slice 002 implementation notes**
+
+- `MemberSessionPool` keeps one non-singleton `SupabaseClient` per signed-in member (sessions in
+  `SecureStore`, one index key per member). Calls made "as" a member (enrol, set PIN, upload, staff
+  actions) always take the client of that member's id; nothing uses a global current user.
+- Every write to `contacts`, `events` and `audit_log` carries `_metadata` `{"m": member id, "t":
+  device time}` (PowerSync `trackMetadata`). The connector reads it to choose the session and the
+  device time for the merge; the server takes the actor from the session, never from the payload.
+- Parking: a change the server refuses (or whose member has no session) is copied whole into the
+  local-only `sync_issues` table and the queue entry is completed, so one member's problem never
+  blocks anybody else (FR-025). `UploadClassifier` decides retry or park from the error; codes and
+  messages that could hold patient data are reduced by `safeServerCode` before they are stored or
+  logged. "Try again" replays the stored entries through `SynapseConnector.replay`.
+- `SyncRepo.watchStatus` joins the connection, the `ps_crud` queue length and the open issues into
+  one state (needs attention > offline > waiting > up to date).
+- Staff and clinic settings are online-only: `staff-admin` (Edge Function) and
+  `set_idle_lock_minutes`, with a 10-second limit that reads as "needs the internet".
+
 **Money**
 
 - `Money` wraps an `int` of minor units, with `+`, `-`, `percent()` and one rounding rule
