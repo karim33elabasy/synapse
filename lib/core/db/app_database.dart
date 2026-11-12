@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:uuid/uuid.dart';
@@ -73,6 +76,22 @@ class RowStamper {
   String newId() => _uuid.v4();
 
   String nowText() => clock.now().toUtc().toIso8601String();
+
+  /// The hidden `_metadata` column PowerSync reports with each upload entry (research R4):
+  /// who made the change and when, so the connector sends it with that member's session.
+  static const String metadataColumn = '_metadata';
+
+  String metadata() => jsonEncode(<String, String>{'m': identity.memberId, 't': nowText()});
+
+  DbRow _withMetadata(String table, DbRow row) => Tables.withMetadata.contains(table)
+      ? <String, Object?>{...row, metadataColumn: metadata()}
+      : row;
+
+  /// [forInsert] for [table]: adds `_metadata` on synced tables that track it.
+  DbRow forInsertInto(String table, DbRow row) => _withMetadata(table, forInsert(row));
+
+  /// [forUpdate] for [table]: adds `_metadata` on synced tables that track it.
+  DbRow forUpdateOf(String table, DbRow changes) => _withMetadata(table, forUpdate(changes));
 
   DbRow forInsert(DbRow row) {
     final String now = nowText();

@@ -45,3 +45,20 @@ See `windows-checks.md` in this folder.
   a policy cannot be created before the function it calls. RLS is enabled in `create_tenancy`.
 - Deviation from T010: `role_templates()` lives in a migration, not `supabase/seed/` (see README there).
 - T016 and T018 wait for Karim's platform-admin account (`docs/SUPABASE.md` §8).
+
+## App foundation (T025, T027, T028)
+
+- `MemberSessionPool`: finished from Karim's draft. Added: an expired saved session restored while
+  offline is kept as pending (`recoverPending`), not dropped (gotrue's `recoverSession` needs the
+  network when the access token is over an hour old); `sessionLost` stream when the server ends a
+  session. `signIn(memberId, email, password)` keeps the member id as a parameter.
+- T026 (verify R3 on the real dev project) is prepared, not done: needs a signed-in member, so it
+  waits for the platform admin and a clinic (T016/T018). Steps: sign in a member, kill the app,
+  restart with the network off, check `restoreAll` keeps the session; turn the network on and check
+  the first request refreshes it and writes the new token under `session.<member_id>`.
+- `SessionIdentity` is mutable (set by the registration watch and by `SessionBloc`), not a reader
+  of the database, because the database needs an identity to open. Until the lock screen exists
+  (T050) it falls back to the slice 001 practice identity while the PC is unregistered
+  (`practiceFallback` in `setupLocator`); remove it in T050.
+- Metadata stamps: `Tables.withMetadata` lists the tables whose writes carry `_metadata`
+  (`{"m": member, "t": device time}`); verified through `ps_crud` in `test/core/db/metadata_test.dart`.

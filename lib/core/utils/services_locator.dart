@@ -4,6 +4,7 @@ import 'package:synapse/core/alerts/data/alerts_service.dart';
 import 'package:synapse/core/alerts/domain/alerts_repo.dart';
 import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
 import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/database_opener.dart';
@@ -36,13 +37,16 @@ final GetIt getIt = GetIt.instance;
 Future<void> setupLocator() async {
   AppLogger.init();
   const ClockService clock = SystemClockService();
-  const CurrentIdentity identity = TemporaryIdentity();
+  // Until the lock screen gates the app (tasks T050) an unregistered PC still works on
+  // slice 001's practice identity; a registered PC uses its real clinic, branch and device.
+  final SessionIdentity identity = SessionIdentity(practiceFallback: const TemporaryIdentity());
   const SecureStore secureStore = FlutterSecureStore();
   final AppDatabase database = await DatabaseOpener.openDefault(
     secureStore: secureStore,
     identity: identity,
     clock: clock,
   );
+  await identity.attachDatabase(database);
   registerDependencies(
     database: database,
     clock: clock,
@@ -69,11 +73,14 @@ void registerDependencies({
     getIt.registerSingleton<SecureStore>(secureStore);
   }
 
-  // ====================== Database ========================
+  // ================== Database and sync ===================
   getIt.registerSingleton<AppDatabase>(database);
 
   // ======================== Auth ==========================
   getIt.registerSingleton<CurrentIdentity>(identity);
+  if (identity is SessionIdentity) {
+    getIt.registerSingleton<SessionIdentity>(identity);
+  }
   getIt.registerLazySingleton<NumberingService>(
     () => NumberingService(db: getIt(), identity: getIt()),
   );

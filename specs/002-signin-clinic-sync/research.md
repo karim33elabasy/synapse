@@ -51,6 +51,10 @@ touches them runs them and removes the mark, as `docs/SUPABASE.md` requires.
   `MemberSessionPool` in `core/auth`. Each client persists its session JSON in the secure store
   under `session.<member_id>` and saves it again on every token refresh. On start the pool restores
   each saved session without the network; refresh happens when online.
+  `signIn` takes the member id as a parameter, because the session is stored under
+  `session.<member_id>` and a member id is not the Auth user id. A saved session whose access token
+  has expired cannot be refreshed offline: it is kept as pending and retried (`recoverPending`),
+  never dropped; only a session the server refuses is dropped and reported on `sessionLost`.
 - **Rationale**: the constitution requires each change to be uploaded with the session of the
   member who made it. The singleton holds one session only. Separate clients keep sessions apart
   and make "who sent this" a property of the client used, not of a field.

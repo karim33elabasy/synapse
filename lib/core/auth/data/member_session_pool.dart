@@ -24,6 +24,20 @@ class MemberSessionPool {
   final String supabaseAnonKey;
   final SupabaseClient Function(String url, String key) _clientFactory;
 
+  /// Sessions found in the secure store that could not be refreshed yet because the PC is
+  /// offline and the access token has expired. Kept (never dropped) and retried by
+  /// [recoverPending]. Value: the saved session JSON.
+  final Map<String, String> _pending = <String, String>{};
+
+  final StreamController<String> _sessionLost = StreamController<String>.broadcast();
+
+  /// Emits a member id when the server ended that member's session (for example the account
+  /// was disabled or the refresh token was revoked). Their saved session is already removed.
+  Stream<String> get sessionLost => _sessionLost.stream;
+
+  /// Members whose saved session still has to be refreshed once the PC is online.
+  Set<String> get pendingMemberIds => Set<String>.unmodifiable(_pending.keys);
+
   final Map<String, SupabaseClient> _clients = <String, SupabaseClient>{};
   final Map<String, StreamSubscription<AuthState>> _subscriptions =
       <String, StreamSubscription<AuthState>>{};
@@ -34,29 +48,74 @@ class MemberSessionPool {
   /// The client for [memberId], or null when that member is not signed in here.
   SupabaseClient? clientFor(String memberId) => _clients[memberId];
 
-  /// Restore every saved session without the network (research R3).
+  /// Restore every saved session (research R3). Never throws.
   ///
-  /// Sessions that fail to restore are dropped; the caller (the app shell)
-  /// decides whether to re-sign-in. Restoring never throws.
+  /// - A session whose access token is still valid is restored with no network.
+  /// - An expired one needs a refresh; when that fails only because the PC is offline it is
+  ///   kept as pending and retried by [recoverPending] (a member who was offline for hours
+  ///   must not lose their session).
+  /// - A session the server refuses, or one that cannot be read, is dropped and its key
+  ///   deleted; the member must sign in again.
   Future<void> restoreAll() async {
     final Map<String, String> saved = await _secureStore.readAll(AuthConstants.sessionKeyPrefix);
     for (final MapEntry<String, String> entry in saved.entries) {
       final String memberId = entry.key.substring(AuthConstants.sessionKeyPrefix.length);
       if (_clients.containsKey(memberId)) continue;
-      final SupabaseClient client = _newClient();
-      try {
-        await client.auth.recoverSession(entry.value);
-      } on Exception catch (_) {
-        // Session is stale/rotated; drop it. The member must sign in again.
-        unawaited(client.dispose());
-        continue;
-      }
-      _clients[memberId] = client;
-      _subscriptions[memberId] = client.auth.onAuthStateChange.listen(_onAuthStateChange(memberId));
+      await _recover(memberId, entry.value);
     }
   }
 
+  /// Retries the refresh of a pending session. Returns true when the member's client is ready.
+  Future<bool> recoverPending(String memberId) async {
+    final String? json = _pending[memberId];
+    if (json == null) return _clients.containsKey(memberId);
+    final SupabaseClient? client = _clients[memberId];
+    if (client != null) {
+      try {
+        await client.auth.recoverSession(json);
+        _pending.remove(memberId);
+        return true;
+      } on AuthRetryableFetchException {
+        return false;
+      } on Object {
+        await _drop(memberId, lost: true);
+        return false;
+      }
+    }
+    return false;
+  }
+
+  Future<void> _recover(String memberId, String json) async {
+    final SupabaseClient client = _newClient();
+    final StreamSubscription<AuthState> sub = client.auth.onAuthStateChange.listen(
+      _onAuthStateChange(memberId),
+      onError: (Object _) {},
+    );
+    try {
+      await client.auth.recoverSession(json);
+    } on AuthRetryableFetchException {
+      // Offline with an expired access token: keep it, retry when online.
+      _pending[memberId] = json;
+    } on Object {
+      await sub.cancel();
+      unawaited(client.dispose());
+      await _secureStore.delete(AuthConstants.sessionKey(memberId));
+      return;
+    }
+    _clients[memberId] = client;
+    _subscriptions[memberId] = sub;
+  }
+
+  Future<void> _drop(String memberId, {required bool lost}) async {
+    await remove(memberId);
+    if (lost && !_sessionLost.isClosed) _sessionLost.add(memberId);
+  }
+
   /// Sign in [email]/[password] for the member whose id is [memberId].
+  ///
+  /// [memberId] is a parameter (not derived from the sign-in) because the session is stored
+  /// under `session.<member_id>` and a member id is not the Auth user id (data-model.md).
+  /// The caller reads the member row online first, or passes the id it already knows.
   ///
   /// Returns the client to use for that member. Throws on auth failure; the
   /// caller maps the exception through [FailureMapper].
@@ -83,6 +142,7 @@ class MemberSessionPool {
     }
     await _secureStore.write(AuthConstants.sessionKey(memberId), jsonEncode(session.toJson()));
     await _subscriptions.remove(memberId)?.cancel();
+    _pending.remove(memberId);
     final SupabaseClient? previous = _clients[memberId];
     if (previous != null) unawaited(previous.dispose());
     _clients[memberId] = client;
@@ -92,6 +152,7 @@ class MemberSessionPool {
 
   /// Remove a member's client and subscription (sign-out / session lost).
   Future<void> remove(String memberId) async {
+    _pending.remove(memberId);
     final SupabaseClient? client = _clients.remove(memberId);
     await _subscriptions.remove(memberId)?.cancel();
     if (client != null) {
@@ -106,6 +167,8 @@ class MemberSessionPool {
       await sub.cancel();
     }
     _subscriptions.clear();
+    _pending.clear();
+    await _sessionLost.close();
     for (final SupabaseClient client in _clients.values) {
       unawaited(client.dispose());
     }
@@ -128,7 +191,9 @@ class MemberSessionPool {
           );
         }
       } else if (event == AuthChangeEvent.signedOut) {
-        unawaited(remove(memberId));
+        // The server ended this session (disabled account, revoked token) or the app signed
+        // the member out: forget the saved session and tell the app.
+        unawaited(_drop(memberId, lost: true));
       }
     };
   }

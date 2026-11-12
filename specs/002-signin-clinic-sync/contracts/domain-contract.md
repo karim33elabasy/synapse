@@ -45,7 +45,7 @@ Services (registered in DI by abstract type):
 
 | Service | Job |
 | --- | --- |
-| `MemberSessionPool` | One `SupabaseClient` per signed-in member; restore, save on refresh, remove (research R3) |
+| `MemberSessionPool` | One `SupabaseClient` per signed-in member; `signIn(memberId, email, password)` (the id is passed in because sessions are stored under `session.<member_id>` and a member id is not the Auth user id), `restoreAll`, `recoverPending` (expired session restored while offline), `sessionLost` stream, `remove` (research R3) |
 | `PinHasher` | `hash(pin)`, `verify(pin, stored)`; PBKDF2 in an isolate (research R11) |
 | `SessionIdentity implements CurrentIdentity` | Real org, branch, device and member for stamps (research R17) |
 | `ActivityMonitor` | Idle timer from the clinic's minutes; emits `idle` |

@@ -115,7 +115,7 @@ class _PowerSyncTransaction implements DbTransaction {
 
   @override
   Future<String> insert(String table, DbRow row) async {
-    final DbRow full = _stamper.forInsert(row);
+    final DbRow full = _stamper.forInsertInto(table, row);
     final List<String> cols = full.keys.toList();
     final String sql =
         'INSERT INTO $table (${cols.join(', ')}) '
@@ -126,7 +126,7 @@ class _PowerSyncTransaction implements DbTransaction {
 
   @override
   Future<void> update(String table, String id, DbRow changes) async {
-    final DbRow full = _stamper.forUpdate(changes);
+    final DbRow full = _stamper.forUpdateOf(table, changes);
     final List<String> cols = full.keys.toList();
     final String sql =
         'UPDATE $table SET ${cols.map((String c) => '$c = ?').join(', ')} '

@@ -16,4 +16,7 @@ abstract class Tables {
   static const String memberSessions = 'member_sessions';
   static const String deviceRegistration = 'device_registration';
   static const String syncIssues = 'sync_issues';
+
+  /// Tables the PC writes and uploads. Each write carries `_metadata` naming its author.
+  static const Set<String> withMetadata = <String>{contacts, events, auditLog};
 }
