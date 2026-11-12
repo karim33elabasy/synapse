@@ -254,7 +254,7 @@ device code; practice data from slice 001 is removed after confirmation.
 
 ### Tests for User Story 6 (write first)
 
-- [X] T080 [P] [US6] Add to `test/sync/two_devices_test.dart`: a disabled member's offline change parks; another member's changes from the same PC still arrive (FR-025)
+- [ ] T080 [P] [US6] Add to `test/sync/two_devices_test.dart`: a disabled member's offline change parks; another member's changes from the same PC still arrive (FR-025)
 - [X] T081 [P] [US6] `test/core/sync/sync_repo_test.dart`: `retryIssue` replays through the connector path and resolves on success; `discardIssue` needs `sync.discard`, requires a reason, marks resolved with who/when/why and inserts an `audit_log` row `sync_change_discarded`
 
 ### Implementation for User Story 6
