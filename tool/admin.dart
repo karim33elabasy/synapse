@@ -55,7 +55,7 @@ Future<void> main(List<String> args) async {
   final http = HttpClient();
   try {
     final token = await _post(http, '$url/auth/v1/token?grant_type=password', anonKey, null, {
-      'email': '$adminName@staff.synapse.invalid',
+      'email': adminEmail,
       'password': adminPassword,
     });
     final accessToken = token.body['access_token'] as String?;
