@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SignOutScope;
 import 'package:synapse/core/auth/data/device_remote.dart';
 import 'package:synapse/core/auth/data/member_model.dart';
@@ -162,7 +163,28 @@ class _Pc {
   }
 }
 
-Future<void> _waitFor(Future<bool> Function() condition, {int seconds = 90}) async {
+/// What each PC holds right now, printed when two PCs do not agree in time.
+Future<String> _diagnose(List<_Pc> pcs, String runId) async {
+  final StringBuffer out = StringBuffer();
+  for (final _Pc pc in pcs) {
+    final List<DbRow> queue = await pc.db.getAll('SELECT COUNT(*) AS n FROM ps_crud');
+    final List<DbRow> issues = await pc.db.getAll(
+      'SELECT kind, reason_code, server_code, status, attempts FROM sync_issues',
+    );
+    final List<DbRow> mine = await pc.patients(runId);
+    out.writeln(
+      '${pc.name}: ${mine.length} patients, ${queue.first['n']} queued, issues: '
+      '${issues.map((DbRow r) => '${r['kind']}/${r['reason_code']}/${r['server_code']}/${r['status']}/${r['attempts']}').toList()}',
+    );
+  }
+  return out.toString();
+}
+
+Future<void> _waitFor(
+  Future<bool> Function() condition, {
+  int seconds = 90,
+  Future<String> Function()? diagnose,
+}) async {
   final DateTime end = DateTime.now().add(Duration(seconds: seconds));
   while (DateTime.now().isBefore(end)) {
     if (await condition()) {
@@ -170,7 +192,8 @@ Future<void> _waitFor(Future<bool> Function() condition, {int seconds = 90}) asy
     }
     await Future<void>.delayed(const Duration(milliseconds: 500));
   }
-  fail('waited ${seconds}s for the PCs to agree');
+  final String detail = diagnose == null ? '' : '\n${await diagnose()}';
+  fail('waited ${seconds}s for the PCs to agree$detail');
 }
 
 void main() {
@@ -180,7 +203,17 @@ void main() {
 
   // flutter_test replaces every HTTP request with an empty 400 answer. These tests talk to the
   // real servers, so the real HTTP client is put back.
-  setUpAll(() => HttpOverrides.global = null);
+  setUpAll(() {
+    HttpOverrides.global = null;
+    // The connector logs only decisions and codes (never data); show them here.
+    Logger.root.level = Level.ALL;
+    Logger.root.onRecord.listen((LogRecord r) {
+      if (r.loggerName == 'synapse') {
+        // ignore: avoid_print
+        print('synapse: ${r.message}');
+      }
+    });
+  });
 
   setUp(() async {
     one = await _Pc.create('PC1', runId);
@@ -306,6 +339,7 @@ void main() {
           await _waitFor(
             () async =>
                 (await one.patients(runId)).length == 6 && (await two.patients(runId)).length == 6,
+            diagnose: () => _diagnose(<_Pc>[one, two], runId),
           );
 
           for (final _Pc pc in <_Pc>[one, two]) {
