@@ -200,8 +200,8 @@ device code; practice data from slice 001 is removed after confirmation.
 
 **Independent Test**: quickstart "US7 Isolation"; `supabase test db`.
 
-- [ ] T066 [P] [US7] pgTAP `supabase/tests/contacts_events_isolation.test.sql`: two clinics; A's member cannot read, insert through `merge_contact`, or insert `events` for B; a row claiming another member in `updated_by` is refused; a disabled member reads nothing
-- [ ] T067 [P] [US7] pgTAP `supabase/tests/every_synced_table_has_rls.test.sql`: for each table in the `powersync` publication, assert RLS is enabled and at least one isolation test file mentions it (fails when a new synced table lacks a test)
+- [X] T066 [P] [US7] pgTAP `supabase/tests/contacts_events_isolation.test.sql`: two clinics; A's member cannot read, insert through `merge_contact`, or insert `events` for B; a row claiming another member in `updated_by` is refused; a disabled member reads nothing
+- [X] T067 [P] [US7] pgTAP `supabase/tests/every_synced_table_has_rls.test.sql`: for each table in the `powersync` publication, assert RLS is enabled and at least one isolation test file mentions it (fails when a new synced table lacks a test)
 - [ ] T068 [US7] Manual: on a PC signed in to clinic B, search a clinic A patient's name and number; nothing found; record in `notes.md`
 
 **Checkpoint**: isolation proven for every synced table.
