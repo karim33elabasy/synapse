@@ -19,6 +19,7 @@ import 'package:synapse/features/patients/presentation/patient_profile_screen.da
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/patients_screen.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
+import 'package:synapse/features/settings/presentation/manager/sign_out_cubit.dart';
 import 'package:synapse/features/settings/presentation/settings_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
@@ -32,6 +33,7 @@ import 'package:synapse/features/sign_in/presentation/practice_data_screen.dart'
 import 'package:synapse/features/sign_in/presentation/register_args.dart';
 import 'package:synapse/features/sign_in/presentation/register_pc_screen.dart';
 import 'package:synapse/features/sign_in/presentation/sign_in_screen.dart';
+import 'package:synapse/features/sign_in/presentation/switch_user.dart';
 
 /// All routes sit inside one shell (rail and top bar). This file is part of the
 /// composition root: it is the only place besides `app_providers.dart` that reads `getIt`.
@@ -113,6 +115,7 @@ abstract class AppRouter {
                 registration: registration,
                 userName: lock ? _userName(context) : null,
                 onLock: lock ? () => context.read<SessionBloc>().add(const LockRequested()) : null,
+                onSwitchUser: lock ? () => switchUser(context) : null,
                 onChangePin: lock
                     ? () => showChangePinSheet(
                         context,
@@ -185,9 +188,19 @@ abstract class AppRouter {
                   path: 'this-pc',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    BlocProvider<RegistrationCubit>(
-                      create: (_) => RegistrationCubit(watchRegistrationUsecase: getIt())..watch(),
-                      child: const ThisPcScreen(),
+                    MultiBlocProvider(
+                      providers: <SingleChildWidget>[
+                        BlocProvider<RegistrationCubit>(
+                          create: (_) =>
+                              RegistrationCubit(watchRegistrationUsecase: getIt())..watch(),
+                        ),
+                        if (lock)
+                          BlocProvider<SignOutCubit>(
+                            create: (BuildContext c) =>
+                                SignOutCubit(signOutUsecase: getIt(), memberId: _memberId(c)),
+                          ),
+                      ],
+                      child: ThisPcScreen(showSignOut: lock),
                     ),
                   ),
                 ),

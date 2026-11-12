@@ -58,6 +58,7 @@ void main() {
       getIt<UnlockUsecase>(),
       getIt<ChangeOwnPasswordUsecase>(),
       getIt<WatchIdleLockMinutesUsecase>(),
+      getIt<SignOutOfThisPcUsecase>(),
       getIt<DeviceSettingsRepo>(),
       getIt<WatchThemeModeUsecase>(),
       getIt<SetThemeModeUsecase>(),

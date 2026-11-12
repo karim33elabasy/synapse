@@ -86,3 +86,13 @@ class ChangeOwnPasswordUsecase extends MainUsecase<Unit, ChangePasswordRequest> 
   Future<Either<Failure, Unit>> call({required ChangePasswordRequest params}) =>
       repo.changeOwnPassword(request: params);
 }
+
+class SignOutOfThisPcUsecase extends MainUsecase<Unit, String> {
+  const SignOutOfThisPcUsecase({required this.repo});
+
+  final SessionRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required String params}) =>
+      repo.signOutOfThisPc(memberId: params);
+}

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/manager/activity_monitor.dart';
+import 'package:synapse/core/auth/manager/draft_registry.dart';
 import 'package:synapse/core/auth/manager/idle_lock_cubit.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/widgets/app_activity_detector.dart';
+import 'package:synapse/core/widgets/draft_scope.dart';
 import 'package:synapse/features/sign_in/presentation/lock_overlay.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
+import 'package:synapse/features/sign_in/presentation/switch_user.dart';
 
 /// Puts the lock screen above the whole app and runs the idle lock.
 ///
@@ -15,9 +19,12 @@ import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
 /// opaque lock screen hides it (privacy: hidden, not blurred). The lock screen is its own focus
 /// scope, so the keyboard stays inside it and the app's shortcuts do not fire behind it.
 class LockLayer extends StatefulWidget {
-  const LockLayer({required this.child, super.key});
+  const LockLayer({required this.child, this.navigatorContext, super.key});
 
   final Widget child;
+
+  /// A context inside the app's navigator (for dialogs and navigation), from the router.
+  final BuildContext? Function()? navigatorContext;
 
   @override
   State<LockLayer> createState() => _LockLayerState();
@@ -25,6 +32,7 @@ class LockLayer extends StatefulWidget {
 
 class _LockLayerState extends State<LockLayer> {
   late final ActivityMonitor _monitor;
+  final DraftRegistry _drafts = DraftRegistry();
   LockCubit? _lock;
 
   @override
@@ -89,26 +97,45 @@ class _LockLayerState extends State<LockLayer> {
       child: BlocBuilder<SessionBloc, SessionState>(
         builder: (BuildContext context, SessionState state) {
           final bool locked = state is! SessionUnlocked;
-          return AppActivityDetector(
-            onActivity: _monitor.poke,
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                ExcludeSemantics(excluding: locked, child: widget.child),
-                if (locked)
-                  Positioned.fill(
-                    child: BlocProvider<LockCubit>.value(
-                      value: _lock!,
-                      // The app's navigator (and its overlay) is below this layer, so the
-                      // lock screen brings its own overlay for tooltips and text selection.
-                      child: Overlay(
-                        initialEntries: <OverlayEntry>[
-                          OverlayEntry(builder: (BuildContext _) => const LockOverlay()),
-                        ],
+          return DraftScope(
+            registry: _drafts,
+            child: CallbackShortcuts(
+              // Lock and switch user work from anywhere, also with a sheet open.
+              bindings: <ShortcutActivator, VoidCallback>{
+                const SingleActivator(LogicalKeyboardKey.keyL, control: true): () {
+                  if (!locked) {
+                    context.read<SessionBloc>().add(const LockRequested());
+                  }
+                },
+                const SingleActivator(LogicalKeyboardKey.keyL, control: true, shift: true): () {
+                  final BuildContext? nav = widget.navigatorContext?.call();
+                  if (!locked && nav != null) {
+                    switchUser(nav);
+                  }
+                },
+              },
+              child: AppActivityDetector(
+                onActivity: _monitor.poke,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    ExcludeSemantics(excluding: locked, child: widget.child),
+                    if (locked)
+                      Positioned.fill(
+                        child: BlocProvider<LockCubit>.value(
+                          value: _lock!,
+                          // The app's navigator (and its overlay) is below this layer, so the
+                          // lock screen brings its own overlay for tooltips and text selection.
+                          child: Overlay(
+                            initialEntries: <OverlayEntry>[
+                              OverlayEntry(builder: (BuildContext _) => const LockOverlay()),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           );
         },

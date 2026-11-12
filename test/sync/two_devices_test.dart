@@ -31,6 +31,11 @@ const String _sync = String.fromEnvironment('POWERSYNC_URL');
 const String _login = String.fromEnvironment('SYNC_TEST_LOGIN');
 const String _password = String.fromEnvironment('SYNC_TEST_PASSWORD');
 
+/// A second member of the same clinic (an Owner can add one in Settings > Staff), for the
+/// shared-PC test. Optional: without it that test skips.
+const String _login2 = String.fromEnvironment('SYNC_TEST_LOGIN2');
+const String _password2 = String.fromEnvironment('SYNC_TEST_PASSWORD2');
+
 final bool _ready = <String>[
   _url,
   _anon,
@@ -183,6 +188,39 @@ void main() {
     await one.dispose();
     await two.dispose();
   });
+
+  group(
+    'one PC, two members (US3, SC-006)',
+    skip: _ready && _login2.isNotEmpty ? false : 'needs a second member, see two_devices_test.dart',
+    () {
+      test('interleaved offline writes reach the server under their own authors', () async {
+        final MemberModel second = await SupabaseSessionRemote(
+          pool: one.pool,
+        ).signIn(signInName: _login2, password: _password2);
+        await one.offline();
+
+        final String first = one.identity.member!.memberId;
+        final String a = await one.register('SYNCTEST $runId by-first');
+        one.identity.setMember(second.toCurrent());
+        final String b = await one.register('SYNCTEST $runId by-second');
+        await one.change(a, <String, Object?>{'area': 'edited by the second member'});
+
+        await one.online();
+        await _waitFor(() async => (await one.db.getAll('SELECT 1 FROM ps_crud')).isEmpty);
+        final List<dynamic> rows = await one.pool
+            .clientFor(first)!
+            .from('contacts')
+            .select('id, created_by, updated_by')
+            .inFilter('id', <String>[a, b]);
+        final Map<String, Map<String, dynamic>> byId = <String, Map<String, dynamic>>{
+          for (final dynamic r in rows) (r as Map<String, dynamic>)['id'] as String: r,
+        };
+        expect(byId[a]!['created_by'], first, reason: 'registered by the first member');
+        expect(byId[a]!['updated_by'], second.id, reason: 'corrected by the second member');
+        expect(byId[b]!['created_by'], second.id);
+      });
+    },
+  );
 
   group(
     'two PCs of one clinic (quickstart US4)',

@@ -82,6 +82,10 @@ abstract class MainSessionDatasource {
   Future<void> storePinHash(String memberId, String pinHash);
 
   Future<void> clearNeedsPasswordChange(String memberId);
+
+  /// Changes of [memberId] that have not reached the server: queued uploads that name them
+  /// plus parked ("Needs attention") changes still open.
+  Future<int> waitingChangesOf(String memberId);
 }
 
 class LocalSessionDatasource implements MainSessionDatasource {
@@ -243,6 +247,28 @@ LEFT JOIN roles r ON r.id = m.role_id
         <Object?>[pinHash, memberId],
       );
     });
+  }
+
+  @override
+  Future<int> waitingChangesOf(String memberId) async {
+    int count = 0;
+    final List<DbRow> queued = await db.getAll('SELECT data FROM ps_crud');
+    for (final DbRow r in queued) {
+      try {
+        final Map<String, dynamic> entry = jsonDecode(r['data']! as String) as Map<String, dynamic>;
+        final Object? meta = entry['metadata'];
+        if (meta is String && (jsonDecode(meta) as Map<String, dynamic>)['m'] == memberId) {
+          count++;
+        }
+      } on Object {
+        // A row we cannot read is not counted as this member's.
+      }
+    }
+    final DbRow? parked = await db.getOptional(
+      'SELECT COUNT(*) AS n FROM ${Tables.syncIssues} WHERE member_id = ? AND status = ?',
+      <Object?>[memberId, 'open'],
+    );
+    return count + ((parked?['n'] as int?) ?? 0);
   }
 
   @override

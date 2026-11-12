@@ -168,6 +168,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => UnlockUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ChangeOwnPasswordUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchIdleLockMinutesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SignOutOfThisPcUsecase(repo: getIt()));
   // Settings
   getIt.registerLazySingleton(() => WatchThemeModeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetThemeModeUsecase(repo: getIt()));

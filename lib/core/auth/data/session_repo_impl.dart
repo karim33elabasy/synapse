@@ -138,6 +138,29 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
   }
 
   @override
+  Future<Either<Failure, Unit>> signOutOfThisPc({required String memberId}) {
+    return execute<Unit>(() async {
+      final int waiting = await local.waitingChangesOf(memberId);
+      if (waiting > 0) {
+        throw WaitingChangesFailure(count: waiting);
+      }
+      final String? deviceId = await local.registeredDeviceId();
+      if (deviceId != null) {
+        try {
+          await remote.revokeDevice(memberId: memberId, deviceId: deviceId);
+        } on Object {
+          // Offline: the enrolment is closed the next time they sign in and out online. The
+          // person is still removed from this PC.
+          AppLogger.error('closing the enrolment on sign-out failed');
+        }
+      }
+      await remote.forget(memberId: memberId);
+      await local.removeSignIn(memberId);
+      return unit;
+    });
+  }
+
+  @override
   Future<Either<Failure, Unit>> discardSignIn({required String memberId}) {
     return execute<Unit>(() async {
       await remote.forget(memberId: memberId);

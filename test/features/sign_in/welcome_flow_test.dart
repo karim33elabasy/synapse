@@ -72,6 +72,10 @@ class _FakeSessionRepo implements SessionRepo {
   }
 
   @override
+  Future<Either<Failure, Unit>> signOutOfThisPc({required String memberId}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
   Future<Either<Failure, Unit>> discardSignIn({required String memberId}) async {
     discarded.add(memberId);
     return const Right<Failure, Unit>(unit);

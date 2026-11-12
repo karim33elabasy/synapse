@@ -51,7 +51,10 @@ class _SynapseAppState extends State<SynapseApp> {
           data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
           child: DensityScope(
             child: widget.lockEnabled
-                ? LockLayer(child: child ?? const SizedBox.shrink())
+                ? LockLayer(
+                    navigatorContext: () => _router.routerDelegate.navigatorKey.currentContext,
+                    child: child ?? const SizedBox.shrink(),
+                  )
                 : (child ?? const SizedBox.shrink()),
           ),
         );

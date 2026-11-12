@@ -217,15 +217,15 @@ device code; practice data from slice 001 is removed after confirmation.
 ### Tests for User Story 3 (write first)
 
 - [ ] T069 [P] [US3] Add to `test/sync/two_devices_test.dart`: one PC, two members, interleaved writes offline; after reconnect the server's `updated_by` matches each author (SC-006)
-- [ ] T070 [P] [US3] `test/core/auth/draft_registry_test.dart` and widget test `test/features/sign_in/switch_user_test.dart`: switching with typed text asks once; confirming closes sheets, routes to Patients, and nothing typed is saved under the next member
-- [ ] T071 [P] [US3] Repo test: `signOutOfThisPc` returns `WaitingChangesFailure(count)` while the member has queued (`ps_crud` entries whose metadata names them) or parked changes; otherwise removes the session, the `member_sessions` row and calls `revoke_member_device` when online
+- [X] T070 [P] [US3] `test/core/auth/draft_registry_test.dart` and widget test `test/features/sign_in/switch_user_test.dart`: switching with typed text asks once; confirming closes sheets, routes to Patients, and nothing typed is saved under the next member
+- [X] T071 [P] [US3] Repo test: `signOutOfThisPc` returns `WaitingChangesFailure(count)` while the member has queued (`ps_crud` entries whose metadata names them) or parked changes; otherwise removes the session, the `member_sessions` row and calls `revoke_member_device` when online
 
 ### Implementation for User Story 3
 
-- [ ] T072 [US3] Migration `create_revoke_member_device`: `revoke_member_device(p_device_id uuid)` per contract
-- [ ] T073 [US3] `DraftRegistry` in `lib/core/auth/manager/draft_registry.dart`; register the patient register sheet and edit sheet (`lib/features/patients/presentation/widgets/register_patient_sheet.dart`, `edit_patient_sheet.dart`) while they hold unsaved text
-- [ ] T074 [US3] `SwitchUserRequested` in `SessionBloc`; "Switch user" in the top-bar menu and Ctrl+Shift+L; `SignOutOfThisPcUsecase` and the "Sign out of this PC" button on `this_pc_screen.dart`
-- [ ] T075 [US3] Connector: route each transaction to the author's client from `MemberSessionPool`; park with `member_session_missing` when there is none (verify with T069)
+- [X] T072 [US3] Migration `create_revoke_member_device`: `revoke_member_device(p_device_id uuid)` per contract
+- [X] T073 [US3] `DraftRegistry` in `lib/core/auth/manager/draft_registry.dart`; register the patient register sheet and edit sheet (`lib/features/patients/presentation/widgets/register_patient_sheet.dart`, `edit_patient_sheet.dart`) while they hold unsaved text
+- [X] T074 [US3] `SwitchUserRequested` in `SessionBloc`; "Switch user" in the top-bar menu and Ctrl+Shift+L; `SignOutOfThisPcUsecase` and the "Sign out of this PC" button on `this_pc_screen.dart`
+- [X] T075 [US3] Connector: route each transaction to the author's client from `MemberSessionPool`; park with `member_session_missing` when there is none (verify with T069)
 
 **Checkpoint**: each change is recorded as its author on the server.
 

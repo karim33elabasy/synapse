@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/manager/draft_registry.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -12,6 +13,7 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/draft_scope.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/params/update_patient_params.dart';
@@ -69,8 +71,25 @@ class _EditPatientSheetState extends State<EditPatientSheet> {
   late final EditPatientForm _form = EditPatientForm(widget.patient, widget.clock.now());
   final Map<String, String> _errors = <String, String>{};
 
+  late final DraftHandle _draft = DraftHandle(
+    hasContent: () => _form.isDirty,
+    discard: () {
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    },
+  );
+  DraftRegistry? _drafts;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _drafts ??= DraftScope.maybeOf(context)?..add(_draft);
+  }
+
   @override
   void dispose() {
+    _drafts?.remove(_draft);
     _form.dispose();
     super.dispose();
   }

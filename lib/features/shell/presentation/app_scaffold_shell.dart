@@ -20,6 +20,7 @@ class AppScaffoldShell extends StatelessWidget {
     this.registration,
     this.userName,
     this.onLock,
+    this.onSwitchUser,
     this.onChangePin,
     super.key,
   });
@@ -32,6 +33,7 @@ class AppScaffoldShell extends StatelessWidget {
   /// The member working now, and what the account menu can do (null in tests without a session).
   final String? userName;
   final VoidCallback? onLock;
+  final VoidCallback? onSwitchUser;
   final VoidCallback? onChangePin;
   final Widget child;
 
@@ -48,8 +50,6 @@ class AppScaffoldShell extends StatelessWidget {
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.f2): () => context.go(AppRoutes.patientsNew),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _openSearch(context),
-        if (onLock != null)
-          const SingleActivator(LogicalKeyboardKey.keyL, control: true): () => onLock!(),
       },
       child: Focus(autofocus: true, skipTraversal: true, child: _frame(context, wide, gutter)),
     );
@@ -77,6 +77,7 @@ class AppScaffoldShell extends StatelessWidget {
                   registration: registration,
                   userName: userName,
                   onLock: onLock,
+                  onSwitchUser: onSwitchUser,
                   onChangePin: onChangePin,
                 ),
                 Expanded(

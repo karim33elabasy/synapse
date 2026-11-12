@@ -19,6 +19,9 @@ abstract class SessionRemote {
   /// The member's own new password, then `clear_must_change_password`.
   Future<void> changePassword({required String memberId, required String newPassword});
 
+  /// `revoke_member_device`: this member's enrolment on the PC is closed on the server.
+  Future<void> revokeDevice({required String memberId, required String deviceId});
+
   /// Forgets the saved session of [memberId].
   Future<void> forget({required String memberId});
 }
@@ -90,6 +93,13 @@ class SupabaseSessionRemote implements SessionRemote {
     final SupabaseClient client = _client(memberId);
     await client.auth.updateUser(UserAttributes(password: newPassword)).timeout(timeout);
     await client.rpc('clear_must_change_password').timeout(timeout);
+  }
+
+  @override
+  Future<void> revokeDevice({required String memberId, required String deviceId}) async {
+    await _client(memberId)
+        .rpc('revoke_member_device', params: <String, dynamic>{'p_device_id': deviceId})
+        .timeout(timeout);
   }
 
   @override

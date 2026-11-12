@@ -28,6 +28,7 @@ class AppTopBar extends StatelessWidget {
     this.registration,
     this.userName,
     this.onLock,
+    this.onSwitchUser,
     this.onChangePin,
     super.key,
   });
@@ -35,6 +36,7 @@ class AppTopBar extends StatelessWidget {
   /// The member working now and the account menu actions (absent where there is no session).
   final String? userName;
   final VoidCallback? onLock;
+  final VoidCallback? onSwitchUser;
   final VoidCallback? onChangePin;
 
   /// This PC's registration: the clinic and branch are shown at the start of the bar.
@@ -106,7 +108,12 @@ class AppTopBar extends StatelessWidget {
           ),
           if (userName != null && onLock != null) ...<Widget>[
             const SizedBox(width: AppSizes.s8),
-            UserMenu(name: userName!, onLock: onLock!, onChangePin: onChangePin),
+            UserMenu(
+              name: userName!,
+              onLock: onLock!,
+              onSwitchUser: onSwitchUser,
+              onChangePin: onChangePin,
+            ),
           ],
         ],
       ),

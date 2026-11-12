@@ -20,4 +20,10 @@ abstract class DevicesStrings {
   static const String fieldsVersion = 'devices.fields.version';
   static const String thisPcTitle = 'devices.this_pc.title';
   static const String thisPcIntro = 'devices.this_pc.intro';
+
+  static const String thisPcSignOut = 'devices.this_pc.sign_out';
+  static const String thisPcSignOutTitle = 'devices.this_pc.sign_out_title';
+  static const String thisPcSignOutBody = 'devices.this_pc.sign_out_body';
+  static const String thisPcSignOutConfirm = 'devices.this_pc.sign_out_confirm';
+  static const String thisPcSignOutCancel = 'devices.this_pc.sign_out_cancel';
 }

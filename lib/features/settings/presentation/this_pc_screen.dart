@@ -16,10 +16,14 @@ import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
+import 'package:synapse/features/settings/presentation/widgets/sign_out_section.dart';
 
 /// Read-only facts about this PC: clinic, branch, name, code and app version.
 class ThisPcScreen extends StatelessWidget {
-  const ThisPcScreen({super.key});
+  const ThisPcScreen({this.showSignOut = false, super.key});
+
+  /// True in the real app, where somebody is signed in and can sign out of this PC.
+  final bool showSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +74,7 @@ class ThisPcScreen extends StatelessWidget {
                           value: AppEnv.appVersion,
                           ltrValue: true,
                         ),
+                        if (showSignOut) const SignOutSection(),
                       ],
                     ),
                   ),

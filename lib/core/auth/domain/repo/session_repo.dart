@@ -24,6 +24,11 @@ abstract class SessionRepo {
   /// Offline. Checks the hash; counts failures; blocks after five.
   Future<Either<Failure, CurrentMember>> unlock({required UnlockParams params});
 
+  /// Refused with `WaitingChangesFailure(count)` while the member has queued or parked changes;
+  /// otherwise removes their session and their place on this PC's lock screen, and closes their
+  /// enrolment on the server when online.
+  Future<Either<Failure, Unit>> signOutOfThisPc({required String memberId});
+
   /// Forgets a sign-in made on an unregistered PC that cannot continue (a receptionist
   /// before the Owner has set the PC up).
   Future<Either<Failure, Unit>> discardSignIn({required String memberId});

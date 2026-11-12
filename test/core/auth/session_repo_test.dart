@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,16 @@ class _Remote implements SessionRemote {
   @override
   Future<void> changePassword({required String memberId, required String newPassword}) async {
     log.add('changePassword');
+  }
+
+  Object? revokeError;
+
+  @override
+  Future<void> revokeDevice({required String memberId, required String deviceId}) async {
+    log.add('revoke:$deviceId');
+    if (revokeError != null) {
+      throw revokeError!;
+    }
   }
 
   @override
@@ -407,6 +418,95 @@ void main() {
       expect(remote.log, contains('forget:m1'));
       expect(await local.read('m1'), isNull);
     });
+  });
+
+  group('signOutOfThisPc', () {
+    Future<void> queueChangeBy(String memberId) async {
+      await t.db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal(
+          'INSERT INTO contacts (id, full_name, code, _metadata) VALUES (?, ?, ?, ?)',
+          <Object?>[
+            'p-$memberId',
+            'Queued Patient',
+            'MN-A-1',
+            jsonEncode(<String, String>{'m': memberId, 't': '2026-11-12T09:00:00.000Z'}),
+          ],
+        );
+      });
+    }
+
+    test(
+      'is refused with the number of waiting changes while the member has unsent changes',
+      () async {
+        await signInWithPin();
+        await queueChangeBy('m1');
+        final Failure f = _left(await repo.signOutOfThisPc(memberId: 'm1'));
+        expect(f, isA<WaitingChangesFailure>());
+        expect((f as WaitingChangesFailure).count, 1);
+        expect(await local.read('m1'), isNotNull, reason: 'still signed in');
+        expect(remote.log, isNot(contains('forget:m1')));
+      },
+    );
+
+    test('another member\'s waiting changes do not stop this member signing out', () async {
+      await signInWithPin();
+      await queueChangeBy('someone-else');
+      expect((await repo.signOutOfThisPc(memberId: 'm1')).isRight(), isTrue);
+    });
+
+    test('parked changes also count', () async {
+      await signInWithPin();
+      await t.db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal(
+          "INSERT INTO sync_issues (id, kind, reason_code, member_id, status, attempts) VALUES ('i1', 'contact_new', 'refused_by_server', 'm1', 'open', 0)",
+        );
+      });
+      expect(_left(await repo.signOutOfThisPc(memberId: 'm1')), isA<WaitingChangesFailure>());
+    });
+
+    test('a resolved issue does not count', () async {
+      await signInWithPin();
+      await t.db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal(
+          "INSERT INTO sync_issues (id, kind, reason_code, member_id, status, attempts) VALUES ('i1', 'contact_new', 'refused_by_server', 'm1', 'resolved', 0)",
+        );
+      });
+      expect((await repo.signOutOfThisPc(memberId: 'm1')).isRight(), isTrue);
+    });
+
+    test(
+      'with nothing waiting: the session, the lock-screen entry and the server enrolment go',
+      () async {
+        await signInWithPin();
+        await t.db.writeTransaction((DbTransaction tx) async {
+          await tx.executeLocal(
+            'INSERT INTO device_registration (id, org_id, branch_id, branch_code, device_id, '
+            'device_code, device_name, registered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            <Object?>['d1', 'o', 'b', 'MN', 'd1', 'A', 'R1', '2026-11-12T00:00:00Z'],
+          );
+        });
+        expect((await repo.signOutOfThisPc(memberId: 'm1')).isRight(), isTrue);
+        expect(remote.log, containsAllInOrder(<String>['revoke:d1', 'forget:m1']));
+        expect(await local.read('m1'), isNull);
+      },
+    );
+
+    test(
+      'offline: the person is still signed out here; closing the enrolment is best effort',
+      () async {
+        await signInWithPin();
+        await t.db.writeTransaction((DbTransaction tx) async {
+          await tx.executeLocal(
+            'INSERT INTO device_registration (id, org_id, branch_id, branch_code, device_id, '
+            'device_code, device_name, registered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            <Object?>['d1', 'o', 'b', 'MN', 'd1', 'A', 'R1', '2026-11-12T00:00:00Z'],
+          );
+        });
+        remote.revokeError = TimeoutException('offline');
+        expect((await repo.signOutOfThisPc(memberId: 'm1')).isRight(), isTrue);
+        expect(await local.read('m1'), isNull);
+      },
+    );
   });
 
   group('SignInUsecase validates before any network call', () {

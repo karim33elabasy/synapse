@@ -233,5 +233,11 @@ the translation key. The design gallery's test texts are left out.
 | `auth.menu.lock` | اقفلي الشاشة | Lock |
 | `auth.menu.change_pin` | غيّري رقمي السري | Change my PIN |
 | `auth.menu.user_menu` | قايمة الحساب | Account menu |
+| `auth.menu.switch_user` | غيّري المستخدم | Switch user |
+| `devices.this_pc.sign_out` | اخرجي من الجهاز ده | Sign out of this PC |
+| `devices.this_pc.sign_out_title` | تخرجي من الجهاز ده؟ | Sign out of this PC? |
+| `devices.this_pc.sign_out_body` | هتحتاجي كلمة السر والنت علشان تدخلي تاني. | You will need your password and the internet to sign in again. |
+| `devices.this_pc.sign_out_confirm` | اخرجي | Sign out |
+| `devices.this_pc.sign_out_cancel` | خليكي مسجّلة | Stay signed in |
 
 Terms used across slice 002 screens: sign in = سجّلي دخول; sign-in name = اسم الدخول; password = كلمة السر; PIN = الرقم السري; lock = اقفلي الشاشة; switch user = غيّري المستخدم; this PC = الجهاز ده; staff = الموظفين; needs attention = محتاج انتباه; up to date = كله متحدّث; working offline = شغّالين من غير نت; changes waiting = تعديلات مستنية.

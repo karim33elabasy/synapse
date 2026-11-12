@@ -60,4 +60,6 @@ abstract class AuthStrings {
   static const String menuLock = 'auth.menu.lock';
   static const String menuChangePin = 'auth.menu.change_pin';
   static const String menuUserMenu = 'auth.menu.user_menu';
+
+  static const String menuSwitchUser = 'auth.menu.switch_user';
 }

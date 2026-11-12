@@ -139,3 +139,20 @@ Decisions made while building (all inside the existing spec; the docs below are 
   - That test uses one member on two simulated PCs. The two-member attribution on a real server
     (SC-006) is covered by the connector tests and is repeated on real PCs in T096 once US8 can
     create a second member.
+
+## US3 shared PC (T069–T075, 2026-11-12)
+
+- **Switch user** (menu and Ctrl+Shift+L) and **Lock** (Ctrl+L) are global shortcuts in the lock
+  layer, so they work with a sheet open too. A modal sheet blocks the top bar, so the draft question
+  is reached through the shortcut; the menu path (no sheet open) never has drafts to ask about.
+  Open patient forms register with a `DraftRegistry`; on "Switch user" the person is asked once,
+  yes closes the forms without saving, then Patients is shown and the screen locks. Tested: nothing
+  typed by the first person is saved or shown to the next.
+- **Sign out of this PC** (Settings > This PC): refused with the number of waiting changes while
+  queued uploads naming the member (read from `_metadata`) or open parked issues exist; otherwise
+  the session, the lock-screen entry and the server enrolment (`revoke_member_device`, best effort
+  offline) go.
+- T075 (per-member routing in the connector) was built in T061 and is covered by the connector
+  tests. **T069** (real server, one PC, two members, SC-006) is written in
+  `test/sync/two_devices_test.dart` (needs `SYNC_TEST_LOGIN2` and `SYNC_TEST_PASSWORD2`, a second
+  member created in Settings > Staff after US8) and has not run: it stays open.

@@ -15,10 +15,17 @@ import 'package:synapse/core/widgets/app_shortcut.dart';
 /// The member working now (so they always know who the system thinks is working) and their
 /// account menu: Lock (Ctrl+L), Change my PIN, This PC.
 class UserMenu extends StatelessWidget {
-  const UserMenu({required this.name, required this.onLock, this.onChangePin, super.key});
+  const UserMenu({
+    required this.name,
+    required this.onLock,
+    this.onSwitchUser,
+    this.onChangePin,
+    super.key,
+  });
 
   final String name;
   final VoidCallback onLock;
+  final VoidCallback? onSwitchUser;
   final VoidCallback? onChangePin;
 
   @override
@@ -54,6 +61,14 @@ class UserMenu extends StatelessWidget {
           keys: 'Ctrl L',
           onPressed: onLock,
         ),
+        if (onSwitchUser != null)
+          item(
+            key: const ValueKey<String>('menu_switch_user'),
+            icon: AppIcons.userSwitch,
+            label: AuthStrings.menuSwitchUser.tr(),
+            keys: 'Ctrl Shift L',
+            onPressed: onSwitchUser,
+          ),
         if (onChangePin != null)
           item(
             key: const ValueKey<String>('menu_change_pin'),

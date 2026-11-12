@@ -273,7 +273,8 @@
     "menu": {
       "lock": "Lock",
       "change_pin": "Change my PIN",
-      "user_menu": "Account menu"
+      "user_menu": "Account menu",
+      "switch_user": "Switch user"
     }
   },
   "devices": {
@@ -306,7 +307,12 @@
     },
     "this_pc": {
       "title": "This PC",
-      "intro": "Which clinic and branch this PC belongs to."
+      "intro": "Which clinic and branch this PC belongs to.",
+      "sign_out": "Sign out of this PC",
+      "sign_out_title": "Sign out of this PC?",
+      "sign_out_body": "You will need your password and the internet to sign in again.",
+      "sign_out_confirm": "Sign out",
+      "sign_out_cancel": "Stay signed in"
     }
   },
   "staff": {

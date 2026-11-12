@@ -58,6 +58,14 @@ class FakeSessionRepo implements SessionRepo {
     return unlockResult ?? const Left<Failure, CurrentMember>(NotAllowedFailure());
   }
 
+  Either<Failure, Unit> signOutResult = const Right<Failure, Unit>(unit);
+
+  @override
+  Future<Either<Failure, Unit>> signOutOfThisPc({required String memberId}) async {
+    calls.add('signOut:$memberId');
+    return signOutResult;
+  }
+
   @override
   Future<Either<Failure, Unit>> discardSignIn({required String memberId}) async {
     calls.add('discard:$memberId');
