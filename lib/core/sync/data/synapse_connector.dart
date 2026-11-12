@@ -165,6 +165,9 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.doctorServices:
       case Tables.doctorSchedules:
       case Tables.doctorPeriods:
+      case Tables.doctorBookingSettings:
+      case Tables.appointments:
+      case Tables.queueTickets:
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -183,6 +186,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.events:
       case Tables.auditLog:
       case Tables.priceChanges:
+      case Tables.queueMoves:
         if (e.op != UpdateType.put) {
           // History is insert-only: nothing else is ever sent for it.
           throw const ChangeNotSendable('insert_only');
@@ -200,7 +204,14 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
   /// Columns the server reads as JSON objects or arrays, and as booleans: the app keeps the first
   /// as text and the second as 0/1.
   static const Set<String> _jsonObjectColumns = <String>{'name_i18n', 'branch_ids'};
-  static const Set<String> _booleanColumns = <String>{'is_active', 'offers_all_of_specialty'};
+  static const Set<String> _booleanColumns = <String>{
+    'is_active',
+    'offers_all_of_specialty',
+    'allow_over',
+    'urgent',
+    'booked_on_time',
+    'pinned',
+  };
 
   /// The data `merge_row` receives: JSON columns decoded, booleans sent as true/false. A value that
   /// cannot be read is sent as it is, so the server refuses it with its own check.

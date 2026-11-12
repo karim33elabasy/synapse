@@ -30,6 +30,10 @@ void main() {
       Tables.doctorServices,
       Tables.doctorSchedules,
       Tables.doctorPeriods,
+      Tables.doctorBookingSettings,
+      Tables.appointments,
+      Tables.queueTickets,
+      Tables.queueMoves,
     });
   });
 
@@ -43,6 +47,10 @@ void main() {
       Tables.doctorServices,
       Tables.doctorSchedules,
       Tables.doctorPeriods,
+      Tables.doctorBookingSettings,
+      Tables.appointments,
+      Tables.queueTickets,
+      Tables.queueMoves,
     ]) {
       expect(_t(name).trackMetadata, isTrue, reason: name);
       expect(

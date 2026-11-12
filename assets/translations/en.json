@@ -403,7 +403,10 @@
     "idle_preset": "{} min",
     "idle_unit": "min",
     "idle_current": "Now: {} minutes without use",
-    "needs_internet_hint": "Changing this needs the internet."
+    "needs_internet_hint": "Changing this needs the internet.",
+    "region": {
+      "currency_locked": "The currency can't change after prices are set."
+    }
   },
   "sync": {
     "status": {
@@ -794,6 +797,19 @@
     },
     "branch": {
       "pick": "Branch"
+    }
+  },
+  "booking": {
+    "errors": {
+      "time_taken": "This time is already booked with this doctor.",
+      "outside_hours": "The doctor doesn't work at this time.",
+      "period_full": "The period is full.",
+      "same_day": "This patient is already booked today with this doctor."
+    }
+  },
+  "queue": {
+    "errors": {
+      "not_callable": "This can't be done at the patient's current stage."
     }
   }
 }

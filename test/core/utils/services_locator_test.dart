@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
+import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -139,6 +140,21 @@ void main() {
       getIt<WatchSchedulesUsecase>(),
       getIt<WatchServicesUsecase>(),
       getIt<WatchTodayUsecase>(),
+    ];
+    expect(built, everyElement(isNotNull));
+  });
+
+  test('every booking and queue use case can be created (slice 004)', () {
+    registerDependencies(
+      database: t.db,
+      clock: t.clock,
+      identity: SessionIdentity(practiceFallback: const TemporaryIdentity()),
+      secureStore: InMemorySecureStore(),
+    );
+    final List<Object> built = <Object>[
+      getIt<WatchClinicRulesUsecase>(),
+      getIt<SaveClinicRulesUsecase>(),
+      // slice 004 use cases
     ];
     expect(built, everyElement(isNotNull));
   });

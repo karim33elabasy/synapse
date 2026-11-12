@@ -24,6 +24,10 @@ import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
+import 'package:synapse/core/region/clinic_rules_repo.dart';
+import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
+import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/settings/data/device_settings_repo_impl.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
@@ -107,6 +111,7 @@ Future<void> setupLocator() async {
   await getIt<RegistrationGate>().start();
   await startSync();
   await getIt<NumberingService>().reconcile();
+  getIt<ClinicRulesWatcher>().start();
 }
 
 /// Registers everything by abstract type, in the order of docs/ARCHITECTURE.md section 5.
@@ -195,6 +200,13 @@ void registerDependencies({
   getIt.registerLazySingleton<ClinicSettingsRepo>(
     () => ClinicSettingsRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
   );
+  // Clinic rules (slice 004)
+  getIt.registerLazySingleton<ClinicRulesRepo>(
+    () => ClinicRulesRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
+  );
+  getIt.registerLazySingleton(() => WatchClinicRulesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveClinicRulesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ClinicRulesWatcher(watchClinicRules: getIt()));
   // Catalog (slice 003)
   getIt.registerLazySingleton<PresetRepo>(() => PresetRepoImpl(source: getIt()));
   getIt.registerLazySingleton<CatalogRepo>(() => CatalogRepoImpl(datasource: getIt()));

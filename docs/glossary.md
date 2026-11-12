@@ -569,3 +569,9 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `money.symbol.OMR` | ر.ع | OMR |
 | `money.symbol.QAR` | ر.ق | QAR |
 | `money.symbol.SAR` | ر.س | SAR |
+| `booking.errors.time_taken` | المعاد ده محجوز خلاص مع الدكتور. | This time is already booked with this doctor. |
+| `booking.errors.outside_hours` | الدكتور مش شغال في المعاد ده. | The doctor doesn't work at this time. |
+| `booking.errors.period_full` | الفترة اتملت. | The period is full. |
+| `booking.errors.same_day` | المريض ده محجوز النهارده مع نفس الدكتور. | This patient is already booked today with this doctor. |
+| `queue.errors.not_callable` | مينفعش تعملي كده في المرحلة اللي المريض فيها دلوقتي. | This can't be done at the patient's current stage. |
+| `settings.region.currency_locked` | مينفعش تغيري العملة بعد ما الأسعار اتحطت. | The currency can't change after prices are set. |

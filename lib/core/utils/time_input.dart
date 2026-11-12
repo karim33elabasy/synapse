@@ -35,10 +35,16 @@ abstract class TimeInput {
     return rounded % minutesPerDay;
   }
 
-  /// `5:00 pm` style text for [minutes] (12-hour clock, Western digits).
+  /// The clinic's clock (specs/004 R1): `true` shows `17:00`. Set by `ClinicRulesWatcher`.
+  static bool use24h = false;
+
+  /// `5:00 pm` style text for [minutes] (Western digits), or `17:00` when [use24h] is on.
   static String clock(int minutes, {required String amLabel, required String pmLabel}) {
     final int hour24 = (minutes ~/ 60) % 24;
     final int minute = minutes % 60;
+    if (use24h) {
+      return '${hour24.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+    }
     final int hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
     final String marker = hour24 < 12 ? amLabel : pmLabel;
     return '$hour12:${minute.toString().padLeft(2, '0')} $marker';

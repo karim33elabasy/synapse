@@ -17,15 +17,19 @@ class PhoneNumber extends Equatable {
 }
 
 abstract class PhoneUtil {
+  /// The clinic's country, used for numbers typed without a country code (specs/004 R1). Set by
+  /// `ClinicRulesWatcher`.
+  static String clinicRegion = 'EG';
+
   /// Returns null when [input] is not a valid phone number.
-  /// A number without a country code is read as Egyptian.
-  static PhoneNumber? parse(String input, {String defaultRegion = 'EG'}) {
+  /// A number without a country code is read in [clinicRegion].
+  static PhoneNumber? parse(String input, {String? defaultRegion}) {
     final String cleaned = SearchNormalizer.westernDigits(input).trim();
     if (cleaned.isEmpty || RegExp('[A-Za-z؀-ٟ]').hasMatch(cleaned)) {
       return null;
     }
     try {
-      final pnp.IsoCode region = pnp.IsoCode.values.byName(defaultRegion);
+      final pnp.IsoCode region = pnp.IsoCode.values.byName(defaultRegion ?? clinicRegion);
       final pnp.PhoneNumber parsed = pnp.PhoneNumber.parse(cleaned, callerCountry: region);
       if (!parsed.isValid()) {
         return null;
@@ -37,7 +41,7 @@ abstract class PhoneUtil {
   }
 
   /// Display form of a stored E.164 number. Falls back to the stored text.
-  static String display(String e164, {String defaultRegion = 'EG'}) {
+  static String display(String e164, {String? defaultRegion}) {
     return parse(e164, defaultRegion: defaultRegion)?.national ?? e164;
   }
 

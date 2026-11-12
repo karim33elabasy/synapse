@@ -17,4 +17,5 @@ abstract class SettingsStrings {
   static const String idleUnit = 'settings.idle_unit';
   static const String idleCurrent = 'settings.idle_current';
   static const String needsInternetHint = 'settings.needs_internet_hint';
+  static const String currencyLocked = 'settings.region.currency_locked';
 }

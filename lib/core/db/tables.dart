@@ -19,6 +19,11 @@ abstract class Tables {
   static const String doctorServices = 'doctor_services';
   static const String doctorSchedules = 'doctor_schedules';
   static const String doctorPeriods = 'doctor_periods';
+  // Slice 004: booking and the queue. queue_moves is insert-only.
+  static const String doctorBookingSettings = 'doctor_booking_settings';
+  static const String appointments = 'appointments';
+  static const String queueTickets = 'queue_tickets';
+  static const String queueMoves = 'queue_moves';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -39,5 +44,9 @@ abstract class Tables {
     doctorServices,
     doctorSchedules,
     doctorPeriods,
+    doctorBookingSettings,
+    appointments,
+    queueTickets,
+    queueMoves,
   };
 }

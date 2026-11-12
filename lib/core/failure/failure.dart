@@ -186,3 +186,40 @@ class ReasonRequiredFailure extends Failure {
   const ReasonRequiredFailure()
     : super(errorMessage: 'reason_required', messageKey: 'common.validation.reason_required');
 }
+
+/// Currency cannot change once the clinic has prices (specs/004 R1).
+class CurrencyLockedFailure extends Failure {
+  const CurrencyLockedFailure()
+    : super(errorMessage: 'currency_locked', messageKey: 'settings.region.currency_locked');
+}
+
+/// Another live appointment of the doctor already covers this time (specs/004).
+class TimeTakenFailure extends Failure {
+  const TimeTakenFailure()
+    : super(errorMessage: 'time_taken', messageKey: 'booking.errors.time_taken');
+}
+
+/// The time is outside the doctor's working hours on that day.
+class OutsideHoursFailure extends Failure {
+  const OutsideHoursFailure()
+    : super(errorMessage: 'outside_hours', messageKey: 'booking.errors.outside_hours');
+}
+
+/// The doctor's period has reached the owner's maximum and going over is not allowed.
+class PeriodFullFailure extends Failure {
+  const PeriodFullFailure()
+    : super(errorMessage: 'period_full', messageKey: 'booking.errors.period_full');
+}
+
+/// The patient already has a booking with this doctor on that day: asked once, then booked if
+/// confirmed.
+class SameDayBookingWarning extends Failure {
+  const SameDayBookingWarning()
+    : super(errorMessage: 'same_day_booking', messageKey: 'booking.errors.same_day');
+}
+
+/// The ticket is not at the stage this action needs (for example undo after the call).
+class NotCallableFailure extends Failure {
+  const NotCallableFailure()
+    : super(errorMessage: 'not_callable', messageKey: 'queue.errors.not_callable');
+}

@@ -1,20 +1,10 @@
-/// The week and the defaults that follow from the clinic's country (specs/003 research R4).
+import 'package:synapse/core/region/region_defaults.dart' as region;
+
+/// The week that follows from the clinic's country (specs/003 research R4). The presets themselves
+/// live in `lib/core/region/region_defaults.dart` (slice 004).
 abstract class RegionDefaults {
   /// ISO weekday (1 = Monday … 7 = Sunday) on which the week starts for [country].
-  static int weekStart(String country) {
-    switch (country.toUpperCase()) {
-      case 'EG':
-        return DateTime.saturday;
-      case 'SA':
-      case 'KW':
-      case 'QA':
-      case 'BH':
-      case 'OM':
-        return DateTime.sunday;
-      default:
-        return DateTime.monday;
-    }
-  }
+  static int weekStart(String country) => region.RegionDefaults.forCountry(country).weekStart;
 
   /// The clinic's week start: its own `week_start` when set to 1–7, else its country's.
   static int weekStartFor(Map<String, dynamic> settings) {

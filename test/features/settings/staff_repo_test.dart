@@ -55,6 +55,13 @@ class _Remote implements SettingsRemote {
       throw error!;
     }
   }
+
+  @override
+  Future<void> setClinicRules({
+    required String memberId,
+    required String orgId,
+    required Map<String, dynamic> patch,
+  }) async {}
 }
 
 FunctionException _code(String code, [int status = 400]) =>

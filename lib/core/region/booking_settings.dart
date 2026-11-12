@@ -1,0 +1,101 @@
+/// How a doctor takes patients (specs/004 data-model §2). The clinic-wide defaults use the same type.
+enum BookingMode {
+  fixedTime('fixed_time'),
+  walkIn('walk_in'),
+  mixed('mixed');
+
+  const BookingMode(this.value);
+  final String value;
+
+  static BookingMode fromValue(Object? v) =>
+      BookingMode.values.firstWhere((BookingMode m) => m.value == v, orElse: () => fixedTime);
+}
+
+/// The order of a doctor's waiting list (research R3).
+enum QueueRule {
+  firstDue('first_due'),
+  bookedWhenDue('booked_when_due'),
+  bookedAlways('booked_always');
+
+  const QueueRule(this.value);
+  final String value;
+
+  static QueueRule fromValue(Object? v) =>
+      QueueRule.values.firstWhere((QueueRule r) => r.value == v, orElse: () => firstDue);
+}
+
+class BookingSettings {
+  const BookingSettings({
+    this.mode = BookingMode.fixedTime,
+    this.queueRule = QueueRule.firstDue,
+    this.defaultMinutes = 30,
+    this.maxPerPeriod,
+    this.allowOver = false,
+    this.lateAfterMin = 15,
+    this.followUpDays = 14,
+  });
+
+  /// Reads a `settings.booking` object or a `doctor_booking_settings` row; missing or bad values
+  /// fall back to [fallback].
+  factory BookingSettings.fromMap(
+    Map<String, dynamic>? m, {
+    BookingSettings fallback = const BookingSettings(),
+  }) {
+    if (m == null) {
+      return fallback;
+    }
+    int? asInt(Object? v) => v is num ? v.toInt() : (v is String ? int.tryParse(v) : null);
+    bool? asBool(Object? v) => v is bool ? v : (v is num ? v != 0 : null);
+    return BookingSettings(
+      mode: m['mode'] == null ? fallback.mode : BookingMode.fromValue(m['mode']),
+      queueRule: m['queue_rule'] == null
+          ? fallback.queueRule
+          : QueueRule.fromValue(m['queue_rule']),
+      defaultMinutes: asInt(m['default_minutes']) ?? fallback.defaultMinutes,
+      maxPerPeriod: m.containsKey('max_per_period')
+          ? asInt(m['max_per_period'])
+          : fallback.maxPerPeriod,
+      allowOver: asBool(m['allow_over']) ?? fallback.allowOver,
+      lateAfterMin: asInt(m['late_after_min']) ?? fallback.lateAfterMin,
+      followUpDays: asInt(m['follow_up_days']) ?? fallback.followUpDays,
+    );
+  }
+
+  final BookingMode mode;
+  final QueueRule queueRule;
+  final int defaultMinutes;
+
+  /// Null means no maximum.
+  final int? maxPerPeriod;
+  final bool allowOver;
+  final int lateAfterMin;
+  final int followUpDays;
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'mode': mode.value,
+    'queue_rule': queueRule.value,
+    'default_minutes': defaultMinutes,
+    'max_per_period': maxPerPeriod,
+    'allow_over': allowOver,
+    'late_after_min': lateAfterMin,
+    'follow_up_days': followUpDays,
+  };
+
+  BookingSettings copyWith({
+    BookingMode? mode,
+    QueueRule? queueRule,
+    int? defaultMinutes,
+    int? Function()? maxPerPeriod,
+    bool? allowOver,
+    int? lateAfterMin,
+    int? followUpDays,
+  }) => BookingSettings(
+    mode: mode ?? this.mode,
+    queueRule: queueRule ?? this.queueRule,
+    defaultMinutes: defaultMinutes ?? this.defaultMinutes,
+    maxPerPeriod: maxPerPeriod != null ? maxPerPeriod() : this.maxPerPeriod,
+    allowOver: allowOver ?? this.allowOver,
+    lateAfterMin: lateAfterMin ?? this.lateAfterMin,
+    followUpDays: followUpDays ?? this.followUpDays,
+  );
+}

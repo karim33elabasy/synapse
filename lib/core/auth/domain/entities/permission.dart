@@ -8,7 +8,9 @@ enum Permission {
   settingsClinic('settings.clinic'),
   syncDiscard('sync.discard'),
   catalogManage('catalog.manage'),
-  doctorsManage('doctors.manage');
+  doctorsManage('doctors.manage'),
+  appointmentsManage('appointments.manage'),
+  queueManage('queue.manage');
 
   const Permission(this.value);
 

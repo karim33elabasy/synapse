@@ -1,0 +1,110 @@
+import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/region_defaults.dart';
+
+/// A move or cancel reason (research R6). Starting codes are translated by glossary key; owner
+/// codes start with `c_` and carry their own text per language.
+class Reason {
+  const Reason({required this.code, this.text = const <String, String>{}, this.hidden = false});
+
+  final String code;
+  final Map<String, String> text;
+  final bool hidden;
+
+  bool get isCustom => code.startsWith('c_');
+
+  /// The words to show: the owner's own text, else null (the caller translates the glossary key
+  /// `booking.reasons.<list>.<code>`).
+  String? textFor(String lang) => isCustom ? (text[lang] ?? text['en'] ?? text['ar']) : null;
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'code': code,
+    if (text.isNotEmpty) 'text': text,
+    if (hidden) 'hidden': true,
+  };
+
+  static Reason? fromMap(Object? m) {
+    if (m is! Map || m['code'] is! String) {
+      return null;
+    }
+    final Object? t = m['text'];
+    return Reason(
+      code: m['code'] as String,
+      text: t is Map
+          ? <String, String>{
+              for (final MapEntry<dynamic, dynamic> e in t.entries)
+                if (e.value is String) '${e.key}': e.value as String,
+            }
+          : const <String, String>{},
+      hidden: m['hidden'] == true,
+    );
+  }
+}
+
+/// The clinic's own rules (specs/004 data-model §1), read from `organizations.settings`, `timezone`
+/// and `currency`.
+class ClinicRules {
+  const ClinicRules({
+    this.country = 'EG',
+    this.timezone = 'Africa/Cairo',
+    this.weekStart = DateTime.saturday,
+    this.currency = 'EGP',
+    this.use24h = false,
+    this.booking = const BookingSettings(),
+    this.moveReasons = defaultMoveReasons,
+    this.cancelReasons = defaultCancelReasons,
+  });
+
+  factory ClinicRules.fromSettings(
+    Map<String, dynamic> settings, {
+    String? timezone,
+    String? currency,
+  }) {
+    final Object? c = settings['country'];
+    final String country = c is String && c.length == 2 ? c.toUpperCase() : 'EG';
+    final RegionPreset preset = RegionDefaults.forCountry(country);
+    final Object? ws = settings['week_start'];
+    final Object? booking = settings['booking'];
+    final Object? reasons = settings['reasons'];
+    return ClinicRules(
+      country: country,
+      timezone: (timezone != null && timezone.isNotEmpty) ? timezone : preset.timezone,
+      weekStart: ws is num && ws >= 1 && ws <= 7 ? ws.toInt() : preset.weekStart,
+      currency: (currency != null && currency.isNotEmpty) ? currency : preset.currency,
+      use24h: settings['clock'] == '24h',
+      booking: BookingSettings.fromMap(booking is Map ? Map<String, dynamic>.from(booking) : null),
+      moveReasons: _list(reasons, 'move') ?? defaultMoveReasons,
+      cancelReasons: _list(reasons, 'cancel') ?? defaultCancelReasons,
+    );
+  }
+
+  static List<Reason>? _list(Object? reasons, String key) {
+    if (reasons is! Map || reasons[key] is! List) {
+      return null;
+    }
+    return <Reason>[for (final Object? r in reasons[key] as List<dynamic>) ?Reason.fromMap(r)];
+  }
+
+  static const List<Reason> defaultMoveReasons = <Reason>[
+    Reason(code: 'urgent'),
+    Reason(code: 'elderly'),
+    Reason(code: 'child'),
+    Reason(code: 'doctor_request'),
+    Reason(code: 'back_from_test'),
+  ];
+  static const List<Reason> defaultCancelReasons = <Reason>[
+    Reason(code: 'patient_called'),
+    Reason(code: 'doctor_away'),
+    Reason(code: 'booked_by_mistake'),
+  ];
+
+  final String country;
+  final String timezone;
+  final int weekStart;
+  final String currency;
+  final bool use24h;
+  final BookingSettings booking;
+  final List<Reason> moveReasons;
+  final List<Reason> cancelReasons;
+
+  String get phoneRegion => RegionDefaults.forCountry(country).phoneRegion;
+}

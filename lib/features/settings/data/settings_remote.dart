@@ -10,6 +10,13 @@ abstract class SettingsRemote {
 
   /// `set_idle_lock_minutes`.
   Future<void> setIdleLock({required String memberId, required String orgId, required int minutes});
+
+  /// `set_clinic_rules` (specs/004): merges [patch] into the clinic's settings on the server.
+  Future<void> setClinicRules({
+    required String memberId,
+    required String orgId,
+    required Map<String, dynamic> patch,
+  });
 }
 
 class SupabaseSettingsRemote implements SettingsRemote {
@@ -51,6 +58,17 @@ class SupabaseSettingsRemote implements SettingsRemote {
           'set_idle_lock_minutes',
           params: <String, dynamic>{'p_org_id': orgId, 'p_minutes': minutes},
         )
+        .timeout(timeout);
+  }
+
+  @override
+  Future<void> setClinicRules({
+    required String memberId,
+    required String orgId,
+    required Map<String, dynamic> patch,
+  }) async {
+    await _client(memberId)
+        .rpc('set_clinic_rules', params: <String, dynamic>{'p_org': orgId, 'p_patch': patch})
         .timeout(timeout);
   }
 }

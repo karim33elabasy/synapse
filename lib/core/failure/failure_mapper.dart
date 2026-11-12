@@ -60,6 +60,8 @@ abstract class FailureMapper {
     switch (code) {
       case 'not_allowed':
         return const NotAllowedFailure();
+      case 'currency_locked':
+        return const CurrencyLockedFailure();
       case 'last_owner':
         return const LastOwnerFailure();
       case 'sign_in_name_taken':

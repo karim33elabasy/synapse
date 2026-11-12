@@ -1,5 +1,6 @@
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/local_counters_cols.dart';
@@ -40,7 +41,7 @@ class NumberingService {
       <Object?>[_counterId],
     );
     final int next = ((row?[LocalCountersCols.value] as int?) ?? 0) + 1;
-    await _write(tx, next);
+    await _write(tx, next, _counterId);
     return PatientCodeFormat.format(identity.branchCode, identity.deviceCode, next);
   }
 
@@ -71,19 +72,62 @@ class NumberingService {
       );
       final int current = (row?[LocalCountersCols.value] as int?) ?? 0;
       if (used > current) {
-        await _write(tx, used);
+        await _write(tx, used, _counterId);
       }
     });
   }
 
-  Future<void> _write(DbTransaction tx, int value) async {
+  String _ticketCounterId(String date) => 'ticket:${identity.deviceCode}:$date';
+
+  /// The next ticket serial of this PC for the clinic day [date] (`YYYY-MM-DD`), taken inside the
+  /// transaction that writes the ticket (specs/004 research R4).
+  Future<int> nextTicketSerial(DbTransaction tx, String date) async {
+    final String id = _ticketCounterId(date);
+    final int next = await _read(tx, id) + 1;
+    await _write(tx, next, id);
+    return next;
+  }
+
+  /// Raises today's ticket counter to the highest serial this PC already used, so a lost counter
+  /// never gives a number twice.
+  Future<void> reconcileTickets(String date) async {
+    try {
+      identity.deviceCode;
+    } on NoActiveMemberException {
+      return;
+    }
+    await db.writeTransaction((DbTransaction tx) async {
+      final String prefix = '${identity.deviceCode}-';
+      final DbRow? max = await tx.getOptional(
+        'SELECT MAX(CAST(substr(${QueueTicketsCols.ticketNo}, ?) AS INTEGER)) AS m '
+        'FROM ${Tables.queueTickets} WHERE ${QueueTicketsCols.date} = ? '
+        'AND ${QueueTicketsCols.ticketNo} LIKE ?',
+        <Object?>[prefix.length + 1, date, '$prefix%'],
+      );
+      final int used = (max?['m'] as int?) ?? 0;
+      final String id = _ticketCounterId(date);
+      if (used > await _read(tx, id)) {
+        await _write(tx, used, id);
+      }
+    });
+  }
+
+  Future<int> _read(DbTransaction tx, String id) async {
+    final DbRow? row = await tx.getOptional(
+      'SELECT ${LocalCountersCols.value} FROM ${Tables.localCounters} WHERE ${CommonCols.id} = ?',
+      <Object?>[id],
+    );
+    return (row?[LocalCountersCols.value] as int?) ?? 0;
+  }
+
+  Future<void> _write(DbTransaction tx, int value, String id) async {
     await tx.executeLocal(
       'DELETE FROM ${Tables.localCounters} WHERE ${CommonCols.id} = ?',
-      <Object?>[_counterId],
+      <Object?>[id],
     );
     await tx.executeLocal(
       'INSERT INTO ${Tables.localCounters} (${CommonCols.id}, ${LocalCountersCols.value}) VALUES (?, ?)',
-      <Object?>[_counterId, value],
+      <Object?>[id, value],
     );
   }
 }
