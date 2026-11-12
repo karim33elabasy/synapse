@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Environment files with Supabase and PowerSync URLs and keys (docs/SUPABASE.md §2)
+env/
+*.env
+.env*
+
+# Golden-test failure images written by flutter test (regenerated on every failing run)
+test/goldens/failures/
