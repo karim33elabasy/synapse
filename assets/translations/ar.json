@@ -440,5 +440,13 @@
     "validation": {
       "reason_required": "اكتبي ليه هتسيبيه على جنب."
     }
+  },
+  "catalog": {
+    "validation": {
+      "price_invalid": "اكتبي السعر رقم، مثلاً 250.",
+      "price_negative": "السعر مينفعش يكون بالسالب.",
+      "price_too_high": "السعر ده كبير أوي. أكبر حاجة مليون.",
+      "price_decimals": "أرقام عشرية كتير للعملة دي."
+    }
   }
 }

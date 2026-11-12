@@ -440,5 +440,13 @@
     "validation": {
       "reason_required": "Write why you are setting this aside."
     }
+  },
+  "catalog": {
+    "validation": {
+      "price_invalid": "Enter the price as a number, for example 250.",
+      "price_negative": "A price cannot be negative.",
+      "price_too_high": "That price is too high. The largest is 1,000,000.",
+      "price_decimals": "Too many decimals for this currency."
+    }
   }
 }

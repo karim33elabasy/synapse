@@ -6,7 +6,9 @@ enum Permission {
   devicesRegister('devices.register'),
   staffManage('staff.manage'),
   settingsClinic('settings.clinic'),
-  syncDiscard('sync.discard');
+  syncDiscard('sync.discard'),
+  catalogManage('catalog.manage'),
+  doctorsManage('doctors.manage');
 
   const Permission(this.value);
 
