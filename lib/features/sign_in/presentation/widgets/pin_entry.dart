@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -35,15 +37,31 @@ class PinEntry extends StatefulWidget {
   State<PinEntry> createState() => _PinEntryState();
 }
 
-class _PinEntryState extends State<PinEntry> {
+class _PinEntryState extends State<PinEntry> with SingleTickerProviderStateMixin {
   String _value = '';
+
+  /// A short side-to-side shake of the boxes after a wrong PIN, so it reads as "try again"
+  /// and not as the screen resetting. Skipped when the system asks for reduced motion.
+  late final AnimationController _shake = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 360),
+  );
 
   @override
   void didUpdateWidget(PinEntry old) {
     super.didUpdateWidget(old);
     if (old.attempt != widget.attempt) {
       _value = '';
+      if (widget.attempt > old.attempt && !MediaQuery.of(context).disableAnimations) {
+        _shake.forward(from: 0);
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
   }
 
   String? get _error {
@@ -77,14 +95,22 @@ class _PinEntryState extends State<PinEntry> {
           ),
           const SizedBox(height: AppSizes.s16),
         ],
-        AppPinField(
-          key: ValueKey<int>(widget.attempt),
-          value: _value,
-          semanticLabel: widget.fieldLabel ?? AuthStrings.pinLabel.tr(),
-          errorText: _error,
-          enabled: !widget.busy,
-          onChanged: (String v) => setState(() => _value = v),
-          onSubmitted: (_) => _submit(),
+        AnimatedBuilder(
+          animation: _shake,
+          builder: (BuildContext context, Widget? child) {
+            final double t = _shake.value;
+            final double dx = math.sin(t * math.pi * 6) * 10 * (1 - t);
+            return Transform.translate(offset: Offset(dx, 0), child: child);
+          },
+          child: AppPinField(
+            key: ValueKey<int>(widget.attempt),
+            value: _value,
+            semanticLabel: widget.fieldLabel ?? AuthStrings.pinLabel.tr(),
+            errorText: _error,
+            enabled: !widget.busy,
+            onChanged: (String v) => setState(() => _value = v),
+            onSubmitted: (_) => _submit(),
+          ),
         ),
         const SizedBox(height: AppSizes.s20),
         AppPinPad(

@@ -44,7 +44,11 @@ ServiceEntity _svc(String name, {String? presetKey, Map<String, String>? i18n}) 
 void main() {
   test('nothing in the clinic yet: every preset service is new', () {
     expect(
-      PresetMerge.newServices(_spec(), const <ServiceEntity>[]).map((PresetService s) => s.key),
+      PresetMerge.newServices(
+        _spec(),
+        const <ServiceEntity>[],
+        null,
+      ).map((PresetService s) => s.key),
       <String>['dentistry.scaling', 'dentistry.exam', 'dentistry.filling'],
     );
   });
@@ -52,14 +56,14 @@ void main() {
   test('a service with the same preset key is skipped', () {
     final List<PresetService> left = PresetMerge.newServices(_spec(), <ServiceEntity>[
       _svc('Scaling and cleaning', presetKey: 'dentistry.scaling'),
-    ]);
+    ], 'dept');
     expect(left.map((PresetService s) => s.key), isNot(contains('dentistry.scaling')));
   });
 
   test('a service with the same name is skipped, however the hamza was typed', () {
     final List<PresetService> left = PresetMerge.newServices(_spec(), <ServiceEntity>[
       _svc('كشف', i18n: <String, String>{'ar': 'كشف'}),
-    ]);
+    ], 'dept');
     expect(left.map((PresetService s) => s.key), isNot(contains('dentistry.exam')));
     final List<PresetService> hamza = PresetMerge.newServices(
       const PresetSpecialty(
@@ -79,6 +83,7 @@ void main() {
       <ServiceEntity>[
         _svc('احمد', i18n: <String, String>{'ar': 'احمد'}),
       ],
+      'dept',
     );
     expect(hamza, isEmpty, reason: 'أحمد and احمد are the same name');
   });
@@ -86,7 +91,14 @@ void main() {
   test('a service of another language with the same name counts too', () {
     final List<PresetService> left = PresetMerge.newServices(_spec(), <ServiceEntity>[
       _svc('Filling', i18n: <String, String>{'en': 'Filling'}),
-    ]);
+    ], 'dept');
     expect(left.map((PresetService s) => s.key), isNot(contains('dentistry.filling')));
+  });
+
+  test('the same name in another department does not block the preset service', () {
+    final List<PresetService> left = PresetMerge.newServices(_spec(), <ServiceEntity>[
+      _svc('Examination', i18n: <String, String>{'en': 'Examination'}),
+    ], 'another-dept');
+    expect(left.map((PresetService s) => s.key), contains('dentistry.exam'));
   });
 }

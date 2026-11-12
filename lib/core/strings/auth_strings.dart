@@ -20,6 +20,11 @@ abstract class AuthStrings {
   static const String passwordRequired = 'auth.validation.password_required';
   static const String pinTooSimple = 'auth.validation.pin_too_simple';
 
+  static const String brandTagline = 'auth.brand.tagline';
+  static const String brandOffline = 'auth.brand.offline';
+  static const String brandPrivate = 'auth.brand.private';
+  static const String brandPin = 'auth.brand.pin';
+
   static const String welcomeTitle = 'auth.welcome.title';
   static const String welcomeIntro = 'auth.welcome.intro';
   static const String welcomeInternetOnce = 'auth.welcome.internet_once';

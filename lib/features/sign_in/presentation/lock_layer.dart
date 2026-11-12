@@ -54,6 +54,7 @@ class _LockLayerState extends State<LockLayer> {
       (member) => context.read<SessionBloc>().add(Unlocked(member)),
     );
     final SessionState s = context.read<SessionBloc>().state;
+    _previous ??= s;
     if (s is SessionUnlocked) {
       _monitor.start();
     }
@@ -66,25 +67,37 @@ class _LockLayerState extends State<LockLayer> {
     super.dispose();
   }
 
-  void _onSession(SessionState state) {
+  void _onSession(SessionState previous, SessionState state) {
     if (state is SessionUnlocked) {
       _monitor.start();
     } else {
       _monitor.stop();
       if (state is SessionLocked) {
-        _lock?.showPeople(state.members, preselect: state.lastMemberId);
+        if (previous is SessionLocked) {
+          // Already on the lock screen: the member list only changed (a wrong PIN counts an
+          // attempt). Do not throw the person back to the list or clear the error.
+          _lock?.peopleChanged(state.members);
+        } else {
+          _lock?.showPeople(state.members, preselect: state.lastMemberId);
+        }
       } else if (state is SessionNoMember) {
         _lock?.showPeople(const []);
       }
     }
   }
 
+  SessionState? _previous;
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: <BlocListener<dynamic, dynamic>>[
         BlocListener<SessionBloc, SessionState>(
-          listener: (BuildContext context, SessionState state) => _onSession(state),
+          listener: (BuildContext context, SessionState state) {
+            final SessionState previous = _previous ?? const SessionStarting();
+            _previous = state;
+            _onSession(previous, state);
+          },
         ),
         BlocListener<IdleLockCubit, StreamState<int>>(
           listener: (BuildContext context, StreamState<int> state) {

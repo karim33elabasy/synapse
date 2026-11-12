@@ -79,6 +79,10 @@ abstract class CatalogStrings {
   static const String turnOff = 'catalog.turn_off';
   static const String turnOn = 'catalog.turn_on';
   static const String turnOffSpecialty = 'catalog.turn_off_specialty';
+  static const String turnOnSpecialty = 'catalog.turn_on_specialty';
+
+  /// A turned-off specialty's chip: "{name} (turned off)".
+  static const String specialtyOff = 'catalog.specialty_off';
   static const String newService = 'catalog.new_service';
   static const String newSpecialty = 'catalog.new_specialty';
   static const String addSpecialty = 'catalog.add_specialty';

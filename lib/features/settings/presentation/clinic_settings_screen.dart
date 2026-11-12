@@ -8,7 +8,9 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
@@ -77,18 +79,26 @@ class _IdleForm extends StatefulWidget {
 }
 
 class _IdleFormState extends State<_IdleForm> {
+  /// Quick choices shown above the field.
+  static const List<int> _presets = <int>[5, 10, 15, 30];
+
   late final TextEditingController _minutes = TextEditingController(
     text: '${widget.clinic.idleLockMinutes}',
-  );
+  )..addListener(_onTyped);
+
+  void _onTyped() => setState(() {});
 
   @override
   void dispose() {
-    _minutes.dispose();
+    _minutes
+      ..removeListener(_onTyped)
+      ..dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final AppColors c = context.colors;
     return BlocConsumer<IdleSaveCubit, IdleSaveState>(
       listener: (BuildContext context, IdleSaveState state) {
         if (state is IdleSaveDone) {
@@ -98,41 +108,94 @@ class _IdleFormState extends State<_IdleForm> {
       builder: (BuildContext context, IdleSaveState state) {
         final bool busy = state is IdleSaveBusy;
         final Failure? failure = state is IdleSaveIdle ? state.failure : null;
+        final int? typed = int.tryParse(_minutes.text.trim());
         return OnlineScope(
           builder: (BuildContext context, bool online) {
             return AppCard(
+              padding: const EdgeInsets.all(AppSizes.s24),
               child: Column(
+                // Only as tall as its content: the card must not run to the bottom.
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppSizes.s16,
                 children: <Widget>[
-                  if (!online)
-                    AppStatusChip(
-                      key: const ValueKey<String>('clinic_offline_hint'),
-                      label: SettingsStrings.needsInternetHint.tr(),
-                      tone: AppTone.info,
-                      icon: AppIcons.syncOffline,
+                  _Header(colors: c),
+                  const SizedBox(height: AppSizes.s20),
+                  if (!online) ...<Widget>[
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: AppStatusChip(
+                        key: const ValueKey<String>('clinic_offline_hint'),
+                        label: SettingsStrings.needsInternetHint.tr(),
+                        tone: AppTone.info,
+                        icon: AppIcons.syncOffline,
+                      ),
                     ),
+                    const SizedBox(height: AppSizes.s16),
+                  ],
                   FormNotice(failure: failure),
-                  AppTextField(
-                    key: const ValueKey<String>('idle_minutes'),
-                    controller: _minutes,
-                    label: SettingsStrings.idleLabel.tr(),
-                    help: SettingsStrings.idleHelp.tr(),
-                    ltr: true,
-                    enabled: online,
-                    errorText:
-                        fieldError(failure, AuthFields.idleMinutes) ??
-                        (failure is ValidationFailure ? failure.messageKey.tr() : null),
-                    onSubmitted: (_) => _save(context),
+                  Text(
+                    SettingsStrings.idleQuick.tr(),
+                    style: context.type.label.copyWith(color: c.textSecondary),
                   ),
+                  const SizedBox(height: AppSizes.s8),
+                  Wrap(
+                    spacing: AppSizes.s8,
+                    runSpacing: AppSizes.s8,
+                    children: <Widget>[
+                      for (final int m in _presets)
+                        AppChip(
+                          key: ValueKey<String>('idle_preset_$m'),
+                          label: SettingsStrings.idlePreset.tr(args: <String>['$m']),
+                          selected: typed == m,
+                          onPressed: online && !busy ? () => _minutes.text = '$m' : null,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSizes.s20),
                   Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: AppButton(
-                      key: const ValueKey<String>('idle_save'),
-                      label: SettingsStrings.idleSave.tr(),
-                      isLoading: busy,
-                      onPressed: online && !busy ? () => _save(context) : null,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 280),
+                      child: AppTextField(
+                        key: const ValueKey<String>('idle_minutes'),
+                        controller: _minutes,
+                        label: SettingsStrings.idleLabel.tr(),
+                        ltr: true,
+                        enabled: online,
+                        suffix: Text(
+                          SettingsStrings.idleUnit.tr(),
+                          style: context.type.label.copyWith(color: c.textMuted),
+                        ),
+                        errorText:
+                            fieldError(failure, AuthFields.idleMinutes) ??
+                            (failure is ValidationFailure ? failure.messageKey.tr() : null),
+                        onSubmitted: (_) => _save(context),
+                      ),
                     ),
+                  ),
+                  const SizedBox(height: AppSizes.s24),
+                  Divider(height: 1, thickness: 1, color: c.border),
+                  const SizedBox(height: AppSizes.s16),
+                  Row(
+                    children: <Widget>[
+                      Icon(AppIcons.pc, size: AppSizes.iconDesktop, color: c.textMuted),
+                      const SizedBox(width: AppSizes.s8),
+                      Expanded(
+                        child: Text(
+                          SettingsStrings.idleCurrent.tr(
+                            args: <String>['${widget.clinic.idleLockMinutes}'],
+                          ),
+                          style: context.type.caption.copyWith(color: c.textMuted),
+                        ),
+                      ),
+                      const SizedBox(width: AppSizes.s16),
+                      AppButton(
+                        key: const ValueKey<String>('idle_save'),
+                        label: SettingsStrings.idleSave.tr(),
+                        isLoading: busy,
+                        onPressed: online && !busy ? () => _save(context) : null,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -145,5 +208,48 @@ class _IdleFormState extends State<_IdleForm> {
 
   void _save(BuildContext context) {
     context.read<IdleSaveCubit>().save(int.tryParse(_minutes.text.trim()));
+  }
+}
+
+/// The card's title: a lock in a soft tile, "Auto-lock" and what the setting does.
+class _Header extends StatelessWidget {
+  const _Header({required this.colors});
+
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = colors;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Container(
+          width: AppSizes.s40,
+          height: AppSizes.s40,
+          decoration: BoxDecoration(
+            color: c.primarySoft,
+            borderRadius: BorderRadius.circular(AppSizes.r12),
+          ),
+          child: Icon(AppIcons.lock, size: AppSizes.iconDesktop, color: c.primary),
+        ),
+        const SizedBox(width: AppSizes.s16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                SettingsStrings.idleTitle.tr(),
+                style: context.type.title.copyWith(color: c.textPrimary),
+              ),
+              const SizedBox(height: AppSizes.s4),
+              Text(
+                SettingsStrings.idleHelp.tr(),
+                style: context.type.body.copyWith(color: c.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

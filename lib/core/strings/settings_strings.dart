@@ -11,5 +11,10 @@ abstract class SettingsStrings {
   static const String idleHelp = 'settings.idle_help';
   static const String idleSave = 'settings.idle_save';
   static const String idleSaved = 'settings.idle_saved';
+  static const String idleTitle = 'settings.idle_title';
+  static const String idleQuick = 'settings.idle_quick';
+  static const String idlePreset = 'settings.idle_preset';
+  static const String idleUnit = 'settings.idle_unit';
+  static const String idleCurrent = 'settings.idle_current';
   static const String needsInternetHint = 'settings.needs_internet_hint';
 }

@@ -1,11 +1,12 @@
 /// The SQL of the catalog's local reads (specs/003 T055). Every read names its columns.
 abstract class CatalogSql {
-  /// Active departments, by name.
+  /// Every department that is not deleted: the working ones first, then the turned-off ones (they
+  /// stay listed so they can be turned back on), each by name.
   static const String departments = '''
 SELECT id, name, name_i18n, color_index, preset_key, is_active
 FROM departments
-WHERE deleted_at IS NULL AND is_active = 1
-ORDER BY name
+WHERE deleted_at IS NULL
+ORDER BY is_active DESC, name
 ''';
 
   /// Services with their department and the clinic currency. Filters are appended by [services].
@@ -40,16 +41,24 @@ WHERE s.kind = 'service' AND s.deleted_at IS NULL
       sql.write(' AND s.default_price_minor IS NULL');
     }
     if (query.isNotEmpty) {
-      sql.write(" AND s.search_text LIKE '%' || ? || '%'");
-      args.add(query);
+      // Typed % and _ are letters to look for, not wildcards.
+      sql.write(" AND s.search_text LIKE '%' || ? || '%' ESCAPE '\\'");
+      args.add(escapeLike(query));
     }
     sql.write(' ORDER BY s.name');
     return (sql: sql.toString(), args: args);
   }
 
-  /// Active services that still need a price.
+  /// Escapes backslash, `%` and `_` for a `LIKE ... ESCAPE` with a backslash.
+  static String escapeLike(String text) =>
+      text.replaceAllMapped(RegExp(r'[\\%_]'), (Match m) => '\\${m[0]}');
+
+  /// Working services that still need a price (not those of a turned-off specialty).
   static const String needingPriceCount = '''
-SELECT COUNT(*) AS n FROM catalog_items
-WHERE kind = 'service' AND deleted_at IS NULL AND is_active = 1 AND default_price_minor IS NULL
+SELECT COUNT(*) AS n FROM catalog_items s
+LEFT JOIN departments d ON d.id = s.department_id
+WHERE s.kind = 'service' AND s.deleted_at IS NULL AND s.is_active = 1
+  AND s.default_price_minor IS NULL
+  AND (d.id IS NULL OR (d.is_active = 1 AND d.deleted_at IS NULL))
 ''';
 }

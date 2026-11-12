@@ -13,6 +13,23 @@ void main() {
   int minor(Either<String, Money> e) => e.fold((_) => -1, (Money m) => m.minor);
 
   group('money input (T006, T007)', () {
+    test('a currency symbol before or after the number is ignored, its dots too', () {
+      expect(minor(MoneyInput.parse('12.250 د.ك', kwd)), 12250);
+      expect(minor(MoneyInput.parse('د.ك 12.250', kwd)), 12250);
+      expect(minor(MoneyInput.parse('ج.م 250', egp)), 25000);
+      expect(minor(MoneyInput.parse('250 ج.م', egp)), 25000);
+    });
+
+    test('one number only; a minus before it is negative', () {
+      String? error(Either<String, Money> e) => e.fold((String k) => k, (_) => null);
+      expect(error(MoneyInput.parse('EGP -5', egp)), CatalogStrings.priceNegative);
+      expect(error(MoneyInput.parse('5-3', egp)), CatalogStrings.priceInvalid);
+      expect(error(MoneyInput.parse('12 abc 5', egp)), CatalogStrings.priceInvalid);
+      expect(error(MoneyInput.parse('1.250.5', egp)), CatalogStrings.priceInvalid);
+      expect(minor(MoneyInput.parse('1.250.000', egp)), -1, reason: 'above the 1,000,000 ceiling');
+      expect(minor(MoneyInput.parse('250.000.5', egp)), -1);
+    });
+
     test('whole and decimal amounts in EGP', () {
       expect(minor(MoneyInput.parse('250', egp)), 25000);
       expect(minor(MoneyInput.parse('250.5', egp)), 25050);

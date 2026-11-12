@@ -6,6 +6,7 @@ import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/data/models/service_model.dart';
@@ -332,6 +333,105 @@ void main() {
         <Object?>[dept],
       );
       expect(row.single['is_active'], 0);
+    });
+
+    test('a turned-off specialty can be turned back on', () async {
+      final String dept = await makeDept('Physio');
+      await ds.setDepartmentActive(id: dept, active: false);
+      await ds.setDepartmentActive(id: dept, active: true);
+      final List<DbRow> row = await t.db.getAll(
+        'SELECT is_active FROM departments WHERE id = ?',
+        <Object?>[dept],
+      );
+      expect(row.single['is_active'], 1);
+      final List<Object> departments = await ds.watchDepartments().first;
+      expect(departments, hasLength(1), reason: 'turned-off specialties are listed too');
+    });
+
+    test('a new service with a price writes a price history row (FR-020)', () async {
+      final String dept = await makeDept('Optics');
+      final String id =
+          (await ds.saveService(
+                params: SaveServiceParams(
+                  departmentId: dept,
+                  serviceType: ServiceType.procedure,
+                  name: 'Eye test',
+                  nameI18n: const <String, String>{'en': 'Eye test'},
+                  durationMin: 20,
+                  price: const Money(15000, CurrencyCode('EGP', 2)),
+                ),
+              ))
+              as String;
+      final List<DbRow> row = await t.db.getAll(
+        'SELECT default_price_minor FROM catalog_items WHERE id = ?',
+        <Object?>[id],
+      );
+      expect(row.single['default_price_minor'], 15000);
+      final List<DbRow> history = await t.db.getAll(
+        'SELECT * FROM price_changes WHERE item_id = ?',
+        <Object?>[id],
+      );
+      expect(history, hasLength(1));
+      expect(history.single['old_minor'], isNull);
+      expect(history.single['new_minor'], 15000);
+    });
+
+    test('a search with % or _ matches them literally', () async {
+      final String dept = await makeDept('Dental');
+      await ds.saveService(params: svc(dept, 'Cleaning'));
+      expect(await ds.watchServices(query: '%').first, isEmpty);
+      expect(await ds.watchServices(query: '_').first, isEmpty);
+      expect(await ds.watchServices(query: 'clean').first, hasLength(1));
+    });
+
+    test('services of a turned-off specialty are not counted as needing a price', () async {
+      final String dept = await makeDept('Skin');
+      final String id = (await ds.saveService(params: svc(dept, 'Peel'))) as String;
+      expect(await ds.watchNeedingPriceCount().first, 1);
+      await ds.setServiceActive(id: id, active: false);
+      await ds.setServiceActive(id: id, active: true);
+      await t.db.writeTransaction((DbTransaction tx) async {
+        await tx.update('departments', dept, <String, Object?>{'is_active': 0});
+      });
+      expect(await ds.watchNeedingPriceCount().first, 0);
+    });
+
+    test('saving a specialty without changes writes no audit row', () async {
+      final String dept = await makeDept('ENT');
+      final int before = (await t.db.getAll(
+        "SELECT 1 FROM ps_crud WHERE data LIKE '%department_changed%'",
+      )).length;
+      await ds.saveDepartment(
+        params: SaveDepartmentParams(
+          id: dept,
+          name: 'ENT',
+          nameI18n: const <String, String>{'en': 'ENT'},
+          colorIndex: 2,
+        ),
+      );
+      final int after = (await t.db.getAll(
+        "SELECT 1 FROM ps_crud WHERE data LIKE '%department_changed%'",
+      )).length;
+      expect(after, before);
+    });
+
+    test('applying a preset reuses a hand-made specialty with the same name', () async {
+      final PresetSpecialty dent = spec('dentistry');
+      final String own = await makeDept(dent.names['en']!);
+      await ds.setDepartmentActive(id: own, active: false);
+      await ds.applyPreset(
+        specialties: <PresetSpecialty>[dent],
+        chosenServiceKeys: <String, Set<String>>{
+          'dentistry': <String>{dent.services.first.key},
+        },
+        languageCode: 'en',
+      );
+      final List<DbRow> depts = await t.db.getAll('SELECT id, is_active FROM departments');
+      expect(depts, hasLength(1));
+      expect(depts.single['id'], own);
+      expect(depts.single['is_active'], 1, reason: 'adding services turns it back on');
+      final List<DbRow> items = await t.db.getAll('SELECT department_id FROM catalog_items');
+      expect(items.single['department_id'], own);
     });
   });
 }

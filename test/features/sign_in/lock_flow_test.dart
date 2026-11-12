@@ -234,6 +234,39 @@ void main() {
     expect(find.text('Patients'), findsWidgets);
   });
 
+  testWidgets('a wrong PIN keeps the person on their PIN screen when the attempt count syncs', (
+    WidgetTester tester,
+  ) async {
+    await open(tester, <SignedInMemberEntity>[
+      _person('mona', 'Mona Ali'),
+      _person('hala', 'Hala Samir'),
+    ]);
+    await tester.tap(find.byKey(const ValueKey<String>('person_hala')));
+    await tester.pumpAndSettle();
+    await typePin(tester, '1111');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    // The stored attempt count changes, so the member list is sent again.
+    repo.emit(<SignedInMemberEntity>[
+      _person('mona', 'Mona Ali'),
+      const SignedInMemberEntity(
+        memberId: 'hala',
+        displayName: 'Hala Samir',
+        pinBlocked: false,
+        failedPinAttempts: 1,
+        needsPasswordChange: false,
+        hasPin: true,
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Who is working?'), findsNothing, reason: 'no jump back to the list');
+    expect(find.text('Wrong PIN. 4 tries left.'), findsOneWidget);
+    await typePin(tester, '2580');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Patients'), findsWidgets);
+  });
+
   testWidgets('two people: pick a name, Esc goes back to the list', (WidgetTester tester) async {
     await open(tester, <SignedInMemberEntity>[
       _person('mona', 'Mona Ali'),

@@ -122,72 +122,84 @@ class AppRail extends StatelessWidget {
     return AnimatedContainer(
       duration: AppMotion.of(context, AppMotion.quick),
       width: expanded ? AppSizes.railExpanded : AppSizes.railCollapsed,
-      color: c.rail,
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            SizedBox(
-              height: AppSizes.topBarHeight,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
-                child: Row(
-                  mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
-                  children: <Widget>[
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: c.signal,
-                        borderRadius: BorderRadius.circular(AppSizes.r8),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'S',
-                        style: context.type
-                            .numeric(context.type.subtitle)
-                            .copyWith(color: c.rail, fontWeight: FontWeight.w600),
-                      ),
+      clipBehavior: Clip.hardEdge,
+      decoration: BoxDecoration(color: c.rail),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) {
+          // The width animates; labels only fit once it is (nearly) fully open, so they wait
+          // for the real width instead of the target state (no overflow mid-animation).
+          final bool showLabels = expanded && box.maxWidth >= AppSizes.railExpanded - 1;
+          return _content(context, c, showLabels);
+        },
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, AppColors c, bool expanded) {
+    return SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SizedBox(
+            height: AppSizes.topBarHeight,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
+              child: Row(
+                mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
+                children: <Widget>[
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: c.signal,
+                      borderRadius: BorderRadius.circular(AppSizes.r8),
                     ),
-                    if (expanded) ...<Widget>[
-                      const SizedBox(width: AppSizes.s12),
-                      Flexible(
-                        child: Text(
-                          CommonStrings.appName.tr(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.type.subtitle.copyWith(
-                            color: c.onRailStrong,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                          ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      'S',
+                      style: context.type
+                          .numeric(context.type.subtitle)
+                          .copyWith(color: c.rail, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  if (expanded) ...<Widget>[
+                    const SizedBox(width: AppSizes.s12),
+                    Flexible(
+                      child: Text(
+                        CommonStrings.appName.tr(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.subtitle.copyWith(
+                          color: c.onRailStrong,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
                         ),
                       ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSizes.s8),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
-                children: <Widget>[
-                  for (final RailDestination d in railDestinations())
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4),
-                      child: _RailItem(
-                        destination: d,
-                        active: _isActive(d),
-                        expanded: expanded,
-                        onTap: () => onSelect(d),
-                      ),
                     ),
+                  ],
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: AppSizes.s8),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
+              children: <Widget>[
+                for (final RailDestination d in railDestinations())
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4),
+                    child: _RailItem(
+                      destination: d,
+                      active: _isActive(d),
+                      expanded: expanded,
+                      onTap: () => onSelect(d),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

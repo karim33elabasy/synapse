@@ -12,6 +12,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_lock_screen.dart';
 import 'package:synapse/core/widgets/app_person_tile.dart';
 import 'package:synapse/core/widgets/app_states.dart';
@@ -71,13 +72,15 @@ class LockOverlay extends StatelessWidget {
     final SignedInMemberEntity? person = people
         .where((SignedInMemberEntity p) => p.memberId == state.memberId)
         .firstOrNull;
-    Widget frame({required String title, String? intro, required Widget child}) => AppLockScreen(
-      heading: heading,
-      title: title,
-      intro: intro,
-      topEnd: const LanguageSwitchButton(),
-      child: child,
-    );
+    Widget frame({required String title, String? intro, Widget? leading, required Widget child}) =>
+        AppLockScreen(
+          heading: heading,
+          title: title,
+          intro: intro,
+          leading: leading,
+          topEnd: const LanguageSwitchButton(),
+          child: child,
+        );
     Widget back() => people.isEmpty
         ? const SizedBox.shrink()
         : Padding(
@@ -136,6 +139,7 @@ class LockOverlay extends StatelessWidget {
       case LockStep.pin:
         return frame(
           title: person?.displayName ?? AuthStrings.lockTitle.tr(),
+          leading: person == null ? null : AppAvatar(name: person.displayName, size: AppSizes.s64),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[

@@ -73,7 +73,7 @@ class CatalogScreen extends StatelessWidget {
               const SingleActivator(LogicalKeyboardKey.keyN, control: true): () => unawaited(
                 showServiceSheet(
                   context,
-                  departments: state.departments,
+                  departments: state.activeDepartments,
                   languageCode: lang,
                   member: member,
                   createCubit: createManageCubit,
@@ -185,7 +185,7 @@ class _HeaderActions extends StatelessWidget {
           shortcutHint: 'Ctrl N',
           onPressed: () => showServiceSheet(
             context,
-            departments: state.departments,
+            departments: state.activeDepartments,
             languageCode: lang,
             member: member,
             createCubit: createManageCubit,
@@ -249,6 +249,15 @@ class _FilterBarState extends State<_FilterBar> {
     await cubit.close();
   }
 
+  Future<void> _turnOnSpecialty(DepartmentEntity d) async {
+    final ManageCatalogCubit cubit = widget.createManageCubit();
+    await cubit.setDepartmentActive(SetActiveParams(id: d.id, active: true, member: widget.member));
+    if (mounted && cubit.state.savedId != null) {
+      AppToast.show(context, message: CatalogStrings.turnOnSpecialty.tr(), tone: AppTone.success);
+    }
+    await cubit.close();
+  }
+
   @override
   Widget build(BuildContext context) {
     final CatalogListCubit cubit = context.read<CatalogListCubit>();
@@ -285,12 +294,15 @@ class _FilterBarState extends State<_FilterBar> {
             onPressed: () => cubit.filterDepartment(null),
           ),
           for (final DepartmentEntity d in state.departments)
-            AppChip(
-              key: ValueKey<String>('filter_${d.id}'),
-              label: d.displayName(widget.lang),
-              selected: state.departmentId == d.id,
-              onPressed: () => cubit.filterDepartment(d.id),
-            ),
+            if (d.isActive || state.includeInactive || state.departmentId == d.id)
+              AppChip(
+                key: ValueKey<String>('filter_${d.id}'),
+                label: d.isActive
+                    ? d.displayName(widget.lang)
+                    : CatalogStrings.specialtyOff.tr(args: <String>[d.displayName(widget.lang)]),
+                selected: state.departmentId == d.id,
+                onPressed: () => cubit.filterDepartment(d.id),
+              ),
           AppChip(
             key: const ValueKey<String>('filter_needs_price'),
             label: CatalogStrings.needsPriceChip.tr(args: <String>['${state.needingPrice}']),
@@ -304,12 +316,19 @@ class _FilterBarState extends State<_FilterBar> {
             label: CatalogStrings.showTurnedOff.tr(),
             onChanged: (bool _) => cubit.toggleInactive(),
           ),
-          if (widget.canManage && selected != null)
+          if (widget.canManage && selected != null && selected.isActive)
             AppButton(
               key: const ValueKey<String>('turn_off_specialty'),
               label: CatalogStrings.turnOffSpecialty.tr(),
               variant: AppButtonVariant.ghost,
               onPressed: () => unawaited(_turnOffSpecialty(selected!)),
+            ),
+          if (widget.canManage && selected != null && !selected.isActive)
+            AppButton(
+              key: const ValueKey<String>('turn_on_specialty'),
+              label: CatalogStrings.turnOnSpecialty.tr(),
+              variant: AppButtonVariant.secondary,
+              onPressed: () => unawaited(_turnOnSpecialty(selected!)),
             ),
         ],
       ),

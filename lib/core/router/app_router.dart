@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
@@ -28,6 +31,7 @@ import 'package:synapse/features/patients/presentation/manager/watch_patients_cu
 import 'package:synapse/features/patients/presentation/patient_profile_screen.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/patients_screen.dart';
+import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
@@ -202,10 +206,19 @@ abstract class AppRouter {
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
                 Builder(
-                  builder: (BuildContext c) => SettingsScreen(
-                    canManageStaff: lock && _can(c, Permission.staffManage),
-                    canEditClinic: lock && _can(c, Permission.settingsClinic),
-                  ),
+                  builder: (BuildContext c) {
+                    final bool staff = lock && _can(c, Permission.staffManage);
+                    if (staff && getIt.isRegistered<WatchStaffUsecase>()) {
+                      // Reads the staff list once ahead, so Users opens with it at once.
+                      unawaited(
+                        getIt<WatchStaffUsecase>()(params: const NoParams()).first.then((_) {}),
+                      );
+                    }
+                    return SettingsScreen(
+                      canManageStaff: staff,
+                      canEditClinic: lock && _can(c, Permission.settingsClinic),
+                    );
+                  },
                 ),
               ),
               routes: <RouteBase>[

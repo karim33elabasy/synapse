@@ -126,6 +126,33 @@ class LockCubit extends Cubit<LockScreenState> {
     }
   }
 
+  /// The people signed in on this PC changed while the lock screen is already open (for
+  /// example a wrong PIN raised the failed-attempt count). Keeps the current step and what it
+  /// shows; only goes back to the list when the chosen person is gone, and to "Sign in" when
+  /// their PIN got blocked.
+  void peopleChanged(List<SignedInMemberEntity> people) {
+    if (people.isEmpty) {
+      showPeople(people);
+      return;
+    }
+    final String? id = state.memberId;
+    if (id == null) {
+      return;
+    }
+    final SignedInMemberEntity? me = people
+        .where((SignedInMemberEntity p) => p.memberId == id)
+        .firstOrNull;
+    if (me == null) {
+      if (state.step == LockStep.pin || state.step == LockStep.choosePin) {
+        showPeople(people);
+      }
+      return;
+    }
+    if (me.pinBlocked && state.step == LockStep.pin && !state.busy) {
+      emit(state.copyWith(step: LockStep.signIn, failure: const PinBlockedFailure()));
+    }
+  }
+
   /// Somebody tapped their name.
   void choose(SignedInMemberEntity person) {
     if (person.pinBlocked) {

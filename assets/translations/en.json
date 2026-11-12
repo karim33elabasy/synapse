@@ -290,6 +290,12 @@
       "change_pin": "Change my PIN",
       "user_menu": "Account menu",
       "switch_user": "Switch user"
+    },
+    "brand": {
+      "tagline": "The calm front desk for your clinic.",
+      "offline": "Keeps working when the internet is down.",
+      "private": "Each clinic's records stay private to it.",
+      "pin": "Unlock with your own PIN on this PC."
     }
   },
   "devices": {
@@ -392,6 +398,11 @@
     "idle_help": "A PC locks itself after this many minutes without use. From 1 to 30.",
     "idle_save": "Save",
     "idle_saved": "Saved. Every PC will use it once it is online.",
+    "idle_title": "Auto-lock",
+    "idle_quick": "Quick choice",
+    "idle_preset": "{} min",
+    "idle_unit": "min",
+    "idle_current": "Now: {} minutes without use",
     "needs_internet_hint": "Changing this needs the internet."
   },
   "sync": {
@@ -554,6 +565,8 @@
     "turn_off": "Turn off",
     "turn_on": "Turn on",
     "turn_off_specialty": "Turn off specialty",
+    "turn_on_specialty": "Turn on specialty",
+    "specialty_off": "{} (turned off)",
     "new_service": "New service",
     "new_specialty": "New specialty",
     "add_specialty": "Add a specialty",

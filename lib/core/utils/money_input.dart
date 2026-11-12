@@ -6,19 +6,24 @@ import 'package:synapse/core/utils/money.dart';
 /// Reads a price typed by a person (specs/003 T006). Left = a translation key.
 ///
 /// Accepts Western and Arabic-Indic digits, a decimal point `.` or `٫` (or a comma when it is the
-/// only separator and not followed by three digits), spaces and thousands separators, and ignores
-/// any letters after the number (currency words or symbols).
+/// only separator and not followed by three digits), spaces and thousands separators, and a
+/// currency word or symbol before or after the number (`ج.م 250`, `12.250 د.ك`). Exactly one
+/// number must be present; a minus sign right before it makes it negative.
 abstract class MoneyInput {
+  static final RegExp _number = RegExp(r'\d[\d.,]*');
+
   static Either<String, Money> parse(String text, CurrencyCode currency) {
     final String cleaned = _digitsOnly(text);
-    final bool negative = cleaned.startsWith('-');
-    final String body = negative ? cleaned.substring(1) : cleaned;
-    final String numeric = body.replaceAll(RegExp(r'[^0-9.,]'), '');
-    if (!RegExp(r'\d').hasMatch(numeric)) {
+    final List<RegExpMatch> runs = _number.allMatches(cleaned).toList();
+    if (runs.length != 1) {
       return const Left<String, Money>(CatalogStrings.priceInvalid);
     }
-    final String normalised = _splitNumber(numeric);
-    if (!RegExp(r'^\d+(\.\d*)?$').hasMatch(normalised)) {
+    final RegExpMatch run = runs.single;
+    final bool negative = cleaned.substring(0, run.start).endsWith('-');
+    // A separator left dangling at the end (`250.`) is not a decimal part.
+    final String numeric = run.group(0)!.replaceFirst(RegExp(r'[.,]+$'), '');
+    final String? normalised = _splitNumber(numeric);
+    if (normalised == null || !RegExp(r'^\d+(\.\d*)?$').hasMatch(normalised)) {
       return const Left<String, Money>(CatalogStrings.priceInvalid);
     }
     final List<String> parts = normalised.split('.');
@@ -67,7 +72,7 @@ abstract class MoneyInput {
   /// Decides which separator, if any, is the decimal point. More than one separator kind, or a
   /// separator repeated, means thousands grouping. A single `,` followed by exactly three digits is
   /// grouping too (`1,250`); a single `.` is the decimal point (`12.250` for dinars).
-  static String _splitNumber(String digits) {
+  static String? _splitNumber(String digits) {
     final bool hasDot = digits.contains('.');
     final bool hasComma = digits.contains(',');
     if (hasDot && hasComma) {
@@ -89,10 +94,12 @@ abstract class MoneyInput {
     if (hasDot) {
       final int count = '.'.allMatches(digits).length;
       if (count > 1) {
-        // 1.250.000: every dot but the last is grouping; the last is kept as the decimal point.
-        final int lastIndex = digits.lastIndexOf('.');
-        final String head = digits.substring(0, lastIndex).replaceAll('.', '');
-        return '$head.${digits.substring(lastIndex + 1)}';
+        // 1.250.000: dots repeated are grouping, so every group after the first has 3 digits.
+        final List<String> groups = digits.split('.');
+        if (groups.skip(1).any((String g) => g.length != 3)) {
+          return null;
+        }
+        return groups.join();
       }
     }
     return digits;

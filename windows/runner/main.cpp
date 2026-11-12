@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter_windows.h>
 #include <windows.h>
 
 #include "flutter_window.h"
@@ -25,8 +27,24 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
-  Win32Window::Point origin(10, 10);
-  Win32Window::Size size(1366, 768);
+  // Open large (1440x900), never bigger than the work area, centred on it. The runner
+  // scales these logical sizes by the monitor DPI, so the work area is turned into logical
+  // pixels first.
+  RECT work_area;
+  ::SystemParametersInfo(SPI_GETWORKAREA, 0, &work_area, 0);
+  const POINT work_corner = {work_area.left, work_area.top};
+  const double scale =
+      FlutterDesktopGetDpiForMonitor(::MonitorFromPoint(work_corner, MONITOR_DEFAULTTOPRIMARY)) /
+      96.0;
+  const LONG work_x = static_cast<LONG>(work_area.left / scale);
+  const LONG work_y = static_cast<LONG>(work_area.top / scale);
+  const LONG work_w = static_cast<LONG>((work_area.right - work_area.left) / scale);
+  const LONG work_h = static_cast<LONG>((work_area.bottom - work_area.top) / scale);
+  const LONG width = std::min<LONG>(1440, work_w * 92 / 100);
+  const LONG height = std::min<LONG>(900, work_h * 92 / 100);
+  Win32Window::Point origin(static_cast<unsigned int>(work_x + (work_w - width) / 2),
+                            static_cast<unsigned int>(work_y + (work_h - height) / 2));
+  Win32Window::Size size(static_cast<unsigned int>(width), static_cast<unsigned int>(height));
   if (!window.Create(L"SYNAPSE", origin, size)) {
     return EXIT_FAILURE;
   }

@@ -11,6 +11,11 @@ import 'package:synapse/features/settings/data/settings_remote.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
 
+/// The last staff list read, per clinic, so the Users page shows it at once when opened again
+/// while the live query catches up (it can be slow while sync is busy). Only the clinic signed
+/// in now is kept.
+final Map<String, List<MemberEntity>> _lastStaff = <String, List<MemberEntity>>{};
+
 class StaffRepoImpl with RepoExecutor implements StaffRepo {
   const StaffRepoImpl({required this.db, required this.remote, required this.identity});
 
@@ -19,7 +24,23 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
   final CurrentIdentity identity;
 
   @override
-  Stream<Either<Failure, List<MemberEntity>>> watchStaff() {
+  Stream<Either<Failure, List<MemberEntity>>> watchStaff() async* {
+    final String org = identity.orgId;
+    final List<MemberEntity>? cached = _lastStaff[org];
+    if (cached != null) {
+      yield Right<Failure, List<MemberEntity>>(cached);
+    }
+    yield* _watchLive().map((Either<Failure, List<MemberEntity>> r) {
+      r.fold((Failure _) {}, (List<MemberEntity> data) {
+        _lastStaff
+          ..clear()
+          ..[org] = data;
+      });
+      return r;
+    });
+  }
+
+  Stream<Either<Failure, List<MemberEntity>>> _watchLive() {
     return executeStream<List<MemberEntity>>(() {
       return db
           .watch(

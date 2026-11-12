@@ -23,7 +23,13 @@ class CatalogListState extends Equatable {
   });
 
   final List<ServiceEntity> services;
+
+  /// Every specialty, the turned-off ones last (see [activeDepartments]).
   final List<DepartmentEntity> departments;
+
+  /// The specialties that are working: the ones a service can be put in.
+  List<DepartmentEntity> get activeDepartments =>
+      departments.where((DepartmentEntity d) => d.isActive).toList();
   final int needingPrice;
   final String query;
   final String? departmentId;
@@ -145,6 +151,7 @@ class CatalogListCubit extends Cubit<CatalogListState> {
             query: state.query,
             departmentId: state.departmentId,
             onlyNeedingPrice: state.onlyNeedingPrice,
+            includeInactive: state.includeInactive,
           ),
         ).listen(
           (Either<Failure, List<ServiceEntity>> r) => r.fold(

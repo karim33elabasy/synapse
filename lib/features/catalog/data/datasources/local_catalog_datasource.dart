@@ -77,11 +77,9 @@ class LocalCatalogDatasource {
         if (wanted.isEmpty) {
           continue;
         }
-        final String deptId = DeterministicId.of(identity.orgId, 'dept:${s.key}');
-        final DbRow? existingDept = await tx.getOptional(
-          'SELECT id FROM ${Tables.departments} WHERE id = ?',
-          <Object?>[deptId],
-        );
+        final DbRow? existingDept = await _presetDepartment(tx, s);
+        final String deptId =
+            (existingDept?['id'] as String?) ?? DeterministicId.of(identity.orgId, 'dept:${s.key}');
         if (existingDept == null) {
           await tx.insert(Tables.departments, <String, Object?>{
             'id': deptId,
@@ -98,7 +96,8 @@ class LocalCatalogDatasource {
         );
         final List<DbRow> rows = await tx.getAll(q.sql, q.args);
         final List<ServiceEntity> existing = rows.map(ServiceModel.fromRow).toList();
-        for (final PresetService p in PresetMerge.newServices(s, existing)) {
+        bool addedHere = false;
+        for (final PresetService p in PresetMerge.newServices(s, existing, deptId)) {
           if (!wanted.contains(p.key)) {
             continue;
           }
@@ -124,8 +123,15 @@ class LocalCatalogDatasource {
             'is_active': 1,
           });
           added.add(p.key);
+          addedHere = true;
         }
-        firstDepartment ??= deptId;
+        if (addedHere) {
+          firstDepartment ??= deptId;
+          // Services were added on purpose: a turned-off specialty they went into works again.
+          if (existingDept != null && existingDept['is_active'] != 1) {
+            await tx.update(Tables.departments, deptId, <String, Object?>{'is_active': 1});
+          }
+        }
       }
       if (added.isNotEmpty) {
         await tx.insert(Tables.auditLog, <String, Object?>{
@@ -138,6 +144,35 @@ class LocalCatalogDatasource {
         });
       }
     });
+  }
+
+  /// The clinic's department a preset specialty maps to: the one made from the preset (its id is
+  /// derived from the key), or else one the clinic made by hand with the same name in either
+  /// language (however the hamza or ya was typed). Null when there is none.
+  Future<DbRow?> _presetDepartment(DbTransaction tx, PresetSpecialty s) async {
+    final DbRow? byId = await tx.getOptional(
+      'SELECT id, is_active FROM ${Tables.departments} WHERE id = ?',
+      <Object?>[DeterministicId.of(identity.orgId, 'dept:${s.key}')],
+    );
+    if (byId != null) {
+      return byId;
+    }
+    final Set<String> wanted = <String>{
+      for (final String n in s.names.values) SearchNormalizer.normalize(n),
+    }..remove('');
+    final List<DbRow> rows = await tx.getAll(
+      'SELECT id, name, name_i18n, is_active FROM ${Tables.departments} WHERE deleted_at IS NULL ORDER BY is_active DESC, name',
+    );
+    for (final DbRow r in rows) {
+      final Iterable<String> names = <String>[
+        (r['name'] as String?) ?? '',
+        ...DepartmentModel.decodeNames(r['name_i18n'] as String?).values,
+      ].map(SearchNormalizer.normalize);
+      if (names.any(wanted.contains)) {
+        return r;
+      }
+    }
+    return null;
   }
 
   static const String _currencySql =
@@ -294,9 +329,23 @@ class LocalCatalogDatasource {
         final String newId = await tx.insert(Tables.catalogItems, <String, Object?>{
           ...values,
           'kind': 'service',
-          'default_price_minor': params.price?.minor,
           'is_active': 1,
         });
+        final int? price = params.price?.minor;
+        if (price != null) {
+          // The first price is history too (FR-020): it goes in through the same path as a change.
+          final DbRow currencyRow = (await tx.getOptional('SELECT $_currencySql AS currency'))!;
+          await _changePrice(
+            tx,
+            itemId: newId,
+            oldMinor: null,
+            newMinor: price,
+            currency: currencyRow['currency'] as String,
+            scope: 'clinic',
+            bulkId: null,
+            note: null,
+          );
+        }
         await _audit(tx, 'catalog_items', 'item_changed', newId, <String, Object?>{
           'created': true,
         });
@@ -345,6 +394,14 @@ class LocalCatalogDatasource {
     });
   }
 
+  /// Two stored name maps are the same names, whatever order their keys were written in.
+  static bool _sameNames(String? a, String? b) {
+    final Map<String, String> x = DepartmentModel.decodeNames(a);
+    final Map<String, String> y = DepartmentModel.decodeNames(b);
+    return x.length == y.length &&
+        x.entries.every((MapEntry<String, String> e) => y[e.key] == e.value);
+  }
+
   Future<String> saveDepartment({required SaveDepartmentParams params}) {
     return db.writeTransaction((DbTransaction tx) async {
       final Map<String, Object?> values = <String, Object?>{
@@ -363,15 +420,25 @@ class LocalCatalogDatasource {
         return newId;
       }
       final DbRow? before = await tx.getOptional(
-        'SELECT name FROM ${Tables.departments} WHERE id = ?',
+        'SELECT name, name_i18n, color_index FROM ${Tables.departments} WHERE id = ?',
         <Object?>[params.id],
       );
       if (before == null) {
         throw const NotFoundException();
       }
+      final List<String> changed = <String>[
+        for (final String k in values.keys)
+          if (k == 'name_i18n'
+              ? !_sameNames(before[k] as String?, values[k] as String?)
+              : '${before[k]}' != '${values[k]}')
+            k,
+      ];
+      if (changed.isEmpty) {
+        return params.id!;
+      }
       await tx.update(Tables.departments, params.id!, values);
       await _audit(tx, 'departments', 'department_changed', params.id!, <String, Object?>{
-        'changed': values.keys.toList(),
+        'changed': changed,
       });
       return params.id!;
     });
