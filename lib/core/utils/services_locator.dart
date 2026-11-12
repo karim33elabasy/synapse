@@ -28,6 +28,7 @@ import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/settings/data/device_settings_repo_impl.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
+import 'package:synapse/core/sync/data/issue_replayer.dart';
 import 'package:synapse/core/sync/data/server_time_service.dart';
 import 'package:synapse/core/sync/data/synapse_connector.dart';
 import 'package:synapse/core/sync/data/sync_controller.dart';
@@ -154,7 +155,10 @@ void registerDependencies({
   );
   getIt.registerLazySingleton<SessionRepo>(() => SessionRepoImpl(local: getIt(), remote: getIt()));
   getIt.registerLazySingleton<IdleLockRepo>(() => IdleLockRepoImpl(db: getIt()));
-  getIt.registerLazySingleton<SyncRepo>(() => SyncRepoImpl(db: getIt()));
+  getIt.registerSingleton<IssueReplayerRef>(IssueReplayerRef());
+  getIt.registerLazySingleton<SyncRepo>(
+    () => SyncRepoImpl(db: getIt(), sessions: getIt(), replayer: getIt(), clock: getIt()),
+  );
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<AlertsRepo>(() => AlertsRepoImpl(service: getIt()));
   getIt.registerLazySingleton<SampleDataRepo>(() => SampleDataRepoImpl(datasource: getIt()));
@@ -175,6 +179,9 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SignOutOfThisPcUsecase(repo: getIt()));
   // Sync
   getIt.registerLazySingleton(() => WatchSyncStatusUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchSyncIssuesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RetrySyncIssueUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => DiscardSyncIssueUsecase(repo: getIt()));
   // Settings
   getIt.registerLazySingleton(() => WatchThemeModeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetThemeModeUsecase(repo: getIt()));
@@ -239,6 +246,7 @@ Future<void> startSync() async {
     credentials: credentials,
     serverTime: serverTime,
   );
+  getIt<IssueReplayerRef>().current = connector;
   getIt.registerSingleton<ServerTimeService>(serverTime);
   getIt.registerSingleton<SyncController>(controller);
   await controller.start();

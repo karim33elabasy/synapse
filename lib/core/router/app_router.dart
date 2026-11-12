@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/single_child_widget.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -34,6 +35,9 @@ import 'package:synapse/features/sign_in/presentation/register_args.dart';
 import 'package:synapse/features/sign_in/presentation/register_pc_screen.dart';
 import 'package:synapse/features/sign_in/presentation/sign_in_screen.dart';
 import 'package:synapse/features/sign_in/presentation/switch_user.dart';
+import 'package:synapse/features/sync_issues/presentation/manager/issue_action_cubit.dart';
+import 'package:synapse/features/sync_issues/presentation/manager/sync_issues_cubit.dart';
+import 'package:synapse/features/sync_issues/presentation/needs_attention_screen.dart';
 
 /// All routes sit inside one shell (rail and top bar). This file is part of the
 /// composition root: it is the only place besides `app_providers.dart` that reads `getIt`.
@@ -205,6 +209,32 @@ abstract class AppRouter {
                   ),
                 ),
               ],
+            ),
+            GoRoute(
+              path: AppRoutes.syncAttention,
+              pageBuilder: (_, GoRouterState s) => _page(
+                s,
+                BlocProvider<SyncIssuesCubit>(
+                  create: (_) => SyncIssuesCubit(watchSyncIssuesUsecase: getIt())..watch(),
+                  child: Builder(
+                    builder: (BuildContext c) {
+                      // Without the lock layer (development, plain tests) nobody is signed in.
+                      final SessionState? session = lock ? c.read<SessionBloc>().state : null;
+                      final bool canDiscard =
+                          session is SessionUnlocked && session.member.can(Permission.syncDiscard);
+                      return NeedsAttentionScreen(
+                        canDiscard: canDiscard,
+                        createAction: (String issueId) => IssueActionCubit(
+                          retryUsecase: getIt(),
+                          discardUsecase: getIt(),
+                          issueId: issueId,
+                          memberId: lock ? _memberId(c) : '',
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
             ),
             GoRoute(
               path: AppRoutes.gallery,

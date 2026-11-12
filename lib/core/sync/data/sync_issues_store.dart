@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:powersync/powersync.dart' show CrudEntry;
+import 'package:powersync/powersync.dart' show CrudEntry, UpdateType;
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -89,5 +89,70 @@ class SyncIssuesStore {
     } on Object {
       return null;
     }
+  }
+
+  static const String statusResolved = 'resolved';
+  static const String resolutionSent = 'sent';
+  static const String resolutionDiscarded = 'discarded';
+
+  static const String _select =
+      'SELECT i.id AS id, i.kind AS kind, i.reason_code AS reason_code, '
+      'i.server_code AS server_code, i.entries AS entries, i.member_id AS member_id, '
+      'i.made_at AS made_at, i.summary AS summary, i.status AS status, '
+      'i.attempts AS attempts, COALESCE(m.display_name, s.display_name) AS member_name '
+      'FROM ${Tables.syncIssues} i '
+      'LEFT JOIN ${Tables.members} m ON m.id = i.member_id '
+      'LEFT JOIN ${Tables.memberSessions} s ON s.id = i.member_id ';
+
+  /// The items, oldest first, joined with the display name of the member who made the change.
+  Stream<List<DbRow>> watch({required bool openOnly}) {
+    return db.watch(
+      '$_select${openOnly ? "WHERE i.status = '$statusOpen' " : ''}ORDER BY i.made_at, i.id',
+    );
+  }
+
+  Future<DbRow?> read(String id) => db.getOptional('$_select WHERE i.id = ?', <Object?>[id]);
+
+  /// The parked change as the connector first saw it.
+  static List<CrudEntry> entriesOf(DbRow row) {
+    final List<dynamic> list = jsonDecode(row['entries']! as String) as List<dynamic>;
+    return <CrudEntry>[
+      for (final dynamic e in list)
+        CrudEntry(
+          0,
+          UpdateType.fromJsonChecked((e as Map<String, dynamic>)['op'] as String)!,
+          e['table'] as String,
+          e['id'] as String,
+          0,
+          (e['data'] as Map<String, dynamic>?)?.cast<String, Object?>(),
+          metadata: e['metadata'] as String?,
+        ),
+    ];
+  }
+
+  /// A retry that was refused again: the reason may now be a different one.
+  Future<void> recordRefusedAgain(
+    String id, {
+    required String reasonCode,
+    required String? serverCode,
+    required int attempts,
+  }) {
+    return db.writeTransaction(
+      (DbTransaction tx) => tx.executeLocal(
+        'UPDATE ${Tables.syncIssues} SET ${SyncIssuesCols.reasonCode} = ?, '
+        '${SyncIssuesCols.serverCode} = ?, ${SyncIssuesCols.attempts} = ? WHERE id = ?',
+        <Object?>[reasonCode, serverCode, attempts, id],
+      ),
+    );
+  }
+
+  Future<void> markSent(String id, {required String at}) {
+    return db.writeTransaction(
+      (DbTransaction tx) => tx.executeLocal(
+        'UPDATE ${Tables.syncIssues} SET ${SyncIssuesCols.status} = ?, '
+        '${SyncIssuesCols.resolution} = ?, ${SyncIssuesCols.resolvedAt} = ? WHERE id = ?',
+        <Object?>[statusResolved, resolutionSent, at, id],
+      ),
+    );
   }
 }

@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SignOutScope;
 import 'package:synapse/core/auth/data/device_remote.dart';
 import 'package:synapse/core/auth/data/member_model.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
@@ -219,6 +220,37 @@ void main() {
         expect(byId[a]!['updated_by'], second.id, reason: 'corrected by the second member');
         expect(byId[b]!['created_by'], second.id);
       });
+
+      test(
+        'a member whose session ended has the change parked; the other member still arrives (FR-025)',
+        () async {
+          final MemberModel second = await SupabaseSessionRemote(
+            pool: one.pool,
+          ).signIn(signInName: _login2, password: _password2);
+          await one.offline();
+
+          final String first = one.identity.member!.memberId;
+          final String ok = await one.register('SYNCTEST $runId by-first-ok');
+          one.identity.setMember(second.toCurrent());
+          final String refused = await one.register('SYNCTEST $runId by-second-refused');
+          // The second member's session is ended on the server (as when an Owner disables them).
+          await one.pool.clientFor(second.id)!.auth.signOut(scope: SignOutScope.global);
+
+          await one.online();
+          await _waitFor(() async => (await one.db.getAll('SELECT 1 FROM ps_crud')).isEmpty);
+          final List<DbRow> issues = await one.db.getAll(
+            "SELECT reason_code FROM sync_issues WHERE status = 'open'",
+          );
+          expect(issues, isNotEmpty, reason: 'the refused change is in Needs attention');
+          expect(issues.first['reason_code'], 'member_session_ended');
+          final List<dynamic> rows = await one.pool
+              .clientFor(first)!
+              .from('contacts')
+              .select('id')
+              .inFilter('id', <String>[ok, refused]);
+          expect(rows.map((dynamic r) => (r as Map<String, dynamic>)['id']), <String>[ok]);
+        },
+      );
     },
   );
 

@@ -181,6 +181,36 @@ the translation key. The design gallery's test texts are left out.
 | `sync.panel.never_contacted` | الجهاز ده لسه ما اتصلش بالعيادة. | This PC has not been in touch with the clinic yet. |
 | `sync.panel.open_attention` | شوفي إيه اللي محتاج انتباه | See what needs attention |
 | `sync.panel.close` | إغلاق | Close |
+| `sync.attention.title` | محتاج انتباه | Needs attention |
+| `sync.attention.intro` | التعديلات دي ماوصلتش للعيادة. افتحي واحد منها تشوفي السبب وتعملي إيه. | These changes did not reach the clinic. Open one to see why and what you can do. |
+| `sync.attention.empty_title` | مفيش حاجة محتاجة انتباه | Nothing needs attention |
+| `sync.attention.empty_body` | كل اللي اتعمل على الجهاز ده وصل للعيادة. | Every change made on this PC has reached the clinic. |
+| `sync.kind.contact_new` | مريض جديد | New patient |
+| `sync.kind.contact_change` | تعديل على مريض | Change to a patient |
+| `sync.kind.event` | ملاحظة في سجل مريض | Note in a patient's history |
+| `sync.kind.audit` | سجل إجراء | Record of an action |
+| `sync.kind.other` | تعديل | Change |
+| `sync.reason.member_session_ended` | الحساب اتقفل أو خرج قبل ما التعديل يتبعت. | The account was turned off or signed out before this was sent. |
+| `sync.reason.member_session_missing` | اللي عملت التعديل ده مبقتش مسجّلة دخول على الجهاز ده. | The person who made this is no longer signed in on this PC. |
+| `sync.reason.refused_by_server` | العيادة مقبلتش التعديل ده. | The clinic did not accept this change. |
+| `sync.reason.could_not_send` | التعديل ده معرفناش نبعته بعد محاولات كتير. | This could not be sent after many tries. |
+| `sync.sheet.title` | تعديل ماتقبّلش | Change that was not accepted |
+| `sync.sheet.what` | إيه هو | What |
+| `sync.sheet.who` | اللي عملته | Made by |
+| `sync.sheet.when` | اتعمل امتى | Made on |
+| `sync.sheet.why` | ليه ماتقبّلش | Why it was not accepted |
+| `sync.sheet.someone` | حد من الفريق | Someone on the team |
+| `sync.sheet.new_patient_note` | المريض ده مش هيظهر في قايمة المرضى لحد ما التعديل يتبعت. | This patient is not in the patient list until the change is sent. |
+| `sync.sheet.only_owner` | صاحب العيادة بس هو اللي يقدر يسيب تعديل على جنب. | Only an owner can set a change aside. |
+| `sync.sheet.retry` | جرّبي تاني | Try again |
+| `sync.sheet.retried` | اتبعت للعيادة. | Sent to the clinic. |
+| `sync.sheet.discard` | سيبيه على جنب | Set aside |
+| `sync.sheet.discarded` | التعديل اتحط على جنب. | Change set aside. |
+| `sync.sheet.discard_reason_label` | ليه هتسيبيه على جنب؟ | Why are you setting this aside? |
+| `sync.sheet.discard_reason_help` | السبب بيتحفظ في سجل العيادة. | The reason is kept in the clinic's record. |
+| `sync.sheet.discard_confirm` | سيبيه على جنب نهائي | Set aside for good |
+| `sync.errors.still_refused` | العيادة لسه مقبلتش التعديل. | The clinic still did not accept it. |
+| `sync.validation.reason_required` | اكتبي ليه هتسيبيه على جنب. | Write why you are setting this aside. |
 | `auth.validation.password_required` | اكتبي كلمة السر. | Enter your password. |
 | `auth.welcome.title` | سجّلي دخول على سيناپس | Sign in to SYNAPSE |
 | `auth.welcome.intro` | سجّلي دخول مرة علشان نجهّز الجهاز ده لعيادتك. | Sign in once to set this PC up for your clinic. |

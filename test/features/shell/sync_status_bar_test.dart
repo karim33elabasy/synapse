@@ -6,8 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_router.dart';
+import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/domain/repo/sync_repo.dart';
-import 'package:synapse/core/sync/domain/sync_status_entity.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
@@ -22,6 +22,9 @@ class _FakeSyncRepo implements SyncRepo {
 
   @override
   Stream<Either<Failure, SyncStatusEntity>> watchStatus() => controller.stream;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// The top bar shows one honest sync state and the panel explains it (specs/002 US5).
@@ -96,7 +99,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('sync_status')));
     await tester.pumpAndSettle();
     expect(find.textContaining('could not be saved at the clinic'), findsOneWidget);
-    // The "See what needs attention" button joins once the Needs attention screen exists (US6).
+    expect(find.text('See what needs attention'), findsOneWidget);
   });
 
   testWidgets('in Arabic the same states read in Arabic', (WidgetTester tester) async {

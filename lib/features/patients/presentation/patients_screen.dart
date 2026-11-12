@@ -6,7 +6,7 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
-import 'package:synapse/core/sync/domain/sync_status_entity.dart';
+import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';

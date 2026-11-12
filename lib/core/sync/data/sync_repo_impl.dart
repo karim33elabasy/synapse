@@ -1,19 +1,36 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/data/session_datasource.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/audit_log_cols.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/core/sync/data/issue_replayer.dart';
 import 'package:synapse/core/sync/data/sync_issues_store.dart';
+import 'package:synapse/core/sync/data/upload_classifier.dart';
+import 'package:synapse/core/sync/domain/entities/sync_issue_entity.dart';
+import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
+import 'package:synapse/core/sync/domain/params/discard_issue_params.dart';
 import 'package:synapse/core/sync/domain/repo/sync_repo.dart';
-import 'package:synapse/core/sync/domain/sync_status_entity.dart';
+import 'package:synapse/core/utils/clock_service.dart';
 
 class SyncRepoImpl with RepoExecutor implements SyncRepo {
-  const SyncRepoImpl({required this.db});
+  const SyncRepoImpl({
+    required this.db,
+    required this.sessions,
+    required this.replayer,
+    required this.clock,
+  });
 
   final AppDatabase db;
+  final MainSessionDatasource sessions;
+  final IssueReplayerRef replayer;
+  final ClockService clock;
 
   @override
   Stream<Either<Failure, SyncStatusEntity>> watchStatus() {
@@ -79,5 +96,122 @@ class SyncRepoImpl with RepoExecutor implements SyncRepo {
       },
     );
     return out.stream.distinct();
+  }
+
+  @override
+  Stream<Either<Failure, List<SyncIssueEntity>>> watchIssues({bool openOnly = true}) {
+    return executeStream<List<SyncIssueEntity>>(() {
+      return SyncIssuesStore(
+        db: db,
+      ).watch(openOnly: openOnly).map((List<DbRow> rows) => rows.map(_issue).toList());
+    });
+  }
+
+  static SyncIssueEntity _issue(DbRow r) {
+    Map<String, dynamic> summary = <String, dynamic>{};
+    try {
+      summary = jsonDecode((r['summary'] as String?) ?? '{}') as Map<String, dynamic>;
+    } on Object {
+      // A summary that cannot be read just leaves the item without a name.
+    }
+    return SyncIssueEntity(
+      id: r['id']! as String,
+      kind: (r['kind'] as String?) ?? 'other',
+      reasonCode: (r['reason_code'] as String?) ?? SyncReasons.couldNotSend,
+      serverCode: r['server_code'] as String?,
+      madeAt: DateTime.tryParse((r['made_at'] as String?) ?? ''),
+      attempts: (r['attempts'] as int?) ?? 0,
+      patientCode: summary['code'] as String?,
+      patientName: summary['name'] as String?,
+      memberId: r['member_id'] as String?,
+      memberName: r['member_name'] as String?,
+    );
+  }
+
+  @override
+  Future<Either<Failure, Unit>> retryIssue({required String issueId}) {
+    return execute<Unit>(() async {
+      final SyncIssuesStore store = SyncIssuesStore(db: db);
+      final DbRow? row = await store.read(issueId);
+      if (row == null || row['status'] != SyncIssuesStore.statusOpen) {
+        throw const NotFoundException();
+      }
+      final IssueReplayer? sender = replayer.current;
+      if (sender == null) {
+        throw const NeedsInternetFailure();
+      }
+      final int attempts = ((row['attempts'] as int?) ?? 0) + 1;
+      final UploadDecision? decision = await sender.replay(
+        SyncIssuesStore.entriesOf(row),
+        attempts: attempts,
+      );
+      if (decision == null) {
+        await store.markSent(issueId, at: clock.now().toUtc().toIso8601String());
+        return unit;
+      }
+      if (decision.action == UploadAction.retry) {
+        throw const NeedsInternetFailure();
+      }
+      await store.recordRefusedAgain(
+        issueId,
+        reasonCode: decision.reasonCode!,
+        serverCode: decision.serverCode,
+        attempts: attempts,
+      );
+      throw const ChangeStillRefusedFailure();
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> discardIssue({required DiscardIssueRequest request}) {
+    return execute<Unit>(() async {
+      final SessionRow? member = await sessions.read(request.memberId);
+      if (member == null || !member.toCurrent().can(Permission.syncDiscard)) {
+        throw const NotAllowedFailure();
+      }
+      final String reason = request.params.reason.trim();
+      if (reason.isEmpty) {
+        throw const ValidationFailure(
+          field: 'reason',
+          messageKey: 'sync.validation.reason_required',
+        );
+      }
+      final SyncIssuesStore store = SyncIssuesStore(db: db);
+      final DbRow? row = await store.read(request.params.issueId);
+      if (row == null || row['status'] != SyncIssuesStore.statusOpen) {
+        throw const NotFoundException();
+      }
+      final String at = clock.now().toUtc().toIso8601String();
+      await db.writeTransaction((DbTransaction tx) async {
+        // Names of patients stay out of the audit trail: only what kind of change it was.
+        await tx.insert(Tables.auditLog, <String, Object?>{
+          AuditLogCols.actorMemberId: request.memberId,
+          AuditLogCols.entity: 'sync_issues',
+          AuditLogCols.action: 'sync_change_discarded',
+          AuditLogCols.reason: reason,
+          AuditLogCols.diff: jsonEncode(<String, Object?>{
+            'issue': request.params.issueId,
+            'kind': row['kind'],
+            'reason_code': row['reason_code'],
+            'made_by': row['member_id'],
+          }),
+          AuditLogCols.at: at,
+        });
+        await tx.executeLocal(
+          'UPDATE ${Tables.syncIssues} SET ${SyncIssuesCols.status} = ?, '
+          '${SyncIssuesCols.resolution} = ?, ${SyncIssuesCols.resolvedBy} = ?, '
+          '${SyncIssuesCols.resolvedAt} = ?, ${SyncIssuesCols.reason} = ? WHERE id = ?',
+          <Object?>[
+            SyncIssuesStore.statusResolved,
+            SyncIssuesStore.resolutionDiscarded,
+            request.memberId,
+            at,
+            reason,
+            request.params.issueId,
+          ],
+        );
+      });
+      return unit;
+    });
   }
 }

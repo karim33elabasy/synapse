@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:powersync/powersync.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/sync/data/issue_replayer.dart';
 import 'package:synapse/core/sync/data/server_time_service.dart';
 import 'package:synapse/core/sync/data/sync_credentials.dart';
 import 'package:synapse/core/sync/data/sync_issues_store.dart';
@@ -19,7 +20,7 @@ import 'package:synapse/core/utils/app_logger.dart';
 ///   takes the actor from that session. A change the server refuses, or whose member has no
 ///   session, is parked in "Needs attention" and the queue moves on, so one member's problem
 ///   never blocks anybody else's changes (FR-025).
-class SynapseConnector extends PowerSyncBackendConnector {
+class SynapseConnector extends PowerSyncBackendConnector implements IssueReplayer {
   SynapseConnector({
     required this.credentials,
     required this.remote,
@@ -97,6 +98,28 @@ class SynapseConnector extends PowerSyncBackendConnector {
       }
       _attempts.remove(key);
       await _park(tx, entries, decision.reasonCode!, decision.serverCode, memberId, attempts);
+    }
+  }
+
+  /// "Try again" on a parked change: send it as it was made, under its author's session.
+  /// Returns null when the clinic accepted it, or why not.
+  @override
+  Future<UploadDecision?> replay(List<CrudEntry> entries, {required int attempts}) async {
+    final _Author author = _authorOf(entries);
+    if (author.memberId == null) {
+      return UploadDecision.park(author.reason!);
+    }
+    if (!hasSession(author.memberId!)) {
+      return const UploadDecision.park(SyncReasons.memberSessionMissing);
+    }
+    try {
+      for (final CrudEntry e in entries) {
+        await _send(author.memberId!, e);
+      }
+      return null;
+    } on Object catch (error) {
+      AppLogger.error('retry: ${error.runtimeType}');
+      return UploadClassifier.classify(error, attempts: attempts);
     }
   }
 

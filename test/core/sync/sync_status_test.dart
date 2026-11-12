@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:synapse/core/sync/domain/sync_status_entity.dart';
+import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 
 SyncState _state({required bool connected, required int queued, required int issues}) =>
     SyncStatusEntity.resolve(connected: connected, queued: queued, openIssues: issues).state;

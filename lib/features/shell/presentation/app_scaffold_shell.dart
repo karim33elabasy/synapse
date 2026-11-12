@@ -79,6 +79,7 @@ class AppScaffoldShell extends StatelessWidget {
                   onLock: onLock,
                   onSwitchUser: onSwitchUser,
                   onChangePin: onChangePin,
+                  onOpenAttention: () => context.go(AppRoutes.syncAttention),
                 ),
                 Expanded(
                   child: Padding(

@@ -254,14 +254,14 @@ device code; practice data from slice 001 is removed after confirmation.
 
 ### Tests for User Story 6 (write first)
 
-- [ ] T080 [P] [US6] Add to `test/sync/two_devices_test.dart`: a disabled member's offline change parks; another member's changes from the same PC still arrive (FR-025)
-- [ ] T081 [P] [US6] `test/core/sync/sync_repo_test.dart`: `retryIssue` replays through the connector path and resolves on success; `discardIssue` needs `sync.discard`, requires a reason, marks resolved with who/when/why and inserts an `audit_log` row `sync_change_discarded`
+- [X] T080 [P] [US6] Add to `test/sync/two_devices_test.dart`: a disabled member's offline change parks; another member's changes from the same PC still arrive (FR-025)
+- [X] T081 [P] [US6] `test/core/sync/sync_repo_test.dart`: `retryIssue` replays through the connector path and resolves on success; `discardIssue` needs `sync.discard`, requires a reason, marks resolved with who/when/why and inserts an `audit_log` row `sync_change_discarded`
 
 ### Implementation for User Story 6
 
-- [ ] T082 [US6] `SyncRepo.watchIssues/retryIssue/discardIssue` and use cases `WatchSyncIssuesUsecase`, `RetrySyncIssueUsecase`, `DiscardSyncIssueUsecase` in `lib/core/sync/`
-- [ ] T083 [US6] Screens `lib/features/sync_issues/presentation/needs_attention_screen.dart` (list, calm empty state) and `issue_sheet.dart` (what, who, when, why, choices; the refused-new-patient case explains the patient is not in the list until sent; discard with required reason for Owners); route `/sync/attention`; one key per `reason_code` in `SyncStrings`
-- [ ] T084 [US6] Widget test `test/features/sync_issues/needs_attention_test.dart`; patient names never logged (assert with a log capture)
+- [X] T082 [US6] `SyncRepo.watchIssues/retryIssue/discardIssue` and use cases `WatchSyncIssuesUsecase`, `RetrySyncIssueUsecase`, `DiscardSyncIssueUsecase` in `lib/core/sync/`
+- [X] T083 [US6] Screens `lib/features/sync_issues/presentation/needs_attention_screen.dart` (list, calm empty state) and `issue_sheet.dart` (what, who, when, why, choices; the refused-new-patient case explains the patient is not in the list until sent; discard with required reason for Owners); route `/sync/attention`; one key per `reason_code` in `SyncStrings`
+- [X] T084 [US6] Widget test `test/features/sync_issues/needs_attention_test.dart`; patient names never logged (assert with a log capture)
 
 **Checkpoint**: refused changes are visible and resolvable.
 

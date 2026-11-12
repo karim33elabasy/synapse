@@ -105,6 +105,12 @@ class WaitingChangesFailure extends Failure {
   List<Object?> get props => <Object?>[errorMessage, messageKey, count];
 }
 
+/// "Try again" on a refused change: the clinic still does not accept it.
+class ChangeStillRefusedFailure extends Failure {
+  const ChangeStillRefusedFailure()
+    : super(errorMessage: 'still_refused', messageKey: 'sync.errors.still_refused');
+}
+
 /// A receptionist signed in on a PC that has no clinic yet.
 class NotRegisteredFailure extends Failure {
   const NotRegisteredFailure()

@@ -1,4 +1,4 @@
-import 'package:synapse/core/sync/domain/sync_status_entity.dart';
+import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';

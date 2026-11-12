@@ -348,6 +348,48 @@
       "never_contacted": "This PC has not been in touch with the clinic yet.",
       "open_attention": "See what needs attention",
       "close": "Close"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "intro": "These changes did not reach the clinic. Open one to see why and what you can do.",
+      "empty_title": "Nothing needs attention",
+      "empty_body": "Every change made on this PC has reached the clinic."
+    },
+    "kind": {
+      "contact_new": "New patient",
+      "contact_change": "Change to a patient",
+      "event": "Note in a patient's history",
+      "audit": "Record of an action",
+      "other": "Change"
+    },
+    "reason": {
+      "member_session_ended": "The account was turned off or signed out before this was sent.",
+      "member_session_missing": "The person who made this is no longer signed in on this PC.",
+      "refused_by_server": "The clinic did not accept this change.",
+      "could_not_send": "This could not be sent after many tries."
+    },
+    "sheet": {
+      "title": "Change that was not accepted",
+      "what": "What",
+      "who": "Made by",
+      "when": "Made on",
+      "why": "Why it was not accepted",
+      "someone": "Someone on the team",
+      "new_patient_note": "This patient is not in the patient list until the change is sent.",
+      "only_owner": "Only an owner can set a change aside.",
+      "retry": "Try again",
+      "retried": "Sent to the clinic.",
+      "discard": "Set aside",
+      "discarded": "Change set aside.",
+      "discard_reason_label": "Why are you setting this aside?",
+      "discard_reason_help": "The reason is kept in the clinic's record.",
+      "discard_confirm": "Set aside for good"
+    },
+    "errors": {
+      "still_refused": "The clinic still did not accept it."
+    },
+    "validation": {
+      "reason_required": "Write why you are setting this aside."
     }
   }
 }

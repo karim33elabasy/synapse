@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:synapse/core/sync/domain/sync_status_entity.dart';
+import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_sync_status.dart';
 

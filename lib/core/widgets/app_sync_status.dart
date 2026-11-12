@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:synapse/core/sync/domain/sync_status_entity.dart';
+import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';

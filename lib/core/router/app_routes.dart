@@ -11,6 +11,7 @@ abstract class AppRoutes {
   static const String practiceData = '/welcome/practice-data';
   static const String settings = '/settings';
   static const String thisPc = '/settings/this-pc';
+  static const String syncAttention = '/sync/attention';
 
   static String patient(String id) => '/patients/$id';
   static String soon(String section) => '/coming-soon/$section';
