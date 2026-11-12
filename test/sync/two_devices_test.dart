@@ -197,7 +197,10 @@ Future<void> _waitFor(
 }
 
 void main() {
-  final String runId = DateTime.now().millisecondsSinceEpoch.toString();
+  final String baseId = DateTime.now().millisecondsSinceEpoch.toString();
+  int testNumber = 0;
+  // One id per test, so patients left by an earlier test are never counted by a later one.
+  late String runId;
   late _Pc one;
   late _Pc two;
 
@@ -216,6 +219,7 @@ void main() {
   });
 
   setUp(() async {
+    runId = '$baseId-${testNumber++}';
     one = await _Pc.create('PC1', runId);
     two = await _Pc.create('PC2', runId);
     await one.online();
