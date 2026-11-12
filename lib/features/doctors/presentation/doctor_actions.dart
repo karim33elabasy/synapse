@@ -1,4 +1,6 @@
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
+import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 
@@ -21,6 +23,9 @@ class DoctorActions {
     required this.watchPeriodsUsecase,
     required this.watchCalendarUsecase,
     required this.watchBranchesUsecase,
+    required this.watchTodayUsecase,
+    required this.watchBranchWeekUsecase,
+    required this.watchSyncStatusUsecase,
   });
 
   /// doctors.manage: add, edit, turn off, and change the services a doctor offers.
@@ -41,4 +46,9 @@ class DoctorActions {
   final WatchPeriodsUsecase watchPeriodsUsecase;
   final WatchClinicCalendarUsecase watchCalendarUsecase;
   final WatchBranchesUsecase watchBranchesUsecase;
+  final WatchTodayUsecase watchTodayUsecase;
+  final WatchBranchWeekUsecase watchBranchWeekUsecase;
+
+  /// The sync status, for the "brought up to date" line; null hides the line.
+  final WatchSyncStatusUsecase? watchSyncStatusUsecase;
 }

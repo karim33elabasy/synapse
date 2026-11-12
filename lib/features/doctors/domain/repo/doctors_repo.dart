@@ -4,6 +4,7 @@ import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_week_entry_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
@@ -48,4 +49,7 @@ abstract class DoctorsRepo {
 
   /// Ends a period (soft delete); with a reason it goes in the audit log.
   Future<Either<Failure, Unit>> endPeriod({required EndPeriodParams params});
+
+  /// The doctors who work in a branch, each with their schedules and periods there, live (specs/003 T106).
+  Stream<Either<Failure, List<DoctorWeekEntry>>> watchBranchWeek(String branchId);
 }

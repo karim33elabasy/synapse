@@ -7,15 +7,18 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_week_entry_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
+import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
@@ -68,6 +71,12 @@ class _DoctorsRepo implements DoctorsRepo {
   @override
   Future<Either<Failure, Unit>> setServiceRule({required SetServiceRuleParams params}) async =>
       const Right<Failure, Unit>(unit);
+
+  @override
+  Stream<Either<Failure, List<DoctorWeekEntry>>> watchBranchWeek(String branchId) =>
+      Stream<Either<Failure, List<DoctorWeekEntry>>>.value(
+        const Right<Failure, List<DoctorWeekEntry>>(<DoctorWeekEntry>[]),
+      );
 
   @override
   Stream<Either<Failure, List<DoctorBranchEntity>>> watchBranches() =>
@@ -135,6 +144,9 @@ DoctorActions _actions({
     watchPeriodsUsecase: WatchPeriodsUsecase(repo: repo),
     watchCalendarUsecase: WatchClinicCalendarUsecase(repo: repo),
     watchBranchesUsecase: WatchBranchesUsecase(repo: repo),
+    watchTodayUsecase: WatchTodayUsecase(repo: repo, clock: const SystemClockService()),
+    watchBranchWeekUsecase: WatchBranchWeekUsecase(repo: repo),
+    watchSyncStatusUsecase: null,
   );
 }
 
@@ -177,6 +189,8 @@ void main() {
       DoctorEntity.fake(id: 'd2', name: 'Omar Fathy'),
     ]);
     await _pump(tester, repo: repo, canManage: true);
+    await tester.tap(find.text('All doctors'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Hala Samir'), findsOneWidget);
     expect(find.text('Omar Fathy'), findsOneWidget);
@@ -190,6 +204,8 @@ void main() {
       DoctorEntity.fake(id: 'd1', name: 'Hala Samir'),
     ]);
     await _pump(tester, repo: repo, canManage: false);
+    await tester.tap(find.text('All doctors'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Hala Samir'), findsOneWidget);
     expect(find.text('New doctor'), findsNothing);
@@ -197,6 +213,8 @@ void main() {
 
   testWidgets('an empty clinic shows the empty state', (WidgetTester tester) async {
     await _pump(tester, repo: _DoctorsRepo(<DoctorEntity>[]), canManage: true);
+    await tester.tap(find.text('All doctors'));
+    await tester.pumpAndSettle();
 
     expect(find.text('No doctors yet'), findsOneWidget);
   });

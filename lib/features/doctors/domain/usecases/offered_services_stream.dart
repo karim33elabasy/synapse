@@ -48,9 +48,10 @@ Stream<R> combineLatest3<A, B, C, R>(
           }, onError: out.addError),
         );
     },
-    onCancel: () async {
+    // Cancelled without waiting, so an inner timer (the minute ticker) stops at once.
+    onCancel: () {
       for (final StreamSubscription<dynamic> s in subs) {
-        await s.cancel();
+        s.cancel();
       }
     },
   );

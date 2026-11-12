@@ -57,6 +57,7 @@ import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecase
 import 'package:synapse/features/doctors/data/datasources/local_doctors_datasource.dart';
 import 'package:synapse/features/doctors/data/repo/doctors_repo_impl.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
+import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/patients/data/datasources/local_patients_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
@@ -231,6 +232,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetServiceRuleUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchOwnPricesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchTodayUsecase(repo: getIt(), clock: getIt()));
+  getIt.registerLazySingleton(() => WatchBranchWeekUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetClinicPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => const PlanBulkChangeUsecase());
   getIt.registerLazySingleton(() => ApplyBulkChangeUsecase(repo: getIt()));

@@ -98,4 +98,16 @@ abstract class DoctorsStrings {
   static const String scheduleSave = 'doctors.schedule.save';
   static const String scheduleBadge = 'doctors.schedule.badge';
   static const String calendarTimezone = 'doctors.calendar.timezone';
+  static const String todayNow = 'doctors.today.now';
+  static const String todayLater = 'doctors.today.later';
+  static const String todayFinished = 'doctors.today.finished';
+  static const String todayUntil = 'doctors.today.until';
+  static const String todayFrom = 'doctors.today.from';
+  static const String todayEmpty = 'doctors.today.empty';
+  static const String todaySeeWeek = 'doctors.today.see_week';
+  static const String weekThis = 'doctors.week.this_week';
+  static const String weekEmpty = 'doctors.week.empty';
+  static const String weekSyncedAt = 'doctors.week.synced_at';
+  static const String weekDatedHere = 'doctors.week.dated_here';
+  static const String branchPick = 'doctors.branch.pick';
 }

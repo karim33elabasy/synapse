@@ -491,6 +491,9 @@ abstract class AppRouter {
     watchPeriodsUsecase: getIt(),
     watchCalendarUsecase: getIt(),
     watchBranchesUsecase: getIt(),
+    watchTodayUsecase: getIt(),
+    watchBranchWeekUsecase: getIt(),
+    watchSyncStatusUsecase: getIt(),
   );
 
   static bool _can(BuildContext context, Permission p) {

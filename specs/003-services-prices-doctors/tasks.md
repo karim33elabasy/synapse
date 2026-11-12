@@ -199,9 +199,9 @@ widget, one screen) and ends with a **Verify** line. A task is not done until it
 
 ## Phase 10: US5 — See who works when (P2)
 
-- [ ] T105 [US5] Add `ScheduleResolver.dayView(doctors, schedules, periods, branchId, date, nowMinutes)` returning `DoctorDay` rows grouped `now`, `later`, `finished` (overnight periods from yesterday count for today until they end). Add 3 cases to `period_rules_test.dart`. **Verify:** tests pass; STD.
-- [ ] T106 [US5] Add `watchBranchWeek(branchId)` to repo and data source: active doctors working in the branch with all their non-deleted schedules and periods (one query each, combined in Dart). **Verify:** STD.
-- [ ] T107 [US5] Use cases `watch_today_usecase.dart` (dayView with `ClockService` converted to the clinic `timezone` from the local `organizations` row) and `watch_branch_week_usecase.dart`. Register. **Verify:** STD.
+- [X] T105 [US5] Add `ScheduleResolver.dayView(doctors, schedules, periods, branchId, date, nowMinutes)` returning `DoctorDay` rows grouped `now`, `later`, `finished` (overnight periods from yesterday count for today until they end). Add 3 cases to `period_rules_test.dart`. **Verify:** tests pass; STD.
+- [X] T106 [US5] Add `watchBranchWeek(branchId)` to repo and data source: active doctors working in the branch with all their non-deleted schedules and periods (one query each, combined in Dart). **Verify:** STD.
+- [X] T107 [US5] Use cases `watch_today_usecase.dart` (dayView with `ClockService` converted to the clinic `timezone` from the local `organizations` row) and `watch_branch_week_usecase.dart`. Register. **Verify:** STD.
 - [ ] T108 [US5] Build the Today tab `lib/features/doctors/presentation/widgets/today_tab.dart`: three groups (Working now "until …", Later today "from …", Finished), cards (avatar, title + name, specialty dot, hours, room); branch `AppSelect` only when the PC's member can see more than one branch; empty state "No doctor works in this branch today" with "See the week". Make Today the default tab. **Verify:** STD; run the app.
 - [ ] T109 [US5] Build the This week tab `lib/features/doctors/presentation/widgets/week_tab.dart` with `AppWeekGrid` (week start from `RegionDefaults.weekStartFor(org.settings)`), period blocks, ← → week navigation (mirrored in Arabic), "This week" button, a badge on days covered by a dated schedule, and "Brought up to date at …" from the existing sync status when offline. **Verify:** STD; run the app: a Ramadan date shows Ramadan hours.
 

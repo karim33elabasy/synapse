@@ -16,9 +16,11 @@ import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_week_entry_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
+import 'package:synapse/features/doctors/domain/usecases/offered_services_stream.dart';
 import 'package:uuid/uuid.dart';
 
 /// The doctors on this PC (specs/003 T086). Every write is synced to the clinic.
@@ -209,6 +211,59 @@ class LocalDoctorsDatasource {
                 )
               : ClinicCalendarModel.fromRow(rows.first),
         );
+  }
+
+  static const String _periodSelect =
+      'SELECT p.id, p.schedule_id, p.doctor_id, p.branch_id, p.weekday, p.starts, p.ends, p.room, p.label, '
+      'b.name AS branch_name FROM ${Tables.doctorPeriods} p '
+      'LEFT JOIN ${Tables.branches} b ON b.id = p.branch_id ';
+
+  /// The doctors who work in [branchId] with their schedules and periods there (specs/003 T106). Three
+  /// reactive queries (doctors, schedules, periods of the branch), combined here.
+  Stream<List<DoctorWeekEntry>> watchBranchWeek(String branchId) {
+    final ({String sql, List<Object?> args}) doctorQuery = DoctorsSql.list(
+      query: '',
+      includeInactive: false,
+    );
+    final Stream<List<DoctorEntity>> doctors = db
+        .watch(doctorQuery.sql, parameters: doctorQuery.args)
+        .map((List<DbRow> rows) => rows.map(DoctorModel.fromRow).toList());
+    final Stream<List<ScheduleEntity>> schedules = db
+        .watch(
+          'SELECT id, doctor_id, kind, valid_from, valid_to, label FROM ${Tables.doctorSchedules} WHERE deleted_at IS NULL',
+        )
+        .map((List<DbRow> rows) => rows.map(ScheduleModel.fromRow).toList());
+    final Stream<List<PeriodEntity>> periods = db
+        .watch(
+          '$_periodSelect WHERE p.deleted_at IS NULL AND p.branch_id = ?',
+          parameters: <Object?>[branchId],
+        )
+        .map((List<DbRow> rows) => rows.map(PeriodModel.fromRow).toList());
+    return combineLatest3<
+      List<DoctorEntity>,
+      List<ScheduleEntity>,
+      List<PeriodEntity>,
+      List<DoctorWeekEntry>
+    >(
+      doctors,
+      schedules,
+      periods,
+      (List<DoctorEntity> ds, List<ScheduleEntity> ss, List<PeriodEntity> ps) => <DoctorWeekEntry>[
+        for (final DoctorEntity d in ds)
+          if (d.worksIn(branchId))
+            DoctorWeekEntry(
+              doctor: d,
+              schedules: <ScheduleEntity>[
+                for (final ScheduleEntity s in ss)
+                  if (s.doctorId == d.id) s,
+              ],
+              periods: <PeriodEntity>[
+                for (final PeriodEntity p in ps)
+                  if (p.doctorId == d.id) p,
+              ],
+            ),
+      ],
+    );
   }
 
   Stream<List<ScheduleEntity>> watchSchedules(String doctorId) {

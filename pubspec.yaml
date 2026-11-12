@@ -30,6 +30,7 @@ dependencies:
   sqlite3: ^3.5.2
   sqlite_async: ^0.14.8
   supabase_flutter: ^2.18.3
+  timezone: ^0.11.2
   uuid: ^4.6.0
 
 dev_dependencies:

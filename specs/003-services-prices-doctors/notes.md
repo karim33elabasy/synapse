@@ -176,3 +176,17 @@ Decisions for the reviewer:
 - Period dialog releases focus before saving, so a pending time commit is applied first.
 - Periods are checked for overlap against the periods of the same schedule passed in by the screen (the screen's live list), not re-read from the database in the use case.
 - The working-hours tab builds its own cubits (schedules, periods per schedule, branches, clinic calendar) so the profile route needs no new providers.
+
+## Phase 10 (US5 who works when) — done in code
+
+Ticked after code and tests passed: T105 day view (`ScheduleResolver.dayView`, 3 new cases in `period_rules_test.dart`), T106 branch week (repo and datasource, three reactive queries combined), T107 use cases (`day_week_usecases.dart`: Today uses the clinic's time zone; the week uses the clinic's week start).
+
+Not ticked: T108 Today tab and T109 This week tab. Both are built and have widget tests (`today_week_test.dart`: Today shows "Working now" at 18:00 on a Monday; the week grid shows "5:00 pm – 11:00 pm"). Their verify step is a manual run of the app (quickstart US4 hours, a Ramadan date), so they stay open until someone runs it.
+
+Decisions for the reviewer:
+- Time zone: added the `timezone` package (^0.11.2). Its install also moved four transitive packages to newer patch or minor versions (intl 0.20.2 to 0.20.3, plus three others). The lock diff shows them; they were needed for resolution.
+- The Today view moves on by itself: a one-minute ticker, cancelled as soon as the screen closes (`minuteTicker`). Cancelling inner subscriptions is now synchronous in `combineLatest3`, so no timer is left behind in tests.
+- T109 asks for a badge on the days covered by a dated schedule. AppWeekGrid has no per-day hook, so the dated schedules in view appear as chips above the grid instead. Please review.
+- T109 "Brought up to date at": shown only when the sync status is offline and the last contact is known (`SyncStatusCubit`).
+- The Today view and the week view each build their own branch list. The branch picker appears only with more than one branch.
+- The doctors screen now opens on Today (T108), not on All doctors.

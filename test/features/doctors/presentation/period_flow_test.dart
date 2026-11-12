@@ -6,10 +6,12 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
+import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
@@ -55,6 +57,9 @@ DoctorActions _actions(_PeriodRepo repo) {
     watchPeriodsUsecase: WatchPeriodsUsecase(repo: repo),
     watchCalendarUsecase: WatchClinicCalendarUsecase(repo: repo),
     watchBranchesUsecase: WatchBranchesUsecase(repo: repo),
+    watchTodayUsecase: WatchTodayUsecase(repo: repo, clock: const SystemClockService()),
+    watchBranchWeekUsecase: WatchBranchWeekUsecase(repo: repo),
+    watchSyncStatusUsecase: null,
   );
 }
 

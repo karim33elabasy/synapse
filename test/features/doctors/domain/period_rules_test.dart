@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/rules/period_rules.dart';
@@ -112,5 +114,111 @@ void main() {
         isTrue,
       );
     });
+  });
+
+  group('day view', () {
+    final DoctorEntity doc = DoctorEntity.fake(id: 'd1', departmentId: 'dent');
+    final ScheduleEntity regular = const ScheduleEntity(
+      id: 'reg',
+      doctorId: 'd1',
+      kind: ScheduleKind.regular,
+    );
+    PeriodEntity period(String id, int weekday, int starts, int ends) => PeriodEntity(
+      id: id,
+      scheduleId: 'reg',
+      doctorId: 'd1',
+      branchId: 'b1',
+      weekday: weekday,
+      startsMin: starts,
+      endsMin: ends,
+    );
+
+    test('a period now, later and finished, grouped at 18:00 on a Monday', () {
+      final List<DoctorDay> day = ScheduleResolver.dayView(
+        doctors: <DoctorEntity>[doc],
+        schedules: <ScheduleEntity>[regular],
+        periods: <PeriodEntity>[
+          period('early', 1, _t(8), _t(12)),
+          period('now', 1, _t(17), _t(23)),
+          period('late', 1, _t(20), _t(21)),
+        ],
+        branchId: 'b1',
+        date: DateTime(2026, 11, 16),
+        nowMinutes: _t(18),
+      );
+      expect(day.map((DoctorDay d) => d.period.id), <String>['now', 'late', 'early']);
+      expect(day.map((DoctorDay d) => d.group), <DayGroup>[
+        DayGroup.now,
+        DayGroup.later,
+        DayGroup.finished,
+      ]);
+    });
+
+    test('a period from the day before that runs past midnight counts until it ends', () {
+      // Sunday 23:00 to 01:00 Monday: at 00:30 on Monday it is still on.
+      final List<DoctorDay> at0030 = ScheduleResolver.dayView(
+        doctors: <DoctorEntity>[doc],
+        schedules: <ScheduleEntity>[regular],
+        periods: <PeriodEntity>[period('night', 7, _t(23), _t(1))],
+        branchId: 'b1',
+        date: DateTime(2026, 11, 16),
+        nowMinutes: _t(0, 30),
+      );
+      expect(at0030.single.group, DayGroup.now);
+      expect(at0030.single.endsMin, _t(1));
+
+      final List<DoctorDay> at0200 = ScheduleResolver.dayView(
+        doctors: <DoctorEntity>[doc],
+        schedules: <ScheduleEntity>[regular],
+        periods: <PeriodEntity>[period('night', 7, _t(23), _t(1))],
+        branchId: 'b1',
+        date: DateTime(2026, 11, 16),
+        nowMinutes: _t(2),
+      );
+      expect(at0200.single.group, DayGroup.finished);
+    });
+
+    test(
+      'a dated schedule on the day replaces the regular week; a doctor of another branch is left out',
+      () {
+        final ScheduleEntity ramadan = ScheduleEntity(
+          id: 'rm',
+          doctorId: 'd1',
+          kind: ScheduleKind.dated,
+          validFrom: DateTime(2026, 11, 15),
+          validTo: DateTime(2026, 11, 20),
+        );
+        final List<DoctorDay> day = ScheduleResolver.dayView(
+          doctors: <DoctorEntity>[doc],
+          schedules: <ScheduleEntity>[regular, ramadan],
+          periods: <PeriodEntity>[
+            period('regular-mon', 1, _t(9), _t(10)),
+            PeriodEntity(
+              id: 'rm-mon',
+              scheduleId: 'rm',
+              doctorId: 'd1',
+              branchId: 'b1',
+              weekday: 1,
+              startsMin: _t(20),
+              endsMin: _t(22),
+            ),
+          ],
+          branchId: 'b1',
+          date: DateTime(2026, 11, 16),
+          nowMinutes: _t(12),
+        );
+        expect(day.map((DoctorDay d) => d.period.id), <String>['rm-mon']);
+
+        final List<DoctorDay> otherBranch = ScheduleResolver.dayView(
+          doctors: <DoctorEntity>[doc],
+          schedules: <ScheduleEntity>[regular],
+          periods: <PeriodEntity>[period('p', 1, _t(9), _t(10))],
+          branchId: 'b2',
+          date: DateTime(2026, 11, 16),
+          nowMinutes: _t(12),
+        );
+        expect(otherBranch, isEmpty);
+      },
+    );
   });
 }

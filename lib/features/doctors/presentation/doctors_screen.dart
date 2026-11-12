@@ -23,6 +23,8 @@ import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_sheet.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
+import 'package:synapse/features/doctors/presentation/widgets/today_tab.dart';
+import 'package:synapse/features/doctors/presentation/widgets/week_tab.dart';
 
 enum _DoctorsTab { today, thisWeek, all }
 
@@ -37,7 +39,7 @@ class DoctorsScreen extends StatefulWidget {
 }
 
 class _DoctorsScreenState extends State<DoctorsScreen> {
-  _DoctorsTab _tab = _DoctorsTab.all;
+  _DoctorsTab _tab = _DoctorsTab.today;
   final TextEditingController _search = TextEditingController();
 
   @override
@@ -83,13 +85,14 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
         ),
         const SizedBox(height: AppSizes.s16),
         Expanded(
-          child: _tab == _DoctorsTab.all
-              ? _allDoctors(context, departments)
-              : AppEmptyState(
-                  icon: AppIcons.doctors,
-                  title: DoctorsStrings.soonTitle.tr(),
-                  body: DoctorsStrings.soonBody.tr(),
-                ),
+          child: switch (_tab) {
+            _DoctorsTab.today => TodayTab(
+              actions: widget.actions,
+              onSeeWeek: () => setState(() => _tab = _DoctorsTab.thisWeek),
+            ),
+            _DoctorsTab.thisWeek => WeekTab(actions: widget.actions),
+            _DoctorsTab.all => _allDoctors(context, departments),
+          },
         ),
       ],
     );

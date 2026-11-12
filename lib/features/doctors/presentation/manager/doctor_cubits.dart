@@ -1,6 +1,8 @@
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
+import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/utils/currency_code.dart';
@@ -11,8 +13,10 @@ import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_week_entry_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
+import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/offered_services_stream.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
@@ -183,6 +187,33 @@ class ClinicCalendarCubit extends StreamCubit<ClinicCalendarEntity> {
   ClinicCalendarCubit({required this.watchUsecase});
 
   final WatchClinicCalendarUsecase watchUsecase;
+
+  void watch() => listenTo(watchUsecase(params: const NoParams()));
+}
+
+/// The Today view for one branch, live and moving with the clinic's clock.
+class TodayCubit extends StreamCubit<TodayView> {
+  TodayCubit({required this.watchUsecase});
+
+  final WatchTodayUsecase watchUsecase;
+
+  void watch(String branchId) => listenTo(watchUsecase(params: branchId));
+}
+
+/// The doctors working in one branch, with their hours, for the week grid.
+class WeekCubit extends StreamCubit<List<DoctorWeekEntry>> {
+  WeekCubit({required this.watchUsecase});
+
+  final WatchBranchWeekUsecase watchUsecase;
+
+  void watch(String branchId) => listenTo(watchUsecase(params: branchId));
+}
+
+/// The sync status, for the "brought up to date" line of the week view.
+class SyncStatusCubit extends StreamCubit<SyncStatusEntity> {
+  SyncStatusCubit({required this.watchUsecase});
+
+  final WatchSyncStatusUsecase watchUsecase;
 
   void watch() => listenTo(watchUsecase(params: const NoParams()));
 }

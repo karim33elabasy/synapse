@@ -6,6 +6,7 @@ import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_week_entry_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
@@ -72,6 +73,11 @@ class DoctorsRepoImpl with RepoExecutor implements DoctorsRepo {
       );
       return unit;
     });
+  }
+
+  @override
+  Stream<Either<Failure, List<DoctorWeekEntry>>> watchBranchWeek(String branchId) {
+    return executeStream<List<DoctorWeekEntry>>(() => datasource.watchBranchWeek(branchId));
   }
 
   @override

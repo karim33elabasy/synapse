@@ -748,6 +748,24 @@
     },
     "calendar": {
       "timezone": "Clinic time zone"
+    },
+    "today": {
+      "now": "Working now",
+      "later": "Later today",
+      "finished": "Finished",
+      "until": "until {}",
+      "from": "from {}",
+      "empty": "No doctor works in this branch today.",
+      "see_week": "See the week"
+    },
+    "week": {
+      "this_week": "This week",
+      "empty": "No doctor works in this branch this week.",
+      "synced_at": "Brought up to date at {}",
+      "dated_here": "Dated hours in this week"
+    },
+    "branch": {
+      "pick": "Branch"
     }
   }
 }
