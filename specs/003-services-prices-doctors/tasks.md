@@ -225,8 +225,8 @@ widget, one screen) and ends with a **Verify** line. A task is not done until it
 - [ ] T118 [P] Add a "Slice 003" section to `docs/SUPABASE.md` §8 (migration list, advisors warnings, pgTAP summary) and a change-log row. **Verify:** file renders; the listed migrations match `list_migrations` on dev.
 - [ ] T119 Create `test/features/catalog/data/bulk_speed_test.dart`: 500 services in a `TestDatabase`, `applyBulkChange` +10%; assert it finishes in under 1,000 ms; record the time in `notes.md`. **Verify:** test passes.
 - [ ] T120 Walk the screen checklist of `docs/DESIGN_SYSTEM.md` §13 for: catalog, choose specialties, price entry, bulk sheet, service detail, service sheet, what price, doctors (3 tabs), doctor sheet, doctor profile (3 tabs), period dialog — in Arabic and English, light and dark, at 1366 and 800 wide; fix what fails; record per screen in `notes.md`. **Verify:** STD.
-- [ ] T121 Final run: STD; MCP `get_advisors` security and performance (no new ERROR); `bash tool/check_no_stubs.sh` → `No stubs`; every task above marked `[X]`; summary in `notes.md`.
-- [ ] T122 Manual checks for the owner (people and machines needed, not an agent): quickstart "Offline" two-PC test (needs slice 002's PowerSync instance), "Gulf readiness" test, SC-001 timing with the dental pilot, and the dental preset review (set `"reviewed": true` after it). Results in `notes.md`.
+- [ ] T121 Final run: STD; MCP `get_advisors` security and performance (no new ERROR); `bash tool/check_no_stubs.sh` → `No stubs`; every task above marked `[X]`. **Verify:** all four STD lines pass; summary written in `notes.md`.
+- [ ] T122 Manual checks for the owner (people and machines needed, not an agent): quickstart "Offline" two-PC test (needs slice 002's PowerSync instance), "Gulf readiness" test, SC-001 timing with the dental pilot, and the dental preset review (set `"reviewed": true` after it). **Verify:** `notes.md` has a dated result line for each of the four checks.
 
 ---
 

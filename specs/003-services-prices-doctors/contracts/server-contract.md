@@ -8,8 +8,13 @@ using the same SQL, then advisors are run (research R14).
 
 | File (name part) | Contents |
 | --- | --- |
-| `create_catalog` | `departments`, `catalog_items`, `item_prices`, `price_changes`; RLS select for members; insert-only trigger on `price_changes`; insert policy on `price_changes` (`updated_by = my_member_id(org_id)` and `has_permission(org_id, 'catalog.manage')`); `catalog_search_text()` |
-| `create_doctors` | `doctors`, `doctor_services`, `doctor_schedules`, `doctor_periods`; RLS select for members; `field_times` on every mergeable table |
+| `create_departments` | `departments`; RLS select for members |
+| `create_catalog_items` | `catalog_items`; RLS select |
+| `create_item_prices` | `item_prices`; RLS select |
+| `create_price_changes` | `price_changes`; insert-only trigger; insert policy (`updated_by = my_member_id(org_id)` and `has_permission(org_id, 'catalog.manage')`) |
+| `create_catalog_search_text` | `catalog_search_text()` |
+| `create_doctors` | `doctors`; FK `item_prices.doctor_id` |
+| `create_doctor_services` · `create_doctor_schedules` · `create_doctor_periods` | one table each; RLS select; `field_times` on every mergeable table |
 | `create_merge_row` | `merge_row()` (below) |
 | `extend_permissions_catalog` | `role_templates()` gains `catalog.manage`, `doctors.manage` for owner; `update roles set permissions = permissions || …` where `key = 'owner'` |
 | `extend_audit_log_catalog` | Widen the `entity` and `action` checks; insert policy accepts the new entities with their permission |
@@ -68,8 +73,4 @@ doctors, doctor_services, doctor_schedules, doctor_periods   WHERE org_id IN my_
 
 | File | Proves |
 | --- | --- |
-| `catalog_isolation.test.sql` | Clinic A cannot read B's rows in all eight tables; `merge_row` refuses a row of B |
-| `catalog_permissions.test.sql` | Receptionist: every `merge_row` table refused, `price_changes` insert refused; owner allowed |
-| `merge_row.test.sql` | Field merge: later wins per column; earlier loses; device clock ahead clamps to arrival; foreign key of another org refused; unknown table / column ignored or refused; deterministic id from two "PCs" merges into one row |
-| `effective_price.test.sql` | Doctor → branch → clinic → null order |
-| `price_changes_insert_only.test.sql` | Update and delete refused |
+| `catalog_security.test.sql` | One file (tasks T025, T115): isolation of all eight tables; receptionist refused on `merge_row` and `price_changes`; owner allowed; later field wins, earlier loses; foreign id of another clinic refused; same id twice gives one row; `price_changes` update refused; Arabic search parity; `effective_price` order doctor → branch → clinic → null |
