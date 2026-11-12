@@ -1,6 +1,9 @@
 {
   "common": {
-    "app_name": "SYNAPSE"
+    "app_name": "SYNAPSE",
+    "validation": {
+      "reason_required": "Write the reason (up to 200 characters)."
+    }
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -10,7 +13,10 @@
     "not_found": "We could not find this page",
     "try_again": "Try again",
     "startup_failed": "The app could not start",
-    "startup_failed_body": "Something went wrong while opening the data on this device. Close the app and open it again. If it keeps happening, contact us."
+    "startup_failed_body": "Something went wrong while opening the data on this device. Close the app and open it again. If it keeps happening, contact us.",
+    "needs_internet": "This needs the internet. Connect and try again.",
+    "not_allowed": "You are not allowed to do this. Ask the clinic owner.",
+    "not_configured": "This build is not connected to a clinic server."
   },
   "shell": {
     "nav": {
@@ -191,5 +197,55 @@
     "sample_name": "Sample name",
     "empty_title": "Empty state",
     "error_title": "Something went wrong"
+  },
+  "auth": {
+    "errors": {
+      "wrong_credentials": "The sign-in name or password is wrong.",
+      "account_disabled": "This account is turned off. Ask the clinic owner.",
+      "wrong_pin": "Wrong PIN. {} tries left.",
+      "pin_blocked": "Too many wrong PINs. Sign in again to unlock.",
+      "waiting_changes": "{} changes are still waiting to be sent. Sign out once this PC has been online."
+    },
+    "validation": {
+      "sign_in_name_invalid": "Use 3 to 32 English letters, digits, dots or hyphens, starting with a letter.",
+      "keyboard_language": "Check the keyboard language: sign-in names use English letters.",
+      "password_too_short": "The password must be at least 8 characters.",
+      "password_too_long": "The password is too long (72 characters at most).",
+      "password_same_as_name": "The password cannot be the same as the sign-in name.",
+      "password_invalid": "This password is not accepted.",
+      "pin_length": "The PIN must be 4 to 6 digits.",
+      "pin_mismatch": "The two PINs are not the same.",
+      "pin_too_simple": "This PIN is too easy to guess. Avoid 0000 or 1234."
+    }
+  },
+  "devices": {
+    "errors": {
+      "owner_must_register": "The clinic owner must set up this PC first."
+    },
+    "validation": {
+      "name_length": "The PC name must be 2 to 40 characters."
+    }
+  },
+  "staff": {
+    "errors": {
+      "last_owner": "The clinic must keep at least one active owner.",
+      "name_taken": "This sign-in name is already used. Choose another."
+    },
+    "validation": {
+      "name_length": "The name must be 2 to 60 characters."
+    }
+  },
+  "settings": {
+    "validation": {
+      "idle_minutes_range": "Enter a whole number of minutes from 1 to 30."
+    }
+  },
+  "sync": {
+    "status": {
+      "up_to_date": "Up to date",
+      "offline": "Working offline",
+      "waiting": "{} changes waiting",
+      "needs_attention": "Needs attention"
+    }
   }
 }

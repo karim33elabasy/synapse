@@ -8,4 +8,7 @@ abstract class ErrorStrings {
   static const String startupFailedBody = 'errors.startup_failed_body';
   static const String notFound = 'errors.not_found';
   static const String tryAgain = 'errors.try_again';
+  static const String needsInternet = 'errors.needs_internet';
+  static const String notAllowed = 'errors.not_allowed';
+  static const String notConfigured = 'errors.not_configured';
 }

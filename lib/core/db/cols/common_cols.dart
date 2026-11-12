@@ -8,4 +8,5 @@ abstract class CommonCols {
   static const String updatedBy = 'updated_by';
   static const String deviceId = 'device_id';
   static const String deletedAt = 'deleted_at';
+  static const String serverReceivedAt = 'server_received_at';
 }

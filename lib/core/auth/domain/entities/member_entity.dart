@@ -1,0 +1,34 @@
+import 'package:equatable/equatable.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+
+/// A staff member of the clinic, as the app needs to know them. Never holds a PIN or hash.
+class MemberEntity extends Equatable {
+  const MemberEntity({
+    required this.id,
+    required this.displayName,
+    required this.signInName,
+    required this.roleKey,
+    required this.isActive,
+    required this.hasPin,
+    required this.mustChangePassword,
+  });
+
+  final String id;
+  final String displayName;
+  final String signInName;
+  final RoleKey roleKey;
+  final bool isActive;
+  final bool hasPin;
+  final bool mustChangePassword;
+
+  @override
+  List<Object?> get props => <Object?>[
+    id,
+    displayName,
+    signInName,
+    roleKey,
+    isActive,
+    hasPin,
+    mustChangePassword,
+  ];
+}

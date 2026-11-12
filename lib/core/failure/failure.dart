@@ -41,6 +41,70 @@ class StorageLockedFailure extends Failure {
     : super(errorMessage: 'storage_locked', messageKey: 'errors.storage_locked');
 }
 
+/// An online-only action had no connection, or timed out after 10 seconds.
+class NeedsInternetFailure extends Failure {
+  const NeedsInternetFailure()
+    : super(errorMessage: 'needs_internet', messageKey: 'errors.needs_internet');
+}
+
+class WrongCredentialsFailure extends Failure {
+  const WrongCredentialsFailure()
+    : super(errorMessage: 'wrong_credentials', messageKey: 'auth.errors.wrong_credentials');
+}
+
+class AccountDisabledFailure extends Failure {
+  const AccountDisabledFailure()
+    : super(errorMessage: 'account_disabled', messageKey: 'auth.errors.account_disabled');
+}
+
+/// A wrong PIN. The UI shows how many tries are left.
+class WrongPinFailure extends Failure {
+  const WrongPinFailure({required this.triesLeft})
+    : super(errorMessage: 'wrong_pin', messageKey: 'auth.errors.wrong_pin');
+
+  final int triesLeft;
+
+  @override
+  List<Object?> get props => <Object?>[errorMessage, messageKey, triesLeft];
+}
+
+class PinBlockedFailure extends Failure {
+  const PinBlockedFailure()
+    : super(errorMessage: 'pin_blocked', messageKey: 'auth.errors.pin_blocked');
+}
+
+/// The permission is missing on the PC, or the server said `not_allowed`.
+class NotAllowedFailure extends Failure {
+  const NotAllowedFailure() : super(errorMessage: 'not_allowed', messageKey: 'errors.not_allowed');
+}
+
+class LastOwnerFailure extends Failure {
+  const LastOwnerFailure()
+    : super(errorMessage: 'last_owner', messageKey: 'staff.errors.last_owner');
+}
+
+class SignInNameTakenFailure extends Failure {
+  const SignInNameTakenFailure()
+    : super(errorMessage: 'sign_in_name_taken', messageKey: 'staff.errors.name_taken');
+}
+
+/// Sign-out refused: [count] changes of this member are still unsent.
+class WaitingChangesFailure extends Failure {
+  const WaitingChangesFailure({required this.count})
+    : super(errorMessage: 'waiting_changes', messageKey: 'auth.errors.waiting_changes');
+
+  final int count;
+
+  @override
+  List<Object?> get props => <Object?>[errorMessage, messageKey, count];
+}
+
+/// A receptionist signed in on a PC that has no clinic yet.
+class NotRegisteredFailure extends Failure {
+  const NotRegisteredFailure()
+    : super(errorMessage: 'not_registered', messageKey: 'devices.errors.owner_must_register');
+}
+
 /// Exceptions thrown by data sources. Repositories turn them into [Failure]s.
 class AppException implements Exception {
   const AppException(this.type);
@@ -62,4 +126,22 @@ class StorageLockedException extends AppException {
 
 class NotFoundException extends AppException {
   const NotFoundException() : super('NotFound');
+}
+
+/// Nobody is unlocked, so there is no author for a write.
+class NoActiveMemberException extends AppException {
+  const NoActiveMemberException() : super('NoActiveMember');
+}
+
+/// An online-only action had no connection or timed out.
+class NeedsInternetException extends AppException {
+  const NeedsInternetException() : super('NeedsInternet');
+}
+
+/// The server refused with a short code (`not_allowed`, `last_owner`, ...).
+/// Only the code is kept, never a server message.
+class ServerCodeException extends AppException {
+  const ServerCodeException(this.code) : super('ServerCode');
+
+  final String code;
 }

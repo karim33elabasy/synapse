@@ -138,3 +138,38 @@ the translation key. The design gallery's test texts are left out.
 | `patients.history.registered` | اتسجّل | Registered |
 | `patients.history.details_changed` | اتعدّلت البيانات | Details changed |
 | `patients.history.family_linked` | اتربط بالأسرة | Linked to family |
+
+## Sign-in, PC and sync (slice 002)
+
+| Key | Arabic | English |
+| --- | --- | --- |
+| `errors.needs_internet` | ده محتاج نت. وصّلي النت وجرّبي تاني. | This needs the internet. Connect and try again. |
+| `errors.not_allowed` | مش مسموح ليكي بالحاجة دي. اسألي صاحب العيادة. | You are not allowed to do this. Ask the clinic owner. |
+| `errors.not_configured` | النسخة دي مش متوصّلة بسيرفر العيادة. | This build is not connected to a clinic server. |
+| `common.validation.reason_required` | اكتبي السبب (200 حرف بالكتير). | Write the reason (up to 200 characters). |
+| `auth.errors.wrong_credentials` | اسم الدخول أو كلمة السر غلط. | The sign-in name or password is wrong. |
+| `auth.errors.account_disabled` | الحساب ده متوقّف. اسألي صاحب العيادة. | This account is turned off. Ask the clinic owner. |
+| `auth.errors.wrong_pin` | الرقم السري غلط. فاضل {} محاولات. | Wrong PIN. {} tries left. |
+| `auth.errors.pin_blocked` | جرّبتي رقم سري غلط كتير. سجّلي دخول من الأول علشان تفتحي. | Too many wrong PINs. Sign in again to unlock. |
+| `auth.errors.waiting_changes` | لسه فيه {} تعديلات مستنية تتبعت. اخرجي بعد ما الجهاز يتوصّل بالنت. | {} changes are still waiting to be sent. Sign out once this PC has been online. |
+| `auth.validation.sign_in_name_invalid` | استخدمي من 3 لـ 32 حرف إنجليزي أو رقم أو نقطة أو شرطة، وابدئي بحرف. | Use 3 to 32 English letters, digits, dots or hyphens, starting with a letter. |
+| `auth.validation.keyboard_language` | اتأكدي من لغة الكيبورد: اسم الدخول بحروف إنجليزي. | Check the keyboard language: sign-in names use English letters. |
+| `auth.validation.password_too_short` | كلمة السر لازم تبقى 8 حروف على الأقل. | The password must be at least 8 characters. |
+| `auth.validation.password_too_long` | كلمة السر طويلة أوي (72 حرف بالكتير). | The password is too long (72 characters at most). |
+| `auth.validation.password_same_as_name` | كلمة السر مينفعش تبقى زي اسم الدخول. | The password cannot be the same as the sign-in name. |
+| `auth.validation.password_invalid` | كلمة السر دي مش مقبولة. | This password is not accepted. |
+| `auth.validation.pin_length` | الرقم السري لازم يبقى من 4 لـ 6 أرقام. | The PIN must be 4 to 6 digits. |
+| `auth.validation.pin_mismatch` | الرقمين مش زي بعض. | The two PINs are not the same. |
+| `auth.validation.pin_too_simple` | الرقم ده سهل يتخمّن. متستخدميش 0000 أو 1234. | This PIN is too easy to guess. Avoid 0000 or 1234. |
+| `devices.errors.owner_must_register` | صاحب العيادة لازم يجهّز الجهاز ده الأول. | The clinic owner must set up this PC first. |
+| `devices.validation.name_length` | اسم الجهاز لازم يبقى من 2 لـ 40 حرف. | The PC name must be 2 to 40 characters. |
+| `staff.errors.last_owner` | لازم العيادة يفضل فيها صاحب عيادة واحد شغّال على الأقل. | The clinic must keep at least one active owner. |
+| `staff.errors.name_taken` | اسم الدخول ده مستخدم. اختاري اسم تاني. | This sign-in name is already used. Choose another. |
+| `staff.validation.name_length` | الاسم لازم يبقى من 2 لـ 60 حرف. | The name must be 2 to 60 characters. |
+| `settings.validation.idle_minutes_range` | اكتبي عدد دقايق صحيح من 1 لـ 30. | Enter a whole number of minutes from 1 to 30. |
+| `sync.status.up_to_date` | كله متحدّث | Up to date |
+| `sync.status.offline` | شغّالين من غير نت | Working offline |
+| `sync.status.waiting` | {} تعديلات مستنية | {} changes waiting |
+| `sync.status.needs_attention` | محتاج انتباه | Needs attention |
+
+Terms used across slice 002 screens: sign in = سجّلي دخول; sign-in name = اسم الدخول; password = كلمة السر; PIN = الرقم السري; lock = اقفلي الشاشة; switch user = غيّري المستخدم; this PC = الجهاز ده; staff = الموظفين; needs attention = محتاج انتباه; up to date = كله متحدّث; working offline = شغّالين من غير نت; changes waiting = تعديلات مستنية.

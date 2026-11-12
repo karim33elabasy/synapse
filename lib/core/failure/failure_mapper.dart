@@ -1,7 +1,15 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, AuthRetryableFetchException, FunctionException, PostgrestException;
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 
 /// The single table from exceptions to [Failure]s.
+///
+/// No server message ever reaches a screen: only a short code is read, and each code maps
+/// to a translated key. Patient data and credentials never reach logs.
 abstract class FailureMapper {
   static Failure map(Object error, StackTrace trace) {
     if (error is Failure) {
@@ -13,6 +21,27 @@ abstract class FailureMapper {
     if (error is NotFoundException) {
       return const NotFoundFailure();
     }
+    if (error is NoActiveMemberException) {
+      return const NotAllowedFailure();
+    }
+    if (error is NeedsInternetException ||
+        error is TimeoutException ||
+        error is SocketException ||
+        error is HttpException) {
+      return const NeedsInternetFailure();
+    }
+    if (error is ServerCodeException) {
+      return fromServerCode(error.code);
+    }
+    if (error is AuthException) {
+      return _fromAuth(error);
+    }
+    if (error is FunctionException) {
+      return _fromFunction(error);
+    }
+    if (error is PostgrestException) {
+      return fromServerCode(error.message.trim());
+    }
     // Only the type is kept: an exception message could contain patient data.
     final String type = error is AppException ? error.type : error.runtimeType.toString();
     AppLogger.error('failure: $type');
@@ -20,5 +49,72 @@ abstract class FailureMapper {
       return StorageFailure(errorMessage: type);
     }
     return Failure(errorMessage: type, messageKey: 'errors.generic');
+  }
+
+  /// Maps a short server code (from `P0001` messages or the `staff-admin` body).
+  static Failure fromServerCode(String code) {
+    switch (code) {
+      case 'not_allowed':
+        return const NotAllowedFailure();
+      case 'last_owner':
+        return const LastOwnerFailure();
+      case 'sign_in_name_taken':
+        return const SignInNameTakenFailure();
+      case 'sign_in_name_invalid':
+        return const ValidationFailure(
+          field: 'signInName',
+          messageKey: 'auth.validation.sign_in_name_invalid',
+        );
+      case 'password_invalid':
+        return const ValidationFailure(
+          field: 'password',
+          messageKey: 'auth.validation.password_invalid',
+        );
+      case 'reason_required':
+        return const ValidationFailure(
+          field: 'reason',
+          messageKey: 'common.validation.reason_required',
+        );
+      case 'name_invalid':
+        return const ValidationFailure(field: 'name', messageKey: 'devices.validation.name_length');
+      case 'out_of_range':
+        return const ValidationFailure(
+          field: 'minutes',
+          messageKey: 'settings.validation.idle_minutes_range',
+        );
+      case 'branch_not_found':
+      case 'member_not_found':
+      case 'role_not_found':
+        return const NotFoundFailure();
+    }
+    AppLogger.error('failure: server code $code');
+    return const Failure(errorMessage: 'server_code', messageKey: 'errors.generic');
+  }
+
+  static Failure _fromAuth(AuthException e) {
+    final String code = (e.code ?? '').toLowerCase();
+    if (e is AuthRetryableFetchException) {
+      return const NeedsInternetFailure();
+    }
+    if (code == 'user_banned') {
+      return const AccountDisabledFailure();
+    }
+    if (code == 'invalid_credentials' || code == 'user_not_found' || e.statusCode == '400') {
+      return const WrongCredentialsFailure();
+    }
+    AppLogger.error('failure: AuthException ${e.statusCode} $code');
+    return const Failure(errorMessage: 'auth_exception', messageKey: 'errors.generic');
+  }
+
+  static Failure _fromFunction(FunctionException e) {
+    final Object? details = e.details;
+    if (details is Map && details['code'] is String) {
+      return fromServerCode(details['code'] as String);
+    }
+    if (e.status == 401 || e.status == 403) {
+      return const NotAllowedFailure();
+    }
+    AppLogger.error('failure: FunctionException ${e.status}');
+    return const Failure(errorMessage: 'function_exception', messageKey: 'errors.generic');
   }
 }
