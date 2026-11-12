@@ -43,6 +43,15 @@ class _AppTimeFieldState extends State<AppTimeField> {
     }
   }
 
+  /// A complete, valid time is reported while typing, so a save that follows at once reads it. The text
+  /// is only reshaped to the clock form on commit (leaving the field or Enter).
+  void _live(String text) {
+    final int? minutes = TimeInput.parse(text.trim());
+    if (minutes != null) {
+      widget.onChanged(minutes);
+    }
+  }
+
   void _commit() {
     final String text = _controller.text.trim();
     if (text.isEmpty) {
@@ -80,6 +89,7 @@ class _AppTimeFieldState extends State<AppTimeField> {
       ltr: true,
       autofocus: widget.autofocus,
       errorText: _errorKey?.tr(),
+      onChanged: _live,
       onSubmitted: (String _) => _commit(),
     );
   }

@@ -28,6 +28,7 @@ import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_sheet.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
 import 'package:synapse/features/doctors/presentation/widgets/doctor_services_tab.dart';
+import 'package:synapse/features/doctors/presentation/widgets/working_hours_tab.dart';
 
 enum _ProfileTab { details, services, hours }
 
@@ -112,11 +113,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 data: data,
                 actions: widget.actions,
               ),
-              _ProfileTab.hours => AppEmptyState(
-                icon: AppIcons.calendar,
-                title: DoctorsStrings.profileTabHours.tr(),
-                body: DoctorsStrings.profileHoursSoon.tr(),
-              ),
+              _ProfileTab.hours => WorkingHoursTab(doctor: doctor, actions: widget.actions),
             },
           ),
         ),

@@ -2,8 +2,12 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/features/doctors/data/datasources/local_doctors_datasource.dart';
+import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 
@@ -66,6 +70,47 @@ class DoctorsRepoImpl with RepoExecutor implements DoctorsRepo {
         itemId: params.itemId,
         rule: OfferRule.fromValue(params.rule),
       );
+      return unit;
+    });
+  }
+
+  @override
+  Stream<Either<Failure, List<DoctorBranchEntity>>> watchBranches() {
+    return executeStream<List<DoctorBranchEntity>>(datasource.watchBranches);
+  }
+
+  @override
+  Stream<Either<Failure, ClinicCalendarEntity>> watchClinicCalendar() {
+    return executeStream<ClinicCalendarEntity>(datasource.watchClinicCalendar);
+  }
+
+  @override
+  Stream<Either<Failure, List<ScheduleEntity>>> watchSchedules(String doctorId) {
+    return executeStream<List<ScheduleEntity>>(() => datasource.watchSchedules(doctorId));
+  }
+
+  @override
+  Stream<Either<Failure, List<PeriodEntity>>> watchPeriods(String scheduleId) {
+    return executeStream<List<PeriodEntity>>(() => datasource.watchPeriods(scheduleId));
+  }
+
+  @override
+  Future<Either<Failure, String>> saveDatedSchedule({required SaveDatedScheduleParams params}) {
+    return execute<String>(() => datasource.saveDatedSchedule(params));
+  }
+
+  @override
+  Future<Either<Failure, Unit>> savePeriod({required SavePeriodParams params}) {
+    return execute<Unit>(() async {
+      await datasource.savePeriod(params);
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> endPeriod({required EndPeriodParams params}) {
+    return execute<Unit>(() async {
+      await datasource.endPeriod(params);
       return unit;
     });
   }

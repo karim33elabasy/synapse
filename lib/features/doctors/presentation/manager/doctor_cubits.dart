@@ -8,9 +8,14 @@ import 'package:synapse/features/catalog/domain/entities/department_entity.dart'
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
+import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/offered_services_stream.dart';
+import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 
 /// The doctors list, live, filtered by the search text and the "show turned-off" switch.
 class DoctorsListCubit extends StreamCubit<List<DoctorEntity>> {
@@ -144,4 +149,40 @@ class DoctorProfileCubit extends StreamCubit<DoctorProfileData> {
       ),
     );
   }
+}
+
+/// The doctor's schedules, live (the regular week first).
+class SchedulesCubit extends StreamCubit<List<ScheduleEntity>> {
+  SchedulesCubit({required this.watchUsecase});
+
+  final WatchSchedulesUsecase watchUsecase;
+
+  void watch(String doctorId) => listenTo(watchUsecase(params: doctorId));
+}
+
+/// The periods of one schedule, live.
+class PeriodsCubit extends StreamCubit<List<PeriodEntity>> {
+  PeriodsCubit({required this.watchUsecase});
+
+  final WatchPeriodsUsecase watchUsecase;
+
+  void watch(String scheduleId) => listenTo(watchUsecase(params: scheduleId));
+}
+
+/// The clinic's active branches, live.
+class BranchesCubit extends StreamCubit<List<DoctorBranchEntity>> {
+  BranchesCubit({required this.watchUsecase});
+
+  final WatchBranchesUsecase watchUsecase;
+
+  void watch() => listenTo(watchUsecase(params: const NoParams()));
+}
+
+/// The clinic's calendar (time zone and week start), live.
+class ClinicCalendarCubit extends StreamCubit<ClinicCalendarEntity> {
+  ClinicCalendarCubit({required this.watchUsecase});
+
+  final WatchClinicCalendarUsecase watchUsecase;
+
+  void watch() => listenTo(watchUsecase(params: const NoParams()));
 }

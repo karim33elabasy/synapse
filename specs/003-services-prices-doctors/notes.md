@@ -163,3 +163,16 @@ Deviations, for the reviewer:
 - The offered-services and own-price data come through one profile cubit (`DoctorProfileCubit`), which reads the doctor, the offered services, the clinic services, the currency and the doctor's own prices together.
 
 Gate on this commit: format, analyze, UI rules and no-stubs pass; `flutter test` has the 8 known golden and two_devices failures listed above and nothing new (doctor tests: 17 passing).
+
+## Phase 9 (US4 working week) — done in code
+
+Ticked after code and tests passed: T095 entities, T096 period rules, T097 schedule resolver, T098 rules test (10 cases in `period_rules_test.dart`), T099 repo and datasource (periods soft-deleted, reasons written to `audit_log` with `reason`), T100 save period use case, T101 end, copy, dated-schedule and watch use cases, T102 period dialog, T104 widget flow test (add 17:00–23:00 saved; 22:00–23:30 refused with the overlap message, nothing saved).
+
+Not ticked: T103 working-hours tab. Code is in `widgets/working_hours_tab.dart`; its verify step "run the app: enter quickstart US4 hours" is a manual check (owner or a run on a display).
+
+Decisions for the reviewer:
+- Reason rule (T100): the task says "when isInUse and no reason → ReasonRequiredFailure". Applied only to changing or removing an existing period. Adding a period needs no reason, and copies are new periods, so they need none either. Reason: adding a period changes no hours anyone has relied on, and the regular week is always "in use", so asking for a reason on every add would block the first setup. Please confirm this reading.
+- `AppTimeField` (shared widget) now reports a complete, valid time while typing, not only on blur or Enter. Without this a time typed right before Save was lost. The text is still reshaped on blur. The gallery golden for the time field was not changed.
+- Period dialog releases focus before saving, so a pending time commit is applied first.
+- Periods are checked for overlap against the periods of the same schedule passed in by the screen (the screen's live list), not re-read from the database in the use case.
+- The working-hours tab builds its own cubits (schedules, periods per schedule, branches, clinic calendar) so the profile route needs no new providers.

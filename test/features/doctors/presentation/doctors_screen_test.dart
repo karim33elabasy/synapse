@@ -8,11 +8,16 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
+import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
+import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
@@ -63,6 +68,45 @@ class _DoctorsRepo implements DoctorsRepo {
   @override
   Future<Either<Failure, Unit>> setServiceRule({required SetServiceRuleParams params}) async =>
       const Right<Failure, Unit>(unit);
+
+  @override
+  Stream<Either<Failure, List<DoctorBranchEntity>>> watchBranches() =>
+      Stream<Either<Failure, List<DoctorBranchEntity>>>.value(
+        const Right<Failure, List<DoctorBranchEntity>>(<DoctorBranchEntity>[]),
+      );
+
+  @override
+  Stream<Either<Failure, ClinicCalendarEntity>> watchClinicCalendar() =>
+      Stream<Either<Failure, ClinicCalendarEntity>>.value(
+        const Right<Failure, ClinicCalendarEntity>(
+          ClinicCalendarEntity(timezone: 'Africa/Cairo', weekStart: 6),
+        ),
+      );
+
+  @override
+  Stream<Either<Failure, List<ScheduleEntity>>> watchSchedules(String doctorId) =>
+      Stream<Either<Failure, List<ScheduleEntity>>>.value(
+        const Right<Failure, List<ScheduleEntity>>(<ScheduleEntity>[]),
+      );
+
+  @override
+  Stream<Either<Failure, List<PeriodEntity>>> watchPeriods(String scheduleId) =>
+      Stream<Either<Failure, List<PeriodEntity>>>.value(
+        const Right<Failure, List<PeriodEntity>>(<PeriodEntity>[]),
+      );
+
+  @override
+  Future<Either<Failure, String>> saveDatedSchedule({
+    required SaveDatedScheduleParams params,
+  }) async => const Right<Failure, String>('dated');
+
+  @override
+  Future<Either<Failure, Unit>> savePeriod({required SavePeriodParams params}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
+  Future<Either<Failure, Unit>> endPeriod({required EndPeriodParams params}) async =>
+      const Right<Failure, Unit>(unit);
 }
 
 DoctorActions _actions({
@@ -83,6 +127,14 @@ DoctorActions _actions({
     setActiveUsecase: SetDoctorActiveUsecase(repo: repo),
     setRuleUsecase: SetServiceRuleUsecase(repo: repo),
     setPriceUsecase: SetDoctorPriceUsecase(repo: catalog),
+    savePeriodUsecase: SavePeriodUsecase(repo: repo),
+    endPeriodUsecase: EndPeriodUsecase(repo: repo),
+    copyPeriodUsecase: CopyPeriodUsecase(repo: repo),
+    saveDatedScheduleUsecase: SaveDatedScheduleUsecase(repo: repo),
+    watchSchedulesUsecase: WatchSchedulesUsecase(repo: repo),
+    watchPeriodsUsecase: WatchPeriodsUsecase(repo: repo),
+    watchCalendarUsecase: WatchClinicCalendarUsecase(repo: repo),
+    watchBranchesUsecase: WatchBranchesUsecase(repo: repo),
   );
 }
 

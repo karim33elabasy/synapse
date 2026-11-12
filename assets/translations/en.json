@@ -697,7 +697,57 @@
       "name_length": "The name must be 2 to 80 characters.",
       "title_length": "The title is too long (up to 20 characters).",
       "notes_length": "The notes are too long (up to 1000 characters).",
-      "phone": "This phone number is not valid. Example: 01012345678"
+      "phone": "This phone number is not valid. Example: 01012345678",
+      "period_step": "Use times in 5-minute steps.",
+      "period_length": "A period is 15 minutes to 16 hours long.",
+      "period_overlap": "It overlaps the {} period from {} to {}.",
+      "period_branch": "This doctor does not work in that branch.",
+      "dated_range": "The end date is before the start date.",
+      "dated_overlap": "This date range overlaps another dated schedule."
+    },
+    "schedule": {
+      "regular": "Regular week",
+      "add_dated": "Add a dated schedule",
+      "from": "From",
+      "to": "To",
+      "label": "Name (optional)",
+      "range": "{} to {}",
+      "save": "Save schedule",
+      "badge": "Dated"
+    },
+    "period": {
+      "add": "Add period",
+      "edit": "Edit period",
+      "day": "Day",
+      "start": "From",
+      "end": "To",
+      "branch": "Branch",
+      "room": "Room",
+      "label": "Note",
+      "remove": "Remove",
+      "copy": "Copy to other days",
+      "copy_title": "Copy to which days?",
+      "copy_confirm": "Copy",
+      "copy_skipped": "Not copied on {}: it overlaps.",
+      "copied": "Copied to {} days.",
+      "overlapping": "These periods overlap. Change one of them.",
+      "day_empty": "No hours on this day.",
+      "time_required": "Pick the start and the end time."
+    },
+    "reason": {
+      "title": "Why are you changing these hours?",
+      "body": "These hours are already in use.",
+      "new_contract": "New contract",
+      "season": "Season change",
+      "request": "Doctor's request",
+      "correction": "Correction",
+      "confirm": "Save change"
+    },
+    "hours": {
+      "empty": "No working hours yet."
+    },
+    "calendar": {
+      "timezone": "Clinic time zone"
     }
   }
 }

@@ -9,9 +9,15 @@ import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/features/doctors/data/datasources/doctors_sql.dart';
+import 'package:synapse/features/doctors/data/models/clinic_calendar_model.dart';
 import 'package:synapse/features/doctors/data/models/doctor_model.dart';
+import 'package:synapse/features/doctors/data/models/schedule_model.dart';
+import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:uuid/uuid.dart';
 
@@ -175,6 +181,151 @@ class LocalDoctorsDatasource {
         'service': itemId,
         'rule': rule?.value ?? 'none',
       });
+    });
+  }
+
+  Stream<List<DoctorBranchEntity>> watchBranches() {
+    return db
+        .watch(
+          'SELECT id, name FROM ${Tables.branches} WHERE is_active = 1 AND deleted_at IS NULL ORDER BY name',
+        )
+        .map(
+          (List<DbRow> rows) => <DoctorBranchEntity>[
+            for (final DbRow r in rows)
+              DoctorBranchEntity(id: r['id']! as String, name: (r['name'] as String?) ?? ''),
+          ],
+        );
+  }
+
+  /// The clinic's time zone and week start, from the synced organizations row (specs/003 T107).
+  Stream<ClinicCalendarEntity> watchClinicCalendar() {
+    return db
+        .watch('SELECT timezone, settings FROM organizations LIMIT 1')
+        .map(
+          (List<DbRow> rows) => rows.isEmpty
+              ? const ClinicCalendarEntity(
+                  timezone: ClinicCalendarEntity.defaultTimezone,
+                  weekStart: DateTime.saturday,
+                )
+              : ClinicCalendarModel.fromRow(rows.first),
+        );
+  }
+
+  Stream<List<ScheduleEntity>> watchSchedules(String doctorId) {
+    return db
+        .watch(
+          'SELECT id, doctor_id, kind, valid_from, valid_to, label FROM ${Tables.doctorSchedules} '
+          'WHERE doctor_id = ? AND deleted_at IS NULL ORDER BY kind, valid_from',
+          parameters: <Object?>[doctorId],
+        )
+        .map((List<DbRow> rows) => rows.map(ScheduleModel.fromRow).toList());
+  }
+
+  Stream<List<PeriodEntity>> watchPeriods(String scheduleId) {
+    return db
+        .watch(
+          'SELECT p.id, p.schedule_id, p.doctor_id, p.branch_id, p.weekday, p.starts, p.ends, p.room, p.label, '
+          'b.name AS branch_name FROM ${Tables.doctorPeriods} p '
+          'LEFT JOIN ${Tables.branches} b ON b.id = p.branch_id '
+          'WHERE p.schedule_id = ? AND p.deleted_at IS NULL ORDER BY p.weekday, p.starts',
+          parameters: <Object?>[scheduleId],
+        )
+        .map((List<DbRow> rows) => rows.map(PeriodModel.fromRow).toList());
+  }
+
+  /// Adds or changes a dated schedule (specs/003 T099). Dates are stored as `YYYY-MM-DD`.
+  Future<String> saveDatedSchedule(SaveDatedScheduleParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final Map<String, Object?> values = <String, Object?>{
+        'doctor_id': p.doctorId,
+        'kind': ScheduleKind.dated.value,
+        'valid_from': ScheduleModel.formatDate(p.from),
+        'valid_to': ScheduleModel.formatDate(p.to),
+        'label': (p.label ?? '').trim().isEmpty ? null : p.label!.trim(),
+      };
+      if (p.id == null) {
+        final String newId = const Uuid().v4();
+        await tx.insert(Tables.doctorSchedules, <String, Object?>{...values, 'id': newId});
+        await _auditRow(tx, 'doctor_schedules', 'schedule_changed', newId, <String, Object?>{
+          'created': true,
+        }, null);
+        return newId;
+      }
+      await tx.update(Tables.doctorSchedules, p.id!, values);
+      await _auditRow(tx, 'doctor_schedules', 'schedule_changed', p.id!, <String, Object?>{
+        'changed': true,
+      }, null);
+      return p.id!;
+    });
+  }
+
+  /// Adds or changes one period. A reason goes to the audit log (`period_changed`), with the new times.
+  Future<void> savePeriod(SavePeriodParams params) {
+    final PeriodEntity p = params.period;
+    final String reason = (params.reason ?? '').trim();
+    return db.writeTransaction((DbTransaction tx) async {
+      final Map<String, Object?> values = <String, Object?>{
+        'schedule_id': p.scheduleId,
+        'doctor_id': p.doctorId,
+        'branch_id': p.branchId,
+        'weekday': p.weekday,
+        'starts': PeriodModel.formatClock(p.startsMin),
+        'ends': PeriodModel.formatClock(p.endsMin),
+        'room': (p.room ?? '').trim().isEmpty ? null : p.room!.trim(),
+        'label': (p.label ?? '').trim().isEmpty ? null : p.label!.trim(),
+      };
+      final String id = p.id.isEmpty ? const Uuid().v4() : p.id;
+      if (p.id.isEmpty) {
+        await tx.insert(Tables.doctorPeriods, <String, Object?>{...values, 'id': id});
+      } else {
+        await tx.update(Tables.doctorPeriods, id, values);
+      }
+      if (reason.isNotEmpty) {
+        await _auditRow(tx, 'doctor_periods', 'period_changed', id, <String, Object?>{
+          'weekday': p.weekday,
+          'starts': values['starts'],
+          'ends': values['ends'],
+          'branch_id': p.branchId,
+        }, reason);
+      }
+    });
+  }
+
+  /// Ends a period (soft delete). A reason goes to the audit log (`period_ended`).
+  Future<void> endPeriod(EndPeriodParams params) {
+    final PeriodEntity p = params.period;
+    final String reason = (params.reason ?? '').trim();
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.update(Tables.doctorPeriods, p.id, <String, Object?>{
+        'deleted_at': clock.now().toUtc().toIso8601String(),
+      });
+      if (reason.isNotEmpty) {
+        await _auditRow(tx, 'doctor_periods', 'period_ended', p.id, <String, Object?>{
+          'weekday': p.weekday,
+          'starts': PeriodModel.formatClock(p.startsMin),
+          'ends': PeriodModel.formatClock(p.endsMin),
+        }, reason);
+      }
+    });
+  }
+
+  /// Writes an audit row for any entity, with the reason when one was typed.
+  Future<void> _auditRow(
+    DbTransaction tx,
+    String entity,
+    String action,
+    String entityId,
+    Map<String, Object?> diff,
+    String? reason,
+  ) {
+    return tx.insert(Tables.auditLog, <String, Object?>{
+      'actor_member_id': identity.memberId,
+      'entity': entity,
+      'entity_id': entityId,
+      'action': action,
+      'diff': jsonEncode(diff),
+      'reason': reason,
+      'at': clock.now().toUtc().toIso8601String(),
     });
   }
 

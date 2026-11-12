@@ -483,6 +483,14 @@ abstract class AppRouter {
     setActiveUsecase: getIt(),
     setRuleUsecase: getIt(),
     setPriceUsecase: getIt(),
+    savePeriodUsecase: getIt(),
+    endPeriodUsecase: getIt(),
+    copyPeriodUsecase: getIt(),
+    saveDatedScheduleUsecase: getIt(),
+    watchSchedulesUsecase: getIt(),
+    watchPeriodsUsecase: getIt(),
+    watchCalendarUsecase: getIt(),
+    watchBranchesUsecase: getIt(),
   );
 
   static bool _can(BuildContext context, Permission p) {

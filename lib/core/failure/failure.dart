@@ -180,3 +180,9 @@ class NameExistsWarning extends Failure {
   const NameExistsWarning()
     : super(errorMessage: 'name_exists', messageKey: 'catalog.validation.name_exists');
 }
+
+/// A change to hours already in use needs a reason (specs/003 T100). Its message is the common key.
+class ReasonRequiredFailure extends Failure {
+  const ReasonRequiredFailure()
+    : super(errorMessage: 'reason_required', messageKey: 'common.validation.reason_required');
+}

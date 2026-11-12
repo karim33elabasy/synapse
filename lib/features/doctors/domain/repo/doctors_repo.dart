@@ -1,7 +1,11 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/doctors/domain/entities/clinic_calendar_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 
 abstract class DoctorsRepo {
@@ -24,4 +28,24 @@ abstract class DoctorsRepo {
   Future<Either<Failure, Unit>> setDoctorActive({required SetDoctorActiveParams params});
 
   Future<Either<Failure, Unit>> setServiceRule({required SetServiceRuleParams params});
+
+  /// The clinic's active branches by name, live.
+  Stream<Either<Failure, List<DoctorBranchEntity>>> watchBranches();
+
+  /// The clinic's time zone and week start, live.
+  Stream<Either<Failure, ClinicCalendarEntity>> watchClinicCalendar();
+
+  /// The doctor's schedules (the regular week and the dated ones), live.
+  Stream<Either<Failure, List<ScheduleEntity>>> watchSchedules(String doctorId);
+
+  /// The periods of one schedule, live.
+  Stream<Either<Failure, List<PeriodEntity>>> watchPeriods(String scheduleId);
+
+  Future<Either<Failure, String>> saveDatedSchedule({required SaveDatedScheduleParams params});
+
+  /// Adds or changes a period; with a reason the change goes in the audit log.
+  Future<Either<Failure, Unit>> savePeriod({required SavePeriodParams params});
+
+  /// Ends a period (soft delete); with a reason it goes in the audit log.
+  Future<Either<Failure, Unit>> endPeriod({required EndPeriodParams params});
 }
