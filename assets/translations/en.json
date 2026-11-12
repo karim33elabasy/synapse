@@ -3,7 +3,8 @@
     "app_name": "SYNAPSE",
     "validation": {
       "reason_required": "Write the reason (up to 200 characters)."
-    }
+    },
+    "back": "Back"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",

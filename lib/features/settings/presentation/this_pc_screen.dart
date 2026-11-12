@@ -1,12 +1,17 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/config/app_env.dart';
+import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
@@ -22,6 +27,12 @@ class ThisPcScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         AppPageHeader(
+          leading: AppIconButton(
+            key: const ValueKey<String>('back_to_settings'),
+            icon: AppIcons.back(context),
+            tooltip: CommonStrings.back.tr(),
+            onPressed: () => context.go(AppRoutes.settings),
+          ),
           title: DevicesStrings.thisPcTitle.tr(),
           subtitle: DevicesStrings.thisPcIntro.tr(),
         ),

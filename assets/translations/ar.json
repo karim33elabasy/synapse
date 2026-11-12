@@ -3,7 +3,8 @@
     "app_name": "سيناپس",
     "validation": {
       "reason_required": "اكتبي السبب (200 حرف بالكتير)."
-    }
+    },
+    "back": "رجوع"
   },
   "errors": {
     "generic": "حصلت مشكلة. جرّب تاني.",

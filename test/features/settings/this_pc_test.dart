@@ -71,6 +71,14 @@ void main() {
     expect(find.text('Nile Dental'), findsOneWidget);
   });
 
+  testWidgets('This PC has a back button to Settings', (WidgetTester tester) async {
+    await pumpApp(tester, router: AppRouter.create(initialLocation: '/settings/this-pc'));
+    await tester.tap(find.byKey(const ValueKey<String>('back_to_settings')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('settings_this_pc')), findsOneWidget);
+    expect(find.text('Nile Dental'), findsNothing);
+  });
+
   testWidgets('This PC reads right-to-left in Arabic', (WidgetTester tester) async {
     await pumpApp(
       tester,
