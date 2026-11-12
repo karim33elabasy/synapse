@@ -601,5 +601,13 @@
       "6": "Sat",
       "7": "Sun"
     }
+  },
+  "doctors": {
+    "validation": {
+      "name_length": "The name must be 2 to 80 characters.",
+      "title_length": "The title is too long (up to 20 characters).",
+      "notes_length": "The notes are too long (up to 1000 characters).",
+      "phone": "This phone number is not valid. Example: 01012345678"
+    }
   }
 }

@@ -127,3 +127,8 @@ hamza-insensitive search.
 - Manual checks (no display here): new service "Teeth whitening" with an English name, then search for
   its Arabic name (T080); turn off dentistry while it has services and see the counts (T081); turn it on
   again from the detail sheet. Mark with the date when done.
+
+## Phase 8 (US3 doctors), in progress
+
+- T082–T084 done: doctor and service-rule entities, `OfferedServices.resolve` (inactive services never offered; include wins over exclude; flag off gives only includes), its six tests, and the `DoctorsStrings` validation keys (en and ar).
+- Remaining in Phase 8: doctors repo and datasource (T085+), use cases wiring, doctors screen and sheets.
