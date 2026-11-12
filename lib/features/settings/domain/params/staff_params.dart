@@ -1,0 +1,62 @@
+import 'package:equatable/equatable.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+
+/// Passwords are never part of equality, printing or logs.
+class CreateStaffParams extends Equatable {
+  const CreateStaffParams({
+    required this.displayName,
+    required this.signInName,
+    required this.password,
+    required this.roleKey,
+  });
+
+  final String displayName;
+  final String signInName;
+  final String password;
+  final RoleKey roleKey;
+
+  @override
+  List<Object?> get props => <Object?>[displayName, signInName, roleKey];
+}
+
+class ResetPasswordParams extends Equatable {
+  const ResetPasswordParams({required this.memberId, required this.temporaryPassword});
+
+  final String memberId;
+  final String temporaryPassword;
+
+  @override
+  List<Object?> get props => <Object?>[memberId];
+}
+
+class SetActiveParams extends Equatable {
+  const SetActiveParams({required this.memberId, required this.isActive, this.reason});
+
+  final String memberId;
+  final bool isActive;
+
+  /// Required when disabling.
+  final String? reason;
+
+  @override
+  List<Object?> get props => <Object?>[memberId, isActive];
+}
+
+class SetRoleParams extends Equatable {
+  const SetRoleParams({required this.memberId, required this.roleKey});
+
+  final String memberId;
+  final RoleKey roleKey;
+
+  @override
+  List<Object?> get props => <Object?>[memberId, roleKey];
+}
+
+class SetIdleLockParams extends Equatable {
+  const SetIdleLockParams({required this.minutes});
+
+  final int? minutes;
+
+  @override
+  List<Object?> get props => <Object?>[minutes];
+}

@@ -80,6 +80,7 @@ abstract class FailureMapper {
         );
       case 'name_invalid':
         return const ValidationFailure(field: 'name', messageKey: 'devices.validation.name_length');
+      case 'idle_minutes_range':
       case 'out_of_range':
         return const ValidationFailure(
           field: 'minutes',

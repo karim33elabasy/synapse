@@ -1,0 +1,134 @@
+import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/features/settings/data/settings_remote.dart';
+import 'package:synapse/features/settings/domain/params/staff_params.dart';
+import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
+
+class StaffRepoImpl with RepoExecutor implements StaffRepo {
+  const StaffRepoImpl({required this.db, required this.remote, required this.identity});
+
+  final AppDatabase db;
+  final SettingsRemote remote;
+  final CurrentIdentity identity;
+
+  @override
+  Stream<Either<Failure, List<MemberEntity>>> watchStaff() {
+    return executeStream<List<MemberEntity>>(() {
+      return db
+          .watch(
+            'SELECT m.id AS id, m.display_name AS display_name, m.sign_in_name AS sign_in_name, '
+            'r.key AS role_key, m.pin_hash AS pin_hash, '
+            'm.must_change_password AS must_change, m.is_active AS is_active '
+            'FROM ${Tables.members} m LEFT JOIN ${Tables.roles} r ON r.id = m.role_id '
+            'ORDER BY m.is_active DESC, m.display_name',
+          )
+          .map(
+            (List<DbRow> rows) => rows
+                .map(
+                  (DbRow r) => MemberEntity(
+                    id: r['id']! as String,
+                    displayName: (r['display_name'] as String?) ?? '',
+                    signInName: (r['sign_in_name'] as String?) ?? '',
+                    roleKey: RoleKey.fromValue(r['role_key'] as String?),
+                    isActive: ((r['is_active'] as int?) ?? 1) == 1,
+                    hasPin: (r['pin_hash'] as String?)?.isNotEmpty ?? false,
+                    mustChangePassword: ((r['must_change'] as int?) ?? 0) == 1,
+                  ),
+                )
+                .toList(),
+          );
+    });
+  }
+
+  Future<void> _act(Map<String, Object?> body) => remote.staffAction(
+    memberId: identity.memberId,
+    body: <String, Object?>{'org_id': identity.orgId, ...body},
+  );
+
+  @override
+  Future<Either<Failure, Unit>> createMember({required CreateStaffParams params}) {
+    return execute<Unit>(() async {
+      final ValidationFailure? invalid =
+          AuthValidators.displayName(params.displayName) ??
+          AuthValidators.signInName(params.signInName) ??
+          AuthValidators.newPassword(params.password, signInName: params.signInName);
+      if (invalid != null) {
+        throw invalid;
+      }
+      await _act(<String, Object?>{
+        'action': 'create_member',
+        'display_name': params.displayName.trim(),
+        'sign_in_name': AuthValidators.tidySignInName(params.signInName),
+        'password': params.password,
+        'role_key': params.roleKey.value,
+      });
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> resetPassword({required ResetPasswordParams params}) {
+    return execute<Unit>(() async {
+      final String name = await _signInNameOf(params.memberId);
+      final ValidationFailure? invalid = AuthValidators.newPassword(
+        params.temporaryPassword,
+        signInName: name,
+      );
+      if (invalid != null) {
+        throw invalid;
+      }
+      await _act(<String, Object?>{
+        'action': 'reset_password',
+        'member_id': params.memberId,
+        'temporary_password': params.temporaryPassword,
+      });
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> setActive({required SetActiveParams params}) {
+    return execute<Unit>(() async {
+      if (!params.isActive) {
+        final ValidationFailure? invalid = AuthValidators.reason(params.reason ?? '');
+        if (invalid != null) {
+          throw invalid;
+        }
+      }
+      await _act(<String, Object?>{
+        'action': 'set_active',
+        'member_id': params.memberId,
+        'is_active': params.isActive,
+        if (!params.isActive) 'reason': params.reason!.trim(),
+      });
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> setRole({required SetRoleParams params}) {
+    return execute<Unit>(() async {
+      await _act(<String, Object?>{
+        'action': 'set_role',
+        'member_id': params.memberId,
+        'role_key': params.roleKey.value,
+      });
+      return unit;
+    });
+  }
+
+  Future<String> _signInNameOf(String memberId) async {
+    final DbRow? row = await db.getOptional(
+      'SELECT sign_in_name FROM ${Tables.members} WHERE id = ?',
+      <Object?>[memberId],
+    );
+    return (row?['sign_in_name'] as String?) ?? '';
+  }
+}

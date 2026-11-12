@@ -322,13 +322,62 @@
     },
     "validation": {
       "name_length": "The name must be 2 to 60 characters."
+    },
+    "title": "Staff",
+    "intro": "Add the people who work in your clinic, reset a password, or turn an account off.",
+    "offline_hint": "Changing staff needs the internet. You can still see the list.",
+    "add": "Add a member",
+    "status": {
+      "active": "Active",
+      "off": "Turned off",
+      "must_change": "Must change password"
+    },
+    "fields": {
+      "display_name": "Full name",
+      "sign_in_name": "Sign-in name",
+      "sign_in_help": "Latin letters, numbers, dots or dashes. Starts with a letter.",
+      "temporary_password": "Temporary password",
+      "temporary_password_help": "They will be asked to choose their own when they sign in.",
+      "role": "Role",
+      "reason": "Why?"
+    },
+    "sheet": {
+      "add_title": "Add a member",
+      "add_save": "Add member",
+      "reset_title": "Reset password",
+      "reset_help": "Give them a temporary password. They must choose a new one, and a new PIN, when they sign in.",
+      "reset_save": "Reset password",
+      "disable_title": "Turn off this account",
+      "disable_help": "They are signed out of every PC and cannot sign in until you turn the account back on.",
+      "disable_save": "Turn off account",
+      "enable": "Turn account on",
+      "action_reset": "Reset password",
+      "action_disable": "Turn account off",
+      "role_save": "Change role",
+      "back": "Back"
+    },
+    "done": {
+      "added": "Member added.",
+      "reset": "Password reset.",
+      "disabled": "Account turned off.",
+      "enabled": "Account turned on.",
+      "role": "Role changed."
     }
   },
   "settings": {
     "validation": {
       "idle_minutes_range": "Enter a whole number of minutes from 1 to 30."
     },
-    "title": "Settings"
+    "title": "Settings",
+    "staff": "Staff",
+    "clinic": "Clinic",
+    "clinic_title": "Clinic settings",
+    "clinic_intro": "Settings that apply to every PC of the clinic.",
+    "idle_label": "Lock this PC after (minutes)",
+    "idle_help": "A PC locks itself after this many minutes without use. From 1 to 30.",
+    "idle_save": "Save",
+    "idle_saved": "Saved. Every PC will use it once it is online.",
+    "needs_internet_hint": "Changing this needs the internet."
   },
   "sync": {
     "status": {

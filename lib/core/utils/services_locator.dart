@@ -55,6 +55,12 @@ import 'package:synapse/features/patients/domain/usecases/register_patient_useca
 import 'package:synapse/features/patients/domain/usecases/update_patient_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
+import 'package:synapse/features/settings/data/clinic_settings_repo_impl.dart';
+import 'package:synapse/features/settings/data/settings_remote.dart';
+import 'package:synapse/features/settings/data/staff_repo_impl.dart';
+import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
+import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
+import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -159,6 +165,13 @@ void registerDependencies({
   getIt.registerLazySingleton<SyncRepo>(
     () => SyncRepoImpl(db: getIt(), sessions: getIt(), replayer: getIt(), clock: getIt()),
   );
+  getIt.registerLazySingleton<SettingsRemote>(() => SupabaseSettingsRemote(pool: getIt()));
+  getIt.registerLazySingleton<StaffRepo>(
+    () => StaffRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
+  );
+  getIt.registerLazySingleton<ClinicSettingsRepo>(
+    () => ClinicSettingsRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
+  );
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<AlertsRepo>(() => AlertsRepoImpl(service: getIt()));
   getIt.registerLazySingleton<SampleDataRepo>(() => SampleDataRepoImpl(datasource: getIt()));
@@ -182,6 +195,14 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchSyncIssuesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RetrySyncIssueUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => DiscardSyncIssueUsecase(repo: getIt()));
+  // Staff and clinic settings
+  getIt.registerLazySingleton(() => WatchStaffUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CreateStaffMemberUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ResetStaffPasswordUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetStaffActiveUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetStaffRoleUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchClinicUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetIdleLockMinutesUsecase(repo: getIt()));
   // Settings
   getIt.registerLazySingleton(() => WatchThemeModeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetThemeModeUsecase(repo: getIt()));

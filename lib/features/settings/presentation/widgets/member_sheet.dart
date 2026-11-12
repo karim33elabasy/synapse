@@ -1,0 +1,225 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/staff_strings.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_side_sheet.dart';
+import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/settings/domain/params/staff_params.dart';
+import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
+import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
+
+enum _Mode { menu, reset, disable }
+
+/// One member: change the role, reset the password, turn the account off or on.
+Future<void> showMemberSheet(
+  BuildContext context, {
+  required MemberEntity member,
+  required bool online,
+  required StaffActionCubit Function() createCubit,
+}) {
+  return showAppSideSheet<void>(
+    context,
+    builder: (BuildContext sheet) {
+      return BlocProvider<StaffActionCubit>(
+        create: (_) => createCubit(),
+        child: BlocConsumer<StaffActionCubit, StaffActionState>(
+          listener: (BuildContext context, StaffActionState state) {
+            if (state is StaffActionDone) {
+              Navigator.of(sheet).pop();
+              AppToast.show(
+                context,
+                message: switch (state.what) {
+                  StaffDone.added => StaffStrings.added,
+                  StaffDone.reset => StaffStrings.resetDone,
+                  StaffDone.disabled => StaffStrings.disabledDone,
+                  StaffDone.enabled => StaffStrings.enabledDone,
+                  StaffDone.roleChanged => StaffStrings.roleDone,
+                }.tr(),
+                tone: AppTone.success,
+              );
+            }
+          },
+          builder: (BuildContext context, StaffActionState state) => _MemberBody(
+            member: member,
+            online: online,
+            state: state,
+            onClose: () => Navigator.of(sheet).pop(),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _MemberBody extends StatefulWidget {
+  const _MemberBody({
+    required this.member,
+    required this.online,
+    required this.state,
+    required this.onClose,
+  });
+
+  final MemberEntity member;
+  final bool online;
+  final StaffActionState state;
+  final VoidCallback onClose;
+
+  @override
+  State<_MemberBody> createState() => _MemberBodyState();
+}
+
+class _MemberBodyState extends State<_MemberBody> {
+  final TextEditingController _password = TextEditingController();
+  final TextEditingController _reason = TextEditingController();
+  _Mode _mode = _Mode.menu;
+  late RoleKey _role = widget.member.roleKey;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MemberEntity m = widget.member;
+    final bool busy = widget.state is StaffActionBusy;
+    final bool canAct = widget.online && !busy;
+    final Failure? failure = widget.state is StaffActionIdle
+        ? (widget.state as StaffActionIdle).failure
+        : null;
+    final StaffActionCubit cubit = context.read<StaffActionCubit>();
+
+    final Widget body;
+    Widget? footer;
+    switch (_mode) {
+      case _Mode.menu:
+        body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s16,
+          children: <Widget>[
+            FormNotice(failure: failure),
+            RolePicker(value: _role, onChanged: (RoleKey r) => setState(() => _role = r)),
+            AppButton(
+              key: const ValueKey<String>('member_role_save'),
+              label: StaffStrings.roleSave.tr(),
+              variant: AppButtonVariant.secondary,
+              onPressed: canAct && _role != m.roleKey
+                  ? () => cubit.setRole(SetRoleParams(memberId: m.id, roleKey: _role))
+                  : null,
+            ),
+            AppButton(
+              key: const ValueKey<String>('member_reset'),
+              label: StaffStrings.actionReset.tr(),
+              variant: AppButtonVariant.secondary,
+              onPressed: canAct ? () => setState(() => _mode = _Mode.reset) : null,
+            ),
+            if (m.isActive)
+              AppButton(
+                key: const ValueKey<String>('member_disable'),
+                label: StaffStrings.actionDisable.tr(),
+                variant: AppButtonVariant.danger,
+                onPressed: canAct ? () => setState(() => _mode = _Mode.disable) : null,
+              )
+            else
+              AppButton(
+                key: const ValueKey<String>('member_enable'),
+                label: StaffStrings.enable.tr(),
+                isLoading: busy,
+                onPressed: canAct
+                    ? () => cubit.setActive(SetActiveParams(memberId: m.id, isActive: true))
+                    : null,
+              ),
+          ],
+        );
+      case _Mode.reset:
+        body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s16,
+          children: <Widget>[
+            FormNotice(failure: failure),
+            Text(StaffStrings.resetHelp.tr()),
+            TemporaryPasswordField(
+              controller: _password,
+              errorText: fieldError(failure, AuthFields.password),
+            ),
+          ],
+        );
+        footer = _footer(
+          saveKey: 'reset_save',
+          label: StaffStrings.resetSave.tr(),
+          busy: busy,
+          canAct: canAct,
+          onSave: () =>
+              cubit.reset(ResetPasswordParams(memberId: m.id, temporaryPassword: _password.text)),
+        );
+      case _Mode.disable:
+        body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s16,
+          children: <Widget>[
+            FormNotice(failure: failure),
+            Text(StaffStrings.disableHelp.tr()),
+            AppTextField(
+              key: const ValueKey<String>('disable_reason'),
+              controller: _reason,
+              label: StaffStrings.fieldReason.tr(),
+              autofocus: true,
+              errorText: fieldError(failure, AuthFields.reason),
+            ),
+          ],
+        );
+        footer = _footer(
+          saveKey: 'disable_save',
+          label: StaffStrings.disableSave.tr(),
+          busy: busy,
+          canAct: canAct,
+          danger: true,
+          onSave: () => cubit.setActive(
+            SetActiveParams(memberId: m.id, isActive: false, reason: _reason.text),
+          ),
+        );
+    }
+
+    return AppSideSheet(
+      title: m.displayName,
+      closeTooltip: StaffStrings.back.tr(),
+      onCloseRequested: _mode == _Mode.menu
+          ? widget.onClose
+          : () => setState(() => _mode = _Mode.menu),
+      footer: footer,
+      child: body,
+    );
+  }
+
+  Widget _footer({
+    required String saveKey,
+    required String label,
+    required bool busy,
+    required bool canAct,
+    required VoidCallback onSave,
+    bool danger = false,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: <Widget>[
+        AppButton(
+          key: ValueKey<String>(saveKey),
+          label: label,
+          variant: danger ? AppButtonVariant.danger : AppButtonVariant.primary,
+          isLoading: busy,
+          onPressed: canAct ? onSave : null,
+        ),
+      ],
+    );
+  }
+}

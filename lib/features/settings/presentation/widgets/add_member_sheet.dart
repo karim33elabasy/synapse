@@ -1,0 +1,113 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/staff_strings.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_side_sheet.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/settings/domain/params/staff_params.dart';
+import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
+import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
+
+/// "Add a member": name, sign-in name, temporary password and role.
+Future<void> showAddMemberSheet(
+  BuildContext context, {
+  required StaffActionCubit Function() createCubit,
+}) {
+  return showAppSideSheet<void>(
+    context,
+    builder: (BuildContext sheet) {
+      return BlocProvider<StaffActionCubit>(
+        create: (_) => createCubit(),
+        child: BlocConsumer<StaffActionCubit, StaffActionState>(
+          listener: (BuildContext context, StaffActionState state) {
+            if (state is StaffActionDone) {
+              Navigator.of(sheet).pop();
+              AppToast.show(context, message: StaffStrings.added.tr(), tone: AppTone.success);
+            }
+          },
+          builder: (BuildContext context, StaffActionState state) =>
+              _AddBody(state: state, onClose: () => Navigator.of(sheet).pop()),
+        ),
+      );
+    },
+  );
+}
+
+class _AddBody extends StatefulWidget {
+  const _AddBody({required this.state, required this.onClose});
+
+  final StaffActionState state;
+  final VoidCallback onClose;
+
+  @override
+  State<_AddBody> createState() => _AddBodyState();
+}
+
+class _AddBodyState extends State<_AddBody> {
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _signIn = TextEditingController();
+  final TextEditingController _password = TextEditingController();
+  RoleKey _role = RoleKey.receptionist;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _signIn.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    context.read<StaffActionCubit>().create(
+      CreateStaffParams(
+        displayName: _name.text,
+        signInName: _signIn.text,
+        password: _password.text,
+        roleKey: _role,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool busy = widget.state is StaffActionBusy;
+    final Failure? failure = widget.state is StaffActionIdle
+        ? (widget.state as StaffActionIdle).failure
+        : null;
+    return AppSideSheet(
+      title: StaffStrings.addTitle.tr(),
+      closeTooltip: StaffStrings.back.tr(),
+      onCloseRequested: widget.onClose,
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: <Widget>[
+          AppButton(
+            key: const ValueKey<String>('staff_add_save'),
+            label: StaffStrings.addSave.tr(),
+            isLoading: busy,
+            onPressed: busy ? null : _save,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s16,
+        children: <Widget>[
+          FormNotice(failure: failure),
+          StaffNameFields(name: _name, signIn: _signIn, failure: failure),
+          TemporaryPasswordField(
+            controller: _password,
+            errorText: fieldError(failure, AuthFields.password),
+          ),
+          RolePicker(value: _role, onChanged: (RoleKey r) => setState(() => _role = r)),
+        ],
+      ),
+    );
+  }
+}

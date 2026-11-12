@@ -1,0 +1,76 @@
+import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/domain/entities/clinic_entity.dart';
+import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/settings/domain/params/staff_params.dart';
+import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
+import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
+
+class WatchStaffUsecase extends StreamUsecase<List<MemberEntity>, NoParams> {
+  const WatchStaffUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Stream<Either<Failure, List<MemberEntity>>> call({required NoParams params}) => repo.watchStaff();
+}
+
+class CreateStaffMemberUsecase extends MainUsecase<Unit, CreateStaffParams> {
+  const CreateStaffMemberUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required CreateStaffParams params}) =>
+      repo.createMember(params: params);
+}
+
+class ResetStaffPasswordUsecase extends MainUsecase<Unit, ResetPasswordParams> {
+  const ResetStaffPasswordUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required ResetPasswordParams params}) =>
+      repo.resetPassword(params: params);
+}
+
+class SetStaffActiveUsecase extends MainUsecase<Unit, SetActiveParams> {
+  const SetStaffActiveUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetActiveParams params}) =>
+      repo.setActive(params: params);
+}
+
+class SetStaffRoleUsecase extends MainUsecase<Unit, SetRoleParams> {
+  const SetStaffRoleUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetRoleParams params}) =>
+      repo.setRole(params: params);
+}
+
+class WatchClinicUsecase extends StreamUsecase<ClinicEntity?, NoParams> {
+  const WatchClinicUsecase({required this.repo});
+
+  final ClinicSettingsRepo repo;
+
+  @override
+  Stream<Either<Failure, ClinicEntity?>> call({required NoParams params}) => repo.watchClinic();
+}
+
+class SetIdleLockMinutesUsecase extends MainUsecase<Unit, SetIdleLockParams> {
+  const SetIdleLockMinutesUsecase({required this.repo});
+
+  final ClinicSettingsRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetIdleLockParams params}) =>
+      repo.setIdleLockMinutes(params: params);
+}

@@ -19,9 +19,13 @@ import 'package:synapse/features/patients/presentation/manager/watch_patients_cu
 import 'package:synapse/features/patients/presentation/patient_profile_screen.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/patients_screen.dart';
+import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
+import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/sign_out_cubit.dart';
+import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
 import 'package:synapse/features/settings/presentation/settings_screen.dart';
+import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/coming_soon_screen.dart';
@@ -186,8 +190,64 @@ abstract class AppRouter {
             ),
             GoRoute(
               path: AppRoutes.settings,
-              pageBuilder: (_, GoRouterState s) => _page(s, const SettingsScreen()),
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) => SettingsScreen(
+                    canManageStaff: lock && _can(c, Permission.staffManage),
+                    canEditClinic: lock && _can(c, Permission.settingsClinic),
+                  ),
+                ),
+              ),
               routes: <RouteBase>[
+                GoRoute(
+                  path: 'staff',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.staffManage)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<StaffListCubit>(
+                          create: (_) => StaffListCubit(watchStaffUsecase: getIt())..watch(),
+                          child: StaffScreen(
+                            createAction: () => StaffActionCubit(
+                              createUsecase: getIt(),
+                              resetUsecase: getIt(),
+                              setActiveUsecase: getIt(),
+                              setRoleUsecase: getIt(),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'clinic',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.settingsClinic)) {
+                          return const NotFoundScreen();
+                        }
+                        return MultiBlocProvider(
+                          providers: <SingleChildWidget>[
+                            BlocProvider<ClinicCubit>(
+                              create: (_) => ClinicCubit(watchClinicUsecase: getIt())..watch(),
+                            ),
+                            BlocProvider<IdleSaveCubit>(
+                              create: (_) => IdleSaveCubit(setIdleLockMinutesUsecase: getIt()),
+                            ),
+                          ],
+                          child: const ClinicSettingsScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
                 GoRoute(
                   path: 'this-pc',
                   pageBuilder: (_, GoRouterState s) => _page(
@@ -276,6 +336,11 @@ abstract class AppRouter {
   static String? _userName(BuildContext context) {
     final SessionState s = context.watch<SessionBloc>().state;
     return s is SessionUnlocked ? s.member.displayName : null;
+  }
+
+  static bool _can(BuildContext context, Permission p) {
+    final SessionState s = context.read<SessionBloc>().state;
+    return s is SessionUnlocked && s.member.can(p);
   }
 
   static String _memberId(BuildContext context) {

@@ -167,6 +167,47 @@ the translation key. The design gallery's test texts are left out.
 | `staff.errors.name_taken` | اسم الدخول ده مستخدم. اختاري اسم تاني. | This sign-in name is already used. Choose another. |
 | `staff.validation.name_length` | الاسم لازم يبقى من 2 لـ 60 حرف. | The name must be 2 to 60 characters. |
 | `settings.validation.idle_minutes_range` | اكتبي عدد دقايق صحيح من 1 لـ 30. | Enter a whole number of minutes from 1 to 30. |
+| `staff.title` | الفريق | Staff |
+| `staff.intro` | ضيفي الناس اللي بتشتغل في العيادة، أو غيّري كلمة سر، أو اقفلي حساب. | Add the people who work in your clinic, reset a password, or turn an account off. |
+| `staff.offline_hint` | تغيير الفريق محتاج نت. لسه تقدري تشوفي القايمة. | Changing staff needs the internet. You can still see the list. |
+| `staff.add` | إضافة عضو | Add a member |
+| `staff.status.active` | شغّال | Active |
+| `staff.status.off` | مقفول | Turned off |
+| `staff.status.must_change` | لازم يغيّر كلمة السر | Must change password |
+| `staff.fields.display_name` | الاسم بالكامل | Full name |
+| `staff.fields.sign_in_name` | اسم الدخول | Sign-in name |
+| `staff.fields.sign_in_help` | حروف إنجليزي وأرقام ونقط أو شرطات. يبدأ بحرف. | Latin letters, numbers, dots or dashes. Starts with a letter. |
+| `staff.fields.temporary_password` | كلمة سر مؤقتة | Temporary password |
+| `staff.fields.temporary_password_help` | هيتطلب منه يختار كلمة سر بتاعته أول ما يدخل. | They will be asked to choose their own when they sign in. |
+| `staff.fields.role` | الدور | Role |
+| `staff.fields.reason` | ليه؟ | Why? |
+| `staff.sheet.add_title` | إضافة عضو | Add a member |
+| `staff.sheet.add_save` | أضيفي العضو | Add member |
+| `staff.sheet.reset_title` | إعادة تعيين كلمة السر | Reset password |
+| `staff.sheet.reset_help` | اديله كلمة سر مؤقتة. لازم يختار كلمة سر جديدة ورقم سري جديد أول ما يدخل. | Give them a temporary password. They must choose a new one, and a new PIN, when they sign in. |
+| `staff.sheet.reset_save` | أعيدي تعيين كلمة السر | Reset password |
+| `staff.sheet.disable_title` | قفل الحساب ده | Turn off this account |
+| `staff.sheet.disable_help` | هيتسجّل خروجه من كل الأجهزة ومش هيقدر يدخل لحد ما تفتحي الحساب تاني. | They are signed out of every PC and cannot sign in until you turn the account back on. |
+| `staff.sheet.disable_save` | اقفلي الحساب | Turn off account |
+| `staff.sheet.enable` | افتحي الحساب | Turn account on |
+| `staff.sheet.action_reset` | إعادة تعيين كلمة السر | Reset password |
+| `staff.sheet.action_disable` | قفل الحساب | Turn account off |
+| `staff.sheet.role_save` | غيّري الدور | Change role |
+| `staff.sheet.back` | رجوع | Back |
+| `staff.done.added` | اتضاف العضو. | Member added. |
+| `staff.done.reset` | اتعمّل إعادة تعيين لكلمة السر. | Password reset. |
+| `staff.done.disabled` | الحساب اتقفل. | Account turned off. |
+| `staff.done.enabled` | الحساب اتفتح. | Account turned on. |
+| `staff.done.role` | الدور اتغيّر. | Role changed. |
+| `settings.staff` | الفريق | Staff |
+| `settings.clinic` | العيادة | Clinic |
+| `settings.clinic_title` | إعدادات العيادة | Clinic settings |
+| `settings.clinic_intro` | إعدادات بتتطبق على كل أجهزة العيادة. | Settings that apply to every PC of the clinic. |
+| `settings.idle_label` | اقفلي الجهاز بعد (دقايق) | Lock this PC after (minutes) |
+| `settings.idle_help` | الجهاز بيتقفل لوحده بعد المدة دي من غير استخدام. من 1 لـ 30. | A PC locks itself after this many minutes without use. From 1 to 30. |
+| `settings.idle_save` | حفظ | Save |
+| `settings.idle_saved` | اتحفظ. كل الأجهزة هتطبّقه أول ما تتصل بالنت. | Saved. Every PC will use it once it is online. |
+| `settings.needs_internet_hint` | تغيير ده محتاج نت. | Changing this needs the internet. |
 | `sync.status.up_to_date` | كله متحدّث | Up to date |
 | `sync.status.offline` | شغّالين من غير نت | Working offline |
 | `sync.status.waiting` | {} تعديلات مستنية | {} changes waiting |

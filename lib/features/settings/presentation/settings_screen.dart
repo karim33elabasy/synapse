@@ -10,10 +10,13 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 
-/// Settings home. Everyone sees "This PC"; Staff and Clinic join in a later story, behind
-/// their permissions.
+/// Settings home. Everyone sees "This PC"; Staff and Clinic show for those with the permission.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({this.canManageStaff = false, this.canEditClinic = false, super.key});
+
+  /// `staff.manage` and `settings.clinic` of the member working now (the server checks again).
+  final bool canManageStaff;
+  final bool canEditClinic;
 
   @override
   Widget build(BuildContext context) {
@@ -27,12 +30,32 @@ class SettingsScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
             child: AppCard(
               padding: const EdgeInsets.all(AppSizes.s8),
-              child: AppListTile(
-                key: const ValueKey<String>('settings_this_pc'),
-                title: DevicesStrings.thisPcTitle.tr(),
-                leading: const Icon(AppIcons.pc, size: 20),
-                trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                onPressed: () => context.go(AppRoutes.thisPc),
+              child: Column(
+                children: <Widget>[
+                  AppListTile(
+                    key: const ValueKey<String>('settings_this_pc'),
+                    title: DevicesStrings.thisPcTitle.tr(),
+                    leading: const Icon(AppIcons.pc, size: 20),
+                    trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                    onPressed: () => context.go(AppRoutes.thisPc),
+                  ),
+                  if (canManageStaff)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_staff'),
+                      title: SettingsStrings.staff.tr(),
+                      leading: const Icon(AppIcons.family, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.staff),
+                    ),
+                  if (canEditClinic)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_clinic'),
+                      title: SettingsStrings.clinic.tr(),
+                      leading: const Icon(AppIcons.settings, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.clinicSettings),
+                    ),
+                ],
               ),
             ),
           ),

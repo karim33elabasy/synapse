@@ -276,14 +276,14 @@ device code; practice data from slice 001 is removed after confirmation.
 ### Tests for User Story 8 (write first)
 
 - [X] T085 [P] [US8] pgTAP `supabase/tests/staff_rules.test.sql`: the `staff_*` SQL functions refuse without `staff.manage`; refuse disabling or demoting the last active Owner (`last_owner`); disabling requires a reason and revokes open `member_devices`; reset sets `must_change_password` and clears `pin_hash`; every action writes `audit_log`; `set_idle_lock_minutes` refuses 0 and 31
-- [ ] T086 [P] [US8] Repo tests `test/features/settings/staff_repo_test.dart`: each `staff-admin` error code maps to its failure
+- [X] T086 [P] [US8] Repo tests `test/features/settings/staff_repo_test.dart`: each `staff-admin` error code maps to its failure
 
 ### Implementation for User Story 8
 
 - [X] T087 [US8] Migration `create_staff_functions`: `staff_create_member`, `staff_reset_password_flags`, `staff_set_active`, `staff_set_role` (called by the Edge Function with the service role after it has verified the caller; each checks `has_permission(org,'staff.manage')` for the calling member id passed by the function, enforces the last-Owner rule, writes `audit_log` in the same transaction) and `set_idle_lock_minutes(p_org_id uuid, p_minutes int)` (Owner, `settings.clinic`, 1–30, `audit_log`)
 - [X] T088 [US8] Extend `supabase/functions/staff-admin/index.ts` with `create_member`, `reset_password`, `set_active` (Auth ban/unban), `set_role`, per the contract table and error codes; deploy to dev and record in `docs/SUPABASE.md`
-- [ ] T089 [US8] `features/settings/domain` (`StaffRepo`, `ClinicSettingsRepo`, the seven use cases in `contracts/domain-contract.md`), `data` (calls `functions.invoke('staff-admin')` and `set_idle_lock_minutes` with the unlocked member's client, 10-second timeout), `presentation` (`staff_screen.dart`, add/reset/disable sheets, `clinic_settings_screen.dart` "Lock this PC after N minutes"); routes `/settings/staff`, `/settings/clinic` behind `staff.manage` / `settings.clinic`; offline: list visible, actions disabled, one "needs the internet" hint at the top
-- [ ] T090 [US8] Widget tests `test/features/settings/staff_flow_test.dart` (add, name taken, reset, disable with reason, last Owner refused, hidden for receptionists) and `clinic_settings_test.dart`
+- [X] T089 [US8] `features/settings/domain` (`StaffRepo`, `ClinicSettingsRepo`, the seven use cases in `contracts/domain-contract.md`), `data` (calls `functions.invoke('staff-admin')` and `set_idle_lock_minutes` with the unlocked member's client, 10-second timeout), `presentation` (`staff_screen.dart`, add/reset/disable sheets, `clinic_settings_screen.dart` "Lock this PC after N minutes"); routes `/settings/staff`, `/settings/clinic` behind `staff.manage` / `settings.clinic`; offline: list visible, actions disabled, one "needs the internet" hint at the top
+- [X] T090 [US8] Widget tests `test/features/settings/staff_flow_test.dart` (add, name taken, reset, disable with reason, last Owner refused, hidden for receptionists) and `clinic_settings_test.dart`
 
 **Checkpoint**: the Owner manages staff and the idle time.
 
