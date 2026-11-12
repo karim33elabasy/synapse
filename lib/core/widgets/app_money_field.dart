@@ -14,6 +14,7 @@ class AppMoneyField extends StatefulWidget {
     required this.currency,
     this.initial,
     this.onSubmitted,
+    this.onChanged,
     this.label,
     this.focusNode,
     this.autofocus = false,
@@ -24,6 +25,10 @@ class AppMoneyField extends StatefulWidget {
   final CurrencyCode currency;
   final Money? initial;
   final ValueChanged<Money?>? onSubmitted;
+
+  /// While typing: the amount when the text is a valid price, else null (no message is shown until
+  /// the field is submitted). Lets a Save button follow the field without waiting for Enter.
+  final ValueChanged<Money?>? onChanged;
   final String? label;
   final FocusNode? focusNode;
   final bool autofocus;
@@ -68,6 +73,18 @@ class _AppMoneyFieldState extends State<AppMoneyField> {
     );
   }
 
+  void _changed(String text) {
+    final ValueChanged<Money?>? report = widget.onChanged;
+    if (report == null) {
+      return;
+    }
+    if (text.trim().isEmpty) {
+      report(null);
+      return;
+    }
+    MoneyInput.parse(text, widget.currency).fold((String _) => report(null), report);
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppTextField(
@@ -79,6 +96,7 @@ class _AppMoneyFieldState extends State<AppMoneyField> {
       autofocus: widget.autofocus,
       enabled: widget.enabled,
       errorText: _errorKey?.tr(),
+      onChanged: _changed,
       onSubmitted: _submit,
     );
   }

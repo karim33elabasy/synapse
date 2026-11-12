@@ -9,7 +9,6 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/router/app_routes.dart';
-import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
@@ -293,16 +292,8 @@ abstract class AppRouter {
                           setClinicPriceUsecase: getIt(),
                           member: lock ? _currentMember(c) : null,
                         )..watch(),
-                        child: Center(
-                          child: SizedBox(
-                            width: AppSizes.s16 * 35,
-                            child: ListView(
-                              padding: const EdgeInsets.all(AppSizes.s24),
-                              children: <Widget>[
-                                WhatPriceView(canManage: lock && _can(c, Permission.catalogManage)),
-                              ],
-                            ),
-                          ),
+                        child: WhatPriceScreen(
+                          canManage: lock && _can(c, Permission.catalogManage),
                         ),
                       ),
                     ),

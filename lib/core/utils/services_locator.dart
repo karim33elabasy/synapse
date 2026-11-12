@@ -235,6 +235,14 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetServiceRuleUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchOwnPricesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SavePeriodUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => EndPeriodUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CopyPeriodUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveDatedScheduleUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchSchedulesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPeriodsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchClinicCalendarUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchBranchesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchTodayUsecase(repo: getIt(), clock: getIt()));
   getIt.registerLazySingleton(() => WatchBranchWeekUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetBranchPriceUsecase(repo: getIt()));

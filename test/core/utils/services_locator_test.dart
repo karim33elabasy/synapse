@@ -15,8 +15,15 @@ import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
+import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
+import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
+import 'package:synapse/features/catalog/domain/usecases/resolve_price_usecase.dart';
+import 'package:synapse/features/catalog/domain/usecases/set_branch_price_usecase.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
+import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
+import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
+import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
 import 'package:synapse/features/patients/domain/usecases/find_patients_by_phone_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/register_patient_usecase.dart';
@@ -84,6 +91,54 @@ void main() {
       getIt<FindPatientsByPhoneUsecase>(),
       getIt<RegisterPatientUsecase>(),
       getIt<UpdatePatientUsecase>(),
+    ];
+    expect(built, everyElement(isNotNull));
+  });
+
+  test('every catalog and doctor use case can be created (slice 003)', () {
+    registerDependencies(
+      database: t.db,
+      clock: t.clock,
+      identity: SessionIdentity(practiceFallback: const TemporaryIdentity()),
+      secureStore: InMemorySecureStore(),
+    );
+    final List<Object> built = <Object>[
+      getIt<ApplyBulkChangeUsecase>(),
+      getIt<ApplyPresetUsecase>(),
+      getIt<CopyPeriodUsecase>(),
+      getIt<EndPeriodUsecase>(),
+      getIt<LoadPresetUsecase>(),
+      getIt<PlanBulkChangeUsecase>(),
+      getIt<ResolvePriceUsecase>(),
+      getIt<SaveDatedScheduleUsecase>(),
+      getIt<SaveDepartmentUsecase>(),
+      getIt<SaveDoctorUsecase>(),
+      getIt<SavePeriodUsecase>(),
+      getIt<SaveServiceUsecase>(),
+      getIt<SetBranchPriceUsecase>(),
+      getIt<SetClinicPriceUsecase>(),
+      getIt<SetDepartmentActiveUsecase>(),
+      getIt<SetDoctorActiveUsecase>(),
+      getIt<SetDoctorPriceUsecase>(),
+      getIt<SetServiceActiveUsecase>(),
+      getIt<SetServiceRuleUsecase>(),
+      getIt<WatchAllServiceRulesUsecase>(),
+      getIt<WatchBranchWeekUsecase>(),
+      getIt<WatchBranchesUsecase>(),
+      getIt<WatchClinicCalendarUsecase>(),
+      getIt<WatchClinicCurrencyUsecase>(),
+      getIt<WatchDepartmentsUsecase>(),
+      getIt<WatchDoctorUsecase>(),
+      getIt<WatchDoctorsUsecase>(),
+      getIt<WatchItemPricesUsecase>(),
+      getIt<WatchNeedingPriceCountUsecase>(),
+      getIt<WatchOfferedServicesUsecase>(),
+      getIt<WatchOwnPricesUsecase>(),
+      getIt<WatchPeriodsUsecase>(),
+      getIt<WatchPriceHistoryUsecase>(),
+      getIt<WatchSchedulesUsecase>(),
+      getIt<WatchServicesUsecase>(),
+      getIt<WatchTodayUsecase>(),
     ];
     expect(built, everyElement(isNotNull));
   });

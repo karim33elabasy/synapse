@@ -110,7 +110,8 @@ class _DetailBodyState extends State<_DetailBody> {
                     key: const ValueKey<String>('detail_price'),
                     currency: state.currency!,
                     initial: s.clinicPrice,
-                    onSubmitted: (Money? m) => _typed = m,
+                    onChanged: (Money? m) => setState(() => _typed = m),
+                    onSubmitted: (Money? m) => setState(() => _typed = m),
                     autofocus: true,
                   ),
                 Align(

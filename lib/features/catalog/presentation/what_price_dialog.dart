@@ -1,21 +1,65 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
+import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
+import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/rules/price_resolver.dart';
 import 'package:synapse/features/catalog/presentation/manager/what_price_cubit.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+
+/// The what-price page (route `/settings/catalog/what-price`): a header with the way back to the
+/// catalog, and the view in a 560-wide column.
+class WhatPriceScreen extends StatelessWidget {
+  const WhatPriceScreen({required this.canManage, super.key});
+
+  final bool canManage;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AppPageHeader(
+          leading: AppIconButton(
+            key: const ValueKey<String>('what_price_back'),
+            icon: AppIcons.back(context),
+            tooltip: CommonStrings.back.tr(),
+            onPressed: () => context.go(AppRoutes.catalog),
+          ),
+          title: CatalogStrings.whatPriceTitle.tr(),
+        ),
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.topCenter,
+            child: SizedBox(
+              width: AppSizes.s16 * 35,
+              child: ListView(
+                padding: const EdgeInsets.all(AppSizes.s24),
+                children: <Widget>[WhatPriceView(canManage: canManage)],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 /// "What will the patient pay?" (specs/003 T114): a service, optionally a branch and a doctor, and the
 /// price with the reason it applies. The owner sets the clinic price when none is set.
@@ -129,7 +173,8 @@ class _SetPriceState extends State<_SetPrice> {
         AppMoneyField(
           currency: widget.currency,
           label: CatalogStrings.whatPriceSetPrice.tr(),
-          onSubmitted: (Money? m) => _typed = m,
+          onChanged: (Money? m) => setState(() => _typed = m),
+          onSubmitted: (Money? m) => setState(() => _typed = m),
         ),
         Align(
           alignment: AlignmentDirectional.centerEnd,

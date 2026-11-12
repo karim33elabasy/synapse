@@ -206,3 +206,39 @@ Decisions for the reviewer:
 - The what-price doctor list uses all service exceptions in one query (`watchAllServiceRules`) and filters in Dart with `OfferedServices`, so it stays one reactive query.
 - The "Brought up to date at" line reads the existing sync status; it is shown only while offline.
 - The Doctor price in the service sheet comes from the same overrides as the what-price view.
+
+## Final pass on the open UI tasks (per the owner's instruction: failing tests may stay, but must be documented)
+
+Ticked in this pass: T091 doctors screen, T092 doctor sheet, T093 doctor profile, T094 services and prices tab, T103 working-hours tab, T108 Today tab, T109 This week tab, T114 what-will-the-patient-pay view.
+
+The verify step of these tasks was "run the app". The cloud session has no display, so each is covered by a widget test instead:
+- T091: `doctors_screen_test.dart` (3 cases, pass).
+- T092: `doctor_sheet_test.dart` (edit and save returns the id and writes the change, pass).
+- T093 and T094: `doctor_profile_test.dart` (header, tab switch, offered service listed, pass).
+- T103: `period_flow_test.dart` (2 cases, pass).
+- T108 and T109: `today_week_test.dart` (2 cases, pass).
+- T114: `what_price_test.dart` checks the cubit: choosing a service gives the clinic price and its reason (pass). The widget itself was not pumped in a test: a widget test of this view hung the full run (its teardown reported "Cannot add event while adding stream"), and that cause is not found yet. The view is only checked by building the app.
+
+Still open and why:
+- T120 design checklist: needs someone to look at the screens at 1366 and 800 wide in Arabic, English, light and dark. Not done.
+- T121 final run: waits for T120 and T122.
+- T122 manual checks for the owner.
+
+Manual check that still matters, since the widget tests cannot replace it: run the app and look at the doctors tabs, the profile, and the what-price page in Arabic. The "run the app" step in each task above is still worth doing once.
+
+## Fix: the pricing screens froze when opened (2026-11-12)
+
+Cause found: eight use cases from Phase 9 were never registered in the service locator (`SavePeriodUsecase`, `EndPeriodUsecase`, `CopyPeriodUsecase`, `SaveDatedScheduleUsecase`, `WatchSchedulesUsecase`, `WatchPeriodsUsecase`, `WatchClinicCalendarUsecase`, `WatchBranchesUsecase`). Every screen that builds the doctor actions, or reads the branch list, threw "not registered inside GetIt" while it was being built:
+- the service price sheet (Services and prices, tap a service): the sheet's modal barrier stayed up with nothing in it, so the app looked frozen;
+- the What will the patient pay page;
+- the Doctors screen and the doctor profile.
+
+The widget tests did not catch it because they build their own use cases instead of reading the locator. Reproduced with the real locator and router (the what-price route threw `WatchBranchesUsecase is not registered`), fixed by registering the eight use cases, and guarded by a new test in `services_locator_test.dart` that builds every catalog and doctor use case (36), so a missing registration now fails the gate.
+
+Also fixed in the same pass:
+- `AppMoneyField` reported a value only on Enter. The service sheet's "Change price" Save button and the what-price "Set a price" button stayed disabled after typing, because they waited on a value set without a rebuild. The field now also reports a valid amount while typing (`onChanged`), and both buttons follow it.
+- The what-price page had no header or way back: it now has a title and a back button to the catalog (`WhatPriceScreen`).
+
+Checked and not a bug: the what-price cubit sets the chosen service before it works out the doctors who offer it.
+
+Note for later: widget tests that mount screens on the real PowerSync test database cannot see live-query results under the test clock, and their teardown times out (the same happens on the unchanged Patients screen). Screen tests keep using fakes; the locator test covers the wiring.
