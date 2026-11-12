@@ -171,5 +171,34 @@ the translation key. The design gallery's test texts are left out.
 | `sync.status.offline` | شغّالين من غير نت | Working offline |
 | `sync.status.waiting` | {} تعديلات مستنية | {} changes waiting |
 | `sync.status.needs_attention` | محتاج انتباه | Needs attention |
+| `auth.validation.password_required` | اكتبي كلمة السر. | Enter your password. |
+| `auth.welcome.title` | سجّلي دخول على سيناپس | Sign in to SYNAPSE |
+| `auth.welcome.intro` | سجّلي دخول مرة علشان نجهّز الجهاز ده لعيادتك. | Sign in once to set this PC up for your clinic. |
+| `auth.welcome.internet_once` | النت مطلوب المرة الأولى بس على الجهاز ده. | The internet is needed only this first time on this PC. |
+| `auth.welcome.name_required` | اكتبي اسم الدخول | Enter your sign-in name |
+| `auth.fields.sign_in_name` | اسم الدخول | Sign-in name |
+| `auth.fields.sign_in_name_hint` | حروف إنجليزي وأرقام ونقط وشرط، مثال: mona.ali | Letters, digits, dots or hyphens, for example mona.ali |
+| `auth.fields.password` | كلمة السر | Password |
+| `auth.fields.show_password` | أظهري كلمة السر | Show password |
+| `auth.fields.hide_password` | اخفي كلمة السر | Hide password |
+| `auth.sign_in` | سجّلي دخول | Sign in |
+| `devices.register.title` | جهّزي الجهاز ده | Set up this PC |
+| `devices.register.intro` | اختاري الفرع اللي الجهاز ده فيه وسمّيه. | Choose the branch this PC is in and give it a name. |
+| `devices.register.pc_name_hint` | علشان تفرّقي بين الأجهزة، مثال: الاستقبال 1 | So you can tell your PCs apart, for example Reception 1 |
+| `devices.register.action` | جهّزي الجهاز | Set up this PC |
+| `devices.register.pick_branch` | اختاري الفرع الأول | Choose a branch first |
+| `devices.register.no_branches` | العيادة لسه معندهاش فروع. كلّمنا. | This clinic has no branches yet. Contact us. |
+| `devices.practice.title` | بيانات التجربة هتتمسح | Practice data will be removed |
+| `devices.practice.body` | المرضى اللي اتسجّلوا على الجهاز ده لحد دلوقتي كانوا للتجربة بس. هيتمسحوا علشان القايمة تبقى فيها مرضى العيادة الحقيقيين بس. | Patients registered on this PC until now were only for trying the app. They will be removed so the list shows only your clinic's real patients. |
+| `devices.practice.confirm` | امسحي وكمّلي | Remove and continue |
+| `devices.practice.back` | ارجعي | Go back |
+| `devices.fields.clinic` | العيادة | Clinic |
+| `devices.fields.branch` | الفرع | Branch |
+| `devices.fields.pc_name` | اسم الجهاز | PC name |
+| `devices.fields.pc_code` | كود الجهاز | PC code |
+| `devices.fields.version` | نسخة التطبيق | App version |
+| `devices.this_pc.title` | الجهاز ده | This PC |
+| `devices.this_pc.intro` | الجهاز ده تابع لأنهي عيادة وفرع. | Which clinic and branch this PC belongs to. |
+| `settings.title` | الإعدادات | Settings |
 
 Terms used across slice 002 screens: sign in = سجّلي دخول; sign-in name = اسم الدخول; password = كلمة السر; PIN = الرقم السري; lock = اقفلي الشاشة; switch user = غيّري المستخدم; this PC = الجهاز ده; staff = الموظفين; needs attention = محتاج انتباه; up to date = كله متحدّث; working offline = شغّالين من غير نت; changes waiting = تعديلات مستنية.

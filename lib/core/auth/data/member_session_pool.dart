@@ -88,7 +88,7 @@ class MemberSessionPool {
   Future<void> _recover(String memberId, String json) async {
     final SupabaseClient client = _newClient();
     final StreamSubscription<AuthState> sub = client.auth.onAuthStateChange.listen(
-      _onAuthStateChange(memberId),
+      _onAuthStateChange(() => memberId),
       onError: (Object _) {},
     );
     try {
@@ -115,38 +115,55 @@ class MemberSessionPool {
   ///
   /// [memberId] is a parameter (not derived from the sign-in) because the session is stored
   /// under `session.<member_id>` and a member id is not the Auth user id (data-model.md).
-  /// The caller reads the member row online first, or passes the id it already knows.
   ///
   /// Returns the client to use for that member. Throws on auth failure; the
   /// caller maps the exception through [FailureMapper].
-  Future<SupabaseClient> signIn(String memberId, String email, String password) async {
+  Future<SupabaseClient> signIn(String memberId, String email, String password) {
+    return signInAs(email, password, (SupabaseClient _) async => memberId);
+  }
+
+  /// Like [signIn] for a first sign-in, where the member id is not known yet: signs in on a
+  /// fresh client, asks [resolveMemberId] (which reads the member row with that client) and
+  /// keeps the client under that id. If [resolveMemberId] throws, the sign-in is undone.
+  Future<SupabaseClient> signInAs(
+    String email,
+    String password,
+    Future<String> Function(SupabaseClient client) resolveMemberId,
+  ) async {
     final SupabaseClient client = _newClient();
-    // Listen before signing in so the `signedIn` save is never missed.
+    String? memberId;
+    // Listen before signing in so a refresh can never be missed. Until the member id is
+    // known there is nothing to save under; the explicit save below covers that moment.
     final StreamSubscription<AuthState> sub = client.auth.onAuthStateChange.listen(
-      _onAuthStateChange(memberId),
+      _onAuthStateChange(() => memberId),
     );
-    final Session? session;
+    final Session session;
     try {
       final AuthResponse response = await client.auth.signInWithPassword(
         email: email,
         password: password,
       );
-      session = response.session;
-      if (session == null) {
-        throw StateError('supabase sign-in returned no session for $memberId');
+      final Session? s = response.session;
+      if (s == null) {
+        throw StateError('supabase sign-in returned no session');
       }
+      session = s;
+      memberId = await resolveMemberId(client);
     } catch (_) {
       await sub.cancel();
       unawaited(client.dispose());
       rethrow;
     }
-    await _secureStore.write(AuthConstants.sessionKey(memberId), jsonEncode(session.toJson()));
-    await _subscriptions.remove(memberId)?.cancel();
-    _pending.remove(memberId);
-    final SupabaseClient? previous = _clients[memberId];
-    if (previous != null) unawaited(previous.dispose());
-    _clients[memberId] = client;
-    _subscriptions[memberId] = sub;
+    final String id = memberId;
+    await _secureStore.write(AuthConstants.sessionKey(id), jsonEncode(session.toJson()));
+    await _subscriptions.remove(id)?.cancel();
+    _pending.remove(id);
+    final SupabaseClient? previous = _clients[id];
+    if (previous != null) {
+      unawaited(previous.dispose());
+    }
+    _clients[id] = client;
+    _subscriptions[id] = sub;
     return client;
   }
 
@@ -179,8 +196,12 @@ class MemberSessionPool {
 
   static SupabaseClient _defaultCreateClient(String url, String key) => SupabaseClient(url, key);
 
-  void Function(AuthState data) _onAuthStateChange(String memberId) {
+  void Function(AuthState data) _onAuthStateChange(String? Function() memberIdOf) {
     return (AuthState data) {
+      final String? memberId = memberIdOf();
+      if (memberId == null) {
+        return;
+      }
       final AuthChangeEvent event = data.event;
       if (event == AuthChangeEvent.tokenRefreshed || event == AuthChangeEvent.signedIn) {
         final Session? session = data.session;

@@ -92,6 +92,15 @@ class PowerSyncAppDatabase implements AppDatabase {
   }
 
   @override
+  Future<void> clearSyncedData() async {
+    try {
+      await _db.disconnectAndClear(clearLocal: false);
+    } catch (e) {
+      rethrowAsStorage(e);
+    }
+  }
+
+  @override
   Future<void> close() => _db.close();
 }
 

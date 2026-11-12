@@ -24,6 +24,11 @@ abstract class AppDatabase {
   /// Everything the action writes is saved together or not at all.
   Future<T> writeTransaction<T>(Future<T> Function(DbTransaction tx) action);
 
+  /// Removes every synced row and every waiting upload, keeping the device-only tables.
+  /// Used once, when a PC is registered, to drop practice data (research R15). Never use it
+  /// for real data.
+  Future<void> clearSyncedData();
+
   Future<void> close();
 }
 

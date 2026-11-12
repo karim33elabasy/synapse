@@ -145,3 +145,8 @@ class ServerCodeException extends AppException {
 
   final String code;
 }
+
+/// A disabled member tried to sign in.
+class AccountDisabledException extends AppException {
+  const AccountDisabledException() : super('AccountDisabled');
+}

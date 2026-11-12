@@ -33,6 +33,10 @@ abstract class AppIcons {
   static const IconData phone = LucideIcons.phone;
   static const IconData history = LucideIcons.history;
   static const IconData lock = LucideIcons.lockKeyhole;
+  static const IconData eye = LucideIcons.eye;
+  static const IconData eyeOff = LucideIcons.eyeOff;
+  static const IconData branch = LucideIcons.building2;
+  static const IconData pc = LucideIcons.monitor;
   static const IconData hint = LucideIcons.circleQuestionMark;
   static const IconData emptyPatients = LucideIcons.userRoundPlus;
   static const IconData comingSoon = LucideIcons.hammer;

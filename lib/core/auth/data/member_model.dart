@@ -1,0 +1,52 @@
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+
+/// A member as read from the server with the member's own session, plus the role's
+/// permissions. Holds a PIN hash only as "has a PIN"; the hash itself is never kept here.
+class MemberModel extends MemberEntity {
+  const MemberModel({
+    required super.id,
+    required super.displayName,
+    required super.signInName,
+    required super.roleKey,
+    required super.isActive,
+    required super.hasPin,
+    required super.mustChangePassword,
+    required this.permissions,
+  });
+
+  /// [member] is a `members` row, [role] the member's `roles` row.
+  factory MemberModel.fromJson(Map<String, dynamic> member, Map<String, dynamic> role) {
+    final Object? raw = role['permissions'];
+    final Set<Permission> permissions = <Permission>{};
+    if (raw is Map) {
+      raw.forEach((Object? key, Object? value) {
+        final Permission? p = Permission.fromValue(key as String?);
+        if (p != null && value == true) {
+          permissions.add(p);
+        }
+      });
+    }
+    return MemberModel(
+      id: member['id'] as String,
+      displayName: member['display_name'] as String,
+      signInName: member['sign_in_name'] as String,
+      roleKey: RoleKey.fromValue(role['key'] as String?),
+      isActive: member['is_active'] as bool? ?? true,
+      hasPin: (member['pin_hash'] as String?)?.isNotEmpty ?? false,
+      mustChangePassword: member['must_change_password'] as bool? ?? false,
+      permissions: permissions,
+    );
+  }
+
+  final Set<Permission> permissions;
+
+  CurrentMember toCurrent() => CurrentMember(
+    memberId: id,
+    displayName: displayName,
+    roleKey: roleKey,
+    permissions: permissions,
+  );
+}

@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/auth_strings.dart';
+import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/gallery_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -7,6 +9,8 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_row.dart';
+import 'package:synapse/core/widgets/app_password_field.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_shortcut.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -116,6 +120,44 @@ class _InputSectionsState extends State<InputSections> {
                 child: AppTextField(
                   label: PatientsStrings.fieldNotes.tr(),
                   kind: AppTextFieldKind.multiline,
+                ),
+              ),
+              SizedBox(
+                width: 320,
+                child: AppTextField(
+                  label: AuthStrings.fieldsSignInName.tr(),
+                  hint: AuthStrings.fieldsSignInNameHint.tr(),
+                  ltr: true,
+                ),
+              ),
+              SizedBox(
+                width: 320,
+                child: AppPasswordField(
+                  label: AuthStrings.fieldsPassword.tr(),
+                  showLabel: AuthStrings.fieldsShowPassword.tr(),
+                  hideLabel: AuthStrings.fieldsHidePassword.tr(),
+                ),
+              ),
+              SizedBox(
+                width: 320,
+                child: AppPasswordField(
+                  label: AuthStrings.fieldsPassword.tr(),
+                  showLabel: AuthStrings.fieldsShowPassword.tr(),
+                  hideLabel: AuthStrings.fieldsHidePassword.tr(),
+                  errorText: AuthStrings.passwordTooShort.tr(),
+                ),
+              ),
+              SizedBox(
+                width: 320,
+                child: Column(
+                  children: <Widget>[
+                    AppInfoRow(label: DevicesStrings.fieldsPcName.tr(), value: 'Reception 1'),
+                    AppInfoRow(
+                      label: DevicesStrings.fieldsPcCode.tr(),
+                      value: 'MN-A',
+                      ltrValue: true,
+                    ),
+                  ],
                 ),
               ),
             ],

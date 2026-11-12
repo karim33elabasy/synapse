@@ -1,6 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/alerts/domain/alerts_repo.dart';
 import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
+import 'package:synapse/core/auth/data/session_identity.dart';
+import 'package:synapse/core/auth/domain/repo/device_repo.dart';
+import 'package:synapse/core/auth/domain/repo/session_repo.dart';
+import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
+import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
@@ -15,6 +20,7 @@ import 'package:synapse/features/patients/domain/usecases/update_patient_usecase
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 
+import '../../helpers/in_memory_secure_store.dart';
 import '../../helpers/test_database.dart';
 
 /// The real registrations, with a real database. Every dependency the app asks for at
@@ -30,9 +36,22 @@ void main() {
   });
 
   test('every registered dependency can be created', () {
-    registerDependencies(database: t.db, clock: t.clock, identity: const TemporaryIdentity());
+    registerDependencies(
+      database: t.db,
+      clock: t.clock,
+      identity: SessionIdentity(practiceFallback: const TemporaryIdentity()),
+      secureStore: InMemorySecureStore(),
+    );
     final List<Object> built = <Object>[
       getIt<NumberingService>(),
+      getIt<DeviceRepo>(),
+      getIt<SessionRepo>(),
+      getIt<WatchRegistrationUsecase>(),
+      getIt<FetchBranchesUsecase>(),
+      getIt<RegisterDeviceUsecase>(),
+      getIt<HasPracticeDataUsecase>(),
+      getIt<SignInUsecase>(),
+      getIt<DiscardSignInUsecase>(),
       getIt<DeviceSettingsRepo>(),
       getIt<WatchThemeModeUsecase>(),
       getIt<SetThemeModeUsecase>(),

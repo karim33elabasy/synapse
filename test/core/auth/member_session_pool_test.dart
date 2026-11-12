@@ -267,6 +267,56 @@ void main() {
     });
   });
 
+  group('signInAs (first sign-in, member id not known yet)', () {
+    MemberSessionPool poolWith(void Function(_Fake) stub) => MemberSessionPool(
+      secureStore: store,
+      supabaseUrl: 'u',
+      supabaseAnonKey: 'k',
+      clientFactory: (String url, String key) {
+        final _Fake f = _Fake();
+        stub(f);
+        made.add(f);
+        return f.client;
+      },
+    );
+
+    test('keeps the session under the id the resolver returns', () async {
+      pool = poolWith((_Fake f) {
+        when(
+          () => f.auth.signInWithPassword(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => AuthResponse(session: _session('t1')));
+      });
+      final SupabaseClient c = await pool.signInAs('a@b', 'pw', (SupabaseClient client) async {
+        expect(client, same(made.single.client));
+        return 'member-7';
+      });
+      expect(pool.clientFor('member-7'), same(c));
+      expect(await store.read('session.member-7'), isNotNull);
+      expect(store.values.keys, <String>['session.member-7']);
+    });
+
+    test('if the resolver throws, nothing is saved and the client is disposed', () async {
+      pool = poolWith((_Fake f) {
+        when(
+          () => f.auth.signInWithPassword(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async => AuthResponse(session: _session('t1')));
+      });
+      await expectLater(
+        pool.signInAs('a@b', 'pw', (SupabaseClient _) async => throw StateError('no member')),
+        throwsStateError,
+      );
+      expect(pool.memberIds, isEmpty);
+      expect(store.values, isEmpty);
+      verify(() => made.single.client.dispose()).called(1);
+    });
+  });
+
   group('auth events after sign-in', () {
     Future<_Fake> signedInFake() async {
       pool = MemberSessionPool(

@@ -8,6 +8,9 @@ class AppEnv {
   static const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   static const String powerSyncUrl = String.fromEnvironment('POWERSYNC_URL');
 
+  /// Sent to the server at registration and on each connect (`devices.app_version`).
+  static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.2.0');
+
   /// True when the three values were provided at build time.
   static bool get isConfigured =>
       supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty && powerSyncUrl.isNotEmpty;

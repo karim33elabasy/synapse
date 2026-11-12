@@ -215,8 +215,23 @@
       "password_invalid": "This password is not accepted.",
       "pin_length": "The PIN must be 4 to 6 digits.",
       "pin_mismatch": "The two PINs are not the same.",
-      "pin_too_simple": "This PIN is too easy to guess. Avoid 0000 or 1234."
-    }
+      "pin_too_simple": "This PIN is too easy to guess. Avoid 0000 or 1234.",
+      "password_required": "Enter your password."
+    },
+    "welcome": {
+      "title": "Sign in to SYNAPSE",
+      "intro": "Sign in once to set this PC up for your clinic.",
+      "internet_once": "The internet is needed only this first time on this PC.",
+      "name_required": "Enter your sign-in name"
+    },
+    "fields": {
+      "sign_in_name": "Sign-in name",
+      "sign_in_name_hint": "Letters, digits, dots or hyphens, for example mona.ali",
+      "password": "Password",
+      "show_password": "Show password",
+      "hide_password": "Hide password"
+    },
+    "sign_in": "Sign in"
   },
   "devices": {
     "errors": {
@@ -224,6 +239,31 @@
     },
     "validation": {
       "name_length": "The PC name must be 2 to 40 characters."
+    },
+    "register": {
+      "title": "Set up this PC",
+      "intro": "Choose the branch this PC is in and give it a name.",
+      "pc_name_hint": "So you can tell your PCs apart, for example Reception 1",
+      "action": "Set up this PC",
+      "pick_branch": "Choose a branch first",
+      "no_branches": "This clinic has no branches yet. Contact us."
+    },
+    "practice": {
+      "title": "Practice data will be removed",
+      "body": "Patients registered on this PC until now were only for trying the app. They will be removed so the list shows only your clinic's real patients.",
+      "confirm": "Remove and continue",
+      "back": "Go back"
+    },
+    "fields": {
+      "clinic": "Clinic",
+      "branch": "Branch",
+      "pc_name": "PC name",
+      "pc_code": "PC code",
+      "version": "App version"
+    },
+    "this_pc": {
+      "title": "This PC",
+      "intro": "Which clinic and branch this PC belongs to."
     }
   },
   "staff": {
@@ -238,7 +278,8 @@
   "settings": {
     "validation": {
       "idle_minutes_range": "Enter a whole number of minutes from 1 to 30."
-    }
+    },
+    "title": "Settings"
   },
   "sync": {
     "status": {

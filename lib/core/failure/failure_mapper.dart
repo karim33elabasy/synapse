@@ -21,6 +21,9 @@ abstract class FailureMapper {
     if (error is NotFoundException) {
       return const NotFoundFailure();
     }
+    if (error is AccountDisabledException) {
+      return const AccountDisabledFailure();
+    }
     if (error is NoActiveMemberException) {
       return const NotAllowedFailure();
     }

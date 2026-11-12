@@ -32,6 +32,8 @@ class AppTextField extends StatefulWidget {
     this.prefixIcon,
     this.suffix,
     this.maxLength,
+    this.obscureText = false,
+    this.ltr = false,
     super.key,
   });
 
@@ -58,6 +60,12 @@ class AppTextField extends StatefulWidget {
   final IconData? prefixIcon;
   final Widget? suffix;
   final int? maxLength;
+
+  /// Hides what is typed (passwords). Never logged.
+  final bool obscureText;
+
+  /// Forces left-to-right input for text that is always Latin (sign-in names), even in Arabic.
+  final bool ltr;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -91,7 +99,9 @@ class _AppTextFieldState extends State<AppTextField> {
     final AppColors c = context.colors;
     final AppTypography t = context.type;
     final bool numeric =
-        widget.kind == AppTextFieldKind.phone || widget.kind == AppTextFieldKind.number;
+        widget.kind == AppTextFieldKind.phone ||
+        widget.kind == AppTextFieldKind.number ||
+        widget.ltr;
     final bool multiline = widget.kind == AppTextFieldKind.multiline;
     final bool rtl = Directionality.of(context) == ui.TextDirection.rtl;
     final bool hasError = widget.errorText != null;
@@ -150,6 +160,9 @@ class _AppTextFieldState extends State<AppTextField> {
                   maxLines: multiline ? 4 : 1,
                   minLines: multiline ? 3 : 1,
                   maxLength: widget.maxLength,
+                  obscureText: widget.obscureText,
+                  autocorrect: !widget.obscureText && !widget.ltr,
+                  enableSuggestions: !widget.obscureText && !widget.ltr,
                   keyboardType: widget.kind == AppTextFieldKind.phone
                       ? TextInputType.phone
                       : (widget.kind == AppTextFieldKind.number ? TextInputType.number : null),
