@@ -29,6 +29,9 @@ abstract class CatalogRepo {
   /// Sets (or removes) the clinic's price of a service and records it in the history.
   Future<Either<Failure, Unit>> setClinicPrice({required SetClinicPriceParams params});
 
+  /// Sets (or removes, null) one doctor's own price of a service and records it in the history.
+  Future<Either<Failure, Unit>> setDoctorPrice({required SetDoctorPriceParams params});
+
   /// Applies the rows of a bulk change in one transaction, all with one bulk id.
   Future<Either<Failure, Unit>> applyBulkChange({required ApplyBulkChangeParams params});
 

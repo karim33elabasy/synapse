@@ -209,6 +209,55 @@ class LocalCatalogDatasource {
     });
   }
 
+  /// Sets one doctor's own price of a service (null removes it) and records the change (`scope` doctor).
+  /// The row keeps a derived id, so a doctor has one price per service, however often it changes.
+  Future<void> setDoctorPrice({
+    required String itemId,
+    required String doctorId,
+    required int? newMinor,
+  }) {
+    final String id = DeterministicId.of(identity.orgId, 'doctor:$itemId:$doctorId');
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? row = await tx.getOptional(
+        'SELECT price_minor, deleted_at FROM ${Tables.itemPrices} WHERE id = ?',
+        <Object?>[id],
+      );
+      final int? oldMinor = (row == null || row['deleted_at'] != null)
+          ? null
+          : row['price_minor'] as int?;
+      if (oldMinor == newMinor) {
+        return;
+      }
+      final String now = clock.now().toUtc().toIso8601String();
+      if (newMinor == null) {
+        await tx.update(Tables.itemPrices, id, <String, Object?>{'deleted_at': now});
+      } else if (row == null) {
+        await tx.insert(Tables.itemPrices, <String, Object?>{
+          'id': id,
+          'item_id': itemId,
+          'doctor_id': doctorId,
+          'price_minor': newMinor,
+        });
+      } else {
+        await tx.update(Tables.itemPrices, id, <String, Object?>{
+          'price_minor': newMinor,
+          'deleted_at': null,
+        });
+      }
+      final DbRow currencyRow = (await tx.getOptional('SELECT $_currencySql AS currency'))!;
+      await tx.insert(Tables.priceChanges, <String, Object?>{
+        'item_id': itemId,
+        'scope': 'doctor',
+        'doctor_id': doctorId,
+        'old_minor': oldMinor,
+        'new_minor': newMinor,
+        'currency': currencyRow['currency'] as String,
+        'note': null,
+        'changed_at': now,
+      });
+    });
+  }
+
   /// Applies the rows of a bulk change in one transaction, each with its history row and one bulk id.
   Future<void> applyBulkChange({required List<BulkRow> rows, required String note}) {
     final String bulkId = const Uuid().v4();

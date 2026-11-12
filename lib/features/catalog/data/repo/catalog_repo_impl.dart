@@ -59,6 +59,18 @@ class CatalogRepoImpl with RepoExecutor implements CatalogRepo {
   }
 
   @override
+  Future<Either<Failure, Unit>> setDoctorPrice({required SetDoctorPriceParams params}) {
+    return execute<Unit>(() async {
+      await datasource.setDoctorPrice(
+        itemId: params.itemId,
+        doctorId: params.doctorId,
+        newMinor: params.newMinor,
+      );
+      return unit;
+    });
+  }
+
+  @override
   Future<Either<Failure, Unit>> setClinicPrice({required SetClinicPriceParams params}) {
     return execute<Unit>(() async {
       await datasource.setClinicPrice(

@@ -56,6 +56,10 @@ class FakeCatalogRepo implements CatalogRepo {
   }
 
   @override
+  Future<Either<Failure, Unit>> setDoctorPrice({required SetDoctorPriceParams params}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
   Future<Either<Failure, Unit>> setClinicPrice({required SetClinicPriceParams params}) async {
     priceWrites.add(params);
     services = <ServiceEntity>[
