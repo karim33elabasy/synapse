@@ -30,6 +30,8 @@ abstract class SyncStrings {
   static const String reasonMemberSessionMissing = 'sync.reason.member_session_missing';
   static const String reasonRefusedByServer = 'sync.reason.refused_by_server';
   static const String reasonCouldNotSend = 'sync.reason.could_not_send';
+  static const String reasonNotAllowed = 'sync.reason.not_allowed';
+  static const String reasonInvalidValue = 'sync.reason.invalid_value';
   static const String sheetTitle = 'sync.sheet.title';
   static const String sheetWhat = 'sync.sheet.what';
   static const String sheetWho = 'sync.sheet.who';
@@ -61,6 +63,8 @@ abstract class SyncStrings {
     'member_session_ended' => reasonMemberSessionEnded,
     'member_session_missing' => reasonMemberSessionMissing,
     'refused_by_server' => reasonRefusedByServer,
+    'not_allowed' => reasonNotAllowed,
+    'invalid_value' => reasonInvalidValue,
     _ => reasonCouldNotSend,
   };
 }

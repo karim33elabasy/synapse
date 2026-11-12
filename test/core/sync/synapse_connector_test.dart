@@ -51,6 +51,21 @@ class _Remote implements UploadRemote {
   }
 
   @override
+  Future<DateTime?> mergeRow({
+    required String memberId,
+    required String table,
+    required String id,
+    required String op,
+    required Map<String, dynamic> data,
+    required DateTime deviceTime,
+  }) async {
+    final _Call c = _Call(op, memberId, table, id, data, deviceTime);
+    _maybeFail(c);
+    calls.add(c);
+    return serverClock;
+  }
+
+  @override
   Future<DateTime?> mergeContact({
     required String memberId,
     required String id,
@@ -170,6 +185,50 @@ void main() {
 
   Future<int> queued() async => (await db.getAll('SELECT 1 FROM ps_crud')).length;
 
+  test(
+    'a catalog change goes through merge_row with JSON decoded and booleans as booleans',
+    () async {
+      identity.setMember(_member('hala'));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.departments, <String, Object?>{
+          'name': 'Orthodontics',
+          'name_i18n': '{"ar":"تقويم"}',
+          'color_index': 3,
+          'is_active': 1,
+        });
+      });
+      await connector.uploadTransaction((await next())!);
+
+      final _Call call = remote.calls.single;
+      expect(call.table, Tables.departments);
+      expect(call.kind, 'PUT');
+      expect(call.data['name_i18n'], <String, Object?>{'ar': 'تقويم'});
+      expect(call.data['is_active'], isTrue);
+      expect(call.data['color_index'], 3);
+      expect(await queued(), 0);
+    },
+  );
+
+  test('a delete of a catalog row is never sent: it is parked', () async {
+    identity.setMember(_member('hala'));
+    await db.writeTransaction((DbTransaction tx) async {
+      await tx.insert(Tables.departments, <String, Object?>{'name': 'Tmp dept'});
+    });
+    await connector.uploadTransaction((await next())!);
+    expect(remote.calls, hasLength(1));
+    remote.calls.clear();
+    final List<DbRow> rows = await db.getAll('SELECT id FROM departments LIMIT 1');
+    await db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal('DELETE FROM ${Tables.departments} WHERE id = ?', <Object?>[
+        rows.first['id'],
+      ]);
+    });
+    await connector.uploadTransaction((await next())!);
+    expect(remote.calls, isEmpty);
+    final List<DbRow> issues = await db.getAll('SELECT reason_code FROM ${Tables.syncIssues}');
+    expect(issues.single['reason_code'], SyncReasons.refusedByServer);
+  });
+
   test('a patient and its event go to the server as one transaction under the author', () async {
     await writePatient('mona', 'p1', 'Mona Test');
     clock.current = clock.current.add(const Duration(minutes: 1));
@@ -243,7 +302,7 @@ void main() {
       final List<DbRow> rows = await db.getAll('SELECT * FROM ${Tables.syncIssues}');
       expect(rows, hasLength(1));
       expect(rows.single['status'], 'open');
-      expect(rows.single['reason_code'], SyncReasons.refusedByServer);
+      expect(rows.single['reason_code'], SyncReasons.notAllowed);
       expect(rows.single['server_code'], 'not_allowed');
       expect(rows.single['member_id'], 'hala');
       expect(rows.single['kind'], 'contact_new');

@@ -1,0 +1,44 @@
+// Column names of the catalog tables (slice 003). Keep in step with the server migrations.
+
+abstract class DepartmentsCols {
+  static const String name = 'name';
+  static const String nameI18n = 'name_i18n';
+  static const String colorIndex = 'color_index';
+  static const String presetKey = 'preset_key';
+  static const String isActive = 'is_active';
+}
+
+abstract class CatalogItemsCols {
+  static const String departmentId = 'department_id';
+  static const String kind = 'kind';
+  static const String serviceType = 'service_type';
+  static const String name = 'name';
+  static const String nameI18n = 'name_i18n';
+  static const String code = 'code';
+  static const String durationMin = 'duration_min';
+  static const String defaultPriceMinor = 'default_price_minor';
+  static const String presetKey = 'preset_key';
+  static const String searchText = 'search_text';
+  static const String isActive = 'is_active';
+}
+
+abstract class ItemPricesCols {
+  static const String itemId = 'item_id';
+  static const String branchId = 'branch_id';
+  static const String doctorId = 'doctor_id';
+  static const String payerId = 'payer_id';
+  static const String priceMinor = 'price_minor';
+}
+
+abstract class PriceChangesCols {
+  static const String itemId = 'item_id';
+  static const String scope = 'scope';
+  static const String branchId = 'branch_id';
+  static const String doctorId = 'doctor_id';
+  static const String oldMinor = 'old_minor';
+  static const String newMinor = 'new_minor';
+  static const String currency = 'currency';
+  static const String bulkId = 'bulk_id';
+  static const String note = 'note';
+  static const String changedAt = 'changed_at';
+}

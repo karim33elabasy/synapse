@@ -93,7 +93,7 @@ void main() {
       'a rule raised by a function: the short code is kept, not a message',
       PostgrestException(message: 'not_allowed', code: 'P0001'),
       UploadAction.park,
-      reason: SyncReasons.refusedByServer,
+      reason: SyncReasons.notAllowed,
       serverCode: 'not_allowed',
     ),
     const _Row(
@@ -138,6 +138,21 @@ void main() {
       reason: SyncReasons.couldNotSend,
       serverCode: 'XX000',
       attempts: 20,
+    ),
+    // slice 003: the clinic's rules and checks
+    const _Row(
+      'a rule of the clinic refuses the change',
+      PostgrestException(message: 'not_allowed', code: 'P0001'),
+      UploadAction.park,
+      reason: 'not_allowed',
+      serverCode: 'not_allowed',
+    ),
+    const _Row(
+      'a check of the clinic refuses a value',
+      PostgrestException(message: 'price_minor_check', code: '23514'),
+      UploadAction.park,
+      reason: 'invalid_value',
+      serverCode: '23514',
     ),
   ];
 

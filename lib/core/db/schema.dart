@@ -1,11 +1,13 @@
 import 'package:powersync/powersync.dart';
 import 'package:synapse/core/db/cols/audit_log_cols.dart';
 import 'package:synapse/core/db/cols/branches_cols.dart';
+import 'package:synapse/core/db/cols/catalog_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/device_registration_cols.dart';
 import 'package:synapse/core/db/cols/device_settings_cols.dart';
 import 'package:synapse/core/db/cols/devices_cols.dart';
+import 'package:synapse/core/db/cols/doctors_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
 import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
@@ -96,6 +98,8 @@ const Schema appSchema = Schema(<Table>[
   Table(Tables.organizations, <Column>[
     Column.text(OrganizationsCols.name),
     Column.text(OrganizationsCols.settings),
+    Column.text(OrganizationsCols.currency),
+    Column.text(OrganizationsCols.timezone),
   ]),
   Table(Tables.branches, <Column>[
     Column.text(CommonCols.orgId),
@@ -166,4 +170,100 @@ const Schema appSchema = Schema(<Table>[
     Column.text(SyncIssuesCols.reason),
     Column.integer(SyncIssuesCols.attempts),
   ]),
+
+  Table(Tables.departments, <Column>[
+    Column.text(DepartmentsCols.name),
+    Column.text(DepartmentsCols.nameI18n),
+    Column.integer(DepartmentsCols.colorIndex),
+    Column.text(DepartmentsCols.presetKey),
+    Column.integer(DepartmentsCols.isActive),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.catalogItems, <Column>[
+    Column.text(CatalogItemsCols.departmentId),
+    Column.text(CatalogItemsCols.kind),
+    Column.text(CatalogItemsCols.serviceType),
+    Column.text(CatalogItemsCols.name),
+    Column.text(CatalogItemsCols.nameI18n),
+    Column.text(CatalogItemsCols.code),
+    Column.integer(CatalogItemsCols.durationMin),
+    Column.integer(CatalogItemsCols.defaultPriceMinor),
+    Column.text(CatalogItemsCols.presetKey),
+    Column.text(CatalogItemsCols.searchText),
+    Column.integer(CatalogItemsCols.isActive),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.itemPrices, <Column>[
+    Column.text(ItemPricesCols.itemId),
+    Column.text(ItemPricesCols.branchId),
+    Column.text(ItemPricesCols.doctorId),
+    Column.text(ItemPricesCols.payerId),
+    Column.integer(ItemPricesCols.priceMinor),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.priceChanges, <Column>[
+    Column.text(PriceChangesCols.itemId),
+    Column.text(PriceChangesCols.scope),
+    Column.text(PriceChangesCols.branchId),
+    Column.text(PriceChangesCols.doctorId),
+    Column.integer(PriceChangesCols.oldMinor),
+    Column.integer(PriceChangesCols.newMinor),
+    Column.text(PriceChangesCols.currency),
+    Column.text(PriceChangesCols.bulkId),
+    Column.text(PriceChangesCols.note),
+    Column.text(PriceChangesCols.changedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.doctors, <Column>[
+    Column.text(DoctorsCols.name),
+    Column.text(DoctorsCols.title),
+    Column.text(DoctorsCols.departmentId),
+    Column.text(DoctorsCols.phoneE164),
+    Column.text(DoctorsCols.notes),
+    Column.text(DoctorsCols.branchIds),
+    Column.integer(DoctorsCols.offersAllOfSpecialty),
+    Column.integer(DoctorsCols.isActive),
+    Column.text(DoctorsCols.searchText),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.doctorServices, <Column>[
+    Column.text(DoctorServicesCols.doctorId),
+    Column.text(DoctorServicesCols.itemId),
+    Column.text(DoctorServicesCols.rule),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.doctorSchedules, <Column>[
+    Column.text(DoctorSchedulesCols.doctorId),
+    Column.text(DoctorSchedulesCols.kind),
+    Column.text(DoctorSchedulesCols.validFrom),
+    Column.text(DoctorSchedulesCols.validTo),
+    Column.text(DoctorSchedulesCols.label),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.doctorPeriods, <Column>[
+    Column.text(DoctorPeriodsCols.scheduleId),
+    Column.text(DoctorPeriodsCols.doctorId),
+    Column.text(DoctorPeriodsCols.branchId),
+    Column.integer(DoctorPeriodsCols.weekday),
+    Column.text(DoctorPeriodsCols.starts),
+    Column.text(DoctorPeriodsCols.ends),
+    Column.text(DoctorPeriodsCols.room),
+    Column.text(DoctorPeriodsCols.label),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
 ]);

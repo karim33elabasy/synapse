@@ -6,7 +6,7 @@ import 'package:synapse/core/db/tables.dart';
 Table _t(String name) => appSchema.tables.firstWhere((Table t) => t.name == name);
 
 void main() {
-  test('every table of the slice 002 data model is declared', () {
+  test('every table of the slice 002 and 003 data models is declared', () {
     final Set<String> names = appSchema.tables.map((Table t) => t.name).toSet();
     expect(names, <String>{
       Tables.contacts,
@@ -22,7 +22,36 @@ void main() {
       Tables.memberSessions,
       Tables.deviceRegistration,
       Tables.syncIssues,
+      Tables.departments,
+      Tables.catalogItems,
+      Tables.itemPrices,
+      Tables.priceChanges,
+      Tables.doctors,
+      Tables.doctorServices,
+      Tables.doctorSchedules,
+      Tables.doctorPeriods,
     });
+  });
+
+  test('slice 003 tables track metadata and never carry field_times to the PC', () {
+    for (final String name in <String>[
+      Tables.departments,
+      Tables.catalogItems,
+      Tables.itemPrices,
+      Tables.priceChanges,
+      Tables.doctors,
+      Tables.doctorServices,
+      Tables.doctorSchedules,
+      Tables.doctorPeriods,
+    ]) {
+      expect(_t(name).trackMetadata, isTrue, reason: name);
+      expect(
+        _t(name).columns.map((Column c) => c.name),
+        isNot(contains('field_times')),
+        reason: name,
+      );
+    }
+    expect(_t(Tables.priceChanges).insertOnly, isFalse, reason: 'history is synced both ways');
   });
 
   test('tables the PC writes and uploads track metadata; audit_log is insert-only', () {

@@ -158,8 +158,31 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
         if (at != null) {
           await serverTime.raise(at);
         }
+      case Tables.departments:
+      case Tables.catalogItems:
+      case Tables.itemPrices:
+      case Tables.doctors:
+      case Tables.doctorServices:
+      case Tables.doctorSchedules:
+      case Tables.doctorPeriods:
+        if (e.op == UpdateType.delete) {
+          // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
+          throw const ChangeNotSendable('delete_not_allowed');
+        }
+        final DateTime? at = await remote.mergeRow(
+          memberId: memberId,
+          table: e.table,
+          id: e.id,
+          op: e.op.toJson(),
+          data: _mergeData(e),
+          deviceTime: _deviceTime(e) ?? DateTime.now().toUtc(),
+        );
+        if (at != null) {
+          await serverTime.raise(at);
+        }
       case Tables.events:
       case Tables.auditLog:
+      case Tables.priceChanges:
         if (e.op != UpdateType.put) {
           // History is insert-only: nothing else is ever sent for it.
           throw const ChangeNotSendable('insert_only');
@@ -172,6 +195,38 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       default:
         throw const ChangeNotSendable('unknown_table');
     }
+  }
+
+  /// Columns the server reads as JSON objects or arrays, and as booleans: the app keeps the first
+  /// as text and the second as 0/1.
+  static const Set<String> _jsonObjectColumns = <String>{'name_i18n', 'branch_ids'};
+  static const Set<String> _booleanColumns = <String>{'is_active', 'offers_all_of_specialty'};
+
+  /// The data `merge_row` receives: JSON columns decoded, booleans sent as true/false. A value that
+  /// cannot be read is sent as it is, so the server refuses it with its own check.
+  static Map<String, dynamic> _mergeData(CrudEntry e) {
+    final Map<String, dynamic> data = Map<String, dynamic>.of(
+      e.opData ?? const <String, dynamic>{},
+    );
+    for (final String k in _jsonObjectColumns) {
+      final Object? raw = data[k];
+      if (raw is String) {
+        try {
+          data[k] = jsonDecode(raw);
+        } on FormatException {
+          // sent as text: the server's check refuses it
+        }
+      }
+    }
+    for (final String k in _booleanColumns) {
+      final Object? raw = data[k];
+      if (raw is num) {
+        data[k] = raw != 0;
+      } else if (raw is String) {
+        data[k] = raw == '1' || raw == 'true';
+      }
+    }
+    return data;
   }
 
   /// The row to insert. The app stores JSON columns as text; the server wants real JSON.

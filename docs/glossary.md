@@ -222,6 +222,8 @@ the translation key. The design gallery's test texts are left out.
 | `sync.panel.never_contacted` | الجهاز ده لسه ما اتصلش بالعيادة. | This PC has not been in touch with the clinic yet. |
 | `sync.panel.open_attention` | شوفي إيه اللي محتاج انتباه | See what needs attention |
 | `sync.panel.close` | إغلاق | Close |
+| `sync.reason.not_allowed` | دورك مش مسموح بالتعديل ده. اسألي صاحب العيادة. | Your role does not allow this change. Ask the clinic owner. |
+| `sync.reason.invalid_value` | العيادة مقبلتش قيمة في التعديل ده. | The clinic did not accept a value in this change. |
 | `sync.attention.title` | محتاج انتباه | Needs attention |
 | `sync.attention.intro` | التعديلات دي ماوصلتش للعيادة. افتحي واحد منها تشوفي السبب وتعملي إيه. | These changes did not reach the clinic. Open one to see why and what you can do. |
 | `sync.attention.empty_title` | مفيش حاجة محتاجة انتباه | Nothing needs attention |

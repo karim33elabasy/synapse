@@ -18,6 +18,12 @@ abstract class SyncReasons {
 
   /// Something unknown kept failing: parked after [UploadClassifier.maxAttempts] tries.
   static const String couldNotSend = 'could_not_send';
+
+  /// The clinic's rules do not let this member make this change (slice 003 `merge_row`).
+  static const String notAllowed = 'not_allowed';
+
+  /// The clinic refused a value (a check on the server, Postgres 23514).
+  static const String invalidValue = 'invalid_value';
 }
 
 /// The app itself refuses to send a change (a delete of a patient, an update of insert-only
@@ -111,6 +117,12 @@ abstract class UploadClassifier {
         code.startsWith('53') ||
         code.startsWith('57P')) {
       return const UploadDecision.retry();
+    }
+    if (code == 'P0001' && e.message.trim() == 'not_allowed') {
+      return const UploadDecision.park(SyncReasons.notAllowed, serverCode: 'not_allowed');
+    }
+    if (code == '23514') {
+      return const UploadDecision.park(SyncReasons.invalidValue, serverCode: '23514');
     }
     if (code == '42501' ||
         code.startsWith('23') ||

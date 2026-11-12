@@ -415,7 +415,9 @@
       "member_session_ended": "The account was turned off or signed out before this was sent.",
       "member_session_missing": "The person who made this is no longer signed in on this PC.",
       "refused_by_server": "The clinic did not accept this change.",
-      "could_not_send": "This could not be sent after many tries."
+      "could_not_send": "This could not be sent after many tries.",
+      "not_allowed": "Your role does not allow this change. Ask the clinic owner.",
+      "invalid_value": "The clinic did not accept a value in this change."
     },
     "sheet": {
       "title": "Change that was not accepted",

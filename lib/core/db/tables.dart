@@ -10,6 +10,15 @@ abstract class Tables {
   static const String roles = 'roles';
   static const String members = 'members';
   static const String devices = 'devices';
+  // Slice 003: services, prices and doctors. Mergeable ones are written through merge_row.
+  static const String departments = 'departments';
+  static const String catalogItems = 'catalog_items';
+  static const String itemPrices = 'item_prices';
+  static const String priceChanges = 'price_changes';
+  static const String doctors = 'doctors';
+  static const String doctorServices = 'doctor_services';
+  static const String doctorSchedules = 'doctor_schedules';
+  static const String doctorPeriods = 'doctor_periods';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -18,5 +27,17 @@ abstract class Tables {
   static const String syncIssues = 'sync_issues';
 
   /// Tables the PC writes and uploads. Each write carries `_metadata` naming its author.
-  static const Set<String> withMetadata = <String>{contacts, events, auditLog};
+  static const Set<String> withMetadata = <String>{
+    contacts,
+    events,
+    auditLog,
+    departments,
+    catalogItems,
+    itemPrices,
+    priceChanges,
+    doctors,
+    doctorServices,
+    doctorSchedules,
+    doctorPeriods,
+  };
 }

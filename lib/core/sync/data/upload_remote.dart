@@ -5,6 +5,17 @@ import 'package:synapse/core/failure/failure.dart';
 /// What the upload connector sends to the server, with the session of the member who made the
 /// change. Every method throws; the connector classifies the error (retry or park).
 abstract class UploadRemote {
+  /// `merge_row` (slice 003): the same rule for the catalog and doctor tables. Returns the
+  /// server's time.
+  Future<DateTime?> mergeRow({
+    required String memberId,
+    required String table,
+    required String id,
+    required String op,
+    required Map<String, dynamic> data,
+    required DateTime deviceTime,
+  });
+
   /// `merge_contact`: the server applies each column only if it was made later than the value
   /// it holds. Returns the server's time.
   Future<DateTime?> mergeContact({
@@ -41,6 +52,28 @@ class SupabaseUploadRemote implements UploadRemote {
       throw const NoActiveMemberException();
     }
     return c;
+  }
+
+  @override
+  Future<DateTime?> mergeRow({
+    required String memberId,
+    required String table,
+    required String id,
+    required String op,
+    required Map<String, dynamic> data,
+    required DateTime deviceTime,
+  }) async {
+    final dynamic result = await _client(memberId).rpc(
+      'merge_row',
+      params: <String, dynamic>{
+        'p_table': table,
+        'p_id': id,
+        'p_op': op,
+        'p_data': data,
+        'p_device_ts': deviceTime.toUtc().toIso8601String(),
+      },
+    );
+    return result is String ? DateTime.tryParse(result) : null;
   }
 
   @override

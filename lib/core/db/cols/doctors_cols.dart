@@ -1,0 +1,38 @@
+// Column names of the doctor tables (slice 003). Keep in step with the server migrations.
+
+abstract class DoctorsCols {
+  static const String name = 'name';
+  static const String title = 'title';
+  static const String departmentId = 'department_id';
+  static const String phoneE164 = 'phone_e164';
+  static const String notes = 'notes';
+  static const String branchIds = 'branch_ids';
+  static const String offersAllOfSpecialty = 'offers_all_of_specialty';
+  static const String isActive = 'is_active';
+  static const String searchText = 'search_text';
+}
+
+abstract class DoctorServicesCols {
+  static const String doctorId = 'doctor_id';
+  static const String itemId = 'item_id';
+  static const String rule = 'rule';
+}
+
+abstract class DoctorSchedulesCols {
+  static const String doctorId = 'doctor_id';
+  static const String kind = 'kind';
+  static const String validFrom = 'valid_from';
+  static const String validTo = 'valid_to';
+  static const String label = 'label';
+}
+
+abstract class DoctorPeriodsCols {
+  static const String scheduleId = 'schedule_id';
+  static const String doctorId = 'doctor_id';
+  static const String branchId = 'branch_id';
+  static const String weekday = 'weekday';
+  static const String starts = 'starts';
+  static const String ends = 'ends';
+  static const String room = 'room';
+  static const String label = 'label';
+}
