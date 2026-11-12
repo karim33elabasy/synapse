@@ -1,5 +1,8 @@
 import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
+import 'package:synapse/core/auth/domain/params/pin_params.dart';
 import 'package:synapse/core/auth/domain/params/sign_in_params.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
@@ -37,4 +40,49 @@ class DiscardSignInUsecase extends MainUsecase<Unit, String> {
   @override
   Future<Either<Failure, Unit>> call({required String params}) =>
       repo.discardSignIn(memberId: params);
+}
+
+class WatchSignedInMembersUsecase extends StreamUsecase<List<SignedInMemberEntity>, NoParams> {
+  const WatchSignedInMembersUsecase({required this.repo});
+
+  final SessionRepo repo;
+
+  @override
+  Stream<Either<Failure, List<SignedInMemberEntity>>> call({required NoParams params}) =>
+      repo.watchSignedInMembers();
+}
+
+class SetPinUsecase extends MainUsecase<Unit, SetPinRequest> {
+  const SetPinUsecase({required this.repo});
+
+  final SessionRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetPinRequest params}) async {
+    final ValidationFailure? invalid = AuthValidators.pin(params.params.pin, params.params.confirm);
+    if (invalid != null) {
+      return Left<Failure, Unit>(invalid);
+    }
+    return repo.setPin(request: params);
+  }
+}
+
+class UnlockUsecase extends MainUsecase<CurrentMember, UnlockParams> {
+  const UnlockUsecase({required this.repo});
+
+  final SessionRepo repo;
+
+  @override
+  Future<Either<Failure, CurrentMember>> call({required UnlockParams params}) =>
+      repo.unlock(params: params);
+}
+
+class ChangeOwnPasswordUsecase extends MainUsecase<Unit, ChangePasswordRequest> {
+  const ChangeOwnPasswordUsecase({required this.repo});
+
+  final SessionRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required ChangePasswordRequest params}) =>
+      repo.changeOwnPassword(request: params);
 }

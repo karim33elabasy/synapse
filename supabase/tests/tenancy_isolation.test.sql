@@ -6,16 +6,16 @@ create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
 
 insert into auth.users (id, email) values
-  ('a0000000-0000-4000-8000-00000000000a', 'owner.a@staff.synapse.invalid'),
-  ('b0000000-0000-4000-8000-00000000000b', 'owner.b@staff.synapse.invalid'),
+  ('a0000000-0000-4000-8000-00000000000a', 'pgtap.a@staff.synapse.invalid'),
+  ('b0000000-0000-4000-8000-00000000000b', 'pgtap.b@staff.synapse.invalid'),
   ('d0000000-0000-4000-8000-00000000000d', 'gone.a@staff.synapse.invalid'),
   ('f0000000-0000-4000-8000-00000000000f', 'admin@staff.synapse.invalid');
 
 set local request.jwt.claims to '{"role":"service_role"}';
 insert into fx select 'orgA', public.create_clinic('Clinic A', '[{"name":"Main","code":"AA"}]'::jsonb,
-  'a0000000-0000-4000-8000-00000000000a', 'Owner A', 'owner.a');
+  'a0000000-0000-4000-8000-00000000000a', 'Owner A', 'pgtap.a');
 insert into fx select 'orgB', public.create_clinic('Clinic B', '[{"name":"Main","code":"BB"}]'::jsonb,
-  'b0000000-0000-4000-8000-00000000000b', 'Owner B', 'owner.b');
+  'b0000000-0000-4000-8000-00000000000b', 'Owner B', 'pgtap.b');
 reset request.jwt.claims;
 
 -- A disabled member of clinic A, a device per branch, one row in each server-only table.
@@ -28,10 +28,10 @@ insert into public.devices (org_id, branch_id, name, code)
 select b.org_id, b.id, 'PC ' || b.code, 'A' from public.branches b;
 insert into public.member_devices (org_id, member_id, device_id)
 select m.org_id, m.id, d.id from public.members m join public.devices d on d.org_id = m.org_id
-where m.sign_in_name in ('owner.a', 'owner.b');
+where m.sign_in_name in ('pgtap.a', 'pgtap.b');
 insert into public.audit_log (org_id, actor_member_id, entity, action, updated_by)
 select m.org_id, m.id, 'devices', 'device_registered', m.id from public.members m
-where m.sign_in_name in ('owner.a', 'owner.b');
+where m.sign_in_name in ('pgtap.a', 'pgtap.b');
 insert into public.platform_admins (user_id) values ('f0000000-0000-4000-8000-00000000000f');
 
 -- Act as the Owner of clinic A.

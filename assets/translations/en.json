@@ -206,7 +206,8 @@
       "account_disabled": "This account is turned off. Ask the clinic owner.",
       "wrong_pin": "Wrong PIN. {} tries left.",
       "pin_blocked": "Too many wrong PINs. Sign in again to unlock.",
-      "waiting_changes": "{} changes are still waiting to be sent. Sign out once this PC has been online."
+      "waiting_changes": "{} changes are still waiting to be sent. Sign out once this PC has been online.",
+      "pin_not_set": "Choose a PIN first. This needs the internet."
     },
     "validation": {
       "sign_in_name_invalid": "Use 3 to 32 English letters, digits, dots or hyphens, starting with a letter.",
@@ -218,7 +219,8 @@
       "pin_length": "The PIN must be 4 to 6 digits.",
       "pin_mismatch": "The two PINs are not the same.",
       "pin_too_simple": "This PIN is too easy to guess. Avoid 0000 or 1234.",
-      "password_required": "Enter your password."
+      "password_required": "Enter your password.",
+      "password_mismatch": "The two passwords are not the same."
     },
     "welcome": {
       "title": "Sign in to SYNAPSE",
@@ -233,7 +235,46 @@
       "show_password": "Show password",
       "hide_password": "Hide password"
     },
-    "sign_in": "Sign in"
+    "sign_in": "Sign in",
+    "roles": {
+      "owner": "Owner",
+      "receptionist": "Receptionist"
+    },
+    "lock": {
+      "title": "Who is working?",
+      "intro": "Choose your name, then type your PIN.",
+      "pin_intro": "Type your PIN to continue.",
+      "sign_in_new": "Sign in with another account",
+      "forgot": "Forgot your PIN?",
+      "forgot_body": "Sign in again with your password (this needs the internet) and you can choose a new PIN.",
+      "sign_in_again": "Sign in again",
+      "blocked_body": "Too many wrong PINs. Sign in again with your password to continue.",
+      "no_pin_body": "You have not chosen a PIN yet. Choose one now (this needs the internet).",
+      "unlock": "Unlock",
+      "switch_user_title": "Switch user",
+      "sign_in_intro": "Sign in with your sign-in name and password. This needs the internet."
+    },
+    "pin": {
+      "label": "Your PIN",
+      "backspace": "Delete the last digit",
+      "choose_title": "Choose your PIN",
+      "choose_intro": "4 to 6 digits. You will use it to unlock this PC.",
+      "confirm_label": "Type it again",
+      "save": "Save PIN",
+      "saved": "PIN saved"
+    },
+    "password": {
+      "change_title": "Choose a new password",
+      "change_intro": "The clinic owner gave you a temporary password. Choose your own.",
+      "new": "New password",
+      "confirm": "New password again",
+      "save": "Save password"
+    },
+    "menu": {
+      "lock": "Lock",
+      "change_pin": "Change my PIN",
+      "user_menu": "Account menu"
+    }
   },
   "devices": {
     "errors": {

@@ -18,10 +18,24 @@ import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/features/shell/presentation/widgets/alerts_bell.dart';
+import 'package:synapse/features/shell/presentation/widgets/user_menu.dart';
 
 /// Top bar: global search, "saved on this device" status, alerts, language, appearance.
 class AppTopBar extends StatelessWidget {
-  const AppTopBar({this.onSearch, this.alerts, this.registration, super.key});
+  const AppTopBar({
+    this.onSearch,
+    this.alerts,
+    this.registration,
+    this.userName,
+    this.onLock,
+    this.onChangePin,
+    super.key,
+  });
+
+  /// The member working now and the account menu actions (absent where there is no session).
+  final String? userName;
+  final VoidCallback? onLock;
+  final VoidCallback? onChangePin;
 
   /// This PC's registration: the clinic and branch are shown at the start of the bar.
   final ValueListenable<DeviceRegistrationEntity?>? registration;
@@ -90,6 +104,10 @@ class AppTopBar extends StatelessWidget {
             variant: AppButtonVariant.ghost,
             onPressed: () => LanguageSwitcher.switchTo(context, Locale(isArabic ? 'en' : 'ar')),
           ),
+          if (userName != null && onLock != null) ...<Widget>[
+            const SizedBox(width: AppSizes.s8),
+            UserMenu(name: userName!, onLock: onLock!, onChangePin: onChangePin),
+          ],
         ],
       ),
     );

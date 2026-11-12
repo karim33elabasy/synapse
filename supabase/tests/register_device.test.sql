@@ -8,16 +8,16 @@ grant all on fx to public;
 grant all on res to public;
 
 insert into auth.users (id, email) values
-  ('a0000000-0000-4000-8000-00000000000a', 'owner.a@staff.synapse.invalid'),
+  ('a0000000-0000-4000-8000-00000000000a', 'pgtap.a@staff.synapse.invalid'),
   ('a1000000-0000-4000-8000-0000000000a1', 'recep.a@staff.synapse.invalid'),
-  ('b0000000-0000-4000-8000-00000000000b', 'owner.b@staff.synapse.invalid'),
+  ('b0000000-0000-4000-8000-00000000000b', 'pgtap.b@staff.synapse.invalid'),
   ('f0000000-0000-4000-8000-00000000000f', 'admin@staff.synapse.invalid');
 
 set local request.jwt.claims to '{"role":"service_role"}';
 insert into fx select 'orgA', public.create_clinic('Clinic A', '[{"name":"Main","code":"AA"}]'::jsonb,
-  'a0000000-0000-4000-8000-00000000000a', 'Owner A', 'owner.a');
+  'a0000000-0000-4000-8000-00000000000a', 'Owner A', 'pgtap.a');
 insert into fx select 'orgB', public.create_clinic('Clinic B', '[{"name":"Main","code":"BB"}]'::jsonb,
-  'b0000000-0000-4000-8000-00000000000b', 'Owner B', 'owner.b');
+  'b0000000-0000-4000-8000-00000000000b', 'Owner B', 'pgtap.b');
 reset request.jwt.claims;
 
 insert into public.members (org_id, user_id, role_id, display_name, sign_in_name)
@@ -74,8 +74,8 @@ select is((select code from res where k = 'dp'), 'AC', 'a platform admin can reg
 -- The audit trail.
 reset role;
 select is((select count(*) from public.audit_log where action = 'device_registered' and entity_id = (select did from res where k = 'd1'))::int, 1, 'device_registered is written');
-select is((select actor_member_id from public.audit_log where entity_id = (select did from res where k = 'd1')), (select id from public.members where sign_in_name = 'owner.a'), 'the actor is the Owner, taken from the session');
-select is((select count(*) from public.audit_log where action = 'device_registered')::int, 6, 'one audit row per registered device');
+select is((select actor_member_id from public.audit_log where entity_id = (select did from res where k = 'd1')), (select id from public.members where sign_in_name = 'pgtap.a'), 'the actor is the Owner, taken from the session');
+select is((select count(*) from public.audit_log where action = 'device_registered' and org_id = (select v from fx where k = 'orgA'))::int, 6, 'one audit row per registered device');
 
 -- enroll_member_device
 set local role authenticated;
@@ -85,7 +85,7 @@ select lives_ok($$ select public.enroll_member_device((select did from res where
 set local request.jwt.claims to '{"sub":"b0000000-0000-4000-8000-00000000000b","role":"authenticated"}';
 select throws_ok($$ select public.enroll_member_device((select did from res where k = 'd2')) $$, 'P0001', 'not_allowed', 'another clinic cannot enroll on this PC');
 reset role;
-select is((select count(*) from public.member_devices where revoked_at is null)::int, 1, 'one open enrolment, no duplicate');
+select is((select count(*) from public.member_devices where revoked_at is null and org_id = (select v from fx where k = 'orgA'))::int, 1, 'one open enrolment, no duplicate');
 
 -- server_now
 set local role authenticated;

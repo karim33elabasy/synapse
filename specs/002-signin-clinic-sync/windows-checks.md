@@ -31,3 +31,15 @@ survives restart, PIN unlock offline, two-PC sync.
 | B1.2 | Sign in as the owner, pick a branch, name the PC, confirm | the app opens; the top bar shows clinic and branch |
 | B1.3 | Settings > This PC | clinic, branch, PC name, code like `MN-A`, version |
 | B1.4 | Close and reopen the app | the app opens without the sign-in screen, because the PC is registered |
+
+### B2. US2: PIN and lock
+
+| # | Run / do | Expect |
+| --- | --- | --- |
+| B2.1 | After registering the PC, the lock screen asks the owner to choose a PIN | two steps (type, type again), then the app opens |
+| B2.2 | Ctrl+L | lock screen; the open screen and any typed text are back after unlocking |
+| B2.3 | Switch the network off (Wi-Fi/Ethernet off), lock, unlock with the PIN | unlocks at once |
+| B2.4 | Type a wrong PIN | message with the tries left; five wrong PINs: "Sign in again" |
+| B2.5 | Leave the PC idle for the clinic's idle time (5 minutes) | locks by itself |
+| B2.6 | Time lock-to-working with a stopwatch (PIN typed, Enter) | under 5 seconds; the PIN check itself about 0.25 s |
+| B2.7 | Arabic: the whole lock screen is mirrored, the PIN boxes stay left-to-right | yes |

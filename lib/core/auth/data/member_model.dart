@@ -15,6 +15,7 @@ class MemberModel extends MemberEntity {
     required super.hasPin,
     required super.mustChangePassword,
     required this.permissions,
+    this.pinHash,
   });
 
   /// [member] is a `members` row, [role] the member's `roles` row.
@@ -38,10 +39,16 @@ class MemberModel extends MemberEntity {
       hasPin: (member['pin_hash'] as String?)?.isNotEmpty ?? false,
       mustChangePassword: member['must_change_password'] as bool? ?? false,
       permissions: permissions,
+      pinHash: (member['pin_hash'] as String?)?.isNotEmpty ?? false
+          ? member['pin_hash'] as String
+          : null,
     );
   }
 
   final Set<Permission> permissions;
+
+  /// The PIN hash as stored on the server, kept only to copy into this PC's `member_sessions`.
+  final String? pinHash;
 
   CurrentMember toCurrent() => CurrentMember(
     memberId: id,

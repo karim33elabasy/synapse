@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
+import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
@@ -23,6 +24,8 @@ import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/coming_soon_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+import 'package:synapse/features/sign_in/presentation/change_pin_sheet.dart';
+import 'package:synapse/features/sign_in/presentation/manager/change_pin_cubit.dart';
 import 'package:synapse/features/sign_in/presentation/manager/register_pc_cubit.dart';
 import 'package:synapse/features/sign_in/presentation/manager/sign_in_cubit.dart';
 import 'package:synapse/features/sign_in/presentation/practice_data_screen.dart';
@@ -35,7 +38,11 @@ import 'package:synapse/features/sign_in/presentation/sign_in_screen.dart';
 abstract class AppRouter {
   /// [gate] says whether this PC belongs to a clinic. Without one (tests of single screens)
   /// there is no gating; the app passes the real one from the locator.
-  static GoRouter create({String initialLocation = AppRoutes.root, RegistrationGate? gate}) {
+  static GoRouter create({
+    String initialLocation = AppRoutes.root,
+    RegistrationGate? gate,
+    bool lock = false,
+  }) {
     final RegistrationGate? registration =
         gate ?? (getIt.isRegistered<RegistrationGate>() ? getIt<RegistrationGate>() : null);
     return GoRouter(
@@ -104,6 +111,15 @@ abstract class AppRouter {
               child: AppScaffoldShell(
                 location: state.uri.path,
                 registration: registration,
+                userName: lock ? _userName(context) : null,
+                onLock: lock ? () => context.read<SessionBloc>().add(const LockRequested()) : null,
+                onChangePin: lock
+                    ? () => showChangePinSheet(
+                        context,
+                        createCubit: () =>
+                            ChangePinCubit(setPinUsecase: getIt(), memberId: _memberId(context)),
+                      )
+                    : null,
                 child: child,
               ),
             );
@@ -212,6 +228,16 @@ abstract class AppRouter {
         );
       },
     );
+  }
+
+  static String? _userName(BuildContext context) {
+    final SessionState s = context.watch<SessionBloc>().state;
+    return s is SessionUnlocked ? s.member.displayName : null;
+  }
+
+  static String _memberId(BuildContext context) {
+    final SessionState s = context.read<SessionBloc>().state;
+    return s is SessionUnlocked ? s.member.memberId : '';
   }
 
   static RegisterPcCubit _registerPcCubit() => RegisterPcCubit(

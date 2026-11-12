@@ -202,5 +202,36 @@ the translation key. The design gallery's test texts are left out.
 | `settings.title` | الإعدادات | Settings |
 | `errors.not_configured_body` | ابني التطبيق بالأمر --dart-define-from-file=env/dev.json (شوفي README). الرسالة دي بتظهر في نسخ التطوير بس. | Build the app with --dart-define-from-file=env/dev.json (see README). This message appears in development builds only. |
 | `common.back` | رجوع | Back |
+| `auth.errors.pin_not_set` | اختاري رقم سري الأول. ده محتاج نت. | Choose a PIN first. This needs the internet. |
+| `auth.validation.password_mismatch` | كلمتين السر مش زي بعض. | The two passwords are not the same. |
+| `auth.roles.owner` | صاحب العيادة | Owner |
+| `auth.roles.receptionist` | موظفة الاستقبال | Receptionist |
+| `auth.lock.title` | مين اللي شغّال؟ | Who is working? |
+| `auth.lock.intro` | اختاري اسمك وبعدين اكتبي الرقم السري. | Choose your name, then type your PIN. |
+| `auth.lock.pin_intro` | اكتبي الرقم السري علشان تكمّلي. | Type your PIN to continue. |
+| `auth.lock.sign_in_new` | سجّلي دخول بحساب تاني | Sign in with another account |
+| `auth.lock.forgot` | نسيتي الرقم السري؟ | Forgot your PIN? |
+| `auth.lock.forgot_body` | سجّلي دخول تاني بكلمة السر (محتاج نت) وتختاري رقم سري جديد. | Sign in again with your password (this needs the internet) and you can choose a new PIN. |
+| `auth.lock.sign_in_again` | سجّلي دخول تاني | Sign in again |
+| `auth.lock.blocked_body` | جرّبتي رقم سري غلط كتير. سجّلي دخول تاني بكلمة السر علشان تكمّلي. | Too many wrong PINs. Sign in again with your password to continue. |
+| `auth.lock.no_pin_body` | لسه مختارتيش رقم سري. اختاريه دلوقتي (محتاج نت). | You have not chosen a PIN yet. Choose one now (this needs the internet). |
+| `auth.lock.unlock` | افتحي | Unlock |
+| `auth.lock.switch_user_title` | غيّري المستخدم | Switch user |
+| `auth.lock.sign_in_intro` | سجّلي دخول باسم الدخول وكلمة السر. ده محتاج نت. | Sign in with your sign-in name and password. This needs the internet. |
+| `auth.pin.label` | الرقم السري | Your PIN |
+| `auth.pin.backspace` | امسحي آخر رقم | Delete the last digit |
+| `auth.pin.choose_title` | اختاري الرقم السري | Choose your PIN |
+| `auth.pin.choose_intro` | من 4 لـ 6 أرقام. هتفتحي بيه الجهاز ده. | 4 to 6 digits. You will use it to unlock this PC. |
+| `auth.pin.confirm_label` | اكتبيه تاني | Type it again |
+| `auth.pin.save` | احفظي الرقم السري | Save PIN |
+| `auth.pin.saved` | اتحفظ الرقم السري | PIN saved |
+| `auth.password.change_title` | اختاري كلمة سر جديدة | Choose a new password |
+| `auth.password.change_intro` | صاحب العيادة إداكي كلمة سر مؤقتة. اختاري كلمة سر بتاعتك. | The clinic owner gave you a temporary password. Choose your own. |
+| `auth.password.new` | كلمة السر الجديدة | New password |
+| `auth.password.confirm` | كلمة السر الجديدة تاني | New password again |
+| `auth.password.save` | احفظي كلمة السر | Save password |
+| `auth.menu.lock` | اقفلي الشاشة | Lock |
+| `auth.menu.change_pin` | غيّري رقمي السري | Change my PIN |
+| `auth.menu.user_menu` | قايمة الحساب | Account menu |
 
 Terms used across slice 002 screens: sign in = سجّلي دخول; sign-in name = اسم الدخول; password = كلمة السر; PIN = الرقم السري; lock = اقفلي الشاشة; switch user = غيّري المستخدم; this PC = الجهاز ده; staff = الموظفين; needs attention = محتاج انتباه; up to date = كله متحدّث; working offline = شغّالين من غير نت; changes waiting = تعديلات مستنية.

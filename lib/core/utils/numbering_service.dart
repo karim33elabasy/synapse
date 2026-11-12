@@ -4,6 +4,7 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/failure/failure.dart';
 
 /// Patient number format: branch code, device code, 6-digit serial (`LOC-A-000001`).
 abstract class PatientCodeFormat {
@@ -45,8 +46,15 @@ class NumberingService {
 
   /// Run at start: raises the counter to the highest serial already used, so a lost
   /// counter can never reissue a number.
-  Future<void> reconcile() {
-    return db.writeTransaction((DbTransaction tx) async {
+  Future<void> reconcile() async {
+    try {
+      // On an unregistered PC (or before a member unlocks) there is no device code yet; the
+      // check runs again when somebody unlocks.
+      identity.deviceCode;
+    } on NoActiveMemberException {
+      return;
+    }
+    await db.writeTransaction((DbTransaction tx) async {
       final String prefix = PatientCodeFormat.prefix(identity.branchCode, identity.deviceCode);
       final DbRow? max = await tx.getOptional(
         'SELECT MAX(${ContactsCols.code}) AS m FROM ${Tables.contacts} '

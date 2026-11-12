@@ -84,3 +84,32 @@ See `windows-checks.md` in this folder.
      code must be `B`. Check in the dashboard that `devices` has two rows and `audit_log` two
      `device_registered` rows.
   5. Negative: sign in as a receptionist on an unregistered PC: the owner-must-set-up message.
+
+## US2 build (T041–T053, 2026-11-12)
+
+Decisions made while building (all inside the existing spec; the docs below are updated):
+
+- **Unlock does not wait for the first sync.** `member_sessions` also keeps `sign_in_name`,
+  `role_key`, `permissions` and `pin_hash` (copied at sign-in and when the PIN is set). The synced
+  `members` and `roles` rows override them when they exist (PIN changed on another PC, role
+  changed, account disabled), through one SQL join in `LocalSessionDatasource`. A synced
+  `pin_hash` of NULL means "reset by the Owner".
+- `SessionBloc` has an extra initial state `SessionStarting` (the window shows nothing from the app
+  until the first answer), and `SessionLocked` carries the people list so the lock screen updates
+  when a member's PIN is reset while locked.
+- The unlock itself is not a bloc event: `LockCubit` (feature) calls `UnlockUsecase` and sends
+  `Unlocked` to the bloc. The wrong-PIN count lives in `member_sessions`, per member and per PC.
+- The lock screen keeps the app alive underneath (typed text and open sheets survive an idle lock)
+  and hides it with an opaque screen, a focus scope and `ExcludeSemantics`.
+- **PIN cost.** PBKDF2-HMAC-SHA256 at 210,000 rounds with a small SHA-256 core (two compressions per
+  round). Both paths are checked against vectors computed with Python hashlib (1,000 and 210,000
+  rounds, odd salt, six-digit PIN, one round). Measured: **295 ms** in the debug test VM and
+  **about 250 ms** in an AOT build on a 4-core Linux x64 cloud machine, always off the UI isolate.
+  Target was under 0.5 s on a reception PC: to be confirmed on the real Windows PC.
+- Lock-to-working (target under 5 s): the PIN check is about 0.25 s; no other step waits on the
+  network or the disk, so the whole path is well inside the target. Not timed on a real PC yet.
+- `SessionIdentity.practiceFallback` is gone from the real app (kept only for tests and the
+  gallery's sample data). `NumberingService.reconcile` now skips itself while nobody can act and
+  runs again when a member unlocks.
+- macOS keychain cannot list items by prefix, so `FlutterSecureStore` keeps its own key index.
+- Added to `windows-checks.md`: the US2 checks.

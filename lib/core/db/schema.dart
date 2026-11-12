@@ -135,6 +135,10 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(MemberSessionsCols.failedPinAttempts),
     Column.integer(MemberSessionsCols.pinBlocked),
     Column.integer(MemberSessionsCols.needsPasswordChange),
+    Column.text(MemberSessionsCols.signInName),
+    Column.text(MemberSessionsCols.roleKey),
+    Column.text(MemberSessionsCols.permissions),
+    Column.text(MemberSessionsCols.pinHash),
   ]),
   Table.localOnly(Tables.deviceRegistration, <Column>[
     Column.text(DeviceRegistrationCols.orgId),

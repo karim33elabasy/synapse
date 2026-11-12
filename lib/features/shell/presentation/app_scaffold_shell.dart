@@ -18,6 +18,9 @@ class AppScaffoldShell extends StatelessWidget {
     required this.location,
     required this.child,
     this.registration,
+    this.userName,
+    this.onLock,
+    this.onChangePin,
     super.key,
   });
 
@@ -25,6 +28,11 @@ class AppScaffoldShell extends StatelessWidget {
 
   /// This PC's clinic and branch, shown in the top bar. Null in tests of single screens.
   final ValueListenable<DeviceRegistrationEntity?>? registration;
+
+  /// The member working now, and what the account menu can do (null in tests without a session).
+  final String? userName;
+  final VoidCallback? onLock;
+  final VoidCallback? onChangePin;
   final Widget child;
 
   @override
@@ -40,6 +48,8 @@ class AppScaffoldShell extends StatelessWidget {
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.f2): () => context.go(AppRoutes.patientsNew),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _openSearch(context),
+        if (onLock != null)
+          const SingleActivator(LogicalKeyboardKey.keyL, control: true): () => onLock!(),
       },
       child: Focus(autofocus: true, skipTraversal: true, child: _frame(context, wide, gutter)),
     );
@@ -62,7 +72,13 @@ class AppScaffoldShell extends StatelessWidget {
           Expanded(
             child: Column(
               children: <Widget>[
-                AppTopBar(onSearch: () => _openSearch(context), registration: registration),
+                AppTopBar(
+                  onSearch: () => _openSearch(context),
+                  registration: registration,
+                  userName: userName,
+                  onLock: onLock,
+                  onChangePin: onChangePin,
+                ),
                 Expanded(
                   child: Padding(
                     padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter, gutter, 0),

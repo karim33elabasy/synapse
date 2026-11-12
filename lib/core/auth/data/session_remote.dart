@@ -1,4 +1,4 @@
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient, UserAttributes;
 import 'package:synapse/core/auth/data/auth_constants.dart';
 import 'package:synapse/core/auth/data/member_model.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
@@ -12,6 +12,12 @@ abstract class SessionRemote {
 
   /// Enrols the member on a registered PC.
   Future<void> enroll({required String memberId, required String deviceId});
+
+  /// `set_my_pin` with the member's own session.
+  Future<void> setPin({required String memberId, required String pinHash});
+
+  /// The member's own new password, then `clear_must_change_password`.
+  Future<void> changePassword({required String memberId, required String newPassword});
 
   /// Forgets the saved session of [memberId].
   Future<void> forget({required String memberId});
@@ -62,6 +68,28 @@ class SupabaseSessionRemote implements SessionRemote {
     await client
         .rpc('enroll_member_device', params: <String, dynamic>{'p_device_id': deviceId})
         .timeout(timeout);
+  }
+
+  SupabaseClient _client(String memberId) {
+    final SupabaseClient? client = pool.clientFor(memberId);
+    if (client == null) {
+      throw const NoActiveMemberException();
+    }
+    return client;
+  }
+
+  @override
+  Future<void> setPin({required String memberId, required String pinHash}) async {
+    await _client(
+      memberId,
+    ).rpc('set_my_pin', params: <String, dynamic>{'p_pin_hash': pinHash}).timeout(timeout);
+  }
+
+  @override
+  Future<void> changePassword({required String memberId, required String newPassword}) async {
+    final SupabaseClient client = _client(memberId);
+    await client.auth.updateUser(UserAttributes(password: newPassword)).timeout(timeout);
+    await client.rpc('clear_must_change_password').timeout(timeout);
   }
 
   @override

@@ -7,17 +7,19 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/data/device_datasource.dart';
 import 'package:synapse/core/auth/data/device_remote.dart';
 import 'package:synapse/core/auth/data/device_repo_impl.dart';
+import 'package:synapse/core/auth/data/idle_lock_repo_impl.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/auth/data/session_datasource.dart';
 import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/data/session_remote.dart';
 import 'package:synapse/core/auth/data/session_repo_impl.dart';
 import 'package:synapse/core/auth/domain/repo/device_repo.dart';
+import 'package:synapse/core/auth/domain/repo/idle_lock_repo.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
 import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
+import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
-import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/database_opener.dart';
@@ -50,9 +52,9 @@ final GetIt getIt = GetIt.instance;
 Future<void> setupLocator() async {
   AppLogger.init();
   const ClockService clock = SystemClockService();
-  // Until the lock screen gates the app (tasks T050) an unregistered PC still works on
-  // slice 001's practice identity; a registered PC uses its real clinic, branch and device.
-  final SessionIdentity identity = SessionIdentity(practiceFallback: const TemporaryIdentity());
+  // The acting identity is the registered PC plus the member who is unlocked; nobody writes
+  // before both exist (the router and the lock screen see to that).
+  final SessionIdentity identity = SessionIdentity();
   const SecureStore secureStore = FlutterSecureStore();
   final AppDatabase database = await DatabaseOpener.openDefault(
     secureStore: secureStore,
@@ -139,9 +141,8 @@ void registerDependencies({
   getIt.registerLazySingleton<DeviceRepo>(
     () => DeviceRepoImpl(local: getIt(), remote: getIt(), clock: getIt()),
   );
-  getIt.registerLazySingleton<SessionRepo>(
-    () => SessionRepoImpl(local: getIt(), remote: getIt(), identity: getIt<SessionIdentity>()),
-  );
+  getIt.registerLazySingleton<SessionRepo>(() => SessionRepoImpl(local: getIt(), remote: getIt()));
+  getIt.registerLazySingleton<IdleLockRepo>(() => IdleLockRepoImpl(db: getIt()));
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<AlertsRepo>(() => AlertsRepoImpl(service: getIt()));
   getIt.registerLazySingleton<SampleDataRepo>(() => SampleDataRepoImpl(datasource: getIt()));
@@ -154,6 +155,11 @@ void registerDependencies({
   getIt.registerLazySingleton(() => HasPracticeDataUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SignInUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => DiscardSignInUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchSignedInMembersUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetPinUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => UnlockUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ChangeOwnPasswordUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchIdleLockMinutesUsecase(repo: getIt()));
   // Settings
   getIt.registerLazySingleton(() => WatchThemeModeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetThemeModeUsecase(repo: getIt()));

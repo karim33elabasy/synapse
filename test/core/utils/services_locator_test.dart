@@ -5,6 +5,7 @@ import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/domain/repo/device_repo.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
 import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
+import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
@@ -52,6 +53,11 @@ void main() {
       getIt<HasPracticeDataUsecase>(),
       getIt<SignInUsecase>(),
       getIt<DiscardSignInUsecase>(),
+      getIt<WatchSignedInMembersUsecase>(),
+      getIt<SetPinUsecase>(),
+      getIt<UnlockUsecase>(),
+      getIt<ChangeOwnPasswordUsecase>(),
+      getIt<WatchIdleLockMinutesUsecase>(),
       getIt<DeviceSettingsRepo>(),
       getIt<WatchThemeModeUsecase>(),
       getIt<SetThemeModeUsecase>(),

@@ -68,6 +68,12 @@ class WrongPinFailure extends Failure {
   List<Object?> get props => <Object?>[errorMessage, messageKey, triesLeft];
 }
 
+/// The member has no PIN yet (or it was reset): they must choose one while online.
+class PinNotSetFailure extends Failure {
+  const PinNotSetFailure()
+    : super(errorMessage: 'pin_not_set', messageKey: 'auth.errors.pin_not_set');
+}
+
 class PinBlockedFailure extends Failure {
   const PinBlockedFailure()
     : super(errorMessage: 'pin_blocked', messageKey: 'auth.errors.pin_blocked');

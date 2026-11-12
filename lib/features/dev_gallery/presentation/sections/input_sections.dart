@@ -11,6 +11,9 @@ import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_password_field.dart';
+import 'package:synapse/core/widgets/app_person_tile.dart';
+import 'package:synapse/core/widgets/app_pin_field.dart';
+import 'package:synapse/core/widgets/app_pin_pad.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_shortcut.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -156,6 +159,74 @@ class _InputSectionsState extends State<InputSections> {
                       label: DevicesStrings.fieldsPcCode.tr(),
                       value: 'MN-A',
                       ltrValue: true,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        GallerySection(
+          title: AuthStrings.pinLabel.tr(),
+          child: Wrap(
+            spacing: AppSizes.s24,
+            runSpacing: AppSizes.s24,
+            children: <Widget>[
+              GalleryExample(
+                label: '${GalleryStrings.normal.tr()} · 0',
+                child: AppPinField(value: '', onChanged: (_) {}, autofocus: false),
+              ),
+              GalleryExample(
+                label: '${GalleryStrings.normal.tr()} · 4',
+                child: AppPinField(value: '2580', onChanged: (_) {}, autofocus: false),
+              ),
+              GalleryExample(
+                label: GalleryStrings.errorTitle.tr(),
+                child: AppPinField(
+                  value: '',
+                  onChanged: (_) {},
+                  autofocus: false,
+                  errorText: AuthStrings.pinNotSet.tr(),
+                ),
+              ),
+              GalleryExample(
+                label: AuthStrings.lockSignInAgain.tr(),
+                child: AppPinField(value: '', onChanged: (_) {}, autofocus: false, blocked: true),
+              ),
+              GalleryExample(
+                label: GalleryStrings.disabled.tr(),
+                child: AppPinField(value: '', onChanged: (_) {}, autofocus: false, enabled: false),
+              ),
+              GalleryExample(
+                label: GalleryStrings.normal.tr(),
+                child: AppPinPad(
+                  onDigit: (_) {},
+                  onBackspace: noop,
+                  onSubmit: noop,
+                  backspaceLabel: AuthStrings.pinBackspace.tr(),
+                  submitLabel: AuthStrings.lockUnlock.tr(),
+                ),
+              ),
+              SizedBox(
+                width: 320,
+                child: Column(
+                  spacing: AppSizes.s8,
+                  children: <Widget>[
+                    AppPersonTile(
+                      name: GalleryStrings.sampleName.tr(),
+                      roleLabel: AuthStrings.rolesReceptionist.tr(),
+                      onPressed: noop,
+                    ),
+                    AppPersonTile(
+                      name: GalleryStrings.sampleName.tr(),
+                      roleLabel: AuthStrings.rolesOwner.tr(),
+                      selected: true,
+                      onPressed: noop,
+                    ),
+                    AppPersonTile(
+                      name: GalleryStrings.sampleName.tr(),
+                      blockedLabel: AuthStrings.lockSignInAgain.tr(),
+                      onPressed: noop,
                     ),
                   ],
                 ),

@@ -1,24 +1,52 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/data/member_model.dart';
+import 'package:synapse/core/auth/data/pin_hasher.dart';
 import 'package:synapse/core/auth/data/session_datasource.dart';
-import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/data/session_remote.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
+import 'package:synapse/core/auth/domain/params/pin_params.dart';
 import 'package:synapse/core/auth/domain/params/sign_in_params.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
+import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 
 class SessionRepoImpl with RepoExecutor implements SessionRepo {
-  const SessionRepoImpl({required this.local, required this.remote, required this.identity});
+  const SessionRepoImpl({
+    required this.local,
+    required this.remote,
+    this.hasher = const PinHasher(),
+  });
+
+  /// Five wrong PINs in a row stop PIN unlock for that member on this PC (FR-010).
+  static const int maxFailedAttempts = 5;
 
   final MainSessionDatasource local;
   final SessionRemote remote;
+  final PinHasher hasher;
 
-  /// Until the lock screen exists (tasks T048) the member who just signed in is the one
-  /// working. `SessionBloc` replaces this with unlock and lock.
-  final SessionIdentity identity;
+  @override
+  Stream<Either<Failure, List<SignedInMemberEntity>>> watchSignedInMembers() {
+    return executeStream<List<SignedInMemberEntity>>(() {
+      return local.watchSessions().asyncMap((List<SessionRow> rows) async {
+        // An account disabled on the server ends the member's session on this PC.
+        for (final String id in await local.inactiveMemberIds()) {
+          try {
+            await remote.forget(memberId: id);
+            await local.removeSignIn(id);
+          } on Object {
+            AppLogger.error('ending the session of a disabled member failed');
+          }
+        }
+        return rows.map((SessionRow r) => r.toEntity()).toList();
+      });
+    });
+  }
 
   @override
   Future<Either<Failure, MemberEntity>> signIn({required SignInParams params}) {
@@ -37,8 +65,75 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
           AppLogger.error('enroll after sign-in failed');
         }
       }
-      identity.setMember(member.toCurrent());
       return member;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> changeOwnPassword({required ChangePasswordRequest request}) {
+    return execute<Unit>(() async {
+      final SessionRow row = await _requireRow(request.memberId);
+      final ValidationFailure? invalid = AuthValidators.newPassword(
+        request.params.newPassword,
+        signInName: row.signInName,
+      );
+      if (invalid != null) {
+        throw invalid;
+      }
+      if (request.params.newPassword != request.params.confirm) {
+        throw const ValidationFailure(
+          field: AuthFields.password,
+          messageKey: 'auth.validation.password_mismatch',
+        );
+      }
+      await remote.changePassword(
+        memberId: request.memberId,
+        newPassword: request.params.newPassword,
+      );
+      await local.clearNeedsPasswordChange(request.memberId);
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> setPin({required SetPinRequest request}) {
+    return execute<Unit>(() async {
+      final ValidationFailure? invalid = AuthValidators.pin(
+        request.params.pin,
+        request.params.confirm,
+      );
+      if (invalid != null) {
+        throw invalid;
+      }
+      await _requireRow(request.memberId);
+      final String hash = await hasher.hash(request.params.pin);
+      await remote.setPin(memberId: request.memberId, pinHash: hash);
+      await local.storePinHash(request.memberId, hash);
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, CurrentMember>> unlock({required UnlockParams params}) {
+    return execute<CurrentMember>(() async {
+      final SessionRow row = await _requireRow(params.memberId);
+      if (row.pinBlocked) {
+        throw const PinBlockedFailure();
+      }
+      if (!row.hasPin) {
+        throw const PinNotSetFailure();
+      }
+      if (await hasher.verify(params.pin, row.pinHash!)) {
+        await local.recordUnlock(row.memberId);
+        return row.toCurrent();
+      }
+      final int failed = row.failedPinAttempts + 1;
+      final bool blocked = failed >= maxFailedAttempts;
+      await local.recordFailedAttempt(row.memberId, failed: failed, blocked: blocked);
+      if (blocked) {
+        throw const PinBlockedFailure();
+      }
+      throw WrongPinFailure(triesLeft: maxFailedAttempts - failed);
     });
   }
 
@@ -47,8 +142,15 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
     return execute<Unit>(() async {
       await remote.forget(memberId: memberId);
       await local.removeSignIn(memberId);
-      identity.setMember(null);
       return unit;
     });
+  }
+
+  Future<SessionRow> _requireRow(String memberId) async {
+    final SessionRow? row = await local.read(memberId);
+    if (row == null) {
+      throw const NotFoundException();
+    }
+    return row;
   }
 }

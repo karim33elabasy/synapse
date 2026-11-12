@@ -10,20 +10,25 @@ import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/features/sign_in/presentation/lock_layer.dart';
 
 /// Root widget: themes from the tokens, both languages, one router.
 class SynapseApp extends StatefulWidget {
-  const SynapseApp({this.router, super.key});
+  const SynapseApp({this.router, this.lockEnabled = false, super.key});
 
   /// Tests may pass their own router.
   final GoRouter? router;
+
+  /// True in the real app: the lock screen sits above everything. Off in tests of single
+  /// screens, which provide no session.
+  final bool lockEnabled;
 
   @override
   State<SynapseApp> createState() => _SynapseAppState();
 }
 
 class _SynapseAppState extends State<SynapseApp> {
-  late final GoRouter _router = widget.router ?? AppRouter.create();
+  late final GoRouter _router = widget.router ?? AppRouter.create(lock: widget.lockEnabled);
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +49,11 @@ class _SynapseAppState extends State<SynapseApp> {
         return MediaQuery(
           // Text follows the system size, up to 130% (design system section 3).
           data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
-          child: DensityScope(child: child ?? const SizedBox.shrink()),
+          child: DensityScope(
+            child: widget.lockEnabled
+                ? LockLayer(child: child ?? const SizedBox.shrink())
+                : (child ?? const SizedBox.shrink()),
+          ),
         );
       },
     );

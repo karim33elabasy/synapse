@@ -18,7 +18,7 @@ Future<void> main() async {
   await EasyLocalization.ensureInitialized();
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
-  Widget home = const AppProviders(child: SynapseApp());
+  Widget home = const AppProviders(child: SynapseApp(lockEnabled: true));
   try {
     if (!AppEnv.isConfigured) {
       // Development builds without env/<name>.json: say what to do instead of failing later.

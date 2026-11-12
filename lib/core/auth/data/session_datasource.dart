@@ -1,8 +1,59 @@
+import 'dart:convert';
+
 import 'package:synapse/core/auth/data/member_model.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+
+/// A signed-in member as this PC sees them: the stored session row, overridden by the synced
+/// `members` and `roles` rows once those exist.
+class SessionRow {
+  const SessionRow({
+    required this.memberId,
+    required this.displayName,
+    required this.signInName,
+    required this.roleKey,
+    required this.permissions,
+    required this.pinHash,
+    required this.failedPinAttempts,
+    required this.pinBlocked,
+    required this.needsPasswordChange,
+  });
+
+  final String memberId;
+  final String displayName;
+  final String signInName;
+  final RoleKey roleKey;
+  final Set<Permission> permissions;
+  final String? pinHash;
+  final int failedPinAttempts;
+  final bool pinBlocked;
+  final bool needsPasswordChange;
+
+  bool get hasPin => pinHash != null && pinHash!.isNotEmpty;
+
+  SignedInMemberEntity toEntity() => SignedInMemberEntity(
+    memberId: memberId,
+    displayName: displayName,
+    pinBlocked: pinBlocked,
+    failedPinAttempts: failedPinAttempts,
+    needsPasswordChange: needsPasswordChange,
+    hasPin: hasPin,
+    roleKey: roleKey,
+  );
+
+  CurrentMember toCurrent() => CurrentMember(
+    memberId: memberId,
+    displayName: displayName,
+    roleKey: roleKey,
+    permissions: permissions,
+  );
+}
 
 /// The PC's record of who is signed in (`member_sessions`).
 abstract class MainSessionDatasource {
@@ -13,6 +64,24 @@ abstract class MainSessionDatasource {
   Future<void> recordSignIn(MemberModel member);
 
   Future<void> removeSignIn(String memberId);
+
+  /// Live list, most recently unlocked first. Members whose synced account is disabled are
+  /// left out.
+  Stream<List<SessionRow>> watchSessions();
+
+  Future<SessionRow?> read(String memberId);
+
+  /// Ids of signed-in members whose synced account is now disabled.
+  Future<List<String>> inactiveMemberIds();
+
+  Future<void> recordFailedAttempt(String memberId, {required int failed, required bool blocked});
+
+  Future<void> recordUnlock(String memberId);
+
+  /// Stores the new PIN hash and clears the failure count and the block.
+  Future<void> storePinHash(String memberId, String pinHash);
+
+  Future<void> clearNeedsPasswordChange(String memberId);
 }
 
 class LocalSessionDatasource implements MainSessionDatasource {
@@ -20,6 +89,53 @@ class LocalSessionDatasource implements MainSessionDatasource {
 
   final AppDatabase db;
   final ClockService clock;
+
+  // The stored row, overridden by the synced member and role when they exist (a PIN changed
+  // on another PC, a role changed, an account disabled). A synced PIN of NULL means "reset".
+  static const String _select = '''
+SELECT s.id AS member_id,
+  s.display_name AS display_name,
+  s.sign_in_name AS sign_in_name,
+  CASE WHEN r.id IS NOT NULL THEN r.key ELSE s.role_key END AS role_key,
+  CASE WHEN r.id IS NOT NULL THEN r.permissions ELSE s.permissions END AS permissions,
+  CASE WHEN m.id IS NOT NULL THEN m.pin_hash ELSE s.pin_hash END AS pin_hash,
+  s.failed_pin_attempts AS failed_pin_attempts,
+  s.pin_blocked AS pin_blocked,
+  s.needs_password_change AS needs_password_change,
+  CASE WHEN m.id IS NOT NULL THEN m.is_active ELSE 1 END AS is_active,
+  s.last_unlock_at AS last_unlock_at
+FROM member_sessions s
+LEFT JOIN members m ON m.id = s.id
+LEFT JOIN roles r ON r.id = m.role_id
+''';
+
+  static SessionRow _row(DbRow r) {
+    final Set<Permission> permissions = <Permission>{};
+    final String? raw = r['permissions'] as String?;
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        (jsonDecode(raw) as Map<String, dynamic>).forEach((String key, dynamic value) {
+          final Permission? p = Permission.fromValue(key);
+          if (p != null && value == true) {
+            permissions.add(p);
+          }
+        });
+      } on Object {
+        // An unreadable permission set grants nothing.
+      }
+    }
+    return SessionRow(
+      memberId: r['member_id']! as String,
+      displayName: r['display_name']! as String,
+      signInName: (r['sign_in_name'] as String?) ?? '',
+      roleKey: RoleKey.fromValue(r['role_key'] as String?),
+      permissions: permissions,
+      pinHash: r['pin_hash'] as String?,
+      failedPinAttempts: (r['failed_pin_attempts'] as int?) ?? 0,
+      pinBlocked: ((r['pin_blocked'] as int?) ?? 0) == 1,
+      needsPasswordChange: ((r['needs_password_change'] as int?) ?? 0) == 1,
+    );
+  }
 
   @override
   Future<String?> registeredDeviceId() async {
@@ -41,7 +157,9 @@ class LocalSessionDatasource implements MainSessionDatasource {
         '(id, ${MemberSessionsCols.memberId}, ${MemberSessionsCols.displayName}, '
         '${MemberSessionsCols.signedInAt}, ${MemberSessionsCols.lastUnlockAt}, '
         '${MemberSessionsCols.failedPinAttempts}, ${MemberSessionsCols.pinBlocked}, '
-        '${MemberSessionsCols.needsPasswordChange}) VALUES (?, ?, ?, ?, ?, 0, 0, ?)',
+        '${MemberSessionsCols.needsPasswordChange}, ${MemberSessionsCols.signInName}, '
+        '${MemberSessionsCols.roleKey}, ${MemberSessionsCols.permissions}, '
+        '${MemberSessionsCols.pinHash}) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?)',
         <Object?>[
           member.id,
           member.id,
@@ -49,6 +167,10 @@ class LocalSessionDatasource implements MainSessionDatasource {
           now,
           now,
           member.mustChangePassword ? 1 : 0,
+          member.signInName,
+          member.roleKey.value,
+          jsonEncode(<String, bool>{for (final Permission p in member.permissions) p.value: true}),
+          member.pinHash,
         ],
       );
     });
@@ -60,6 +182,77 @@ class LocalSessionDatasource implements MainSessionDatasource {
       await tx.executeLocal('DELETE FROM ${Tables.memberSessions} WHERE id = ?', <Object?>[
         memberId,
       ]);
+    });
+  }
+
+  @override
+  Stream<List<SessionRow>> watchSessions() {
+    return db
+        .watch(
+          '$_select WHERE (CASE WHEN m.id IS NOT NULL THEN m.is_active ELSE 1 END) = 1 '
+          'ORDER BY s.last_unlock_at DESC',
+        )
+        .map((List<DbRow> rows) => rows.map(_row).toList());
+  }
+
+  @override
+  Future<SessionRow?> read(String memberId) async {
+    final DbRow? row = await db.getOptional('$_select WHERE s.id = ?', <Object?>[memberId]);
+    return row == null ? null : _row(row);
+  }
+
+  @override
+  Future<List<String>> inactiveMemberIds() async {
+    final List<DbRow> rows = await db.getAll(
+      'SELECT s.id AS id FROM member_sessions s JOIN members m ON m.id = s.id '
+      'WHERE m.is_active = 0',
+    );
+    return rows.map((DbRow r) => r['id']! as String).toList();
+  }
+
+  @override
+  Future<void> recordFailedAttempt(String memberId, {required int failed, required bool blocked}) {
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal(
+        'UPDATE ${Tables.memberSessions} SET ${MemberSessionsCols.failedPinAttempts} = ?, '
+        '${MemberSessionsCols.pinBlocked} = ? WHERE id = ?',
+        <Object?>[failed, blocked ? 1 : 0, memberId],
+      );
+    });
+  }
+
+  @override
+  Future<void> recordUnlock(String memberId) {
+    final String now = clock.now().toUtc().toIso8601String();
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal(
+        'UPDATE ${Tables.memberSessions} SET ${MemberSessionsCols.failedPinAttempts} = 0, '
+        '${MemberSessionsCols.lastUnlockAt} = ? WHERE id = ?',
+        <Object?>[now, memberId],
+      );
+    });
+  }
+
+  @override
+  Future<void> storePinHash(String memberId, String pinHash) {
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal(
+        'UPDATE ${Tables.memberSessions} SET ${MemberSessionsCols.pinHash} = ?, '
+        '${MemberSessionsCols.failedPinAttempts} = 0, ${MemberSessionsCols.pinBlocked} = 0 '
+        'WHERE id = ?',
+        <Object?>[pinHash, memberId],
+      );
+    });
+  }
+
+  @override
+  Future<void> clearNeedsPasswordChange(String memberId) {
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal(
+        'UPDATE ${Tables.memberSessions} SET ${MemberSessionsCols.needsPasswordChange} = 0 '
+        'WHERE id = ?',
+        <Object?>[memberId],
+      );
     });
   }
 }

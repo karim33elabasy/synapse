@@ -1,0 +1,443 @@
+import 'dart:async';
+
+import 'package:dartz/dartz.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/core/auth/data/member_model.dart';
+import 'package:synapse/core/auth/data/pin_hasher.dart';
+import 'package:synapse/core/auth/data/session_datasource.dart';
+import 'package:synapse/core/auth/data/session_remote.dart';
+import 'package:synapse/core/auth/data/session_repo_impl.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
+import 'package:synapse/core/auth/domain/params/pin_params.dart';
+import 'package:synapse/core/auth/domain/params/sign_in_params.dart';
+import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
+
+import '../../helpers/test_database.dart';
+
+const PinHasher _fast = PinHasher(iterations: 20);
+
+class _Remote implements SessionRemote {
+  MemberModel? member;
+  Object? signInError;
+  Object? enrollError;
+  Object? pinError;
+  final List<String> log = <String>[];
+  String? lastPinHash;
+
+  @override
+  Future<MemberModel> signIn({required String signInName, required String password}) async {
+    log.add('signIn:$signInName');
+    if (signInError != null) {
+      throw signInError!;
+    }
+    return member!;
+  }
+
+  @override
+  Future<void> enroll({required String memberId, required String deviceId}) async {
+    log.add('enroll:$deviceId');
+    if (enrollError != null) {
+      throw enrollError!;
+    }
+  }
+
+  @override
+  Future<void> setPin({required String memberId, required String pinHash}) async {
+    log.add('setPin');
+    if (pinError != null) {
+      throw pinError!;
+    }
+    lastPinHash = pinHash;
+  }
+
+  @override
+  Future<void> changePassword({required String memberId, required String newPassword}) async {
+    log.add('changePassword');
+  }
+
+  @override
+  Future<void> forget({required String memberId}) async => log.add('forget:$memberId');
+}
+
+MemberModel _member({
+  String id = 'm1',
+  String name = 'Mona',
+  String? pinHash,
+  bool mustChange = false,
+  RoleKey role = RoleKey.receptionist,
+}) => MemberModel(
+  id: id,
+  displayName: name,
+  signInName: name.toLowerCase(),
+  roleKey: role,
+  isActive: true,
+  hasPin: pinHash != null,
+  mustChangePassword: mustChange,
+  permissions: const <Permission>{Permission.patientsView, Permission.patientsCreate},
+  pinHash: pinHash,
+);
+
+Failure _left<T>(Either<Failure, T> e) => e.fold((Failure f) => f, (_) => fail('expected Left'));
+
+void main() {
+  late TestDatabase t;
+  late _Remote remote;
+  late LocalSessionDatasource local;
+  late SessionRepoImpl repo;
+  late String pin2580;
+
+  setUp(() async {
+    t = await TestDatabase.open();
+    remote = _Remote();
+    local = LocalSessionDatasource(db: t.db, clock: t.clock);
+    repo = SessionRepoImpl(local: local, remote: remote, hasher: _fast);
+    pin2580 = await _fast.hash('2580');
+  });
+  tearDown(() => t.dispose());
+
+  Future<void> signInWithPin() async {
+    remote.member = _member(pinHash: pin2580);
+    await repo.signIn(
+      params: const SignInParams(signInName: 'mona', password: 'secret-pass'),
+    );
+  }
+
+  Future<Failure> unlockFail(String pin) async => _left(
+    await repo.unlock(
+      params: UnlockParams(memberId: 'm1', pin: pin),
+    ),
+  );
+
+  group('unlock', () {
+    test('the right PIN returns the acting member with the role permissions', () async {
+      await signInWithPin();
+      final Either<Failure, CurrentMember> r = await repo.unlock(
+        params: const UnlockParams(memberId: 'm1', pin: '2580'),
+      );
+      final CurrentMember m = r.getOrElse(() => fail('expected Right'));
+      expect(m.memberId, 'm1');
+      expect(m.displayName, 'Mona');
+      expect(m.can(Permission.patientsCreate), isTrue);
+      expect(m.can(Permission.staffManage), isFalse);
+    });
+
+    test(
+      'wrong PINs say how many tries are left, then block at five and keep the session',
+      () async {
+        await signInWithPin();
+        for (final int left in <int>[4, 3, 2, 1]) {
+          final Failure f = await unlockFail('0000');
+          expect(f, isA<WrongPinFailure>());
+          expect((f as WrongPinFailure).triesLeft, left);
+        }
+        expect(await unlockFail('0000'), isA<PinBlockedFailure>());
+        // Blocked: even the right PIN is refused until a full sign-in.
+        expect(await unlockFail('2580'), isA<PinBlockedFailure>());
+        final SessionRow? row = await local.read('m1');
+        expect(row, isNotNull, reason: 'the session stays; only PIN unlock stops');
+        expect(row!.pinBlocked, isTrue);
+        expect(remote.log, isNot(contains('forget:m1')));
+      },
+    );
+
+    test('a right PIN resets the count', () async {
+      await signInWithPin();
+      await unlockFail('1111');
+      await unlockFail('1111');
+      expect(
+        (await repo.unlock(
+          params: const UnlockParams(memberId: 'm1', pin: '2580'),
+        )).isRight(),
+        isTrue,
+      );
+      expect(((await unlockFail('1111')) as WrongPinFailure).triesLeft, 4);
+    });
+
+    test('a member with no PIN must choose one first', () async {
+      remote.member = _member();
+      await repo.signIn(
+        params: const SignInParams(signInName: 'mona', password: 'secret-pass'),
+      );
+      expect(await unlockFail('2580'), isA<PinNotSetFailure>());
+    });
+
+    test('a full sign-in clears a block and the count', () async {
+      await signInWithPin();
+      for (int i = 0; i < 5; i++) {
+        await unlockFail('0000');
+      }
+      expect(await unlockFail('2580'), isA<PinBlockedFailure>());
+      await signInWithPin();
+      expect(
+        (await repo.unlock(
+          params: const UnlockParams(memberId: 'm1', pin: '2580'),
+        )).isRight(),
+        isTrue,
+      );
+    });
+
+    test('an unknown member is not found', () async {
+      expect(await unlockFail('2580'), isA<NotFoundFailure>());
+    });
+
+    test('the count is per member', () async {
+      remote.member = _member(pinHash: pin2580);
+      await repo.signIn(
+        params: const SignInParams(signInName: 'mona', password: 'x'),
+      );
+      remote.member = _member(id: 'm2', name: 'Hala', pinHash: pin2580);
+      await repo.signIn(
+        params: const SignInParams(signInName: 'hala', password: 'x'),
+      );
+      for (int i = 0; i < 5; i++) {
+        await unlockFail('0000');
+      }
+      expect(await unlockFail('2580'), isA<PinBlockedFailure>());
+      expect(
+        (await repo.unlock(
+          params: const UnlockParams(memberId: 'm2', pin: '2580'),
+        )).isRight(),
+        isTrue,
+      );
+    });
+  });
+
+  group('setPin', () {
+    test('refuses trivial, short and mismatching PINs before anything is sent', () async {
+      await signInWithPin();
+      for (final (String, String) c in <(String, String)>[
+        ('0000', '0000'),
+        ('1234', '1234'),
+        ('123', '123'),
+        ('2580', '2581'),
+      ]) {
+        final Either<Failure, Unit> r = await repo.setPin(
+          request: SetPinRequest(
+            memberId: 'm1',
+            params: SetPinParams(pin: c.$1, confirm: c.$2),
+          ),
+        );
+        expect(_left(r), isA<ValidationFailure>(), reason: c.toString());
+      }
+      expect(remote.log, isNot(contains('setPin')));
+    });
+
+    test('sends only a hash to the server, stores it, and unlocks with the new PIN', () async {
+      remote.member = _member();
+      await repo.signIn(
+        params: const SignInParams(signInName: 'mona', password: 'x'),
+      );
+      final Either<Failure, Unit> r = await repo.setPin(
+        request: const SetPinRequest(
+          memberId: 'm1',
+          params: SetPinParams(pin: '2580', confirm: '2580'),
+        ),
+      );
+      expect(r.isRight(), isTrue);
+      expect(remote.lastPinHash, startsWith('pbkdf2-sha256\$'));
+      expect(remote.lastPinHash, isNot(contains('2580')));
+      expect(
+        (await repo.unlock(
+          params: const UnlockParams(memberId: 'm1', pin: '2580'),
+        )).isRight(),
+        isTrue,
+      );
+    });
+
+    test('offline: the server call fails, nothing is stored', () async {
+      remote.member = _member();
+      await repo.signIn(
+        params: const SignInParams(signInName: 'mona', password: 'x'),
+      );
+      remote.pinError = TimeoutException('offline');
+      final Either<Failure, Unit> r = await repo.setPin(
+        request: const SetPinRequest(
+          memberId: 'm1',
+          params: SetPinParams(pin: '2580', confirm: '2580'),
+        ),
+      );
+      expect(_left(r), isA<NeedsInternetFailure>());
+      expect(await unlockFail('2580'), isA<PinNotSetFailure>());
+    });
+  });
+
+  group('changeOwnPassword', () {
+    test('clears needs_password_change after the server accepted it', () async {
+      remote.member = _member(mustChange: true);
+      await repo.signIn(
+        params: const SignInParams(signInName: 'mona', password: 'temp-pass-1'),
+      );
+      expect((await local.read('m1'))!.needsPasswordChange, isTrue);
+      final Either<Failure, Unit> r = await repo.changeOwnPassword(
+        request: const ChangePasswordRequest(
+          memberId: 'm1',
+          params: ChangePasswordParams(newPassword: 'a-new-password', confirm: 'a-new-password'),
+        ),
+      );
+      expect(r.isRight(), isTrue);
+      expect((await local.read('m1'))!.needsPasswordChange, isFalse);
+    });
+
+    test('refuses a short, same-as-name or mismatching password', () async {
+      remote.member = _member(mustChange: true);
+      await repo.signIn(
+        params: const SignInParams(signInName: 'mona', password: 'temp-pass-1'),
+      );
+      Future<Failure> attempt(String p, String c) async => _left(
+        await repo.changeOwnPassword(
+          request: ChangePasswordRequest(
+            memberId: 'm1',
+            params: ChangePasswordParams(newPassword: p, confirm: c),
+          ),
+        ),
+      );
+      expect((await attempt('short', 'short')).messageKey, 'auth.validation.password_too_short');
+      expect((await attempt('mona', 'mona')).messageKey, 'auth.validation.password_too_short');
+      expect(
+        (await attempt('long-enough-1', 'long-enough-2')).messageKey,
+        'auth.validation.password_mismatch',
+      );
+      expect(remote.log, isNot(contains('changePassword')));
+    });
+  });
+
+  group('the synced member overrides the stored session', () {
+    Future<void> syncedMember({String? pinHash, int active = 1}) async {
+      await t.db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal('DELETE FROM members');
+        await tx.executeLocal(
+          'INSERT INTO members (id, org_id, role_id, display_name, sign_in_name, pin_hash, '
+          'must_change_password, is_active) VALUES (?, ?, ?, ?, ?, ?, 0, ?)',
+          <Object?>['m1', 'org', 'role', 'Mona', 'mona', pinHash, active],
+        );
+      });
+    }
+
+    test('a PIN changed on another PC is used here', () async {
+      await signInWithPin();
+      final String other = await _fast.hash('1357');
+      await syncedMember(pinHash: other);
+      expect(await unlockFail('2580'), isA<WrongPinFailure>());
+      expect(
+        (await repo.unlock(
+          params: const UnlockParams(memberId: 'm1', pin: '1357'),
+        )).isRight(),
+        isTrue,
+      );
+    });
+
+    test('a reset PIN (synced as empty) means choose a new one', () async {
+      await signInWithPin();
+      await syncedMember(pinHash: null);
+      expect(await unlockFail('2580'), isA<PinNotSetFailure>());
+    });
+
+    test('a disabled account leaves the lock list and its session ends', () async {
+      await signInWithPin();
+      await syncedMember(pinHash: pin2580, active: 0);
+      final Either<Failure, List<SignedInMemberEntity>> first = await repo
+          .watchSignedInMembers()
+          .first;
+      expect(first.getOrElse(() => fail('expected Right')), isEmpty);
+      expect(remote.log, contains('forget:m1'));
+      expect(await local.read('m1'), isNull);
+    });
+  });
+
+  group('watchSignedInMembers', () {
+    test('lists people most recently unlocked first', () async {
+      remote.member = _member(pinHash: pin2580);
+      await repo.signIn(
+        params: const SignInParams(signInName: 'mona', password: 'x'),
+      );
+      t.clock.current = t.clock.current.add(const Duration(minutes: 1));
+      remote.member = _member(id: 'm2', name: 'Hala', pinHash: pin2580);
+      await repo.signIn(
+        params: const SignInParams(signInName: 'hala', password: 'x'),
+      );
+      t.clock.current = t.clock.current.add(const Duration(minutes: 1));
+      await repo.unlock(
+        params: const UnlockParams(memberId: 'm1', pin: '2580'),
+      );
+      final List<SignedInMemberEntity> list = (await repo.watchSignedInMembers().first).getOrElse(
+        () => fail('expected Right'),
+      );
+      expect(list.map((SignedInMemberEntity e) => e.memberId), <String>['m1', 'm2']);
+      expect(list.first.hasPin, isTrue);
+    });
+  });
+
+  group('signIn', () {
+    const SignInParams params = SignInParams(signInName: 'mona', password: 'secret-pass');
+
+    test('records the member, enrols on a registered PC, survives an enrol failure', () async {
+      remote.member = _member(pinHash: pin2580);
+      await t.db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal(
+          'INSERT INTO device_registration (id, org_id, branch_id, branch_code, device_id, '
+          'device_code, device_name, registered_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          <Object?>['d1', 'o', 'b', 'MN', 'd1', 'A', 'R1', '2026-11-12T00:00:00Z'],
+        );
+      });
+      remote.enrollError = TimeoutException('offline');
+      expect((await repo.signIn(params: params)).isRight(), isTrue);
+      expect(remote.log, contains('enroll:d1'));
+      expect((await local.read('m1'))?.hasPin, isTrue);
+    });
+
+    test('a refused sign-in records nothing; offline gives NeedsInternetFailure', () async {
+      remote.signInError = const AccountDisabledException();
+      expect(_left(await repo.signIn(params: params)), isA<AccountDisabledFailure>());
+      remote.signInError = TimeoutException('offline');
+      expect(_left(await repo.signIn(params: params)), isA<NeedsInternetFailure>());
+      expect(await local.read('m1'), isNull);
+    });
+
+    test('discardSignIn forgets the session and the row', () async {
+      remote.member = _member();
+      await repo.signIn(params: params);
+      await repo.discardSignIn(memberId: 'm1');
+      expect(remote.log, contains('forget:m1'));
+      expect(await local.read('m1'), isNull);
+    });
+  });
+
+  group('SignInUsecase validates before any network call', () {
+    late SignInUsecase usecase;
+    setUp(() => usecase = SignInUsecase(repo: repo));
+
+    test('Arabic letters give the keyboard hint', () async {
+      final Either<Failure, MemberEntity> r = await usecase(
+        params: const SignInParams(signInName: 'كريم', password: 'x'),
+      );
+      expect(r.fold((Failure f) => f.messageKey, (_) => null), 'auth.validation.keyboard_language');
+      expect(remote.log, isEmpty);
+    });
+
+    test('an empty password says what is missing', () async {
+      final Either<Failure, MemberEntity> r = await usecase(
+        params: const SignInParams(signInName: 'mona', password: ''),
+      );
+      expect(r.fold((Failure f) => f.messageKey, (_) => null), 'auth.validation.password_required');
+      expect(remote.log, isEmpty);
+    });
+  });
+
+  test('params never print or compare secrets', () {
+    expect(
+      const SignInParams(signInName: 'a', password: '1'),
+      const SignInParams(signInName: 'a', password: '2'),
+    );
+    expect(const UnlockParams(memberId: 'm', pin: '1111').toString(), isNot(contains('1111')));
+    expect(const SetPinParams(pin: '2580', confirm: '2580').toString(), isNot(contains('2580')));
+    // ignore: unused_local_variable
+    const NoParams noParams = NoParams();
+  });
+}

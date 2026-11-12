@@ -70,6 +70,9 @@ Future<void> pumpApp(
 
   /// False for screens with endless animations (spinners in the gallery).
   bool settle = true,
+
+  /// True to put the lock screen above the app (the caller provides the session cubits).
+  bool lockEnabled = false,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   await tester.runAsync(EasyLocalization.ensureInitialized);
@@ -103,7 +106,7 @@ Future<void> pumpApp(
           ),
           ...providers,
         ],
-        child: SynapseApp(router: router),
+        child: SynapseApp(router: router, lockEnabled: lockEnabled),
       ),
     ),
   );

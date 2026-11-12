@@ -4,9 +4,12 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/domain/entities/branch_entity.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
+import 'package:synapse/core/auth/domain/params/pin_params.dart';
 import 'package:synapse/core/auth/domain/params/register_device_params.dart';
 import 'package:synapse/core/auth/domain/params/sign_in_params.dart';
 import 'package:synapse/core/auth/domain/repo/device_repo.dart';
@@ -42,6 +45,22 @@ const MemberEntity _receptionist = MemberEntity(
 );
 
 class _FakeSessionRepo implements SessionRepo {
+  @override
+  Stream<Either<Failure, List<SignedInMemberEntity>>> watchSignedInMembers() =>
+      const Stream<Either<Failure, List<SignedInMemberEntity>>>.empty();
+
+  @override
+  Future<Either<Failure, Unit>> changeOwnPassword({required ChangePasswordRequest request}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
+  Future<Either<Failure, Unit>> setPin({required SetPinRequest request}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
+  Future<Either<Failure, CurrentMember>> unlock({required UnlockParams params}) async =>
+      const Left<Failure, CurrentMember>(NotAllowedFailure());
+
   Either<Failure, MemberEntity> result = const Right<Failure, MemberEntity>(_owner);
   final List<String> discarded = <String>[];
   final List<String> signedIn = <String>[];

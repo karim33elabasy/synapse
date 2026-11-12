@@ -1,0 +1,112 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/auth_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_pin_field.dart';
+import 'package:synapse/core/widgets/app_pin_pad.dart';
+import 'package:synapse/features/sign_in/presentation/widgets/failure_banner.dart';
+
+/// Choosing a PIN: type it, then type it again. The two screens are one widget so the lock
+/// screen and "Change my PIN" behave the same. Calls [onSave] with both entries.
+class PinSetup extends StatefulWidget {
+  const PinSetup({required this.onSave, required this.busy, this.failure, super.key});
+
+  final void Function(String pin, String confirm) onSave;
+  final bool busy;
+  final Failure? failure;
+
+  @override
+  State<PinSetup> createState() => _PinSetupState();
+}
+
+class _PinSetupState extends State<PinSetup> {
+  String _first = '';
+  String _value = '';
+  bool _confirming = false;
+
+  @override
+  void didUpdateWidget(PinSetup old) {
+    super.didUpdateWidget(old);
+    // A refusal (too simple, mismatch, no internet) starts again from the first entry.
+    if (widget.failure != null && widget.failure != old.failure && !widget.busy) {
+      _first = '';
+      _value = '';
+      _confirming = false;
+    }
+  }
+
+  void _next() {
+    if (_value.length < 4 || widget.busy) {
+      return;
+    }
+    if (!_confirming) {
+      setState(() {
+        _first = _value;
+        _value = '';
+        _confirming = true;
+      });
+    } else {
+      widget.onSave(_first, _value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Failure? f = widget.failure;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        if (f != null && f is! ValidationFailure) ...<Widget>[
+          FailureBanner(failure: f),
+          const SizedBox(height: AppSizes.s16),
+        ],
+        Text(
+          _confirming ? AuthStrings.pinConfirmLabel.tr() : AuthStrings.pinChooseIntro.tr(),
+          textAlign: TextAlign.center,
+          style: context.type.body.copyWith(color: context.colors.textSecondary),
+        ),
+        const SizedBox(height: AppSizes.s16),
+        AppPinField(
+          key: ValueKey<bool>(_confirming),
+          value: _value,
+          semanticLabel: AuthStrings.pinLabel.tr(),
+          errorText: f is ValidationFailure ? f.messageKey.tr() : null,
+          enabled: !widget.busy,
+          onChanged: (String v) => setState(() => _value = v),
+          onSubmitted: (_) => _next(),
+        ),
+        const SizedBox(height: AppSizes.s20),
+        AppPinPad(
+          enabled: !widget.busy,
+          canSubmit: _value.length >= 4,
+          onDigit: (String d) {
+            if (_value.length < 6) {
+              setState(() => _value += d);
+            }
+          },
+          onBackspace: () {
+            if (_value.isNotEmpty) {
+              setState(() => _value = _value.substring(0, _value.length - 1));
+            }
+          },
+          onSubmit: _next,
+          backspaceLabel: AuthStrings.pinBackspace.tr(),
+          submitLabel: AuthStrings.pinSave.tr(),
+        ),
+        const SizedBox(height: AppSizes.s16),
+        AppButton(
+          key: const ValueKey<String>('pin_save'),
+          label: AuthStrings.pinSave.tr(),
+          size: AppButtonSize.lg,
+          expand: true,
+          isLoading: widget.busy,
+          onPressed: _value.length >= 4 ? _next : null,
+        ),
+      ],
+    );
+  }
+}

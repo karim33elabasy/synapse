@@ -145,22 +145,22 @@ device code; practice data from slice 001 is removed after confirmation.
 
 ### Tests for User Story 2 (write first)
 
-- [ ] T041 [P] [US2] `test/core/auth/pin_hasher_test.dart`: format `pbkdf2-sha256$210000$<salt b64>$<hash b64>`; verify true/false; a hash with different iterations still verifies; runs off the UI isolate; one known vector computed independently
-- [ ] T042 [P] [US2] `test/core/auth/session_bloc_test.dart` (bloc_test): `Started` → `SessionNoMember` or `SessionLocked`; unlock → `SessionUnlocked`; `LockRequested`/`IdleElapsed` → `SessionLocked(lastMemberId)`; member turns inactive or loses PIN while unlocked → locked at once; five wrong PINs → blocked
-- [ ] T043 [P] [US2] Repo tests `test/core/auth/session_repo_test.dart`: `unlock` counts failures per member in `member_sessions`, returns `WrongPinFailure(triesLeft)` then `PinBlockedFailure` at five, keeps the session; `setPin` refuses trivial PINs; `changeOwnPassword` clears `needs_password_change`
-- [ ] T044 [P] [US2] pgTAP `supabase/tests/pin.test.sql`: `set_my_pin` writes only the caller's row; rejects a malformed hash with `pin_hash_invalid`; `clear_must_change_password` affects only the caller
+- [X] T041 [P] [US2] `test/core/auth/pin_hasher_test.dart`: format `pbkdf2-sha256$210000$<salt b64>$<hash b64>`; verify true/false; a hash with different iterations still verifies; runs off the UI isolate; one known vector computed independently
+- [X] T042 [P] [US2] `test/core/auth/session_bloc_test.dart` (bloc_test): `Started` → `SessionNoMember` or `SessionLocked`; unlock → `SessionUnlocked`; `LockRequested`/`IdleElapsed` → `SessionLocked(lastMemberId)`; member turns inactive or loses PIN while unlocked → locked at once; five wrong PINs → blocked
+- [X] T043 [P] [US2] Repo tests `test/core/auth/session_repo_test.dart`: `unlock` counts failures per member in `member_sessions`, returns `WrongPinFailure(triesLeft)` then `PinBlockedFailure` at five, keeps the session; `setPin` refuses trivial PINs; `changeOwnPassword` clears `needs_password_change`
+- [X] T044 [P] [US2] pgTAP `supabase/tests/pin.test.sql`: `set_my_pin` writes only the caller's row; rejects a malformed hash with `pin_hash_invalid`; `clear_must_change_password` affects only the caller
 
 ### Implementation for User Story 2
 
-- [ ] T045 [US2] Migration `create_pin_functions`: `set_my_pin(p_pin_hash text)` (format check by regex `^pbkdf2-sha256\$[0-9]+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$`), `clear_must_change_password()` — `security definer`, own row only
-- [ ] T046 [P] [US2] `lib/core/auth/data/pin_hasher.dart` (research R11): PBKDF2-HMAC-SHA256 with `package:crypto`, 210,000 iterations, 16-byte random salt, computed with `Isolate.run`
-- [ ] T047 [US2] Use cases `SetPinUsecase`, `UnlockUsecase`, `ChangeOwnPasswordUsecase`, `WatchSignedInMembersUsecase`; finish `SessionRepo` (`setPin` online via `set_my_pin`; `unlock` offline against the synced `members.pin_hash`; `changeOwnPassword` via `auth.updateUser` then `clear_must_change_password`)
-- [ ] T048 [US2] `SessionBloc` in `lib/core/auth/manager/session_bloc.dart` with the events and states in `contracts/domain-contract.md`; `ActivityMonitor` (`lib/core/auth/manager/activity_monitor.dart`) reading `organizations.settings.idle_lock_minutes` (default 5) and resetting on any pointer or key event via a `Listener` + `HardwareKeyboard` handler at the app root; provide `SessionBloc` in `lib/app_providers.dart`
-- [ ] T049 [P] [US2] Components `AppPinField`, `AppPinPad`, `AppPersonTile`, `AppLockScreen` in `lib/core/widgets/` with the states in `contracts/ui-contract.md` "Components"; PIN digits always LTR and never shown; gallery entries and goldens (light/dark × ar/en)
-- [ ] T050 [US2] Lock overlay `lib/features/sign_in/presentation/lock_overlay.dart` above the router's navigator (open screen and typed text stay underneath, content hidden): people list sorted by last unlock, PIN entry, "Sign in" for someone new, "Forgot PIN?" explanation, blocked person shows "Sign in again"; choose-PIN and change-password steps after a sign-in that needs them
-- [ ] T051 [US2] Ctrl+L lock shortcut and the current-user menu in the top bar (Lock, Switch user placeholder for US3, Change my PIN, This PC), shortcuts shown beside actions
-- [ ] T052 [US2] Widget test `test/features/sign_in/lock_flow_test.dart`: offline unlock; idle lock keeps the open sheet and its text; keyboard-only PIN entry (digits, Backspace, Enter, Esc)
-- [ ] T053 [US2] Measure one PIN check and lock-to-working time; record in `notes.md` (targets: under 0.5 s and under 5 s)
+- [X] T045 [US2] Migration `create_pin_functions`: `set_my_pin(p_pin_hash text)` (format check by regex `^pbkdf2-sha256\$[0-9]+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$`), `clear_must_change_password()` — `security definer`, own row only
+- [X] T046 [P] [US2] `lib/core/auth/data/pin_hasher.dart` (research R11): PBKDF2-HMAC-SHA256 with `package:crypto`, 210,000 iterations, 16-byte random salt, computed with `Isolate.run`
+- [X] T047 [US2] Use cases `SetPinUsecase`, `UnlockUsecase`, `ChangeOwnPasswordUsecase`, `WatchSignedInMembersUsecase`; finish `SessionRepo` (`setPin` online via `set_my_pin`; `unlock` offline against the synced `members.pin_hash`; `changeOwnPassword` via `auth.updateUser` then `clear_must_change_password`)
+- [X] T048 [US2] `SessionBloc` in `lib/core/auth/manager/session_bloc.dart` with the events and states in `contracts/domain-contract.md`; `ActivityMonitor` (`lib/core/auth/manager/activity_monitor.dart`) reading `organizations.settings.idle_lock_minutes` (default 5) and resetting on any pointer or key event via a `Listener` + `HardwareKeyboard` handler at the app root; provide `SessionBloc` in `lib/app_providers.dart`
+- [X] T049 [P] [US2] Components `AppPinField`, `AppPinPad`, `AppPersonTile`, `AppLockScreen` in `lib/core/widgets/` with the states in `contracts/ui-contract.md` "Components"; PIN digits always LTR and never shown; gallery entries and goldens (light/dark × ar/en)
+- [X] T050 [US2] Lock overlay `lib/features/sign_in/presentation/lock_overlay.dart` above the router's navigator (open screen and typed text stay underneath, content hidden): people list sorted by last unlock, PIN entry, "Sign in" for someone new, "Forgot PIN?" explanation, blocked person shows "Sign in again"; choose-PIN and change-password steps after a sign-in that needs them
+- [X] T051 [US2] Ctrl+L lock shortcut and the current-user menu in the top bar (Lock, Switch user placeholder for US3, Change my PIN, This PC), shortcuts shown beside actions
+- [X] T052 [US2] Widget test `test/features/sign_in/lock_flow_test.dart`: offline unlock; idle lock keeps the open sheet and its text; keyboard-only PIN entry (digits, Backspace, Enter, Esc)
+- [X] T053 [US2] Measure one PIN check and lock-to-working time; record in `notes.md` (targets: under 0.5 s and under 5 s)
 
 **Checkpoint**: sign in once, unlock by PIN offline, idle lock works.
 

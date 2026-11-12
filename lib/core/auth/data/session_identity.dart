@@ -18,9 +18,8 @@ import 'package:synapse/core/failure/failure.dart';
 /// Reading a value while nobody is unlocked throws [NoActiveMemberException]: a write must
 /// never be stamped with a made-up author.
 ///
-/// [practiceFallback] is only for the build between slice 002 stories, where the app still
-/// runs on slice 001's temporary identity until sign-in gates every screen. It is removed
-/// when the lock screen is in place (tasks T050).
+/// [practiceFallback] exists only for tests and the design gallery's sample data, which run
+/// on a fixed identity; the real app never passes it.
 class SessionIdentity implements CurrentIdentity {
   SessionIdentity({CurrentIdentity? practiceFallback}) : _fallback = practiceFallback;
 

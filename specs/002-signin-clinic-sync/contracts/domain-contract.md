@@ -30,7 +30,8 @@ abstract class SessionRepo {
   Future<Either<Failure, Unit>> changeOwnPassword({required String memberId, required ChangePasswordParams params});
   /// Hashes in an isolate; online (set_my_pin).
   Future<Either<Failure, Unit>> setPin({required String memberId, required SetPinParams params});
-  /// Offline. Checks the hash; counts failures; blocks after five.
+  /// Offline. Checks the hash (stored on this PC, overridden by the synced member row);
+  /// counts failures; blocks after five. `PinNotSetFailure` when the member has no PIN.
   Future<Either<Failure, CurrentMember>> unlock({required UnlockParams params});
   /// Refused with WaitingChangesFailure(count) while the member has queued or parked changes.
   Future<Either<Failure, Unit>> signOutOfThisPc({required String memberId});
@@ -53,7 +54,7 @@ Services (registered in DI by abstract type):
 
 `SessionBloc` (app-wide, Bloc with events): events `Started`, `Unlocked(member)`, `LockRequested`,
 `IdleElapsed`, `SwitchUserRequested`, `SignedOut(memberId)`, `MembersChanged(list)`; states
-`SessionNoMember`, `SessionLocked(lastMemberId?)`, `SessionUnlocked(CurrentMember)`. A member who
+`SessionStarting` (initial), `SessionNoMember`, `SessionLocked(lastMemberId?, members)`, `SessionUnlocked(CurrentMember)`. The PIN check is `UnlockUsecase`, called by the lock screen's `LockCubit`, which then sends `Unlocked`. A member who
 becomes inactive or loses their PIN while unlocked is locked out at once.
 
 ## core/sync

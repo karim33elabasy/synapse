@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
 
 /// One person signed in on this PC (a `member_sessions` row joined with the synced member).
 class SignedInMemberEntity extends Equatable {
@@ -8,6 +9,8 @@ class SignedInMemberEntity extends Equatable {
     required this.pinBlocked,
     required this.failedPinAttempts,
     required this.needsPasswordChange,
+    this.hasPin = true,
+    this.roleKey = RoleKey.receptionist,
   });
 
   final String memberId;
@@ -16,6 +19,10 @@ class SignedInMemberEntity extends Equatable {
   final int failedPinAttempts;
   final bool needsPasswordChange;
 
+  /// False until the member has chosen a PIN (online); the lock screen then offers that step.
+  final bool hasPin;
+  final RoleKey roleKey;
+
   @override
   List<Object?> get props => <Object?>[
     memberId,
@@ -23,5 +30,7 @@ class SignedInMemberEntity extends Equatable {
     pinBlocked,
     failedPinAttempts,
     needsPasswordChange,
+    hasPin,
+    roleKey,
   ];
 }
