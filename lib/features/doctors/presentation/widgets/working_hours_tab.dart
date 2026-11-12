@@ -10,6 +10,8 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
+import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -114,6 +116,7 @@ class _WorkingHoursBodyState extends State<_WorkingHoursBody> {
         schedules: schedules,
         selected: selected,
         weekStart: calendar.weekStart,
+        timezone: calendar.timezone,
         onSelect: (String id) => setState(() => _selectedId = id),
       ),
     );
@@ -128,6 +131,7 @@ class _HoursContent extends StatelessWidget {
     required this.schedules,
     required this.selected,
     required this.weekStart,
+    required this.timezone,
     required this.onSelect,
   });
 
@@ -137,7 +141,13 @@ class _HoursContent extends StatelessWidget {
   final List<ScheduleEntity> schedules;
   final ScheduleEntity selected;
   final int weekStart;
+
+  /// The clinic's time zone: "today" (for the in-use rule) is the clinic's day, not the PC's.
+  final String timezone;
   final ValueChanged<String> onSelect;
+
+  DateTime _today(BuildContext context) =>
+      ClinicTime.at(context.read<ClockService>().now(), timezone).date;
 
   @override
   Widget build(BuildContext context) {
@@ -224,7 +234,7 @@ class _HoursContent extends StatelessWidget {
       schedule: selected,
       existing: periods,
       branches: branches,
-      today: DateTime.now(),
+      today: _today(context),
       doctorBranchIds: doctor.branchIds,
       weekday: weekday,
       period: period,
@@ -236,7 +246,7 @@ class _HoursContent extends StatelessWidget {
       params: EndPeriodParams(
         period: p,
         schedule: selected,
-        today: DateTime.now(),
+        today: _today(context),
         reason: reason,
         member: actions.member,
       ),
@@ -276,7 +286,7 @@ class _HoursContent extends StatelessWidget {
         weekdays: picked,
         schedule: selected,
         existing: periods,
-        today: DateTime.now(),
+        today: _today(context),
         doctorBranchIds: doctor.branchIds,
         reason: reason,
         member: actions.member,
