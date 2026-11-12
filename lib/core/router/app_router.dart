@@ -311,6 +311,12 @@ abstract class AppRouter {
                 );
               },
             ),
+            // Doctors: a temporary page until the Doctors screens arrive (specs/003 T089).
+            GoRoute(
+              path: AppRoutes.doctors,
+              pageBuilder: (_, GoRouterState s) =>
+                  _page(s, const ComingSoonScreen(section: 'doctors')),
+            ),
             GoRoute(
               path: AppRoutes.comingSoon,
               pageBuilder: (_, GoRouterState s) {

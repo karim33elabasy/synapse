@@ -44,6 +44,13 @@ List<RailDestination> railDestinations() {
       route: AppRoutes.patients,
       isLive: true,
     ),
+    const RailDestination(
+      id: 'doctors',
+      labelKey: ShellStrings.navDoctors,
+      icon: AppIcons.doctors,
+      route: AppRoutes.doctors,
+      isLive: true,
+    ),
     RailDestination(
       id: 'calendar',
       labelKey: ShellStrings.navCalendar,

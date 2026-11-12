@@ -2,6 +2,7 @@ abstract class ShellStrings {
   static const String navToday = 'shell.nav.today';
   static const String navPatients = 'shell.nav.patients';
   static const String navCalendar = 'shell.nav.calendar';
+  static const String navDoctors = 'shell.nav.doctors';
   static const String navQueue = 'shell.nav.queue';
   static const String navMoney = 'shell.nav.money';
   static const String navReports = 'shell.nav.reports';

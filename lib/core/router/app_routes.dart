@@ -10,6 +10,16 @@ abstract class AppRoutes {
   static const String registerPc = '/welcome/register-pc';
   static const String practiceData = '/welcome/practice-data';
   static const String settings = '/settings';
+
+  // Slice 003 (services, prices, doctors). Only the paths here; the screens come with their stories.
+  static const String catalog = '/settings/catalog';
+  static const String catalogSpecialties = '/settings/catalog/specialties';
+  static const String priceEntry = '/settings/catalog/price-entry';
+  static const String whatPrice = '/settings/catalog/what-price';
+  static const String doctors = '/doctors';
+  static const String doctorProfile = '/doctors/:id';
+
+  static String doctorOf(String id) => '/doctors/$id';
   static const String thisPc = '/settings/this-pc';
   static const String staff = '/settings/staff';
   static const String clinicSettings = '/settings/clinic';

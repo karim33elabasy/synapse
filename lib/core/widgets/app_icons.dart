@@ -7,6 +7,8 @@ abstract class AppIcons {
   static const IconData today = LucideIcons.house;
   static const IconData patients = LucideIcons.users;
   static const IconData calendar = LucideIcons.calendar;
+  static const IconData doctors = LucideIcons.stethoscope;
+  static const IconData chevronsUpDown = LucideIcons.chevronsUpDown;
   static const IconData queue = LucideIcons.listOrdered;
   static const IconData money = LucideIcons.coins;
   static const IconData reports = LucideIcons.chartColumn;

@@ -4,7 +4,11 @@
     "validation": {
       "reason_required": "Write the reason (up to 200 characters)."
     },
-    "back": "Back"
+    "back": "Back",
+    "cancel": "Cancel",
+    "reason": {
+      "typed": "Or write your own reason"
+    }
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -29,7 +33,8 @@
       "money": "Money",
       "reports": "Reports",
       "settings": "Settings",
-      "gallery": "Design gallery"
+      "gallery": "Design gallery",
+      "doctors": "Doctors"
     },
     "soon_tag": "Soon",
     "coming_soon": {
@@ -198,7 +203,17 @@
     "samples_working": "Working…",
     "sample_name": "Sample name",
     "empty_title": "Empty state",
-    "error_title": "Something went wrong"
+    "error_title": "Something went wrong",
+    "money": "Money",
+    "checkboxes": "Checkboxes",
+    "tabs": "Tabs",
+    "select": "Searchable choice",
+    "reason": "Reason",
+    "time": "Time",
+    "week": "Week",
+    "price": "Price",
+    "choose": "Choose",
+    "add_new": "Add a new one"
   },
   "auth": {
     "errors": {
@@ -449,6 +464,31 @@
       "price_negative": "A price cannot be negative.",
       "price_too_high": "That price is too high. The largest is 1,000,000.",
       "price_decimals": "Too many decimals for this currency."
+    }
+  },
+  "money": {
+    "symbol": {
+      "EGP": "EGP",
+      "SAR": "SAR",
+      "AED": "AED",
+      "QAR": "QAR",
+      "KWD": "KWD",
+      "BHD": "BHD",
+      "OMR": "OMR"
+    }
+  },
+  "time": {
+    "am": "am",
+    "pm": "pm",
+    "invalid": "Enter a time, for example 5:00 pm.",
+    "weekday": {
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat",
+      "7": "Sun"
     }
   }
 }

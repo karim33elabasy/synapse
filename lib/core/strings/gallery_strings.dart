@@ -31,4 +31,14 @@ abstract class GalleryStrings {
   static const String sampleName = 'gallery.sample_name';
   static const String emptyTitle = 'gallery.empty_title';
   static const String errorTitle = 'gallery.error_title';
+  static const String money = 'gallery.money';
+  static const String checkboxes = 'gallery.checkboxes';
+  static const String tabs = 'gallery.tabs';
+  static const String select = 'gallery.select';
+  static const String reason = 'gallery.reason';
+  static const String time = 'gallery.time';
+  static const String week = 'gallery.week';
+  static const String price = 'gallery.price';
+  static const String choose = 'gallery.choose';
+  static const String addNew = 'gallery.add_new';
 }
