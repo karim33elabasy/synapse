@@ -35,3 +35,6 @@ Without this step bookings work on each PC but do not reach the other PCs.
 
 Claude then checks both functions exist, records the two migrations in the migration history,
 runs the advisors (security and performance) and adds the `set_clinic_rules` pgTAP checks.
+
+**Status (2026-11-13): done.** Both migrations applied, recorded in the history, pgTAP 15/15,
+advisors no ERROR.

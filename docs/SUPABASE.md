@@ -25,6 +25,7 @@ Supabase or PowerSync documentation when the slice starts, then remove the mark.
 | Supabase project (dev) | Exists since 2026-11-11: project `synapse` (ref `cusbnavrvygblecvqlcj`), free plan, region eu-west-3 (Paris). Used as `synapse-dev`. URL and publishable key are in `env/dev.json` (git-ignored). Sign-in keys are asymmetric (ES256, checked 2026-11-12) |
 | Supabase project (production) | Not created yet. Created before the dental pilot goes live, on Pro |
 | PowerSync instance | **Done.** Created by Karim on 2026-11-12 (Europe): `https://6af57b1cad4a50bf9ce248b6.powersync.journeyapps.com` (public value; kept in `env/dev.json` as `POWERSYNC_URL`). Checked 2026-11-13: liveness answers 200, its replication slot `powersync_6af57b1cad4a50bf9ce248b6_1_5cd6` is active on dev, and the `powersync` publication holds all 19 synced tables, the four slice 004 tables included. Real two-PC runs still pending |
+| Data on dev | All data on the dev project is development test data (Karim, 2026-11-13). Real clinic data goes only to the production project, created before the pilot |
 | Test clinic | **Done.** "Test Clinic A" exists on dev (country EG, 1 branch, 2 members, 19 registered devices). Checked 2026-11-13: it has no specialties, services or doctors yet; they are added from the app |
 | `supabase/` folder in the repo | Created 2026-11-12 (`supabase init`, CLI 3.1.0; `enable_signup = false`). Migrations are applied to the dev project from files, with the same SQL |
 | Cloud sessions | Claude's cloud environment "Synapse and DentFlow" allows `mcp.supabase.com`, `api.supabase.com` and `supabase.com`. The Supabase plugin's tools attach only to a session started on that environment. The project's own host `cusbnavrvygblecvqlcj.supabase.co` was reachable from the cloud session on 2026-11-12; if a session cannot reach it, add that host to the environment allowlist |
@@ -512,18 +513,21 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
   and the `queue.manage` split: status only, never `cancelled`), `extend_permissions_booking`
   (`appointments.manage`, `queue.manage`), `extend_audit_log_booking`, `publication_booking`,
   `create_set_clinic_rules`.
-- **Applied to dev:** the first five, `extend_permissions_booking` and `publication_booking`.
-  **Not applied yet:** `extend_audit_log_booking` (two MCP attempts timed out waiting for the owner's
-  confirmation, a third was stopped) and `create_set_clinic_rules`. Until they are applied, audit rows
-  of the new actions (and slice 003's `schedule_changed`) are refused and show in Needs attention, and
-  saving the clinic rules fails. Apply both from their files, then rerun the advisors.
-- pgTAP `booking_security` (11 checks) passes on dev: isolation of the four tables, no booking
+- **Applied to dev: all nine.** `extend_audit_log_booking` and `create_set_clinic_rules` were run
+  by Karim in the SQL editor on 2026-11-13 (the first version of `create_set_clinic_rules` had an
+  invalid `is distinct from all`; the fixed file was tested in a rolled-back transaction first) and
+  then recorded in `supabase_migrations.schema_migrations` with their file versions.
+- pgTAP `booking_security` (15 checks) passes on dev (2026-11-13): isolation of the four tables, no booking
   without `appointments.manage`, `queue.manage` marks arrived but cannot change the time, no
   booking settings without `doctors.manage`, moves cannot be changed or deleted and cannot name
-  another member, same-clinic FK, the live ticket key, and the walk-in time check. The
-  `set_clinic_rules` checks are added once that function is applied.
-- Advisors on dev (2026-11-13): security shows no ERROR; the WARN items are the existing
-  `SECURITY DEFINER` RPCs and the leaked-password check, as before.
+  another member, same-clinic FK, the live ticket key, the walk-in time check, and
+  `set_clinic_rules` (owner saves, unknown key refused, currency locked once a price exists, a
+  member without `settings.clinic` refused).
+- Advisors on dev after all nine (2026-11-13): security shows no ERROR; the WARN items are the
+  `SECURITY DEFINER` RPCs (now including `set_clinic_rules`, expected: it checks
+  `settings.clinic` itself and is covered by pgTAP) and the leaked-password check. Performance shows
+  INFO only: unindexed foreign keys (the same pattern as earlier slices) and unused indexes on
+  tables with no traffic yet.
 
 ## 9. Tips and known problems
 
@@ -563,3 +567,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-12 | 002 | PowerSync instance created by Karim; URL recorded in §1 and `env/dev.json`. Probed from the cloud session: liveness 200, unauthenticated sync request 401 `PSYNC_S2106` |
 | 2026-11-12 | 003 | Slice 003 on dev: migrations `create_departments` to `publication_catalog` and `create_effective_price` applied from their files (list matches the repo). pgTAP `catalog_security` (23 checks) passes; advisors show no new ERROR. Section 8 has the details |
 | 2026-11-13 | 004 | Slice 004 on dev: seven of nine migrations applied from their files; `extend_audit_log_booking` and `create_set_clinic_rules` still to apply. pgTAP `booking_security` (11 checks) passes; advisors show no ERROR. Section 8 has the details |
+| 2026-11-13 | 004 | All nine slice 004 migrations on dev (the last two run in the SQL editor and recorded in the history). pgTAP `booking_security` 15/15; advisors no ERROR |
