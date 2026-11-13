@@ -27,6 +27,9 @@ is traceable to who took it, when and why; mistakes are fixed by a visible rever
 
 - Q: Should a discount apply to the whole invoice, to single service lines, or to both? → A: Both: a discount per
   line and an extra discount on the whole invoice; the role limit applies to their combined total.
+- Q: When a service has no price in the price list, who may type a price for that visit? → A: Anyone who records
+  visits, logged only; and reception can always change the price of any service line when picking it for the
+  patient (also logged, list price kept beside it).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -58,6 +61,8 @@ invoice, the payment and the remaining balance, with the PC offline throughout.
    message about the connection and reaches the clinic's other PCs once online.
 5. **Given** a service with no price in the price list, **When** it is ticked, **Then** the receptionist must
    type a price for this visit before collecting, and the line shows that the price was typed by hand.
+6. **Given** a ticked service priced 500 from the list, **When** the receptionist changes its price to 450,
+   **Then** the line charges 450, shows "edited (list 500)", and the change is logged with who made it.
 
 ---
 
@@ -271,8 +276,10 @@ the owner sees it in "To review", with who, when, how much and why it was flagge
 
 - **FR-005**: Each line's price MUST come from the clinic's price rules in force at invoicing time (doctor and
   branch, doctor, branch, clinic; slice 003) and MUST show where it came from.
-- **FR-006**: A service without a price MUST require a price typed for this visit before collecting; the line
-  MUST record that the price was typed and by whom.
+- **FR-006**: A service without a price MUST require a price typed for this visit before collecting. Anyone who
+  records visits MUST also be able to change the price of any line when picking the service for the patient, with
+  no limit or approval; the line MUST keep the list price beside the charged price and record that the price was
+  typed or edited and by whom. An edited price is not a discount and does not count toward the discount limit.
 - **FR-007**: An invoice MUST hold its lines, subtotal, discount, total, the patient, the doctor, the branch, the
   visit (when any), its number and its time, and MUST NOT be edited after it is issued; corrections MUST be new
   rows (void, replacement, extra invoice, refund).
@@ -352,7 +359,7 @@ the owner sees it in "To review", with who, when, how much and why it was flagge
 - **Visit line**: one service or diagnosis on a visit, with quantity, tooth or body part, note.
 - **Invoice**: the bill for one visit (or for added services): number, lines, subtotal, line discounts, invoice discount and its reason,
   total, status (open, partly paid, paid, void), the patient, the doctor, the branch; never edited after issue.
-- **Invoice line**: service, description, quantity, unit price, price source (rule or typed), line discount and
+- **Invoice line**: service, description, quantity, unit price, list price, price source (rule, typed or edited), line discount and
   its reason, its share of the invoice discount, net line total.
 - **Payment**: money in (positive) or out (negative refund), kind (payment, deposit, refund), method,
   reference, the invoice or patient it applies to, who took it, when, which PC; a refund points to the payment
