@@ -34,6 +34,14 @@ void main() {
       Tables.appointments,
       Tables.queueTickets,
       Tables.queueMoves,
+      Tables.paymentMethods,
+      Tables.visits,
+      Tables.visitItems,
+      Tables.invoices,
+      Tables.invoiceLines,
+      Tables.invoiceVoids,
+      Tables.payments,
+      Tables.reviewFlags,
     });
   });
 

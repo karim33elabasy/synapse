@@ -846,3 +846,17 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `time.part.afternoon` | الضهر | Afternoon |
 | `time.part.evening` | بالليل | Evening |
 | `time.part.night` | بعد نص الليل | Night |
+| `billing.errors.no_service` | اختاري خدمة واحدة على الأقل. | Choose at least one service. |
+| `billing.errors.price_missing` | اكتبي سعر للخدمة دي. | Type a price for this service. |
+| `billing.errors.over_limit` | الخصم ده أكبر من الحد المسموح لك. | This discount is above your limit. |
+| `billing.errors.reason_required` | اختاري سبب أو اكتبيه. | Choose or write a reason. |
+| `billing.errors.needs_refund` | الخدمة المدفوعة لازم تتردّ فلوسها الأول. | A paid service can only be removed by a refund first. |
+| `billing.errors.reference_required` | طريقة الدفع دي محتاجة رقم مرجعي. | This method needs a reference number. |
+| `billing.errors.method_off` | طريقة الدفع دي مقفولة. | This payment method is turned off. |
+| `billing.errors.nothing_owed` | مفيش مبلغ مستحق. | Nothing is owed here. |
+| `billing.errors.has_payments` | الفاتورة عليها مدفوعات. رجّعي الفلوس الأول. | This invoice has payments. Refund them first. |
+| `billing.errors.already_void` | الفاتورة دي ملغية بالفعل. | This invoice is already void. |
+| `billing.errors.refund_too_large` | المبلغ المرتجع أكبر من المدفوع. | The refund is more than what was paid. |
+| `billing.errors.no_permission` | مش مسموح لك بالإجراء ده. | You don't have permission for this. |
+| `billing.errors.last_cash_method` | لازم تفضل طريقة دفع نقدي واحدة شغّالة على الأقل. | The clinic needs at least one active cash method. |
+| `billing.errors.print_failed` | الطباعة مانفعتش. جرّبي تاني أو احفظي PDF. | Printing did not work. Try again or save the PDF. |

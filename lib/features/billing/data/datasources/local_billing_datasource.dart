@@ -1,0 +1,898 @@
+import 'dart:convert';
+
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/numbering_service.dart';
+import 'package:synapse/features/billing/data/datasources/billing_sql.dart';
+import 'package:synapse/features/billing/data/models/billing_models.dart';
+import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
+import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
+import 'package:synapse/features/billing/domain/params/billing_params.dart';
+import 'package:synapse/features/billing/domain/rules/discount_math.dart';
+import 'package:synapse/features/billing/domain/rules/money_rules.dart';
+import 'package:uuid/uuid.dart';
+
+/// Visits, invoices and payments on this PC (specs/005 research R1, R8, R11). Every action is one
+/// transaction; money rows are only ever inserted, never updated or deleted.
+class LocalBillingDatasource {
+  const LocalBillingDatasource({
+    required this.db,
+    required this.identity,
+    required this.clock,
+    required this.numbering,
+  });
+
+  final AppDatabase db;
+  final CurrentIdentity identity;
+  final ClockService clock;
+  final NumberingService numbering;
+
+  static const Uuid _uuid = Uuid();
+
+  String get _stamp => clock.now().toUtc().toIso8601String();
+
+  static int _i(Object? v) => (v as num?)?.toInt() ?? 0;
+
+  // ---- reads ----
+
+  Stream<List<PaymentMethodEntity>> watchMethods() => db
+      .watch(BillingSql.methods)
+      .map((List<DbRow> rows) => rows.map(BillingModels.method).toList());
+
+  Stream<PatientBalance> watchBalance(String contactId) => db
+      .watch(BillingSql.balance, parameters: <Object?>[contactId, contactId])
+      .map((List<DbRow> rows) => PatientBalance(_i(rows.first['owed'])));
+
+  Stream<PatientMoney> watchMoney(String contactId) async* {
+    // Re-run the three reads together whenever the balance query's tables change.
+    yield* db.watch(BillingSql.invoicesOf, parameters: <Object?>[contactId]).asyncMap((
+      List<DbRow> invoiceRows,
+    ) async {
+      final List<DbRow> lineRows = await db.getAll(BillingSql.linesOfContact, <Object?>[contactId]);
+      final List<DbRow> payRows = await db.getAll(BillingSql.paymentsOf, <Object?>[contactId]);
+      final DbRow? bal = await db.getOptional(BillingSql.balance, <Object?>[contactId, contactId]);
+      final Map<String, List<InvoiceLineEntity>> byInvoice = <String, List<InvoiceLineEntity>>{};
+      for (final DbRow l in lineRows) {
+        byInvoice
+            .putIfAbsent(l['invoice_id'] as String, () => <InvoiceLineEntity>[])
+            .add(BillingModels.line(l));
+      }
+      return PatientMoney(
+        balance: PatientBalance(_i(bal?['owed'])),
+        invoices: <InvoiceEntity>[
+          for (final DbRow r in invoiceRows)
+            BillingModels.invoice(r, byInvoice[r['id'] as String] ?? const <InvoiceLineEntity>[]),
+        ],
+        payments: payRows.map(BillingModels.payment).toList(),
+      );
+    });
+  }
+
+  Stream<List<ReviewFlagEntity>> watchReviewFlags() => db
+      .watch(BillingSql.reviewFlags)
+      .map((List<DbRow> rows) => rows.map(BillingModels.flag).toList());
+
+  /// The price list's price for a service at a branch and with a doctor: the doctor's own price, then the
+  /// branch's, then the clinic's (the same order as slice 003's `PriceResolver`).
+  Future<ListPrice> listPrice({
+    required String itemId,
+    required String? doctorId,
+    required String? branchId,
+  }) async {
+    Future<int?> one(String where, List<Object?> args) async {
+      final DbRow? r = await db.getOptional(
+        'SELECT price_minor FROM ${Tables.itemPrices} WHERE item_id = ? AND deleted_at IS NULL '
+        'AND payer_id IS NULL AND $where LIMIT 1',
+        <Object?>[itemId, ...args],
+      );
+      return r == null ? null : _i(r['price_minor']);
+    }
+
+    if (doctorId != null) {
+      final int? p = await one('doctor_id = ?', <Object?>[doctorId]);
+      if (p != null) {
+        return ListPrice(p);
+      }
+    }
+    if (branchId != null) {
+      final int? p = await one('branch_id = ? AND doctor_id IS NULL', <Object?>[branchId]);
+      if (p != null) {
+        return ListPrice(p);
+      }
+    }
+    final DbRow? c = await db.getOptional(
+      'SELECT default_price_minor FROM ${Tables.catalogItems} WHERE id = ?',
+      <Object?>[itemId],
+    );
+    return ListPrice(c?['default_price_minor'] == null ? null : _i(c!['default_price_minor']));
+  }
+
+  /// The acting member's discount limit in percent; null means no limit.
+  Future<int?> maxDiscountPct() async {
+    final DbRow? r = await db.getOptional(
+      'SELECT r.limits AS limits FROM ${Tables.members} m JOIN ${Tables.roles} r ON r.id = m.role_id '
+      'WHERE m.id = ?',
+      <Object?>[identity.memberId],
+    );
+    final String? raw = r?['limits'] as String?;
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    try {
+      final Object? v = (jsonDecode(raw) as Map<String, dynamic>)['max_discount_pct'];
+      return v is num ? v.toInt() : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  // ---- visit, invoice, collection ----
+
+  Future<RecordVisitResult> recordVisit(RecordVisitParams p) {
+    if (p.lines.isEmpty) {
+      throw const NoServiceFailure();
+    }
+    return db.writeTransaction((DbTransaction tx) async {
+      final String currency = await _currency(tx);
+
+      // The visit (clinical record) and its items.
+      final String visitId = await _saveVisit(tx, p);
+
+      // What the appointment already has billed decides what is new (research R11).
+      final List<BilledInvoice> existing = await _billedForAppointment(tx, p.appointmentId);
+      final List<BilledLine> ticked = <BilledLine>[
+        for (final VisitLineParams l in p.lines) BilledLine(l.itemId, l.qty),
+      ];
+      final BillingDiff diff = VisitBillingDiff.of(invoices: existing, ticked: ticked);
+      if (diff is BillNeedsRefund) {
+        throw NeedsRefundFailure(diff.itemIds);
+      }
+
+      final List<String> newInvoiceIds = <String>[];
+      if (diff is BillReplace) {
+        for (final String id in diff.voidInvoiceIds) {
+          await _insertVoid(tx, id, 'services_changed', null, contactId: p.contactId);
+        }
+      }
+      if (diff is! BillNothing) {
+        final List<VisitLineParams> toBill = diff is BillExtra
+            ? <VisitLineParams>[
+                for (final BilledLine b in diff.lines)
+                  p.lines.firstWhere((VisitLineParams l) => l.itemId == b.itemId).copyQty(b.qty),
+              ]
+            : p.lines;
+        final bool extra = diff is BillExtra;
+        final String id = await _insertInvoice(
+          tx,
+          p,
+          lines: toBill,
+          currency: currency,
+          visitId: visitId,
+          replacesId: diff is BillReplace ? diff.voidInvoiceIds.first : null,
+          // On an extra invoice the invoice discount is not repeated.
+          allowInvoiceDiscount: !extra,
+        );
+        newInvoiceIds.add(id);
+      }
+
+      // The appointment is done once its visit is recorded.
+      await _finishAppointment(tx, p.appointmentId);
+
+      // Collection: against this appointment's open invoices, oldest first.
+      int totalMinor = 0;
+      int paidMinor = 0;
+      String? receipt;
+      final CollectPart? c = p.collect;
+      if (c != null && (c.amountMinor > 0 || c.useCreditMinor > 0)) {
+        final List<OpenInvoice> open = await _openOfAppointment(
+          tx,
+          p.contactId,
+          p.appointmentId,
+          newInvoiceIds,
+        );
+        final ({String receiptNo, int paid}) done = await _collectInside(
+          tx,
+          contactId: p.contactId,
+          branchId: p.branchId,
+          currency: currency,
+          open: open,
+          amountMinor: c.amountMinor,
+          methodId: c.methodId,
+          reference: c.reference,
+          creditUseMinor: c.useCreditMinor,
+        );
+        receipt = done.receiptNo;
+        paidMinor = done.paid;
+      }
+      for (final String id in newInvoiceIds) {
+        final DbRow? r = await tx.getOptional(
+          'SELECT total_minor FROM ${Tables.invoices} WHERE id = ?',
+          <Object?>[id],
+        );
+        totalMinor += _i(r?['total_minor']);
+      }
+      return RecordVisitResult(
+        visitId: visitId,
+        invoiceIds: newInvoiceIds,
+        totalMinor: totalMinor,
+        paidMinor: paidMinor,
+        receiptNo: receipt,
+      );
+    });
+  }
+
+  /// A payment from the profile: against [CollectParams.invoiceId], or the oldest unpaid invoices first.
+  Future<({String receiptNo, int paid})> collect(CollectParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final String currency = await _currency(tx);
+      final List<OpenInvoice> open = await _openOf(tx, p.contactId);
+      final List<OpenInvoice> targets = p.invoiceId == null
+          ? open
+          : open.where((OpenInvoice o) => o.id == p.invoiceId).toList();
+      if (targets.isEmpty && p.invoiceId != null) {
+        throw const NothingOwedFailure();
+      }
+      return _collectInside(
+        tx,
+        contactId: p.contactId,
+        branchId: identity.branchId,
+        currency: currency,
+        open: targets,
+        amountMinor: p.amountMinor,
+        methodId: p.methodId,
+        reference: p.reference,
+        creditUseMinor: p.useCreditMinor,
+      );
+    });
+  }
+
+  Future<String> deposit(DepositParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final String currency = await _currency(tx);
+      final PaymentMethodEntity m = await _method(tx, p.methodId, p.reference);
+      final String receipt = await numbering.nextReceiptNumber(tx);
+      await _insertPayment(
+        tx,
+        receiptNo: receipt,
+        groupId: _uuid.v4(),
+        kind: 'deposit',
+        contactId: p.contactId,
+        branchId: identity.branchId,
+        currency: currency,
+        amountMinor: p.amountMinor,
+        methodId: m.id,
+        reference: p.reference,
+      );
+      await tx.insertEvent(
+        contactId: p.contactId,
+        typeKey: 'deposit_received',
+        data: <String, Object?>{'amount_minor': p.amountMinor, 'receipt_no': receipt},
+      );
+      return receipt;
+    });
+  }
+
+  Future<void> voidInvoice(VoidInvoiceParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? inv = await tx.getOptional(
+        'SELECT contact_id FROM ${Tables.invoices} WHERE id = ?',
+        <Object?>[p.invoiceId],
+      );
+      if (inv == null) {
+        throw const NotFoundFailure();
+      }
+      await _insertVoid(
+        tx,
+        p.invoiceId,
+        p.reasonCode,
+        p.reasonText,
+        contactId: inv['contact_id'] as String,
+        enforce: true,
+      );
+    });
+  }
+
+  /// Refunds all or part of a payment (a negative row that points at it). Returns the receipt number.
+  Future<String> refund(RefundParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? pay = await tx.getOptional(
+        'SELECT * FROM ${Tables.payments} WHERE id = ?',
+        <Object?>[p.paymentId],
+      );
+      if (pay == null) {
+        throw const NotFoundFailure();
+      }
+      final String kind = pay['kind'] as String;
+      if (kind != 'payment' && kind != 'deposit') {
+        throw const NotFoundFailure();
+      }
+      final DbRow? earlier = await tx.getOptional(
+        'SELECT COALESCE(-SUM(amount_minor), 0) AS s FROM ${Tables.payments} WHERE reverses_payment_id = ?',
+        <Object?>[p.paymentId],
+      );
+      final int max = RefundRules.maxRefund(
+        paymentMinor: _i(pay['amount_minor']),
+        earlierRefundsMinor: _i(earlier?['s']),
+      );
+      if (p.amountMinor <= 0 || p.amountMinor > max) {
+        throw RefundTooLargeFailure(max);
+      }
+      final String currency = pay['currency'] as String;
+      final String receipt = await numbering.nextReceiptNumber(tx);
+      final String group = _uuid.v4();
+      final bool toCredit = p.toCredit && kind == 'payment';
+      await _insertPayment(
+        tx,
+        receiptNo: receipt,
+        groupId: group,
+        kind: 'refund',
+        contactId: pay['contact_id'] as String,
+        branchId: identity.branchId,
+        currency: currency,
+        amountMinor: -p.amountMinor,
+        invoiceId: pay['invoice_id'] as String?,
+        methodId: toCredit ? null : (p.methodId ?? pay['payment_method_id'] as String?),
+        reversesPaymentId: p.paymentId,
+        reasonCode: p.reasonCode,
+        reasonText: p.reasonText,
+      );
+      if (toCredit) {
+        await _insertPayment(
+          tx,
+          receiptNo: receipt,
+          groupId: group,
+          kind: 'deposit',
+          contactId: pay['contact_id'] as String,
+          branchId: identity.branchId,
+          currency: currency,
+          amountMinor: p.amountMinor,
+          methodId: pay['payment_method_id'] as String?,
+        );
+      }
+      await _audit(tx, 'payments', 'payment_refunded', p.paymentId, <String, Object?>{
+        'amount_minor': p.amountMinor,
+        'to_credit': toCredit,
+      }, p.reasonText ?? p.reasonCode);
+      await tx.insertEvent(
+        contactId: pay['contact_id'] as String,
+        typeKey: 'payment_refunded',
+        data: <String, Object?>{'amount_minor': p.amountMinor, 'receipt_no': receipt},
+      );
+      return receipt;
+    });
+  }
+
+  // ---- inside a transaction ----
+
+  Future<String> _currency(DbTransaction tx) async {
+    final DbRow? r = await tx.getOptional('SELECT currency FROM ${Tables.organizations} LIMIT 1');
+    return (r?['currency'] as String?) ?? 'EGP';
+  }
+
+  Future<String> _saveVisit(DbTransaction tx, RecordVisitParams p) async {
+    final DbRow? dept = await tx.getOptional(
+      'SELECT department_id FROM ${Tables.doctors} WHERE id = ?',
+      <Object?>[p.doctorId],
+    );
+    String? visitId;
+    if (p.appointmentId != null) {
+      final DbRow? old = await tx.getOptional(
+        'SELECT id FROM ${Tables.visits} WHERE appointment_id = ? AND deleted_at IS NULL',
+        <Object?>[p.appointmentId],
+      );
+      visitId = old?['id'] as String?;
+    }
+    if (visitId == null) {
+      visitId = await tx.insert(Tables.visits, <String, Object?>{
+        'contact_id': p.contactId,
+        'branch_id': p.branchId,
+        'doctor_id': p.doctorId,
+        'department_id': dept?['department_id'],
+        'appointment_id': p.appointmentId,
+        'visited_at': _stamp,
+        'notes': _blank(p.notes),
+      });
+    } else {
+      await tx.update(Tables.visits, visitId, <String, Object?>{'notes': _blank(p.notes)});
+      // The visit is recorded again: its earlier items are replaced (a soft delete, never a delete).
+      final List<DbRow> items = await tx.getAll(
+        'SELECT id FROM ${Tables.visitItems} WHERE visit_id = ? AND deleted_at IS NULL',
+        <Object?>[visitId],
+      );
+      for (final DbRow i in items) {
+        await tx.update(Tables.visitItems, i['id'] as String, <String, Object?>{
+          'deleted_at': _stamp,
+        });
+      }
+    }
+    for (final VisitLineParams l in p.lines) {
+      await tx.insert(Tables.visitItems, <String, Object?>{
+        'visit_id': visitId,
+        'item_id': l.itemId,
+        'kind': 'service',
+        'qty': l.qty,
+        'site': _blank(l.site),
+        'notes': _blank(l.notes),
+      });
+    }
+    for (final String d in p.diagnosisItemIds) {
+      await tx.insert(Tables.visitItems, <String, Object?>{
+        'visit_id': visitId,
+        'item_id': d,
+        'kind': 'diagnosis',
+        'qty': 1,
+      });
+      await tx.insertEvent(
+        contactId: p.contactId,
+        typeKey: 'diagnosis_recorded',
+        data: <String, Object?>{'visit_id': visitId, 'item_id': d},
+      );
+    }
+    await tx.insertEvent(
+      contactId: p.contactId,
+      typeKey: 'visit_recorded',
+      data: <String, Object?>{
+        'visit_id': visitId,
+        'doctor_id': p.doctorId,
+        'services': p.lines.length,
+      },
+    );
+    return visitId;
+  }
+
+  static String? _blank(String? v) => (v ?? '').trim().isEmpty ? null : v!.trim();
+
+  Future<List<BilledInvoice>> _billedForAppointment(DbTransaction tx, String? appointmentId) async {
+    if (appointmentId == null) {
+      return const <BilledInvoice>[];
+    }
+    final List<DbRow> rows = await tx.getAll(BillingSql.invoicesOfAppointment, <Object?>[
+      appointmentId,
+    ]);
+    final List<BilledInvoice> out = <BilledInvoice>[];
+    for (final DbRow r in rows) {
+      final List<DbRow> lines = await tx.getAll(
+        'SELECT item_id, qty FROM ${Tables.invoiceLines} WHERE invoice_id = ?',
+        <Object?>[r['id']],
+      );
+      out.add(
+        BilledInvoice(
+          id: r['id'] as String,
+          lines: <BilledLine>[
+            for (final DbRow l in lines)
+              if (l['item_id'] != null) BilledLine(l['item_id'] as String, _i(l['qty'])),
+          ],
+          paidNetMinor: _i(r['paid_net']),
+          voided: _i(r['voided']) == 1,
+        ),
+      );
+    }
+    return out;
+  }
+
+  Future<String> _insertInvoice(
+    DbTransaction tx,
+    RecordVisitParams p, {
+    required List<VisitLineParams> lines,
+    required String currency,
+    required String visitId,
+    required String? replacesId,
+    required bool allowInvoiceDiscount,
+  }) async {
+    final DiscountSpec? invSpec = allowInvoiceDiscount ? p.invoiceDiscount : null;
+    final InvoiceResult r = DiscountMath.apply(
+      <LineInput>[
+        for (final VisitLineParams l in lines)
+          LineInput(qty: l.qty, unitMinor: l.unitPriceMinor, discount: l.discount),
+      ],
+      invSpec,
+      roundMinor: p.roundMinor,
+    );
+    for (final VisitLineParams l in lines) {
+      if (l.discount != null && (l.discountReasonCode ?? '').isEmpty) {
+        throw const ReasonRequiredFailure();
+      }
+    }
+    if (r.invoiceDiscountMinor > 0 && (p.invoiceDiscountReasonCode ?? '').isEmpty) {
+      throw const ReasonRequiredFailure();
+    }
+    if (!DiscountMath.withinLimit(
+      subtotalMinor: r.subtotalMinor,
+      totalDiscountMinor: r.lineDiscountMinor + r.invoiceDiscountMinor,
+      maxPct: p.maxDiscountPct,
+    )) {
+      throw OverDiscountLimitFailure(p.maxDiscountPct!);
+    }
+    final String number = await numbering.nextInvoiceNumber(tx);
+    final String invoiceId = await tx.insert(Tables.invoices, <String, Object?>{
+      'number': number,
+      'contact_id': p.contactId,
+      'branch_id': p.branchId,
+      'doctor_id': p.doctorId,
+      'visit_id': visitId,
+      'appointment_id': p.appointmentId,
+      'replaces_invoice_id': replacesId,
+      'currency': currency,
+      'subtotal_minor': r.subtotalMinor,
+      'line_discount_minor': r.lineDiscountMinor,
+      'invoice_discount_minor': r.invoiceDiscountMinor,
+      'invoice_discount_reason_code': r.invoiceDiscountMinor > 0
+          ? p.invoiceDiscountReasonCode
+          : null,
+      'invoice_discount_reason_text': r.invoiceDiscountMinor > 0
+          ? _blank(p.invoiceDiscountReasonText)
+          : null,
+      'total_minor': r.totalMinor,
+      'payer_share_minor': 0,
+      'line_count': lines.length,
+      'issued_at': _stamp,
+      'issued_by': identity.memberId,
+    });
+    for (int i = 0; i < lines.length; i++) {
+      final VisitLineParams l = lines[i];
+      final LineResult lr = r.lines[i];
+      final String source = l.listPriceMinor == null
+          ? 'typed'
+          : (l.unitPriceMinor == l.listPriceMinor ? 'rule' : 'edited');
+      await tx.insert(Tables.invoiceLines, <String, Object?>{
+        'invoice_id': invoiceId,
+        'item_id': l.itemId,
+        'description': l.description,
+        'qty': l.qty,
+        'site': _blank(l.site),
+        'list_price_minor': l.listPriceMinor,
+        'unit_price_minor': l.unitPriceMinor,
+        'price_source': source,
+        'discount_minor': lr.discountMinor,
+        'discount_reason_code': lr.discountMinor > 0 ? l.discountReasonCode : null,
+        'discount_reason_text': lr.discountMinor > 0 ? _blank(l.discountReasonText) : null,
+        'invoice_discount_share_minor': lr.shareMinor,
+        'total_minor': lr.totalMinor,
+        'doctor_id': p.doctorId,
+        'external_cost_minor': 0,
+        'sort': i,
+      });
+      if (source != 'rule') {
+        await _audit(
+          tx,
+          'invoices',
+          source == 'typed' ? 'price_typed' : 'price_edited',
+          invoiceId,
+          <String, Object?>{
+            'item_id': l.itemId,
+            'list_minor': l.listPriceMinor,
+            'charged_minor': l.unitPriceMinor,
+          },
+          null,
+        );
+      }
+    }
+    if (r.lineDiscountMinor + r.invoiceDiscountMinor > 0) {
+      await _audit(tx, 'invoices', 'discount_given', invoiceId, <String, Object?>{
+        'line_discount_minor': r.lineDiscountMinor,
+        'invoice_discount_minor': r.invoiceDiscountMinor,
+        'subtotal_minor': r.subtotalMinor,
+      }, _blank(p.invoiceDiscountReasonText) ?? p.invoiceDiscountReasonCode);
+    }
+    await tx.insertEvent(
+      contactId: p.contactId,
+      typeKey: 'invoice_issued',
+      data: <String, Object?>{
+        'invoice_id': invoiceId,
+        'number': number,
+        'total_minor': r.totalMinor,
+      },
+    );
+    return invoiceId;
+  }
+
+  Future<void> _insertVoid(
+    DbTransaction tx,
+    String invoiceId,
+    String reasonCode,
+    String? reasonText, {
+    required String contactId,
+    bool enforce = false,
+  }) async {
+    if (enforce) {
+      final DbRow? state = await tx.getOptional(
+        'SELECT (SELECT COALESCE(SUM(amount_minor), 0) FROM ${Tables.payments} WHERE invoice_id = ?) AS paid, '
+        'EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} WHERE invoice_id = ?) AS voided',
+        <Object?>[invoiceId, invoiceId],
+      );
+      if (_i(state?['voided']) == 1) {
+        throw const AlreadyVoidFailure();
+      }
+      if (_i(state?['paid']) != 0) {
+        throw const HasPaymentsFailure();
+      }
+      if (reasonCode.isEmpty) {
+        throw const ReasonRequiredFailure();
+      }
+    }
+    await tx.insert(Tables.invoiceVoids, <String, Object?>{
+      'invoice_id': invoiceId,
+      'reason_code': reasonCode,
+      'reason_text': _blank(reasonText),
+      'voided_by': identity.memberId,
+      'voided_at': _stamp,
+    });
+    await _audit(tx, 'invoices', 'invoice_voided', invoiceId, <String, Object?>{
+      'reason_code': reasonCode,
+    }, _blank(reasonText) ?? reasonCode);
+    await tx.insertEvent(
+      contactId: contactId,
+      typeKey: 'invoice_voided',
+      data: <String, Object?>{'invoice_id': invoiceId, 'reason_code': reasonCode},
+    );
+  }
+
+  Future<void> _finishAppointment(DbTransaction tx, String? appointmentId) async {
+    if (appointmentId == null) {
+      return;
+    }
+    final DbRow? a = await tx.getOptional(
+      'SELECT status FROM ${Tables.appointments} WHERE id = ?',
+      <Object?>[appointmentId],
+    );
+    final String? status = a?['status'] as String?;
+    if (status == 'arrived' || status == 'in_room') {
+      await tx.update(Tables.appointments, appointmentId, <String, Object?>{'status': 'done'});
+      final DbRow? t = await tx.getOptional(
+        'SELECT id, status FROM ${Tables.queueTickets} WHERE appointment_id = ? AND deleted_at IS NULL',
+        <Object?>[appointmentId],
+      );
+      if (t != null && t['status'] != 'done') {
+        await tx.update(Tables.queueTickets, t['id'] as String, <String, Object?>{
+          'status': 'done',
+          'done_at': _stamp,
+        });
+      }
+    }
+  }
+
+  Future<List<OpenInvoice>> _openOf(DbTransaction tx, String contactId) async {
+    final List<DbRow> rows = await tx.getAll(BillingSql.openInvoices, <Object?>[contactId]);
+    return <OpenInvoice>[
+      for (final DbRow r in rows)
+        OpenInvoice(
+          id: r['id'] as String,
+          number: r['number'] as String,
+          issuedAt: DateTime.parse(r['issued_at'] as String),
+          owedMinor: _i(r['owed']),
+        ),
+    ];
+  }
+
+  /// The open invoices of one appointment (the ones just made and any earlier unpaid ones).
+  Future<List<OpenInvoice>> _openOfAppointment(
+    DbTransaction tx,
+    String contactId,
+    String? appointmentId,
+    List<String> newIds,
+  ) async {
+    final List<OpenInvoice> all = await _openOf(tx, contactId);
+    final Set<String> mine = <String>{...newIds};
+    if (appointmentId != null) {
+      final List<DbRow> rows = await tx.getAll(
+        'SELECT id FROM ${Tables.invoices} WHERE appointment_id = ?',
+        <Object?>[appointmentId],
+      );
+      mine.addAll(rows.map((DbRow r) => r['id'] as String));
+    }
+    return all.where((OpenInvoice o) => mine.contains(o.id)).toList();
+  }
+
+  Future<PaymentMethodEntity> _method(DbTransaction tx, String id, String? reference) async {
+    final DbRow? r = await tx.getOptional(
+      'SELECT * FROM ${Tables.paymentMethods} WHERE id = ? AND deleted_at IS NULL',
+      <Object?>[id],
+    );
+    if (r == null) {
+      throw const NotFoundFailure();
+    }
+    final PaymentMethodEntity m = BillingModels.method(r);
+    if (!m.isActive) {
+      throw const MethodOffFailure();
+    }
+    if (m.needsReference && (reference ?? '').trim().isEmpty) {
+      throw const ReferenceRequiredFailure();
+    }
+    return m;
+  }
+
+  /// Takes [amountMinor] (cash-like) and [creditUseMinor] (from the patient's credit) over [open], oldest
+  /// first; what is left of the amount becomes a deposit. One receipt number covers every row.
+  Future<({String receiptNo, int paid})> _collectInside(
+    DbTransaction tx, {
+    required String contactId,
+    required String branchId,
+    required String currency,
+    required List<OpenInvoice> open,
+    required int amountMinor,
+    required String methodId,
+    required String? reference,
+    required int creditUseMinor,
+  }) async {
+    if (amountMinor < 0 || creditUseMinor < 0) {
+      throw const NothingOwedFailure();
+    }
+    PaymentMethodEntity? method;
+    if (amountMinor > 0) {
+      method = await _method(tx, methodId, reference);
+    }
+    final String receipt = await numbering.nextReceiptNumber(tx);
+    final String group = _uuid.v4();
+    List<OpenInvoice> left = open;
+
+    if (creditUseMinor > 0) {
+      final SplitResult credit = PaymentSplit.oldestFirst(left, creditUseMinor);
+      for (final (String invoiceId, int amount) in credit.parts) {
+        await _insertPayment(
+          tx,
+          receiptNo: receipt,
+          groupId: group,
+          kind: 'credit_use',
+          contactId: contactId,
+          branchId: branchId,
+          currency: currency,
+          amountMinor: -amount,
+        );
+        await _insertPayment(
+          tx,
+          receiptNo: receipt,
+          groupId: group,
+          kind: 'credit_use',
+          contactId: contactId,
+          branchId: branchId,
+          currency: currency,
+          amountMinor: amount,
+          invoiceId: invoiceId,
+        );
+      }
+      left = <OpenInvoice>[
+        for (final OpenInvoice o in left)
+          OpenInvoice(
+            id: o.id,
+            number: o.number,
+            issuedAt: o.issuedAt,
+            owedMinor:
+                o.owedMinor -
+                credit.parts
+                    .where(((String, int) x) => x.$1 == o.id)
+                    .fold<int>(0, (int a, (String, int) x) => a + x.$2),
+          ),
+      ];
+    }
+
+    int paid = 0;
+    if (amountMinor > 0) {
+      final SplitResult split = PaymentSplit.oldestFirst(left, amountMinor);
+      for (final (String invoiceId, int amount) in split.parts) {
+        await _insertPayment(
+          tx,
+          receiptNo: receipt,
+          groupId: group,
+          kind: 'payment',
+          contactId: contactId,
+          branchId: branchId,
+          currency: currency,
+          amountMinor: amount,
+          invoiceId: invoiceId,
+          methodId: method!.id,
+          reference: reference,
+        );
+        paid += amount;
+        await tx.insertEvent(
+          contactId: contactId,
+          typeKey: 'payment_received',
+          data: <String, Object?>{
+            'invoice_id': invoiceId,
+            'amount_minor': amount,
+            'receipt_no': receipt,
+          },
+        );
+      }
+      if (split.extraToCreditMinor > 0) {
+        await _insertPayment(
+          tx,
+          receiptNo: receipt,
+          groupId: group,
+          kind: 'deposit',
+          contactId: contactId,
+          branchId: branchId,
+          currency: currency,
+          amountMinor: split.extraToCreditMinor,
+          methodId: method!.id,
+          reference: reference,
+        );
+        paid += split.extraToCreditMinor;
+        await tx.insertEvent(
+          contactId: contactId,
+          typeKey: 'deposit_received',
+          data: <String, Object?>{'amount_minor': split.extraToCreditMinor, 'receipt_no': receipt},
+        );
+      }
+    }
+    if (creditUseMinor > 0) {
+      await tx.insertEvent(
+        contactId: contactId,
+        typeKey: 'credit_used',
+        data: <String, Object?>{'amount_minor': creditUseMinor, 'receipt_no': receipt},
+      );
+    }
+    return (receiptNo: receipt, paid: paid);
+  }
+
+  Future<String> _insertPayment(
+    DbTransaction tx, {
+    required String receiptNo,
+    required String groupId,
+    required String kind,
+    required String contactId,
+    required String branchId,
+    required String currency,
+    required int amountMinor,
+    String? invoiceId,
+    String? methodId,
+    String? reference,
+    String? reversesPaymentId,
+    String? reasonCode,
+    String? reasonText,
+  }) {
+    return tx.insert(Tables.payments, <String, Object?>{
+      'receipt_no': receiptNo,
+      'group_id': groupId,
+      'kind': kind,
+      'contact_id': contactId,
+      'branch_id': branchId,
+      'invoice_id': invoiceId,
+      'payment_method_id': methodId,
+      'reverses_payment_id': reversesPaymentId,
+      'amount_minor': amountMinor,
+      'currency': currency,
+      'reference': _blank(reference),
+      'reason_code': reasonCode,
+      'reason_text': _blank(reasonText),
+      'received_by': identity.memberId,
+      'paid_at': _stamp,
+    });
+  }
+
+  Future<void> _audit(
+    DbTransaction tx,
+    String entity,
+    String action,
+    String entityId,
+    Map<String, Object?> diff,
+    String? reason,
+  ) {
+    return tx.insert(Tables.auditLog, <String, Object?>{
+      'actor_member_id': identity.memberId,
+      'entity': entity,
+      'entity_id': entityId,
+      'action': action,
+      'diff': jsonEncode(diff),
+      'reason': reason,
+      'at': _stamp,
+    });
+  }
+}
+
+extension on VisitLineParams {
+  VisitLineParams copyQty(int qty) => VisitLineParams(
+    itemId: itemId,
+    description: description,
+    qty: qty,
+    unitPriceMinor: unitPriceMinor,
+    listPriceMinor: listPriceMinor,
+    site: site,
+    notes: notes,
+    discount: discount,
+    discountReasonCode: discountReasonCode,
+    discountReasonText: discountReasonText,
+  );
+}

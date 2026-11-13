@@ -1,0 +1,119 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/core/auth/temporary_identity.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/utils/numbering_service.dart';
+import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
+import 'package:synapse/features/billing/domain/params/billing_params.dart';
+
+import '../../../helpers/test_database.dart';
+
+/// The offline test for money (specs/005 T029): a real local database, no network.
+void main() {
+  late TestDatabase t;
+  late LocalBillingDatasource billing;
+  late NumberingService numbering;
+  const TemporaryIdentity identity = TemporaryIdentity();
+  late String methodId;
+
+  setUp(() async {
+    t = await TestDatabase.open();
+    numbering = NumberingService(db: t.db, identity: identity);
+    billing = LocalBillingDatasource(
+      db: t.db,
+      identity: identity,
+      clock: t.clock,
+      numbering: numbering,
+    );
+    methodId = await t.db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal(
+        'INSERT INTO organizations (id, name, currency) VALUES (?, ?, ?)',
+        <Object?>['org', 'Clinic', 'EGP'],
+      );
+      return tx.insert('payment_methods', <String, Object?>{
+        'code': 'cash',
+        'kind': 'cash',
+        'name_i18n': '{}',
+        'needs_reference': 0,
+        'sort': 0,
+        'is_active': 1,
+      });
+    });
+  });
+  tearDown(() => t.dispose());
+
+  RecordVisitParams visit(String contact, int unit, {int? paid, String? appointment}) =>
+      RecordVisitParams(
+        contactId: contact,
+        doctorId: 'd',
+        branchId: 'b',
+        appointmentId: appointment,
+        roundMinor: 100,
+        lines: <VisitLineParams>[
+          VisitLineParams(
+            itemId: 'i1',
+            description: 'Consultation',
+            qty: 1,
+            unitPriceMinor: unit,
+            listPriceMinor: unit,
+          ),
+        ],
+        collect: paid == null ? null : CollectPart(amountMinor: paid, methodId: methodId),
+      );
+
+  Future<int> owed(String contact) async => (await billing.watchBalance(contact).first).owedMinor;
+
+  test(
+    'a visit, its invoice and a part payment save together and leave the right balance',
+    () async {
+      final RecordVisitResult r = await billing.recordVisit(visit('c1', 80000, paid: 50000));
+      expect(r.totalMinor, 80000);
+      expect(r.paidMinor, 50000);
+      expect(r.receiptNo, 'LOC-A-R000001');
+      expect(await owed('c1'), 30000);
+      final List<DbRow> crud = await t.db.getAll('SELECT data FROM ps_crud');
+      final String all = crud.map((DbRow r) => r['data']).join();
+      for (final String table in <String>[
+        'visits',
+        'visit_items',
+        'invoices',
+        'invoice_lines',
+        'payments',
+      ]) {
+        expect(all, contains('"type":"$table"'));
+      }
+    },
+  );
+
+  test('a payment of 400 from the profile settles the oldest invoice first', () async {
+    await billing.recordVisit(visit('c2', 30000));
+    t.clock.current = t.clock.current.add(const Duration(minutes: 5));
+    await billing.recordVisit(visit('c2', 20000));
+    expect(await owed('c2'), 50000);
+    await billing.collect(CollectParams(contactId: 'c2', amountMinor: 40000, methodId: methodId));
+    expect(await owed('c2'), 10000);
+    final List<DbRow> rows = await t.db.getAll(
+      'SELECT i.number, i.total_minor, (SELECT SUM(amount_minor) FROM payments p WHERE p.invoice_id = i.id) AS paid '
+      'FROM invoices i ORDER BY i.issued_at',
+    );
+    expect(rows.first['paid'], 30000);
+    expect(rows.last['paid'], 10000);
+  });
+
+  test('invoice and receipt numbers never repeat, even after a lost counter', () async {
+    final Set<String> numbers = <String>{};
+    for (int i = 0; i < 10; i++) {
+      await billing.recordVisit(visit('c3', 1000, paid: 1000));
+    }
+    await t.db.writeTransaction(
+      (DbTransaction tx) => tx.executeLocal('DELETE FROM local_counters'),
+    );
+    await numbering.reconcileMoney();
+    await billing.recordVisit(visit('c3', 1000, paid: 1000));
+    final List<DbRow> inv = await t.db.getAll('SELECT number FROM invoices');
+    final List<DbRow> rec = await t.db.getAll('SELECT DISTINCT receipt_no FROM payments');
+    numbers.addAll(inv.map((DbRow r) => r['number'] as String));
+    expect(inv, hasLength(11));
+    expect(numbers, hasLength(11));
+    expect(rec, hasLength(11));
+  });
+}

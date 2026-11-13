@@ -240,6 +240,18 @@ class PatientBalance extends Equatable {
   List<Object?> get props => <Object?>[owedMinor];
 }
 
+/// What the money tab shows for a patient: balance, invoices (newest first) and payments (newest first).
+class PatientMoney extends Equatable {
+  const PatientMoney({required this.balance, required this.invoices, required this.payments});
+
+  final PatientBalance balance;
+  final List<InvoiceEntity> invoices;
+  final List<PaymentEntity> payments;
+
+  @override
+  List<Object?> get props => <Object?>[balance, invoices, payments];
+}
+
 enum ReviewRule {
   overDiscountLimit,
   noPermission,

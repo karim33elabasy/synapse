@@ -1,0 +1,235 @@
+import 'package:equatable/equatable.dart';
+import 'package:synapse/features/billing/domain/rules/discount_math.dart';
+
+/// One service ticked for a visit, with the price the receptionist ends up charging.
+class VisitLineParams extends Equatable {
+  const VisitLineParams({
+    required this.itemId,
+    required this.description,
+    required this.qty,
+    required this.unitPriceMinor,
+    this.listPriceMinor,
+    this.site,
+    this.notes,
+    this.discount,
+    this.discountReasonCode,
+    this.discountReasonText,
+  });
+
+  final String itemId;
+
+  /// The service name as printed (screen language when it is saved).
+  final String description;
+  final int qty;
+
+  /// What is charged for one; the price list's price is [listPriceMinor] (null when there was none).
+  final int unitPriceMinor;
+  final int? listPriceMinor;
+  final String? site;
+  final String? notes;
+  final DiscountSpec? discount;
+  final String? discountReasonCode;
+  final String? discountReasonText;
+
+  @override
+  List<Object?> get props => <Object?>[
+    itemId,
+    description,
+    qty,
+    unitPriceMinor,
+    listPriceMinor,
+    site,
+    notes,
+    discount,
+    discountReasonCode,
+    discountReasonText,
+  ];
+}
+
+/// Money taken together with the visit.
+class CollectPart extends Equatable {
+  const CollectPart({
+    required this.amountMinor,
+    required this.methodId,
+    this.reference,
+    this.useCreditMinor = 0,
+  });
+
+  final int amountMinor;
+  final String methodId;
+  final String? reference;
+  final int useCreditMinor;
+
+  @override
+  List<Object?> get props => <Object?>[amountMinor, methodId, reference, useCreditMinor];
+}
+
+class RecordVisitParams extends Equatable {
+  const RecordVisitParams({
+    required this.contactId,
+    required this.doctorId,
+    required this.branchId,
+    required this.lines,
+    required this.roundMinor,
+    this.appointmentId,
+    this.diagnosisItemIds = const <String>[],
+    this.notes,
+    this.invoiceDiscount,
+    this.invoiceDiscountReasonCode,
+    this.invoiceDiscountReasonText,
+    this.collect,
+    this.maxDiscountPct,
+  });
+
+  final String contactId;
+  final String doctorId;
+  final String branchId;
+  final String? appointmentId;
+  final List<VisitLineParams> lines;
+  final List<String> diagnosisItemIds;
+  final String? notes;
+  final DiscountSpec? invoiceDiscount;
+  final String? invoiceDiscountReasonCode;
+  final String? invoiceDiscountReasonText;
+  final CollectPart? collect;
+
+  /// The clinic's rounding step for percent discounts.
+  final int roundMinor;
+
+  /// The acting member's discount limit in percent; null = no limit.
+  final int? maxDiscountPct;
+
+  @override
+  List<Object?> get props => <Object?>[
+    contactId,
+    doctorId,
+    branchId,
+    appointmentId,
+    lines,
+    diagnosisItemIds,
+    notes,
+    invoiceDiscount,
+    invoiceDiscountReasonCode,
+    invoiceDiscountReasonText,
+    collect,
+    roundMinor,
+    maxDiscountPct,
+  ];
+}
+
+class RecordVisitResult extends Equatable {
+  const RecordVisitResult({
+    required this.visitId,
+    required this.invoiceIds,
+    required this.totalMinor,
+    required this.paidMinor,
+    this.receiptNo,
+  });
+
+  final String visitId;
+  final List<String> invoiceIds;
+  final int totalMinor;
+  final int paidMinor;
+  final String? receiptNo;
+
+  @override
+  List<Object?> get props => <Object?>[visitId, invoiceIds, totalMinor, paidMinor, receiptNo];
+}
+
+/// A payment from the profile: against one invoice, or the oldest unpaid invoices first.
+class CollectParams extends Equatable {
+  const CollectParams({
+    required this.contactId,
+    required this.amountMinor,
+    required this.methodId,
+    this.invoiceId,
+    this.reference,
+    this.useCreditMinor = 0,
+  });
+
+  final String contactId;
+  final String? invoiceId;
+  final int amountMinor;
+  final String methodId;
+  final String? reference;
+  final int useCreditMinor;
+
+  @override
+  List<Object?> get props => <Object?>[
+    contactId,
+    invoiceId,
+    amountMinor,
+    methodId,
+    reference,
+    useCreditMinor,
+  ];
+}
+
+class DepositParams extends Equatable {
+  const DepositParams({
+    required this.contactId,
+    required this.amountMinor,
+    required this.methodId,
+    this.reference,
+  });
+
+  final String contactId;
+  final int amountMinor;
+  final String methodId;
+  final String? reference;
+
+  @override
+  List<Object?> get props => <Object?>[contactId, amountMinor, methodId, reference];
+}
+
+class VoidInvoiceParams extends Equatable {
+  const VoidInvoiceParams({required this.invoiceId, required this.reasonCode, this.reasonText});
+
+  final String invoiceId;
+  final String reasonCode;
+  final String? reasonText;
+
+  @override
+  List<Object?> get props => <Object?>[invoiceId, reasonCode, reasonText];
+}
+
+class RefundParams extends Equatable {
+  const RefundParams({
+    required this.paymentId,
+    required this.amountMinor,
+    required this.reasonCode,
+    this.reasonText,
+    this.toCredit = false,
+    this.methodId,
+  });
+
+  final String paymentId;
+  final int amountMinor;
+  final String reasonCode;
+  final String? reasonText;
+
+  /// True: the money stays with the clinic as the patient's credit; false: it goes back by [methodId].
+  final bool toCredit;
+  final String? methodId;
+
+  @override
+  List<Object?> get props => <Object?>[
+    paymentId,
+    amountMinor,
+    reasonCode,
+    reasonText,
+    toCredit,
+    methodId,
+  ];
+}
+
+/// The price list's answer for one service.
+class ListPrice extends Equatable {
+  const ListPrice(this.minor);
+
+  /// Null when no price is set anywhere.
+  final int? minor;
+
+  @override
+  List<Object?> get props => <Object?>[minor];
+}

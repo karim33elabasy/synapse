@@ -1152,5 +1152,23 @@
         "body": "Book a first patient to see everything work together."
       }
     }
+  },
+  "billing": {
+    "errors": {
+      "no_service": "Choose at least one service.",
+      "price_missing": "Type a price for this service.",
+      "over_limit": "This discount is above your limit.",
+      "reason_required": "Choose or write a reason.",
+      "needs_refund": "A paid service can only be removed by a refund first.",
+      "reference_required": "This method needs a reference number.",
+      "method_off": "This payment method is turned off.",
+      "nothing_owed": "Nothing is owed here.",
+      "has_payments": "This invoice has payments. Refund them first.",
+      "already_void": "This invoice is already void.",
+      "refund_too_large": "The refund is more than what was paid.",
+      "no_permission": "You don't have permission for this.",
+      "last_cash_method": "The clinic needs at least one active cash method.",
+      "print_failed": "Printing did not work. Try again or save the PDF."
+    }
   }
 }
