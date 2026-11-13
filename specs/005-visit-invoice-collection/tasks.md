@@ -155,7 +155,7 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 **Goal**: line and invoice discounts by amount or percent, reasons, cash rounding, role limits.
 **Independent test**: spec User Story 3; quickstart 6–7.
 
-- [ ] T045 [US3] Sheet: per-line discount button (amount/percent toggle + reason chips from `reasons.discount` + "Other" text) and an **Invoice discount** row; `DiscountMath.apply` with the clinic's `round_minor`; hint "Your limit: 10%"; over the limit → red field, Save disabled, "Above your limit (10%)". `RecordVisitAndBillUsecase` refuses `OverDiscountLimit`/`ReasonRequired` and writes audit `discount_given`. Receipt shows discounts and reasons.
+- [X] T045 [US3] Sheet: per-line discount button (amount/percent toggle + reason chips from `reasons.discount` + "Other" text) and an **Invoice discount** row; `DiscountMath.apply` with the clinic's `round_minor`; hint "Your limit: 10%"; over the limit → red field, Save disabled, "Above your limit (10%)". `RecordVisitAndBillUsecase` refuses `OverDiscountLimit`/`ReasonRequired` and writes audit `discount_given`. Receipt shows discounts and reasons.
 - [X] T046 [US3] Settings section 3 **Discounts**: per role limit (`AppMoneyField`-style percent field or "No limit") via `SaveRoleMoneyUsecase` (`set_role_money`); discount reasons list (copy the move/cancel reason editor in `clinic_rules_sections.dart`, with drag reorder).
 - [X] T047 [US3] Strings, the five starting discount reasons (`billing.reasons.discount.<code>`), glossary rows.
 
@@ -190,7 +190,7 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 **Goal**: a printed slip for the doctor; optional automatic print on arrival.
 **Independent test**: spec User Story 6; quickstart 13.
 
-- [ ] T056 [US6] `BuildVisitSlipUsecase` and `lib/features/visits/presentation/documents/visit_slip_document.dart` (patient, number, age, doctor, date, ticket, 12 most-used services and 12 diagnoses as tick boxes, lines for tooth and notes). **Print slip** action (`Ctrl+P`) on waiting tickets; auto print after arrival when `print_slip_on_arrival`. Strings.
+- [X] T056 [US6] `BuildVisitSlipUsecase` and `lib/features/visits/presentation/documents/visit_slip_document.dart` (patient, number, age, doctor, date, ticket, 12 most-used services and 12 diagnoses as tick boxes, lines for tooth and notes). **Print slip** action (`Ctrl+P`) on waiting tickets; auto print after arrival when `print_slip_on_arrival`. Strings.
 
 ---
 
@@ -199,7 +199,7 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 **Goal**: diagnoses on the visit (history, not invoice); tooth/body site per service.
 **Independent test**: spec User Story 7; quickstart 14.
 
-- [ ] T057 [US7] Sheet: Diagnoses tab (tick list of catalog items of kind `diagnosis`), site field per service (FDI keypad for dental specialties, validated by `ToothSite`), site copied to the invoice line and printed. `diagnosis_recorded` events; the patient history (slice 002 events list) shows visit, services and diagnoses. Strings.
+- [X] T057 [US7] Sheet: Diagnoses tab (tick list of catalog items of kind `diagnosis`), site field per service (FDI keypad for dental specialties, validated by `ToothSite`), site copied to the invoice line and printed. `diagnosis_recorded` events; the patient history (slice 002 events list) shows visit, services and diagnoses. Strings.
 
 ---
 
@@ -208,14 +208,14 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 **Goal**: the owner sees money rows the server flagged and accepts or reverses them.
 **Independent test**: spec User Story 8; quickstart 15.
 
-- [ ] T058 [US8] `WatchReviewFlagsUsecase`, `DecideReviewFlagUsecase` (reverse: save the void or refund locally first, then `decide_review_flag` with its id; offline → `Offline`), route `/review` screen `lib/features/billing/presentation/review_screen.dart` (rule in plain words, the money row, details, **Accept** / **Reverse**, Decided filter), shell badge with the open count for `billing.review`. Strings for each rule.
+- [X] T058 [US8] `WatchReviewFlagsUsecase`, `DecideReviewFlagUsecase` (reverse: save the void or refund locally first, then `decide_review_flag` with its id; offline → `Offline`), route `/review` screen `lib/features/billing/presentation/review_screen.dart` (rule in plain words, the money row, details, **Accept** / **Reverse**, Decided filter), shell badge with the open count for `billing.review`. Strings for each rule.
 
 ---
 
 ## Phase 11: Settings completion and setup guide (US2–US5 support)
 
 - [X] T059 [P] Settings section 2 **Payment methods** (`lib/features/settings/presentation/widgets/money_settings_sections.dart`): drag-to-reorder list, add (code `c_` + random), rename in both languages, kind, needs reference, turn off; `LastCashMethod` refusal. `WatchPaymentMethodsUsecase`, `SavePaymentMethodUsecase`, `ReorderPaymentMethodsUsecase` (rows through `merge_row`, offline).
-- [ ] T060 [P] Settings section 5 **Receipts**: paper, copies, header/footer per language, show balance, show list price; logo upload (png/jpeg ≤ 512 KB to `clinic-brand/<org_id>/logo.<ext>`, cached on the PC), phone, address; **Preview receipt** with sample data. `SaveClinicBrandUsecase`. Receipts (T036) now read these settings and copies.
+- [X] T060 [P] Settings section 5 **Receipts**: paper, copies, header/footer per language, show balance, show list price; logo upload (png/jpeg ≤ 512 KB to `clinic-brand/<org_id>/logo.<ext>`, cached on the PC), phone, address; **Preview receipt** with sample data. `SaveClinicBrandUsecase`. Receipts (T036) now read these settings and copies.
 - [ ] T061 [P] Setup guide (`lib/features/setup/`): new step "Money and receipts" (methods, fee due, logo) marked done when the clinic has a logo or changed any money setting.
 - [X] T062 Strings and glossary rows for the settings sections.
 
@@ -223,8 +223,8 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 
 ## Phase 12: Admin console (billing health)
 
-- [ ] T063 Migration `20261114101500_extend_admin_console_money.sql`: `admin_money_health(p_org)`; recreate `admin_overview` and `admin_list_clinics` with the new fields of `contracts/admin-contract.md` (keep every existing field); log `money_health_viewed`. No amounts or names in any result. Apply, advisors, add pgTAP check 12.
-- [ ] T064 `admin/index.html`: overview tiles (invoices 7 days, clinics billing, open To review, money sync issues), clinics table "Billing" dot and "To review" badge (sortable), clinic detail **Billing health** card (counts, review by rule in plain words, numbering check green/red, money sync issues, settings read-only, licence flags, the privacy help line), English and Arabic like the rest of the console. Update `admin/README.md`.
+- [X] T063 Migration `20261114101500_extend_admin_console_money.sql`: `admin_money_health(p_org)`; recreate `admin_overview` and `admin_list_clinics` with the new fields of `contracts/admin-contract.md` (keep every existing field); log `money_health_viewed`. No amounts or names in any result. Apply, advisors, add pgTAP check 12.
+- [X] T064 `admin/index.html`: overview tiles (invoices 7 days, clinics billing, open To review, money sync issues), clinics table "Billing" dot and "To review" badge (sortable), clinic detail **Billing health** card (counts, review by rule in plain words, numbering check green/red, money sync issues, settings read-only, licence flags, the privacy help line), English and Arabic like the rest of the console. Update `admin/README.md`.
 
 ---
 

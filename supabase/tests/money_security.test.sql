@@ -1,7 +1,7 @@
 -- money_security: isolation and write rules of the visit and money tables (specs/005 T020,
--- contracts/server-contract.md "pgTAP"). The admin check is added with T063 (plan 13).
+-- contracts/server-contract.md "pgTAP"). Check 12 is the admin console check (T063).
 begin;
-select plan(12);
+select plan(13);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -153,6 +153,12 @@ select throws_ok(
   format($q$ select public.set_role_money(%L, '{"max_discount_pct": 90}'::jsonb) $q$,
     (select id from public.roles where org_id = public._t('orgA') and key = 'receptionist')),
   'P0001', 'not_allowed', '11. a receptionist cannot change a role''s money limits');
+
+-- 12. A clinic's own owner cannot read the admin billing health.
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select throws_ok(
+  format($q$ select public.admin_money_health(%L) $q$, public._t('orgA')),
+  'P0001', 'not_allowed', '12. a clinic owner cannot read the admin billing health');
 
 select * from finish();
 rollback;
