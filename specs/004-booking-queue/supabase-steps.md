@@ -38,3 +38,4 @@ runs the advisors (security and performance) and adds the `set_clinic_rules` pgT
 
 **Status (2026-11-13): done.** Both migrations applied, recorded in the history, pgTAP 15/15,
 advisors no ERROR.
+PowerSync sync config: checked 2026-11-13, Sync Streams v4 (2c9d) Active with all four queries.
