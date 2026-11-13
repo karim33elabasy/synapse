@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYNAPSE Control Center</title>
+<style>
+:root {
+  --canvas: #f5f7fb; --surface: #ffffff; --sunken: #eef1f6; --border: #e3e6eb;
+  --text: #16181d; --text2: #4b5260; --muted: #8a909c;
+  --primary: #2f5bea; --primary-soft: #e8eefd; --on-primary: #ffffff;
+  --success: #1f8a4c; --success-soft: #e3f4ea; --warning: #b26a00; --warning-soft: #fdf1dc;
+  --danger: #c2372e; --danger-soft: #fbe6e4; --info: #1d6fb8; --info-soft: #e2eff9;
+  --radius: 10px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0f1115; --surface: #171a20; --sunken: #1e2229; --border: #2a2f38;
+    --text: #eceef2; --text2: #b3b8c3; --muted: #7d8491;
+    --primary: #6e8cff; --primary-soft: #1d2647; --on-primary: #0f1115;
+    --success: #4cc27f; --success-soft: #16301f; --warning: #e0a53d; --warning-soft: #33270f;
+    --danger: #ff7a70; --danger-soft: #3a1a18; --info: #63a8e6; --info-soft: #132a3d;
+    --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--canvas); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.hidden { display: none !important; }
+.app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+nav { background: var(--surface); border-inline-end: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+nav .brand { font-weight: 700; letter-spacing: .04em; padding: 8px 10px 16px; }
+nav .brand small { display: block; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+nav button { text-align: start; border: 0; background: none; padding: 9px 10px; border-radius: 8px; cursor: pointer; color: var(--text2); }
+nav button:hover { background: var(--sunken); }
+nav button.on { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+nav .spacer { flex: 1; }
+nav .who { font-size: 12px; color: var(--muted); padding: 8px 10px; word-break: break-all; }
+main { padding: 24px 28px; max-width: 1400px; width: 100%; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+.sub { color: var(--text2); margin: 0 0 20px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.stat .value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.btn { border: 1px solid var(--border); background: var(--surface); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+.btn:hover { background: var(--sunken); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn.danger { color: var(--danger); }
+.btn.ghost { border-color: transparent; background: none; }
+.btn:disabled { opacity: .55; cursor: default; }
+input, select, textarea { width: 100%; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 8px 10px; }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+label { display: block; font-size: 12px; color: var(--text2); margin: 10px 0 4px; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: start; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--sunken); }
+.num { text-align: end; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--sunken); color: var(--text2); white-space: nowrap; }
+.chip.trial { background: var(--info-soft); color: var(--info); }
+.chip.active { background: var(--success-soft); color: var(--success); }
+.chip.grace { background: var(--warning-soft); color: var(--warning); }
+.chip.expired, .chip.suspended, .chip.off { background: var(--danger-soft); color: var(--danger); }
+.muted { color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 32px; }
+.panel { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(720px, 100vw); background: var(--surface); border-inline-start: 1px solid var(--border); box-shadow: var(--shadow); display: flex; flex-direction: column; z-index: 10; }
+.panel header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-start; }
+.panel .body { padding: 16px 20px; overflow: auto; flex: 1; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.tabs button { border: 0; background: none; padding: 8px 12px; cursor: pointer; color: var(--text2); border-bottom: 2px solid transparent; }
+.tabs button.on { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.kv div { background: var(--sunken); border-radius: 8px; padding: 8px 10px; }
+.kv b { display: block; font-size: 18px; }
+.scrim { position: fixed; inset: 0; background: rgba(10, 12, 16, .45); z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.dialog { background: var(--surface); border-radius: 14px; width: min(520px, 100%); max-height: 90vh; overflow: auto; padding: 20px; box-shadow: var(--shadow); }
+.dialog h2 { margin: 0 0 6px; font-size: 18px; }
+.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.err { color: var(--danger); margin-top: 10px; min-height: 1em; }
+.toast { position: fixed; bottom: 20px; inset-inline-start: 50%; transform: translateX(-50%); background: var(--text); color: var(--canvas); padding: 10px 16px; border-radius: 8px; z-index: 30; box-shadow: var(--shadow); }
+.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.login .card { width: min(400px, 100%); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; }
+  nav { flex-direction: row; flex-wrap: wrap; border-inline-end: 0; border-bottom: 1px solid var(--border); }
+  nav .spacer, nav .brand small { display: none; }
+  main { padding: 16px; }
+  .hide-sm { display: none; }
+  .grid2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Sign in -->
+<section id="login" class="login hidden">
+  <div class="card">
+    <h1>SYNAPSE Control Center</h1>
+    <p class="sub">For platform admins only.</p>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <div class="err" id="loginErr"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary grow" type="submit" id="loginBtn">Sign in</button>
+      </div>
+    </form>
+    <p class="muted" style="margin-top:16px">
+      <button class="btn ghost" id="connectLink" type="button">Connection settings</button>
+    </p>
+  </div>
+</section>
+
+<!-- Connection settings (first run) -->
+<section id="connect" class="login hidden">
+  <div class="card">
+    <h1>Connect to Supabase</h1>
+    <p class="sub">Paste the project URL and the publishable (anon) key. Both are public values; they are kept only in this browser.</p>
+    <form id="connectForm">
+      <label for="cfgUrl">Project URL</label>
+      <input id="cfgUrl" placeholder="https://xxxx.supabase.co" required>
+      <label for="cfgKey">Publishable key</label>
+      <input id="cfgKey" placeholder="sb_publishable_… or eyJ…" required>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary grow" type="submit">Save</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- The console -->
+<div id="app" class="app hidden">
+  <nav>
+    <div class="brand">SYNAPSE<small>Control Center</small></div>
+    <button data-view="overview" class="on">Overview</button>
+    <button data-view="clinics">Clinics</button>
+    <button data-view="activity">Admin activity</button>
+    <div class="spacer"></div>
+    <div class="who" id="who"></div>
+    <button id="signOut">Sign out</button>
+  </nav>
+  <main>
+    <section data-page="overview">
+      <h1>Overview</h1>
+      <p class="sub">All clinics on this project, now.</p>
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Licences ending in the next 14 days</strong></div>
+        <div id="ending"></div>
+      </div>
+    </section>
+
+    <section data-page="clinics" class="hidden">
+      <div class="row" style="margin-bottom:16px">
+        <div class="grow"><h1>Clinics</h1><p class="sub" style="margin:0">Click a clinic for its staff, PCs, licence and activity.</p></div>
+        <button class="btn primary" id="newClinic">+ New clinic</button>
+      </div>
+      <div class="card">
+        <input id="search" type="search" placeholder="Search by clinic name" style="max-width:320px;margin-bottom:12px">
+        <div style="overflow:auto">
+          <table>
+            <thead><tr>
+              <th>Clinic</th><th>Licence</th><th class="num">Staff</th><th class="num hide-sm">PCs</th>
+              <th class="num hide-sm">Patients</th><th class="num hide-sm">Bookings 7d</th><th class="hide-sm">Last seen</th><th class="hide-sm">App</th>
+            </tr></thead>
+            <tbody id="clinicRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section data-page="activity" class="hidden">
+      <h1>Admin activity</h1>
+      <p class="sub">Everything done from this console, newest first.</p>
+      <div class="card"><div style="overflow:auto"><table>
+        <thead><tr><th>When</th><th>Action</th><th>Clinic</th><th class="hide-sm">By</th><th class="hide-sm">Details</th></tr></thead>
+        <tbody id="logRows"></tbody>
+      </table></div></div>
+    </section>
+  </main>
+</div>
+
+<!-- Clinic panel -->
+<aside id="panel" class="panel hidden" aria-label="Clinic">
+  <header>
+    <div class="grow">
+      <h1 id="pName" style="font-size:20px"></h1>
+      <div class="muted" id="pMeta"></div>
+    </div>
+    <button class="btn" id="pLicence">Set licence</button>
+    <button class="btn ghost" id="pClose" aria-label="Close">✕</button>
+  </header>
+  <div class="body">
+    <div class="kv" id="pCounts"></div>
+    <div class="tabs" id="pTabs">
+      <button data-tab="staff" class="on">Staff</button>
+      <button data-tab="pcs">PCs</button>
+      <button data-tab="licence">Licence</button>
+      <button data-tab="activity">Clinic activity</button>
+      <button data-tab="admin">Admin log</button>
+    </div>
+    <div id="pBody"></div>
+  </div>
+</aside>
+
+<div id="dialogs"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<!-- Optional: a config.js next to this page sets window.SYNAPSE_ADMIN_CONFIG = { url, key }. -->
+<script src="config.js"></script>
+<script>
+'use strict';
+// SYNAPSE Control Center: platform admins manage clinics. Everything is checked on the server
+// (admin_* functions and the platform-admin Edge Function refuse anyone who is not a platform
+// admin); this page only shows and asks.
+
+const CFG_KEY = 'synapse.admin.config';
+const COUNTRIES = [['EG','Egypt'],['SA','Saudi Arabia'],['AE','United Arab Emirates'],['KW','Kuwait'],['QA','Qatar'],['BH','Bahrain'],['OM','Oman']];
+const CURRENCIES = ['EGP','SAR','AED','KWD','QAR','BHD','OMR','USD'];
+const STATUSES = ['trial','active','grace','expired','suspended'];
+const ERRORS = {
+  not_allowed: 'This account is not a platform admin.',
+  invalid_input: 'Some fields are missing or not valid.',
+  sign_in_name_invalid: 'The sign-in name must be 3–32 characters: lowercase letters, digits, dots or dashes, starting with a letter.',
+  sign_in_name_taken: 'That sign-in name is already used.',
+  password_invalid: 'The password must be 8–72 characters and different from the sign-in name.',
+  reason_required: 'Please write a reason.',
+  member_not_found: 'That staff member no longer exists.',
+  not_found: 'That clinic no longer exists.',
+  server_error: 'The server could not do that. Try again.',
+};
+
+let sb = null;
+let clinics = [];
+let current = null;   // open clinic detail
+let tab = 'staff';
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = (v) => v ? new Date(v).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'}) : '—';
+const fmtWhen = (v) => {
+  if (!v) return '—';
+  const d = new Date(v), s = (Date.now() - d.getTime()) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  if (s < 86400 * 7) return Math.floor(s / 86400) + ' d ago';
+  return fmtDate(v);
+};
+const money = (minor, cur) => minor == null ? '—' : (minor / 100).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2}) + ' ' + (cur || '');
+const chip = (status) => status ? `<span class="chip ${esc(status)}">${esc(status)}</span>` : '<span class="chip">no licence</span>';
+const isoDay = (d) => d.toISOString().slice(0, 10);
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoDay(d); };
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+function codeOf(error) {
+  if (!error) return null;
+  const m = (error.message || '').trim();
+  return ERRORS[m] ? m : (error.code && ERRORS[error.code] ? error.code : 'server_error');
+}
+
+async function rpc(name, args) {
+  const { data, error } = await sb.rpc(name, args || {});
+  if (error) throw new Error(codeOf(error));
+  return data;
+}
+
+async function action(body) {
+  const { data, error } = await sb.functions.invoke('platform-admin', { body });
+  if (error) {
+    let code = 'server_error';
+    try { code = (await error.context.json()).code || code; } catch (_) {}
+    throw new Error(code);
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------------------------------- boot
+
+function loadConfig() {
+  try { return JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (_) { return null; }
+}
+
+function show(id) {
+  for (const s of ['login', 'connect', 'app']) $(s).classList.toggle('hidden', s !== id);
+}
+
+async function boot() {
+  const cfg = (window.SYNAPSE_ADMIN_CONFIG) || loadConfig();
+  if (!cfg || !cfg.url || !cfg.key) { show('connect'); return; }
+  sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, storageKey: 'synapse.admin.auth' } });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { show('login'); return; }
+  await enter();
+}
+
+async function enter() {
+  const ok = await sb.rpc('is_platform_admin');
+  if (ok.error || ok.data !== true) {
+    await sb.auth.signOut();
+    show('login');
+    $('loginErr').textContent = ERRORS.not_allowed;
+    return;
+  }
+  const { data } = await sb.auth.getUser();
+  $('who').textContent = data.user ? data.user.email : '';
+  show('app');
+  go('overview');
+}
+
+$('connectForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const url = $('cfgUrl').value.trim().replace(/\/+$/, '');
+  const key = $('cfgKey').value.trim();
+  localStorage.setItem(CFG_KEY, JSON.stringify({ url, key }));
+  boot();
+});
+$('connectLink').addEventListener('click', () => {
+  const cfg = loadConfig() || {};
+  $('cfgUrl').value = cfg.url || ''; $('cfgKey').value = cfg.key || '';
+  show('connect');
+});
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('loginErr').textContent = '';
+  $('loginBtn').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  $('loginBtn').disabled = false;
+  if (error) { $('loginErr').textContent = 'Wrong email or password.'; return; }
+  $('password').value = '';
+  await enter();
+});
+
+$('signOut').addEventListener('click', async () => { await sb.auth.signOut(); closePanel(); show('login'); });
+
+// ----------------------------------------------------------------------------------- navigation
+
+document.querySelectorAll('nav button[data-view]').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
+
+function go(view) {
+  document.querySelectorAll('nav button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
+  document.querySelectorAll('main section[data-page]').forEach((s) => s.classList.toggle('hidden', s.dataset.page !== view));
+  if (view === 'overview') loadOverview();
+  if (view === 'clinics') loadClinics();
+  if (view === 'activity') loadLog();
+}
+
+// ------------------------------------------------------------------------------------- overview
+
+async function loadOverview() {
+  try {
+    const [o, list] = await Promise.all([rpc('admin_overview'), rpc('admin_list_clinics', { p_search: null })]);
+    clinics = list;
+    const items = [['Clinics', o.clinics], ['Branches', o.branches], ['Active staff', o.staff], ['PCs', o.pcs],
+      ['PCs seen today', o.pcs_seen_today], ['Patients', o.patients], ['Bookings, 7 days', o.bookings_7d], ['Clinic actions, 24 h', o.audit_24h]];
+    $('stats').innerHTML = items.map(([l, v]) => `<div class="card stat"><div class="label">${esc(l)}</div><div class="value">${esc(Number(v).toLocaleString())}</div></div>`).join('');
+    const soon = addDays(14);
+    const ending = list.filter((c) => c.licence && c.licence.ends_on <= soon).sort((a, b) => a.licence.ends_on.localeCompare(b.licence.ends_on));
+    $('ending').innerHTML = ending.length
+      ? `<table><tbody>${ending.map((c) => `<tr data-id="${esc(c.id)}"><td>${esc(c.name)}</td><td>${chip(c.licence.status)}</td><td>ends ${fmtDate(c.licence.ends_on)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">No licence ends in the next 14 days.</div>';
+    $('ending').querySelectorAll('tr[data-id]').forEach((r) => r.addEventListener('click', () => openClinic(r.dataset.id)));
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+// -------------------------------------------------------------------------------------- clinics
+
+let searchTimer = null;
+$('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadClinics, 250); });
+
+async function loadClinics() {
+  try {
+    clinics = await rpc('admin_list_clinics', { p_search: $('search').value || null });
+    renderClinics();
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+function renderClinics() {
+  const rows = $('clinicRows');
+  if (!clinics.length) { rows.innerHTML = '<tr><td colspan="8" class="empty">No clinics found.</td></tr>'; return; }
+  rows.innerHTML = clinics.map((c) => {
+    const l = c.licence;
+    const country = (COUNTRIES.find(([k]) => k === c.country) || [c.country, c.country || ''])[1];
+    return `<tr data-id="${esc(c.id)}">
+      <td><strong>${esc(c.name)}</strong><div class="muted">${esc(country)}${c.owner ? ' · ' + esc(c.owner) : ''}</div></td>
+      <td>${chip(l && l.status)}${l ? `<div class="muted">to ${fmtDate(l.ends_on)}</div>` : ''}</td>
+      <td class="num">${esc(c.staff)}</td><td class="num hide-sm">${esc(c.pcs)}</td>
+      <td class="num hide-sm">${esc(c.patients)}</td><td class="num hide-sm">${esc(c.bookings_7d)}</td>
+      <td class="hide-sm">${fmtWhen(c.last_seen)}</td><td class="hide-sm mono">${esc(c.app_version || '—')}</td>
+    </tr>`;
+  }).join('');
+  rows.querySelectorAll('tr[data-id]').forEach((r) => r.addEventListener('click', () => openClinic(r.dataset.id)));
+}
+
+// ---------------------------------------------------------------------------------- clinic panel
+
+$('pClose').addEventListener('click', closePanel);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('dialogs').children.length) closePanel(); });
+$('pTabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; renderPanel(); }));
+$('pLicence').addEventListener('click', () => current && licenceDialog(current));
+
+function closePanel() { $('panel').classList.add('hidden'); current = null; }
+
+async function openClinic(id) {
+  try {
+    current = await rpc('admin_clinic_detail', { p_org: id });
+    tab = 'staff';
+    $('panel').classList.remove('hidden');
+    renderPanel();
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+async function refreshClinic() {
+  if (!current) return;
+  current = await rpc('admin_clinic_detail', { p_org: current.clinic.id });
+  renderPanel();
+  loadClinics();
+}
+
+function renderPanel() {
+  const d = current, c = d.clinic, lic = d.licences[0];
+  $('pName').textContent = c.name;
+  $('pMeta').innerHTML = `${chip(lic && lic.status)} ${lic ? 'to ' + fmtDate(lic.ends_on) : ''} · ${esc(c.currency)} · ${esc(c.timezone)} · since ${fmtDate(c.created_at)}`;
+  const k = d.counts;
+  $('pCounts').innerHTML = [['Patients', k.patients], ['Services', k.services], ['Doctors', k.doctors], ['Bookings', k.bookings], ['Bookings 7d', k.bookings_7d], ['Branches', d.branches.length]]
+    .map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+  $('pTabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  const body = $('pBody');
+  if (tab === 'staff') {
+    body.innerHTML = `<table><thead><tr><th>Name</th><th>Sign-in name</th><th>Role</th><th class="hide-sm">Last sign-in</th><th></th></tr></thead><tbody>${
+      d.staff.map((m) => `<tr style="cursor:default">
+        <td>${esc(m.display_name)} ${m.is_active ? '' : '<span class="chip off">off</span>'} ${m.must_change_password ? '<span class="chip grace">new password</span>' : ''}</td>
+        <td class="mono">${esc(m.sign_in_name)}</td><td>${esc(m.role)}</td><td class="hide-sm">${fmtWhen(m.last_sign_in_at)}</td>
+        <td class="num"><button class="btn ghost" data-reset="${esc(m.id)}">Reset password</button>
+          <button class="btn ghost ${m.is_active ? 'danger' : ''}" data-toggle="${esc(m.id)}" data-active="${m.is_active}">${m.is_active ? 'Turn off' : 'Turn on'}</button></td>
+      </tr>`).join('') || '<tr><td colspan="5" class="empty">No staff.</td></tr>'}</tbody></table>`;
+    body.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', () => resetDialog(d.staff.find((m) => m.id === b.dataset.reset))));
+    body.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => toggleDialog(d.staff.find((m) => m.id === b.dataset.toggle))));
+  } else if (tab === 'pcs') {
+    body.innerHTML = `<table><thead><tr><th>PC</th><th>Branch</th><th>Last seen</th><th>App</th></tr></thead><tbody>${
+      d.pcs.map((p) => `<tr style="cursor:default"><td><span class="mono">${esc(p.code)}</span> ${esc(p.name)} ${p.retired_at ? '<span class="chip off">retired</span>' : ''}</td>
+        <td>${esc(p.branch)}</td><td>${fmtWhen(p.last_seen_at)}</td><td class="mono">${esc(p.app_version || '—')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No PCs registered.</td></tr>'}</tbody></table>`;
+  } else if (tab === 'licence') {
+    body.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="grow muted">Each change adds a row; the newest is the clinic's licence.</span><button class="btn primary" id="addLic">Set licence</button></div>
+      <table><thead><tr><th>Status</th><th>From</th><th>To</th><th>Plan</th><th class="num">Amount</th><th class="hide-sm">Notes</th></tr></thead><tbody>${
+      d.licences.map((l) => `<tr style="cursor:default"><td>${chip(l.status)}</td><td>${fmtDate(l.starts_on)}</td><td>${fmtDate(l.ends_on)}</td>
+        <td>${esc(l.plan)}${l.period ? ' · ' + esc(l.period) : ''}</td><td class="num">${money(l.amount_minor, l.currency)}</td><td class="hide-sm">${esc(l.notes || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">No licence yet.</td></tr>'}</tbody></table>`;
+    $('addLic').addEventListener('click', () => licenceDialog(d));
+  } else if (tab === 'activity') {
+    body.innerHTML = `<table><thead><tr><th>When</th><th>Action</th><th>By</th><th class="hide-sm">Reason</th></tr></thead><tbody>${
+      d.activity.map((a) => `<tr style="cursor:default"><td>${fmtWhen(a.at)}</td><td>${esc(a.action)} <span class="muted">${esc(a.entity)}</span></td><td>${esc(a.by || '—')}</td><td class="hide-sm">${esc(a.reason || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nothing yet.</td></tr>'}</tbody></table>`;
+  } else {
+    body.innerHTML = `<table><thead><tr><th>When</th><th>Action</th><th>Details</th></tr></thead><tbody>${
+      d.admin_log.map((a) => `<tr style="cursor:default"><td>${fmtWhen(a.at)}</td><td>${esc(a.action)}</td><td class="mono">${esc(JSON.stringify(a.detail))}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No admin actions on this clinic yet.</td></tr>'}</tbody></table>`;
+  }
+}
+
+// --------------------------------------------------------------------------------------- dialogs
+
+function dialog(title, intro, fieldsHtml, submitLabel, onSubmit) {
+  const host = $('dialogs');
+  host.innerHTML = `<div class="scrim"><form class="dialog" novalidate>
+    <h2>${esc(title)}</h2>${intro ? `<p class="sub" style="margin:0 0 6px">${esc(intro)}</p>` : ''}
+    ${fieldsHtml}<div class="err"></div>
+    <div class="actions"><button type="button" class="btn ghost" data-cancel>Cancel</button><button type="submit" class="btn primary">${esc(submitLabel)}</button></div>
+  </form></div>`;
+  const form = host.querySelector('form'), err = host.querySelector('.err'), btn = host.querySelector('[type=submit]');
+  const close = () => { host.innerHTML = ''; };
+  host.querySelector('[data-cancel]').addEventListener('click', close);
+  host.querySelector('.scrim').addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); err.textContent = ''; btn.disabled = true;
+    try { await onSubmit(form); close(); }
+    catch (x) { err.textContent = ERRORS[x.message] || x.message || ERRORS.server_error; }
+    finally { btn.disabled = false; }
+  });
+  const first = form.querySelector('input, select, textarea'); if (first) first.focus();
+  return form;
+}
+
+const val = (f, n) => (f.elements[n].value || '').trim();
+const strongPassword = () => {
+  const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const r = crypto.getRandomValues(new Uint32Array(12));
+  return Array.from(r, (n) => a[n % a.length]).join('');
+};
+
+$('newClinic').addEventListener('click', () => {
+  const form = dialog('New clinic', 'Creates the clinic, its first branch and its owner. The owner signs in on a PC with the sign-in name and this first password, then chooses their own.', `
+    <label>Clinic name</label><input name="name" required maxlength="80">
+    <div class="grid2">
+      <div><label>Country</label><select name="country">${COUNTRIES.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
+      <div><label>Branch code (2–4 letters)</label><input name="branch_code" maxlength="4" placeholder="MAIN" style="text-transform:uppercase"></div>
+    </div>
+    <label>Branch name</label><input name="branch_name" value="Main branch">
+    <div class="grid2">
+      <div><label>Owner's name</label><input name="owner_name"></div>
+      <div><label>Owner's sign-in name</label><input name="owner_login" placeholder="dr.hala" autocomplete="off"></div>
+    </div>
+    <label>First password</label>
+    <div class="row"><input name="owner_password" class="grow mono" autocomplete="off" style="flex:1"><button type="button" class="btn" data-gen>Generate</button></div>
+    <p class="muted" style="margin:8px 0 0">The clinic starts with a 30-day trial.</p>`, 'Create clinic', async (f) => {
+      const r = await action({ action: 'create_clinic', name: val(f, 'name'), country: val(f, 'country'),
+        branch_name: val(f, 'branch_name'), branch_code: val(f, 'branch_code').toUpperCase(),
+        owner_name: val(f, 'owner_name'), owner_login: val(f, 'owner_login').toLowerCase(), owner_password: f.elements.owner_password.value });
+      toast('Clinic created. Give the owner the sign-in name and first password in person.');
+      await loadClinics();
+      if (r && r.org_id) openClinic(r.org_id);
+    });
+  form.elements.owner_password.value = strongPassword();
+  form.querySelector('[data-gen]').addEventListener('click', () => { form.elements.owner_password.value = strongPassword(); });
+});
+
+function licenceDialog(d) {
+  const lic = d.licences[0];
+  const form = dialog('Set licence', `${d.clinic.name}: record a payment (Active) or change the state. The newest row is the clinic's licence.`, `
+    <div class="grid2">
+      <div><label>Status</label><select name="status">${STATUSES.map((s) => `<option ${s === 'active' ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div><label>Period</label><select name="period"><option value="">—</option><option value="monthly">monthly</option><option value="yearly">yearly</option></select></div>
+      <div><label>From</label><input name="starts" type="date" value="${isoDay(new Date())}"></div>
+      <div><label>To</label><input name="ends" type="date" value="${lic && lic.ends_on > isoDay(new Date()) ? lic.ends_on : addDays(30)}"></div>
+      <div><label>Amount paid</label><input name="amount" type="number" min="0" step="0.01" placeholder="0"></div>
+      <div><label>Currency</label><select name="currency">${CURRENCIES.map((c) => `<option ${c === d.clinic.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+    </div>
+    <label>Plan</label><input name="plan" value="${esc(lic ? lic.plan : 'standard')}">
+    <label>Notes (required to suspend)</label><textarea name="notes" rows="2" maxlength="500" placeholder="Paid by InstaPay, reference…"></textarea>`, 'Save', async (f) => {
+      const amount = val(f, 'amount');
+      await rpc('admin_set_licence', {
+        p_org: d.clinic.id, p_status: val(f, 'status'), p_starts_on: val(f, 'starts'), p_ends_on: val(f, 'ends'),
+        p_plan: val(f, 'plan') || 'standard', p_period: val(f, 'period') || null,
+        p_amount_minor: amount ? Math.round(parseFloat(amount) * 100) : null,
+        p_currency: amount ? val(f, 'currency') : null, p_notes: val(f, 'notes') || null });
+      toast('Licence saved.');
+      tab = 'licence';
+      await refreshClinic();
+    });
+  form.elements.period.addEventListener('change', () => {
+    const p = form.elements.period.value, s = new Date(form.elements.starts.value || isoDay(new Date()));
+    if (p === 'monthly') { s.setMonth(s.getMonth() + 1); form.elements.ends.value = isoDay(s); }
+    if (p === 'yearly') { s.setFullYear(s.getFullYear() + 1); form.elements.ends.value = isoDay(s); }
+  });
+}
+
+function resetDialog(m) {
+  const form = dialog('Reset password', `${m.display_name} (${m.sign_in_name}) signs in with this password once, then chooses a new one.`, `
+    <label>New password</label>
+    <div class="row"><input name="password" class="mono" style="flex:1" autocomplete="off"><button type="button" class="btn" data-gen>Generate</button></div>`,
+    'Reset password', async (f) => {
+      await action({ action: 'reset_password', member_id: m.id, password: f.elements.password.value });
+      toast('Password reset. Give it to the member in person.');
+      await refreshClinic();
+    });
+  form.elements.password.value = strongPassword();
+  form.querySelector('[data-gen]').addEventListener('click', () => { form.elements.password.value = strongPassword(); });
+}
+
+function toggleDialog(m) {
+  const off = m.is_active;
+  dialog(off ? 'Turn off staff member' : 'Turn on staff member',
+    off ? `${m.display_name} will not be able to sign in on any PC.` : `${m.display_name} will be able to sign in again.`,
+    off ? '<label>Reason</label><input name="reason" maxlength="200" required>' : '',
+    off ? 'Turn off' : 'Turn on', async (f) => {
+      await action({ action: 'set_member_active', member_id: m.id, active: !off, reason: off ? val(f, 'reason') : null });
+      toast(off ? 'Turned off.' : 'Turned on.');
+      await refreshClinic();
+    });
+}
+
+// --------------------------------------------------------------------------------- admin activity
+
+async function loadLog() {
+  try {
+    const log = await rpc('admin_recent_log', { p_limit: 200 });
+    $('logRows').innerHTML = log.map((a) => `<tr data-id="${esc(a.org_id || '')}"><td>${fmtWhen(a.at)}</td><td>${esc(a.action)}</td><td>${esc(a.clinic || '—')}</td>
+      <td class="hide-sm">${esc(a.by || '')}</td><td class="hide-sm mono">${esc(JSON.stringify(a.detail))}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nothing yet.</td></tr>';
+    $('logRows').querySelectorAll('tr[data-id]').forEach((r) => r.dataset.id && r.addEventListener('click', () => openClinic(r.dataset.id)));
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+boot();
+</script>
+</body>
+</html>

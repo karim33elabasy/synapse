@@ -51,3 +51,6 @@ env/
 
 # Golden-test failure images written by flutter test (regenerated on every failing run)
 test/goldens/failures/
+
+# Admin console connection (public values, but per deployment)
+admin/config.js

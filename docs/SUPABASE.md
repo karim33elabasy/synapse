@@ -529,6 +529,19 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
   INFO only: unindexed foreign keys (the same pattern as earlier slices) and unused indexes on
   tables with no traffic yet.
 
+### Admin control center (2026-11-13)
+
+- Migration `create_platform_admin_console` applied to dev (MCP): `subscriptions`, `platform_audit`,
+  and the `admin_*` functions (each starts with `admin_assert()`, refusing anyone not in
+  `platform_admins`). Tested first in a rolled-back transaction as Karim and as a clinic owner:
+  overview, list, detail, licence, log work for the admin; the owner gets `not_allowed`; suspending
+  without a reason is refused.
+- Edge Function `platform-admin` v1 deployed (`verify_jwt` off: it verifies the token and
+  `is_platform_admin` itself, so the browser's CORS preflight passes). Checked: OPTIONS 200, a call
+  without a token 401 `not_allowed`.
+- The page is `admin/index.html` (static; Supabase serves no HTML on `*.supabase.co`). Plan:
+  `specs/admin-console/plan.md`.
+
 ## 9. Tips and known problems
 
 | Topic | Tip |
@@ -569,3 +582,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-13 | 004 | Slice 004 on dev: seven of nine migrations applied from their files; `extend_audit_log_booking` and `create_set_clinic_rules` still to apply. pgTAP `booking_security` (11 checks) passes; advisors show no ERROR. Section 8 has the details |
 | 2026-11-13 | 004 | All nine slice 004 migrations on dev (the last two run in the SQL editor and recorded in the history). pgTAP `booking_security` 15/15; advisors no ERROR |
 | 2026-11-13 | 004 | PowerSync sync config checked in the dashboard: Sync Streams v4 (2c9d) Active, with the four slice 004 queries |
+| 2026-11-13 | admin | Admin control center: migration `create_platform_admin_console`, Edge Function `platform-admin` v1, page `admin/index.html` |

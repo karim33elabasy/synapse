@@ -1,0 +1,182 @@
+// platform-admin: the admin console's actions that need the Auth admin key. It verifies the
+// caller's token and that they are a platform admin, then acts with the service role. Every action
+// is written to platform_audit. Errors are returned as { "code": "<code>" } only.
+// Actions: create_clinic, reset_password, set_member_active.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// Internal address for sign-in names; the same as staff-admin and the app.
+const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
+const SIGN_IN_NAME = /^[a-z][a-z0-9.-]{2,31}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The console is a static page served from another origin.
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, "content-type": "application/json" },
+  });
+const fail = (status: number, code: string) => json(status, { code });
+
+type Admin = ReturnType<typeof createClient>;
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    if (req.method !== "POST") return fail(405, "method_not_allowed");
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+    const caller = createClient(url, anonKey, {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await caller.auth.getUser();
+    if (userError || !userData.user) return fail(401, "not_allowed");
+    const { data: isAdmin } = await caller.rpc("is_platform_admin");
+    if (isAdmin !== true) return fail(403, "not_allowed");
+
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return fail(400, "invalid_input");
+    }
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const adminId = userData.user.id;
+
+    switch (body.action) {
+      case "create_clinic":
+        return await createClinic(admin, adminId, body);
+      case "reset_password":
+        return await resetPassword(admin, adminId, body);
+      case "set_member_active":
+        return await setMemberActive(admin, adminId, body);
+      default:
+        return fail(400, "invalid_input");
+    }
+  } catch (_) {
+    return fail(500, "server_error");
+  }
+});
+
+async function log(admin: Admin, adminId: string, action: string, orgId: string | null, detail: unknown) {
+  await admin.from("platform_audit").insert({ admin_id: adminId, action, org_id: orgId, detail });
+}
+
+function passwordOk(password: string, signInName: string): boolean {
+  return password.length >= 8 && password.length <= 72 && password !== signInName;
+}
+
+async function createClinic(admin: Admin, adminId: string, body: Record<string, unknown>) {
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const branchName = typeof body.branch_name === "string" ? body.branch_name.trim() : "";
+  const branchCode = typeof body.branch_code === "string" ? body.branch_code.trim().toUpperCase() : "";
+  const displayName = typeof body.owner_name === "string" ? body.owner_name.trim() : "";
+  const signInName = typeof body.owner_login === "string" ? body.owner_login.trim().toLowerCase() : "";
+  const password = typeof body.owner_password === "string" ? body.owner_password : "";
+  const country = typeof body.country === "string" ? body.country.trim().toUpperCase() : "";
+
+  if (name.length < 2 || name.length > 80 || branchName.length < 2 || !/^[A-Z]{2,4}$/.test(branchCode) ||
+      displayName.length < 2) {
+    return fail(400, "invalid_input");
+  }
+  if (!SIGN_IN_NAME.test(signInName)) return fail(400, "sign_in_name_invalid");
+  if (!passwordOk(password, signInName)) return fail(400, "password_invalid");
+
+  const { data: taken } = await admin.from("members").select("id").eq("sign_in_name", signInName)
+    .maybeSingle();
+  if (taken) return fail(409, "sign_in_name_taken");
+
+  const created = await admin.auth.admin.createUser({
+    email: `${signInName}@${STAFF_EMAIL_DOMAIN}`,
+    password,
+    email_confirm: true,
+  });
+  if (created.error || !created.data.user) {
+    const already = (created.error?.message ?? "").toLowerCase().includes("already");
+    return already ? fail(409, "sign_in_name_taken") : fail(500, "server_error");
+  }
+  const userId = created.data.user.id;
+  const { data: orgId, error } = await admin.rpc("create_clinic", {
+    p_name: name,
+    p_branches: [{ name: branchName, code: branchCode }],
+    p_owner_user_id: userId,
+    p_owner_display_name: displayName,
+    p_owner_sign_in_name: signInName,
+  });
+  if (error || !orgId) {
+    // Nothing is left half-made.
+    await admin.auth.admin.deleteUser(userId);
+    return fail(400, "invalid_input");
+  }
+  if (/^[A-Z]{2}$/.test(country)) {
+    const { data: org } = await admin.from("organizations").select("settings").eq("id", orgId).single();
+    await admin.from("organizations")
+      .update({ settings: { ...(org?.settings ?? {}), country } })
+      .eq("id", orgId);
+  }
+  // Every new clinic starts with a 30-day trial.
+  const today = new Date();
+  const end = new Date(today.getTime() + 30 * 86400000);
+  await admin.from("subscriptions").insert({
+    org_id: orgId,
+    status: "trial",
+    starts_on: today.toISOString().slice(0, 10),
+    ends_on: end.toISOString().slice(0, 10),
+    notes: "30-day trial",
+    created_by: adminId,
+  });
+  await log(admin, adminId, "clinic_created", orgId as string, { name, owner_login: signInName, country });
+  return json(200, { org_id: orgId });
+}
+
+async function member(admin: Admin, memberId: unknown) {
+  if (typeof memberId !== "string" || !UUID.test(memberId)) return null;
+  const { data } = await admin.from("members")
+    .select("id, org_id, user_id, sign_in_name, display_name")
+    .eq("id", memberId)
+    .maybeSingle();
+  return data as { id: string; org_id: string; user_id: string; sign_in_name: string; display_name: string } | null;
+}
+
+async function resetPassword(admin: Admin, adminId: string, body: Record<string, unknown>) {
+  const m = await member(admin, body.member_id);
+  if (!m) return fail(404, "member_not_found");
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!passwordOk(password, m.sign_in_name)) return fail(400, "password_invalid");
+  const r = await admin.auth.admin.updateUserById(m.user_id, { password });
+  if (r.error) return fail(500, "server_error");
+  // The member chooses their own password at the next sign-in.
+  await admin.from("members").update({ must_change_password: true }).eq("id", m.id);
+  await log(admin, adminId, "password_reset", m.org_id, { member: m.display_name });
+  return json(200, { ok: true });
+}
+
+async function setMemberActive(admin: Admin, adminId: string, body: Record<string, unknown>) {
+  const m = await member(admin, body.member_id);
+  if (!m) return fail(404, "member_not_found");
+  const active = body.active === true;
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+  if (!active && (reason.length < 1 || reason.length > 200)) return fail(400, "reason_required");
+  const r = await admin.auth.admin.updateUserById(m.user_id, {
+    ban_duration: active ? "none" : "876000h",
+  });
+  if (r.error) return fail(500, "server_error");
+  await admin.from("members")
+    .update({ is_active: active, disabled_reason: active ? null : reason })
+    .eq("id", m.id);
+  await log(admin, adminId, active ? "member_enabled" : "member_disabled", m.org_id, {
+    member: m.display_name,
+    reason: reason || null,
+  });
+  return json(200, { ok: true });
+}
