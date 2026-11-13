@@ -21,6 +21,13 @@ is. This slice closes both gaps: a **cash day** per drawer (open with a count, c
 difference, never change a closed day) and a **Today screen** that is reception's home, with the five most
 frequent actions and two guided flows that walk a new receptionist through a patient's visit.
 
+## Clarifications
+
+### Session 2026-11-14
+
+- Q: With two reception PCs, does each PC have its own drawer or do they share one per branch? → A: One drawer
+  per PC; each PC opens and closes its own day.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Open the cash day with a count (Priority: P1) 🎯 MVP
@@ -243,7 +250,8 @@ it on a visit; check in a patient who owes money and see "Reminded of 300.00 owe
 
 **Cash day**
 
-- **FR-001**: Each PC MUST have at most one open cash day at a time, for one drawer of its branch.
+- **FR-001**: Each PC MUST have its own cash drawer and at most one open cash day at a time; PCs never share a
+  drawer.
 - **FR-002**: Opening MUST record the working date (default today, changeable), the counted opening amount, who
   opened it and when, and MUST show the previous closing amount of this drawer; a difference from it MUST have a
   reason.
