@@ -73,6 +73,14 @@ Future<RecordVisitResult?> openRecordVisit(
   return r;
 }
 
+/// Prints the visit slip of an appointment (the owner can also turn this on for every arrival).
+Future<void> printVisitSlip(BuildContext context, String appointmentId) async {
+  final BillingFactory? f = readBillingFactory(context);
+  if (f != null) {
+    await f.printSlip(appointmentId);
+  }
+}
+
 /// After a patient arrives: when the clinic bills on arrival (or the patient already owes money), shows
 /// what is owed and lets reception collect now or leave it on the account (specs/005 US2 and US4).
 Future<void> promptArrivalMoney(
@@ -81,10 +89,16 @@ Future<void> promptArrivalMoney(
   required String? appointmentId,
 }) async {
   final BillingFactory? f = readBillingFactory(context);
-  if (f == null || !f.canCollect) {
+  if (f == null) {
     return;
   }
   final MoneySettings settings = await f.loadMoneySettings();
+  if (settings.printSlipOnArrival && appointmentId != null) {
+    await f.printSlip(appointmentId);
+  }
+  if (!f.canCollect) {
+    return;
+  }
   final String currency = await f.loadCurrency();
   final PatientMoneyCubit cubit = f.createPatientMoneyCubit(contactId, currency);
   try {

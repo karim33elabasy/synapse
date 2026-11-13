@@ -8,6 +8,7 @@ import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
+import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 
 Future<Either<Failure, T>> _needs<T>(
   CurrentMember? member,
@@ -301,4 +302,14 @@ class DecideReviewFlagUsecase extends MainUsecase<Unit, Acting<DecideFlagParams>
       Permission.billingReview,
     ], () => repo.decideReviewFlag(p));
   }
+}
+
+/// What the visit slip of an appointment prints.
+class BuildVisitSlipUsecase extends MainUsecase<VisitSlipEntity, String> {
+  const BuildVisitSlipUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, VisitSlipEntity>> call({required String params}) => repo.visitSlip(params);
 }

@@ -1042,3 +1042,10 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `billing.review.by` | بواسطة {} | By {} |
 | `billing.review.needs_internet` | محتاجة إنترنت عشان تبتّي. | Needs the internet to decide. |
 | `billing.errors.cannot_reverse` | العملية دي مينفعش تتعكس من هنا. رجّعي مدفوعاتها الأول أو اقبليها. | This entry cannot be reversed here. Refund its payments first, or accept it. |
+| `visits.slip.title` | ورقة الكشف | Visit slip |
+| `visits.slip.services` | الخدمات | Services |
+| `visits.slip.diagnoses` | التشخيصات | Diagnoses |
+| `visits.slip.notes` | السنّة أو ملاحظات | Tooth or notes |
+| `visits.slip.doctor` | الدكتور | Doctor |
+| `visits.slip.ticket` | رقم الدور | Ticket |
+| `visits.slip.print` | اطبعي ورقة الكشف | Print slip |

@@ -13,6 +13,7 @@ class BillingFactory {
     required this.loadCurrency,
     required this.loadBookedItem,
     required this.printReceipt,
+    required this.printSlip,
     this.canRecord = false,
     this.canCollect = false,
     this.canVoid = false,
@@ -32,6 +33,9 @@ class BillingFactory {
 
   /// Builds the receipt of the number and sends it to the print dialog. False when it could not.
   final Future<bool> Function(String receiptNo, {bool copy}) printReceipt;
+
+  /// Builds the visit slip of an appointment and sends it to the print dialog.
+  final Future<bool> Function(String appointmentId) printSlip;
 
   /// `visits.record`.
   final bool canRecord;

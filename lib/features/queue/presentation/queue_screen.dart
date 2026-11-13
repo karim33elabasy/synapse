@@ -8,6 +8,7 @@ import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/queue_strings.dart';
+import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -243,6 +244,13 @@ class _QueueScreenState extends State<QueueScreen> {
               style: context.type.subtitle,
             ),
           ),
+          if (readBillingFactory(context) != null)
+            AppButton(
+              key: const ValueKey<String>('print_slip'),
+              label: VisitStrings.printSlip.tr(),
+              variant: AppButtonVariant.ghost,
+              onPressed: () => printVisitSlip(context, r.ticket.appointmentId),
+            ),
           if (widget.canManage && r.ticket.status == TicketStatus.waiting)
             AppButton(
               key: const ValueKey<String>('undo_arrival'),

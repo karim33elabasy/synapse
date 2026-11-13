@@ -94,6 +94,8 @@ import 'package:synapse/features/sign_in/presentation/switch_user.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/issue_action_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/sync_issues_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/needs_attention_screen.dart';
+import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
+import 'package:synapse/features/visits/presentation/documents/visit_slip_pdf.dart';
 
 /// All routes sit inside one shell (rail and top bar). This file is part of the
 /// composition root: it is the only place besides `app_providers.dart` that reads `getIt`.
@@ -781,6 +783,20 @@ abstract class AppRouter {
       )).getOrElse(() => 'EGP'),
       loadBookedItem: (String appointmentId) async =>
           (await getIt<LoadBookedItemUsecase>()(params: appointmentId)).getOrElse(() => null),
+      printSlip: (String appointmentId) async {
+        final VisitSlipEntity? slip = (await getIt<BuildVisitSlipUsecase>()(
+          params: appointmentId,
+        )).fold<VisitSlipEntity?>((_) => null, (VisitSlipEntity e) => e);
+        if (slip == null) {
+          return false;
+        }
+        final MoneySettings money = (await getIt<LoadMoneySettingsUsecase>()(
+          params: const NoParams(),
+        )).getOrElse(MoneySettings.new);
+        final String lang = context.mounted ? context.locale.languageCode : 'en';
+        final Uint8List bytes = await VisitSlipPdf.build(slip, language: lang, a4: money.paperA4);
+        return getIt<DocumentPrinter>().print(bytes, name: appointmentId);
+      },
       printReceipt: (String receiptNo, {bool copy = false}) async {
         final ReceiptEntity? r = (await getIt<BuildReceiptUsecase>()(
           params: receiptNo,

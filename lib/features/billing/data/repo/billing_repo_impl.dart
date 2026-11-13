@@ -7,6 +7,7 @@ import 'package:synapse/features/billing/data/datasources/local_billing_datasour
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
+import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 
 class BillingRepoImpl with RepoExecutor implements BillingRepo {
   const BillingRepoImpl({required this.datasource, required this.remote, required this.identity});
@@ -74,6 +75,10 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
   @override
   Future<Either<Failure, ReceiptEntity>> receipt(String receiptNo) =>
       execute(() => datasource.receipt(receiptNo));
+
+  @override
+  Future<Either<Failure, VisitSlipEntity>> visitSlip(String appointmentId) =>
+      execute(() => datasource.visitSlip(appointmentId));
 
   @override
   Future<Either<Failure, MoneySettings>> moneySettings() => execute(datasource.moneySettings);

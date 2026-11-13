@@ -1401,6 +1401,15 @@
       "diagnoses": "Diagnoses (optional)",
       "site": "Tooth or body part",
       "site_hint": "For example 36 or left knee"
+    },
+    "slip": {
+      "title": "Visit slip",
+      "services": "Services",
+      "diagnoses": "Diagnoses",
+      "notes": "Tooth or notes",
+      "doctor": "Doctor",
+      "ticket": "Ticket",
+      "print": "Print slip"
     }
   }
 }

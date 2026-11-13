@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
+import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 
 abstract class BillingRepo {
   Stream<Either<Failure, List<PaymentMethodEntity>>> watchMethods();
@@ -30,6 +31,8 @@ abstract class BillingRepo {
 
   /// Returns the receipt number.
   Future<Either<Failure, String>> refund(RefundParams params);
+
+  Future<Either<Failure, VisitSlipEntity>> visitSlip(String appointmentId);
 
   Future<Either<Failure, MoneySettings>> moneySettings();
 

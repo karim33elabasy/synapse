@@ -15,6 +15,7 @@ import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/domain/rules/money_rules.dart';
+import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:uuid/uuid.dart';
 
 /// Visits, invoices and payments on this PC (specs/005 research R1, R8, R11). Every action is one
@@ -148,6 +149,52 @@ class LocalBillingDatasource implements ArrivalHooks {
     } on Object {
       return null;
     }
+  }
+
+  /// The slip for [appointmentId]: the doctor's 12 most used services and diagnoses (last 90 days on
+  /// this PC), or the specialty's items in name order for a new doctor.
+  Future<VisitSlipEntity> visitSlip(String appointmentId) async {
+    final DbRow? a = await db.getOptional(
+      'SELECT a.doctor_id, a.contact_id, a.date, a.starts, d.name AS doctor_name, d.department_id, '
+      'c.full_name, c.code, '
+      '(SELECT ticket_no FROM ${Tables.queueTickets} t WHERE t.appointment_id = a.id AND t.deleted_at IS NULL '
+      'ORDER BY t.arrived_at DESC LIMIT 1) AS ticket_no, '
+      '(SELECT name FROM ${Tables.branches} WHERE id = a.branch_id) AS branch_name '
+      'FROM ${Tables.appointments} a '
+      'JOIN ${Tables.doctors} d ON d.id = a.doctor_id '
+      'JOIN ${Tables.contacts} c ON c.id = a.contact_id WHERE a.id = ?',
+      <Object?>[appointmentId],
+    );
+    if (a == null) {
+      throw const NotFoundFailure();
+    }
+    final DbRow? org = await db.getOptional('SELECT name FROM ${Tables.organizations} LIMIT 1');
+    final String since = clock.now().toUtc().subtract(const Duration(days: 90)).toIso8601String();
+    Future<List<String>> top(String kind) async {
+      final List<DbRow> rows = await db.getAll(
+        'SELECT ci.name AS name, COUNT(vi.id) AS n FROM ${Tables.catalogItems} ci '
+        'LEFT JOIN ${Tables.visitItems} vi ON vi.item_id = ci.id AND vi.deleted_at IS NULL '
+        'AND vi.visit_id IN (SELECT id FROM ${Tables.visits} WHERE doctor_id = ? AND visited_at >= ?) '
+        "WHERE ci.kind = ? AND ci.is_active = 1 AND ci.deleted_at IS NULL "
+        'AND (ci.department_id = ? OR ? IS NULL) GROUP BY ci.id ORDER BY n DESC, ci.name LIMIT 12',
+        <Object?>[a['doctor_id'], since, kind, a['department_id'], a['department_id']],
+      );
+      return <String>[for (final DbRow r in rows) r['name'] as String];
+    }
+
+    final String date = (a['date'] as String?) ?? '';
+    final String starts = (a['starts'] as String?) ?? '00:00';
+    return VisitSlipEntity(
+      clinicName: (org?['name'] as String?) ?? '',
+      branchName: (a['branch_name'] as String?) ?? '',
+      patientName: a['full_name'] as String,
+      patientCode: a['code'] as String,
+      doctorName: a['doctor_name'] as String,
+      at: DateTime.tryParse('${date}T$starts:00') ?? clock.now(),
+      ticketNo: (a['ticket_no'] as String?) ?? '',
+      services: await top('service'),
+      diagnoses: await top('diagnosis'),
+    );
   }
 
   // ---- settings: money settings, payment methods, role limits ----

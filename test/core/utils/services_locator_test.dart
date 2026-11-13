@@ -208,6 +208,7 @@ void main() {
       getIt<LoadDiscountLimitUsecase>(),
       getIt<WatchDiagnosesUsecase>(),
       getIt<DecideReviewFlagUsecase>(),
+      getIt<BuildVisitSlipUsecase>(),
       getIt<WatchMoneySettingsUsecase>(),
       getIt<WatchRolesMoneyUsecase>(),
       getIt<SavePaymentMethodUsecase>(),

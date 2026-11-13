@@ -58,3 +58,42 @@ class VisitEntity extends Equatable {
     items,
   ];
 }
+
+/// What the visit slip prints: who, with which doctor, and the doctor's usual services and diagnoses
+/// as tick boxes (specs/005 FR-024).
+class VisitSlipEntity extends Equatable {
+  const VisitSlipEntity({
+    required this.clinicName,
+    required this.branchName,
+    required this.patientName,
+    required this.patientCode,
+    required this.doctorName,
+    required this.at,
+    required this.ticketNo,
+    required this.services,
+    required this.diagnoses,
+  });
+
+  final String clinicName;
+  final String branchName;
+  final String patientName;
+  final String patientCode;
+  final String doctorName;
+  final DateTime at;
+  final String ticketNo;
+  final List<String> services;
+  final List<String> diagnoses;
+
+  @override
+  List<Object?> get props => <Object?>[
+    clinicName,
+    branchName,
+    patientName,
+    patientCode,
+    doctorName,
+    at,
+    ticketNo,
+    services,
+    diagnoses,
+  ];
+}
