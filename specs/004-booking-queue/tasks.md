@@ -341,9 +341,9 @@ follow the clinic.
 
 ## Phase 12: Polish
 
-- [ ] T062 [P] Check that every `BookingStrings`, `QueueStrings` and new `SettingsStrings` key has a glossary row in `docs/glossary.md`; `flutter test test/core/strings` passes.
-- [ ] T063 [P] Update `docs/Master Plan.md` §6.4: replace `booking_policies` with `doctor_booking_settings` (the columns of `data-model.md` §2), update `appointments` and `queue_tickets` to `data-model.md` §3–4, and add `queue_moves`.
-- [ ] T064 [P] Add the "Slice 004" entry to `docs/SUPABASE.md` §8 (the nine migrations, the advisors result, the pgTAP result) and a §10 change-log row. Check the migration list against MCP `list_migrations`.
+- [X] T062 [P] Check that every `BookingStrings`, `QueueStrings` and new `SettingsStrings` key has a glossary row in `docs/glossary.md`; `flutter test test/core/strings` passes.
+- [X] T063 [P] Update `docs/Master Plan.md` §6.4: replace `booking_policies` with `doctor_booking_settings` (the columns of `data-model.md` §2), update `appointments` and `queue_tickets` to `data-model.md` §3–4, and add `queue_moves`.
+- [X] T064 [P] Add the "Slice 004" entry to `docs/SUPABASE.md` §8 (the nine migrations, the advisors result, the pgTAP result) and a §10 change-log row. Check the migration list against MCP `list_migrations`.
 - [ ] T065 Run the full gate and fix everything except the 8 known golden failures. Run `/code-review high` with Opus 5.5 on the slice's changes and fix what it finds.
 - [ ] T066 Write the summary in `specs/004-booking-queue/notes.md`: what was built, the gate result, what is left for the owner's manual checks (`quickstart.md` scenarios 1–5, including the two-PC offline test and one real week at the pilot clinic).
 

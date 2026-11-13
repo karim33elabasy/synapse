@@ -299,6 +299,11 @@ class LocalQueueDatasource {
             QueueTicketsCols.status: TicketStatus.left.value,
             QueueTicketsCols.doneAt: at,
           });
+          // The patient left without the visit: the appointment counts as "didn't come"
+          // (needs appointments.manage on the server; the receptionist role has it).
+          await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
+            AppointmentsCols.status: AppointmentStatus.noShow.value,
+          });
           await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_left');
         case TicketStage.calledLater:
           if (t.status != TicketStatus.called) {

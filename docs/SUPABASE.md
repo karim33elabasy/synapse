@@ -503,6 +503,27 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
   screens; the SQL functions mirror them for the server and the later slices (research R7).
 
 
+### Slice 004 · Booking and queue
+
+- Migrations (in `supabase/migrations/`, timestamps `20261113100000` to `20261113100800`):
+  `create_doctor_booking_settings`, `create_appointments` (also the `contacts (id, org_id)` key),
+  `create_queue_tickets`, `create_queue_moves` (insert-only), `extend_merge_row_booking` (whitelist
+  and the `queue.manage` split: status only, never `cancelled`), `extend_permissions_booking`
+  (`appointments.manage`, `queue.manage`), `extend_audit_log_booking`, `publication_booking`,
+  `create_set_clinic_rules`.
+- **Applied to dev:** the first five, `extend_permissions_booking` and `publication_booking`.
+  **Not applied yet:** `extend_audit_log_booking` (two MCP attempts timed out waiting for the owner's
+  confirmation, a third was stopped) and `create_set_clinic_rules`. Until they are applied, audit rows
+  of the new actions (and slice 003's `schedule_changed`) are refused and show in Needs attention, and
+  saving the clinic rules fails. Apply both from their files, then rerun the advisors.
+- pgTAP `booking_security` (11 checks) passes on dev: isolation of the four tables, no booking
+  without `appointments.manage`, `queue.manage` marks arrived but cannot change the time, no
+  booking settings without `doctors.manage`, moves cannot be changed or deleted and cannot name
+  another member, same-clinic FK, the live ticket key, and the walk-in time check. The
+  `set_clinic_rules` checks are added once that function is applied.
+- Advisors on dev (2026-11-13): security shows no ERROR; the WARN items are the existing
+  `SECURITY DEFINER` RPCs and the leaked-password check, as before.
+
 ## 9. Tips and known problems
 
 | Topic | Tip |
@@ -540,3 +561,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-12 | 002 | Migration `create_staff_functions` applied to dev from its file: `staff_assert_manager`, `staff_is_last_owner`, `staff_create_member`, `staff_reset_password_flags`, `staff_set_active` (reason required, last Owner refused, open enrolments closed), `staff_set_role` (service role only, each writes `audit_log`) and `set_idle_lock_minutes` (Owner with `settings.clinic`, 1 to 30, audited). `staff-admin` extended with `create_member`, `reset_password`, `set_active` (Auth ban or unban), `set_role` and redeployed (version 2, `verify_jwt` on). pgTAP `staff_rules` (24 checks) passes on dev |
 | 2026-11-12 | 002 | PowerSync instance created by Karim; URL recorded in §1 and `env/dev.json`. Probed from the cloud session: liveness 200, unauthenticated sync request 401 `PSYNC_S2106` |
 | 2026-11-12 | 003 | Slice 003 on dev: migrations `create_departments` to `publication_catalog` and `create_effective_price` applied from their files (list matches the repo). pgTAP `catalog_security` (23 checks) passes; advisors show no new ERROR. Section 8 has the details |
+| 2026-11-13 | 004 | Slice 004 on dev: seven of nine migrations applied from their files; `extend_audit_log_booking` and `create_set_clinic_rules` still to apply. pgTAP `booking_security` (11 checks) passes; advisors show no ERROR. Section 8 has the details |

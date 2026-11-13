@@ -336,24 +336,27 @@ contact_tags    contact_id, tag_id, added_at, added_by ('rule'|'manual'|'journey
 **6.4 Scheduling and queue**
 
 ```sql
-booking_policies name, mode ('fixed_time'|'period_first_come'|'booking_order'|'walk_in'|'mixed'),
-                slot_minutes, max_per_period, walk_in_share_pct, allow_overbook,
-                follow_up_free_days, follow_up_item_id, deposit_amount, no_show_after_min
+doctor_booking_settings doctor_id (one row per doctor, id derived from it), mode ('fixed_time'|
+                'walk_in'|'mixed'), queue_rule ('first_due'|'booked_when_due'|'booked_always'),
+                default_minutes, max_per_period null, allow_over, late_after_min, follow_up_days
+                -- clinic defaults live in organizations.settings.booking (specs/004 data-model §1-2)
 doctor_schedules doctor_id, kind ('regular'|'dated'), valid_from null, valid_to null, label null
                 -- the regular week and dated schedules; a dated one replaces the regular week for its range
 doctor_periods  schedule_id, doctor_id, branch_id, weekday (1-7), starts 'HH:MM', ends 'HH:MM', room, label
                 -- one block of hours; the times are 5-minute steps, 15 min to 16 h (specs/003 T096)
 doctor_absences doctor_id, branch_id null, from_ts, to_ts, reason, substitute_doctor_id null
-appointments    number, contact_id, branch_id, department_id, doctor_id, original_doctor_id null,
-                kind ('new'|'follow_up'|'session'|'urgent'), mode (copied from the policy),
-                date, shift_id null, starts_at null, ends_at null, booking_seq null,
-                status ('requested'|'booked'|'confirmed'|'checked_in'|'in_room'|'completed'|
-                'no_show'|'cancelled'|'conflict'), cancel_reason, treatment_plan_id null,
-                source ('reception'|'phone'|'landing_page'|'whatsapp'), notes
-queue_tickets   appointment_id, contact_id, branch_id, doctor_id, date, ticket_no (device letter + number),
-                position numeric, priority ('normal'|'urgent'), checked_in_at, called_at, done_at,
-                status ('waiting'|'called'|'in_room'|'done'|'left')
-queue_moves     ticket_id, from_position, to_position, reason_code, reason_text, moved_by, at
+appointments    branch_id, doctor_id, contact_id, item_id null, kind ('new'|'follow_up'|'walk_in'|
+                'urgent'), source ('desk'|'phone'|'landing_page'|'whatsapp'), date (clinic day),
+                starts 'HH:MM' null, ends 'HH:MM' null (none for walk-ins), status ('booked'|'confirmed'|
+                'arrived'|'in_room'|'done'|'no_show'|'cancelled'), cancel_reason_code, cancel_reason_text,
+                confirm_state ('none'|'confirmed'|'no_answer'), confirm_at, confirm_by, notes
+                -- times are the clinic's wall clock; clashes between PCs are found on each PC
+queue_tickets   appointment_id, branch_id, doctor_id, contact_id, date, ticket_no ('A-12': PC code +
+                daily serial), due_key, urgent, booked_on_time, pinned, status ('waiting'|'called'|
+                'in_room'|'done'|'left'|'undone'), arrived_at, called_at, in_room_at, done_at
+                -- order = the doctor's queue_rule over these fields, merged field by field (R3)
+queue_moves     ticket_id, appointment_id, action ('move'|'urgent'|'not_urgent'|'called_later'|
+                'undo_arrival'), from_key, to_key, reason_code, reason_text, moved_by, at (insert-only)
 visits          appointment_id null, contact_id, branch_id, department_id, doctor_id, visited_at, notes
 visit_items     visit_id, item_id, kind ('service'|'diagnosis'), qty, site (tooth or body part) null, notes
 tasks           contact_id null, type ('call'|'confirm_booking'|'reschedule'|'collect_balance'|
