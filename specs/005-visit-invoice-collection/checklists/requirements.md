@@ -32,5 +32,5 @@
 ## Notes
 
 - Defaults taken instead of questions: fee due "when the visit is recorded" unless the owner picks "on arrival";
-  receptionist discount limit 10%; void and refund Owner only until granted; above-limit discounts refused (approvals
+  receptionist discount limit 10%; reception may void unpaid invoices, refunds Owner only until granted; above-limit discounts refused (approvals
   in 007); payments not tied to a cash day until 006. `/speckit-clarify` can revisit any of these.

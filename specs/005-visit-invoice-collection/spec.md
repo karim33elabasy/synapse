@@ -32,6 +32,8 @@ is traceable to who took it, when and why; mistakes are fixed by a visible rever
   patient (also logged, list price kept beside it).
 - Q: Which paper should receipts and visit slips print on? → A: Office paper only (A5 or A4); no thermal rolls in
   this slice.
+- Q: Who should be able to void invoices and refund payments by default? → A: Reception can void unpaid invoices;
+  refunds are Owner only until the owner grants them; every void and refund needs a reason and is logged.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -171,8 +173,8 @@ who did them and why.
 3. **Given** a payment of 500, **When** a member with the refund permission refunds 200 with a reason, **Then**
    a refund of -200 linked to the payment is recorded, the invoice owes 200 again (or the money is returned to
    the patient's credit, as chosen), and a refund receipt can be printed.
-4. **Given** a receptionist without those permissions, **When** she opens an invoice, **Then** void and refund
-   are not offered.
+4. **Given** a receptionist with the default permissions, **When** she opens an unpaid invoice, **Then** Void is
+   offered and Refund is not; **When** she opens a paid one, **Then** neither is offered.
 
 ---
 
@@ -352,8 +354,9 @@ the owner sees it in "To review", with who, when, how much and why it was flagge
 
 **Permissions**
 
-- **FR-029**: New permissions MUST control: recording visits and collecting (Owner and Receptionist), voiding,
-  refunding (Owner only by default), and the money settings (Owner).
+- **FR-029**: New permissions MUST control: recording visits and collecting (Owner and Receptionist), voiding
+  unpaid invoices (Owner and Receptionist by default), refunding (Owner only by default), and the money settings
+  (Owner).
 
 ### Key Entities
 
@@ -400,7 +403,7 @@ the owner sees it in "To review", with who, when, how much and why it was flagge
 - **VAT and tax receipts** (Saudi Arabia, UAE) are out of scope for this slice; prices are final amounts.
 - **The patient pays in the clinic's currency only.** No foreign currency or exchange.
 - **Default permissions**: Owner can do everything; Receptionist can record visits, discount within her limit
-  (owner's default 10%), collect and take deposits; void and refund are Owner only until the owner grants them.
+  (owner's default 10%), collect and take deposits; void unpaid invoices with a reason; refunds are Owner only until the owner grants them.
 - **"Most used" services and diagnoses** are counted from the doctor's past visits; for a new doctor, the
   doctor's offered services in catalog order.
 - **The receipt is a printable document** on A5 or A4 office paper, opened in the system's print dialog; thermal
