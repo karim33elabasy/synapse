@@ -170,43 +170,43 @@ follow the clinic.
 **Goal**: book a patient at a free time inside the doctor's hours; it shows on the patient's profile.
 **Independent test**: spec User Story 1 — book three patients for one doctor and check that free times skip them.
 
-- [ ] T025 [US1] Create `lib/features/booking/domain/rules/free_times.dart` with `FreeTimes.of(...)` as in `contracts/domain-contract.md`:
+- [X] T025 [US1] Create `lib/features/booking/domain/rules/free_times.dart` with `FreeTimes.of(...)` as in `contracts/domain-contract.md`:
   - periods from `ScheduleResolver.inForce` for the day and branch;
   - steps of the service length (or `default_minutes`) from each period start;
   - drop overlaps with live (not cancelled or no-show) appointments;
   - stop at `max_per_period` unless `allowOver` (then mark `overLimit`);
   - overnight periods keep the start day.
-- [ ] T026 [US1] Create `lib/features/booking/domain/rules/booking_rules.dart` with `AppointmentStatusRules.can(from, action)` (the machine in `data-model.md` §3), `FollowUp.isFollowUp(...)` and `NextWorkingDay.of(...)`.
-- [ ] T027 [US1] Rules test `test/features/booking/domain/booking_rules_test.dart`, **6 cases only**:
+- [X] T026 [US1] Create `lib/features/booking/domain/rules/booking_rules.dart` with `AppointmentStatusRules.can(from, action)` (the machine in `data-model.md` §3), `FollowUp.isFollowUp(...)` and `NextWorkingDay.of(...)`.
+- [X] T027 [US1] Rules test `test/features/booking/domain/booking_rules_test.dart`, **6 cases only**:
   - FreeTimes steps and end-of-period;
   - FreeTimes skips a booking;
   - FreeTimes stops at the maximum;
   - status machine refuses `done → booked`;
   - follow-up inside and outside the window;
   - NextWorkingDay skips a day with no bookings.
-- [ ] T028 [US1] Create `lib/features/booking/domain/params/booking_params.dart` (`BookParams`, `RescheduleParams`, `CancelParams`, `ConfirmCallParams`, each with `CurrentMember? member`) and `lib/features/booking/domain/repo/booking_repo.dart` with the methods the use cases below need.
-- [ ] T029 [US1] Create `lib/features/booking/data/models/appointment_model.dart` (row ↔ entity; `HH:MM` ↔ minutes via `PeriodModel.parseClock` / `formatClock`) and `booking_settings_model.dart`, plus `lib/features/booking/data/datasources/booking_sql.dart` (a day's appointments for a branch joined with `contacts.full_name`, `doctors.name` and `catalog_items.name`; a patient's appointments; a doctor's live appointments on a day).
-- [ ] T030 [US1] Create `lib/features/booking/data/datasources/local_booking_datasource.dart`:
+- [X] T028 [US1] Create `lib/features/booking/domain/params/booking_params.dart` (`BookParams`, `RescheduleParams`, `CancelParams`, `ConfirmCallParams`, each with `CurrentMember? member`) and `lib/features/booking/domain/repo/booking_repo.dart` with the methods the use cases below need.
+- [X] T029 [US1] Create `lib/features/booking/data/models/appointment_model.dart` (row ↔ entity; `HH:MM` ↔ minutes via `PeriodModel.parseClock` / `formatClock`) and `booking_settings_model.dart`, plus `lib/features/booking/data/datasources/booking_sql.dart` (a day's appointments for a branch joined with `contacts.full_name`, `doctors.name` and `catalog_items.name`; a patient's appointments; a doctor's live appointments on a day).
+- [X] T030 [US1] Create `lib/features/booking/data/datasources/local_booking_datasource.dart`:
   - `watchDay(branchId, date)`, `watchPatientAppointments(contactId)`, `watchDoctorDay(doctorId, date)`, `watchBookingSettings(doctorId)`;
   - `book(BookParams)`: one transaction that re-checks the overlap and inserts the appointment (`status 'booked'`, `confirm_state 'none'`) plus `tx.insertEvent(contactId:, typeKey: 'appointment_booked', data: {appointment id, doctor id})`.
 
   Also create the repository implementation `booking_repo_impl.dart`.
-- [ ] T031 [US1] Use cases in `lib/features/booking/domain/usecases/booking_usecases.dart`:
+- [X] T031 [US1] Use cases in `lib/features/booking/domain/usecases/booking_usecases.dart`:
   - `WatchBookingSettingsUsecase`, which merges the doctor row over `ClinicRules.booking`;
   - `WatchFreeTimesUsecase`, which combines periods (from the doctors repo), the doctor's day and the settings with `combineLatest3` from `lib/core/usecases/combine_latest.dart`;
   - `BookAppointmentUsecase` (`appointments.manage`), with the failures `TimeTakenFailure`, `OutsideHoursFailure`, `PeriodFullFailure` and `SameDayBookingWarning` added to `lib/core/failure/failure.dart`;
   - `WatchPatientAppointmentsUsecase`.
 
   Register everything and add the classes to the locator test.
-- [ ] T032 [US1] Strings: rows for the book sheet (title, patient, service, doctor, branch, day, time, kind new or follow-up, desk or phone, notes, save, the saved toast "{} — {} {} with {}", the four failure messages, and "{} doesn't work on {}") into `BookingStrings` via `tool/add_strings.py`, plus glossary rows.
-- [ ] T033 [US1] Create `lib/features/booking/presentation/manager/book_cubit.dart` (state: patient, service, doctor, branch, day, free times, chosen time, kind, source, notes, failure, busy, saved) and `lib/features/booking/presentation/book_sheet.dart`, following `contracts/ui-contract.md` "Book":
+- [X] T032 [US1] Strings: rows for the book sheet (title, patient, service, doctor, branch, day, time, kind new or follow-up, desk or phone, notes, save, the saved toast "{} — {} {} with {}", the four failure messages, and "{} doesn't work on {}") into `BookingStrings` via `tool/add_strings.py`, plus glossary rows.
+- [X] T033 [US1] Create `lib/features/booking/presentation/manager/book_cubit.dart` (state: patient, service, doctor, branch, day, free times, chosen time, kind, source, notes, failure, busy, saved) and `lib/features/booking/presentation/book_sheet.dart`, following `contracts/ui-contract.md` "Book":
   - opened with `showBookSheet(context, {patient?})`;
   - the patient field reuses the patients search use cases and the slice 001 quick register;
   - doctors filtered with `OfferedServices.resolve`;
   - time chips grouped by part of day;
   - Save says what is missing.
-- [ ] T034 [US1] Show the patient's appointments (upcoming, then past) as a section in the patient profile (find the profile screen under `lib/features/patients/presentation/`), with a "Book" button that opens the sheet with the patient.
-- [ ] T035 [US1] Add the Ctrl+B shortcut in the shell (find where Ctrl+K is bound in `lib/features/shell/`) to open the book sheet. Register a `BookCubit` factory in the locator or build it in the sheet from `getIt()` use cases.
+- [X] T034 [US1] Show the patient's appointments (upcoming, then past) as a section in the patient profile (find the profile screen under `lib/features/patients/presentation/`), with a "Book" button that opens the sheet with the patient.
+- [X] T035 [US1] Add the Ctrl+B shortcut in the shell (find where Ctrl+K is bound in `lib/features/shell/`) to open the book sheet. Register a `BookCubit` factory in the locator or build it in the sheet from `getIt()` use cases.
 
 **Checkpoint**: run the app, book three patients; commit.
 
@@ -217,21 +217,21 @@ follow the clinic.
 **Goal**: "Arrived" puts the patient in the doctor's queue with a ticket like `A-12`.
 **Independent test**: spec User Story 2.
 
-- [ ] T036 [US2] Create `lib/features/queue/domain/rules/queue_rules.dart` with `TicketNumber.format`, `DueKey.at` (booked start in minutes when `arrivalMinute <= start + lateAfterMin`, else the arrival minute; sets `bookedOnTime`), `QueueOrder.of(waiting, rule, clinicMinute)` for the three rules of `research.md` R3 (pinned tickets by `dueKey` alone; ties by `ticketNo`), `QueueOrder.keyBetween` and `QueueOrder.afterNext`. Review with Opus.
-- [ ] T037 [US2] Rules test `test/features/queue/domain/queue_rules_test.dart`, **7 cases only**:
+- [X] T036 [US2] Create `lib/features/queue/domain/rules/queue_rules.dart` with `TicketNumber.format`, `DueKey.at` (booked start in minutes when `arrivalMinute <= start + lateAfterMin`, else the arrival minute; sets `bookedOnTime`), `QueueOrder.of(waiting, rule, clinicMinute)` for the three rules of `research.md` R3 (pinned tickets by `dueKey` alone; ties by `ticketNo`), `QueueOrder.keyBetween` and `QueueOrder.afterNext`. Review with Opus.
+- [X] T037 [US2] Rules test `test/features/queue/domain/queue_rules_test.dart`, **7 cases only**:
   - on-time and late `DueKey`;
   - one ordering case for each of the three rules (use the 18:10 / 18:30 / urgent example from spec User Story 4);
   - `keyBetween` lands between its neighbours;
   - a pinned ticket keeps its place under `booked_when_due`.
-- [ ] T038 [US2] Create `lib/features/queue/data/models/ticket_model.dart`, `lib/features/queue/data/datasources/queue_sql.dart` (today's arrivals: booked or confirmed appointments of a branch and day not yet arrived; tickets of a branch and day joined with the patient name and booked start; moves of a day) and `lib/features/queue/domain/repo/queue_repo.dart`.
-- [ ] T039 [US2] Create `lib/features/queue/data/datasources/local_queue_datasource.dart` with:
+- [X] T038 [US2] Create `lib/features/queue/data/models/ticket_model.dart`, `lib/features/queue/data/datasources/queue_sql.dart` (today's arrivals: booked or confirmed appointments of a branch and day not yet arrived; tickets of a branch and day joined with the patient name and booked start; moves of a day) and `lib/features/queue/domain/repo/queue_repo.dart`.
+- [X] T039 [US2] Create `lib/features/queue/data/datasources/local_queue_datasource.dart` with:
   - `watchArrivals`, `watchQueue(branchId, date)`, `watchMoves(branchId, date)`;
   - `arrive(appointment, rules)`: one transaction that writes the serial via `NumberingService.nextTicketSerial`, `TicketNumber.format(identity.deviceCode, serial)`, `DueKey.at` with `ClinicTime.at(clock.now(), rules.timezone)`, inserts the ticket (`status 'waiting'`), sets the appointment to `arrived` and adds the event `patient_arrived`;
   - `undoArrival(ticket, reason)`: ticket `undone` (number kept), appointment back to its previous status, a `queue_moves` row (`action 'undo_arrival'`), `_auditRow` `queue_arrival_undone`.
 
   Also create the repository implementation and register both.
-- [ ] T040 [US2] Use cases in `lib/features/queue/domain/usecases/queue_usecases.dart`: `WatchArrivalsUsecase`, `ArriveUsecase` (`queue.manage`) and `UndoArrivalUsecase` (`queue.manage`; refused after the call with `NotCallableFailure`, new). Register them and add them to the locator test.
-- [ ] T041 [US2] Offline data test `test/features/queue/data/queue_offline_test.dart` with `TestDatabase` (copy `test/features/doctors/data/local_doctors_datasource_test.dart`), **3 cases only**:
+- [X] T040 [US2] Use cases in `lib/features/queue/domain/usecases/queue_usecases.dart`: `WatchArrivalsUsecase`, `ArriveUsecase` (`queue.manage`) and `UndoArrivalUsecase` (`queue.manage`; refused after the call with `NotCallableFailure`, new). Register them and add them to the locator test.
+- [X] T041 [US2] Offline data test `test/features/queue/data/queue_offline_test.dart` with `TestDatabase` (copy `test/features/doctors/data/local_doctors_datasource_test.dart`), **3 cases only**:
   - two arrivals get `A-1` and `A-2`, and after `reconcileTickets` a fresh counter continues at `A-3`;
   - an undone ticket's number is never given again;
   - the rows are queued for upload in `ps_crud`.

@@ -46,6 +46,10 @@ import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
+import 'package:synapse/features/booking/data/repo/booking_repo_impl.dart';
+import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
+import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/data/datasources/preset_source.dart';
 import 'package:synapse/features/catalog/data/repo/catalog_repo_impl.dart';
@@ -75,6 +79,10 @@ import 'package:synapse/features/patients/domain/usecases/register_patient_useca
 import 'package:synapse/features/patients/domain/usecases/update_patient_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
+import 'package:synapse/features/queue/data/datasources/local_queue_datasource.dart';
+import 'package:synapse/features/queue/data/repo/queue_repo_impl.dart';
+import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
+import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/settings/data/clinic_settings_repo_impl.dart';
 import 'package:synapse/features/settings/data/settings_remote.dart';
 import 'package:synapse/features/settings/data/staff_repo_impl.dart';
@@ -207,6 +215,43 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchClinicRulesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveClinicRulesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ClinicRulesWatcher(watchClinicRules: getIt()));
+  // Booking (slice 004)
+  getIt.registerLazySingleton(
+    () => LocalBookingDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<BookingRepo>(() => BookingRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => WatchBookingSettingsUsecase(repo: getIt(), rules: getIt()));
+  getIt.registerLazySingleton(() => WatchHasOwnBookingSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveBookingSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ApplyBookingDefaultsToAllUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchFreeTimesUsecase(repo: getIt(), settings: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorHoursUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LastDoneVisitUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => BookAppointmentUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RescheduleAppointmentUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CancelAppointmentUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkNoShowUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordConfirmCallUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDayCalendarUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorWeekUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchConfirmListUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPatientAppointmentsUsecase(repo: getIt()));
+  // Queue (slice 004)
+  getIt.registerLazySingleton(
+    () => LocalQueueDatasource(db: getIt(), identity: getIt(), clock: getIt(), numbering: getIt()),
+  );
+  getIt.registerLazySingleton<QueueRepo>(() => QueueRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => WatchArrivalsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchQueueUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchQueueMovesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ReconcileTicketsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ArriveUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => AddWalkInUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => UndoArrivalUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CallNextUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetTicketStageUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MoveTicketUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetUrgentUsecase(repo: getIt()));
   // Catalog (slice 003)
   getIt.registerLazySingleton<PresetRepo>(() => PresetRepoImpl(source: getIt()));
   getIt.registerLazySingleton<CatalogRepo>(() => CatalogRepoImpl(datasource: getIt()));

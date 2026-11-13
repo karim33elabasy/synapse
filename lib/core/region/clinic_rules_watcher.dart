@@ -5,6 +5,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/core/utils/time_input.dart';
 
@@ -29,6 +30,7 @@ class ClinicRulesWatcher {
     current = rules;
     PhoneUtil.clinicRegion = rules.phoneRegion;
     TimeInput.use24h = rules.use24h;
+    ClinicTime.clinicZone = rules.timezone;
   }
 
   Future<void> stop() async {

@@ -805,6 +805,64 @@
       "outside_hours": "The doctor doesn't work at this time.",
       "period_full": "The period is full.",
       "same_day": "This patient is already booked today with this doctor."
+    },
+    "book": {
+      "title": "Book an appointment",
+      "action": "Book",
+      "patient": "Patient",
+      "search_patient": "Name, phone or number",
+      "new_patient": "New patient",
+      "change_patient": "Change",
+      "service": "Service",
+      "service_minutes": "{} min",
+      "doctor": "Doctor",
+      "no_doctor": "No doctor offers this service at this branch.",
+      "branch": "Branch",
+      "day": "Day",
+      "today": "Today",
+      "other_day": "Another day",
+      "time": "Time",
+      "no_free_times": "No free times on this day.",
+      "not_working": "{} doesn't work on {}.",
+      "over_limit": "Over the limit",
+      "part": {
+        "morning": "Morning",
+        "afternoon": "Afternoon",
+        "evening": "Evening"
+      },
+      "kind": "Visit",
+      "source": "How",
+      "notes": "Notes (optional)",
+      "save": "Save the booking",
+      "saved": "{} — {} {} with {}",
+      "missing": "Choose the {} first.",
+      "same_day_title": "Booked already today",
+      "same_day_continue": "Book again"
+    },
+    "kind": {
+      "new": "New",
+      "follow_up": "Follow-up",
+      "walk_in": "Walk-in",
+      "urgent": "Urgent"
+    },
+    "source": {
+      "desk": "At the desk",
+      "phone": "By phone"
+    },
+    "patient": {
+      "title": "Appointments",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "none": "No appointments yet. Press Ctrl+B to book."
+    },
+    "status": {
+      "booked": "Booked",
+      "confirmed": "Confirmed",
+      "arrived": "Arrived",
+      "in_room": "In the room",
+      "done": "Done",
+      "no_show": "Didn't come",
+      "cancelled": "Cancelled"
     }
   },
   "queue": {

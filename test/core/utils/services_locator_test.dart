@@ -13,6 +13,7 @@ import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
@@ -31,6 +32,7 @@ import 'package:synapse/features/patients/domain/usecases/register_patient_useca
 import 'package:synapse/features/patients/domain/usecases/update_patient_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
+import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 
 import '../../helpers/in_memory_secure_store.dart';
 import '../../helpers/test_database.dart';
@@ -154,6 +156,33 @@ void main() {
     final List<Object> built = <Object>[
       getIt<WatchClinicRulesUsecase>(),
       getIt<SaveClinicRulesUsecase>(),
+      getIt<WatchBookingSettingsUsecase>(),
+      getIt<WatchHasOwnBookingSettingsUsecase>(),
+      getIt<SaveBookingSettingsUsecase>(),
+      getIt<ApplyBookingDefaultsToAllUsecase>(),
+      getIt<WatchFreeTimesUsecase>(),
+      getIt<WatchDoctorHoursUsecase>(),
+      getIt<LastDoneVisitUsecase>(),
+      getIt<BookAppointmentUsecase>(),
+      getIt<RescheduleAppointmentUsecase>(),
+      getIt<CancelAppointmentUsecase>(),
+      getIt<MarkNoShowUsecase>(),
+      getIt<RecordConfirmCallUsecase>(),
+      getIt<WatchDayCalendarUsecase>(),
+      getIt<WatchDoctorWeekUsecase>(),
+      getIt<WatchConfirmListUsecase>(),
+      getIt<WatchPatientAppointmentsUsecase>(),
+      getIt<WatchArrivalsUsecase>(),
+      getIt<WatchQueueUsecase>(),
+      getIt<WatchQueueMovesUsecase>(),
+      getIt<ReconcileTicketsUsecase>(),
+      getIt<ArriveUsecase>(),
+      getIt<AddWalkInUsecase>(),
+      getIt<UndoArrivalUsecase>(),
+      getIt<CallNextUsecase>(),
+      getIt<SetTicketStageUsecase>(),
+      getIt<MoveTicketUsecase>(),
+      getIt<SetUrgentUsecase>(),
       // slice 004 use cases
     ];
     expect(built, everyElement(isNotNull));

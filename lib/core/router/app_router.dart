@@ -14,6 +14,9 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/booking/presentation/booking_factory.dart';
+import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/catalog/presentation/catalog_screen.dart';
 import 'package:synapse/features/catalog/presentation/manager/bulk_change_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/catalog_list_cubit.dart';
@@ -131,6 +134,16 @@ abstract class AppRouter {
               providers: <SingleChildWidget>[
                 RepositoryProvider<ClockService>.value(value: getIt()),
                 RepositoryProvider<PatientsFactory>.value(value: patientsFactory()),
+                RepositoryProvider<BookingFactory>.value(
+                  value: BookingFactory(
+                    canBook: lock && _can(context, Permission.appointmentsManage),
+                    createBookCubit: () => _bookCubit(context, lock),
+                    createPatientAppointmentsCubit:
+                        getIt.isRegistered<WatchPatientAppointmentsUsecase>()
+                        ? () => PatientAppointmentsCubit(watchPatientAppointmentsUsecase: getIt())
+                        : null,
+                  ),
+                ),
                 RepositoryProvider<GlobalSearchFactory>.value(
                   value: GlobalSearchFactory(
                     () => WatchPatientsCubit(watchPatientsUsecase: getIt(), limit: 8),
@@ -498,6 +511,21 @@ abstract class AppRouter {
     final SessionState s = context.watch<SessionBloc>().state;
     return s is SessionUnlocked ? s.member.displayName : null;
   }
+
+  static BookCubit _bookCubit(BuildContext context, bool lock) => BookCubit(
+    watchPatientsUsecase: getIt(),
+    watchServicesUsecase: getIt(),
+    watchDoctorsUsecase: getIt(),
+    watchAllServiceRulesUsecase: getIt(),
+    watchBranchesUsecase: getIt(),
+    watchClinicRulesUsecase: getIt(),
+    watchBookingSettingsUsecase: getIt(),
+    watchFreeTimesUsecase: getIt(),
+    lastDoneVisitUsecase: getIt(),
+    bookAppointmentUsecase: getIt(),
+    clock: getIt(),
+    member: lock ? _currentMember(context) : null,
+  );
 
   static CurrentMember? _currentMember(BuildContext context) {
     final SessionState s = context.read<SessionBloc>().state;

@@ -575,3 +575,49 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.errors.same_day` | المريض ده محجوز النهارده مع نفس الدكتور. | This patient is already booked today with this doctor. |
 | `queue.errors.not_callable` | مينفعش تعملي كده في المرحلة اللي المريض فيها دلوقتي. | This can't be done at the patient's current stage. |
 | `settings.region.currency_locked` | مينفعش تغيري العملة بعد ما الأسعار اتحطت. | The currency can't change after prices are set. |
+| `booking.book.title` | احجزي معاد | Book an appointment |
+| `booking.book.action` | احجزي | Book |
+| `booking.book.patient` | المريض | Patient |
+| `booking.book.search_patient` | الاسم أو الموبايل أو الرقم | Name, phone or number |
+| `booking.book.new_patient` | مريض جديد | New patient |
+| `booking.book.change_patient` | غيّري | Change |
+| `booking.book.service` | الخدمة | Service |
+| `booking.book.service_minutes` | {} دقيقة | {} min |
+| `booking.book.doctor` | الدكتور | Doctor |
+| `booking.book.no_doctor` | مفيش دكتور بيقدم الخدمة دي في الفرع ده. | No doctor offers this service at this branch. |
+| `booking.book.branch` | الفرع | Branch |
+| `booking.book.day` | اليوم | Day |
+| `booking.book.today` | النهارده | Today |
+| `booking.book.other_day` | يوم تاني | Another day |
+| `booking.book.time` | المعاد | Time |
+| `booking.book.no_free_times` | مفيش مواعيد فاضية في اليوم ده. | No free times on this day. |
+| `booking.book.not_working` | {} مش شغال يوم {}. | {} doesn't work on {}. |
+| `booking.book.over_limit` | فوق الحد | Over the limit |
+| `booking.book.part.morning` | الصبح | Morning |
+| `booking.book.part.afternoon` | الضهر | Afternoon |
+| `booking.book.part.evening` | بالليل | Evening |
+| `booking.book.kind` | نوع الزيارة | Visit |
+| `booking.kind.new` | جديد | New |
+| `booking.kind.follow_up` | متابعة | Follow-up |
+| `booking.kind.walk_in` | من غير حجز | Walk-in |
+| `booking.kind.urgent` | مستعجل | Urgent |
+| `booking.book.source` | الحجز | How |
+| `booking.source.desk` | في الاستقبال | At the desk |
+| `booking.source.phone` | بالتليفون | By phone |
+| `booking.book.notes` | ملاحظات (اختياري) | Notes (optional) |
+| `booking.book.save` | احفظي الحجز | Save the booking |
+| `booking.book.saved` | {} — {} {} مع {} | {} — {} {} with {} |
+| `booking.book.missing` | اختاري {} الأول. | Choose the {} first. |
+| `booking.book.same_day_title` | محجوز النهارده خلاص | Booked already today |
+| `booking.book.same_day_continue` | احجزي تاني | Book again |
+| `booking.patient.title` | المواعيد | Appointments |
+| `booking.patient.upcoming` | الجاية | Upcoming |
+| `booking.patient.past` | اللي فاتت | Past |
+| `booking.patient.none` | مفيش مواعيد لسه. دوسي Ctrl+B عشان تحجزي. | No appointments yet. Press Ctrl+B to book. |
+| `booking.status.booked` | محجوز | Booked |
+| `booking.status.confirmed` | متأكد | Confirmed |
+| `booking.status.arrived` | وصل | Arrived |
+| `booking.status.in_room` | جوه عند الدكتور | In the room |
+| `booking.status.done` | خلص | Done |
+| `booking.status.no_show` | مجاش | Didn't come |
+| `booking.status.cancelled` | اتلغى | Cancelled |

@@ -1,0 +1,434 @@
+import 'dart:async';
+
+import 'package:dartz/dartz.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
+import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/rules/offered_services.dart';
+import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
+import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
+import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
+
+/// What the sheet still needs before it can save.
+enum BookMissing { patient, service, doctor, time }
+
+class BookState extends Equatable {
+  const BookState({
+    this.patient,
+    this.patientResults = const <PatientSummaryEntity>[],
+    this.services = const <ServiceEntity>[],
+    this.service,
+    this.doctors = const <DoctorEntity>[],
+    this.rules = const <DoctorServiceRuleEntity>[],
+    this.doctor,
+    this.branches = const <DoctorBranchEntity>[],
+    this.branchId,
+    this.today,
+    this.day,
+    this.freeTimes = const <FreeTime>[],
+    this.time,
+    this.kind = AppointmentKind.newVisit,
+    this.source = AppointmentSource.desk,
+    this.settings = const BookingSettings(),
+    this.failure,
+    this.missing,
+    this.busy = false,
+    this.sameDayAsked = false,
+    this.savedId,
+  });
+
+  final PatientSummaryEntity? patient;
+  final List<PatientSummaryEntity> patientResults;
+  final List<ServiceEntity> services;
+  final ServiceEntity? service;
+  final List<DoctorEntity> doctors;
+  final List<DoctorServiceRuleEntity> rules;
+  final DoctorEntity? doctor;
+  final List<DoctorBranchEntity> branches;
+  final String? branchId;
+
+  /// The clinic's today, in its own time zone.
+  final DateTime? today;
+  final DateTime? day;
+  final List<FreeTime> freeTimes;
+  final FreeTime? time;
+  final AppointmentKind kind;
+  final AppointmentSource source;
+  final BookingSettings settings;
+  final Failure? failure;
+  final BookMissing? missing;
+  final bool busy;
+  final bool sameDayAsked;
+  final String? savedId;
+
+  /// The doctors who work at the branch and offer the chosen service.
+  List<DoctorEntity> get doctorsForService => <DoctorEntity>[
+    for (final DoctorEntity d in doctors)
+      if (d.isActive &&
+          (branchId == null || d.worksIn(branchId!)) &&
+          (service == null ||
+              OfferedServices.resolve(
+                doctor: d,
+                allServices: services,
+                rules: rules,
+              ).any((ServiceEntity s) => s.id == service!.id)))
+        d,
+  ];
+
+  BookState copyWith({
+    PatientSummaryEntity? Function()? patient,
+    List<PatientSummaryEntity>? patientResults,
+    List<ServiceEntity>? services,
+    ServiceEntity? Function()? service,
+    List<DoctorEntity>? doctors,
+    List<DoctorServiceRuleEntity>? rules,
+    DoctorEntity? Function()? doctor,
+    List<DoctorBranchEntity>? branches,
+    String? Function()? branchId,
+    DateTime? today,
+    DateTime? Function()? day,
+    List<FreeTime>? freeTimes,
+    FreeTime? Function()? time,
+    AppointmentKind? kind,
+    AppointmentSource? source,
+    BookingSettings? settings,
+    Failure? Function()? failure,
+    BookMissing? Function()? missing,
+    bool? busy,
+    bool? sameDayAsked,
+    String? savedId,
+  }) => BookState(
+    patient: patient != null ? patient() : this.patient,
+    patientResults: patientResults ?? this.patientResults,
+    services: services ?? this.services,
+    service: service != null ? service() : this.service,
+    doctors: doctors ?? this.doctors,
+    rules: rules ?? this.rules,
+    doctor: doctor != null ? doctor() : this.doctor,
+    branches: branches ?? this.branches,
+    branchId: branchId != null ? branchId() : this.branchId,
+    today: today ?? this.today,
+    day: day != null ? day() : this.day,
+    freeTimes: freeTimes ?? this.freeTimes,
+    time: time != null ? time() : this.time,
+    kind: kind ?? this.kind,
+    source: source ?? this.source,
+    settings: settings ?? this.settings,
+    failure: failure != null ? failure() : this.failure,
+    missing: missing != null ? missing() : this.missing,
+    busy: busy ?? this.busy,
+    sameDayAsked: sameDayAsked ?? this.sameDayAsked,
+    savedId: savedId ?? this.savedId,
+  );
+
+  @override
+  List<Object?> get props => <Object?>[
+    patient,
+    patientResults,
+    services,
+    service,
+    doctors,
+    rules,
+    doctor,
+    branches,
+    branchId,
+    today,
+    day,
+    freeTimes,
+    time,
+    kind,
+    source,
+    settings,
+    failure,
+    missing,
+    busy,
+    sameDayAsked,
+    savedId,
+  ];
+}
+
+/// The Book sheet (specs/004 T033): patient, service, doctor, branch, day, time, then save.
+class BookCubit extends Cubit<BookState> {
+  BookCubit({
+    required this.watchPatientsUsecase,
+    required this.watchServicesUsecase,
+    required this.watchDoctorsUsecase,
+    required this.watchAllServiceRulesUsecase,
+    required this.watchBranchesUsecase,
+    required this.watchClinicRulesUsecase,
+    required this.watchBookingSettingsUsecase,
+    required this.watchFreeTimesUsecase,
+    required this.lastDoneVisitUsecase,
+    required this.bookAppointmentUsecase,
+    required this.clock,
+    required this.member,
+  }) : super(const BookState());
+
+  final WatchPatientsUsecase watchPatientsUsecase;
+  final WatchServicesUsecase watchServicesUsecase;
+  final WatchDoctorsUsecase watchDoctorsUsecase;
+  final WatchAllServiceRulesUsecase watchAllServiceRulesUsecase;
+  final WatchBranchesUsecase watchBranchesUsecase;
+  final WatchClinicRulesUsecase watchClinicRulesUsecase;
+  final WatchBookingSettingsUsecase watchBookingSettingsUsecase;
+  final WatchFreeTimesUsecase watchFreeTimesUsecase;
+  final LastDoneVisitUsecase lastDoneVisitUsecase;
+  final BookAppointmentUsecase bookAppointmentUsecase;
+  final ClockService clock;
+  final CurrentMember? member;
+
+  final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
+  StreamSubscription<dynamic>? _patients;
+  StreamSubscription<dynamic>? _settings;
+  StreamSubscription<dynamic>? _free;
+  ClinicRules _clinic = const ClinicRules();
+
+  void _on<T>(Stream<Either<Failure, T>> s, void Function(T v) f) {
+    _subs.add(
+      s.listen((Either<Failure, T> r) {
+        if (!isClosed) {
+          r.fold((Failure e) => emit(state.copyWith(failure: () => e)), f);
+        }
+      }),
+    );
+  }
+
+  /// Starts the lists; [patient] is preselected when the sheet opens from a patient.
+  void start({PatientSummaryEntity? patient}) {
+    if (patient != null) {
+      emit(state.copyWith(patient: () => patient));
+    }
+    _on(watchClinicRulesUsecase(params: const NoParams()), (ClinicRules c) {
+      _clinic = c;
+      final DateTime today = ClinicTime.at(clock.now(), c.timezone).date;
+      emit(state.copyWith(today: today, day: () => state.day ?? today));
+      _watchFree();
+    });
+    _on(
+      watchServicesUsecase(params: const WatchServicesParams()),
+      (List<ServiceEntity> s) =>
+          emit(state.copyWith(services: s.where((e) => e.isActive).toList())),
+    );
+    _on(
+      watchDoctorsUsecase(params: const WatchDoctorsParams()),
+      (List<DoctorEntity> d) => emit(state.copyWith(doctors: d)),
+    );
+    _on(
+      watchAllServiceRulesUsecase(params: const NoParams()),
+      (List<DoctorServiceRuleEntity> r) => emit(state.copyWith(rules: r)),
+    );
+    _on(watchBranchesUsecase(params: const NoParams()), (List<DoctorBranchEntity> b) {
+      emit(
+        state.copyWith(
+          branches: b,
+          branchId: () => state.branchId ?? (b.isEmpty ? null : b.first.id),
+        ),
+      );
+    });
+  }
+
+  void searchPatients(String query) {
+    unawaited(_patients?.cancel());
+    if (query.trim().isEmpty) {
+      emit(state.copyWith(patientResults: const <PatientSummaryEntity>[]));
+      return;
+    }
+    _patients = watchPatientsUsecase(params: WatchPatientsParams(query: query, limit: 6)).listen((
+      Either<Failure, List<PatientSummaryEntity>> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (List<PatientSummaryEntity> l) => emit(state.copyWith(patientResults: l)));
+      }
+    });
+  }
+
+  void choosePatient(PatientSummaryEntity? p) {
+    emit(
+      state.copyWith(
+        patient: () => p,
+        patientResults: const <PatientSummaryEntity>[],
+        missing: () => null,
+      ),
+    );
+    unawaited(_checkFollowUp());
+  }
+
+  void chooseService(ServiceEntity s) {
+    final DoctorEntity? d = state.doctor;
+    emit(state.copyWith(service: () => s, missing: () => null, time: () => null));
+    if (d != null && !state.doctorsForService.contains(d)) {
+      emit(state.copyWith(doctor: () => null, freeTimes: const <FreeTime>[]));
+    }
+    _watchFree();
+  }
+
+  void chooseDoctor(DoctorEntity d) {
+    emit(state.copyWith(doctor: () => d, missing: () => null, time: () => null));
+    unawaited(_settings?.cancel());
+    _settings = watchBookingSettingsUsecase(params: d.id).listen((
+      Either<Failure, BookingSettings> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (BookingSettings s) {
+          emit(state.copyWith(settings: s));
+          unawaited(_checkFollowUp());
+        });
+      }
+    });
+    _watchFree();
+  }
+
+  void chooseBranch(String id) {
+    emit(state.copyWith(branchId: () => id, time: () => null));
+    _watchFree();
+  }
+
+  void chooseDay(DateTime d) {
+    emit(state.copyWith(day: () => DateTime(d.year, d.month, d.day), time: () => null));
+    _watchFree();
+    unawaited(_checkFollowUp());
+  }
+
+  void chooseTime(FreeTime t) => emit(state.copyWith(time: () => t, missing: () => null));
+
+  void chooseKind(AppointmentKind k) => emit(state.copyWith(kind: k));
+
+  void chooseSource(AppointmentSource s) => emit(state.copyWith(source: s));
+
+  int get _minutes => state.service?.durationMin ?? state.settings.defaultMinutes;
+
+  void _watchFree() {
+    unawaited(_free?.cancel());
+    final DoctorEntity? d = state.doctor;
+    final DateTime? day = state.day;
+    final String? branch = state.branchId;
+    if (d == null || day == null || branch == null) {
+      emit(state.copyWith(freeTimes: const <FreeTime>[]));
+      return;
+    }
+    final bool isToday = day == state.today;
+    _free =
+        watchFreeTimesUsecase(
+          params: FreeTimesParams(
+            doctorId: d.id,
+            branchId: branch,
+            day: day,
+            minutes: _minutes,
+            notBeforeMin: isToday ? ClinicTime.at(clock.now(), _clinic.timezone).minutes : null,
+          ),
+        ).listen((Either<Failure, List<FreeTime>> r) {
+          if (isClosed) {
+            return;
+          }
+          r.fold((Failure f) => emit(state.copyWith(failure: () => f)), (List<FreeTime> l) {
+            final FreeTime? kept = state.time != null && l.contains(state.time) ? state.time : null;
+            emit(state.copyWith(freeTimes: l, time: () => kept));
+          });
+        });
+  }
+
+  Future<void> _checkFollowUp() async {
+    final PatientSummaryEntity? p = state.patient;
+    final DoctorEntity? d = state.doctor;
+    final DateTime? day = state.day;
+    if (p == null || d == null || day == null) {
+      return;
+    }
+    final Either<Failure, DateTime?> r = await lastDoneVisitUsecase(
+      params: (contactId: p.id, doctorId: d.id),
+    );
+    if (isClosed) {
+      return;
+    }
+    r.fold((_) {}, (DateTime? last) {
+      final bool follow = FollowUp.isFollowUp(
+        lastDone: last,
+        day: day,
+        days: state.settings.followUpDays,
+      );
+      emit(state.copyWith(kind: follow ? AppointmentKind.followUp : AppointmentKind.newVisit));
+    });
+  }
+
+  Future<void> save({String? notes, bool sameDayConfirmed = false}) async {
+    final BookMissing? missing = state.patient == null
+        ? BookMissing.patient
+        : state.service == null
+        ? BookMissing.service
+        : state.doctor == null
+        ? BookMissing.doctor
+        : (state.time == null || state.day == null || state.branchId == null)
+        ? BookMissing.time
+        : null;
+    if (missing != null) {
+      emit(state.copyWith(missing: () => missing));
+      return;
+    }
+    emit(state.copyWith(busy: true, failure: () => null, sameDayAsked: false));
+    final Either<Failure, String> r = await bookAppointmentUsecase(
+      params: BookParams(
+        member: member,
+        contactId: state.patient!.id,
+        doctorId: state.doctor!.id,
+        branchId: state.branchId!,
+        itemId: state.service!.id,
+        date: state.day!,
+        startsMin: state.time!.startsMin,
+        minutes: state.time!.endsMin - state.time!.startsMin,
+        settings: state.settings,
+        kind: state.kind,
+        source: state.source,
+        notes: notes,
+        sameDayConfirmed: sameDayConfirmed,
+      ),
+    );
+    if (isClosed) {
+      return;
+    }
+    r.fold(
+      (Failure f) => f is SameDayBookingWarning
+          ? emit(state.copyWith(busy: false, sameDayAsked: true))
+          : emit(state.copyWith(busy: false, failure: () => f)),
+      (String id) => emit(state.copyWith(busy: false, savedId: id)),
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    for (final StreamSubscription<dynamic> s in _subs) {
+      await s.cancel();
+    }
+    await _patients?.cancel();
+    await _settings?.cancel();
+    await _free?.cancel();
+    return super.close();
+  }
+}
+
+/// One patient's appointments, live (the patient profile section).
+class PatientAppointmentsCubit extends StreamCubit<List<AppointmentEntity>> {
+  PatientAppointmentsCubit({required this.watchPatientAppointmentsUsecase});
+
+  final WatchPatientAppointmentsUsecase watchPatientAppointmentsUsecase;
+
+  void watch(String contactId) => listenTo(watchPatientAppointmentsUsecase(params: contactId));
+}

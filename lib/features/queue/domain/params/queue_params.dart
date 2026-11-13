@@ -1,0 +1,109 @@
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+
+class ArriveParams {
+  const ArriveParams({required this.member, required this.appointment, required this.settings});
+
+  final CurrentMember? member;
+  final AppointmentEntity appointment;
+  final BookingSettings settings;
+}
+
+class WalkInParams {
+  const WalkInParams({
+    required this.member,
+    required this.contactId,
+    required this.doctorId,
+    required this.branchId,
+    required this.settings,
+    this.overConfirmed = false,
+  });
+
+  final CurrentMember? member;
+  final String contactId;
+  final String doctorId;
+  final String branchId;
+  final BookingSettings settings;
+
+  /// "Add anyway" was chosen after "The period is full".
+  final bool overConfirmed;
+}
+
+enum TicketStage { inRoom, done, left, calledLater }
+
+class TicketActionParams {
+  const TicketActionParams({
+    required this.member,
+    required this.ticket,
+    this.reasonCode,
+    this.reasonText,
+  });
+
+  final CurrentMember? member;
+  final TicketEntity ticket;
+  final String? reasonCode;
+  final String? reasonText;
+}
+
+class StageParams {
+  const StageParams({
+    required this.member,
+    required this.ticket,
+    required this.stage,
+    this.ordered = const <TicketEntity>[],
+  });
+
+  final CurrentMember? member;
+  final TicketEntity ticket;
+  final TicketStage stage;
+
+  /// The doctor's waiting list in order (for "called again later").
+  final List<TicketEntity> ordered;
+}
+
+class MoveParams {
+  const MoveParams({
+    required this.member,
+    required this.ticket,
+    required this.before,
+    required this.after,
+    required this.reasonCode,
+    this.reasonText,
+  });
+
+  final CurrentMember? member;
+  final TicketEntity ticket;
+
+  /// The neighbours at the new place (null at an end).
+  final TicketEntity? before;
+  final TicketEntity? after;
+  final String? reasonCode;
+  final String? reasonText;
+}
+
+class UrgentParams {
+  const UrgentParams({
+    required this.member,
+    required this.ticket,
+    required this.urgent,
+    this.reasonCode,
+    this.reasonText,
+  });
+
+  final CurrentMember? member;
+  final TicketEntity ticket;
+  final bool urgent;
+  final String? reasonCode;
+  final String? reasonText;
+}
+
+class CallNextParams {
+  const CallNextParams({required this.member, required this.ordered});
+
+  final CurrentMember? member;
+
+  /// The doctor's waiting list in order; the first is called.
+  final List<TicketEntity> ordered;
+}

@@ -7,6 +7,7 @@ import 'package:synapse/core/auth/domain/entities/device_registration_entity.dar
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_rail.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_top_bar.dart';
@@ -50,6 +51,7 @@ class AppScaffoldShell extends StatelessWidget {
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.f2): () => context.go(AppRoutes.patientsNew),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _openSearch(context),
+        const SingleActivator(LogicalKeyboardKey.keyB, control: true): () => openBookSheet(context),
       },
       child: Focus(autofocus: true, skipTraversal: true, child: _frame(context, wide, gutter)),
     );

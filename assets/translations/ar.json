@@ -805,6 +805,64 @@
       "outside_hours": "الدكتور مش شغال في المعاد ده.",
       "period_full": "الفترة اتملت.",
       "same_day": "المريض ده محجوز النهارده مع نفس الدكتور."
+    },
+    "book": {
+      "title": "احجزي معاد",
+      "action": "احجزي",
+      "patient": "المريض",
+      "search_patient": "الاسم أو الموبايل أو الرقم",
+      "new_patient": "مريض جديد",
+      "change_patient": "غيّري",
+      "service": "الخدمة",
+      "service_minutes": "{} دقيقة",
+      "doctor": "الدكتور",
+      "no_doctor": "مفيش دكتور بيقدم الخدمة دي في الفرع ده.",
+      "branch": "الفرع",
+      "day": "اليوم",
+      "today": "النهارده",
+      "other_day": "يوم تاني",
+      "time": "المعاد",
+      "no_free_times": "مفيش مواعيد فاضية في اليوم ده.",
+      "not_working": "{} مش شغال يوم {}.",
+      "over_limit": "فوق الحد",
+      "part": {
+        "morning": "الصبح",
+        "afternoon": "الضهر",
+        "evening": "بالليل"
+      },
+      "kind": "نوع الزيارة",
+      "source": "الحجز",
+      "notes": "ملاحظات (اختياري)",
+      "save": "احفظي الحجز",
+      "saved": "{} — {} {} مع {}",
+      "missing": "اختاري {} الأول.",
+      "same_day_title": "محجوز النهارده خلاص",
+      "same_day_continue": "احجزي تاني"
+    },
+    "kind": {
+      "new": "جديد",
+      "follow_up": "متابعة",
+      "walk_in": "من غير حجز",
+      "urgent": "مستعجل"
+    },
+    "source": {
+      "desk": "في الاستقبال",
+      "phone": "بالتليفون"
+    },
+    "patient": {
+      "title": "المواعيد",
+      "upcoming": "الجاية",
+      "past": "اللي فاتت",
+      "none": "مفيش مواعيد لسه. دوسي Ctrl+B عشان تحجزي."
+    },
+    "status": {
+      "booked": "محجوز",
+      "confirmed": "متأكد",
+      "arrived": "وصل",
+      "in_room": "جوه عند الدكتور",
+      "done": "خلص",
+      "no_show": "مجاش",
+      "cancelled": "اتلغى"
     }
   },
   "queue": {

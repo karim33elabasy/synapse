@@ -1,0 +1,401 @@
+import 'dart:convert';
+
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/booking_cols.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/numbering_service.dart';
+import 'package:synapse/features/booking/data/datasources/booking_sql.dart';
+import 'package:synapse/features/booking/data/models/appointment_model.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
+import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
+import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/doctors/data/models/schedule_model.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/queue/data/datasources/queue_sql.dart';
+import 'package:synapse/features/queue/data/models/ticket_model.dart';
+import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
+import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/params/queue_params.dart';
+import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
+
+/// Arrivals, tickets and moves on this PC (specs/004 T039). Each action is one transaction with its
+/// event, move and audit rows.
+class LocalQueueDatasource {
+  const LocalQueueDatasource({
+    required this.db,
+    required this.identity,
+    required this.clock,
+    required this.numbering,
+  });
+
+  final AppDatabase db;
+  final CurrentIdentity identity;
+  final ClockService clock;
+  final NumberingService numbering;
+
+  ClinicNow get _now => ClinicTime.at(clock.now(), ClinicTime.clinicZone);
+
+  String get _today => ScheduleModel.formatDate(_now.date);
+
+  String get _stamp => clock.now().toUtc().toIso8601String();
+
+  Stream<List<AppointmentEntity>> watchArrivals(String branchId, DateTime day) => db
+      .watch(QueueSql.arrivals, parameters: <Object?>[branchId, ScheduleModel.formatDate(day)])
+      .map((List<DbRow> rows) => rows.map(AppointmentModel.fromRow).toList());
+
+  Stream<List<TicketEntity>> watchQueue(String branchId, DateTime day) => db
+      .watch(QueueSql.tickets, parameters: <Object?>[branchId, ScheduleModel.formatDate(day)])
+      .map((List<DbRow> rows) => rows.map(TicketModel.fromRow).toList());
+
+  Stream<List<QueueMoveEntity>> watchMoves(String branchId, DateTime day) => db
+      .watch(QueueSql.moves, parameters: <Object?>[branchId, ScheduleModel.formatDate(day)])
+      .map((List<DbRow> rows) => rows.map(TicketModel.moveFromRow).toList());
+
+  /// Raises today's ticket counter (start of the queue screen).
+  Future<void> reconcile() => numbering.reconcileTickets(_today);
+
+  Future<TicketEntity> _insertTicket(
+    DbTransaction tx, {
+    required AppointmentEntity a,
+    required double dueKey,
+    required bool onTime,
+  }) async {
+    final String date = _today;
+    final int serial = await numbering.nextTicketSerial(tx, date);
+    final String no = TicketNumber.format(identity.deviceCode, serial);
+    final String at = _stamp;
+    final String id = await tx.insert(Tables.queueTickets, <String, Object?>{
+      QueueTicketsCols.appointmentId: a.id,
+      QueueTicketsCols.branchId: a.branchId,
+      QueueTicketsCols.doctorId: a.doctorId,
+      QueueTicketsCols.contactId: a.contactId,
+      QueueTicketsCols.date: date,
+      QueueTicketsCols.ticketNo: no,
+      QueueTicketsCols.dueKey: dueKey,
+      QueueTicketsCols.urgent: 0,
+      QueueTicketsCols.bookedOnTime: onTime ? 1 : 0,
+      QueueTicketsCols.pinned: 0,
+      QueueTicketsCols.status: TicketStatus.waiting.value,
+      QueueTicketsCols.arrivedAt: at,
+    });
+    await tx.insertEvent(
+      contactId: a.contactId,
+      typeKey: 'patient_arrived',
+      data: <String, Object?>{'appointment_id': a.id, 'ticket_no': no},
+    );
+    return TicketEntity(
+      id: id,
+      appointmentId: a.id,
+      branchId: a.branchId,
+      doctorId: a.doctorId,
+      contactId: a.contactId,
+      date: date,
+      ticketNo: no,
+      dueKey: dueKey,
+      status: TicketStatus.waiting,
+      bookedOnTime: onTime,
+      arrivedAt: DateTime.parse(at),
+      patientName: a.patientName,
+      bookedStartsMin: a.startsMin,
+    );
+  }
+
+  /// "Arrived": a ticket for a booked patient.
+  Future<TicketEntity> arrive(ArriveParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final AppointmentEntity a = p.appointment;
+      final Failure? refused = AppointmentStatusRules.can(a.status, AppointmentAction.arrive);
+      if (refused != null) {
+        throw refused;
+      }
+      final ({double key, bool onTime}) due = DueKey.at(
+        a: a,
+        arrival: _now,
+        lateAfterMin: p.settings.lateAfterMin,
+      );
+      final TicketEntity t = await _insertTicket(tx, a: a, dueKey: due.key, onTime: due.onTime);
+      await tx.update(Tables.appointments, a.id, <String, Object?>{
+        AppointmentsCols.status: AppointmentStatus.arrived.value,
+      });
+      return t;
+    });
+  }
+
+  /// A walk-in: an appointment that arrives at once, and its ticket.
+  Future<TicketEntity> addWalkIn(WalkInParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final ClinicNow now = _now;
+      final int? max = p.settings.maxPerPeriod;
+      if (max != null && !p.overConfirmed) {
+        final int count = await _countInPeriod(tx, p.doctorId, p.branchId, now);
+        if (count >= max) {
+          throw const PeriodFullFailure();
+        }
+      }
+      final String id = await tx.insert(Tables.appointments, <String, Object?>{
+        AppointmentsCols.branchId: p.branchId,
+        AppointmentsCols.doctorId: p.doctorId,
+        AppointmentsCols.contactId: p.contactId,
+        AppointmentsCols.kind: AppointmentKind.walkIn.value,
+        AppointmentsCols.source: AppointmentSource.desk.value,
+        AppointmentsCols.date: ScheduleModel.formatDate(now.date),
+        AppointmentsCols.status: AppointmentStatus.arrived.value,
+        AppointmentsCols.confirmState: ConfirmState.none.value,
+      });
+      final AppointmentEntity a = AppointmentEntity(
+        id: id,
+        branchId: p.branchId,
+        doctorId: p.doctorId,
+        contactId: p.contactId,
+        kind: AppointmentKind.walkIn,
+        source: AppointmentSource.desk,
+        date: ScheduleModel.formatDate(now.date),
+        status: AppointmentStatus.arrived,
+      );
+      return _insertTicket(tx, a: a, dueKey: now.minutes.toDouble(), onTime: false);
+    });
+  }
+
+  /// Appointments and walk-ins of the doctor in the period running now (or the next one today).
+  Future<int> _countInPeriod(
+    DbTransaction tx,
+    String doctorId,
+    String branchId,
+    ClinicNow now,
+  ) async {
+    final DoctorHours hours = DoctorHours(
+      schedules: (await tx.getAll(BookingSql.schedules, <Object?>[
+        doctorId,
+      ])).map(ScheduleModel.fromRow).toList(),
+      periods: (await tx.getAll(BookingSql.periods, <Object?>[
+        doctorId,
+      ])).map(PeriodModel.fromRow).toList(),
+    );
+    final List<PeriodEntity> periods = hours.on(now.date, branchId: branchId);
+    PeriodEntity? current;
+    for (final PeriodEntity per in periods) {
+      if (now.minutes < per.startsMin + per.lengthMin) {
+        current = per;
+        break;
+      }
+    }
+    if (current == null) {
+      return 0;
+    }
+    final String date = ScheduleModel.formatDate(now.date);
+    final List<AppointmentEntity> booked = (await tx.getAll(BookingSql.doctorDay, <Object?>[
+      doctorId,
+      date,
+    ])).map(AppointmentModel.fromRow).toList();
+    final int fixed = FreeTimes.countIn(current, booked);
+    final int start = current.startsMin;
+    final int end = start + current.lengthMin;
+    final int walkIns = (await tx.getAll(QueueSql.doctorTickets, <Object?>[doctorId, date]))
+        .map(TicketModel.fromRow)
+        .where((TicketEntity t) => !t.bookedOnTime && t.bookedStartsMin == null)
+        .where((TicketEntity t) => t.dueKey >= start && t.dueKey < end)
+        .length;
+    return fixed + walkIns;
+  }
+
+  /// Undoes an arrival before the call: the number is retired, the appointment goes back.
+  Future<void> undoArrival(TicketActionParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final TicketEntity t = p.ticket;
+      if (t.status != TicketStatus.waiting) {
+        throw const NotCallableFailure();
+      }
+      if ((p.reasonCode ?? '').isEmpty) {
+        throw const ReasonRequiredFailure();
+      }
+      await tx.update(Tables.queueTickets, t.id, <String, Object?>{
+        QueueTicketsCols.status: TicketStatus.undone.value,
+      });
+      final DbRow? a = await tx.getOptional(
+        'SELECT kind, confirm_state FROM ${Tables.appointments} WHERE id = ?',
+        <Object?>[t.appointmentId],
+      );
+      if (a != null && a['kind'] != AppointmentKind.walkIn.value) {
+        final bool confirmed = a['confirm_state'] == ConfirmState.confirmed.value;
+        await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
+          AppointmentsCols.status:
+              (confirmed ? AppointmentStatus.confirmed : AppointmentStatus.booked).value,
+        });
+      }
+      await _move(
+        tx,
+        t,
+        QueueMoveAction.undoArrival,
+        t.dueKey,
+        t.dueKey,
+        p.reasonCode,
+        p.reasonText,
+      );
+      await _audit(tx, 'queue_arrival_undone', t.id, <String, Object?>{
+        'ticket_no': t.ticketNo,
+      }, p.reasonText ?? p.reasonCode);
+    });
+  }
+
+  /// Calls the head of the doctor's list.
+  Future<TicketEntity> callNext(CallNextParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      if (p.ordered.isEmpty) {
+        throw const NotCallableFailure();
+      }
+      final TicketEntity t = p.ordered.first;
+      await tx.update(Tables.queueTickets, t.id, <String, Object?>{
+        QueueTicketsCols.status: TicketStatus.called.value,
+        QueueTicketsCols.calledAt: _stamp,
+      });
+      await tx.insertEvent(
+        contactId: t.contactId,
+        typeKey: 'patient_called',
+        data: <String, Object?>{'ticket_no': t.ticketNo},
+      );
+      return t.copyWith(status: TicketStatus.called);
+    });
+  }
+
+  Future<void> setStage(StageParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final TicketEntity t = p.ticket;
+      final String at = _stamp;
+      switch (p.stage) {
+        case TicketStage.inRoom:
+          if (t.status != TicketStatus.waiting && t.status != TicketStatus.called) {
+            throw const NotCallableFailure();
+          }
+          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
+            QueueTicketsCols.status: TicketStatus.inRoom.value,
+            QueueTicketsCols.inRoomAt: at,
+          });
+          await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
+            AppointmentsCols.status: AppointmentStatus.inRoom.value,
+          });
+          await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_in_room');
+        case TicketStage.done:
+          if (t.status == TicketStatus.done || t.status == TicketStatus.left) {
+            throw const NotCallableFailure();
+          }
+          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
+            QueueTicketsCols.status: TicketStatus.done.value,
+            QueueTicketsCols.doneAt: at,
+          });
+          await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
+            AppointmentsCols.status: AppointmentStatus.done.value,
+          });
+          await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_done');
+        case TicketStage.left:
+          if (t.status == TicketStatus.done || t.status == TicketStatus.left) {
+            throw const NotCallableFailure();
+          }
+          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
+            QueueTicketsCols.status: TicketStatus.left.value,
+            QueueTicketsCols.doneAt: at,
+          });
+          await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_left');
+        case TicketStage.calledLater:
+          if (t.status != TicketStatus.called) {
+            throw const NotCallableFailure();
+          }
+          final double key = QueueOrder.afterNext(<TicketEntity>[t, ...p.ordered], t);
+          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
+            QueueTicketsCols.status: TicketStatus.waiting.value,
+            QueueTicketsCols.dueKey: key,
+            QueueTicketsCols.pinned: 1,
+          });
+          await _move(tx, t, QueueMoveAction.calledLater, t.dueKey, key, null, null);
+      }
+    });
+  }
+
+  Future<void> move(MoveParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final TicketEntity t = p.ticket;
+      if (t.status != TicketStatus.waiting) {
+        throw const NotCallableFailure();
+      }
+      if ((p.reasonCode ?? '').isEmpty) {
+        throw const ReasonRequiredFailure();
+      }
+      final double key = QueueOrder.keyBetween(p.before?.dueKey, p.after?.dueKey);
+      await tx.update(Tables.queueTickets, t.id, <String, Object?>{
+        QueueTicketsCols.dueKey: key,
+        QueueTicketsCols.pinned: 1,
+      });
+      await _move(tx, t, QueueMoveAction.move, t.dueKey, key, p.reasonCode, p.reasonText);
+      await _audit(tx, 'queue_moved', t.id, <String, Object?>{
+        'ticket_no': t.ticketNo,
+        'from': t.dueKey,
+        'to': key,
+      }, p.reasonText ?? p.reasonCode);
+    });
+  }
+
+  Future<void> setUrgent(UrgentParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final TicketEntity t = p.ticket;
+      if (p.urgent && (p.reasonCode ?? '').isEmpty) {
+        throw const ReasonRequiredFailure();
+      }
+      await tx.update(Tables.queueTickets, t.id, <String, Object?>{
+        QueueTicketsCols.urgent: p.urgent ? 1 : 0,
+      });
+      await _move(
+        tx,
+        t,
+        p.urgent ? QueueMoveAction.urgent : QueueMoveAction.notUrgent,
+        t.dueKey,
+        t.dueKey,
+        p.reasonCode,
+        p.reasonText,
+      );
+      await _audit(tx, 'queue_urgent', t.id, <String, Object?>{
+        'ticket_no': t.ticketNo,
+        'urgent': p.urgent,
+      }, p.reasonText ?? p.reasonCode);
+    });
+  }
+
+  Future<void> _move(
+    DbTransaction tx,
+    TicketEntity t,
+    QueueMoveAction action,
+    double from,
+    double to,
+    String? code,
+    String? text,
+  ) => tx.insert(Tables.queueMoves, <String, Object?>{
+    QueueMovesCols.ticketId: t.id,
+    QueueMovesCols.appointmentId: t.appointmentId,
+    QueueMovesCols.action: action.value,
+    QueueMovesCols.fromKey: from,
+    QueueMovesCols.toKey: to,
+    QueueMovesCols.reasonCode: code,
+    QueueMovesCols.reasonText: text,
+    QueueMovesCols.movedBy: identity.memberId,
+    QueueMovesCols.at: _stamp,
+  });
+
+  Future<void> _audit(
+    DbTransaction tx,
+    String action,
+    String entityId,
+    Map<String, Object?> diff,
+    String? reason,
+  ) => tx.insert(Tables.auditLog, <String, Object?>{
+    'actor_member_id': identity.memberId,
+    'entity': 'queue_tickets',
+    'entity_id': entityId,
+    'action': action,
+    'diff': jsonEncode(diff),
+    'reason': reason,
+    'at': _stamp,
+  });
+}

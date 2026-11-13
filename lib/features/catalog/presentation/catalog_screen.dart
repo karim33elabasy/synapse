@@ -112,14 +112,14 @@ class CatalogScreen extends StatelessWidget {
                 ),
               ),
               if (firstRun)
+                // The choose screen scrolls its own list; a scroll view here would give it an
+                // unbounded height and break its Expanded body (the app froze on first run).
                 Expanded(
-                  child: SingleChildScrollView(
-                    child: BlocProvider<ChooseSpecialtiesCubit>(
-                      create: (_) => createChooseCubit()..load(),
-                      child: ChooseSpecialtiesScreen(
-                        languageCode: lang,
-                        onDone: () => context.read<CatalogListCubit>().watch(),
-                      ),
+                  child: BlocProvider<ChooseSpecialtiesCubit>(
+                    create: (_) => createChooseCubit()..load(),
+                    child: ChooseSpecialtiesScreen(
+                      languageCode: lang,
+                      onDone: () => context.read<CatalogListCubit>().watch(),
                     ),
                   ),
                 )

@@ -1,0 +1,64 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/features/booking/presentation/book_sheet.dart';
+import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
+import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/presentation/patients_factory.dart';
+import 'package:synapse/features/patients/presentation/widgets/register_patient_sheet.dart';
+
+/// What the booking screens need from the route: provided by the shell.
+class BookingFactory {
+  const BookingFactory({
+    required this.createBookCubit,
+    this.createPatientAppointmentsCubit,
+    this.canBook = true,
+  });
+
+  final BookCubit Function() createBookCubit;
+  final PatientAppointmentsCubit Function()? createPatientAppointmentsCubit;
+
+  /// The member may book (`appointments.manage`).
+  final bool canBook;
+}
+
+/// Opens the Book sheet with the factories the shell provides. Does nothing without them.
+Future<void> openBookSheet(BuildContext context, {PatientSummaryEntity? patient}) async {
+  final BookingFactory? f = _read<BookingFactory>(context);
+  if (f == null || !f.canBook) {
+    return;
+  }
+  final PatientsFactory? patients = _read<PatientsFactory>(context);
+  await showBookSheet(
+    context,
+    createCubit: f.createBookCubit,
+    patient: patient,
+    onNewPatient: patients == null
+        ? null
+        : (BuildContext c) async {
+            final RegisterSheetResult? r = await showRegisterPatientSheet(c, factory: patients);
+            final PatientEntity? p = r?.patient;
+            return p == null
+                ? null
+                : PatientSummaryEntity(
+                    id: p.id,
+                    code: p.code,
+                    fullName: p.fullName,
+                    phone: p.phone,
+                    updatedAt: p.updatedAt,
+                    birthDate: p.birthDate,
+                  );
+          },
+  );
+}
+
+/// Reads [T] from the route, or null when the route does not provide it (tests of one screen).
+T? readOptional<T>(BuildContext context) => _read<T>(context);
+
+T? _read<T>(BuildContext context) {
+  try {
+    return RepositoryProvider.of<T>(context);
+  } on ProviderNotFoundException {
+    return null;
+  }
+}

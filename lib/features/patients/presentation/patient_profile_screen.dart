@@ -15,7 +15,9 @@ import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/widgets/edit_patient_sheet.dart';
@@ -106,11 +108,21 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
         final PatientEntity p = state.data;
         final bool wide = MediaQuery.sizeOf(context).width >= AppSizes.bpDesktop;
         final Widget details = PatientDetailsSection(patient: p);
-        const Widget side = Column(
+        final Widget side = Column(
           children: <Widget>[
-            PatientFamilySection(),
-            SizedBox(height: AppSizes.s16),
-            PatientHistorySection(),
+            PatientAppointmentsSection(
+              patient: PatientSummaryEntity(
+                id: p.id,
+                code: p.code,
+                fullName: p.fullName,
+                phone: p.phone,
+                updatedAt: p.updatedAt,
+                birthDate: p.birthDate,
+              ),
+            ),
+            const PatientFamilySection(),
+            const SizedBox(height: AppSizes.s16),
+            const PatientHistorySection(),
           ],
         );
         return CallbackShortcuts(
@@ -130,7 +142,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                     children: <Widget>[
                       Expanded(flex: 3, child: details),
                       const SizedBox(width: AppSizes.s16),
-                      const Expanded(flex: 2, child: side),
+                      Expanded(flex: 2, child: side),
                     ],
                   )
                 else ...<Widget>[details, const SizedBox(height: AppSizes.s16), side],

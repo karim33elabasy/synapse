@@ -1,0 +1,137 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_list_tile.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/presentation/book_sheet.dart';
+import 'package:synapse/features/booking/presentation/booking_factory.dart';
+import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
+import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+
+String appointmentStatusLabel(AppointmentStatus s) => switch (s) {
+  AppointmentStatus.booked => BookingStrings.statusBooked,
+  AppointmentStatus.confirmed => BookingStrings.statusConfirmed,
+  AppointmentStatus.arrived => BookingStrings.statusArrived,
+  AppointmentStatus.inRoom => BookingStrings.statusInRoom,
+  AppointmentStatus.done => BookingStrings.statusDone,
+  AppointmentStatus.noShow => BookingStrings.statusNoShow,
+  AppointmentStatus.cancelled => BookingStrings.statusCancelled,
+}.tr();
+
+AppTone appointmentStatusTone(AppointmentStatus s) => switch (s) {
+  AppointmentStatus.booked => AppTone.neutral,
+  AppointmentStatus.confirmed => AppTone.info,
+  AppointmentStatus.arrived || AppointmentStatus.inRoom => AppTone.warning,
+  AppointmentStatus.done => AppTone.success,
+  AppointmentStatus.noShow || AppointmentStatus.cancelled => AppTone.danger,
+};
+
+/// The patient's appointments on the profile, upcoming then past, with a Book button (T034).
+/// Shows nothing when the route provides no booking factory.
+class PatientAppointmentsSection extends StatelessWidget {
+  const PatientAppointmentsSection({required this.patient, super.key});
+
+  final PatientSummaryEntity patient;
+
+  @override
+  Widget build(BuildContext context) {
+    final BookingFactory? f = readOptional<BookingFactory>(context);
+    if (f == null || f.createPatientAppointmentsCubit == null) {
+      return const SizedBox.shrink();
+    }
+    final ClockService? clock = readOptional<ClockService>(context);
+    final DateTime now = clock?.now() ?? DateTime.now().toUtc();
+    final String today = DateFormat(
+      'yyyy-MM-dd',
+    ).format(ClinicTime.at(now, ClinicTime.clinicZone).date);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
+      child: BlocProvider<PatientAppointmentsCubit>(
+        create: (_) => f.createPatientAppointmentsCubit!()..watch(patient.id),
+        child: AppSection(
+          title: BookingStrings.appointmentsTitle.tr(),
+          icon: AppIcons.calendar,
+          action: f.canBook
+              ? AppButton(
+                  key: const ValueKey<String>('patient_book'),
+                  label: BookingStrings.book.tr(),
+                  variant: AppButtonVariant.soft,
+                  onPressed: () => openBookSheet(context, patient: patient),
+                )
+              : null,
+          child: BlocBuilder<PatientAppointmentsCubit, StreamState<List<AppointmentEntity>>>(
+            builder: (BuildContext context, StreamState<List<AppointmentEntity>> state) {
+              final List<AppointmentEntity> all =
+                  state is SuccessStreamState<List<AppointmentEntity>>
+                  ? state.data
+                  : const <AppointmentEntity>[];
+              if (all.isEmpty) {
+                return Text(BookingStrings.noAppointments.tr(), style: context.type.caption);
+              }
+              final List<AppointmentEntity> upcoming =
+                  all.where((AppointmentEntity a) => a.date.compareTo(today) >= 0).toList()
+                    ..sort((AppointmentEntity a, AppointmentEntity b) {
+                      final int d = a.date.compareTo(b.date);
+                      return d != 0 ? d : (a.startsMin ?? 0).compareTo(b.startsMin ?? 0);
+                    });
+              final List<AppointmentEntity> past = all
+                  .where((AppointmentEntity a) => a.date.compareTo(today) < 0)
+                  .take(10)
+                  .toList();
+              return _list(context, upcoming, past);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _list(
+    BuildContext context,
+    List<AppointmentEntity> upcoming,
+    List<AppointmentEntity> past,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        if (upcoming.isNotEmpty) ...<Widget>[
+          Text(BookingStrings.upcoming.tr(), style: context.type.label),
+          for (final AppointmentEntity a in upcoming) _row(context, a),
+        ],
+        if (past.isNotEmpty) ...<Widget>[
+          Text(BookingStrings.past.tr(), style: context.type.label),
+          for (final AppointmentEntity a in past) _row(context, a),
+        ],
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, AppointmentEntity a) {
+    final String lang = context.locale.languageCode;
+    final String when = <String>[
+      DateFormat('EEE d MMM', lang).format(DateTime.parse(a.date)),
+      if (a.startsMin != null) clockText(a.startsMin!),
+    ].join(' · ');
+    final String who = <String>[?a.doctorName, ?a.serviceName].join(' · ');
+    return AppListTile(
+      key: ValueKey<String>('appointment_${a.id}'),
+      title: when,
+      subtitle: Text(who, style: context.type.caption),
+      trailing: AppStatusChip(
+        label: appointmentStatusLabel(a.status),
+        tone: appointmentStatusTone(a.status),
+      ),
+    );
+  }
+}

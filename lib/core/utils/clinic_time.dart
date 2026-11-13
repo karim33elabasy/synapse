@@ -15,6 +15,9 @@ class ClinicNow {
 /// Converts an instant to the clinic's time zone. The zone database loads once per run.
 abstract class ClinicTime {
   static const String fallbackZone = 'Africa/Cairo';
+
+  /// The clinic's own time zone, set by `ClinicRulesWatcher` (specs/004).
+  static String clinicZone = fallbackZone;
   static bool _loaded = false;
 
   static ClinicNow at(DateTime instant, String timezone) {

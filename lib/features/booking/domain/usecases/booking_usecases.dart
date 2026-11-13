@@ -1,0 +1,366 @@
+import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/clinic_rules_repo.dart';
+import 'package:synapse/core/usecases/combine_latest.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
+import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
+import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
+import 'package:synapse/features/booking/domain/rules/free_times.dart';
+
+bool _canBook(CurrentMember? m) => m != null && m.can(Permission.appointmentsManage);
+bool _canSetUp(CurrentMember? m) => m != null && m.can(Permission.doctorsManage);
+
+/// The doctor's booking settings in force: the doctor's row over the clinic defaults.
+class WatchBookingSettingsUsecase extends StreamUsecase<BookingSettings, String> {
+  const WatchBookingSettingsUsecase({required this.repo, required this.rules});
+
+  final BookingRepo repo;
+  final ClinicRulesRepo rules;
+
+  @override
+  Stream<Either<Failure, BookingSettings>> call({required String params}) {
+    return rules.watchClinicRules().asyncExpand((Either<Failure, ClinicRules> r) {
+      return r.fold(
+        (Failure f) =>
+            Stream<Either<Failure, BookingSettings>>.value(Left<Failure, BookingSettings>(f)),
+        (ClinicRules c) => repo
+            .watchDoctorSettings(params, c.booking)
+            .map(
+              (Either<Failure, BookingSettings?> s) =>
+                  s.map((BookingSettings? v) => v ?? c.booking),
+            ),
+      );
+    });
+  }
+}
+
+/// Whether the doctor has a row of their own (false: "Use clinic defaults" is in effect).
+class WatchHasOwnBookingSettingsUsecase extends StreamUsecase<bool, String> {
+  const WatchHasOwnBookingSettingsUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, bool>> call({required String params}) => repo
+      .watchDoctorSettings(params, const BookingSettings())
+      .map((Either<Failure, BookingSettings?> s) => s.map((BookingSettings? v) => v != null));
+}
+
+class SaveBookingSettingsUsecase extends MainUsecase<Unit, SaveBookingSettingsParams> {
+  const SaveBookingSettingsUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  static Failure? validate(BookingSettings s) {
+    final bool ok =
+        s.defaultMinutes >= 5 &&
+        s.defaultMinutes <= 480 &&
+        s.defaultMinutes % 5 == 0 &&
+        (s.maxPerPeriod == null || (s.maxPerPeriod! >= 1 && s.maxPerPeriod! <= 500)) &&
+        s.lateAfterMin >= 0 &&
+        s.lateAfterMin <= 240 &&
+        s.followUpDays >= 0 &&
+        s.followUpDays <= 365;
+    return ok
+        ? null
+        : const ValidationFailure(field: 'booking', messageKey: 'sync.reasons.invalid_value');
+  }
+
+  @override
+  Future<Either<Failure, Unit>> call({required SaveBookingSettingsParams params}) async {
+    if (!_canSetUp(params.member)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    final Failure? bad = params.settings == null ? null : validate(params.settings!);
+    if (bad != null) {
+      return Left<Failure, Unit>(bad);
+    }
+    return repo.saveBookingSettings(params.doctorId, params.settings);
+  }
+}
+
+class ApplyBookingDefaultsToAllUsecase
+    extends MainUsecase<Unit, ({CurrentMember? member, BookingSettings settings})> {
+  const ApplyBookingDefaultsToAllUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({
+    required ({CurrentMember? member, BookingSettings settings}) params,
+  }) async {
+    if (!_canSetUp(params.member)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    final Failure? bad = SaveBookingSettingsUsecase.validate(params.settings);
+    if (bad != null) {
+      return Left<Failure, Unit>(bad);
+    }
+    return repo.applyToAll(params.settings);
+  }
+}
+
+class FreeTimesParams {
+  const FreeTimesParams({
+    required this.doctorId,
+    required this.branchId,
+    required this.day,
+    required this.minutes,
+    this.notBeforeMin,
+  });
+
+  final String doctorId;
+  final String branchId;
+  final DateTime day;
+
+  /// The service length; 0 uses the doctor's default.
+  final int minutes;
+  final int? notBeforeMin;
+}
+
+/// The doctor's free times on a day, live: re-runs when bookings, hours or settings change.
+class WatchFreeTimesUsecase extends StreamUsecase<List<FreeTime>, FreeTimesParams> {
+  const WatchFreeTimesUsecase({required this.repo, required this.settings});
+
+  final BookingRepo repo;
+  final WatchBookingSettingsUsecase settings;
+
+  @override
+  Stream<Either<Failure, List<FreeTime>>> call({required FreeTimesParams params}) {
+    return combineLatest3(
+      repo.watchDoctorHours(params.doctorId),
+      repo.watchDoctorDay(params.doctorId, params.day),
+      settings(params: params.doctorId),
+      (
+        Either<Failure, DoctorHours> h,
+        Either<Failure, List<AppointmentEntity>> d,
+        Either<Failure, BookingSettings> s,
+      ) => h.flatMap(
+        (DoctorHours hours) => d.flatMap(
+          (List<AppointmentEntity> day) => s.map(
+            (BookingSettings bs) => FreeTimes.of(
+              periods: hours.on(params.day, branchId: params.branchId),
+              booked: day,
+              minutes: params.minutes > 0 ? params.minutes : bs.defaultMinutes,
+              settings: bs,
+              notBeforeMin: params.notBeforeMin,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class WatchDoctorHoursUsecase extends StreamUsecase<DoctorHours, String> {
+  const WatchDoctorHoursUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, DoctorHours>> call({required String params}) =>
+      repo.watchDoctorHours(params);
+}
+
+class LastDoneVisitUsecase extends MainUsecase<DateTime?, ({String contactId, String doctorId})> {
+  const LastDoneVisitUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, DateTime?>> call({
+    required ({String contactId, String doctorId}) params,
+  }) => repo.lastDone(params.contactId, params.doctorId);
+}
+
+/// Books a fixed time. Refuses taken times, times outside the hours and full periods; asks once
+/// when the patient is already booked with the doctor that day.
+class BookAppointmentUsecase extends MainUsecase<String, BookParams> {
+  const BookAppointmentUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, String>> call({required BookParams params}) async {
+    if (!_canBook(params.member)) {
+      return const Left<Failure, String>(NotAllowedFailure());
+    }
+    if (params.minutes <= 0 || params.startsMin % 5 != 0) {
+      return const Left<Failure, String>(OutsideHoursFailure());
+    }
+    return repo.book(params);
+  }
+}
+
+class RescheduleAppointmentUsecase extends MainUsecase<Unit, RescheduleParams> {
+  const RescheduleAppointmentUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required RescheduleParams params}) async {
+    if (!_canBook(params.member)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.reschedule(params);
+  }
+}
+
+class CancelAppointmentUsecase extends MainUsecase<Unit, CancelParams> {
+  const CancelAppointmentUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required CancelParams params}) async {
+    if (!_canBook(params.member)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    if ((params.reasonCode ?? '').isEmpty) {
+      return const Left<Failure, Unit>(ReasonRequiredFailure());
+    }
+    return repo.cancel(params);
+  }
+}
+
+class MarkNoShowUsecase
+    extends MainUsecase<Unit, ({CurrentMember? member, List<AppointmentEntity> appointments})> {
+  const MarkNoShowUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({
+    required ({CurrentMember? member, List<AppointmentEntity> appointments}) params,
+  }) async {
+    if (!_canBook(params.member)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.markNoShow(params.appointments);
+  }
+}
+
+class RecordConfirmCallUsecase extends MainUsecase<Unit, ConfirmCallParams> {
+  const RecordConfirmCallUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required ConfirmCallParams params}) async {
+    if (!_canBook(params.member)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    if (params.outcome == ConfirmOutcome.cancelled && (params.reasonCode ?? '').isEmpty) {
+      return const Left<Failure, Unit>(ReasonRequiredFailure());
+    }
+    return repo.recordConfirmCall(params);
+  }
+}
+
+/// A branch's day with the ids of appointments in a time clash.
+class DayCalendar {
+  const DayCalendar({required this.appointments, required this.clashIds});
+
+  final List<AppointmentEntity> appointments;
+  final Set<String> clashIds;
+}
+
+class WatchDayCalendarUsecase
+    extends StreamUsecase<DayCalendar, ({String branchId, DateTime day})> {
+  const WatchDayCalendarUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, DayCalendar>> call({required ({String branchId, DateTime day}) params}) =>
+      repo
+          .watchDay(params.branchId, params.day)
+          .map(
+            (Either<Failure, List<AppointmentEntity>> r) => r.map(
+              (List<AppointmentEntity> l) =>
+                  DayCalendar(appointments: l, clashIds: ClashFinder.ids(l)),
+            ),
+          );
+}
+
+class WatchDoctorWeekUsecase
+    extends StreamUsecase<List<AppointmentEntity>, ({String doctorId, DateTime weekStart})> {
+  const WatchDoctorWeekUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<AppointmentEntity>>> call({
+    required ({String doctorId, DateTime weekStart}) params,
+  }) {
+    final DateTime s = params.weekStart;
+    return repo.watchDoctorRange(params.doctorId, s, DateTime(s.year, s.month, s.day + 6));
+  }
+}
+
+/// "Confirm tomorrow": the next working day's live bookings, uncalled first.
+class ConfirmList {
+  const ConfirmList({required this.day, required this.appointments});
+
+  final DateTime? day;
+  final List<AppointmentEntity> appointments;
+}
+
+class WatchConfirmListUsecase
+    extends StreamUsecase<ConfirmList, ({String branchId, DateTime today})> {
+  const WatchConfirmListUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, ConfirmList>> call({required ({String branchId, DateTime today}) params}) {
+    return repo
+        .watchBranchAhead(params.branchId, params.today)
+        .map(
+          (Either<Failure, List<AppointmentEntity>> r) => r.map((List<AppointmentEntity> all) {
+            final List<AppointmentEntity> live = all
+                .where(
+                  (AppointmentEntity a) =>
+                      a.status == AppointmentStatus.booked ||
+                      a.status == AppointmentStatus.confirmed,
+                )
+                .toList();
+            final DateTime? day = NextWorkingDay.of(
+              today: params.today,
+              bookedDays: <DateTime>{
+                for (final AppointmentEntity a in live) DateTime.parse(a.date),
+              },
+            );
+            if (day == null) {
+              return const ConfirmList(day: null, appointments: <AppointmentEntity>[]);
+            }
+            final List<AppointmentEntity> list =
+                live.where((AppointmentEntity a) => DateTime.parse(a.date) == day).toList()
+                  ..sort((AppointmentEntity a, AppointmentEntity b) {
+                    final int called = (a.confirmState == ConfirmState.none ? 0 : 1).compareTo(
+                      b.confirmState == ConfirmState.none ? 0 : 1,
+                    );
+                    return called != 0 ? called : (a.startsMin ?? 0).compareTo(b.startsMin ?? 0);
+                  });
+            return ConfirmList(day: day, appointments: list);
+          }),
+        );
+  }
+}
+
+class WatchPatientAppointmentsUsecase extends StreamUsecase<List<AppointmentEntity>, String> {
+  const WatchPatientAppointmentsUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<AppointmentEntity>>> call({required String params}) =>
+      repo.watchPatientAppointments(params);
+}
