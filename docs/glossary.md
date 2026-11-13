@@ -1007,3 +1007,15 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `billing.arrival.not_yet` | لسه | Not yet |
 | `billing.arrival.collect_now` | حصّلي دلوقتي | Collect now |
 | `billing.arrival.owes_body` | هتحصّلي دلوقتي ولا تفضل على حساب المريض؟ | Collect it now, or leave it on the patient's account? |
+| `billing.discount.button` | خصم | Discount |
+| `billing.discount.invoice` | خصم على الفاتورة | Invoice discount |
+| `billing.discount.title` | إعطاء خصم | Give a discount |
+| `billing.discount.amount` | مبلغ | Amount |
+| `billing.discount.percent` | نسبة | Percent |
+| `billing.discount.value_percent` | النسبة (%) | Percent (%) |
+| `billing.discount.reason` | السبب | Reason |
+| `billing.discount.apply` | طبّقي | Apply |
+| `billing.discount.remove` | شيلي الخصم | Remove |
+| `billing.discount.your_limit` | الحد المسموح لك: {}% | Your limit: {}% |
+| `billing.discount.above_limit` | أعلى من الحد المسموح لك ({}%) | Above your limit ({}%) |
+| `billing.discount.discounted_by` | خصم {} | Discount {} |

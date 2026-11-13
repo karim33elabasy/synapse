@@ -8,6 +8,9 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/clinic_rules_repo.dart';
+import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
@@ -62,6 +65,14 @@ class _Catalog implements CatalogRepo {
     bool onlyNeedingPrice = false,
     bool includeInactive = false,
   }) => _one(<ServiceEntity>[ServiceEntity.fake(id: 's1', name: 'Scaling', departmentId: 'dep')]);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
+}
+
+class _Rules implements ClinicRulesRepo {
+  @override
+  Stream<Either<Failure, ClinicRules>> watchClinicRules() => _one(const ClinicRules());
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
@@ -135,6 +146,8 @@ void main() {
       ),
       roundMinor: 100,
       watchOffered: _Offered(),
+      watchRules: WatchClinicRulesUsecase(repo: _Rules()),
+      loadLimit: LoadDiscountLimitUsecase(repo: repo),
       watchMethods: WatchPaymentMethodsUsecase(repo: repo),
       watchBalance: WatchPatientBalanceUsecase(repo: repo),
       resolvePrice: ResolveListPriceUsecase(repo: repo),

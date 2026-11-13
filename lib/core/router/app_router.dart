@@ -716,6 +716,8 @@ abstract class AppRouter {
         member: member,
         roundMinor: roundMinor,
         watchOffered: getIt(),
+        watchRules: getIt(),
+        loadLimit: getIt(),
         watchMethods: getIt(),
         watchBalance: getIt(),
         resolvePrice: getIt(),

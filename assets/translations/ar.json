@@ -1295,6 +1295,20 @@
       "not_yet": "لسه",
       "collect_now": "حصّلي دلوقتي",
       "owes_body": "هتحصّلي دلوقتي ولا تفضل على حساب المريض؟"
+    },
+    "discount": {
+      "button": "خصم",
+      "invoice": "خصم على الفاتورة",
+      "title": "إعطاء خصم",
+      "amount": "مبلغ",
+      "percent": "نسبة",
+      "value_percent": "النسبة (%)",
+      "reason": "السبب",
+      "apply": "طبّقي",
+      "remove": "شيلي الخصم",
+      "your_limit": "الحد المسموح لك: {}%",
+      "above_limit": "أعلى من الحد المسموح لك ({}%)",
+      "discounted_by": "خصم {}"
     }
   },
   "money_settings": {

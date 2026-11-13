@@ -5,6 +5,8 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
@@ -58,6 +60,9 @@ class LineDraft extends Equatable {
     this.listMinor,
     this.unitMinor,
     this.priceLoaded = false,
+    this.discount,
+    this.discountReasonCode,
+    this.discountReasonText,
   });
 
   final ServiceEntity service;
@@ -65,6 +70,9 @@ class LineDraft extends Equatable {
   final int? listMinor;
   final int? unitMinor;
   final bool priceLoaded;
+  final DiscountSpec? discount;
+  final String? discountReasonCode;
+  final String? discountReasonText;
 
   int get baseMinor => (unitMinor ?? 0) * qty;
   bool get needsPrice => priceLoaded && unitMinor == null;
@@ -75,16 +83,32 @@ class LineDraft extends Equatable {
     bool clearUnit = false,
     int? listMinor,
     bool? priceLoaded,
+    DiscountSpec? discount,
+    bool clearDiscount = false,
+    String? discountReasonCode,
+    String? discountReasonText,
   }) => LineDraft(
     service: service,
     qty: qty ?? this.qty,
     listMinor: listMinor ?? this.listMinor,
     unitMinor: clearUnit ? null : (unitMinor ?? this.unitMinor),
     priceLoaded: priceLoaded ?? this.priceLoaded,
+    discount: clearDiscount ? null : (discount ?? this.discount),
+    discountReasonCode: clearDiscount ? null : (discountReasonCode ?? this.discountReasonCode),
+    discountReasonText: clearDiscount ? null : (discountReasonText ?? this.discountReasonText),
   );
 
   @override
-  List<Object?> get props => <Object?>[service, qty, listMinor, unitMinor, priceLoaded];
+  List<Object?> get props => <Object?>[
+    service,
+    qty,
+    listMinor,
+    unitMinor,
+    priceLoaded,
+    discount,
+    discountReasonCode,
+    discountReasonText,
+  ];
 }
 
 class RecordVisitState extends Equatable {
@@ -99,6 +123,12 @@ class RecordVisitState extends Equatable {
     this.reference = '',
     this.amountMinor,
     this.useCredit = false,
+    this.invoiceDiscount,
+    this.invoiceDiscountReasonCode,
+    this.invoiceDiscountReasonText,
+    this.maxDiscountPct,
+    this.roundMinor = 100,
+    this.rules = const ClinicRules(),
     this.saving = false,
     this.failure,
     this.result,
@@ -116,11 +146,42 @@ class RecordVisitState extends Equatable {
   /// What the receptionist typed; null means "everything that is owed".
   final int? amountMinor;
   final bool useCredit;
+  final DiscountSpec? invoiceDiscount;
+  final String? invoiceDiscountReasonCode;
+  final String? invoiceDiscountReasonText;
+
+  /// The acting member's discount limit in percent; null = no limit.
+  final int? maxDiscountPct;
+  final int roundMinor;
+  final ClinicRules rules;
   final bool saving;
   final Failure? failure;
   final RecordVisitResult? result;
 
-  int get subtotalMinor => picked.fold<int>(0, (int a, LineDraft l) => a + l.baseMinor);
+  /// Prices, line discounts and the invoice discount worked out exactly (research R5).
+  InvoiceResult get bill => DiscountMath.apply(
+    <LineInput>[
+      for (final LineDraft l in picked)
+        LineInput(qty: l.qty, unitMinor: l.unitMinor ?? 0, discount: l.discount),
+    ],
+    invoiceDiscount,
+    roundMinor: roundMinor,
+  );
+
+  int get subtotalMinor => bill.totalMinor;
+  int get grossMinor => bill.subtotalMinor;
+  int get discountMinor => bill.lineDiscountMinor + bill.invoiceDiscountMinor;
+
+  bool get overLimit => !DiscountMath.withinLimit(
+    subtotalMinor: grossMinor,
+    totalDiscountMinor: discountMinor,
+    maxPct: maxDiscountPct,
+  );
+
+  bool get discountMissingReason =>
+      picked.any((LineDraft l) => l.discount != null && (l.discountReasonCode ?? '').isEmpty) ||
+      (invoiceDiscount != null && (invoiceDiscountReasonCode ?? '').isEmpty);
+
   bool get hasMissingPrice => picked.any((LineDraft l) => l.unitMinor == null);
 
   /// Credit that can be used on this visit.
@@ -154,6 +215,13 @@ class RecordVisitState extends Equatable {
     int? amountMinor,
     bool clearAmount = false,
     bool? useCredit,
+    DiscountSpec? invoiceDiscount,
+    bool clearInvoiceDiscount = false,
+    String? invoiceDiscountReasonCode,
+    String? invoiceDiscountReasonText,
+    int? maxDiscountPct,
+    int? roundMinor,
+    ClinicRules? rules,
     bool? saving,
     Failure? failure,
     bool clearFailure = false,
@@ -169,6 +237,16 @@ class RecordVisitState extends Equatable {
     reference: reference ?? this.reference,
     amountMinor: clearAmount ? null : (amountMinor ?? this.amountMinor),
     useCredit: useCredit ?? this.useCredit,
+    invoiceDiscount: clearInvoiceDiscount ? null : (invoiceDiscount ?? this.invoiceDiscount),
+    invoiceDiscountReasonCode: clearInvoiceDiscount
+        ? null
+        : (invoiceDiscountReasonCode ?? this.invoiceDiscountReasonCode),
+    invoiceDiscountReasonText: clearInvoiceDiscount
+        ? null
+        : (invoiceDiscountReasonText ?? this.invoiceDiscountReasonText),
+    maxDiscountPct: maxDiscountPct ?? this.maxDiscountPct,
+    roundMinor: roundMinor ?? this.roundMinor,
+    rules: rules ?? this.rules,
     saving: saving ?? this.saving,
     failure: clearFailure ? null : (failure ?? this.failure),
     result: result ?? this.result,
@@ -186,6 +264,12 @@ class RecordVisitState extends Equatable {
     reference,
     amountMinor,
     useCredit,
+    invoiceDiscount,
+    invoiceDiscountReasonCode,
+    invoiceDiscountReasonText,
+    maxDiscountPct,
+    roundMinor,
+    rules,
     saving,
     failure,
     result,
@@ -198,14 +282,27 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   RecordVisitCubit({
     required this.args,
     required this.member,
-    required this.roundMinor,
+    required int roundMinor,
     required WatchOfferedServicesUsecase watchOffered,
+    required WatchClinicRulesUsecase watchRules,
+    required LoadDiscountLimitUsecase loadLimit,
     required WatchPaymentMethodsUsecase watchMethods,
     required WatchPatientBalanceUsecase watchBalance,
     required this.resolvePrice,
     required this.record,
-  }) : super(const RecordVisitState()) {
+  }) : super(RecordVisitState(roundMinor: roundMinor)) {
+    unawaited(
+      loadLimit(params: const NoParams()).then(
+        (Either<Failure, int?> r) =>
+            r.fold((_) {}, (int? v) => _emit(state.copyWith(maxDiscountPct: v))),
+      ),
+    );
     _subs
+      ..add(
+        watchRules(params: const NoParams()).listen((Either<Failure, ClinicRules> r) {
+          r.fold((_) {}, (ClinicRules v) => _emit(state.copyWith(rules: v)));
+        }),
+      )
       ..add(
         watchOffered(params: args.doctorId).listen((Either<Failure, List<ServiceEntity>> r) {
           r.fold((Failure f) => _emit(state.copyWith(failure: f, servicesLoaded: true)), (
@@ -243,7 +340,6 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
 
   final RecordVisitArgs args;
   final CurrentMember? member;
-  final int roundMinor;
   final ResolveListPriceUsecase resolvePrice;
   final RecordVisitAndBillUsecase record;
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
@@ -344,6 +440,39 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     );
   }
 
+  /// A discount on one service (null removes it).
+  void setLineDiscount(
+    String serviceId,
+    DiscountSpec? spec, {
+    String? reasonCode,
+    String? reasonText,
+  }) {
+    _update(
+      serviceId,
+      (LineDraft l) => spec == null
+          ? l.copyWith(clearDiscount: true)
+          : l.copyWith(
+              discount: spec,
+              discountReasonCode: reasonCode,
+              discountReasonText: reasonText,
+            ),
+    );
+  }
+
+  /// A discount on the whole invoice (null removes it).
+  void setInvoiceDiscount(DiscountSpec? spec, {String? reasonCode, String? reasonText}) {
+    _emit(
+      spec == null
+          ? state.copyWith(clearInvoiceDiscount: true, clearAmount: true)
+          : state.copyWith(
+              invoiceDiscount: spec,
+              invoiceDiscountReasonCode: reasonCode,
+              invoiceDiscountReasonText: reasonText,
+              clearAmount: true,
+            ),
+    );
+  }
+
   void setAmount(int? minor) =>
       _emit(state.copyWith(amountMinor: minor, clearAmount: minor == null));
 
@@ -354,7 +483,12 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   void setUseCredit(bool on) => _emit(state.copyWith(useCredit: on, clearAmount: true));
 
   bool get canSave =>
-      state.picked.isNotEmpty && !state.hasMissingPrice && !state.saving && state.servicesLoaded;
+      state.picked.isNotEmpty &&
+      !state.hasMissingPrice &&
+      !state.saving &&
+      state.servicesLoaded &&
+      !state.overLimit &&
+      !state.discountMissingReason;
 
   /// Saves the visit, the invoice and (when [collect]) the payment. Returns the result, or null when
   /// refused (the reason is in `state.failure`).
@@ -374,7 +508,10 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
           doctorId: args.doctorId,
           branchId: args.branchId,
           appointmentId: args.appointmentId,
-          roundMinor: roundMinor,
+          roundMinor: state.roundMinor,
+          invoiceDiscount: state.invoiceDiscount,
+          invoiceDiscountReasonCode: state.invoiceDiscountReasonCode,
+          invoiceDiscountReasonText: state.invoiceDiscountReasonText,
           lines: <VisitLineParams>[
             for (final LineDraft l in state.picked)
               VisitLineParams(
@@ -383,7 +520,9 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
                 qty: l.qty,
                 unitPriceMinor: l.unitMinor!,
                 listPriceMinor: l.listMinor,
-                discount: null,
+                discount: l.discount,
+                discountReasonCode: l.discountReasonCode,
+                discountReasonText: l.discountReasonText,
               ),
           ],
           collect: collect && takes
@@ -416,13 +555,4 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     }
     return super.close();
   }
-}
-
-/// The part of [InvoiceResult] the sheet shows without discounts yet.
-extension LineDraftTotals on List<LineDraft> {
-  InvoiceResult plain(int roundMinor) => DiscountMath.apply(
-    <LineInput>[for (final LineDraft l in this) LineInput(qty: l.qty, unitMinor: l.unitMinor ?? 0)],
-    null,
-    roundMinor: roundMinor,
-  );
 }

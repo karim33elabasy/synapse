@@ -20,8 +20,10 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
+import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/billing/presentation/method_label.dart';
+import 'package:synapse/features/billing/presentation/widgets/discount_dialog.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 
 /// Opens the record-and-collect sheet. Returns what was saved, or null when closed.
@@ -163,6 +165,31 @@ class _BillPane extends StatelessWidget {
                 _LineRow(key: ValueKey<String>('line_${l.service.id}'), line: l, cur: cur),
             const SizedBox(height: AppSizes.s12),
             Divider(color: c.border),
+            if (s.picked.isNotEmpty)
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: AppButton(
+                      key: const ValueKey<String>('invoice_discount'),
+                      label: s.invoiceDiscount == null
+                          ? BillingStrings.invoiceDiscount.tr()
+                          : '${BillingStrings.invoiceDiscount.tr()}: ${_discountText(s.invoiceDiscount!, cur)}',
+                      variant: AppButtonVariant.ghost,
+                      onPressed: () => _askInvoiceDiscount(context),
+                    ),
+                  ),
+                  if (s.discountMinor > 0)
+                    Text(
+                      BillingStrings.discountedBy.tr(args: <String>[_fmt(s.discountMinor, cur)]),
+                      style: context.type.caption.copyWith(color: c.textMuted),
+                    ),
+                ],
+              ),
+            if (s.overLimit)
+              Text(
+                BillingStrings.aboveLimit.tr(args: <String>['${s.maxDiscountPct}']),
+                style: context.type.body.copyWith(color: c.danger),
+              ),
             Row(
               children: <Widget>[
                 Expanded(child: Text(BillingStrings.total.tr(), style: context.type.subtitle)),
@@ -224,7 +251,16 @@ class _LineRow extends StatelessWidget {
                   onChanged: (Money? m) => cubit.setUnitPrice(id, m?.minor),
                 ),
               ),
-              const SizedBox(width: AppSizes.s12),
+              const Spacer(),
+              AppMoney(Money(line.baseMinor, cur)),
+            ],
+          ),
+          const SizedBox(height: AppSizes.s4),
+          Wrap(
+            spacing: AppSizes.s8,
+            runSpacing: AppSizes.s4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
               if (line.needsPrice)
                 AppStatusChip(label: BillingStrings.typePrice.tr(), tone: AppTone.warning)
               else if (line.listMinor == null && line.unitMinor != null)
@@ -235,14 +271,64 @@ class _LineRow extends StatelessWidget {
                       '${BillingStrings.editedBadge.tr()} · ${BillingStrings.listPriceHint.tr(args: <String>[_fmt(line.listMinor!, cur)])}',
                   tone: AppTone.info,
                 ),
-              const Spacer(),
-              AppMoney(Money(line.baseMinor, cur)),
+              AppButton(
+                key: ValueKey<String>('discount_$id'),
+                label: line.discount == null
+                    ? BillingStrings.discountButton.tr()
+                    : BillingStrings.discountedBy.tr(
+                        args: <String>[_discountText(line.discount!, cur)],
+                      ),
+                variant: AppButtonVariant.ghost,
+                onPressed: () => _askLineDiscount(context, line),
+              ),
             ],
           ),
           Divider(color: c.border),
         ],
       ),
     );
+  }
+}
+
+String _discountText(DiscountSpec d, CurrencyCode cur) => d.percentBp != null
+    ? '${d.percentBp! / 100}%'
+    : MoneyFormat.amount(Money(d.amountMinor ?? 0, cur));
+
+Future<void> _askLineDiscount(BuildContext context, LineDraft line) async {
+  final RecordVisitCubit cubit = context.read<RecordVisitCubit>();
+  final DiscountEntry? e = await showDiscountDialog(
+    context,
+    title: '${BillingStrings.discountTitle.tr()} · ${line.service.name}',
+    currency: cubit.args.currency,
+    reasons: cubit.state.rules.discountReasons,
+    limitPct: cubit.state.maxDiscountPct,
+    initial: line.discount,
+    initialReasonCode: line.discountReasonCode,
+  );
+  if (e != null) {
+    cubit.setLineDiscount(
+      line.service.id,
+      e.spec,
+      reasonCode: e.reasonCode,
+      reasonText: e.reasonText,
+    );
+  }
+}
+
+Future<void> _askInvoiceDiscount(BuildContext context) async {
+  final RecordVisitCubit cubit = context.read<RecordVisitCubit>();
+  final RecordVisitState s = cubit.state;
+  final DiscountEntry? e = await showDiscountDialog(
+    context,
+    title: BillingStrings.invoiceDiscount.tr(),
+    currency: cubit.args.currency,
+    reasons: s.rules.discountReasons,
+    limitPct: s.maxDiscountPct,
+    initial: s.invoiceDiscount,
+    initialReasonCode: s.invoiceDiscountReasonCode,
+  );
+  if (e != null) {
+    cubit.setInvoiceDiscount(e.spec, reasonCode: e.reasonCode, reasonText: e.reasonText);
   }
 }
 

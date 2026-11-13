@@ -112,4 +112,16 @@ abstract class BillingStrings {
   static const String notYet = 'billing.arrival.not_yet';
   static const String collectNow = 'billing.arrival.collect_now';
   static const String arrivalOwesBody = 'billing.arrival.owes_body';
+  static const String discountButton = 'billing.discount.button';
+  static const String invoiceDiscount = 'billing.discount.invoice';
+  static const String discountTitle = 'billing.discount.title';
+  static const String discountAmount = 'billing.discount.amount';
+  static const String discountPercent = 'billing.discount.percent';
+  static const String discountValuePercent = 'billing.discount.value_percent';
+  static const String discountReasonLabel = 'billing.discount.reason';
+  static const String discountApply = 'billing.discount.apply';
+  static const String discountRemove = 'billing.discount.remove';
+  static const String yourLimit = 'billing.discount.your_limit';
+  static const String aboveLimit = 'billing.discount.above_limit';
+  static const String discountedBy = 'billing.discount.discounted_by';
 }

@@ -1295,6 +1295,20 @@
       "not_yet": "Not yet",
       "collect_now": "Collect now",
       "owes_body": "Collect it now, or leave it on the patient's account?"
+    },
+    "discount": {
+      "button": "Discount",
+      "invoice": "Invoice discount",
+      "title": "Give a discount",
+      "amount": "Amount",
+      "percent": "Percent",
+      "value_percent": "Percent (%)",
+      "reason": "Reason",
+      "apply": "Apply",
+      "remove": "Remove",
+      "your_limit": "Your limit: {}%",
+      "above_limit": "Above your limit ({}%)",
+      "discounted_by": "Discount {}"
     }
   },
   "money_settings": {

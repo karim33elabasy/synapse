@@ -262,3 +262,13 @@ class SaveRoleMoneyUsecase extends MainUsecase<Unit, Acting<SaveRoleMoneyParams>
     () => repo.saveRoleMoney(params.params),
   );
 }
+
+/// The acting member's discount limit in percent; null = no limit.
+class LoadDiscountLimitUsecase extends MainUsecase<int?, NoParams> {
+  const LoadDiscountLimitUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, int?>> call({required NoParams params}) => repo.maxDiscountPct();
+}
