@@ -46,6 +46,10 @@ import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
+import 'package:synapse/features/billing/data/repo/billing_repo_impl.dart';
+import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
+import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
 import 'package:synapse/features/booking/data/repo/booking_repo_impl.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
@@ -283,6 +287,22 @@ void registerDependencies({
       settings: getIt(),
     ),
   );
+  // Billing (slice 005)
+  getIt.registerLazySingleton(
+    () =>
+        LocalBillingDatasource(db: getIt(), identity: getIt(), clock: getIt(), numbering: getIt()),
+  );
+  getIt.registerLazySingleton<BillingRepo>(() => BillingRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => WatchPaymentMethodsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPatientBalanceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPatientMoneyUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchReviewFlagsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ResolveListPriceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordVisitAndBillUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CollectUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => TakeDepositUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => VoidInvoiceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RefundUsecase(repo: getIt()));
   // Catalog (slice 003)
   getIt.registerLazySingleton<PresetRepo>(() => PresetRepoImpl(source: getIt()));
   getIt.registerLazySingleton<CatalogRepo>(() => CatalogRepoImpl(datasource: getIt()));

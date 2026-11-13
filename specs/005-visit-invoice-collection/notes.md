@@ -12,3 +12,12 @@
 - Arabic PDF spike (T005): the `pdf` package shapes and orders Arabic itself; the embedded IBM Plex
   Sans Arabic builds a page without error (`test/core/documents/document_fonts_test.dart`). The visual
   check of joined letters is left to the owner's receipt preview.
+- **Done on the app side so far**: local schema and sync config (T021), upload routing with a connector
+  test (T022), `DiscountMath` and the other money rules with 10 tests (T024), entities (T025), failures
+  (T026), numbering moved to `core/utils/money_number.dart` (T027), the billing data source with
+  record/collect/deposit/void/refund and 3 offline tests (T028 billing part, T029), billing repo,
+  use cases and locator registration (T031, T033 billing part). `MoneyNumber` lives in core because
+  `NumberingService` is core and must not import a feature.
+- **Waiting on the owner**: Supabase's confirmation prompt for migration `100600` timed out twice
+  (the drop of the audit-log checks counts as destructive). Migrations `100000`–`100500` are applied
+  on dev; `100600`–`101400` are written and committed but not applied.

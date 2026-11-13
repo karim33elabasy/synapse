@@ -1,0 +1,31 @@
+import 'package:dartz/dartz.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
+import 'package:synapse/features/billing/domain/params/billing_params.dart';
+
+abstract class BillingRepo {
+  Stream<Either<Failure, List<PaymentMethodEntity>>> watchMethods();
+
+  Stream<Either<Failure, PatientBalance>> watchBalance(String contactId);
+
+  Stream<Either<Failure, PatientMoney>> watchMoney(String contactId);
+
+  Stream<Either<Failure, List<ReviewFlagEntity>>> watchReviewFlags();
+
+  Future<Either<Failure, ListPrice>> listPrice(ListPriceParams params);
+
+  /// The acting member's discount limit in percent; null = no limit.
+  Future<Either<Failure, int?>> maxDiscountPct();
+
+  Future<Either<Failure, RecordVisitResult>> recordVisit(RecordVisitParams params);
+
+  Future<Either<Failure, CollectResult>> collect(CollectParams params);
+
+  /// Returns the receipt number.
+  Future<Either<Failure, String>> deposit(DepositParams params);
+
+  Future<Either<Failure, Unit>> voidInvoice(VoidInvoiceParams params);
+
+  /// Returns the receipt number.
+  Future<Either<Failure, String>> refund(RefundParams params);
+}

@@ -13,6 +13,7 @@ import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
@@ -190,6 +191,17 @@ void main() {
       getIt<WatchSetupStatusUsecase>(),
       getIt<SetSetupDismissedUsecase>(),
       // slice 004 use cases
+      getIt<WatchPaymentMethodsUsecase>(),
+      getIt<WatchPatientBalanceUsecase>(),
+      getIt<WatchPatientMoneyUsecase>(),
+      getIt<WatchReviewFlagsUsecase>(),
+      getIt<ResolveListPriceUsecase>(),
+      getIt<RecordVisitAndBillUsecase>(),
+      getIt<CollectUsecase>(),
+      getIt<TakeDepositUsecase>(),
+      getIt<VoidInvoiceUsecase>(),
+      getIt<RefundUsecase>(),
+      // slice 005 use cases
     ];
     expect(built, everyElement(isNotNull));
   });

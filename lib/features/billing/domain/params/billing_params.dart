@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 
 /// One service ticked for a visit, with the price the receptionist ends up charging.
@@ -98,6 +99,22 @@ class RecordVisitParams extends Equatable {
 
   /// The acting member's discount limit in percent; null = no limit.
   final int? maxDiscountPct;
+
+  RecordVisitParams withLimit(int? maxPct) => RecordVisitParams(
+    contactId: contactId,
+    doctorId: doctorId,
+    branchId: branchId,
+    appointmentId: appointmentId,
+    lines: lines,
+    diagnosisItemIds: diagnosisItemIds,
+    notes: notes,
+    invoiceDiscount: invoiceDiscount,
+    invoiceDiscountReasonCode: invoiceDiscountReasonCode,
+    invoiceDiscountReasonText: invoiceDiscountReasonText,
+    collect: collect,
+    roundMinor: roundMinor,
+    maxDiscountPct: maxPct,
+  );
 
   @override
   List<Object?> get props => <Object?>[
@@ -223,6 +240,9 @@ class RefundParams extends Equatable {
   ];
 }
 
+/// Who is acting and what they ask for: the use case checks the member's permission first.
+typedef Acting<P> = ({CurrentMember? member, P params});
+
 /// The price list's answer for one service.
 class ListPrice extends Equatable {
   const ListPrice(this.minor);
@@ -232,4 +252,26 @@ class ListPrice extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[minor];
+}
+
+class ListPriceParams extends Equatable {
+  const ListPriceParams({required this.itemId, this.doctorId, this.branchId});
+
+  final String itemId;
+  final String? doctorId;
+  final String? branchId;
+
+  @override
+  List<Object?> get props => <Object?>[itemId, doctorId, branchId];
+}
+
+/// A saved collection: its receipt number and the amount taken.
+class CollectResult extends Equatable {
+  const CollectResult({required this.receiptNo, required this.paidMinor});
+
+  final String receiptNo;
+  final int paidMinor;
+
+  @override
+  List<Object?> get props => <Object?>[receiptNo, paidMinor];
 }
