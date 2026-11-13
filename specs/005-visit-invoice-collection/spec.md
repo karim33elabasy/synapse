@@ -30,6 +30,8 @@ is traceable to who took it, when and why; mistakes are fixed by a visible rever
 - Q: When a service has no price in the price list, who may type a price for that visit? → A: Anyone who records
   visits, logged only; and reception can always change the price of any service line when picking it for the
   patient (also logged, list price kept beside it).
+- Q: Which paper should receipts and visit slips print on? → A: Office paper only (A5 or A4); no thermal rolls in
+  this slice.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -331,7 +333,7 @@ the owner sees it in "To review", with who, when, how much and why it was flagge
 
 - **FR-023**: Every payment, deposit and refund MUST be able to print a receipt (clinic name and logo, branch,
   receipt number, date and time, patient, lines, discount, total, paid, method, balance after, the receptionist),
-  in the screen's language, as a printable document.
+  in the screen's language, as a printable document on A5 or A4 office paper (owner's choice, A5 by default).
 - **FR-024**: Reception MUST be able to print a visit slip at check-in (patient, doctor, date and time, ticket,
   the doctor's most used services and diagnoses as tick boxes); the owner MAY turn on printing it on every
   arrival.
@@ -401,8 +403,8 @@ the owner sees it in "To review", with who, when, how much and why it was flagge
   (owner's default 10%), collect and take deposits; void and refund are Owner only until the owner grants them.
 - **"Most used" services and diagnoses** are counted from the doctor's past visits; for a new doctor, the
   doctor's offered services in catalog order.
-- **The receipt is a printable document** opened in the system's print dialog (A5 or 80 mm thermal sizes); no
-  direct printer drivers in this slice.
+- **The receipt is a printable document** on A5 or A4 office paper, opened in the system's print dialog; thermal
+  receipt rolls and direct printer drivers are out of scope for this slice.
 - **Events** (visit recorded, invoice issued, payment received, refund, void) go to the patient's history,
   feeding the Phase 2 engine later.
 
