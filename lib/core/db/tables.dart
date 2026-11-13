@@ -34,12 +34,18 @@ abstract class Tables {
   static const String invoiceVoids = 'invoice_voids';
   static const String payments = 'payments';
   static const String reviewFlags = 'review_flags';
+  // Slice 006: the cash day. Days, closings and transfers are insert-only (record_money); accounts merge.
+  static const String cashAccounts = 'cash_accounts';
+  static const String cashDays = 'cash_days';
+  static const String cashDayClosings = 'cash_day_closings';
+  static const String cashTransfers = 'cash_transfers';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
   static const String memberSessions = 'member_sessions';
   static const String deviceRegistration = 'device_registration';
   static const String syncIssues = 'sync_issues';
+  static const String guidedSteps = 'guided_steps';
 
   /// Tables the PC writes and uploads. Each write carries `_metadata` naming its author.
   static const Set<String> withMetadata = <String>{
@@ -65,5 +71,9 @@ abstract class Tables {
     invoiceLines,
     invoiceVoids,
     payments,
+    cashAccounts,
+    cashDays,
+    cashDayClosings,
+    cashTransfers,
   };
 }

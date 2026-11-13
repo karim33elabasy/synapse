@@ -1415,5 +1415,21 @@
       "ticket": "Ticket",
       "print": "Print slip"
     }
+  },
+  "cash": {
+    "errors": {
+      "day_not_open": "Open the cash day to take cash.",
+      "clock_behind": "This PC's date and time look wrong. Set them, then try again.",
+      "already_open": "This PC already has an open cash day.",
+      "previous_open": "A cash day from an earlier date is still open. Close it first.",
+      "over_expected": "That is more than the cash expected in the drawer.",
+      "day_closed": "This cash day is already closed.",
+      "already_reversed": "This transfer was already reversed.",
+      "needs_reason": "Write the reason for the difference.",
+      "no_day": "There is no open cash day on this PC.",
+      "bad_amount": "Enter an amount above zero.",
+      "bad_account": "Choose where the cash goes.",
+      "no_permission": "You are not allowed to do this with cash."
+    }
   }
 }

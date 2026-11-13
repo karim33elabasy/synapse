@@ -15,6 +15,7 @@ import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
@@ -215,6 +216,19 @@ void main() {
       getIt<ReorderPaymentMethodsUsecase>(),
       getIt<SaveRoleMoneyUsecase>(),
       // slice 005 use cases
+      // slice 006 use cases
+      getIt<WatchOpenDayUsecase>(),
+      getIt<WatchCashDaysUsecase>(),
+      getIt<LoadCashDayUsecase>(),
+      getIt<WatchCashAccountsUsecase>(),
+      getIt<WatchCashSettingsUsecase>(),
+      getIt<PreviousClosingUsecase>(),
+      getIt<OpenCashDayUsecase>(),
+      getIt<CloseCashDayUsecase>(),
+      getIt<CloseOtherPcDayUsecase>(),
+      getIt<TransferCashUsecase>(),
+      getIt<ReverseTransferUsecase>(),
+      getIt<SaveCashAccountUsecase>(),
     ];
     expect(built, everyElement(isNotNull));
   });

@@ -57,6 +57,10 @@ import 'package:synapse/features/booking/data/repo/booking_repo_impl.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/clash_watcher.dart';
+import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
+import 'package:synapse/features/cash/data/repo/cash_repo_impl.dart';
+import 'package:synapse/features/cash/domain/repo/cash_repo.dart';
+import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/data/datasources/preset_source.dart';
 import 'package:synapse/features/catalog/data/repo/catalog_repo_impl.dart';
@@ -298,9 +302,36 @@ void registerDependencies({
   // Billing (slice 005)
   getIt.registerLazySingleton<BillingRemote>(() => SupabaseBillingRemote(pool: getIt()));
   getIt.registerLazySingleton(
-    () =>
-        LocalBillingDatasource(db: getIt(), identity: getIt(), clock: getIt(), numbering: getIt()),
+    () => LocalCashDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      serverTime: ServerTimeService(db: getIt()),
+    ),
   );
+  getIt.registerLazySingleton(
+    () => LocalBillingDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      numbering: getIt(),
+      cashDay: getIt<LocalCashDatasource>(),
+    ),
+  );
+  // Cash day (slice 006)
+  getIt.registerLazySingleton<CashRepo>(() => CashRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => WatchOpenDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchCashDaysUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadCashDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchCashAccountsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchCashSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => PreviousClosingUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => OpenCashDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CloseCashDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CloseOtherPcDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => TransferCashUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ReverseTransferUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveCashAccountUsecase(repo: getIt()));
   getIt.registerLazySingleton<BillingRepo>(
     () => BillingRepoImpl(datasource: getIt(), remote: getIt(), identity: getIt()),
   );

@@ -1051,3 +1051,15 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `visits.slip.print` | اطبعي ورقة الكشف | Print slip |
 | `setup.steps.money.title` | جهّزي الحسابات والإيصالات | Set up money and receipts |
 | `setup.steps.money.body` | اختاري إمتى مبلغ الكشف يتحسب وطرق الدفع وحدود الخصم وشكل الإيصال. | Choose when the visit fee is due, your payment methods, discount limits and how receipts print. |
+| `cash.errors.day_not_open` | افتحي يومية الخزنة الأول علشان تستلمي كاش. | Open the cash day to take cash. |
+| `cash.errors.clock_behind` | تاريخ ووقت الجهاز شكلهم غلط. اضبطيهم وجرّبي تاني. | This PC's date and time look wrong. Set them, then try again. |
+| `cash.errors.already_open` | الجهاز ده عنده يومية مفتوحة بالفعل. | This PC already has an open cash day. |
+| `cash.errors.previous_open` | في يومية من تاريخ قديم لسه مفتوحة. اقفليها الأول. | A cash day from an earlier date is still open. Close it first. |
+| `cash.errors.over_expected` | المبلغ ده أكتر من الكاش المتوقع في الدرج. | That is more than the cash expected in the drawer. |
+| `cash.errors.day_closed` | اليومية دي اتقفلت بالفعل. | This cash day is already closed. |
+| `cash.errors.already_reversed` | التحويل ده اتعكس قبل كده. | This transfer was already reversed. |
+| `cash.errors.needs_reason` | اكتبي سبب الفرق. | Write the reason for the difference. |
+| `cash.errors.no_day` | مفيش يومية مفتوحة على الجهاز ده. | There is no open cash day on this PC. |
+| `cash.errors.bad_amount` | اكتبي مبلغ أكبر من صفر. | Enter an amount above zero. |
+| `cash.errors.bad_account` | اختاري الكاش رايح فين. | Choose where the cash goes. |
+| `cash.errors.no_permission` | مش مسموح لك تعملي ده في الخزنة. | You are not allowed to do this with cash. |

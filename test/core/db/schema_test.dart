@@ -42,6 +42,11 @@ void main() {
       Tables.invoiceVoids,
       Tables.payments,
       Tables.reviewFlags,
+      Tables.cashAccounts,
+      Tables.cashDays,
+      Tables.cashDayClosings,
+      Tables.cashTransfers,
+      Tables.guidedSteps,
     });
   });
 
@@ -91,6 +96,7 @@ void main() {
       Tables.memberSessions,
       Tables.deviceRegistration,
       Tables.syncIssues,
+      Tables.guidedSteps,
     ]) {
       expect(_t(name).localOnly, isTrue, reason: name);
     }

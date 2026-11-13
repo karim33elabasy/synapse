@@ -23,8 +23,9 @@ create table public.cash_accounts (
   constraint cash_accounts_drawer_device check (kind <> 'drawer' or device_id is not null)
 );
 
+-- One live drawer per PC. Other kinds also carry the device that made them (the stamp), so they are not unique.
 create unique index cash_accounts_device_key on public.cash_accounts (org_id, device_id)
-  where device_id is not null and deleted_at is null;
+  where kind = 'drawer' and device_id is not null and deleted_at is null;
 create index cash_accounts_org_idx on public.cash_accounts (org_id, kind);
 
 create trigger cash_accounts_stamp before insert or update on public.cash_accounts

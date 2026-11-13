@@ -171,6 +171,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.paymentMethods:
       case Tables.visits:
       case Tables.visitItems:
+      case Tables.cashAccounts:
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -203,15 +204,14 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.invoiceLines:
       case Tables.invoiceVoids:
       case Tables.payments:
+      case Tables.cashDays:
+      case Tables.cashDayClosings:
+      case Tables.cashTransfers:
         if (e.op != UpdateType.put) {
           // Money is insert-only: nothing else is ever sent for it.
           throw const ChangeNotSendable('insert_only');
         }
-        await remote.recordMoney(
-          memberId: memberId,
-          table: e.table,
-          row: <String, dynamic>{...?e.opData, 'id': e.id},
-        );
+        await remote.recordMoney(memberId: memberId, table: e.table, row: _moneyRow(e));
       case Tables.reviewFlags:
         // Made on the server; the PC never sends it.
         throw const ChangeNotSendable('server_only');
@@ -259,6 +259,31 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     }
     return data;
   }
+
+  /// The money row `record_money` receives: JSON columns decoded and booleans sent as true/false.
+  static Map<String, dynamic> _moneyRow(CrudEntry e) {
+    final Map<String, dynamic> row = <String, dynamic>{...?e.opData, 'id': e.id};
+    for (final String k in _moneyJsonColumns) {
+      final Object? raw = row[k];
+      if (raw is String && raw.isNotEmpty) {
+        try {
+          row[k] = jsonDecode(raw);
+        } on FormatException {
+          // sent as text: the server refuses it as a bad row
+        }
+      }
+    }
+    for (final String k in _moneyBooleanColumns) {
+      final Object? raw = row[k];
+      if (raw is num) {
+        row[k] = raw != 0;
+      }
+    }
+    return row;
+  }
+
+  static const Set<String> _moneyJsonColumns = <String>{'count_details', 'method_totals'};
+  static const Set<String> _moneyBooleanColumns = <String>{'auto_opened', 'closed_elsewhere'};
 
   /// The row to insert. The app stores JSON columns as text; the server wants real JSON.
   static Map<String, dynamic> _jsonColumns(CrudEntry e) {

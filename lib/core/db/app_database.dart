@@ -155,6 +155,10 @@ class RowStamper {
 
 /// Wraps unexpected errors so only the type reaches logs and failures.
 Never rethrowAsStorage(Object error) {
+  // A rule refusal thrown inside a transaction (a Failure) keeps its own identity and message.
+  if (error is Failure) {
+    throw error;
+  }
   if (error is AppException) {
     throw error;
   }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
+import 'package:synapse/core/db/open_cash_day.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -26,12 +27,16 @@ class LocalBillingDatasource implements ArrivalHooks {
     required this.identity,
     required this.clock,
     required this.numbering,
+    this.cashDay,
   });
 
   final AppDatabase db;
   final CurrentIdentity identity;
   final ClockService clock;
   final NumberingService numbering;
+
+  /// The cash day of this PC (slice 006). Null in tests that do not use one.
+  final OpenCashDay? cashDay;
 
   static const Uuid _uuid = Uuid();
 
@@ -1379,7 +1384,22 @@ class LocalBillingDatasource implements ArrivalHooks {
     String? reversesPaymentId,
     String? reasonCode,
     String? reasonText,
-  }) {
+  }) async {
+    // A payment carries the cash day this PC has open (slice 006). Cash needs one when the clinic asks for it;
+    // credit use never touches the drawer.
+    String? cashDayId;
+    if (kind != 'credit_use' && cashDay != null) {
+      cashDayId = await cashDay!.openDayId(tx);
+      if (cashDayId == null && methodId != null) {
+        final DbRow? m = await tx.getOptional(
+          'SELECT kind FROM ${Tables.paymentMethods} WHERE id = ?',
+          <Object?>[methodId],
+        );
+        if (m?['kind'] == 'cash') {
+          throw const CashDayNotOpenFailure();
+        }
+      }
+    }
     return tx.insert(Tables.payments, <String, Object?>{
       'receipt_no': receiptNo,
       'group_id': groupId,
@@ -1396,6 +1416,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       'reason_text': _blank(reasonText),
       'received_by': identity.memberId,
       'paid_at': _stamp,
+      'cash_day_id': cashDayId,
     });
   }
 
