@@ -1167,6 +1167,10 @@
       "booking": {
         "title": "First booking",
         "body": "Book a first patient to see everything work together."
+      },
+      "money": {
+        "title": "Set up money and receipts",
+        "body": "Choose when the visit fee is due, your payment methods, discount limits and how receipts print."
       }
     }
   },

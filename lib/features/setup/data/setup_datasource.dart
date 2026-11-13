@@ -59,6 +59,7 @@ SELECT
       staff: _int(r['staff']),
       bookings: _int(r['bookings']),
       dismissed: r['dismissed'] == '1',
+      moneySaved: settings.containsKey('money'),
     );
   });
 

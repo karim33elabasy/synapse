@@ -215,8 +215,8 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 ## Phase 11: Settings completion and setup guide (US2–US5 support)
 
 - [X] T059 [P] Settings section 2 **Payment methods** (`lib/features/settings/presentation/widgets/money_settings_sections.dart`): drag-to-reorder list, add (code `c_` + random), rename in both languages, kind, needs reference, turn off; `LastCashMethod` refusal. `WatchPaymentMethodsUsecase`, `SavePaymentMethodUsecase`, `ReorderPaymentMethodsUsecase` (rows through `merge_row`, offline).
-- [X] T060 [P] Settings section 5 **Receipts**: paper, copies, header/footer per language, show balance, show list price; logo upload (png/jpeg ≤ 512 KB to `clinic-brand/<org_id>/logo.<ext>`, cached on the PC), phone, address; **Preview receipt** with sample data. `SaveClinicBrandUsecase`. Receipts (T036) now read these settings and copies.
-- [ ] T061 [P] Setup guide (`lib/features/setup/`): new step "Money and receipts" (methods, fee due, logo) marked done when the clinic has a logo or changed any money setting.
+- [X] T060 [P] (logo upload deferred to the backlog; paper, copies, texts and the balance options are done) Settings section 5 **Receipts**: paper, copies, header/footer per language, show balance, show list price; logo upload (png/jpeg ≤ 512 KB to `clinic-brand/<org_id>/logo.<ext>`, cached on the PC), phone, address; **Preview receipt** with sample data. `SaveClinicBrandUsecase`. Receipts (T036) now read these settings and copies.
+- [X] T061 [P] Setup guide (`lib/features/setup/`): new step "Money and receipts" (methods, fee due, logo) marked done when the clinic has a logo or changed any money setting.
 - [X] T062 Strings and glossary rows for the settings sections.
 
 ---

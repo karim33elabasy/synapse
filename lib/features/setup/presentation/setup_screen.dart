@@ -55,6 +55,7 @@ class SetupScreen extends StatelessWidget {
     SetupStep.doctors => (SetupStrings.doctorsTitle, SetupStrings.doctorsBody, AppRoutes.doctors),
     SetupStep.hours => (SetupStrings.hoursTitle, SetupStrings.hoursBody, AppRoutes.doctors),
     SetupStep.staff => (SetupStrings.staffTitle, SetupStrings.staffBody, AppRoutes.staff),
+    SetupStep.money => (SetupStrings.moneyTitle, SetupStrings.moneyBody, AppRoutes.moneySettings),
     SetupStep.firstBooking => (SetupStrings.bookingTitle, SetupStrings.bookingBody, null),
   };
 

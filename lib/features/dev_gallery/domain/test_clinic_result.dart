@@ -6,6 +6,7 @@ class TestClinicResult {
     required this.patients,
     required this.bookings,
     required this.tickets,
+    this.invoices = 0,
   });
 
   final int services;
@@ -13,4 +14,7 @@ class TestClinicResult {
   final int patients;
   final int bookings;
   final int tickets;
+
+  /// Invoices of the money data (visits, a void, a refund).
+  final int invoices;
 }

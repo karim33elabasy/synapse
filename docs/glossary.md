@@ -1049,3 +1049,5 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `visits.slip.doctor` | الدكتور | Doctor |
 | `visits.slip.ticket` | رقم الدور | Ticket |
 | `visits.slip.print` | اطبعي ورقة الكشف | Print slip |
+| `setup.steps.money.title` | جهّزي الحسابات والإيصالات | Set up money and receipts |
+| `setup.steps.money.body` | اختاري إمتى مبلغ الكشف يتحسب وطرق الدفع وحدود الخصم وشكل الإيصال. | Choose when the visit fee is due, your payment methods, discount limits and how receipts print. |

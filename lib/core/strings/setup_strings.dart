@@ -25,4 +25,6 @@ abstract class SetupStrings {
   static const String staffBody = 'setup.steps.staff.body';
   static const String bookingTitle = 'setup.steps.booking.title';
   static const String bookingBody = 'setup.steps.booking.body';
+  static const String moneyTitle = 'setup.steps.money.title';
+  static const String moneyBody = 'setup.steps.money.body';
 }

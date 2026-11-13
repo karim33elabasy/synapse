@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum SetupStep { region, services, prices, doctors, hours, staff, firstBooking }
+enum SetupStep { region, services, prices, doctors, hours, staff, money, firstBooking }
 
 /// How far the clinic's first setup has come (the setup guide), read live from this PC.
 class SetupStatus extends Equatable {
@@ -13,6 +13,7 @@ class SetupStatus extends Equatable {
     required this.staff,
     required this.bookings,
     required this.dismissed,
+    this.moneySaved = false,
   });
 
   final bool regionSaved;
@@ -26,6 +27,9 @@ class SetupStatus extends Equatable {
   /// The owner chose "Skip for now" on this PC.
   final bool dismissed;
 
+  /// The owner saved something in Settings → Money and receipts.
+  final bool moneySaved;
+
   bool isDone(SetupStep s) => switch (s) {
     SetupStep.region => regionSaved,
     SetupStep.services => services > 0,
@@ -33,6 +37,7 @@ class SetupStatus extends Equatable {
     SetupStep.doctors => doctors > 0,
     SetupStep.hours => doctors > 0 && doctorsWithoutHours == 0,
     SetupStep.staff => staff > 1,
+    SetupStep.money => moneySaved,
     SetupStep.firstBooking => bookings > 0,
   };
 
@@ -50,5 +55,6 @@ class SetupStatus extends Equatable {
     staff,
     bookings,
     dismissed,
+    moneySaved,
   ];
 }

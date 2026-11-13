@@ -10,6 +10,8 @@ import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
+import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
+import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
@@ -40,6 +42,7 @@ class TestClinicDatasource {
     required this.doctors,
     required this.booking,
     required this.queue,
+    this.billing,
   });
 
   final AppDatabase db;
@@ -50,6 +53,9 @@ class TestClinicDatasource {
   final LocalDoctorsDatasource doctors;
   final LocalBookingDatasource booking;
   final LocalQueueDatasource queue;
+
+  /// When given, the test clinic also gets visits, invoices and payments.
+  final LocalBillingDatasource? billing;
 
   static const String patientPrefix = 'TST-';
   static const List<int> _prices = <int>[15000, 20000, 25000, 30000, 50000, 75000];
@@ -291,7 +297,86 @@ class TestClinicDatasource {
       }
     }
 
+    // 6. Money: visits paid in full, in part and not at all, a deposit, a void and a refund.
+    int invoices = 0;
+    final LocalBillingDatasource? money = billing;
+    if (money != null && patientIds.length >= 5 && doctorIds.isNotEmpty) {
+      DbRow? cash = await db.getOptional(
+        "SELECT id FROM ${Tables.paymentMethods} WHERE code = 'cash' AND deleted_at IS NULL",
+      );
+      if (cash == null) {
+        final String id = await db.writeTransaction(
+          (DbTransaction tx) => tx.insert(Tables.paymentMethods, <String, Object?>{
+            'code': 'cash',
+            'kind': 'cash',
+            'name_i18n': '{}',
+            'needs_reference': 0,
+            'sort': 0,
+            'is_active': 1,
+          }),
+        );
+        cash = <String, Object?>{'id': id};
+      }
+      final String methodId = cash['id']! as String;
+      final List<DbRow> priced = await db.getAll(
+        'SELECT id, name, default_price_minor FROM ${Tables.catalogItems} '
+        "WHERE kind = 'service' AND default_price_minor IS NOT NULL AND deleted_at IS NULL "
+        'ORDER BY name LIMIT 6',
+      );
+      if (priced.length >= 2) {
+        VisitLineParams line(DbRow r) => VisitLineParams(
+          itemId: r['id']! as String,
+          description: r['name']! as String,
+          qty: 1,
+          unitPriceMinor: r['default_price_minor']! as int,
+          listPriceMinor: r['default_price_minor']! as int,
+        );
+        Future<RecordVisitResult> visit(int n, List<DbRow> rows, int? pay) => money.recordVisit(
+          RecordVisitParams(
+            contactId: patientIds[n],
+            doctorId: doctorIds.first,
+            branchId: branch,
+            roundMinor: 100,
+            lines: <VisitLineParams>[for (final DbRow r in rows) line(r)],
+            collect: pay == null ? null : CollectPart(amountMinor: pay, methodId: methodId),
+          ),
+        );
+        final int full =
+            (priced[0]['default_price_minor']! as int) + (priced[1]['default_price_minor']! as int);
+        final RecordVisitResult paid = await visit(0, priced.take(2).toList(), full);
+        final RecordVisitResult part = await visit(1, priced.take(2).toList(), full ~/ 2);
+        await visit(2, <DbRow>[priced[0]], null);
+        final RecordVisitResult toVoid = await visit(3, <DbRow>[priced[1]], null);
+        await money.voidInvoice(
+          VoidInvoiceParams(
+            invoiceId: toVoid.invoiceIds.first,
+            reasonCode: 'wrong_service',
+            reasonText: 'wrong_service',
+          ),
+        );
+        await money.deposit(
+          DepositParams(contactId: patientIds[4], amountMinor: 100000, methodId: methodId),
+        );
+        final DbRow? payment = await db.getOptional(
+          "SELECT id FROM ${Tables.payments} WHERE kind = 'payment' AND contact_id = ? LIMIT 1",
+          <Object?>[patientIds[0]],
+        );
+        if (payment != null) {
+          await money.refund(
+            RefundParams(
+              paymentId: payment['id']! as String,
+              amountMinor: 5000,
+              reasonCode: 'overcharged',
+              reasonText: 'overcharged',
+            ),
+          );
+        }
+        invoices = <RecordVisitResult>[paid, part].length + 3;
+      }
+    }
+
     return TestClinicResult(
+      invoices: invoices,
       services: items.length,
       doctors: doctorIds.length,
       patients: patientIds.length,

@@ -345,6 +345,7 @@ void registerDependencies({
       doctors: getIt(),
       booking: getIt(),
       queue: getIt(),
+      billing: getIt(),
     ),
   );
   getIt.registerLazySingleton<SampleDataRepo>(

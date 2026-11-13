@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
+import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
 import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
@@ -46,6 +47,12 @@ void main() {
         clock: t.clock,
         numbering: NumberingService(db: t.db, identity: id),
       ),
+      billing: LocalBillingDatasource(
+        db: t.db,
+        identity: id,
+        clock: t.clock,
+        numbering: NumberingService(db: t.db, identity: id),
+      ),
     );
     final TestClinicResult r = await fill.fill();
     expect(r.services, greaterThan(0));
@@ -53,6 +60,7 @@ void main() {
     expect(r.patients, greaterThan(10));
     expect(r.bookings, greaterThan(10));
     expect(r.tickets, greaterThan(0));
+    expect(r.invoices, greaterThan(0));
     final List<Map<String, Object?>> missingPrice = await t.db.getAll(
       "SELECT id FROM catalog_items WHERE kind = 'service' AND default_price_minor IS NULL",
     );
