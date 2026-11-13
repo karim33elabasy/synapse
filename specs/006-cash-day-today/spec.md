@@ -29,6 +29,8 @@ frequent actions and two guided flows that walk a new receptionist through a pat
   per PC; each PC opens and closes its own day.
 - Q: When closing, does the receptionist see the expected cash before typing her count? → A: No: blind count.
   She types the counted amount first, then sees the expected amount and the difference.
+- Q: Should a large closing difference go to the owner's "To review" automatically? → A: Yes, when it is above
+  an amount the owner sets in Settings → Money and receipts (default 50.00 in the clinic currency), short or over.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -94,7 +96,8 @@ totals are shown per method. A closed day can never be changed.
 1. **Given** an open day, **When** she starts closing, **Then** she types the counted amount before the expected
    cash is shown; **When** it equals the expected cash, **Then** the day is closed with no reason asked.
 2. **Given** a counted amount different from the expected cash, **When** she closes, **Then** a reason is
-   required and kept with the difference.
+   required and kept with the difference; **When** the difference is above the owner's threshold, **Then** a
+   "To review" item is raised for the owner.
 3. **Given** a closed day, **When** anyone tries to add money to it or change it, **Then** it is refused; a
    correction is a new entry on a later day.
 4. **Given** no internet, **When** she opens and closes the day, **Then** both work and reach the clinic later.
@@ -268,6 +271,8 @@ it on a visit; check in a patient who owes money and see "Reminded of 300.00 owe
 - **FR-007**: Closing MUST be a blind count: the counted amount is typed before the expected amount is shown
   (the opening count works the same way for the last closing amount). Closing MUST record the counted amount, the expected amount at closing, the difference, a reason
   when the difference is not zero, who closed it and when.
+- **FR-007a**: A closing difference larger than the owner's threshold (Settings → Money and receipts, default
+  50.00 in the clinic currency) MUST raise a "To review" item with the difference and the reason.
 - **FR-008**: A closed day MUST NOT be changed; new money on this PC MUST go to a new open day.
 - **FR-009**: The closing MUST show non-cash totals per payment method and the count of payments.
 - **FR-010**: A printable closing report MUST show all of the above in the screen's language, on the clinic's
