@@ -21,6 +21,13 @@ reception records what was done from the doctor's slip, the system prices it fro
 (slice 003), and the patient pays in full, in part, or later. Every pound is recorded once, never edited, and
 is traceable to who took it, when and why; mistakes are fixed by a visible reversal, not by changing history.
 
+## Clarifications
+
+### Session 2026-11-13
+
+- Q: Should a discount apply to the whole invoice, to single service lines, or to both? → A: Both: a discount per
+  line and an extra discount on the whole invoice; the role limit applies to their combined total.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Record the visit and collect (Priority: P1) 🎯 MVP
@@ -279,10 +286,13 @@ the owner sees it in "To review", with who, when, how much and why it was flagge
 
 **Discounts**
 
-- **FR-011**: Reception MUST be able to discount an invoice by amount or percent, with a required reason from
-  the clinic's list or typed.
-- **FR-012**: The owner MUST be able to set a maximum discount percent per role; a discount above the acting
-  member's limit MUST be refused on the PC, showing the limit.
+- **FR-011**: Reception MUST be able to discount any service line and also the whole invoice, each by amount or
+  percent, each with a required reason from the clinic's list or typed. The invoice discount MUST be spread across
+  the lines in proportion to their amounts after line discounts, so every line keeps its net amount (for doctor
+  shares in slice 015).
+- **FR-012**: The owner MUST be able to set a maximum discount percent per role; the limit applies to the
+  combined line and invoice discounts as a share of the subtotal, and a total above the acting member's limit MUST
+  be refused on the PC, showing the limit.
 - **FR-013**: Discount reasons MUST be an owner-edited list in both languages, like the move and cancel reasons
   of slice 004.
 
@@ -340,9 +350,10 @@ the owner sees it in "To review", with who, when, how much and why it was flagge
 
 - **Visit**: what happened in one encounter: patient, doctor, branch, the appointment when any, time, notes.
 - **Visit line**: one service or diagnosis on a visit, with quantity, tooth or body part, note.
-- **Invoice**: the bill for one visit (or for added services): number, lines, subtotal, discount and its reason,
+- **Invoice**: the bill for one visit (or for added services): number, lines, subtotal, line discounts, invoice discount and its reason,
   total, status (open, partly paid, paid, void), the patient, the doctor, the branch; never edited after issue.
-- **Invoice line**: service, description, quantity, unit price, price source (rule or typed), line total.
+- **Invoice line**: service, description, quantity, unit price, price source (rule or typed), line discount and
+  its reason, its share of the invoice discount, net line total.
 - **Payment**: money in (positive) or out (negative refund), kind (payment, deposit, refund), method,
   reference, the invoice or patient it applies to, who took it, when, which PC; a refund points to the payment
   it reverses.
