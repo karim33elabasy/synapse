@@ -58,4 +58,5 @@ abstract class SettingsStrings {
   static const String reasonEnglish = 'settings.booking.reason_en';
   static const String reasonsSave = 'settings.booking.reasons_save';
   static const String reasonTooLong = 'settings.booking.reason_too_long';
+  static const String reasonDragHint = 'settings.booking.reason_drag';
 }

@@ -6,13 +6,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
+import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
@@ -482,14 +486,10 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
                 ),
                 ltr: _otherCode == 'en',
               ),
-              AppSegmented<int>(
+              _ColorPicker(
                 key: const ValueKey<String>('specialty_color'),
-                label: CatalogStrings.specialtyColor.tr(),
                 value: _color,
                 onChanged: (int c) => setState(() => _color = c),
-                segments: <AppSegment<int>>[
-                  for (int i = 0; i < 8; i++) AppSegment<int>(value: i, label: '${i + 1}'),
-                ],
               ),
             ],
           ),
@@ -508,6 +508,52 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
           ],
         );
       },
+    );
+  }
+}
+
+/// The specialty colours as round swatches; the chosen one has a ring and a check.
+class _ColorPicker extends StatelessWidget {
+  const _ColorPicker({required this.value, required this.onChanged, super.key});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        Text(CatalogStrings.specialtyColor.tr(), style: context.type.label),
+        Wrap(
+          spacing: AppSizes.s8,
+          runSpacing: AppSizes.s8,
+          children: <Widget>[
+            for (int i = 0; i < AppColors.departmentHues.length; i++)
+              AppPressable(
+                key: ValueKey<String>('specialty_color_$i'),
+                semanticLabel: '${CatalogStrings.specialtyColor.tr()} ${i + 1}',
+                radius: AppSizes.s16,
+                onPressed: () => onChanged(i),
+                builder: (BuildContext _, PressState _) => Container(
+                  width: AppSizes.s32,
+                  height: AppSizes.s32,
+                  decoration: BoxDecoration(
+                    color: AppColors.departmentHues[i],
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: i == value ? c.textPrimary : c.surface,
+                      width: i == value ? 3 : 1,
+                    ),
+                  ),
+                  child: i == value ? Icon(AppIcons.check, size: 16, color: c.surface) : null,
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

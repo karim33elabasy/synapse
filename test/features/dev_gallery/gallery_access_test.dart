@@ -6,12 +6,17 @@ import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
+import 'package:synapse/features/dev_gallery/domain/test_clinic_result.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 
 import '../../helpers/fake_patients.dart';
 import '../../helpers/pump_app.dart';
 
 class _SampleRepo implements SampleDataRepo {
+  @override
+  Future<Either<Failure, TestClinicResult>> fillTestClinic() async =>
+      const Left<Failure, TestClinicResult>(NotFoundFailure());
+
   @override
   Future<Either<Failure, int>> loadSamplePatients({required int count}) async =>
       Right<Failure, int>(count);

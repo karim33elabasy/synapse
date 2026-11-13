@@ -34,6 +34,7 @@ import 'package:synapse/features/catalog/presentation/manager/what_price_cubit.d
 import 'package:synapse/features/catalog/presentation/price_entry_screen.dart';
 import 'package:synapse/features/catalog/presentation/service_sheet.dart';
 import 'package:synapse/features/catalog/presentation/what_price_dialog.dart';
+import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
@@ -490,7 +491,11 @@ abstract class AppRouter {
                 return _page(
                   s,
                   BlocProvider<SampleDataCubit>(
-                    create: (_) => SampleDataCubit(loadUsecase: getIt(), clearUsecase: getIt()),
+                    create: (_) => SampleDataCubit(
+                      loadUsecase: getIt(),
+                      clearUsecase: getIt(),
+                      fillUsecase: getIt.isRegistered<FillTestClinicUsecase>() ? getIt() : null,
+                    ),
                     child: const GalleryScreen(),
                   ),
                 );
@@ -594,6 +599,7 @@ abstract class AppRouter {
     watchConfirmListUsecase: getIt(),
     watchBookingSettingsUsecase: getIt(),
     watchFreeTimesUsecase: getIt(),
+    watchDoctorHoursUsecase: getIt(),
     rescheduleUsecase: getIt(),
     cancelUsecase: getIt(),
     markNoShowUsecase: getIt(),

@@ -12,6 +12,7 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
@@ -34,6 +35,7 @@ class CalendarState extends Equatable {
     this.week = const <AppointmentEntity>[],
     this.confirm = const ConfirmList(day: null, appointments: <AppointmentEntity>[]),
     this.settings = const <String, BookingSettings>{},
+    this.hours = const <String, DoctorHours>{},
     this.failure,
     this.busy = false,
     this.done = 0,
@@ -52,6 +54,9 @@ class CalendarState extends Equatable {
   final List<AppointmentEntity> week;
   final ConfirmList confirm;
   final Map<String, BookingSettings> settings;
+
+  /// Each doctor's schedules and periods (the day grid's working-hours bands).
+  final Map<String, DoctorHours> hours;
   final Failure? failure;
   final bool busy;
 
@@ -89,6 +94,7 @@ class CalendarState extends Equatable {
     List<AppointmentEntity>? week,
     ConfirmList? confirm,
     Map<String, BookingSettings>? settings,
+    Map<String, DoctorHours>? hours,
     Failure? Function()? failure,
     bool? busy,
     int? done,
@@ -104,6 +110,7 @@ class CalendarState extends Equatable {
     week: week ?? this.week,
     confirm: confirm ?? this.confirm,
     settings: settings ?? this.settings,
+    hours: hours ?? this.hours,
     failure: failure != null ? failure() : this.failure,
     busy: busy ?? this.busy,
     done: done ?? this.done,
@@ -122,6 +129,7 @@ class CalendarState extends Equatable {
     week,
     confirm,
     settings,
+    hours,
     failure,
     busy,
     done,
@@ -141,6 +149,7 @@ class CalendarCubit extends Cubit<CalendarState> {
     required this.watchConfirmListUsecase,
     required this.watchBookingSettingsUsecase,
     required this.watchFreeTimesUsecase,
+    required this.watchDoctorHoursUsecase,
     required this.rescheduleUsecase,
     required this.cancelUsecase,
     required this.markNoShowUsecase,
@@ -158,6 +167,7 @@ class CalendarCubit extends Cubit<CalendarState> {
   final WatchConfirmListUsecase watchConfirmListUsecase;
   final WatchBookingSettingsUsecase watchBookingSettingsUsecase;
   final WatchFreeTimesUsecase watchFreeTimesUsecase;
+  final WatchDoctorHoursUsecase watchDoctorHoursUsecase;
   final RescheduleAppointmentUsecase rescheduleUsecase;
   final CancelAppointmentUsecase cancelUsecase;
   final MarkNoShowUsecase markNoShowUsecase;
@@ -170,6 +180,7 @@ class CalendarCubit extends Cubit<CalendarState> {
   StreamSubscription<dynamic>? _confirm;
   final Map<String, StreamSubscription<dynamic>> _settings =
       <String, StreamSubscription<dynamic>>{};
+  final Map<String, StreamSubscription<dynamic>> _hours = <String, StreamSubscription<dynamic>>{};
   Timer? _timer;
 
   void start() {
@@ -226,6 +237,17 @@ class CalendarCubit extends Cubit<CalendarState> {
   }
 
   void _watchSettings(String doctorId) {
+    if (!_hours.containsKey(doctorId)) {
+      _hours[doctorId] = watchDoctorHoursUsecase(params: doctorId).listen((
+        Either<Failure, DoctorHours> r,
+      ) {
+        if (!isClosed) {
+          r.fold((_) {}, (DoctorHours h) {
+            emit(state.copyWith(hours: <String, DoctorHours>{...state.hours, doctorId: h}));
+          });
+        }
+      });
+    }
     if (_settings.containsKey(doctorId)) {
       return;
     }
@@ -341,17 +363,20 @@ class CalendarCubit extends Cubit<CalendarState> {
     );
   }
 
-  Future<bool> reschedule(AppointmentEntity a, DateTime day, int startsMin) => _run<Unit>(
-    () => rescheduleUsecase(
-      params: RescheduleParams(
-        member: member,
-        appointment: a,
-        date: day,
-        startsMin: startsMin,
-        settings: state.settingsOf(a.doctorId),
-      ),
-    ),
-  );
+  /// Moves [a] to [startsMin] on [day], with [doctorId] when it changes doctor (drag and drop).
+  Future<bool> reschedule(AppointmentEntity a, DateTime day, int startsMin, {String? doctorId}) =>
+      _run<Unit>(
+        () => rescheduleUsecase(
+          params: RescheduleParams(
+            member: member,
+            appointment: a,
+            date: day,
+            startsMin: startsMin,
+            doctorId: doctorId,
+            settings: state.settingsOf(doctorId ?? a.doctorId),
+          ),
+        ),
+      );
 
   Future<bool> cancel(AppointmentEntity a, ({String code, String text}) reason) => _run<Unit>(
     () => cancelUsecase(
@@ -399,6 +424,7 @@ class CalendarCubit extends Cubit<CalendarState> {
         _week,
         _confirm,
         ..._settings.values,
+        ..._hours.values,
       ].whereType<StreamSubscription<dynamic>>())
         s.cancel(),
     ]);

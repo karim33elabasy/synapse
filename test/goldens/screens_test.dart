@@ -7,6 +7,7 @@ import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
+import 'package:synapse/features/dev_gallery/domain/test_clinic_result.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
@@ -210,6 +211,10 @@ void main() {
 }
 
 class _SampleRepo implements SampleDataRepo {
+  @override
+  Future<Either<Failure, TestClinicResult>> fillTestClinic() async =>
+      const Left<Failure, TestClinicResult>(NotFoundFailure());
+
   @override
   Future<Either<Failure, int>> loadSamplePatients({required int count}) async =>
       Right<Failure, int>(count);

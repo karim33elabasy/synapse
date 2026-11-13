@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/dev_gallery/domain/test_clinic_result.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 
 abstract class SampleDataState {
@@ -28,6 +29,12 @@ class ClearedSampleDataState extends SampleDataState {
   final int count;
 }
 
+class FilledClinicState extends SampleDataState {
+  const FilledClinicState(this.result);
+
+  final TestClinicResult result;
+}
+
 class FailureSampleDataState extends SampleDataState {
   const FailureSampleDataState(this.failure);
 
@@ -35,11 +42,27 @@ class FailureSampleDataState extends SampleDataState {
 }
 
 class SampleDataCubit extends Cubit<SampleDataState> {
-  SampleDataCubit({required this.loadUsecase, required this.clearUsecase})
+  SampleDataCubit({required this.loadUsecase, required this.clearUsecase, this.fillUsecase})
     : super(const IdleSampleDataState());
 
   final LoadSamplePatientsUsecase loadUsecase;
   final ClearSamplePatientsUsecase clearUsecase;
+
+  /// "Fill a test clinic"; null where it is not available.
+  final FillTestClinicUsecase? fillUsecase;
+
+  Future<void> fillClinic() async {
+    final FillTestClinicUsecase? fill = fillUsecase;
+    if (fill == null || state is WorkingSampleDataState) {
+      return;
+    }
+    emit(const WorkingSampleDataState());
+    final Either<Failure, TestClinicResult> r = await fill(params: const NoParams());
+    if (isClosed) {
+      return;
+    }
+    emit(r.fold(FailureSampleDataState.new, FilledClinicState.new));
+  }
 
   Future<void> load(int count) async {
     if (state is WorkingSampleDataState) {

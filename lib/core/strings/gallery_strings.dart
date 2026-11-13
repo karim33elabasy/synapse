@@ -41,4 +41,7 @@ abstract class GalleryStrings {
   static const String price = 'gallery.price';
   static const String choose = 'gallery.choose';
   static const String addNew = 'gallery.add_new';
+  static const String fillClinic = 'gallery.fill_clinic';
+  static const String fillClinicHint = 'gallery.fill_clinic_hint';
+  static const String clinicFilled = 'gallery.clinic_filled';
 }

@@ -808,3 +808,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.book.day_full` | مليان | Full |
 | `booking.book.day_off` | إجازة | Off |
 | `booking.book.choose_doctor_first` | اختاري الدكتور عشان تشوفي الأيام الفاضية. | Choose the doctor to see the free days. |
+| `gallery.fill_clinic` | املي عيادة تجريبية | Fill a test clinic |
+| `gallery.fill_clinic_hint` | بتضيف تخصصات وخدمات بأسعارها، و4 دكاترة بمواعيدهم، ومرضى، وحجوزات أسبوع، ودور النهارده. شغليها تاني عشان تحجزي أكتر. | Adds specialties and services with prices, four doctors with hours, patients, a week of bookings and today's queue. Run it again to book more. |
+| `gallery.clinic_filled` | العيادة التجريبية جاهزة: {} خدمة، {} دكتور، {} مريض، {} حجز، {} في الدور | Test clinic ready: {} services, {} doctors, {} patients, {} bookings, {} in the queue |
+| `settings.booking.reason_drag` | اسحبي السبب من المقبض عشان تغيري الترتيب. | Drag a reason by its handle to change the order. |

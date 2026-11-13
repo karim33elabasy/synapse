@@ -29,6 +29,7 @@ abstract class AppIcons {
   static const IconData error = LucideIcons.circleAlert;
   static const IconData copy = LucideIcons.copy;
   static const IconData edit = LucideIcons.pencil;
+  static const IconData dragHandle = LucideIcons.gripVertical;
   static const IconData saved = LucideIcons.hardDrive;
   static const IconData syncUpToDate = LucideIcons.cloudCheck;
   static const IconData syncOffline = LucideIcons.cloudOff;

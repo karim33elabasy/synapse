@@ -17,6 +17,7 @@ import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -354,12 +355,6 @@ class _ReasonListState extends State<_ReasonList> {
     _items = <Reason>[...widget.initial];
   }
 
-  void _swap(int i, int j) => setState(() {
-    final Reason a = _items[i];
-    _items[i] = _items[j];
-    _items[j] = a;
-  });
-
   Future<Map<String, String>?> _texts(Map<String, String> initial) async {
     final TextEditingController ar = TextEditingController(text: initial['ar'] ?? '');
     final TextEditingController en = TextEditingController(text: initial['en'] ?? '');
@@ -427,10 +422,30 @@ class _ReasonListState extends State<_ReasonList> {
         spacing: AppSizes.s8,
         children: <Widget>[
           Text(widget.title, style: context.type.subtitle),
-          for (int i = 0; i < _items.length; i++)
-            Row(
+          Text(SettingsStrings.reasonDragHint.tr(), style: context.type.caption),
+          ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            itemCount: _items.length,
+            onReorderItem: (int from, int to) => setState(() {
+              final Reason r = _items.removeAt(from);
+              _items.insert(to, r);
+            }),
+            itemBuilder: (BuildContext context, int i) => Row(
+              key: ValueKey<String>('reason_row_${widget.list}_${_items[i].code}'),
               spacing: AppSizes.s8,
               children: <Widget>[
+                ReorderableDragStartListener(
+                  index: i,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.grab,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSizes.s4),
+                      child: Icon(AppIcons.dragHandle, size: 18, color: context.colors.textMuted),
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: AppCheckbox(
                     key: ValueKey<String>('reason_${widget.list}_${_items[i].code}'),
@@ -454,20 +469,9 @@ class _ReasonListState extends State<_ReasonList> {
                       }
                     },
                   ),
-                if (i > 0)
-                  AppButton(
-                    label: SettingsStrings.reasonUp.tr(),
-                    variant: AppButtonVariant.ghost,
-                    onPressed: () => _swap(i, i - 1),
-                  ),
-                if (i < _items.length - 1)
-                  AppButton(
-                    label: SettingsStrings.reasonDown.tr(),
-                    variant: AppButtonVariant.ghost,
-                    onPressed: () => _swap(i, i + 1),
-                  ),
               ],
             ),
+          ),
           Wrap(
             spacing: AppSizes.s8,
             alignment: WrapAlignment.end,

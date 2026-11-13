@@ -8,6 +8,7 @@ import 'package:synapse/core/strings/gallery_strings.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -181,6 +182,20 @@ class SurfaceSections extends StatelessWidget {
                   ),
                   tone: AppTone.info,
                 );
+              } else if (s is FilledClinicState) {
+                AppToast.show(
+                  context,
+                  message: GalleryStrings.clinicFilled.tr(
+                    args: <String>[
+                      '${s.result.services}',
+                      '${s.result.doctors}',
+                      '${s.result.patients}',
+                      '${s.result.bookings}',
+                      '${s.result.tickets}',
+                    ],
+                  ),
+                  tone: AppTone.success,
+                );
               } else if (s is FailureSampleDataState) {
                 AppToast.show(context, message: s.failure.messageKey.tr(), tone: AppTone.danger);
               }
@@ -190,7 +205,23 @@ class SurfaceSections extends StatelessWidget {
               return Wrap(
                 spacing: AppSizes.s12,
                 runSpacing: AppSizes.s12,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
+                  if (context.read<SampleDataCubit>().fillUsecase != null) ...<Widget>[
+                    AppButton(
+                      key: const ValueKey<String>('gallery_fill_clinic'),
+                      label: GalleryStrings.fillClinic.tr(),
+                      icon: AppIcons.add,
+                      isLoading: working,
+                      onPressed: working
+                          ? null
+                          : () => context.read<SampleDataCubit>().fillClinic(),
+                    ),
+                    SizedBox(
+                      width: 420,
+                      child: Text(GalleryStrings.fillClinicHint.tr(), style: context.type.caption),
+                    ),
+                  ],
                   AppButton(
                     key: const ValueKey<String>('gallery_load_samples'),
                     label: working

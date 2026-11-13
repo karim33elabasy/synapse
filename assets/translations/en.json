@@ -213,7 +213,10 @@
     "week": "Week",
     "price": "Price",
     "choose": "Choose",
-    "add_new": "Add a new one"
+    "add_new": "Add a new one",
+    "fill_clinic": "Fill a test clinic",
+    "fill_clinic_hint": "Adds specialties and services with prices, four doctors with hours, patients, a week of bookings and today's queue. Run it again to book more.",
+    "clinic_filled": "Test clinic ready: {} services, {} doctors, {} patients, {} bookings, {} in the queue"
   },
   "auth": {
     "errors": {
@@ -449,7 +452,8 @@
       "reason_ar": "Arabic text",
       "reason_en": "English text",
       "reasons_save": "Save the reasons",
-      "reason_too_long": "Write both texts, up to 60 characters each."
+      "reason_too_long": "Write both texts, up to 60 characters each.",
+      "reason_drag": "Drag a reason by its handle to change the order."
     }
   },
   "sync": {

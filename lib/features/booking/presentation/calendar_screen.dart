@@ -10,7 +10,6 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
-import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -22,7 +21,6 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
-import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_states.dart';
@@ -35,6 +33,7 @@ import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/manager/calendar_cubit.dart';
+import 'package:synapse/features/booking/presentation/widgets/day_grid.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
@@ -215,88 +214,28 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
           ),
         Expanded(
-          child: all.isEmpty
+          child: all.isEmpty && doctors.isEmpty
               ? AppEmptyState(icon: AppIcons.calendar, title: BookingStrings.noBookingsDay.tr())
-              : ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: <Widget>[
-                    for (final DoctorEntity d in doctors)
-                      SizedBox(
-                        width: 280,
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(end: AppSizes.s12),
-                          child: _doctorColumn(
-                            context,
-                            s,
-                            d,
-                            all.where((AppointmentEntity a) => a.doctorId == d.id).toList()..sort(
-                              (AppointmentEntity a, AppointmentEntity b) =>
-                                  (a.startsMin ?? 99999).compareTo(b.startsMin ?? 99999),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+              : DayGrid(
+                  day: s.day ?? s.today ?? DateTime.now(),
+                  doctors: doctors,
+                  appointments: all,
+                  hours: s.hours,
+                  clashIds: s.calendar.clashIds,
+                  isLate: s.isLate,
+                  onOpen: (AppointmentEntity a) => _details(context, a),
+                  canMove: widget.canManage,
+                  onDrop: (AppointmentEntity a, String doctorId, int startsMin) async {
+                    await _cubit.reschedule(
+                      a,
+                      s.day ?? DateTime.parse(a.date),
+                      startsMin,
+                      doctorId: doctorId == a.doctorId ? null : doctorId,
+                    );
+                  },
                 ),
         ),
       ],
-    );
-  }
-
-  Widget _doctorColumn(
-    BuildContext context,
-    CalendarState s,
-    DoctorEntity d,
-    List<AppointmentEntity> list,
-  ) {
-    return AppSection(
-      title: d.displayName,
-      child: list.isEmpty
-          ? Text(BookingStrings.noDoctorBookings.tr(), style: context.type.caption)
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSizes.s8,
-              children: <Widget>[for (final AppointmentEntity a in list) _block(context, s, a)],
-            ),
-    );
-  }
-
-  Widget _block(BuildContext context, CalendarState s, AppointmentEntity a) {
-    final AppColors c = context.colors;
-    final bool clash = s.calendar.clashIds.contains(a.id);
-    return AppPressable(
-      key: ValueKey<String>('block_${a.id}'),
-      onPressed: () => _details(context, a),
-      builder: (BuildContext _, PressState _) => Container(
-        padding: const EdgeInsets.all(AppSizes.s12),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(AppSizes.r8),
-          border: Border.all(color: clash ? c.danger : c.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSizes.s4,
-          children: <Widget>[
-            Text(_time(a), style: context.type.bodyStrong),
-            Text(a.patientName ?? '', style: context.type.body),
-            if (a.serviceName != null) Text(a.serviceName!, style: context.type.caption),
-            Wrap(
-              spacing: AppSizes.s4,
-              runSpacing: AppSizes.s4,
-              children: <Widget>[
-                AppStatusChip(
-                  label: appointmentStatusLabel(a.status),
-                  tone: appointmentStatusTone(a.status),
-                ),
-                if (clash) AppStatusChip(label: BookingStrings.clash.tr(), tone: AppTone.danger),
-                if (s.isLate(a))
-                  AppStatusChip(label: BookingStrings.late.tr(), tone: AppTone.warning),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 

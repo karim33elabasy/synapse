@@ -62,6 +62,7 @@ import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/resolve_price_usecase.dart';
 import 'package:synapse/features/catalog/domain/usecases/set_branch_price_usecase.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/sample_data_datasource.dart';
+import 'package:synapse/features/dev_gallery/data/datasources/test_clinic_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
@@ -279,7 +280,21 @@ void registerDependencies({
   getIt.registerLazySingleton<DoctorsRepo>(() => DoctorsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<AlertsRepo>(() => AlertsRepoImpl(service: getIt()));
-  getIt.registerLazySingleton<SampleDataRepo>(() => SampleDataRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(
+    () => TestClinicDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      presets: getIt(),
+      catalog: getIt(),
+      doctors: getIt(),
+      booking: getIt(),
+      queue: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton<SampleDataRepo>(
+    () => SampleDataRepoImpl(datasource: getIt(), testClinic: getIt()),
+  );
 
   // ======================= Use cases ======================
   // Auth and devices
@@ -358,6 +373,7 @@ void registerDependencies({
   // Sample data (development tools)
   getIt.registerLazySingleton(() => LoadSamplePatientsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ClearSamplePatientsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => FillTestClinicUsecase(repo: getIt()));
   // Patients
   getIt.registerLazySingleton(() => WatchPatientsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientUsecase(repo: getIt()));
