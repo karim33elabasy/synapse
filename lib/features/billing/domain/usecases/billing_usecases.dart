@@ -146,3 +146,41 @@ class RefundUsecase extends MainUsecase<String, Acting<RefundParams>> {
     () => repo.refund(params.params),
   );
 }
+
+/// What a receipt prints, read from this PC by its number.
+class BuildReceiptUsecase extends MainUsecase<ReceiptEntity, String> {
+  const BuildReceiptUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, ReceiptEntity>> call({required String params}) => repo.receipt(params);
+}
+
+/// The clinic's money settings, read once when a money screen opens.
+class LoadMoneySettingsUsecase extends MainUsecase<MoneySettings, NoParams> {
+  const LoadMoneySettingsUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, MoneySettings>> call({required NoParams params}) => repo.moneySettings();
+}
+
+class LoadClinicCurrencyUsecase extends MainUsecase<String, NoParams> {
+  const LoadClinicCurrencyUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, String>> call({required NoParams params}) => repo.currencyCode();
+}
+
+class LoadBookedItemUsecase extends MainUsecase<String?, String> {
+  const LoadBookedItemUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, String?>> call({required String params}) => repo.bookedItemId(params);
+}

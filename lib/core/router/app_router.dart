@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
@@ -10,6 +11,7 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
+import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
@@ -17,6 +19,12 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
+import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
+import 'package:synapse/features/billing/presentation/billing_factory.dart';
+import 'package:synapse/features/billing/presentation/documents/receipt_pdf.dart';
+import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
+import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/calendar_screen.dart';
@@ -184,6 +192,7 @@ abstract class AppRouter {
                         : null,
                   ),
                 ),
+                RepositoryProvider<BillingFactory>.value(value: _billingFactory(context, lock)),
                 RepositoryProvider<GlobalSearchFactory>.value(
                   value: GlobalSearchFactory(
                     () => WatchPatientsCubit(watchPatientsUsecase: getIt(), limit: 8),
@@ -665,6 +674,56 @@ abstract class AppRouter {
     clock: getIt(),
     member: lock ? _currentMember(context) : null,
   );
+
+  static BillingFactory _billingFactory(BuildContext context, bool lock) {
+    final CurrentMember? member = lock ? _currentMember(context) : null;
+    return BillingFactory(
+      canRecord: lock && _can(context, Permission.visitsRecord),
+      canCollect: lock && _can(context, Permission.billingCollect),
+      canVoid: lock && _can(context, Permission.billingVoid),
+      canRefund: lock && _can(context, Permission.billingRefund),
+      createRecordVisitCubit: (RecordVisitArgs args, int roundMinor) => RecordVisitCubit(
+        args: args,
+        member: member,
+        roundMinor: roundMinor,
+        watchOffered: getIt(),
+        watchMethods: getIt(),
+        watchBalance: getIt(),
+        resolvePrice: getIt(),
+        record: getIt(),
+      ),
+      createPatientMoneyCubit: (String contactId, String currency) => PatientMoneyCubit(
+        contactId: contactId,
+        member: member,
+        watchMoney: getIt(),
+        watchMethods: getIt(),
+        collectUsecase: getIt(),
+        depositUsecase: getIt(),
+        voidUsecase: getIt(),
+        refundUsecase: getIt(),
+        currency: currency,
+      ),
+      loadMoneySettings: () async => (await getIt<LoadMoneySettingsUsecase>()(
+        params: const NoParams(),
+      )).getOrElse(MoneySettings.new),
+      loadCurrency: () async => (await getIt<LoadClinicCurrencyUsecase>()(
+        params: const NoParams(),
+      )).getOrElse(() => 'EGP'),
+      loadBookedItem: (String appointmentId) async =>
+          (await getIt<LoadBookedItemUsecase>()(params: appointmentId)).getOrElse(() => null),
+      printReceipt: (String receiptNo, {bool copy = false}) async {
+        final ReceiptEntity? r = (await getIt<BuildReceiptUsecase>()(
+          params: receiptNo,
+        )).fold((_) => null, (ReceiptEntity e) => e);
+        if (r == null) {
+          return false;
+        }
+        final String lang = context.mounted ? context.locale.languageCode : 'en';
+        final Uint8List bytes = await ReceiptPdf.build(r, language: lang, copy: copy);
+        return getIt<DocumentPrinter>().print(bytes, name: receiptNo);
+      },
+    );
+  }
 
   static CurrentMember? _currentMember(BuildContext context) {
     final SessionState s = context.read<SessionBloc>().state;

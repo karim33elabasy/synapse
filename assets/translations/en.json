@@ -1169,6 +1169,119 @@
       "no_permission": "You don't have permission for this.",
       "last_cash_method": "The clinic needs at least one active cash method.",
       "print_failed": "Printing did not work. Try again or save the PDF."
+    },
+    "record": {
+      "title": "Record visit",
+      "services": "Services",
+      "search": "Search services",
+      "usually": "Usually",
+      "bill": "Bill",
+      "empty_bill": "Tick the services the doctor did.",
+      "price": "Price",
+      "qty": "Qty",
+      "list_price": "List price {}",
+      "typed": "Typed",
+      "edited": "Edited",
+      "type_price": "Type a price",
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "amount": "Amount",
+      "method": "Payment method",
+      "reference": "Reference number",
+      "leaves_owed": "Leaves {} owed",
+      "goes_to_credit": "{} goes to the patient's credit",
+      "paid_in_full": "Paid in full",
+      "save_print": "Save and print",
+      "save_no_pay": "Save without paying",
+      "saved_receipt": "Saved. Receipt {}",
+      "saved": "Visit saved",
+      "reprint": "Print again",
+      "close": "Close",
+      "no_services": "No services to offer for this doctor yet."
+    },
+    "balance": {
+      "owes": "Owes {}",
+      "credit": "In credit {}"
+    },
+    "methods": {
+      "cash": "Cash",
+      "card": "Card",
+      "instapay": "InstaPay",
+      "wallet": "Mobile wallet"
+    },
+    "status": {
+      "open": "Open",
+      "partly_paid": "Partly paid",
+      "paid": "Paid",
+      "overpaid": "Overpaid",
+      "void": "Void"
+    },
+    "money": {
+      "tab": "Money",
+      "empty": "No invoices or payments yet.",
+      "invoice": "Invoice {}",
+      "kind_payment": "Payment",
+      "kind_deposit": "Deposit",
+      "kind_refund": "Refund",
+      "kind_credit_use": "Credit used",
+      "paid_of": "Paid {} of {}"
+    },
+    "actions": {
+      "collect": "Collect",
+      "deposit": "Deposit",
+      "void": "Void invoice",
+      "refund": "Refund",
+      "record_visit": "Record visit"
+    },
+    "dialogs": {
+      "collect_title": "Collect payment",
+      "deposit_title": "Take a deposit",
+      "void_title": "Void invoice",
+      "refund_title": "Refund",
+      "reason": "Reason",
+      "use_credit": "Use credit ({})",
+      "refund_to_patient": "Back to the patient",
+      "refund_to_credit": "Into the patient's credit",
+      "max_refund": "Up to {}",
+      "confirm_void": "Void",
+      "confirm_refund": "Refund",
+      "split_pays": "Pays {} in full",
+      "split_leaves": "{} left on {}",
+      "split_credit": "{} goes to credit"
+    },
+    "receipt": {
+      "title": "Receipt",
+      "refund_title": "Refund receipt",
+      "deposit_title": "Deposit receipt",
+      "number": "Receipt no.",
+      "patient": "Patient",
+      "date": "Date",
+      "item": "Service",
+      "discount": "Discount",
+      "paid": "Paid now",
+      "method": "Method",
+      "balance": "Balance on the patient",
+      "received_by": "Received by",
+      "copy": "Copy",
+      "list_price": "list {}"
+    },
+    "reasons": {
+      "other": "Other",
+      "void": {
+        "wrong_patient": "Wrong patient",
+        "wrong_service": "Wrong service",
+        "entered_twice": "Entered twice"
+      },
+      "refund": {
+        "patient_returned": "Patient returned it",
+        "overcharged": "Overcharged",
+        "not_done": "Service not done"
+      },
+      "system": {
+        "services_changed": "Services changed",
+        "arrival_undone": "Arrival undone",
+        "review_reversed": "Reversed from To review"
+      }
     }
   }
 }

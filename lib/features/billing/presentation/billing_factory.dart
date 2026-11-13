@@ -1,0 +1,56 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
+import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
+import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
+
+/// What the money screens need from the route: who may do what, and how to build their logic.
+class BillingFactory {
+  const BillingFactory({
+    required this.createRecordVisitCubit,
+    required this.createPatientMoneyCubit,
+    required this.loadMoneySettings,
+    required this.loadCurrency,
+    required this.loadBookedItem,
+    required this.printReceipt,
+    this.canRecord = false,
+    this.canCollect = false,
+    this.canVoid = false,
+    this.canRefund = false,
+  });
+
+  final PatientMoneyCubit Function(String contactId, String currency) createPatientMoneyCubit;
+
+  /// [roundMinor] is the clinic's rounding step, read when the sheet opens.
+  final RecordVisitCubit Function(RecordVisitArgs args, int roundMinor) createRecordVisitCubit;
+
+  final Future<MoneySettings> Function() loadMoneySettings;
+  final Future<String> Function() loadCurrency;
+
+  /// The service booked for an appointment (null for a walk-in).
+  final Future<String?> Function(String appointmentId) loadBookedItem;
+
+  /// Builds the receipt of the number and sends it to the print dialog. False when it could not.
+  final Future<bool> Function(String receiptNo, {bool copy}) printReceipt;
+
+  /// `visits.record`.
+  final bool canRecord;
+
+  /// `billing.collect`.
+  final bool canCollect;
+
+  /// `billing.void`.
+  final bool canVoid;
+
+  /// `billing.refund`.
+  final bool canRefund;
+}
+
+/// The factory the route provides, or null when it does not (tests of one screen).
+BillingFactory? readBillingFactory(BuildContext context) {
+  try {
+    return RepositoryProvider.of<BillingFactory>(context);
+  } on FlutterError {
+    return null;
+  }
+}

@@ -28,4 +28,13 @@ abstract class BillingRepo {
 
   /// Returns the receipt number.
   Future<Either<Failure, String>> refund(RefundParams params);
+
+  Future<Either<Failure, MoneySettings>> moneySettings();
+
+  Future<Either<Failure, String>> currencyCode();
+
+  Future<Either<Failure, String?>> bookedItemId(String appointmentId);
+
+  /// Everything the receipt of [receiptNo] prints, from this PC.
+  Future<Either<Failure, ReceiptEntity>> receipt(String receiptNo);
 }

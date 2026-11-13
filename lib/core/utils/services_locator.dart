@@ -24,6 +24,7 @@ import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
+import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
@@ -303,6 +304,11 @@ void registerDependencies({
   getIt.registerLazySingleton(() => TakeDepositUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => VoidInvoiceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RefundUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => BuildReceiptUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadMoneySettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadClinicCurrencyUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadBookedItemUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => const DocumentPrinter());
   // Catalog (slice 003)
   getIt.registerLazySingleton<PresetRepo>(() => PresetRepoImpl(source: getIt()));
   getIt.registerLazySingleton<CatalogRepo>(() => CatalogRepoImpl(datasource: getIt()));

@@ -412,3 +412,147 @@ class MoneySettings extends Equatable {
     showListPrice,
   ];
 }
+
+/// One service line as printed on a receipt.
+class ReceiptLine extends Equatable {
+  const ReceiptLine({
+    required this.description,
+    required this.qty,
+    required this.unitMinor,
+    required this.listMinor,
+    required this.discountMinor,
+    required this.totalMinor,
+    this.site,
+  });
+
+  final String description;
+  final int qty;
+  final int unitMinor;
+  final int? listMinor;
+  final int discountMinor;
+  final int totalMinor;
+  final String? site;
+
+  @override
+  List<Object?> get props => <Object?>[
+    description,
+    qty,
+    unitMinor,
+    listMinor,
+    discountMinor,
+    totalMinor,
+    site,
+  ];
+}
+
+/// Money taken on a receipt: one row per method used (payments, deposits, refunds).
+class ReceiptPayment extends Equatable {
+  const ReceiptPayment({
+    required this.kind,
+    required this.amountMinor,
+    required this.method,
+    this.reference,
+    this.reasonText,
+  });
+
+  final PaymentKind kind;
+  final int amountMinor;
+
+  /// The payment method as a payment-method entity code; resolved to words when printed.
+  final PaymentMethodEntity? method;
+  final String? reference;
+  final String? reasonText;
+
+  @override
+  List<Object?> get props => <Object?>[kind, amountMinor, method, reference, reasonText];
+}
+
+/// Everything a receipt prints (specs/005 ui-contract "Documents"), read from this PC.
+class ReceiptEntity extends Equatable {
+  const ReceiptEntity({
+    required this.receiptNo,
+    required this.issuedAt,
+    required this.currency,
+    required this.clinicName,
+    required this.branchName,
+    required this.patientName,
+    required this.patientCode,
+    required this.lines,
+    required this.payments,
+    required this.subtotalMinor,
+    required this.lineDiscountMinor,
+    required this.invoiceDiscountMinor,
+    required this.invoiceDiscountReason,
+    required this.totalMinor,
+    required this.paidNowMinor,
+    required this.balanceMinor,
+    required this.receivedBy,
+    required this.settings,
+    this.phone,
+    this.addressAr,
+    this.addressEn,
+    this.invoiceNumbers = const <String>[],
+    this.logo,
+  });
+
+  final String receiptNo;
+  final DateTime issuedAt;
+  final String currency;
+  final String clinicName;
+  final String branchName;
+  final String patientName;
+  final String patientCode;
+  final List<ReceiptLine> lines;
+  final List<ReceiptPayment> payments;
+  final List<String> invoiceNumbers;
+  final int subtotalMinor;
+  final int lineDiscountMinor;
+  final int invoiceDiscountMinor;
+  final String? invoiceDiscountReason;
+  final int totalMinor;
+  final int paidNowMinor;
+
+  /// What the patient owes now (negative: in credit).
+  final int balanceMinor;
+  final String receivedBy;
+  final MoneySettings settings;
+  final String? phone;
+  final String? addressAr;
+  final String? addressEn;
+
+  /// PNG or JPEG bytes of the clinic logo, when it has been downloaded to this PC.
+  final List<int>? logo;
+
+  bool get isRefund => payments.any((ReceiptPayment p) => p.kind == PaymentKind.refund);
+  bool get isDepositOnly =>
+      lines.isEmpty &&
+      payments.isNotEmpty &&
+      payments.every((ReceiptPayment p) => p.kind == PaymentKind.deposit);
+
+  @override
+  List<Object?> get props => <Object?>[
+    receiptNo,
+    issuedAt,
+    currency,
+    clinicName,
+    branchName,
+    patientName,
+    patientCode,
+    lines,
+    payments,
+    invoiceNumbers,
+    subtotalMinor,
+    lineDiscountMinor,
+    invoiceDiscountMinor,
+    invoiceDiscountReason,
+    totalMinor,
+    paidNowMinor,
+    balanceMinor,
+    receivedBy,
+    settings,
+    phone,
+    addressAr,
+    addressEn,
+    logo,
+  ];
+}

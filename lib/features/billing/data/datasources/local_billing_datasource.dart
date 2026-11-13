@@ -5,6 +5,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/features/billing/data/datasources/billing_sql.dart';
 import 'package:synapse/features/billing/data/models/billing_models.dart';
@@ -363,6 +364,176 @@ class LocalBillingDatasource {
       );
       return receipt;
     });
+  }
+
+  /// The clinic's money settings (defaults for anything the owner never set).
+  Future<MoneySettings> moneySettings() async {
+    final DbRow? org = await db.getOptional(
+      'SELECT settings, currency FROM ${Tables.organizations} LIMIT 1',
+    );
+    Object? decoded;
+    try {
+      decoded = jsonDecode((org?['settings'] as String?) ?? '{}');
+    } on Object {
+      decoded = null;
+    }
+    final Object? money = decoded is Map<String, dynamic> ? decoded['money'] : null;
+    return MoneySettings.fromJson(
+      money is Map<String, dynamic> ? money : null,
+      currencyExponent: CurrencyCode.of((org?['currency'] as String?) ?? 'EGP').exponent,
+    );
+  }
+
+  /// The service booked for an appointment, ticked first when the visit is recorded.
+  Future<String?> bookedItemId(String appointmentId) async {
+    final DbRow? r = await db.getOptional(
+      'SELECT item_id FROM ${Tables.appointments} WHERE id = ?',
+      <Object?>[appointmentId],
+    );
+    return r?['item_id'] as String?;
+  }
+
+  /// The clinic currency code.
+  Future<String> currencyCode() async {
+    final DbRow? org = await db.getOptional('SELECT currency FROM ${Tables.organizations} LIMIT 1');
+    return (org?['currency'] as String?) ?? 'EGP';
+  }
+
+  /// Everything the receipt of [receiptNo] prints.
+  Future<ReceiptEntity> receipt(String receiptNo) async {
+    final List<DbRow> pays = await db.getAll(
+      'SELECT * FROM ${Tables.payments} WHERE receipt_no = ? ORDER BY paid_at, id',
+      <Object?>[receiptNo],
+    );
+    if (pays.isEmpty) {
+      throw const NotFoundFailure();
+    }
+    final String contactId = pays.first['contact_id'] as String;
+    final DbRow? contact = await db.getOptional(
+      'SELECT full_name, code FROM ${Tables.contacts} WHERE id = ?',
+      <Object?>[contactId],
+    );
+    final DbRow? org = await db.getOptional('SELECT * FROM ${Tables.organizations} LIMIT 1');
+    final DbRow? branch = await db.getOptional(
+      'SELECT name FROM ${Tables.branches} WHERE id = ?',
+      <Object?>[pays.first['branch_id']],
+    );
+    final DbRow? by = await db.getOptional(
+      'SELECT display_name FROM ${Tables.members} WHERE id = ?',
+      <Object?>[pays.first['received_by']],
+    );
+    Map<String, dynamic> json(Object? raw) {
+      try {
+        final Object? v = jsonDecode((raw as String?) ?? '{}');
+        return v is Map<String, dynamic> ? v : <String, dynamic>{};
+      } on Object {
+        return <String, dynamic>{};
+      }
+    }
+
+    final String currency = (org?['currency'] as String?) ?? 'EGP';
+    final Map<String, dynamic> settings = json(org?['settings']);
+    final Map<String, dynamic> brand = json(org?['brand']);
+    final Map<String, dynamic> address = brand['address'] is Map<String, dynamic>
+        ? brand['address'] as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    final Map<String, PaymentMethodEntity> methods = <String, PaymentMethodEntity>{
+      for (final DbRow r in await db.getAll('SELECT * FROM ${Tables.paymentMethods}'))
+        r['id'] as String: BillingModels.method(r),
+    };
+    final List<ReceiptPayment> payments = <ReceiptPayment>[];
+    for (final DbRow p in pays) {
+      final PaymentEntity e = BillingModels.payment(p);
+      if (e.kind == PaymentKind.creditUse) {
+        continue;
+      }
+      payments.add(
+        ReceiptPayment(
+          kind: e.kind,
+          amountMinor: e.amountMinor,
+          method: e.methodId == null ? null : methods[e.methodId],
+          reference: e.reference,
+          reasonText: e.reasonText,
+        ),
+      );
+    }
+
+    final List<String> invoiceIds = <String>{
+      for (final DbRow p in pays)
+        if (p['invoice_id'] != null) p['invoice_id'] as String,
+    }.toList();
+    final List<ReceiptLine> lines = <ReceiptLine>[];
+    final List<String> numbers = <String>[];
+    int subtotal = 0;
+    int lineDisc = 0;
+    int invDisc = 0;
+    int total = 0;
+    String? invReason;
+    for (final String id in invoiceIds) {
+      final DbRow? inv = await db.getOptional(
+        'SELECT * FROM ${Tables.invoices} WHERE id = ?',
+        <Object?>[id],
+      );
+      if (inv == null) {
+        continue;
+      }
+      numbers.add(inv['number'] as String);
+      subtotal += _i(inv['subtotal_minor']);
+      lineDisc += _i(inv['line_discount_minor']);
+      invDisc += _i(inv['invoice_discount_minor']);
+      total += _i(inv['total_minor']);
+      invReason ??= inv['invoice_discount_reason_text'] as String?;
+      final List<DbRow> ls = await db.getAll(
+        'SELECT * FROM ${Tables.invoiceLines} WHERE invoice_id = ? ORDER BY sort',
+        <Object?>[id],
+      );
+      for (final DbRow l in ls) {
+        lines.add(
+          ReceiptLine(
+            description: l['description'] as String,
+            qty: _i(l['qty']),
+            unitMinor: _i(l['unit_price_minor']),
+            listMinor: l['list_price_minor'] == null ? null : _i(l['list_price_minor']),
+            discountMinor: _i(l['discount_minor']) + _i(l['invoice_discount_share_minor']),
+            totalMinor: _i(l['total_minor']),
+            site: l['site'] as String?,
+          ),
+        );
+      }
+    }
+    final DbRow? bal = await db.getOptional(BillingSql.balance, <Object?>[contactId, contactId]);
+    return ReceiptEntity(
+      receiptNo: receiptNo,
+      issuedAt: DateTime.parse(pays.first['paid_at'] as String),
+      currency: currency,
+      clinicName: (org?['name'] as String?) ?? '',
+      branchName: (branch?['name'] as String?) ?? '',
+      patientName: (contact?['full_name'] as String?) ?? '',
+      patientCode: (contact?['code'] as String?) ?? '',
+      lines: lines,
+      payments: payments,
+      invoiceNumbers: numbers,
+      subtotalMinor: subtotal,
+      lineDiscountMinor: lineDisc,
+      invoiceDiscountMinor: invDisc,
+      invoiceDiscountReason: invReason,
+      totalMinor: total,
+      paidNowMinor: payments
+          .where((ReceiptPayment p) => p.kind != PaymentKind.refund)
+          .fold<int>(0, (int a, ReceiptPayment p) => a + p.amountMinor),
+      balanceMinor: _i(bal?['owed']),
+      receivedBy: (by?['display_name'] as String?) ?? '',
+      settings: MoneySettings.fromJson(
+        settings['money'] is Map<String, dynamic>
+            ? settings['money'] as Map<String, dynamic>
+            : null,
+        currencyExponent: CurrencyCode.of(currency).exponent,
+      ),
+      phone: brand['phone'] as String?,
+      addressAr: address['ar'] as String?,
+      addressEn: address['en'] as String?,
+    );
   }
 
   // ---- inside a transaction ----

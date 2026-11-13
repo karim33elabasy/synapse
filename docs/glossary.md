@@ -860,3 +860,92 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `billing.errors.no_permission` | مش مسموح لك بالإجراء ده. | You don't have permission for this. |
 | `billing.errors.last_cash_method` | لازم تفضل طريقة دفع نقدي واحدة شغّالة على الأقل. | The clinic needs at least one active cash method. |
 | `billing.errors.print_failed` | الطباعة مانفعتش. جرّبي تاني أو احفظي PDF. | Printing did not work. Try again or save the PDF. |
+| `billing.record.title` | سجّلي الزيارة | Record visit |
+| `billing.record.services` | الخدمات | Services |
+| `billing.record.search` | دوّري على خدمة | Search services |
+| `billing.record.usually` | الأكتر استخدامًا | Usually |
+| `billing.record.bill` | الفاتورة | Bill |
+| `billing.record.empty_bill` | اختاري الخدمات اللي الدكتور عملها. | Tick the services the doctor did. |
+| `billing.record.price` | السعر | Price |
+| `billing.record.qty` | العدد | Qty |
+| `billing.record.list_price` | سعر القائمة {} | List price {} |
+| `billing.record.typed` | مكتوب | Typed |
+| `billing.record.edited` | معدّل | Edited |
+| `billing.record.type_price` | اكتبي السعر | Type a price |
+| `billing.record.subtotal` | الإجمالي قبل الخصم | Subtotal |
+| `billing.record.total` | الإجمالي | Total |
+| `billing.record.amount` | المبلغ | Amount |
+| `billing.record.method` | طريقة الدفع | Payment method |
+| `billing.record.reference` | رقم مرجعي | Reference number |
+| `billing.record.leaves_owed` | هيفضل {} مستحق | Leaves {} owed |
+| `billing.record.goes_to_credit` | {} هتتحوّل رصيد للمريض | {} goes to the patient's credit |
+| `billing.record.paid_in_full` | مدفوع بالكامل | Paid in full |
+| `billing.record.save_print` | احفظي واطبعي | Save and print |
+| `billing.record.save_no_pay` | احفظي من غير دفع | Save without paying |
+| `billing.record.saved_receipt` | اتحفظ. إيصال {} | Saved. Receipt {} |
+| `billing.record.saved` | اتحفظت الزيارة | Visit saved |
+| `billing.record.reprint` | اطبعي تاني | Print again |
+| `billing.record.close` | اقفلي | Close |
+| `billing.record.no_services` | مفيش خدمات متاحة للدكتور ده لسه. | No services to offer for this doctor yet. |
+| `billing.balance.owes` | عليه {} | Owes {} |
+| `billing.balance.credit` | له رصيد {} | In credit {} |
+| `billing.methods.cash` | كاش | Cash |
+| `billing.methods.card` | كارت | Card |
+| `billing.methods.instapay` | إنستاباي | InstaPay |
+| `billing.methods.wallet` | محفظة موبايل | Mobile wallet |
+| `billing.status.open` | مفتوحة | Open |
+| `billing.status.partly_paid` | مدفوعة جزئيًا | Partly paid |
+| `billing.status.paid` | مدفوعة | Paid |
+| `billing.status.overpaid` | مدفوعة زيادة | Overpaid |
+| `billing.status.void` | ملغية | Void |
+| `billing.money.tab` | الحسابات | Money |
+| `billing.money.empty` | لسه مفيش فواتير ولا مدفوعات. | No invoices or payments yet. |
+| `billing.money.invoice` | فاتورة {} | Invoice {} |
+| `billing.money.kind_payment` | دفعة | Payment |
+| `billing.money.kind_deposit` | عربون | Deposit |
+| `billing.money.kind_refund` | استرداد | Refund |
+| `billing.money.kind_credit_use` | رصيد مستخدم | Credit used |
+| `billing.money.paid_of` | مدفوع {} من {} | Paid {} of {} |
+| `billing.actions.collect` | حصّلي | Collect |
+| `billing.actions.deposit` | عربون | Deposit |
+| `billing.actions.void` | ألغي الفاتورة | Void invoice |
+| `billing.actions.refund` | استرداد | Refund |
+| `billing.actions.record_visit` | سجّلي زيارة | Record visit |
+| `billing.dialogs.collect_title` | تحصيل دفعة | Collect payment |
+| `billing.dialogs.deposit_title` | استلام عربون | Take a deposit |
+| `billing.dialogs.void_title` | إلغاء الفاتورة | Void invoice |
+| `billing.dialogs.refund_title` | استرداد | Refund |
+| `billing.dialogs.reason` | السبب | Reason |
+| `billing.dialogs.use_credit` | استخدمي الرصيد ({}) | Use credit ({}) |
+| `billing.dialogs.refund_to_patient` | ترجّعيها للمريض | Back to the patient |
+| `billing.dialogs.refund_to_credit` | على رصيد المريض | Into the patient's credit |
+| `billing.dialogs.max_refund` | لحد {} | Up to {} |
+| `billing.dialogs.confirm_void` | ألغي | Void |
+| `billing.dialogs.confirm_refund` | رجّعي | Refund |
+| `billing.dialogs.split_pays` | بتسدّد {} بالكامل | Pays {} in full |
+| `billing.dialogs.split_leaves` | {} فاضلين على {} | {} left on {} |
+| `billing.dialogs.split_credit` | {} على الرصيد | {} goes to credit |
+| `billing.receipt.title` | إيصال | Receipt |
+| `billing.receipt.refund_title` | إيصال استرداد | Refund receipt |
+| `billing.receipt.deposit_title` | إيصال عربون | Deposit receipt |
+| `billing.receipt.number` | رقم الإيصال | Receipt no. |
+| `billing.receipt.patient` | المريض | Patient |
+| `billing.receipt.date` | التاريخ | Date |
+| `billing.receipt.item` | الخدمة | Service |
+| `billing.receipt.discount` | الخصم | Discount |
+| `billing.receipt.paid` | المدفوع | Paid now |
+| `billing.receipt.method` | طريقة الدفع | Method |
+| `billing.receipt.balance` | المتبقي على المريض | Balance on the patient |
+| `billing.receipt.received_by` | استلمت | Received by |
+| `billing.receipt.copy` | نسخة | Copy |
+| `billing.receipt.list_price` | القائمة {} | list {} |
+| `billing.reasons.other` | سبب تاني | Other |
+| `billing.reasons.void.wrong_patient` | مريض غلط | Wrong patient |
+| `billing.reasons.void.wrong_service` | خدمة غلط | Wrong service |
+| `billing.reasons.void.entered_twice` | اتسجلت مرتين | Entered twice |
+| `billing.reasons.refund.patient_returned` | المريض رجّع الخدمة | Patient returned it |
+| `billing.reasons.refund.overcharged` | اتحاسب زيادة | Overcharged |
+| `billing.reasons.refund.not_done` | الخدمة ماتعملتش | Service not done |
+| `billing.reasons.system.services_changed` | الخدمات اتغيّرت | Services changed |
+| `billing.reasons.system.arrival_undone` | الوصول اتلغى | Arrival undone |
+| `billing.reasons.system.review_reversed` | اتعكس من اللي محتاج مراجعة | Reversed from To review |

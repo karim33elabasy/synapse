@@ -201,6 +201,10 @@ void main() {
       getIt<TakeDepositUsecase>(),
       getIt<VoidInvoiceUsecase>(),
       getIt<RefundUsecase>(),
+      getIt<BuildReceiptUsecase>(),
+      getIt<LoadMoneySettingsUsecase>(),
+      getIt<LoadClinicCurrencyUsecase>(),
+      getIt<LoadBookedItemUsecase>(),
       // slice 005 use cases
     ];
     expect(built, everyElement(isNotNull));

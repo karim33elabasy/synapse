@@ -62,4 +62,18 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
   @override
   Future<Either<Failure, String>> refund(RefundParams params) =>
       execute(() => datasource.refund(params));
+
+  @override
+  Future<Either<Failure, ReceiptEntity>> receipt(String receiptNo) =>
+      execute(() => datasource.receipt(receiptNo));
+
+  @override
+  Future<Either<Failure, MoneySettings>> moneySettings() => execute(datasource.moneySettings);
+
+  @override
+  Future<Either<Failure, String>> currencyCode() => execute(datasource.currencyCode);
+
+  @override
+  Future<Either<Failure, String?>> bookedItemId(String appointmentId) =>
+      execute(() => datasource.bookedItemId(appointmentId));
 }

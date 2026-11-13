@@ -22,6 +22,8 @@ abstract class AppIcons {
   static const IconData sun = LucideIcons.sun;
   static const IconData moon = LucideIcons.moon;
   static const IconData add = LucideIcons.plus;
+  static const IconData minus = LucideIcons.minus;
+  static const IconData wallet = LucideIcons.wallet;
   static const IconData close = LucideIcons.x;
   static const IconData check = LucideIcons.check;
   static const IconData checkCircle = LucideIcons.circleCheck;

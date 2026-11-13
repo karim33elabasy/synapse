@@ -1169,6 +1169,119 @@
       "no_permission": "مش مسموح لك بالإجراء ده.",
       "last_cash_method": "لازم تفضل طريقة دفع نقدي واحدة شغّالة على الأقل.",
       "print_failed": "الطباعة مانفعتش. جرّبي تاني أو احفظي PDF."
+    },
+    "record": {
+      "title": "سجّلي الزيارة",
+      "services": "الخدمات",
+      "search": "دوّري على خدمة",
+      "usually": "الأكتر استخدامًا",
+      "bill": "الفاتورة",
+      "empty_bill": "اختاري الخدمات اللي الدكتور عملها.",
+      "price": "السعر",
+      "qty": "العدد",
+      "list_price": "سعر القائمة {}",
+      "typed": "مكتوب",
+      "edited": "معدّل",
+      "type_price": "اكتبي السعر",
+      "subtotal": "الإجمالي قبل الخصم",
+      "total": "الإجمالي",
+      "amount": "المبلغ",
+      "method": "طريقة الدفع",
+      "reference": "رقم مرجعي",
+      "leaves_owed": "هيفضل {} مستحق",
+      "goes_to_credit": "{} هتتحوّل رصيد للمريض",
+      "paid_in_full": "مدفوع بالكامل",
+      "save_print": "احفظي واطبعي",
+      "save_no_pay": "احفظي من غير دفع",
+      "saved_receipt": "اتحفظ. إيصال {}",
+      "saved": "اتحفظت الزيارة",
+      "reprint": "اطبعي تاني",
+      "close": "اقفلي",
+      "no_services": "مفيش خدمات متاحة للدكتور ده لسه."
+    },
+    "balance": {
+      "owes": "عليه {}",
+      "credit": "له رصيد {}"
+    },
+    "methods": {
+      "cash": "كاش",
+      "card": "كارت",
+      "instapay": "إنستاباي",
+      "wallet": "محفظة موبايل"
+    },
+    "status": {
+      "open": "مفتوحة",
+      "partly_paid": "مدفوعة جزئيًا",
+      "paid": "مدفوعة",
+      "overpaid": "مدفوعة زيادة",
+      "void": "ملغية"
+    },
+    "money": {
+      "tab": "الحسابات",
+      "empty": "لسه مفيش فواتير ولا مدفوعات.",
+      "invoice": "فاتورة {}",
+      "kind_payment": "دفعة",
+      "kind_deposit": "عربون",
+      "kind_refund": "استرداد",
+      "kind_credit_use": "رصيد مستخدم",
+      "paid_of": "مدفوع {} من {}"
+    },
+    "actions": {
+      "collect": "حصّلي",
+      "deposit": "عربون",
+      "void": "ألغي الفاتورة",
+      "refund": "استرداد",
+      "record_visit": "سجّلي زيارة"
+    },
+    "dialogs": {
+      "collect_title": "تحصيل دفعة",
+      "deposit_title": "استلام عربون",
+      "void_title": "إلغاء الفاتورة",
+      "refund_title": "استرداد",
+      "reason": "السبب",
+      "use_credit": "استخدمي الرصيد ({})",
+      "refund_to_patient": "ترجّعيها للمريض",
+      "refund_to_credit": "على رصيد المريض",
+      "max_refund": "لحد {}",
+      "confirm_void": "ألغي",
+      "confirm_refund": "رجّعي",
+      "split_pays": "بتسدّد {} بالكامل",
+      "split_leaves": "{} فاضلين على {}",
+      "split_credit": "{} على الرصيد"
+    },
+    "receipt": {
+      "title": "إيصال",
+      "refund_title": "إيصال استرداد",
+      "deposit_title": "إيصال عربون",
+      "number": "رقم الإيصال",
+      "patient": "المريض",
+      "date": "التاريخ",
+      "item": "الخدمة",
+      "discount": "الخصم",
+      "paid": "المدفوع",
+      "method": "طريقة الدفع",
+      "balance": "المتبقي على المريض",
+      "received_by": "استلمت",
+      "copy": "نسخة",
+      "list_price": "القائمة {}"
+    },
+    "reasons": {
+      "other": "سبب تاني",
+      "void": {
+        "wrong_patient": "مريض غلط",
+        "wrong_service": "خدمة غلط",
+        "entered_twice": "اتسجلت مرتين"
+      },
+      "refund": {
+        "patient_returned": "المريض رجّع الخدمة",
+        "overcharged": "اتحاسب زيادة",
+        "not_done": "الخدمة ماتعملتش"
+      },
+      "system": {
+        "services_changed": "الخدمات اتغيّرت",
+        "arrival_undone": "الوصول اتلغى",
+        "review_reversed": "اتعكس من اللي محتاج مراجعة"
+      }
     }
   }
 }

@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/queue_strings.dart';
@@ -24,6 +25,8 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/billing/presentation/billing_actions.dart';
+import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
@@ -439,13 +442,34 @@ class _QueueScreenState extends State<QueueScreen> {
             key: ValueKey<String>('done_${t.id}'),
             title: '${t.ticketNo} · ${t.patientName ?? ''}',
             subtitle: Text(s.doctorName(t.doctorId), style: context.type.caption),
-            trailing: AppStatusChip(
-              label:
-                  (t.status == TicketStatus.left
-                          ? QueueStrings.actionLeft
-                          : BookingStrings.statusDone)
-                      .tr(),
-              tone: t.status == TicketStatus.left ? AppTone.warning : AppTone.success,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                if (t.status != TicketStatus.left &&
+                    (readBillingFactory(context)?.canRecord ?? false))
+                  AppButton(
+                    key: ValueKey<String>('record_${t.id}'),
+                    label: BillingStrings.recordVisitButton.tr(),
+                    variant: AppButtonVariant.secondary,
+                    onPressed: () => openRecordVisit(
+                      context,
+                      contactId: t.contactId,
+                      patientName: t.patientName ?? '',
+                      doctorId: t.doctorId,
+                      branchId: t.branchId,
+                      appointmentId: t.appointmentId,
+                    ),
+                  ),
+                AppStatusChip(
+                  label:
+                      (t.status == TicketStatus.left
+                              ? QueueStrings.actionLeft
+                              : BookingStrings.statusDone)
+                          .tr(),
+                  tone: t.status == TicketStatus.left ? AppTone.warning : AppTone.success,
+                ),
+              ],
             ),
           ),
       ],
