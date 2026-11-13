@@ -38,3 +38,39 @@ advisors and the sixth pgTAP check.
 ## T014 pgTAP
 
 `supabase/tests/booking_security.test.sql` written; 11 checks passed on the dev project (isolation, permission split, moves insert-only, same-clinic FK, ticket key, walk-in times). The `set_clinic_rules` check is added after that migration is applied.
+
+## Summary (T066, 2026-11-13)
+
+**Built (app):** clinic rules (country presets for Egypt and the Gulf, time zone, week start,
+12/24-hour clock, currency, owner-edited reason lists) with phone numbers and the clock following
+the clinic; booking (free times, Book sheet with Ctrl+B, patient appointments on the profile,
+follow-up detection); the queue (arrivals with ticket numbers like `A-12`, walk-ins with the
+"how busy" line and Ctrl+Shift+W, call next, in the room, done, called again later, left, moves and
+urgent with a reason, today's changes); the calendar (day columns per doctor with status, clash
+and late marks, change time, cancel, didn't come, a doctor's week, Confirm tomorrow); the doctor
+profile's Booking tab; Settings > Clinic › Region and calendar, Booking and queue; one alert per
+time clash between two PCs.
+
+**Also fixed this session:** Settings › Services and prices froze on first run (the choose screen
+sat in a scroll view that gave its `Expanded` body an unbounded height); the stale goldens were
+regenerated (lock components, clinic settings) and the profile golden kept by not adding space for
+a hidden section.
+
+**Gate:** `dart format` clean, `flutter analyze` no issues, UI rules OK, no stubs, `flutter test`
+640 passed, 0 failed (the 8 known golden failures are gone). Code review (high) found 10 items;
+8 correctness items fixed, 1 cleanup done, 1 cosmetic skipped.
+
+**Still open:**
+- T013: apply `extend_audit_log_booking` and `create_set_clinic_rules` to dev (both need the owner
+  to answer the Supabase confirmation), then the advisors and the `set_clinic_rules` pgTAP checks.
+  Until then the server refuses the new audit rows (shown in Needs attention) and saving clinic
+  rules fails.
+- Changing the currency is refused by the server once prices exist; the screen shows the server's
+  message rather than locking the field in advance.
+- A member whose role has only `queue.manage` cannot undo an arrival or mark "left" on the server
+  (those change the appointment's status beyond what `merge_row` allows that role); the Owner and
+  Receptionist templates have both keys.
+- Not built: drag-to-move on the calendar (use "Change time"), the time-grid layout with period
+  bands, day chips with free-time counts in the Book sheet.
+- Owner manual checks: `quickstart.md` scenarios 1–5, including the two-PC offline test and a real
+  week at the pilot clinic.
