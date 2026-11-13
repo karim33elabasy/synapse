@@ -13,9 +13,8 @@ void main() {
       pw.Page(
         pageFormat: PdfPageFormat.a5,
         textDirection: pw.TextDirection.rtl,
-        build: (pw.Context _) => pw.Column(
-          children: <pw.Widget>[pw.Text('كشف ٣٠٠ جنيه'), pw.Text('Receipt 300 EGP')],
-        ),
+        build: (pw.Context _) =>
+            pw.Column(children: <pw.Widget>[pw.Text('كشف ٣٠٠ جنيه'), pw.Text('Receipt 300 EGP')]),
       ),
     );
     final List<int> bytes = await doc.save();

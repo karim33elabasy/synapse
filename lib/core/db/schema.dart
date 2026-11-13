@@ -1,5 +1,6 @@
 import 'package:powersync/powersync.dart';
 import 'package:synapse/core/db/cols/audit_log_cols.dart';
+import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/branches_cols.dart';
 import 'package:synapse/core/db/cols/catalog_cols.dart';
@@ -16,6 +17,7 @@ import 'package:synapse/core/db/cols/members_cols.dart';
 import 'package:synapse/core/db/cols/organizations_cols.dart';
 import 'package:synapse/core/db/cols/roles_cols.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
+import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 
 const List<Column> _stamps = <Column>[
@@ -101,6 +103,7 @@ const Schema appSchema = Schema(<Table>[
     Column.text(OrganizationsCols.settings),
     Column.text(OrganizationsCols.currency),
     Column.text(OrganizationsCols.timezone),
+    Column.text(OrganizationsCols.brand),
   ]),
   Table(Tables.branches, <Column>[
     Column.text(CommonCols.orgId),
@@ -114,6 +117,7 @@ const Schema appSchema = Schema(<Table>[
     Column.text(RolesCols.name),
     Column.integer(RolesCols.isSystem),
     Column.text(RolesCols.permissions),
+    Column.text(RolesCols.limits),
   ]),
   Table(Tables.members, <Column>[
     Column.text(CommonCols.orgId),
@@ -334,4 +338,171 @@ const Schema appSchema = Schema(<Table>[
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
   ], trackMetadata: true),
+  Table(Tables.paymentMethods, <Column>[
+    Column.text(PaymentMethodsCols.code),
+    Column.text(PaymentMethodsCols.kind),
+    Column.text(PaymentMethodsCols.nameI18n),
+    Column.integer(PaymentMethodsCols.needsReference),
+    Column.integer(PaymentMethodsCols.sort),
+    Column.integer(PaymentMethodsCols.isActive),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(
+    Tables.visits,
+    <Column>[
+      Column.text(VisitsCols.contactId),
+      Column.text(VisitsCols.branchId),
+      Column.text(VisitsCols.doctorId),
+      Column.text(VisitsCols.departmentId),
+      Column.text(VisitsCols.appointmentId),
+      Column.text(VisitsCols.visitedAt),
+      Column.text(VisitsCols.notes),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('visits_contact', <IndexedColumn>[IndexedColumn(VisitsCols.contactId)]),
+      Index('visits_doctor', <IndexedColumn>[IndexedColumn(VisitsCols.doctorId)]),
+    ],
+  ),
+  Table(
+    Tables.visitItems,
+    <Column>[
+      Column.text(VisitItemsCols.visitId),
+      Column.text(VisitItemsCols.itemId),
+      Column.text(VisitItemsCols.kind),
+      Column.integer(VisitItemsCols.qty),
+      Column.text(VisitItemsCols.site),
+      Column.text(VisitItemsCols.notes),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('visit_items_visit', <IndexedColumn>[IndexedColumn(VisitItemsCols.visitId)]),
+    ],
+  ),
+  Table(
+    Tables.invoices,
+    <Column>[
+      Column.text(InvoicesCols.number),
+      Column.text(InvoicesCols.contactId),
+      Column.text(InvoicesCols.branchId),
+      Column.text(InvoicesCols.doctorId),
+      Column.text(InvoicesCols.visitId),
+      Column.text(InvoicesCols.appointmentId),
+      Column.text(InvoicesCols.replacesInvoiceId),
+      Column.text(InvoicesCols.currency),
+      Column.integer(InvoicesCols.subtotalMinor),
+      Column.integer(InvoicesCols.lineDiscountMinor),
+      Column.integer(InvoicesCols.invoiceDiscountMinor),
+      Column.text(InvoicesCols.invoiceDiscountReasonCode),
+      Column.text(InvoicesCols.invoiceDiscountReasonText),
+      Column.integer(InvoicesCols.totalMinor),
+      Column.integer(InvoicesCols.payerShareMinor),
+      Column.integer(InvoicesCols.lineCount),
+      Column.text(InvoicesCols.issuedAt),
+      Column.text(InvoicesCols.issuedBy),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('invoices_contact', <IndexedColumn>[IndexedColumn(InvoicesCols.contactId)]),
+      Index('invoices_appointment', <IndexedColumn>[IndexedColumn(InvoicesCols.appointmentId)]),
+    ],
+  ),
+  Table(
+    Tables.invoiceLines,
+    <Column>[
+      Column.text(InvoiceLinesCols.invoiceId),
+      Column.text(InvoiceLinesCols.itemId),
+      Column.text(InvoiceLinesCols.description),
+      Column.integer(InvoiceLinesCols.qty),
+      Column.text(InvoiceLinesCols.site),
+      Column.integer(InvoiceLinesCols.listPriceMinor),
+      Column.integer(InvoiceLinesCols.unitPriceMinor),
+      Column.text(InvoiceLinesCols.priceSource),
+      Column.integer(InvoiceLinesCols.discountMinor),
+      Column.text(InvoiceLinesCols.discountReasonCode),
+      Column.text(InvoiceLinesCols.discountReasonText),
+      Column.integer(InvoiceLinesCols.invoiceDiscountShareMinor),
+      Column.integer(InvoiceLinesCols.totalMinor),
+      Column.text(InvoiceLinesCols.doctorId),
+      Column.integer(InvoiceLinesCols.externalCostMinor),
+      Column.integer(InvoiceLinesCols.sort),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('invoice_lines_invoice', <IndexedColumn>[IndexedColumn(InvoiceLinesCols.invoiceId)]),
+    ],
+  ),
+  Table(
+    Tables.invoiceVoids,
+    <Column>[
+      Column.text(InvoiceVoidsCols.invoiceId),
+      Column.text(InvoiceVoidsCols.reasonCode),
+      Column.text(InvoiceVoidsCols.reasonText),
+      Column.text(InvoiceVoidsCols.voidedBy),
+      Column.text(InvoiceVoidsCols.voidedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('invoice_voids_invoice', <IndexedColumn>[IndexedColumn(InvoiceVoidsCols.invoiceId)]),
+    ],
+  ),
+  Table(
+    Tables.payments,
+    <Column>[
+      Column.text(PaymentsCols.receiptNo),
+      Column.text(PaymentsCols.groupId),
+      Column.text(PaymentsCols.kind),
+      Column.text(PaymentsCols.contactId),
+      Column.text(PaymentsCols.branchId),
+      Column.text(PaymentsCols.invoiceId),
+      Column.text(PaymentsCols.paymentMethodId),
+      Column.text(PaymentsCols.reversesPaymentId),
+      Column.integer(PaymentsCols.amountMinor),
+      Column.text(PaymentsCols.currency),
+      Column.text(PaymentsCols.reference),
+      Column.text(PaymentsCols.reasonCode),
+      Column.text(PaymentsCols.reasonText),
+      Column.text(PaymentsCols.receivedBy),
+      Column.text(PaymentsCols.paidAt),
+      Column.text(PaymentsCols.cashDayId),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('payments_contact', <IndexedColumn>[IndexedColumn(PaymentsCols.contactId)]),
+      Index('payments_invoice', <IndexedColumn>[IndexedColumn(PaymentsCols.invoiceId)]),
+      Index('payments_receipt', <IndexedColumn>[IndexedColumn(PaymentsCols.receiptNo)]),
+    ],
+  ),
+  // Made on the server; the PC only reads it.
+  Table(Tables.reviewFlags, <Column>[
+    Column.text(CommonCols.orgId),
+    Column.text(ReviewFlagsCols.entity),
+    Column.text(ReviewFlagsCols.entityId),
+    Column.text(ReviewFlagsCols.rule),
+    Column.text(ReviewFlagsCols.details),
+    Column.text(ReviewFlagsCols.status),
+    Column.text(ReviewFlagsCols.decidedBy),
+    Column.text(ReviewFlagsCols.decidedAt),
+    Column.text(ReviewFlagsCols.reason),
+    Column.text(ReviewFlagsCols.reversingEntity),
+    Column.text(ReviewFlagsCols.reversingId),
+    Column.text(ReviewFlagsCols.createdAt),
+    Column.text(ReviewFlagsCols.updatedAt),
+  ]),
 ]);

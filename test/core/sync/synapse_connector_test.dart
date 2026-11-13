@@ -91,6 +91,17 @@ class _Remote implements UploadRemote {
   }
 
   @override
+  Future<void> recordMoney({
+    required String memberId,
+    required String table,
+    required Map<String, dynamic> row,
+  }) async {
+    final _Call c = _Call('MONEY', memberId, table, row['id'] as String, row, null);
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
   Future<DateTime?> serverNow({
     required String memberId,
     required String deviceId,
@@ -339,6 +350,33 @@ void main() {
     expect(await queued(), 0);
     expect(remote.calls.where((_Call c) => c.memberId == 'hala'), hasLength(2));
   });
+
+  test(
+    'a payment goes through record_money under its author, and money is never updated',
+    () async {
+      identity.setMember(_member('hala'));
+      late String id;
+      await db.writeTransaction((DbTransaction tx) async {
+        id = await tx.insert(Tables.payments, <String, Object?>{
+          'receipt_no': 'MN-A-R000001',
+          'group_id': 'g1',
+          'kind': 'payment',
+          'contact_id': 'p1',
+          'invoice_id': 'i1',
+          'amount_minor': 500,
+          'currency': 'EGP',
+        });
+      });
+      await connector.uploadTransaction((await next())!);
+      final _Call sent = remote.calls.single;
+      expect(sent.kind, 'MONEY');
+      expect(sent.memberId, 'hala');
+      expect(sent.table, Tables.payments);
+      expect(sent.data['id'], id);
+      expect(sent.data['amount_minor'], 500);
+      expect(await queued(), 0);
+    },
+  );
 
   test('no saved session for the author: parked at once, nothing sent', () async {
     await writePatient('hala', 'p1', 'No Session');

@@ -125,6 +125,7 @@ Future<void> setupLocator() async {
   await getIt<RegistrationGate>().start();
   await startSync();
   await getIt<NumberingService>().reconcile();
+  await getIt<NumberingService>().reconcileMoney();
   getIt<ClinicRulesWatcher>().start();
   getIt<ClashWatcher>().start();
 }

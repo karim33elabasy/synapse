@@ -1,11 +1,13 @@
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/money_number.dart';
 
 /// Patient number format: branch code, device code, 6-digit serial (`LOC-A-000001`).
 abstract class PatientCodeFormat {
@@ -75,6 +77,55 @@ class NumberingService {
         await _write(tx, used, _counterId);
       }
     });
+  }
+
+  String _moneyCounterId(String kind) =>
+      '${kind == 'I' ? 'invoice' : 'receipt'}:${identity.branchCode}-${identity.deviceCode}';
+
+  /// The next invoice number of this PC (`CAI-A-I000123`), taken inside the transaction that writes
+  /// the invoice, so a failed save never burns or repeats a number (specs/005 research R3).
+  Future<String> nextInvoiceNumber(DbTransaction tx) async {
+    final String id = _moneyCounterId('I');
+    final int next = await _read(tx, id) + 1;
+    await _write(tx, next, id);
+    return MoneyNumber.invoice(identity.branchCode, identity.deviceCode, next);
+  }
+
+  /// The next receipt number; one receipt number covers every payment row saved together.
+  Future<String> nextReceiptNumber(DbTransaction tx) async {
+    final String id = _moneyCounterId('R');
+    final int next = await _read(tx, id) + 1;
+    await _write(tx, next, id);
+    return MoneyNumber.receipt(identity.branchCode, identity.deviceCode, next);
+  }
+
+  /// Raises both money counters to the highest serial this PC already used.
+  Future<void> reconcileMoney() async {
+    try {
+      identity.deviceCode;
+    } on NoActiveMemberException {
+      return;
+    }
+    await db.writeTransaction((DbTransaction tx) async {
+      await _raiseMoney(tx, 'I', Tables.invoices, InvoicesCols.number);
+      await _raiseMoney(tx, 'R', Tables.payments, PaymentsCols.receiptNo);
+    });
+  }
+
+  Future<void> _raiseMoney(DbTransaction tx, String kind, String table, String column) async {
+    final String prefix = MoneyNumber.prefix(identity.branchCode, identity.deviceCode, kind);
+    final DbRow? max = await tx.getOptional(
+      'SELECT MAX($column) AS m FROM $table WHERE $column LIKE ?',
+      <Object?>['$prefix%'],
+    );
+    final String? number = max?['m'] as String?;
+    final int used = number == null
+        ? 0
+        : (MoneyNumber.parseSerial(number, identity.branchCode, identity.deviceCode, kind) ?? 0);
+    final String id = _moneyCounterId(kind);
+    if (used > await _read(tx, id)) {
+      await _write(tx, used, id);
+    }
   }
 
   String _ticketCounterId(String date) => 'ticket:${identity.deviceCode}:$date';

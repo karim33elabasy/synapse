@@ -33,6 +33,14 @@ abstract class UploadRemote {
     required Map<String, dynamic> row,
   });
 
+  /// `record_money` (slice 005): invoices, their lines and voids, and payments. The server keeps
+  /// every well-formed row and flags rule breaches for the owner; sending a row twice has no effect.
+  Future<void> recordMoney({
+    required String memberId,
+    required String table,
+    required Map<String, dynamic> row,
+  });
+
   /// `server_now`: the server's clock, also recording that this PC was seen.
   Future<DateTime?> serverNow({
     required String memberId,
@@ -103,6 +111,17 @@ class SupabaseUploadRemote implements UploadRemote {
     required Map<String, dynamic> row,
   }) async {
     await _client(memberId).from(table).upsert(row, onConflict: 'id', ignoreDuplicates: true);
+  }
+
+  @override
+  Future<void> recordMoney({
+    required String memberId,
+    required String table,
+    required Map<String, dynamic> row,
+  }) async {
+    await _client(
+      memberId,
+    ).rpc('record_money', params: <String, dynamic>{'p_table': table, 'p_row': row});
   }
 
   @override

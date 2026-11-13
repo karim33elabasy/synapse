@@ -10,7 +10,12 @@ enum Permission {
   catalogManage('catalog.manage'),
   doctorsManage('doctors.manage'),
   appointmentsManage('appointments.manage'),
-  queueManage('queue.manage');
+  queueManage('queue.manage'),
+  visitsRecord('visits.record'),
+  billingCollect('billing.collect'),
+  billingVoid('billing.void'),
+  billingRefund('billing.refund'),
+  billingReview('billing.review');
 
   const Permission(this.value);
 

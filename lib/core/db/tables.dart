@@ -24,6 +24,16 @@ abstract class Tables {
   static const String appointments = 'appointments';
   static const String queueTickets = 'queue_tickets';
   static const String queueMoves = 'queue_moves';
+  // Slice 005: visits and money. Invoices, lines, voids and payments are insert-only (record_money);
+  // review_flags is made on the server and only downloaded.
+  static const String paymentMethods = 'payment_methods';
+  static const String visits = 'visits';
+  static const String visitItems = 'visit_items';
+  static const String invoices = 'invoices';
+  static const String invoiceLines = 'invoice_lines';
+  static const String invoiceVoids = 'invoice_voids';
+  static const String payments = 'payments';
+  static const String reviewFlags = 'review_flags';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -48,5 +58,12 @@ abstract class Tables {
     appointments,
     queueTickets,
     queueMoves,
+    paymentMethods,
+    visits,
+    visitItems,
+    invoices,
+    invoiceLines,
+    invoiceVoids,
+    payments,
   };
 }

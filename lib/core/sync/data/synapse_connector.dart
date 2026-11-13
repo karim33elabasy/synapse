@@ -168,6 +168,9 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.doctorBookingSettings:
       case Tables.appointments:
       case Tables.queueTickets:
+      case Tables.paymentMethods:
+      case Tables.visits:
+      case Tables.visitItems:
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -196,6 +199,22 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           table: e.table,
           row: _jsonColumns(e),
         );
+      case Tables.invoices:
+      case Tables.invoiceLines:
+      case Tables.invoiceVoids:
+      case Tables.payments:
+        if (e.op != UpdateType.put) {
+          // Money is insert-only: nothing else is ever sent for it.
+          throw const ChangeNotSendable('insert_only');
+        }
+        await remote.recordMoney(
+          memberId: memberId,
+          table: e.table,
+          row: <String, dynamic>{...?e.opData, 'id': e.id},
+        );
+      case Tables.reviewFlags:
+        // Made on the server; the PC never sends it.
+        throw const ChangeNotSendable('server_only');
       default:
         throw const ChangeNotSendable('unknown_table');
     }
@@ -206,6 +225,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
   static const Set<String> _jsonObjectColumns = <String>{'name_i18n', 'branch_ids'};
   static const Set<String> _booleanColumns = <String>{
     'is_active',
+    'needs_reference',
     'offers_all_of_specialty',
     'allow_over',
     'urgent',

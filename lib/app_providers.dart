@@ -38,6 +38,7 @@ class AppProviders extends StatelessWidget {
               getIt<SessionIdentity>().setMember(member);
               if (member != null) {
                 getIt<NumberingService>().reconcile();
+                getIt<NumberingService>().reconcileMoney();
               }
             },
           )..add(const Started()),

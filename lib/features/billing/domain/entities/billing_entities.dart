@@ -1,0 +1,402 @@
+import 'package:equatable/equatable.dart';
+import 'package:synapse/features/billing/domain/rules/money_rules.dart';
+
+/// How a payment method behaves; slice 006 totals cash by [cash] whatever the clinic calls it.
+enum PaymentMethodKind { cash, card, transfer, wallet, other }
+
+class PaymentMethodEntity extends Equatable {
+  const PaymentMethodEntity({
+    required this.id,
+    required this.code,
+    required this.kind,
+    required this.nameAr,
+    required this.nameEn,
+    required this.needsReference,
+    required this.sort,
+    required this.isActive,
+  });
+
+  final String id;
+  final String code;
+  final PaymentMethodKind kind;
+
+  /// Empty for a starting method the owner never renamed: the screen shows the glossary text.
+  final String nameAr;
+  final String nameEn;
+  final bool needsReference;
+  final int sort;
+  final bool isActive;
+
+  bool get isSystem => !code.startsWith('c_');
+
+  String? nameFor(String languageCode) {
+    final String v = languageCode == 'ar' ? nameAr : nameEn;
+    return v.isEmpty ? null : v;
+  }
+
+  @override
+  List<Object?> get props => <Object?>[
+    id,
+    code,
+    kind,
+    nameAr,
+    nameEn,
+    needsReference,
+    sort,
+    isActive,
+  ];
+}
+
+enum PriceSource { rule, typed, edited }
+
+class InvoiceLineEntity extends Equatable {
+  const InvoiceLineEntity({
+    required this.id,
+    required this.invoiceId,
+    required this.itemId,
+    required this.description,
+    required this.qty,
+    required this.site,
+    required this.listPriceMinor,
+    required this.unitPriceMinor,
+    required this.priceSource,
+    required this.discountMinor,
+    required this.discountReasonText,
+    required this.invoiceDiscountShareMinor,
+    required this.totalMinor,
+    required this.sort,
+  });
+
+  final String id;
+  final String invoiceId;
+  final String? itemId;
+  final String description;
+  final int qty;
+  final String? site;
+  final int? listPriceMinor;
+  final int unitPriceMinor;
+  final PriceSource priceSource;
+  final int discountMinor;
+  final String? discountReasonText;
+  final int invoiceDiscountShareMinor;
+  final int totalMinor;
+  final int sort;
+
+  @override
+  List<Object?> get props => <Object?>[
+    id,
+    invoiceId,
+    itemId,
+    description,
+    qty,
+    site,
+    listPriceMinor,
+    unitPriceMinor,
+    priceSource,
+    discountMinor,
+    discountReasonText,
+    invoiceDiscountShareMinor,
+    totalMinor,
+    sort,
+  ];
+}
+
+class InvoiceEntity extends Equatable {
+  const InvoiceEntity({
+    required this.id,
+    required this.number,
+    required this.contactId,
+    required this.branchId,
+    required this.doctorId,
+    required this.visitId,
+    required this.appointmentId,
+    required this.currency,
+    required this.subtotalMinor,
+    required this.lineDiscountMinor,
+    required this.invoiceDiscountMinor,
+    required this.invoiceDiscountReasonText,
+    required this.totalMinor,
+    required this.issuedAt,
+    required this.paidNetMinor,
+    required this.voided,
+    this.voidReasonText,
+    this.lines = const <InvoiceLineEntity>[],
+  });
+
+  final String id;
+  final String number;
+  final String contactId;
+  final String branchId;
+  final String? doctorId;
+  final String? visitId;
+  final String? appointmentId;
+  final String currency;
+  final int subtotalMinor;
+  final int lineDiscountMinor;
+  final int invoiceDiscountMinor;
+  final String? invoiceDiscountReasonText;
+  final int totalMinor;
+  final DateTime issuedAt;
+
+  /// Payments and credit used on it, minus refunds.
+  final int paidNetMinor;
+  final bool voided;
+  final String? voidReasonText;
+  final List<InvoiceLineEntity> lines;
+
+  InvoiceStatus get status =>
+      InvoiceStates.of(totalMinor: totalMinor, paidNetMinor: paidNetMinor, voided: voided);
+
+  /// What is still owed on it; 0 for a void or paid invoice.
+  int get owedMinor => voided ? 0 : (totalMinor - paidNetMinor).clamp(0, totalMinor);
+
+  @override
+  List<Object?> get props => <Object?>[
+    id,
+    number,
+    contactId,
+    branchId,
+    doctorId,
+    visitId,
+    appointmentId,
+    currency,
+    subtotalMinor,
+    lineDiscountMinor,
+    invoiceDiscountMinor,
+    invoiceDiscountReasonText,
+    totalMinor,
+    issuedAt,
+    paidNetMinor,
+    voided,
+    voidReasonText,
+    lines,
+  ];
+}
+
+enum PaymentKind { payment, deposit, refund, creditUse, openingBalance }
+
+class PaymentEntity extends Equatable {
+  const PaymentEntity({
+    required this.id,
+    required this.receiptNo,
+    required this.groupId,
+    required this.kind,
+    required this.contactId,
+    required this.invoiceId,
+    required this.methodId,
+    required this.reversesPaymentId,
+    required this.amountMinor,
+    required this.currency,
+    required this.reference,
+    required this.reasonText,
+    required this.receivedBy,
+    required this.paidAt,
+  });
+
+  final String id;
+  final String receiptNo;
+  final String groupId;
+  final PaymentKind kind;
+  final String contactId;
+  final String? invoiceId;
+  final String? methodId;
+  final String? reversesPaymentId;
+  final int amountMinor;
+  final String currency;
+  final String? reference;
+  final String? reasonText;
+  final String receivedBy;
+  final DateTime paidAt;
+
+  @override
+  List<Object?> get props => <Object?>[
+    id,
+    receiptNo,
+    groupId,
+    kind,
+    contactId,
+    invoiceId,
+    methodId,
+    reversesPaymentId,
+    amountMinor,
+    currency,
+    reference,
+    reasonText,
+    receivedBy,
+    paidAt,
+  ];
+}
+
+/// A patient's balance: positive owes, negative is credit. Derived, never stored.
+class PatientBalance extends Equatable {
+  const PatientBalance(this.owedMinor);
+
+  final int owedMinor;
+
+  int get oweMinor => owedMinor > 0 ? owedMinor : 0;
+  int get creditMinor => owedMinor < 0 ? -owedMinor : 0;
+
+  @override
+  List<Object?> get props => <Object?>[owedMinor];
+}
+
+enum ReviewRule {
+  overDiscountLimit,
+  noPermission,
+  memberDisabled,
+  overRefund,
+  voidWithPayments,
+  licenceExpired,
+  totalsMismatch,
+}
+
+class ReviewFlagEntity extends Equatable {
+  const ReviewFlagEntity({
+    required this.id,
+    required this.entity,
+    required this.entityId,
+    required this.rule,
+    required this.details,
+    required this.status,
+    required this.createdAt,
+    this.reason,
+  });
+
+  final String id;
+
+  /// `invoices`, `invoice_voids` or `payments`.
+  final String entity;
+  final String entityId;
+  final ReviewRule rule;
+  final Map<String, dynamic> details;
+
+  /// `open`, `accepted` or `reversed`.
+  final String status;
+  final DateTime createdAt;
+  final String? reason;
+
+  bool get isOpen => status == 'open';
+
+  @override
+  List<Object?> get props => <Object?>[
+    id,
+    entity,
+    entityId,
+    rule,
+    details,
+    status,
+    createdAt,
+    reason,
+  ];
+}
+
+/// The clinic's money settings with their defaults (specs/005 data-model §1).
+class MoneySettings extends Equatable {
+  const MoneySettings({
+    this.feeDueOnArrival = false,
+    this.askCollectOnArrival = true,
+    this.printSlipOnArrival = false,
+    this.roundMinor = 100,
+    this.paperA4 = false,
+    this.copies = 1,
+    this.headerAr = '',
+    this.headerEn = '',
+    this.footerAr = '',
+    this.footerEn = '',
+    this.showBalance = true,
+    this.showListPrice = false,
+  });
+
+  final bool feeDueOnArrival;
+  final bool askCollectOnArrival;
+  final bool printSlipOnArrival;
+  final int roundMinor;
+  final bool paperA4;
+  final int copies;
+  final String headerAr;
+  final String headerEn;
+  final String footerAr;
+  final String footerEn;
+  final bool showBalance;
+  final bool showListPrice;
+
+  /// Reads the `money` object of `organizations.settings`; any missing key keeps its default.
+  /// [currencyExponent]: decimals of the clinic currency, which sets the default rounding step.
+  factory MoneySettings.fromJson(Map<String, dynamic>? json, {required int currencyExponent}) {
+    final Map<String, dynamic> m = json ?? const <String, dynamic>{};
+    Map<String, dynamic> lang(Object? v) =>
+        v is Map<String, dynamic> ? v : const <String, dynamic>{};
+    final int defaultRound = currencyExponent == 2 ? 100 : 1;
+    return MoneySettings(
+      feeDueOnArrival: m['fee_due'] == 'on_arrival',
+      askCollectOnArrival: m['ask_collect_on_arrival'] as bool? ?? true,
+      printSlipOnArrival: m['print_slip_on_arrival'] as bool? ?? false,
+      roundMinor: (m['round_minor'] as num?)?.toInt() ?? defaultRound,
+      paperA4: m['paper'] == 'A4',
+      copies: (m['copies'] as num?)?.toInt() ?? 1,
+      headerAr: lang(m['receipt_header'])['ar'] as String? ?? '',
+      headerEn: lang(m['receipt_header'])['en'] as String? ?? '',
+      footerAr: lang(m['receipt_footer'])['ar'] as String? ?? '',
+      footerEn: lang(m['receipt_footer'])['en'] as String? ?? '',
+      showBalance: m['show_balance'] as bool? ?? true,
+      showListPrice: m['show_list_price'] as bool? ?? false,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'fee_due': feeDueOnArrival ? 'on_arrival' : 'on_visit',
+    'ask_collect_on_arrival': askCollectOnArrival,
+    'print_slip_on_arrival': printSlipOnArrival,
+    'round_minor': roundMinor,
+    'paper': paperA4 ? 'A4' : 'A5',
+    'copies': copies,
+    'receipt_header': <String, String>{'ar': headerAr, 'en': headerEn},
+    'receipt_footer': <String, String>{'ar': footerAr, 'en': footerEn},
+    'show_balance': showBalance,
+    'show_list_price': showListPrice,
+  };
+
+  MoneySettings copyWith({
+    bool? feeDueOnArrival,
+    bool? askCollectOnArrival,
+    bool? printSlipOnArrival,
+    int? roundMinor,
+    bool? paperA4,
+    int? copies,
+    String? headerAr,
+    String? headerEn,
+    String? footerAr,
+    String? footerEn,
+    bool? showBalance,
+    bool? showListPrice,
+  }) => MoneySettings(
+    feeDueOnArrival: feeDueOnArrival ?? this.feeDueOnArrival,
+    askCollectOnArrival: askCollectOnArrival ?? this.askCollectOnArrival,
+    printSlipOnArrival: printSlipOnArrival ?? this.printSlipOnArrival,
+    roundMinor: roundMinor ?? this.roundMinor,
+    paperA4: paperA4 ?? this.paperA4,
+    copies: copies ?? this.copies,
+    headerAr: headerAr ?? this.headerAr,
+    headerEn: headerEn ?? this.headerEn,
+    footerAr: footerAr ?? this.footerAr,
+    footerEn: footerEn ?? this.footerEn,
+    showBalance: showBalance ?? this.showBalance,
+    showListPrice: showListPrice ?? this.showListPrice,
+  );
+
+  @override
+  List<Object?> get props => <Object?>[
+    feeDueOnArrival,
+    askCollectOnArrival,
+    printSlipOnArrival,
+    roundMinor,
+    paperA4,
+    copies,
+    headerAr,
+    headerEn,
+    footerAr,
+    footerEn,
+    showBalance,
+    showListPrice,
+  ];
+}
