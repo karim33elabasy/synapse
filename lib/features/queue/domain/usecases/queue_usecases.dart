@@ -2,12 +2,18 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
+import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
+import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
 
 bool _canQueue(CurrentMember? m) => m != null && m.can(Permission.queueManage);
 
@@ -150,4 +156,71 @@ class SetUrgentUsecase extends MainUsecase<Unit, UrgentParams> {
     }
     return repo.setUrgent(params);
   });
+}
+
+class DoctorBusyParams {
+  const DoctorBusyParams({
+    required this.doctorId,
+    required this.branchId,
+    required this.day,
+    required this.nowMin,
+  });
+
+  final String doctorId;
+  final String branchId;
+  final DateTime day;
+  final int nowMin;
+}
+
+/// The "how busy" line of the walk-in step (research R16): waiting, next free time, still booked.
+class WatchDoctorBusyUsecase extends StreamUsecase<DoctorBusy, DoctorBusyParams> {
+  const WatchDoctorBusyUsecase({
+    required this.repo,
+    required this.booking,
+    required this.freeTimes,
+    required this.settings,
+  });
+
+  final QueueRepo repo;
+  final BookingRepo booking;
+  final WatchFreeTimesUsecase freeTimes;
+  final WatchBookingSettingsUsecase settings;
+
+  @override
+  Stream<Either<Failure, DoctorBusy>> call({required DoctorBusyParams params}) {
+    return combineLatest4(
+      booking.watchDoctorDay(params.doctorId, params.day),
+      repo.watchQueue(params.branchId, params.day),
+      freeTimes(
+        params: FreeTimesParams(
+          doctorId: params.doctorId,
+          branchId: params.branchId,
+          day: params.day,
+          minutes: 0,
+          notBeforeMin: params.nowMin,
+        ),
+      ),
+      settings(params: params.doctorId),
+      (
+        Either<Failure, List<AppointmentEntity>> day,
+        Either<Failure, List<TicketEntity>> tickets,
+        Either<Failure, List<FreeTime>> free,
+        Either<Failure, BookingSettings> s,
+      ) => day.flatMap(
+        (List<AppointmentEntity> d) => tickets.flatMap(
+          (List<TicketEntity> t) => free.flatMap(
+            (List<FreeTime> f) => s.map(
+              (BookingSettings bs) => DoctorBusy.of(
+                today: d,
+                tickets: t.where((TicketEntity x) => x.doctorId == params.doctorId).toList(),
+                clinicMinute: params.nowMin,
+                settings: bs,
+                nextFreeMin: f.isEmpty ? null : f.first.startsMin,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

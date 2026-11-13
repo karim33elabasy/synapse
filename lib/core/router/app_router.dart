@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/single_child_widget.dart';
+import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
@@ -40,6 +41,10 @@ import 'package:synapse/features/patients/presentation/manager/watch_patients_cu
 import 'package:synapse/features/patients/presentation/patient_profile_screen.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/patients_screen.dart';
+import 'package:synapse/features/queue/presentation/manager/queue_cubit.dart';
+import 'package:synapse/features/queue/presentation/manager/walk_in_cubit.dart';
+import 'package:synapse/features/queue/presentation/queue_factory.dart';
+import 'package:synapse/features/queue/presentation/queue_screen.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
@@ -134,6 +139,21 @@ abstract class AppRouter {
               providers: <SingleChildWidget>[
                 RepositoryProvider<ClockService>.value(value: getIt()),
                 RepositoryProvider<PatientsFactory>.value(value: patientsFactory()),
+                RepositoryProvider<QueueFactory>.value(
+                  value: QueueFactory(
+                    canManage: lock && _can(context, Permission.queueManage),
+                    createWalkInCubit: () => WalkInCubit(
+                      branchId: getIt<CurrentIdentity>().branchId,
+                      member: lock ? _currentMember(context) : null,
+                      clock: getIt(),
+                      watchPatientsUsecase: getIt(),
+                      watchDoctorsUsecase: getIt(),
+                      watchBookingSettingsUsecase: getIt(),
+                      watchDoctorBusyUsecase: getIt(),
+                      addWalkInUsecase: getIt(),
+                    ),
+                  ),
+                ),
                 RepositoryProvider<BookingFactory>.value(
                   value: BookingFactory(
                     canBook: lock && _can(context, Permission.appointmentsManage),
@@ -486,6 +506,16 @@ abstract class AppRouter {
               },
             ),
             GoRoute(
+              path: AppRoutes.queue,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                BlocProvider<QueueCubit>(
+                  create: (_) => _queueCubit(c, lock)..start(),
+                  child: QueueScreen(canManage: lock && _can(c, Permission.queueManage)),
+                ),
+              ),
+            ),
+            GoRoute(
               path: AppRoutes.comingSoon,
               pageBuilder: (_, GoRouterState s) {
                 final String section = s.pathParameters['section'] ?? '';
@@ -511,6 +541,25 @@ abstract class AppRouter {
     final SessionState s = context.watch<SessionBloc>().state;
     return s is SessionUnlocked ? s.member.displayName : null;
   }
+
+  static QueueCubit _queueCubit(BuildContext context, bool lock) => QueueCubit(
+    branchId: getIt<CurrentIdentity>().branchId,
+    member: lock ? _currentMember(context) : null,
+    clock: getIt(),
+    watchClinicRulesUsecase: getIt(),
+    watchArrivalsUsecase: getIt(),
+    watchQueueUsecase: getIt(),
+    watchQueueMovesUsecase: getIt(),
+    watchDoctorsUsecase: getIt(),
+    watchBookingSettingsUsecase: getIt(),
+    reconcileTicketsUsecase: getIt(),
+    arriveUsecase: getIt(),
+    undoArrivalUsecase: getIt(),
+    callNextUsecase: getIt(),
+    setTicketStageUsecase: getIt(),
+    moveTicketUsecase: getIt(),
+    setUrgentUsecase: getIt(),
+  );
 
   static BookCubit _bookCubit(BuildContext context, bool lock) => BookCubit(
     watchPatientsUsecase: getIt(),

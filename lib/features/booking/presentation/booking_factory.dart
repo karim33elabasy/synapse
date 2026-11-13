@@ -28,28 +28,37 @@ Future<void> openBookSheet(BuildContext context, {PatientSummaryEntity? patient}
   if (f == null || !f.canBook) {
     return;
   }
-  final PatientsFactory? patients = _read<PatientsFactory>(context);
   await showBookSheet(
     context,
     createCubit: f.createBookCubit,
     patient: patient,
-    onNewPatient: patients == null
-        ? null
-        : (BuildContext c) async {
-            final RegisterSheetResult? r = await showRegisterPatientSheet(c, factory: patients);
-            final PatientEntity? p = r?.patient;
-            return p == null
-                ? null
-                : PatientSummaryEntity(
-                    id: p.id,
-                    code: p.code,
-                    fullName: p.fullName,
-                    phone: p.phone,
-                    updatedAt: p.updatedAt,
-                    birthDate: p.birthDate,
-                  );
-          },
+    onNewPatient: newPatientCallback(context),
   );
+}
+
+/// Opens the quick register and returns the new patient, or null when the route has no
+/// patients factory.
+Future<PatientSummaryEntity?> Function(BuildContext context)? newPatientCallback(
+  BuildContext context,
+) {
+  final PatientsFactory? patients = _read<PatientsFactory>(context);
+  if (patients == null) {
+    return null;
+  }
+  return (BuildContext c) async {
+    final RegisterSheetResult? r = await showRegisterPatientSheet(c, factory: patients);
+    final PatientEntity? p = r?.patient;
+    return p == null
+        ? null
+        : PatientSummaryEntity(
+            id: p.id,
+            code: p.code,
+            fullName: p.fullName,
+            phone: p.phone,
+            updatedAt: p.updatedAt,
+            birthDate: p.birthDate,
+          );
+  };
 }
 
 /// Reads [T] from the route, or null when the route does not provide it (tests of one screen).

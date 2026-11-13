@@ -183,6 +183,7 @@ void main() {
       getIt<SetTicketStageUsecase>(),
       getIt<MoveTicketUsecase>(),
       getIt<SetUrgentUsecase>(),
+      getIt<WatchDoctorBusyUsecase>(),
       // slice 004 use cases
     ];
     expect(built, everyElement(isNotNull));

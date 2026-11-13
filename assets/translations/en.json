@@ -863,11 +863,84 @@
       "done": "Done",
       "no_show": "Didn't come",
       "cancelled": "Cancelled"
+    },
+    "reasons": {
+      "move": {
+        "urgent": "Urgent case",
+        "elderly": "Elderly patient",
+        "child": "Child",
+        "doctor_request": "The doctor asked",
+        "back_from_test": "Back from a test"
+      },
+      "cancel": {
+        "patient_called": "The patient called to cancel",
+        "doctor_away": "The doctor is away",
+        "booked_by_mistake": "Booked by mistake"
+      }
     }
   },
   "queue": {
     "errors": {
       "not_callable": "This can't be done at the patient's current stage."
+    },
+    "title": "Queue",
+    "tabs": {
+      "arrivals": "Arrivals",
+      "queue": "Queue",
+      "done": "Done"
+    },
+    "arrivals": {
+      "search": "Find a booked patient",
+      "arrived": "Arrived",
+      "none": "No more bookings to check in today. Press Ctrl+B to book.",
+      "ticket_line": "{} is {} with {} — {} before"
+    },
+    "doctor": "Doctor",
+    "groups": {
+      "waiting": "Waiting",
+      "called": "Called",
+      "in_room": "In the room",
+      "done": "Done today"
+    },
+    "empty": "Nobody is waiting.",
+    "call_next": "Call next",
+    "actions": {
+      "in_room": "In the room",
+      "done": "Done",
+      "called_later": "Called again later",
+      "left": "Left",
+      "move_up": "Move up",
+      "move_down": "Move down",
+      "urgent": "Urgent",
+      "not_urgent": "Not urgent",
+      "undo": "Undo arrival"
+    },
+    "urgent_mark": "Urgent",
+    "due_at": "Due {}",
+    "reason": {
+      "move_title": "Why move this patient?",
+      "urgent_title": "Why is this patient urgent?",
+      "undo_title": "Why undo the arrival?",
+      "other": "Another reason",
+      "save": "Save"
+    },
+    "walk_in": {
+      "title": "Add a walk-in",
+      "add": "Add",
+      "add_anyway": "Add anyway",
+      "busy": "{} waiting · next free time {} · {} more booked today",
+      "no_free": "none"
+    },
+    "moves": {
+      "link": "Changes today ({})",
+      "title": "Changes to the queue today",
+      "none": "No changes today.",
+      "row": "{} · {} · {} by {}",
+      "move": "moved",
+      "urgent": "marked urgent",
+      "not_urgent": "no longer urgent",
+      "called_later": "called again later",
+      "undo_arrival": "arrival undone"
     }
   }
 }

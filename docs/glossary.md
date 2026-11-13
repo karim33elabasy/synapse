@@ -621,3 +621,56 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.status.done` | خلص | Done |
 | `booking.status.no_show` | مجاش | Didn't come |
 | `booking.status.cancelled` | اتلغى | Cancelled |
+| `queue.title` | الدور | Queue |
+| `queue.tabs.arrivals` | الوصول | Arrivals |
+| `queue.tabs.queue` | الدور | Queue |
+| `queue.tabs.done` | خلصوا | Done |
+| `queue.arrivals.search` | دوري على مريض محجوز | Find a booked patient |
+| `queue.arrivals.arrived` | وصل | Arrived |
+| `queue.arrivals.none` | مفيش حجوزات تانية النهارده. دوسي Ctrl+B عشان تحجزي. | No more bookings to check in today. Press Ctrl+B to book. |
+| `queue.arrivals.ticket_line` | {} رقمه {} مع {} — قبله {} | {} is {} with {} — {} before |
+| `queue.doctor` | الدكتور | Doctor |
+| `queue.groups.waiting` | مستنيين | Waiting |
+| `queue.groups.called` | اتنادى | Called |
+| `queue.groups.in_room` | جوه عند الدكتور | In the room |
+| `queue.groups.done` | خلصوا النهارده | Done today |
+| `queue.empty` | مفيش حد مستني. | Nobody is waiting. |
+| `queue.call_next` | نادي اللي بعده | Call next |
+| `queue.actions.in_room` | دخل | In the room |
+| `queue.actions.done` | خلص | Done |
+| `queue.actions.called_later` | يتنادى بعدين | Called again later |
+| `queue.actions.left` | مشي | Left |
+| `queue.actions.move_up` | قدّميه | Move up |
+| `queue.actions.move_down` | أخّريه | Move down |
+| `queue.actions.urgent` | مستعجل | Urgent |
+| `queue.actions.not_urgent` | مش مستعجل | Not urgent |
+| `queue.actions.undo` | ألغي الوصول | Undo arrival |
+| `queue.urgent_mark` | مستعجل | Urgent |
+| `queue.due_at` | معاده {} | Due {} |
+| `queue.reason.move_title` | ليه بتغيري دوره؟ | Why move this patient? |
+| `queue.reason.urgent_title` | ليه المريض ده مستعجل؟ | Why is this patient urgent? |
+| `queue.reason.undo_title` | ليه بتلغي الوصول؟ | Why undo the arrival? |
+| `queue.reason.other` | سبب تاني | Another reason |
+| `queue.reason.save` | احفظي | Save |
+| `queue.walk_in.title` | ضيفي مريض من غير حجز | Add a walk-in |
+| `queue.walk_in.add` | ضيفي | Add |
+| `queue.walk_in.add_anyway` | ضيفي برضه | Add anyway |
+| `queue.walk_in.busy` | {} مستنيين · أقرب معاد فاضي {} · {} محجوزين كمان النهارده | {} waiting · next free time {} · {} more booked today |
+| `queue.walk_in.no_free` | مفيش | none |
+| `queue.moves.link` | تغييرات النهارده ({}) | Changes today ({}) |
+| `queue.moves.title` | تغييرات الدور النهارده | Changes to the queue today |
+| `queue.moves.none` | مفيش تغييرات النهارده. | No changes today. |
+| `queue.moves.row` | {} · {} · {} عن طريق {} | {} · {} · {} by {} |
+| `queue.moves.move` | اتغير دوره | moved |
+| `queue.moves.urgent` | بقى مستعجل | marked urgent |
+| `queue.moves.not_urgent` | مبقاش مستعجل | no longer urgent |
+| `queue.moves.called_later` | يتنادى بعدين | called again later |
+| `queue.moves.undo_arrival` | اتلغى الوصول | arrival undone |
+| `booking.reasons.move.urgent` | حالة مستعجلة | Urgent case |
+| `booking.reasons.move.elderly` | مريض كبير في السن | Elderly patient |
+| `booking.reasons.move.child` | طفل | Child |
+| `booking.reasons.move.doctor_request` | الدكتور طلب | The doctor asked |
+| `booking.reasons.move.back_from_test` | راجع من تحليل أو أشعة | Back from a test |
+| `booking.reasons.cancel.patient_called` | المريض كلمنا يلغي | The patient called to cancel |
+| `booking.reasons.cancel.doctor_away` | الدكتور مش موجود | The doctor is away |
+| `booking.reasons.cancel.booked_by_mistake` | اتحجز بالغلط | Booked by mistake |

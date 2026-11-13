@@ -1,0 +1,171 @@
+import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/queue_strings.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_list_tile.dart';
+import 'package:synapse/core/widgets/app_select.dart';
+import 'package:synapse/core/widgets/app_side_sheet.dart';
+import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/features/booking/presentation/book_sheet.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
+import 'package:synapse/features/queue/presentation/manager/walk_in_cubit.dart';
+
+/// Opens the walk-in sheet; returns the new ticket when one was added.
+Future<TicketEntity?> showWalkInSheet(
+  BuildContext context, {
+  required WalkInCubit Function() createCubit,
+  String? doctorId,
+  Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient,
+}) {
+  return showAppSideSheet<TicketEntity>(
+    context,
+    builder: (BuildContext sheet) => BlocProvider<WalkInCubit>(
+      create: (_) => createCubit()..start(doctorId: doctorId),
+      child: _WalkInSheet(
+        onClose: (TicketEntity? t) => Navigator.of(sheet).pop(t),
+        onNewPatient: onNewPatient,
+      ),
+    ),
+  );
+}
+
+String _codeAndPhone(PatientSummaryEntity p) => '${p.code} · ${p.phone}';
+
+class _WalkInSheet extends StatefulWidget {
+  const _WalkInSheet({required this.onClose, this.onNewPatient});
+
+  final void Function(TicketEntity? t) onClose;
+  final Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient;
+
+  @override
+  State<_WalkInSheet> createState() => _WalkInSheetState();
+}
+
+class _WalkInSheetState extends State<_WalkInSheet> {
+  final TextEditingController _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  String _busyText(DoctorBusy b) => QueueStrings.busyLine.tr(
+    args: <String>[
+      '${b.waiting}',
+      b.nextFreeMin == null ? QueueStrings.busyNoFree.tr() : clockText(b.nextFreeMin!),
+      '${b.stillBooked}',
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<WalkInCubit, WalkInState>(
+      listenWhen: (WalkInState a, WalkInState b) => a.added != b.added && b.added != null,
+      listener: (BuildContext context, WalkInState state) => widget.onClose(state.added),
+      builder: (BuildContext context, WalkInState state) {
+        final WalkInCubit cubit = context.read<WalkInCubit>();
+        final bool ready = state.patient != null && state.doctor != null && !state.busy;
+        return AppSideSheet(
+          title: QueueStrings.walkIn.tr(),
+          closeTooltip: CommonStrings.back.tr(),
+          onCloseRequested: () => widget.onClose(null),
+          footer: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: AppSizes.s12,
+            children: <Widget>[
+              if (state.full && state.settings.allowOver)
+                AppButton(
+                  key: const ValueKey<String>('walk_in_anyway'),
+                  label: QueueStrings.walkInAddAnyway.tr(),
+                  variant: AppButtonVariant.secondary,
+                  onPressed: ready ? () => unawaited(cubit.add(anyway: true)) : null,
+                ),
+              AppButton(
+                key: const ValueKey<String>('walk_in_add'),
+                label: QueueStrings.walkInAdd.tr(),
+                isLoading: state.busy,
+                onPressed: ready ? () => unawaited(cubit.add()) : null,
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSizes.s16,
+            children: <Widget>[
+              if (state.failure != null)
+                AppStatusChip(label: state.failure!.messageKey.tr(), tone: AppTone.danger),
+              if (state.patient != null)
+                AppListTile(
+                  key: const ValueKey<String>('walk_in_patient_chosen'),
+                  title: state.patient!.fullName,
+                  subtitle: Text(_codeAndPhone(state.patient!), style: context.type.caption),
+                  trailing: AppButton(
+                    label: BookingStrings.changePatient.tr(),
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () {
+                      cubit.choosePatient(null);
+                      _search.clear();
+                    },
+                  ),
+                )
+              else ...<Widget>[
+                AppTextField(
+                  key: const ValueKey<String>('walk_in_search'),
+                  controller: _search,
+                  label: BookingStrings.fieldPatient.tr(),
+                  placeholder: BookingStrings.searchPatient.tr(),
+                  autofocus: true,
+                  onChanged: cubit.search,
+                ),
+                for (final PatientSummaryEntity r in state.results)
+                  AppListTile(
+                    key: ValueKey<String>('walk_in_patient_${r.id}'),
+                    title: r.fullName,
+                    subtitle: Text(_codeAndPhone(r), style: context.type.caption),
+                    onPressed: () => cubit.choosePatient(r),
+                  ),
+                if (widget.onNewPatient != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppButton(
+                      label: BookingStrings.newPatient.tr(),
+                      variant: AppButtonVariant.soft,
+                      onPressed: () async {
+                        final PatientSummaryEntity? p = await widget.onNewPatient!(context);
+                        if (p != null) {
+                          cubit.choosePatient(p);
+                        }
+                      },
+                    ),
+                  ),
+              ],
+              AppSelect<DoctorEntity>(
+                key: const ValueKey<String>('walk_in_doctor'),
+                label: QueueStrings.doctor.tr(),
+                items: state.doctors,
+                labelOf: (DoctorEntity d) => d.displayName,
+                value: state.doctor,
+                placeholder: QueueStrings.doctor.tr(),
+                onChanged: cubit.chooseDoctor,
+              ),
+              if (state.busyLine != null)
+                AppStatusChip(label: _busyText(state.busyLine!), tone: AppTone.info),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

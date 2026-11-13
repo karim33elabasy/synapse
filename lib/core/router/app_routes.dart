@@ -34,9 +34,8 @@ abstract class AppRoutes {
 
   static const List<String> soonSections = <String>[
     'today',
-    // 'calendar' and 'queue' leave this list when their screens arrive (slice 004 T043, T054).
+    // 'calendar' leaves this list when its screen arrives (slice 004 T054).
     'calendar',
-    'queue',
     'money',
     'reports',
   ];

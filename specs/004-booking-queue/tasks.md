@@ -235,8 +235,8 @@ follow the clinic.
   - two arrivals get `A-1` and `A-2`, and after `reconcileTickets` a fresh counter continues at `A-3`;
   - an undone ticket's number is never given again;
   - the rows are queued for upload in `ps_crud`.
-- [ ] T042 [US2] Strings (arrivals list, Arrived, the ticket line "{} is {} with {} — {} before", undo, the failure), and `lib/features/queue/presentation/manager/queue_cubits.dart` (`ArrivalsCubit`, `QueueCubit` as `StreamCubit`s).
-- [ ] T043 [US2] Create `lib/features/queue/presentation/queue_screen.dart` with `AppTabs` (Arrivals · Queue · Done) and build the **Arrivals** tab: search, list, Enter or "Arrived", then the big ticket number and the next-step line. Add the `/queue` route in `lib/core/router/app_router.dart` (replacing the coming-soon page) and point the rail's Queue item at it (`lib/features/shell/presentation/widgets/app_rail.dart`).
+- [X] T042 [US2] Strings (arrivals list, Arrived, the ticket line "{} is {} with {} — {} before", undo, the failure), and `lib/features/queue/presentation/manager/queue_cubits.dart` (`ArrivalsCubit`, `QueueCubit` as `StreamCubit`s).
+- [X] T043 [US2] Create `lib/features/queue/presentation/queue_screen.dart` with `AppTabs` (Arrivals · Queue · Done) and build the **Arrivals** tab: search, list, Enter or "Arrived", then the big ticket number and the next-step line. Add the `/queue` route in `lib/core/router/app_router.dart` (replacing the coming-soon page) and point the rail's Queue item at it (`lib/features/shell/presentation/widgets/app_rail.dart`).
 
 ---
 
@@ -245,9 +245,9 @@ follow the clinic.
 **Goal**: a walk-in gets a ticket in one step; nothing is reserved; the receptionist sees how busy the doctor is.
 **Independent test**: spec User Story 3.
 
-- [ ] T044 [US3] Add `DoctorBusy.of(...)` to `lib/features/queue/domain/rules/queue_rules.dart`. It returns the waiting count, the next free time today (from `FreeTimes` with `default_minutes`) and the number still booked today.
-- [ ] T045 [US3] Add `addWalkIn(patient, doctor, branch, rules)` to the queue data source: one transaction that inserts an appointment (`kind 'walk_in'`, no times, `status 'arrived'`), a ticket (`due_key` = arrival minute, `booked_on_time false`) and the event `walk_in_added`. Add `AddWalkInUsecase` (`queue.manage`; `PeriodFullFailure` when `max_per_period` is reached unless `allow_over`) and `WatchDoctorBusyUsecase`. Register them and add them to the locator test.
-- [ ] T046 [US3] Strings, and `lib/features/queue/presentation/walk_in_dialog.dart`:
+- [X] T044 [US3] Add `DoctorBusy.of(...)` to `lib/features/queue/domain/rules/queue_rules.dart`. It returns the waiting count, the next free time today (from `FreeTimes` with `default_minutes`) and the number still booked today.
+- [X] T045 [US3] Add `addWalkIn(patient, doctor, branch, rules)` to the queue data source: one transaction that inserts an appointment (`kind 'walk_in'`, no times, `status 'arrived'`), a ticket (`due_key` = arrival minute, `booked_on_time false`) and the event `walk_in_added`. Add `AddWalkInUsecase` (`queue.manage`; `PeriodFullFailure` when `max_per_period` is reached unless `allow_over`) and `WatchDoctorBusyUsecase`. Register them and add them to the locator test.
+- [X] T046 [US3] Strings, and `lib/features/queue/presentation/walk_in_dialog.dart`:
   - patient (search or new), doctor, the busy line "{} waiting · next free time {} · {} more booked today", Add, and "Add anyway" only when over is allowed;
   - open it from the Queue header and with Ctrl+Shift+W in the shell.
 
@@ -258,15 +258,15 @@ follow the clinic.
 **Goal**: call next, in the room, done, called again later, left; every PC shows the same.
 **Independent test**: spec User Story 4.
 
-- [ ] T047 [US4] Add these to the queue data source:
+- [X] T047 [US4] Add these to the queue data source:
   - `callNext(branch, doctor, rules)` (the head of `QueueOrder.of`; ticket `called` and `called_at`; event `patient_called`);
   - `setStage(ticket, stage)`: `in_room` sets the ticket `in_room` and the appointment `in_room`, with event `visit_in_room`; `done` sets both `done`, with event `visit_done`; `left` sets the ticket `left` and the appointment `no_show`; `called_later` sets `due_key = QueueOrder.afterNext`, `status 'waiting'` and a `queue_moves` row `called_later`.
-- [ ] T048 [US4] Use cases `CallNextUsecase` and `SetTicketStageUsecase` (`queue.manage`) and `WatchQueueUsecase`. The queue rule of each doctor comes from `WatchBookingSettingsUsecase`. Under `booked_when_due`, `QueueCubit` re-sorts every minute with `minuteTicker` from `lib/features/doctors/domain/usecases/day_week_usecases.dart`. Register them and add them to the locator test.
-- [ ] T049 [US4] Build the **Queue** and **Done** tabs of `queue_screen.dart`:
+- [X] T048 [US4] Use cases `CallNextUsecase` and `SetTicketStageUsecase` (`queue.manage`) and `WatchQueueUsecase`. The queue rule of each doctor comes from `WatchBookingSettingsUsecase`. Under `booked_when_due`, `QueueCubit` re-sorts every minute with `minuteTicker` from `lib/features/doctors/domain/usecases/day_week_usecases.dart`. Register them and add them to the locator test.
+- [X] T049 [US4] Build the **Queue** and **Done** tabs of `queue_screen.dart`:
   - a doctor picker;
   - the groups Waiting (place number, ticket, name, due time, urgent mark), Called and In the room, and Done today;
   - a large **Call next** with Ctrl+Enter, and per-row actions.
-- [ ] T050 [US4] Widget flow test `test/features/queue/presentation/book_arrive_call_test.dart`, **1 test**, with fake repositories (copy the fakes style of `test/features/doctors/presentation/today_week_test.dart`): one booked appointment, open the queue screen on Arrivals, press Arrived, see the ticket, switch to Queue, press Call next, and the patient moves to Called. Use `settle: false`.
+- [X] T050 [US4] Widget flow test `test/features/queue/presentation/book_arrive_call_test.dart`, **1 test**, with fake repositories (copy the fakes style of `test/features/doctors/presentation/today_week_test.dart`): one booked appointment, open the queue screen on Arrivals, press Arrived, see the ticket, switch to Queue, press Call next, and the patient moves to Called. Use `settle: false`.
 
 **Checkpoint**: the slice's "done" definition holds (booked, checked in, called). Run the full gate and commit.
 
@@ -277,8 +277,8 @@ follow the clinic.
 **Goal**: moves and urgent need a reason and are recorded.
 **Independent test**: spec User Story 5.
 
-- [ ] T051 [US5] Add `moveTicket(ticket, before, after, reason)` (`due_key = QueueOrder.keyBetween`, `pinned true`, a `queue_moves` row `move` with `from_key`, `to_key`, reason code and text, and `_auditRow` `queue_moved`) and `setUrgent(ticket, urgent, reason)` (a `queue_moves` row `urgent` or `not_urgent`, and an audit row when it is set) to the queue data source. Add `MoveTicketUsecase` and `SetUrgentUsecase` (`queue.manage`; `ReasonRequiredFailure` without a reason) and `WatchQueueMovesUsecase`. Register them and add them to the locator test.
-- [ ] T052 [US5] Strings for the starting move reasons `booking.reasons.move.{urgent,elderly,child,doctor_request,back_from_test}` and the cancel reasons `booking.reasons.cancel.{patient_called,doctor_away,booked_by_mistake}` (used again in US6), plus "Changes today ({})". In the queue rows, Move up, Move down and Urgent open `showAppReasonDialog` with `ClinicRules.moveReasons` (visible ones, in the screen language). Add a "Changes today" link to a dialog listing today's moves with who, when and why.
+- [X] T051 [US5] Add `moveTicket(ticket, before, after, reason)` (`due_key = QueueOrder.keyBetween`, `pinned true`, a `queue_moves` row `move` with `from_key`, `to_key`, reason code and text, and `_auditRow` `queue_moved`) and `setUrgent(ticket, urgent, reason)` (a `queue_moves` row `urgent` or `not_urgent`, and an audit row when it is set) to the queue data source. Add `MoveTicketUsecase` and `SetUrgentUsecase` (`queue.manage`; `ReasonRequiredFailure` without a reason) and `WatchQueueMovesUsecase`. Register them and add them to the locator test.
+- [X] T052 [US5] Strings for the starting move reasons `booking.reasons.move.{urgent,elderly,child,doctor_request,back_from_test}` and the cancel reasons `booking.reasons.cancel.{patient_called,doctor_away,booked_by_mistake}` (used again in US6), plus "Changes today ({})". In the queue rows, Move up, Move down and Urgent open `showAppReasonDialog` with `ClinicRules.moveReasons` (visible ones, in the screen language). Add a "Changes today" link to a dialog listing today's moves with who, when and why.
 
 ---
 
@@ -287,7 +287,7 @@ follow the clinic.
 **Goal**: day columns per doctor, a doctor's week, move, cancel, no-show.
 **Independent test**: spec User Story 6.
 
-- [ ] T053 [US6] Add to the booking data source:
+- [X] T053 [US6] Add to the booking data source:
   - `reschedule(appointment, doctor?, date, starts)`: re-checks free time, `_auditRow` `appointment_rescheduled`, event `appointment_rescheduled`;
   - `cancel(appointment, reason)`: `status 'cancelled'`, `cancel_reason_code` and `cancel_reason_text`, audit and event;
   - `markNoShow(appointments)`: each one late only, `status 'no_show'`, audit and event.
@@ -309,7 +309,7 @@ follow the clinic.
 **Goal**: the owner sets each doctor's way of working and the clinic's rules for Egypt or the Gulf.
 **Independent test**: spec User Story 7, scenarios 1–10.
 
-- [ ] T055 [US7] Add `saveBookingSettings(doctorId, settings)` (id `DeterministicId.of(org,'booking:<doctorId>')`, insert or update, `_auditRow` `booking_settings_changed`) and `applyDefaultsToAll(defaults)` (one row per active doctor) to the booking data source. Add `SaveBookingSettingsUsecase` and `ApplyBookingDefaultsToAllUsecase` (`doctors.manage`; validate the ranges in `data-model.md` §2). Register them and add them to the locator test.
+- [X] T055 [US7] Add `saveBookingSettings(doctorId, settings)` (id `DeterministicId.of(org,'booking:<doctorId>')`, insert or update, `_auditRow` `booking_settings_changed`) and `applyDefaultsToAll(defaults)` (one row per active doctor) to the booking data source. Add `SaveBookingSettingsUsecase` and `ApplyBookingDefaultsToAllUsecase` (`doctors.manage`; validate the ranges in `data-model.md` §2). Register them and add them to the locator test.
 - [ ] T056 [US7] Add the **Booking** tab to the doctor profile (`lib/features/doctors/presentation/doctor_profile_screen.dart`, `_ProfileTab`), as a new widget `lib/features/booking/presentation/widgets/doctor_booking_tab.dart`. It has the way of taking patients (AppSegmented: Fixed time · Walk-in only · Mixed), the queue order (three options, each with a one-line example) and the five number fields with hints. It also has "Use clinic defaults". Fields are read-only without `doctors.manage`.
 - [ ] T057 [US7] Add two sections to `lib/features/settings/presentation/clinic_settings_screen.dart`:
   - **Region and calendar**: country (the seven first), time zone, first day of week, clock 12/24, currency (read-only with the reason when locked). Changing the country shows the values it will set before saving, via `SaveClinicRulesUsecase`.
@@ -324,7 +324,7 @@ follow the clinic.
 **Goal**: call tomorrow's patients and mark confirmed, no answer or cancelled.
 **Independent test**: spec User Story 8.
 
-- [ ] T058 [US8] Add `recordConfirmCall(appointment, outcome, reason?)` to the booking data source (`confirm_state`, `confirm_at`, `confirm_by`; `confirmed` also sets `status 'confirmed'`; event `appointment_confirm_call`; `cancelled` delegates to `cancel`). Add `RecordConfirmCallUsecase` (`appointments.manage`) and `WatchConfirmListUsecase` (`NextWorkingDay.of` over the branch's booked days; uncalled first). Register them and add them to the locator test.
+- [X] T058 [US8] Add `recordConfirmCall(appointment, outcome, reason?)` to the booking data source (`confirm_state`, `confirm_at`, `confirm_by`; `confirmed` also sets `status 'confirmed'`; event `appointment_confirm_call`; `cancelled` delegates to `cancel`). Add `RecordConfirmCallUsecase` (`appointments.manage`) and `WatchConfirmListUsecase` (`NextWorkingDay.of` over the branch's booked days; uncalled first). Register them and add them to the locator test.
 - [ ] T059 [US8] Strings, and the **Confirm tomorrow** tab of `calendar_screen.dart`: a heading naming the day, rows with time, doctor, patient, phone and state, and per row Confirmed, No answer and Cancel (reason).
 
 ---
@@ -334,7 +334,7 @@ follow the clinic.
 **Goal**: overlapping bookings made on two PCs are kept, marked and alerted.
 **Independent test**: spec User Story 9.
 
-- [ ] T060 [US9] Add `ClashFinder.of(day)` to `lib/features/booking/domain/rules/booking_rules.dart`: live appointments of the same doctor and day whose times overlap and whose `deviceId` differs. Add **1 case** to `booking_rules_test.dart`.
+- [X] T060 [US9] Add `ClashFinder.of(day)` to `lib/features/booking/domain/rules/booking_rules.dart`: live appointments of the same doctor and day whose times overlap and whose `deviceId` differs. Add **1 case** to `booking_rules_test.dart`.
 - [ ] T061 [US9] Make `WatchDayCalendarUsecase` attach the clash marks, so the calendar shows a "Time clash" badge in `danger` with "booked on {} at {}". Create `lib/features/booking/presentation/clash_watcher.dart`, started with the clinic rules watcher (T021). It watches today's and the next 13 days' appointments and raises one alert per clash through `RaiseAlertUsecase`, with id `clash:<first id>:<second id>` (remember raised ids so each clash is raised once). Add the strings.
 
 ---

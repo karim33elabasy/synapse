@@ -50,4 +50,12 @@ abstract class BookingStrings {
   static const String statusDone = 'booking.status.done';
   static const String statusNoShow = 'booking.status.no_show';
   static const String statusCancelled = 'booking.status.cancelled';
+  static const String reasonMoveUrgent = 'booking.reasons.move.urgent';
+  static const String reasonMoveElderly = 'booking.reasons.move.elderly';
+  static const String reasonMoveChild = 'booking.reasons.move.child';
+  static const String reasonMoveDoctor = 'booking.reasons.move.doctor_request';
+  static const String reasonMoveBack = 'booking.reasons.move.back_from_test';
+  static const String reasonCancelPatient = 'booking.reasons.cancel.patient_called';
+  static const String reasonCancelDoctor = 'booking.reasons.cancel.doctor_away';
+  static const String reasonCancelMistake = 'booking.reasons.cancel.booked_by_mistake';
 }

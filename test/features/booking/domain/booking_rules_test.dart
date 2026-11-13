@@ -105,4 +105,28 @@ void main() {
     );
     expect(NextWorkingDay.of(today: thursday, bookedDays: <DateTime>{}), isNull);
   });
+
+  test('ClashFinder marks overlapping bookings of one doctor made on two PCs', () {
+    AppointmentEntity on(String id, String device, int starts) => AppointmentEntity(
+      id: id,
+      branchId: 'b',
+      doctorId: 'd',
+      contactId: 'c$id',
+      kind: AppointmentKind.newVisit,
+      source: AppointmentSource.desk,
+      date: '2026-11-16',
+      status: AppointmentStatus.booked,
+      startsMin: starts,
+      endsMin: starts + 30,
+      deviceId: device,
+    );
+    expect(
+      ClashFinder.ids(<AppointmentEntity>[
+        on('x', 'pc1', _t(18)),
+        on('y', 'pc2', _t(18, 15)),
+        on('z', 'pc1', _t(19)),
+      ]),
+      <String>{'x', 'y'},
+    );
+  });
 }

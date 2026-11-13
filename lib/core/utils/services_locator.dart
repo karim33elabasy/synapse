@@ -252,6 +252,14 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetTicketStageUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MoveTicketUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetUrgentUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => WatchDoctorBusyUsecase(
+      repo: getIt(),
+      booking: getIt(),
+      freeTimes: getIt(),
+      settings: getIt(),
+    ),
+  );
   // Catalog (slice 003)
   getIt.registerLazySingleton<PresetRepo>(() => PresetRepoImpl(source: getIt()));
   getIt.registerLazySingleton<CatalogRepo>(() => CatalogRepoImpl(datasource: getIt()));
