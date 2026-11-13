@@ -31,6 +31,7 @@ declare
   v_at timestamptz;
   v_lic record;
   v_sums record;
+  v_rule text;
 begin
   if p_table is null or p_table not in ('invoices', 'invoice_lines', 'invoice_voids', 'payments') then
     raise exception 'bad_table' using errcode = 'P0001';
@@ -97,7 +98,7 @@ begin
 
   -- Rules: each one broken writes a flag and the row stays.
   if not v_active then
-    v_flags := v_flags || 'member_disabled';
+    v_flags := array_append(v_flags, 'member_disabled');
   end if;
 
   v_need := case
@@ -107,7 +108,7 @@ begin
       when 'refund' then 'billing.refund' else 'billing.collect' end
     else null end;
   if v_need is not null and coalesce(v_perms ->> v_need, 'false') <> 'true' then
-    v_flags := v_flags || 'no_permission';
+    v_flags := array_append(v_flags, 'no_permission');
   end if;
 
   if p_table = 'invoices' then
@@ -115,7 +116,7 @@ begin
     v_max := nullif(v_limits ->> 'max_discount_pct', '')::numeric;
     if v_max is not null and v_inv.subtotal_minor > 0
        and (v_inv.line_discount_minor + v_inv.invoice_discount_minor) * 100 > v_max * v_inv.subtotal_minor then
-      v_flags := v_flags || 'over_discount_limit';
+      v_flags := array_append(v_flags, 'over_discount_limit');
     end if;
     v_at := v_inv.issued_at;
   elsif p_table = 'payments' then
@@ -124,14 +125,14 @@ begin
          select -coalesce(sum(r.amount_minor), 0) from public.payments r
          where r.reverses_payment_id = v_pay.reverses_payment_id)
        > (select p.amount_minor from public.payments p where p.id = v_pay.reverses_payment_id) then
-      v_flags := v_flags || 'over_refund';
+      v_flags := array_append(v_flags, 'over_refund');
     end if;
     v_at := v_pay.paid_at;
   elsif p_table = 'invoice_voids' then
     select coalesce(sum(p.amount_minor), 0) into v_net
     from public.payments p where p.invoice_id = (p_row ->> 'invoice_id')::uuid;
     if v_net <> 0 then
-      v_flags := v_flags || 'void_with_payments';
+      v_flags := array_append(v_flags, 'void_with_payments');
     end if;
     v_at := (p_row ->> 'voided_at')::timestamptz;
   end if;
@@ -148,28 +149,23 @@ begin
       values (v_org, 'invoices', v_inv.id, 'totals_mismatch',
               jsonb_build_object('lines_total', v_sums.tot, 'invoice_total', v_inv.total_minor))
       on conflict do nothing;
-      v_flags := v_flags || 'totals_mismatch';
+      v_flags := array_append(v_flags, 'totals_mismatch');
     end if;
   else
     select s.ends_on, s.status into v_lic
     from public.subscriptions s where s.org_id = v_org order by s.created_at desc limit 1;
     if found and v_lic.status <> 'grace' and v_lic.ends_on < (v_at at time zone 'UTC')::date then
-      v_flags := v_flags || 'licence_expired';
+      v_flags := array_append(v_flags, 'licence_expired');
     end if;
 
-    declare
-      v_rule text;
-      v_entity text := p_table;
-    begin
-      foreach v_rule in array v_flags loop
-        insert into public.review_flags (org_id, entity, entity_id, rule, details)
-        values (v_org, v_entity, v_id, v_rule, jsonb_build_object(
-          'member_id', v_author,
-          'limit_pct', v_max,
-          'at', v_at))
-        on conflict do nothing;
-      end loop;
-    end;
+    foreach v_rule in array v_flags loop
+      insert into public.review_flags (org_id, entity, entity_id, rule, details)
+      values (v_org, p_table, v_id, v_rule, jsonb_build_object(
+        'member_id', v_author,
+        'limit_pct', v_max,
+        'at', v_at))
+      on conflict do nothing;
+    end loop;
   end if;
 
   return jsonb_build_object('status', 'inserted', 'flags', to_jsonb(v_flags));

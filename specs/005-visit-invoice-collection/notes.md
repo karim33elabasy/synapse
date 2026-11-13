@@ -21,3 +21,9 @@
 - **Waiting on the owner**: Supabase's confirmation prompt for migration `100600` timed out twice
   (the drop of the audit-log checks counts as destructive). Migrations `100000`–`100500` are applied
   on dev; `100600`–`101400` are written and committed but not applied.
+- **Server done (T012–T020)**: all migrations are on dev and recorded. pgTAP `money_security.test.sql`: 11 of 12
+  checks passed on the first run; the 12th had a wrong expected number in the test itself (the 20% discount
+  invoice totals 80.00, not 100.00), now fixed. It found and fixed a real bug in `record_money`
+  (`v_flags || 'text'` read as an array literal; now `array_append`). Advisors: no ERROR; the usual WARNs
+  for security-definer functions the app must call. The `record_money` function was first missing after the
+  SQL-editor run and was applied again with `apply_migration`.

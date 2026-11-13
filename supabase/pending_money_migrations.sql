@@ -1,4 +1,4 @@
--- ===== 20261114100600_extend_audit_log_money.sql =====
+-- ===== migrations/20261114100600_extend_audit_log_money.sql =====
 -- audit_log learns the money entities and actions (specs/005 data-model §13). The insert policy gains
 -- the permission each new entity needs; the server functions write the rest as security definer.
 
@@ -48,7 +48,7 @@ create policy audit_log_insert on public.audit_log
     and entity not in ('invoice_voids', 'review_flags', 'roles')
   );
 
--- ===== 20261114100700_create_record_money.sql =====
+-- ===== migrations/20261114100700_create_record_money.sql =====
 -- record_money: the one door money rows come through (specs/005 contracts/server-contract.md, research R2).
 -- It keeps every well-formed row from the caller's own member, even one turned off meanwhile, and
 -- writes review_flags for every rule the row broke. It never refuses a row for a business rule
@@ -82,6 +82,7 @@ declare
   v_at timestamptz;
   v_lic record;
   v_sums record;
+  v_rule text;
 begin
   if p_table is null or p_table not in ('invoices', 'invoice_lines', 'invoice_voids', 'payments') then
     raise exception 'bad_table' using errcode = 'P0001';
@@ -208,19 +209,14 @@ begin
       v_flags := v_flags || 'licence_expired';
     end if;
 
-    declare
-      v_rule text;
-      v_entity text := p_table;
-    begin
-      foreach v_rule in array v_flags loop
-        insert into public.review_flags (org_id, entity, entity_id, rule, details)
-        values (v_org, v_entity, v_id, v_rule, jsonb_build_object(
-          'member_id', v_author,
-          'limit_pct', v_max,
-          'at', v_at))
-        on conflict do nothing;
-      end loop;
-    end;
+    foreach v_rule in array v_flags loop
+      insert into public.review_flags (org_id, entity, entity_id, rule, details)
+      values (v_org, p_table, v_id, v_rule, jsonb_build_object(
+        'member_id', v_author,
+        'limit_pct', v_max,
+        'at', v_at))
+      on conflict do nothing;
+    end loop;
   end if;
 
   return jsonb_build_object('status', 'inserted', 'flags', to_jsonb(v_flags));
@@ -230,7 +226,7 @@ $$;
 revoke all on function public.record_money(text, jsonb) from public, anon;
 grant execute on function public.record_money(text, jsonb) to authenticated;
 
--- ===== 20261114100800_create_decide_review_flag.sql =====
+-- ===== migrations/20261114100800_create_decide_review_flag.sql =====
 -- decide_review_flag: the owner accepts a "To review" item, or reverses it with a reason and the
 -- reversing row already saved (a void or a refund). Both choices are logged.
 
@@ -310,7 +306,7 @@ $$;
 revoke all on function public.decide_review_flag(uuid, text, text, text, uuid) from public, anon;
 grant execute on function public.decide_review_flag(uuid, text, text, text, uuid) to authenticated;
 
--- ===== 20261114100900_extend_permissions_money.sql =====
+-- ===== migrations/20261114100900_extend_permissions_money.sql =====
 -- Money permissions (specs/005 research R15, clarification 4). Owner: all five. Receptionist: record
 -- visits, collect, and void unpaid invoices; refunds are the owner's until granted. The receptionist's
 -- starting discount limit is 10% (roles.limits.max_discount_pct); the Owner has none.
@@ -402,7 +398,7 @@ $$;
 revoke all on function public.create_clinic(text, jsonb, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.create_clinic(text, jsonb, uuid, text, text) to authenticated, service_role;
 
--- ===== 20261114101000_create_set_role_money.sql =====
+-- ===== migrations/20261114101000_create_set_role_money.sql =====
 -- set_role_money: the owner changes a role's money permissions and discount limit from Settings
 -- (specs/005 research R15). The full role editor is slice 007.
 
@@ -471,7 +467,7 @@ $$;
 revoke all on function public.set_role_money(uuid, jsonb) from public, anon;
 grant execute on function public.set_role_money(uuid, jsonb) to authenticated;
 
--- ===== 20261114101100_extend_set_clinic_rules_money.sql =====
+-- ===== migrations/20261114101100_extend_set_clinic_rules_money.sql =====
 alter table public.organizations add column if not exists brand jsonb not null default '{}'::jsonb;
 
 -- set_clinic_rules, extended for money (specs/005 research R6, data-model §1): the `money` settings,
@@ -708,7 +704,7 @@ $$;
 revoke all on function public.set_clinic_rules(uuid, jsonb) from public, anon;
 grant execute on function public.set_clinic_rules(uuid, jsonb) to authenticated;
 
--- ===== 20261114101200_extend_merge_row_money.sql =====
+-- ===== migrations/20261114101200_extend_merge_row_money.sql =====
 -- merge_row for money (specs/005 contracts/server-contract.md): whitelists payment_methods
 -- (settings.clinic), visits and visit_items (visits.record). Turning off or renaming a payment method
 -- must keep at least one active cash method and 1–40 characters per language name.
@@ -941,7 +937,7 @@ $$;
 revoke all on function public.merge_row(text, uuid, text, jsonb, timestamptz) from public, anon;
 grant execute on function public.merge_row(text, uuid, text, jsonb, timestamptz) to authenticated;
 
--- ===== 20261114101300_create_clinic_brand_bucket.sql =====
+-- ===== migrations/20261114101300_create_clinic_brand_bucket.sql =====
 -- The clinic's logo for receipts (specs/005 data-model §1): a private bucket, one folder per clinic
 -- (`<org_id>/logo.png|jpg`), at most 512 KB, png or jpeg. Members of the clinic read it; the owner
 -- (settings.clinic) writes it.
@@ -970,7 +966,7 @@ create policy clinic_brand_update on storage.objects
               and (storage.foldername(name))[1] in (select o::text from public.my_org_ids() o)
               and public.has_permission(((storage.foldername(name))[1])::uuid, 'settings.clinic'));
 
--- ===== 20261114101400_publication_money.sql =====
+-- ===== migrations/20261114101400_publication_money.sql =====
 -- The money tables join the PowerSync publication (specs/005 contracts, sync stream).
 -- field_times is kept out by the sync config, not here.
 
