@@ -40,43 +40,47 @@ class AppSegmented<T> extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4 + 2),
             child: Text(label!, style: context.type.label.copyWith(color: c.textSecondary)),
           ),
-        Container(
-          padding: const EdgeInsets.all(AppSizes.s2),
-          decoration: BoxDecoration(
-            color: c.surfaceSunken,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              for (final AppSegment<T> s in segments)
-                AppPressable(
-                  key: ValueKey<String>('segment_${s.value}'),
-                  onPressed: () => onChanged(s.value),
-                  radius: AppSizes.r6,
-                  semanticLabel: s.label,
-                  builder: (BuildContext context, PressState state) {
-                    final bool on = s.value == value;
-                    return AnimatedContainer(
-                      duration: AppMotion.of(context, AppMotion.instant),
-                      height: AppDensity.controlHeight(context) - 8,
-                      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: on ? c.surface : AppColors.transparent,
-                        borderRadius: BorderRadius.circular(AppSizes.r6),
-                        border: Border.all(color: on ? c.border : AppColors.transparent),
-                      ),
-                      child: Text(
-                        s.label,
-                        style: context.type.label.copyWith(
-                          color: on ? c.textPrimary : c.textSecondary,
+        // Scrolls sideways when the segments are wider than the space (never overflows).
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Container(
+            padding: const EdgeInsets.all(AppSizes.s2),
+            decoration: BoxDecoration(
+              color: c.surfaceSunken,
+              borderRadius: BorderRadius.circular(AppSizes.r8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (final AppSegment<T> s in segments)
+                  AppPressable(
+                    key: ValueKey<String>('segment_${s.value}'),
+                    onPressed: () => onChanged(s.value),
+                    radius: AppSizes.r6,
+                    semanticLabel: s.label,
+                    builder: (BuildContext context, PressState state) {
+                      final bool on = s.value == value;
+                      return AnimatedContainer(
+                        duration: AppMotion.of(context, AppMotion.instant),
+                        height: AppDensity.controlHeight(context) - 8,
+                        padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: on ? c.surface : AppColors.transparent,
+                          borderRadius: BorderRadius.circular(AppSizes.r6),
+                          border: Border.all(color: on ? c.border : AppColors.transparent),
                         ),
-                      ),
-                    );
-                  },
-                ),
-            ],
+                        child: Text(
+                          s.label,
+                          style: context.type.label.copyWith(
+                            color: on ? c.textPrimary : c.textSecondary,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
           ),
         ),
       ],

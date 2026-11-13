@@ -17,7 +17,6 @@ import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
-import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -355,31 +354,30 @@ class _ServiceFormState extends State<_ServiceForm> {
                   ),
                   ltr: _otherCode == 'en',
                 ),
-                AppSegmented<ServiceType>(
+                Column(
                   key: const ValueKey<String>('service_type'),
-                  label: CatalogStrings.fieldType.tr(),
-                  value: _type,
-                  onChanged: (ServiceType t) => setState(() => _type = t),
-                  segments: <AppSegment<ServiceType>>[
-                    AppSegment<ServiceType>(
-                      value: ServiceType.consultation,
-                      label: CatalogStrings.typeConsultation.tr(),
-                    ),
-                    AppSegment<ServiceType>(
-                      value: ServiceType.followUp,
-                      label: CatalogStrings.typeFollowUp.tr(),
-                    ),
-                    AppSegment<ServiceType>(
-                      value: ServiceType.procedure,
-                      label: CatalogStrings.typeProcedure.tr(),
-                    ),
-                    AppSegment<ServiceType>(
-                      value: ServiceType.session,
-                      label: CatalogStrings.typeSession.tr(),
-                    ),
-                    AppSegment<ServiceType>(
-                      value: ServiceType.other,
-                      label: CatalogStrings.typeOther.tr(),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSizes.s8,
+                  children: <Widget>[
+                    Text(CatalogStrings.fieldType.tr(), style: context.type.label),
+                    Wrap(
+                      spacing: AppSizes.s8,
+                      runSpacing: AppSizes.s8,
+                      children: <Widget>[
+                        for (final (ServiceType t, String label) in <(ServiceType, String)>[
+                          (ServiceType.consultation, CatalogStrings.typeConsultation),
+                          (ServiceType.followUp, CatalogStrings.typeFollowUp),
+                          (ServiceType.procedure, CatalogStrings.typeProcedure),
+                          (ServiceType.session, CatalogStrings.typeSession),
+                          (ServiceType.other, CatalogStrings.typeOther),
+                        ])
+                          AppChip(
+                            key: ValueKey<String>('service_type_${t.name}'),
+                            label: label.tr(),
+                            selected: _type == t,
+                            onPressed: () => setState(() => _type = t),
+                          ),
+                      ],
                     ),
                   ],
                 ),

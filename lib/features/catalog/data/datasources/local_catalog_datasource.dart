@@ -86,7 +86,8 @@ class LocalCatalogDatasource {
             'id': deptId,
             'name': s.name('ar'),
             'name_i18n': DepartmentModel.encodeNames(s.names),
-            'color_index': s.colorIndex,
+            // The server allows the eight colours 0-7.
+            'color_index': s.colorIndex % 8,
             'preset_key': s.key,
             'is_active': 1,
           });
@@ -514,7 +515,7 @@ class LocalCatalogDatasource {
       final Map<String, Object?> values = <String, Object?>{
         'name': params.name.trim(),
         'name_i18n': jsonEncode(params.nameI18n),
-        'color_index': params.colorIndex,
+        'color_index': params.colorIndex % 8,
       };
       if (params.id == null) {
         final String newId = await tx.insert(Tables.departments, <String, Object?>{

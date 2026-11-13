@@ -269,32 +269,38 @@ class DayGrid extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSizes.r6),
         border: BorderDirectional(start: BorderSide(color: clash ? c.danger : tone.fg, width: 3)),
       ),
+      // A short booking shows what fits: the lines below are clipped, never overflow.
       child: ClipRect(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.type.caption.copyWith(
-                color: c.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (h > 40)
+        child: OverflowBox(
+          alignment: AlignmentDirectional.topStart,
+          minHeight: 0,
+          maxHeight: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
               Text(
-                <String>[
-                  ?a.serviceName,
-                  if (clash) BookingStrings.clash.tr(),
-                  if (late) BookingStrings.late.tr(),
-                ].join(' · '),
+                title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.type.caption.copyWith(color: clash ? c.danger : tone.fg),
+                style: context.type.caption.copyWith(
+                  color: c.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-          ],
+              if (h > 40)
+                Text(
+                  <String>[
+                    ?a.serviceName,
+                    if (clash) BookingStrings.clash.tr(),
+                    if (late) BookingStrings.late.tr(),
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.caption.copyWith(color: clash ? c.danger : tone.fg),
+                ),
+            ],
+          ),
         ),
       ),
     );
