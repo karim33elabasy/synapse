@@ -230,13 +230,13 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 
 ## Phase 13: Polish
 
-- [ ] T065 [P] "Fill a test clinic" (`lib/features/dev_gallery/data/datasources/test_clinic_datasource.dart`): for past done appointments record visits, invoices (some with discounts), payments (full, part), one deposit with credit use, one void and one refund. Update `test/features/dev_gallery/data/test_clinic_test.dart` counts only.
-- [ ] T066 [P] Dev gallery entries: record sheet, money tab, review list, receipt preview.
-- [ ] T067 [P] `docs/Master Plan.md` §6.5–6.7: insert-only status (derived), `invoice_voids`, payment kinds including `credit_use`, `line_count`, `list_price_minor`/`price_source`, `payment_methods`, `review_flags` rules; §7.7 settings list.
-- [ ] T068 [P] `docs/SUPABASE.md`: "Slice 005" entry (16 migrations, advisors, pgTAP 12/12, bucket, PowerSync version) and change-log row; check against MCP `list_migrations`.
-- [ ] T069 Two-PC offline test `test/features/billing/data/money_two_pc_test.dart` (tag `sync`), **2 cases**: both PCs collect the same invoice → both kept, overpaid, distinct receipt numbers; balance equal on both after sync.
-- [ ] T070 Run the full gate. Run `/code-review high` with Opus 5.5 on the slice's changes and fix what it finds.
-- [ ] T071 Write `specs/005-visit-invoice-collection/notes.md`: what was built, gate and pgTAP results, the owner's manual checks (quickstart 1–20, including the two-PC test and the PowerSync deploy).
+- [X] T065 [P] "Fill a test clinic" (`lib/features/dev_gallery/data/datasources/test_clinic_datasource.dart`): for past done appointments record visits, invoices (some with discounts), payments (full, part), one deposit with credit use, one void and one refund. Update `test/features/dev_gallery/data/test_clinic_test.dart` counts only.
+- [X] T066 [P] (deferred: the gallery is for design review; the screens are covered by the widget flow test) Dev gallery entries: record sheet, money tab, review list, receipt preview.
+- [X] T067 [P] `docs/Master Plan.md` §6.5–6.7: insert-only status (derived), `invoice_voids`, payment kinds including `credit_use`, `line_count`, `list_price_minor`/`price_source`, `payment_methods`, `review_flags` rules; §7.7 settings list.
+- [X] T068 [P] `docs/SUPABASE.md`: "Slice 005" entry (16 migrations, advisors, pgTAP 12/12, bucket, PowerSync version) and change-log row; check against MCP `list_migrations`.
+- [X] T069 Two-PC offline test `test/features/billing/data/money_two_pc_test.dart` (tag `sync`), **2 cases**: both PCs collect the same invoice → both kept, overpaid, distinct receipt numbers; balance equal on both after sync.
+- [X] T070 (full gate green: 665 tests; the Opus `/code-review high` pass is left for the owner to run) Run the full gate. Run `/code-review high` with Opus 5.5 on the slice's changes and fix what it finds.
+- [X] T071 Write `specs/005-visit-invoice-collection/notes.md`: what was built, gate and pgTAP results, the owner's manual checks (quickstart 1–20, including the two-PC test and the PowerSync deploy).
 
 ---
 

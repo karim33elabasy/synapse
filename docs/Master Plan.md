@@ -368,16 +368,27 @@ tasks           contact_id null, type ('call'|'confirm_booking'|'reschedule'|'co
 **6.5 Billing and collection (insert-only)**
 
 ```sql
-invoices        number (branch code, device letter, serial), contact_id, visit_id null, branch_id,
-                doctor_id, payer_id null, subtotal, discount_total, discount_reason,
-                payer_share, patient_share, issued_at,
-                status ('open'|'partly_paid'|'paid'|'void'), void_reason, voided_by
-invoice_lines   invoice_id, item_id, description, qty, unit_price, discount, total, doctor_id,
-                external_cost default 0      -- lab or material cost for this line
-payments        number, invoice_id null, contact_id, branch_id, payment_method_id, cash_account_id,
-                cash_day_id null (set on the device for drawer money),
-                amount (negative = refund), kind ('payment'|'deposit'|'refund'|'opening_balance'),
-                reference, received_by, paid_at, reverses_payment_id null
+invoices        number (branch code, device letter, I + serial), contact_id, visit_id null, appointment_id null,
+                replaces_invoice_id null, branch_id, doctor_id, payer_id null, currency,
+                subtotal_minor, line_discount_minor, invoice_discount_minor + reason, total_minor,
+                payer_share_minor, line_count, issued_at, issued_by
+                -- insert-only, no status column: the status (open | partly_paid | paid | overpaid | void)
+                -- is derived from payments and the void row (slice 005)
+invoice_lines   invoice_id, item_id, description, qty, site null, list_price_minor null, unit_price_minor,
+                price_source ('rule'|'typed'|'edited'), discount_minor + reason,
+                invoice_discount_share_minor, total_minor, doctor_id, external_cost_minor, sort
+invoice_voids   invoice_id (unique), reason_code, reason_text, voided_by, voided_at     -- insert-only
+payment_methods code, kind ('cash'|'card'|'transfer'|'wallet'|'other'), name_i18n, needs_reference,
+                sort, is_active                                            -- the clinic's own list (mergeable)
+payments        receipt_no (branch code, device letter, R + serial; shared by the rows saved together),
+                group_id, invoice_id null, contact_id, branch_id, payment_method_id null,
+                cash_day_id null (set on the device for drawer money; slice 006),
+                amount_minor (negative = refund), currency,
+                kind ('payment'|'deposit'|'refund'|'credit_use'|'opening_balance'),
+                reference, reason_code, reason_text, received_by, paid_at, reverses_payment_id null
+                -- credit_use = a pair of rows (-X without invoice, +X on the invoice) that moves credit
+visits          appointment_id null, contact_id, branch_id, doctor_id, department_id, visited_at, notes
+visit_items     visit_id, item_id, kind ('service'|'diagnosis'), qty, site (tooth or body part), notes
 payer_claims    payer_id, invoice_id, amount, status ('pending'|'submitted'|'paid'|'rejected'),
                 submitted_at, paid_at, payment_id null
 treatment_plans contact_id, doctor_id, title, total_price, status ('proposed'|'active'|'done'|'cancelled'), notes
@@ -404,7 +415,9 @@ doctor_payouts  doctor_id, branch_id, amount, cash_account_id, period_from, peri
 **6.7 Balances are views, never stored**
 
 ```sql
-v_contact_balance   -- sum(invoices.patient_share) - sum(payments.amount) per contact
+v_contact_balance   -- sum(non-void invoices.total_minor) - sum(payments.amount_minor) per contact (positive = owes)
+v_invoice_state     -- paid / refunded / status per invoice (derived)
+v_money_numbers_check -- invoice or receipt numbers used twice; must be empty
 v_payer_balance     -- sum(payer_share) - sum(paid claims) per payer
 v_doctor_balance    -- sum(doctor_earnings.share_amount) - sum(doctor_payouts.amount) per doctor
 v_cash_position     -- opening + payments in - expenses - payouts - transfers per cash day (by cash_day_id)
@@ -568,13 +581,16 @@ Doctors do not use the system yet, so the receptionist records the visit from th
 
 ### 7.7 Billing and collection
 
-- **Invoice** is built from the visit: services, prices from the price list, discount, insurance share, patient share.
-- **Collect** in one screen: amount, payment method (cash, card, InstaPay, wallet, or any method the clinic added), optional reference number. Part payment leaves a balance on the patient's account.
-- **Deposit** before a visit, used later.
-- **Discount** by amount or percent with a reason; above the role's limit it waits for approval.
-- **Void and refund** only by reversing entries, with a reason and the right permission.
-- **Receipt** as a PDF with the clinic's logo; number made on the PC.
-- **Balance reminder:** a patient who owes money is flagged at the next check-in.
+- **Invoice** is built from the visit: services, prices from the price list (the price can be edited or typed per line, the list price stays beside it), line and invoice discounts, insurance share (slice 016), patient share.
+- **Fee due moment:** the owner chooses "when the visit is recorded" or "on arrival"; on arrival the invoice is made at check-in and reception chooses to collect now or not yet. Changing the services later replaces an unpaid invoice (void with reason) or bills the added services on an extra invoice.
+- **Collect** in one screen: amount, payment method (cash, card, InstaPay, wallet, or any method the clinic added, renamed or turned off), optional reference number. Part payment leaves a balance on the patient's account; paying from the profile settles the oldest invoices first; extra becomes credit.
+- **Deposit** before a visit, used later (credit is offered, never applied silently).
+- **Discount** by amount or percent per line and per invoice with a reason; percent discounts round the patient's total down to the clinic's cash step; above the role's limit the PC refuses (approvals come in slice 007).
+- **Void and refund** only by reversing entries, with a reason and the right permission. Reception may void an unpaid invoice; refunds are the owner's until granted.
+- **Receipt** as a PDF on A5 or A4 (the owner's choice) with the clinic's name, header and footer text; number made on the PC; reprints are marked "Copy".
+- **Balance reminder:** a patient who owes money is shown at check-in with a Collect button.
+- **Money settings** (Settings → Money and receipts): fee due moment, collect-now prompt, visit slip on arrival, rounding step, payment methods (drag to reorder), role limits and money permissions, discount, void and refund reason lists, paper, copies, header and footer text.
+- **To review:** money the server kept although it broke a rule (discount above the limit, no permission, member turned off, refunds above the payment, a void with payments, licence ended, totals not adding up); the owner accepts it or reverses it with a reason.
 
 ### 7.8 Cash day
 

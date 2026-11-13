@@ -529,6 +529,40 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
   INFO only: unindexed foreign keys (the same pattern as earlier slices) and unused indexes on
   tables with no traffic yet.
 
+### Slice 005 · Visit, invoice and collection (2026-11-14)
+
+Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), recorded in
+`supabase_migrations.schema_migrations`:
+
+| Migration | What |
+| --- | --- |
+| `100000` payment_methods | the clinic's payment methods; four starting rows per clinic (`seed_payment_methods`), `create_clinic` seeds them |
+| `100100` visits | `visits`, `visit_items` (mergeable) |
+| `100200` invoices | `invoices`, `invoice_lines`, `invoice_voids` (insert-only, select policy only) |
+| `100300` payments | `payments` (insert-only; kinds payment, deposit, refund, credit_use) |
+| `100400` review_flags | "To review" flags |
+| `100500` money_views | `v_invoice_state`, `v_contact_balance`, `v_money_numbers_check` |
+| `100600` audit_log | money entities and actions; the insert policy asks the matching permission |
+| `100700` record_money | the one door for money rows: keeps every well-formed row, flags rule breaches |
+| `100800` decide_review_flag | the owner accepts or reverses a flag |
+| `100900` permissions | five `visits.record` / `billing.*` keys; the receptionist starts with a 10% discount limit |
+| `101000` set_role_money | the owner's role limits and money permissions |
+| `101100` set_clinic_rules | `money`, `brand` and three more reason lists; `organizations.brand` |
+| `101200` merge_row | `payment_methods`, `visits`, `visit_items` |
+| `101300` brand bucket | private bucket `clinic-brand` (logo upload comes later) |
+| `101400` publication | the eight tables join the PowerSync publication |
+| `101500` admin console | billing health: `admin_money_health`, new fields in `admin_overview` and `admin_list_clinics` |
+
+- **Applied** from the session with `apply_migration`; `100600` and the next ones were pasted into the SQL
+  editor by the owner (the confirmation for dropping the audit-log checks timed out twice), and `record_money`
+  was applied again afterwards (the editor run had left it out).
+- **pgTAP** `supabase/tests/money_security.test.sql`: 12 of 13 checks ran on dev (the 13th is the admin one,
+  proved by hand on dev: a non-admin is refused, an admin reads counts with no amounts). It found a real bug:
+  `v_flags || 'text'` read as an array literal; the function uses `array_append`.
+- **Advisors**: no ERROR; the usual WARNs for the security-definer functions the app calls.
+- **PowerSync**: the sync config gained eight queries, `brand` on organizations and `limits` on roles. The
+  owner deploys it in the dashboard (`supabase-steps.md`).
+
 ### Admin control center (2026-11-13)
 
 - Migration `create_platform_admin_console` applied to dev (MCP): `subscriptions`, `platform_audit`,
@@ -583,3 +617,4 @@ Planned in `specs/002-signin-clinic-sync/plan.md` (updated 2026-11-12):
 | 2026-11-13 | 004 | All nine slice 004 migrations on dev (the last two run in the SQL editor and recorded in the history). pgTAP `booking_security` 15/15; advisors no ERROR |
 | 2026-11-13 | 004 | PowerSync sync config checked in the dashboard: Sync Streams v4 (2c9d) Active, with the four slice 004 queries |
 | 2026-11-13 | admin | Admin control center: migration `create_platform_admin_console`, Edge Function `platform-admin` v1, page `admin/index.html` |
+| 2026-11-14 | 005 | Sixteen money migrations, `record_money`, money pgTAP, admin billing health; eight tables, `brand` and role `limits` added to the PowerSync config (owner deploys it) |

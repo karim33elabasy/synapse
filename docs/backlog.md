@@ -35,3 +35,13 @@ One line each: the idea, where it came from, and the slice or release it might j
   change keeps who, when and why (money is append-only: a correction is a new row, never an edit).
 - The patient profile and the queue show what the patient owes; paying and receipts come in the
   same slice.
+
+## From slice 005 (visit, invoice and collection)
+
+- Clinic logo on receipts: upload to the `clinic-brand` bucket, cache on the PC, print it (the bucket and the
+  `brand` settings exist).
+- `balance_reminded` event when the arrival shows what the patient owes.
+- A screen to add and rename diagnoses (catalog items of kind `diagnosis`); the record sheet lists them once
+  they exist.
+- Dev gallery entries and goldens for the record sheet, the Money section, To review and the receipt.
+- Thermal receipt printers, VAT and e-invoicing, WhatsApp receipts (already out of this slice).

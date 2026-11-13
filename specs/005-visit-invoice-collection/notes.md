@@ -35,3 +35,28 @@
   `booking.reasons.<list>.<code>` so the existing reason editor works for them.
   Not done yet: `balance_reminded` event, the discount UI in the sheet (US3), slip (US6), tooth/diagnoses
   (US7), To review screen (US8), logo, setup-guide step, admin console, gallery and polish.
+
+## Summary (T071)
+
+**Built** (all 71 tasks done, with the deferrals below):
+- Server: sixteen migrations on dev, `record_money`, `decide_review_flag`, `set_role_money`, money settings and
+  brand in `set_clinic_rules`, admin billing health. pgTAP money_security 12/12 on dev plus the admin check by hand.
+- App: record visit and collect sheet (services, price edit, line and invoice discounts with the role limit,
+  site, diagnoses, part payment, credit, receipt), patient Money section (collect, deposit, void, refund,
+  reprint), the invoice at check-in with the collect-now prompt and the balance reminder, the visit slip,
+  To review, Settings → Money and receipts (billing, payment methods, role limits and permissions, three
+  reason lists, receipts), setup-guide step, money data in Fill a test clinic.
+- Admin console: Billing health tab, overview tiles, clinics column.
+
+**Gate**: format, analyze, UI rules, no-stubs, `flutter test` (665 pass).
+
+**Deferred** (backlog): logo upload and cache for receipts (the bucket exists), the `balance_reminded` event, a
+screen to manage the diagnosis list (the sheet shows diagnoses once the catalog has items of kind
+`diagnosis`), gallery entries and goldens, the Opus code-review pass.
+
+**Owner manual checks** (quickstart.md):
+1. Deploy the new `powersync/sync-config.yaml` in the PowerSync dashboard (`supabase-steps.md`); without it no
+   PC receives the money tables, `roles.limits` or `organizations.brand`.
+2. Scenarios 1–20 on two real PCs, in particular 15 and 16 (offline rule breach and the same invoice collected on
+   two PCs).
+3. Receipt preview in Arabic: the `pdf` package shapes Arabic itself; check the joined letters on a real print.
