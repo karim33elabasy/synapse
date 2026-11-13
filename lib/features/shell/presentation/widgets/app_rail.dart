@@ -31,11 +31,12 @@ class RailDestination {
 
 List<RailDestination> railDestinations() {
   return <RailDestination>[
-    RailDestination(
+    const RailDestination(
       id: 'today',
       labelKey: ShellStrings.navToday,
       icon: AppIcons.today,
-      route: AppRoutes.soon('today'),
+      route: AppRoutes.today,
+      isLive: true,
     ),
     const RailDestination(
       id: 'patients',
