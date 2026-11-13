@@ -27,13 +27,16 @@ frequent actions and two guided flows that walk a new receptionist through a pat
 
 - Q: With two reception PCs, does each PC have its own drawer or do they share one per branch? → A: One drawer
   per PC; each PC opens and closes its own day.
+- Q: When closing, does the receptionist see the expected cash before typing her count? → A: No: blind count.
+  She types the counted amount first, then sees the expected amount and the difference.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Open the cash day with a count (Priority: P1) 🎯 MVP
 
 At the start of the day the receptionist opens the drawer on her PC: she counts the cash and types the amount.
-The app shows the amount the drawer was closed with last time, so a difference is visible at once. The working
+After she types it, the app shows the amount the drawer was closed with last time, so a difference is visible
+at once. The working
 date is chosen when the day is opened (normally today), so a clinic that works past midnight keeps one day.
 
 **Why this priority**: Every cash payment from now on belongs to a cash day; without an open day the money has
@@ -88,8 +91,8 @@ totals are shown per method. A closed day can never be changed.
 
 **Acceptance Scenarios**:
 
-1. **Given** an open day, **When** she closes with a counted amount equal to the expected cash, **Then** the day
-   is closed with no difference and no reason asked.
+1. **Given** an open day, **When** she starts closing, **Then** she types the counted amount before the expected
+   cash is shown; **When** it equals the expected cash, **Then** the day is closed with no reason asked.
 2. **Given** a counted amount different from the expected cash, **When** she closes, **Then** a reason is
    required and kept with the difference.
 3. **Given** a closed day, **When** anyone tries to add money to it or change it, **Then** it is refused; a
@@ -262,7 +265,8 @@ it on a visit; check in a patient who owes money and see "Reminded of 300.00 owe
 - **FR-005**: Collecting in cash without an open day MUST ask to open one first, keeping what was typed.
 - **FR-006**: Expected cash MUST equal the opening amount + cash payments and deposits − cash refunds − transfers
   out of the drawer, computed from the rows, never typed or stored.
-- **FR-007**: Closing MUST record the counted amount, the expected amount at closing, the difference, a reason
+- **FR-007**: Closing MUST be a blind count: the counted amount is typed before the expected amount is shown
+  (the opening count works the same way for the last closing amount). Closing MUST record the counted amount, the expected amount at closing, the difference, a reason
   when the difference is not zero, who closed it and when.
 - **FR-008**: A closed day MUST NOT be changed; new money on this PC MUST go to a new open day.
 - **FR-009**: The closing MUST show non-cash totals per payment method and the count of payments.
