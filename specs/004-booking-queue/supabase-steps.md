@@ -14,7 +14,10 @@ Until they are, the server refuses the audit rows of the new booking actions (th
    `supabase/migrations/20261113100800_create_set_clinic_rules.sql`, paste, **Run**. Expected:
    "Success. No rows returned".
 
-Run them in this order, and only once each. If the editor shows a warning about destructive
+Run them in this order, and only once each. (2026-11-13: the first file is applied. The second
+failed with `syntax error at or near "all"`; the file is fixed and was tested on dev inside a
+rolled-back transaction: the owner saves, unknown keys and bad values are refused, the currency
+locks once a price exists, a receptionist is refused. Copy it again from the repository.) If the editor shows a warning about destructive
 statements (the first file drops and re-creates a check constraint and a policy), confirm it: that
 is expected.
 

@@ -1,8 +1,8 @@
 -- booking_security: isolation and write rules of the booking and queue tables
 -- (specs/004 T014, contracts/server-contract.md "pgTAP tests"). Check 9 (set_clinic_rules) is
--- added once that migration is applied.
+-- in check 9 below.
 begin;
-select plan(11);
+select plan(15);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -118,6 +118,28 @@ select throws_ok($$ insert into public.appointments (id, org_id, branch_id, doct
   select gen_random_uuid(), (select v from fx where k = 'orgA'), (select v from fx where k = 'branchA'), (select v from fx where k = 'docA'),
          'c0000000-0000-4000-8000-00000000000a', 'walk_in', current_date, '09:00', '09:30', 'booked' $$,
   '23514', null, '10: a walk-in with times is refused');
+
+-- 9. set_clinic_rules: the owner saves, an unknown key is refused, the currency is locked once a
+-- price exists, a member without settings.clinic is refused.
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select lives_ok($$ select public.set_clinic_rules((select v from fx where k = 'orgA'),
+  '{"clock":"24h","country":"SA","booking":{"queue_rule":"booked_when_due"}}'::jsonb) $$,
+  '9: the owner sets the clock, the country and a booking default');
+select throws_ok($$ select public.set_clinic_rules((select v from fx where k = 'orgA'), '{"nope":1}'::jsonb) $$,
+  'P0001', 'invalid_value', '9: an unknown key is refused');
+reset role;
+insert into public.catalog_items (id, org_id, department_id, kind, service_type, name, duration_min, default_price_minor)
+select gen_random_uuid(), (select v from fx where k = 'orgA'), (select v from fx where k = 'deptA'),
+       'service', 'procedure', 'Scaling', 30, 25000;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select throws_ok($$ select public.set_clinic_rules((select v from fx where k = 'orgA'), '{"currency":"USD"}'::jsonb) $$,
+  'P0001', 'currency_locked', '9: the currency cannot change once a price exists');
+set local request.jwt.claims to '{"sub":"a1000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
+select throws_ok($$ select public.set_clinic_rules((select v from fx where k = 'orgA'), '{"clock":"12h"}'::jsonb) $$,
+  'P0001', 'not_allowed', '9: a member without settings.clinic is refused');
+reset role;
 
 select * from finish();
 rollback;

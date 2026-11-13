@@ -41,7 +41,7 @@ begin
       or (p_patch ->> 'week_start') !~ '^[1-7]$') then
     raise exception 'invalid_value' using errcode = 'P0001';
   end if;
-  if p_patch ? 'clock' and (p_patch ->> 'clock') is distinct from all (array['12h', '24h']) then
+  if p_patch ? 'clock' and not coalesce((p_patch ->> 'clock') = any (array['12h', '24h']), false) then
     raise exception 'invalid_value' using errcode = 'P0001';
   end if;
 
@@ -56,11 +56,10 @@ begin
       end if;
     end loop;
     v_item := p_patch -> 'booking';
-    if v_item ? 'mode' and (v_item ->> 'mode') is distinct from all (array['fixed_time', 'walk_in', 'mixed']) then
+    if v_item ? 'mode' and not coalesce((v_item ->> 'mode') = any (array['fixed_time', 'walk_in', 'mixed']), false) then
       raise exception 'invalid_value' using errcode = 'P0001';
     end if;
-    if v_item ? 'queue_rule' and (v_item ->> 'queue_rule') is distinct from all
-        (array['first_due', 'booked_when_due', 'booked_always']) then
+    if v_item ? 'queue_rule' and not coalesce((v_item ->> 'queue_rule') = any (array['first_due', 'booked_when_due', 'booked_always']), false) then
       raise exception 'invalid_value' using errcode = 'P0001';
     end if;
     if v_item ? 'default_minutes' and (jsonb_typeof(v_item -> 'default_minutes') <> 'number'
