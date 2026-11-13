@@ -6,6 +6,8 @@ import 'package:synapse/features/billing/domain/params/billing_params.dart';
 abstract class BillingRepo {
   Stream<Either<Failure, List<PaymentMethodEntity>>> watchMethods();
 
+  Stream<Either<Failure, List<({String id, String name})>>> watchDiagnoses();
+
   Stream<Either<Failure, PatientBalance>> watchBalance(String contactId);
 
   Stream<Either<Failure, PatientMoney>> watchMoney(String contactId);
@@ -48,4 +50,7 @@ abstract class BillingRepo {
 
   /// Online only: `set_role_money`.
   Future<Either<Failure, Unit>> saveRoleMoney(SaveRoleMoneyParams params);
+
+  /// Accepts or reverses a flagged money row (online: the server records the decision).
+  Future<Either<Failure, Unit>> decideReviewFlag(DecideFlagParams params);
 }

@@ -20,6 +20,10 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
       executeStream(datasource.watchMethods);
 
   @override
+  Stream<Either<Failure, List<({String id, String name})>>> watchDiagnoses() =>
+      executeStream(datasource.watchDiagnoses);
+
+  @override
   Stream<Either<Failure, PatientBalance>> watchBalance(String contactId) =>
       executeStream(() => datasource.watchBalance(contactId));
 
@@ -105,6 +109,33 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
       memberId: identity.memberId,
       roleId: params.roleId,
       patch: params.patch,
+    );
+    return unit;
+  });
+
+  @override
+  Future<Either<Failure, Unit>> decideReviewFlag(DecideFlagParams p) => execute(() async {
+    if (p.accept) {
+      await remote.decideReviewFlag(
+        memberId: identity.memberId,
+        flagId: p.flagId,
+        decision: 'accepted',
+        reason: p.reasonText,
+      );
+      return unit;
+    }
+    final ({String entity, String id}) made = await datasource.reverseFlagged(
+      p.entity,
+      p.entityId,
+      p.reasonText,
+    );
+    await remote.decideReviewFlag(
+      memberId: identity.memberId,
+      flagId: p.flagId,
+      decision: 'reversed',
+      reason: p.reasonText,
+      reversingEntity: made.entity,
+      reversingId: made.id,
     );
     return unit;
   });

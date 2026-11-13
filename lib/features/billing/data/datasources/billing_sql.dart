@@ -45,5 +45,12 @@ abstract class BillingSql {
       'FROM ${Tables.invoices} i WHERE i.appointment_id = ? ORDER BY i.issued_at';
 
   static const String reviewFlags =
-      'SELECT * FROM ${Tables.reviewFlags} ORDER BY (status = \'open\') DESC, created_at DESC';
+      'SELECT f.*, '
+      "CASE f.entity WHEN 'invoices' THEN (SELECT number FROM ${Tables.invoices} WHERE id = f.entity_id) "
+      "WHEN 'payments' THEN (SELECT receipt_no FROM ${Tables.payments} WHERE id = f.entity_id) "
+      "ELSE (SELECT i.number FROM ${Tables.invoices} i JOIN ${Tables.invoiceVoids} v ON v.invoice_id = i.id WHERE v.id = f.entity_id) END AS label, "
+      "CASE f.entity WHEN 'invoices' THEN (SELECT total_minor FROM ${Tables.invoices} WHERE id = f.entity_id) "
+      "WHEN 'payments' THEN (SELECT amount_minor FROM ${Tables.payments} WHERE id = f.entity_id) ELSE 0 END AS amount_minor, "
+      "(SELECT display_name FROM ${Tables.members} WHERE id = json_extract(f.details, '\$.member_id')) AS by_name "
+      'FROM ${Tables.reviewFlags} f ORDER BY (f.status = \'open\') DESC, f.created_at DESC';
 }

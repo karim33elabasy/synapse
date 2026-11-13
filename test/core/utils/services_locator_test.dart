@@ -206,6 +206,8 @@ void main() {
       getIt<LoadClinicCurrencyUsecase>(),
       getIt<LoadBookedItemUsecase>(),
       getIt<LoadDiscountLimitUsecase>(),
+      getIt<WatchDiagnosesUsecase>(),
+      getIt<DecideReviewFlagUsecase>(),
       getIt<WatchMoneySettingsUsecase>(),
       getIt<WatchRolesMoneyUsecase>(),
       getIt<SavePaymentMethodUsecase>(),

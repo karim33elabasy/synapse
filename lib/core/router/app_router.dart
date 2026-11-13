@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,6 +13,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/documents/document_printer.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
@@ -25,6 +27,8 @@ import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/billing/presentation/documents/receipt_pdf.dart';
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
+import 'package:synapse/features/billing/presentation/manager/review_cubit.dart';
+import 'package:synapse/features/billing/presentation/review_screen.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/calendar_screen.dart';
@@ -297,6 +301,7 @@ abstract class AppRouter {
                     return SettingsScreen(
                       canManageStaff: staff,
                       canEditClinic: lock && _can(c, Permission.settingsClinic),
+                      canReview: lock && _can(c, Permission.billingReview),
                     );
                   },
                 ),
@@ -480,6 +485,38 @@ abstract class AppRouter {
                             saveRole: getIt(),
                           ),
                           child: const MoneySettingsScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'review',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.billingReview)) {
+                          return const NotFoundScreen();
+                        }
+                        return FutureBuilder<String>(
+                          future: getIt<LoadClinicCurrencyUsecase>()(
+                            params: const NoParams(),
+                          ).then((Either<Failure, String> r) => r.getOrElse(() => 'EGP')),
+                          builder: (BuildContext c, AsyncSnapshot<String> snap) {
+                            if (!snap.hasData) {
+                              return const SizedBox.shrink();
+                            }
+                            return BlocProvider<ReviewCubit>(
+                              create: (_) => ReviewCubit(
+                                member: lock ? _currentMember(c) : null,
+                                watchFlags: getIt(),
+                                decide: getIt(),
+                                currency: snap.data!,
+                              ),
+                              child: const ReviewScreen(),
+                            );
+                          },
                         );
                       },
                     ),
@@ -718,6 +755,7 @@ abstract class AppRouter {
         watchOffered: getIt(),
         watchRules: getIt(),
         loadLimit: getIt(),
+        watchDiagnoses: getIt(),
         watchMethods: getIt(),
         watchBalance: getIt(),
         resolvePrice: getIt(),

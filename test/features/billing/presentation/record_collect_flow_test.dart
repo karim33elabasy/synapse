@@ -97,6 +97,10 @@ class _Billing implements BillingRepo {
       ]);
 
   @override
+  Stream<Either<Failure, List<({String id, String name})>>> watchDiagnoses() =>
+      _one(const <({String id, String name})>[]);
+
+  @override
   Stream<Either<Failure, PatientBalance>> watchBalance(String contactId) =>
       _one(const PatientBalance(0));
 
@@ -148,6 +152,7 @@ void main() {
       watchOffered: _Offered(),
       watchRules: WatchClinicRulesUsecase(repo: _Rules()),
       loadLimit: LoadDiscountLimitUsecase(repo: repo),
+      watchDiagnoses: WatchDiagnosesUsecase(repo: repo),
       watchMethods: WatchPaymentMethodsUsecase(repo: repo),
       watchBalance: WatchPatientBalanceUsecase(repo: repo),
       resolvePrice: ResolveListPriceUsecase(repo: repo),

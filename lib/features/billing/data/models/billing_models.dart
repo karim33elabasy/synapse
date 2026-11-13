@@ -128,6 +128,9 @@ abstract class BillingModels {
       status: r['status'] as String,
       createdAt: DateTime.parse(r['created_at'] as String),
       reason: _s(r['reason']),
+      label: (r['label'] as String?) ?? '',
+      amountMinor: _i(r['amount_minor']),
+      memberName: (r['by_name'] as String?) ?? '',
     );
   }
 }

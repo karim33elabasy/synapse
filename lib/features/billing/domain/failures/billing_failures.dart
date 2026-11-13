@@ -86,3 +86,8 @@ class PrintFailedFailure extends Failure {
   const PrintFailedFailure()
     : super(errorMessage: 'print_failed', messageKey: BillingStrings.errPrintFailed);
 }
+
+class CannotReverseFailure extends Failure {
+  const CannotReverseFailure()
+    : super(errorMessage: 'cannot_reverse', messageKey: BillingStrings.errReversingFailed);
+}

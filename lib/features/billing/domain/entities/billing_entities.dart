@@ -272,6 +272,9 @@ class ReviewFlagEntity extends Equatable {
     required this.status,
     required this.createdAt,
     this.reason,
+    this.label = '',
+    this.amountMinor = 0,
+    this.memberName = '',
   });
 
   final String id;
@@ -286,6 +289,11 @@ class ReviewFlagEntity extends Equatable {
   final String status;
   final DateTime createdAt;
   final String? reason;
+
+  /// The number of the money row (`CAI-A-I000012`), its amount in minor units, and who made it.
+  final String label;
+  final int amountMinor;
+  final String memberName;
 
   bool get isOpen => status == 'open';
 

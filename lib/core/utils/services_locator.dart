@@ -324,6 +324,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => LoadClinicCurrencyUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadBookedItemUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadDiscountLimitUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDiagnosesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => DecideReviewFlagUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => const DocumentPrinter());
   // Catalog (slice 003)
   getIt.registerLazySingleton<PresetRepo>(() => PresetRepoImpl(source: getIt()));

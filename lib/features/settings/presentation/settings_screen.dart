@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
@@ -15,11 +16,17 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 
 /// Settings home. Everyone sees "This PC"; Staff and Clinic show for those with the permission.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({this.canManageStaff = false, this.canEditClinic = false, super.key});
+  const SettingsScreen({
+    this.canManageStaff = false,
+    this.canEditClinic = false,
+    this.canReview = false,
+    super.key,
+  });
 
   /// `staff.manage` and `settings.clinic` of the member working now (the server checks again).
   final bool canManageStaff;
   final bool canEditClinic;
+  final bool canReview;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +79,14 @@ class SettingsScreen extends StatelessWidget {
                       leading: const Icon(AppIcons.settings, size: 20),
                       trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                       onPressed: () => context.go(AppRoutes.clinicSettings),
+                    ),
+                  if (canReview)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_review'),
+                      title: BillingStrings.reviewTitle.tr(),
+                      leading: const Icon(AppIcons.checkCircle, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.review),
                     ),
                   if (canEditClinic)
                     AppListTile(

@@ -44,6 +44,18 @@ class LocalBillingDatasource implements ArrivalHooks {
       .watch(BillingSql.methods)
       .map((List<DbRow> rows) => rows.map(BillingModels.method).toList());
 
+  /// The clinic's diagnosis list (catalog items of kind `diagnosis`), id and name.
+  Stream<List<({String id, String name})>> watchDiagnoses() => db
+      .watch(
+        "SELECT id, name FROM ${Tables.catalogItems} WHERE kind = 'diagnosis' "
+        'AND is_active = 1 AND deleted_at IS NULL ORDER BY name',
+      )
+      .map(
+        (List<DbRow> rows) => <({String id, String name})>[
+          for (final DbRow r in rows) (id: r['id'] as String, name: r['name'] as String),
+        ],
+      );
+
   Stream<PatientBalance> watchBalance(String contactId) => db
       .watch(BillingSql.balance, parameters: <Object?>[contactId, contactId])
       .map((List<DbRow> rows) => PatientBalance(_i(rows.first['owed'])));
@@ -771,6 +783,77 @@ class LocalBillingDatasource implements ArrivalHooks {
     );
   }
 
+  /// The owner reverses a flagged money row: an unpaid invoice is voided, a payment is refunded in full
+  /// (what is left of it), both with the reason `review_reversed`. Returns the row that reverses it.
+  Future<({String entity, String id})> reverseFlagged(
+    String entity,
+    String entityId,
+    String? reasonText,
+  ) {
+    return db.writeTransaction((DbTransaction tx) async {
+      if (entity == 'invoices') {
+        final DbRow? inv = await tx.getOptional(
+          'SELECT contact_id FROM ${Tables.invoices} WHERE id = ?',
+          <Object?>[entityId],
+        );
+        if (inv == null) {
+          throw const NotFoundFailure();
+        }
+        final String id = await _insertVoid(
+          tx,
+          entityId,
+          'review_reversed',
+          reasonText,
+          contactId: inv['contact_id'] as String,
+          enforce: true,
+        );
+        return (entity: 'invoice_voids', id: id);
+      }
+      if (entity == 'payments') {
+        final DbRow? pay = await tx.getOptional(
+          'SELECT * FROM ${Tables.payments} WHERE id = ?',
+          <Object?>[entityId],
+        );
+        if (pay == null || (pay['kind'] != 'payment' && pay['kind'] != 'deposit')) {
+          throw const CannotReverseFailure();
+        }
+        final DbRow? earlier = await tx.getOptional(
+          'SELECT COALESCE(-SUM(amount_minor), 0) AS s FROM ${Tables.payments} WHERE reverses_payment_id = ?',
+          <Object?>[entityId],
+        );
+        final int max = RefundRules.maxRefund(
+          paymentMinor: _i(pay['amount_minor']),
+          earlierRefundsMinor: _i(earlier?['s']),
+        );
+        if (max <= 0) {
+          throw RefundTooLargeFailure(max);
+        }
+        final String receipt = await numbering.nextReceiptNumber(tx);
+        final String id = await _insertPayment(
+          tx,
+          receiptNo: receipt,
+          groupId: _uuid.v4(),
+          kind: 'refund',
+          contactId: pay['contact_id'] as String,
+          branchId: identity.branchId,
+          currency: pay['currency'] as String,
+          amountMinor: -max,
+          invoiceId: pay['invoice_id'] as String?,
+          methodId: pay['payment_method_id'] as String?,
+          reversesPaymentId: entityId,
+          reasonCode: 'review_reversed',
+          reasonText: reasonText,
+        );
+        await _audit(tx, 'payments', 'payment_refunded', entityId, <String, Object?>{
+          'amount_minor': max,
+          'from_review': true,
+        }, reasonText ?? 'review_reversed');
+        return (entity: 'payments', id: id);
+      }
+      throw const CannotReverseFailure();
+    });
+  }
+
   // ---- inside a transaction ----
 
   Future<String> _currency(DbTransaction tx) async {
@@ -995,7 +1078,7 @@ class LocalBillingDatasource implements ArrivalHooks {
     return invoiceId;
   }
 
-  Future<void> _insertVoid(
+  Future<String> _insertVoid(
     DbTransaction tx,
     String invoiceId,
     String reasonCode,
@@ -1019,7 +1102,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         throw const ReasonRequiredFailure();
       }
     }
-    await tx.insert(Tables.invoiceVoids, <String, Object?>{
+    final String voidId = await tx.insert(Tables.invoiceVoids, <String, Object?>{
       'invoice_id': invoiceId,
       'reason_code': reasonCode,
       'reason_text': _blank(reasonText),
@@ -1034,6 +1117,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       typeKey: 'invoice_voided',
       data: <String, Object?>{'invoice_id': invoiceId, 'reason_code': reasonCode},
     );
+    return voidId;
   }
 
   Future<void> _finishAppointment(DbTransaction tx, String? appointmentId) async {

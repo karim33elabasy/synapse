@@ -63,6 +63,7 @@ class LineDraft extends Equatable {
     this.discount,
     this.discountReasonCode,
     this.discountReasonText,
+    this.site = '',
   });
 
   final ServiceEntity service;
@@ -73,6 +74,9 @@ class LineDraft extends Equatable {
   final DiscountSpec? discount;
   final String? discountReasonCode;
   final String? discountReasonText;
+
+  /// A tooth number or body part (max 40 characters), printed with the service.
+  final String site;
 
   int get baseMinor => (unitMinor ?? 0) * qty;
   bool get needsPrice => priceLoaded && unitMinor == null;
@@ -87,6 +91,7 @@ class LineDraft extends Equatable {
     bool clearDiscount = false,
     String? discountReasonCode,
     String? discountReasonText,
+    String? site,
   }) => LineDraft(
     service: service,
     qty: qty ?? this.qty,
@@ -96,6 +101,7 @@ class LineDraft extends Equatable {
     discount: clearDiscount ? null : (discount ?? this.discount),
     discountReasonCode: clearDiscount ? null : (discountReasonCode ?? this.discountReasonCode),
     discountReasonText: clearDiscount ? null : (discountReasonText ?? this.discountReasonText),
+    site: site ?? this.site,
   );
 
   @override
@@ -108,6 +114,7 @@ class LineDraft extends Equatable {
     discount,
     discountReasonCode,
     discountReasonText,
+    site,
   ];
 }
 
@@ -129,6 +136,8 @@ class RecordVisitState extends Equatable {
     this.maxDiscountPct,
     this.roundMinor = 100,
     this.rules = const ClinicRules(),
+    this.diagnoses = const <({String id, String name})>[],
+    this.pickedDiagnoses = const <String>{},
     this.saving = false,
     this.failure,
     this.result,
@@ -154,6 +163,8 @@ class RecordVisitState extends Equatable {
   final int? maxDiscountPct;
   final int roundMinor;
   final ClinicRules rules;
+  final List<({String id, String name})> diagnoses;
+  final Set<String> pickedDiagnoses;
   final bool saving;
   final Failure? failure;
   final RecordVisitResult? result;
@@ -222,6 +233,8 @@ class RecordVisitState extends Equatable {
     int? maxDiscountPct,
     int? roundMinor,
     ClinicRules? rules,
+    List<({String id, String name})>? diagnoses,
+    Set<String>? pickedDiagnoses,
     bool? saving,
     Failure? failure,
     bool clearFailure = false,
@@ -247,6 +260,8 @@ class RecordVisitState extends Equatable {
     maxDiscountPct: maxDiscountPct ?? this.maxDiscountPct,
     roundMinor: roundMinor ?? this.roundMinor,
     rules: rules ?? this.rules,
+    diagnoses: diagnoses ?? this.diagnoses,
+    pickedDiagnoses: pickedDiagnoses ?? this.pickedDiagnoses,
     saving: saving ?? this.saving,
     failure: clearFailure ? null : (failure ?? this.failure),
     result: result ?? this.result,
@@ -270,6 +285,8 @@ class RecordVisitState extends Equatable {
     maxDiscountPct,
     roundMinor,
     rules,
+    diagnoses,
+    pickedDiagnoses,
     saving,
     failure,
     result,
@@ -286,6 +303,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     required WatchOfferedServicesUsecase watchOffered,
     required WatchClinicRulesUsecase watchRules,
     required LoadDiscountLimitUsecase loadLimit,
+    required WatchDiagnosesUsecase watchDiagnoses,
     required WatchPaymentMethodsUsecase watchMethods,
     required WatchPatientBalanceUsecase watchBalance,
     required this.resolvePrice,
@@ -298,6 +316,16 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       ),
     );
     _subs
+      ..add(
+        watchDiagnoses(params: const NoParams()).listen((
+          Either<Failure, List<({String id, String name})>> r,
+        ) {
+          r.fold(
+            (_) {},
+            (List<({String id, String name})> v) => _emit(state.copyWith(diagnoses: v)),
+          );
+        }),
+      )
       ..add(
         watchRules(params: const NoParams()).listen((Either<Failure, ClinicRules> r) {
           r.fold((_) {}, (ClinicRules v) => _emit(state.copyWith(rules: v)));
@@ -473,6 +501,17 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     );
   }
 
+  void setSite(String serviceId, String text) =>
+      _update(serviceId, (LineDraft l) => l.copyWith(site: text));
+
+  void toggleDiagnosis(String id) {
+    final Set<String> next = <String>{...state.pickedDiagnoses};
+    if (!next.remove(id)) {
+      next.add(id);
+    }
+    _emit(state.copyWith(pickedDiagnoses: next));
+  }
+
   void setAmount(int? minor) =>
       _emit(state.copyWith(amountMinor: minor, clearAmount: minor == null));
 
@@ -488,6 +527,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       !state.saving &&
       state.servicesLoaded &&
       !state.overLimit &&
+      !state.picked.any((LineDraft l) => l.site.trim().length > 40) &&
       !state.discountMissingReason;
 
   /// Saves the visit, the invoice and (when [collect]) the payment. Returns the result, or null when
@@ -508,6 +548,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
           doctorId: args.doctorId,
           branchId: args.branchId,
           appointmentId: args.appointmentId,
+          diagnosisItemIds: state.pickedDiagnoses.toList(),
           roundMinor: state.roundMinor,
           invoiceDiscount: state.invoiceDiscount,
           invoiceDiscountReasonCode: state.invoiceDiscountReasonCode,
@@ -520,6 +561,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
                 qty: l.qty,
                 unitPriceMinor: l.unitMinor!,
                 listPriceMinor: l.listMinor,
+                site: l.site.trim().isEmpty ? null : l.site.trim(),
                 discount: l.discount,
                 discountReasonCode: l.discountReasonCode,
                 discountReasonText: l.discountReasonText,

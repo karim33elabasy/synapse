@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -104,7 +105,7 @@ class _ServicesPane extends StatelessWidget {
                 BillingStrings.noServicesYet.tr(),
                 style: context.type.body.copyWith(color: c.textMuted),
               )
-            else
+            else ...<Widget>[
               for (final ServiceEntity svc in shown)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
@@ -115,6 +116,22 @@ class _ServicesPane extends StatelessWidget {
                     onChanged: (bool _) => cubit.toggle(svc),
                   ),
                 ),
+              if (s.diagnoses.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSizes.s16),
+                Text(VisitStrings.diagnosesTitle.tr(), style: context.type.subtitle),
+                const SizedBox(height: AppSizes.s8),
+                for (final ({String id, String name}) d in s.diagnoses)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
+                    child: AppCheckbox(
+                      key: ValueKey<String>('dx_${d.id}'),
+                      value: s.pickedDiagnoses.contains(d.id),
+                      label: d.name,
+                      onChanged: (bool _) => cubit.toggleDiagnosis(d.id),
+                    ),
+                  ),
+              ],
+            ],
           ],
         );
       },
@@ -254,6 +271,14 @@ class _LineRow extends StatelessWidget {
               const Spacer(),
               AppMoney(Money(line.baseMinor, cur)),
             ],
+          ),
+          const SizedBox(height: AppSizes.s4),
+          AppTextField(
+            key: ValueKey<String>('site_$id'),
+            label: VisitStrings.siteLabel.tr(),
+            placeholder: VisitStrings.siteHint.tr(),
+            maxLength: 40,
+            onChanged: (String v) => cubit.setSite(id, v),
           ),
           const SizedBox(height: AppSizes.s4),
           Wrap(

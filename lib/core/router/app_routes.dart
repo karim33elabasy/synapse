@@ -25,7 +25,7 @@ abstract class AppRoutes {
   static const String setup = '/setup';
 
   // Slice 005 (visit, invoice and collection).
-  static const String review = '/review';
+  static const String review = '/settings/review';
   static const String moneySettings = '/settings/money';
 
   static String doctorOf(String id) => '/doctors/$id';

@@ -309,3 +309,26 @@ class SaveRoleMoneyParams extends Equatable {
   @override
   List<Object?> get props => <Object?>[roleId, patch];
 }
+
+class DecideFlagParams extends Equatable {
+  const DecideFlagParams({
+    required this.flagId,
+    required this.entity,
+    required this.entityId,
+    required this.accept,
+    this.reasonText,
+  });
+
+  final String flagId;
+
+  /// The flagged row: `invoices`, `invoice_voids` or `payments`.
+  final String entity;
+  final String entityId;
+
+  /// True accepts the entry as it is; false reverses it (needs [reasonText]).
+  final bool accept;
+  final String? reasonText;
+
+  @override
+  List<Object?> get props => <Object?>[flagId, entity, entityId, accept, reasonText];
+}

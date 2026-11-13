@@ -1186,7 +1186,8 @@
       "no_permission": "You don't have permission for this.",
       "last_cash_method": "The clinic needs at least one active cash method.",
       "print_failed": "Printing did not work. Try again or save the PDF.",
-      "method_name": "A method needs a name of 1 to 40 characters."
+      "method_name": "A method needs a name of 1 to 40 characters.",
+      "cannot_reverse": "This entry cannot be reversed here. Refund its payments first, or accept it."
     },
     "record": {
       "title": "Record visit",
@@ -1309,6 +1310,29 @@
       "your_limit": "Your limit: {}%",
       "above_limit": "Above your limit ({}%)",
       "discounted_by": "Discount {}"
+    },
+    "review": {
+      "title": "To review",
+      "intro": "Money the clinic kept but that broke a rule. Accept it or reverse it with a reason.",
+      "empty": "Nothing to review.",
+      "open": "Open",
+      "decided": "Decided",
+      "accept": "Accept",
+      "reverse": "Reverse",
+      "reverse_title": "Reverse this entry",
+      "accepted": "Accepted",
+      "reversed": "Reversed",
+      "rule": {
+        "over_discount_limit": "Discount above the limit",
+        "no_permission": "Done without permission",
+        "member_disabled": "Done by a member who was turned off",
+        "over_refund": "Refunds above what was paid",
+        "void_with_payments": "Voided with payments on it",
+        "licence_expired": "Taken after the licence ended",
+        "totals_mismatch": "Invoice totals do not add up"
+      },
+      "by": "By {}",
+      "needs_internet": "Needs the internet to decide."
     }
   },
   "money_settings": {
@@ -1371,5 +1395,12 @@
     "saved": "Saved",
     "needs_internet": "Needs the internet to save.",
     "entry": "Money and receipts"
+  },
+  "visits": {
+    "record": {
+      "diagnoses": "Diagnoses (optional)",
+      "site": "Tooth or body part",
+      "site_hint": "For example 36 or left knee"
+    }
   }
 }

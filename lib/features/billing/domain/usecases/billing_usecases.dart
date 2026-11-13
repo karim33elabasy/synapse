@@ -272,3 +272,33 @@ class LoadDiscountLimitUsecase extends MainUsecase<int?, NoParams> {
   @override
   Future<Either<Failure, int?>> call({required NoParams params}) => repo.maxDiscountPct();
 }
+
+class WatchDiagnosesUsecase extends StreamUsecase<List<({String id, String name})>, NoParams> {
+  const WatchDiagnosesUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<({String id, String name})>>> call({required NoParams params}) =>
+      repo.watchDiagnoses();
+}
+
+/// The owner accepts a "To review" entry, or reverses it with a reason.
+class DecideReviewFlagUsecase extends MainUsecase<Unit, Acting<DecideFlagParams>> {
+  const DecideReviewFlagUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required Acting<DecideFlagParams> params}) {
+    final DecideFlagParams p = params.params;
+    if (!p.accept && (p.reasonText ?? '').trim().isEmpty) {
+      return Future<Either<Failure, Unit>>.value(
+        const Left<Failure, Unit>(ReasonRequiredFailure()),
+      );
+    }
+    return _needs(params.member, const <Permission>[
+      Permission.billingReview,
+    ], () => repo.decideReviewFlag(p));
+  }
+}

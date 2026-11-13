@@ -124,4 +124,24 @@ abstract class BillingStrings {
   static const String yourLimit = 'billing.discount.your_limit';
   static const String aboveLimit = 'billing.discount.above_limit';
   static const String discountedBy = 'billing.discount.discounted_by';
+  static const String reviewTitle = 'billing.review.title';
+  static const String reviewIntro = 'billing.review.intro';
+  static const String reviewEmpty = 'billing.review.empty';
+  static const String reviewOpen = 'billing.review.open';
+  static const String reviewDecided = 'billing.review.decided';
+  static const String reviewAccept = 'billing.review.accept';
+  static const String reviewReverse = 'billing.review.reverse';
+  static const String reviewReverseTitle = 'billing.review.reverse_title';
+  static const String reviewAccepted = 'billing.review.accepted';
+  static const String reviewReversed = 'billing.review.reversed';
+  static const String ruleOverDiscount = 'billing.review.rule.over_discount_limit';
+  static const String ruleNoPermission = 'billing.review.rule.no_permission';
+  static const String ruleMemberDisabled = 'billing.review.rule.member_disabled';
+  static const String ruleOverRefund = 'billing.review.rule.over_refund';
+  static const String ruleVoidWithPayments = 'billing.review.rule.void_with_payments';
+  static const String ruleLicenceExpired = 'billing.review.rule.licence_expired';
+  static const String ruleTotalsMismatch = 'billing.review.rule.totals_mismatch';
+  static const String reviewBy = 'billing.review.by';
+  static const String reviewNeedsInternet = 'billing.review.needs_internet';
+  static const String errReversingFailed = 'billing.errors.cannot_reverse';
 }

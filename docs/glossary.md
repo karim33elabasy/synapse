@@ -1019,3 +1019,26 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `billing.discount.your_limit` | الحد المسموح لك: {}% | Your limit: {}% |
 | `billing.discount.above_limit` | أعلى من الحد المسموح لك ({}%) | Above your limit ({}%) |
 | `billing.discount.discounted_by` | خصم {} | Discount {} |
+| `visits.record.diagnoses` | التشخيصات (اختياري) | Diagnoses (optional) |
+| `visits.record.site` | السنّة أو مكان الجسم | Tooth or body part |
+| `visits.record.site_hint` | مثلًا 36 أو الركبة الشمال | For example 36 or left knee |
+| `billing.review.title` | محتاج مراجعة | To review |
+| `billing.review.intro` | فلوس اتسجلت بس كسرت قاعدة. اقبليها أو اعكسيها بسبب. | Money the clinic kept but that broke a rule. Accept it or reverse it with a reason. |
+| `billing.review.empty` | مفيش حاجة محتاجة مراجعة. | Nothing to review. |
+| `billing.review.open` | مفتوحة | Open |
+| `billing.review.decided` | اتبتّ فيها | Decided |
+| `billing.review.accept` | اقبلي | Accept |
+| `billing.review.reverse` | اعكسي | Reverse |
+| `billing.review.reverse_title` | عكس العملية دي | Reverse this entry |
+| `billing.review.accepted` | اتقبلت | Accepted |
+| `billing.review.reversed` | اتعكست | Reversed |
+| `billing.review.rule.over_discount_limit` | خصم أكبر من الحد | Discount above the limit |
+| `billing.review.rule.no_permission` | اتعملت من غير صلاحية | Done without permission |
+| `billing.review.rule.member_disabled` | اتعملت من موظفة اتقفل حسابها | Done by a member who was turned off |
+| `billing.review.rule.over_refund` | استرداد أكبر من المدفوع | Refunds above what was paid |
+| `billing.review.rule.void_with_payments` | اتلغت وعليها مدفوعات | Voided with payments on it |
+| `billing.review.rule.licence_expired` | اتعملت بعد انتهاء الترخيص | Taken after the licence ended |
+| `billing.review.rule.totals_mismatch` | إجماليات الفاتورة مش مظبوطة | Invoice totals do not add up |
+| `billing.review.by` | بواسطة {} | By {} |
+| `billing.review.needs_internet` | محتاجة إنترنت عشان تبتّي. | Needs the internet to decide. |
+| `billing.errors.cannot_reverse` | العملية دي مينفعش تتعكس من هنا. رجّعي مدفوعاتها الأول أو اقبليها. | This entry cannot be reversed here. Refund its payments first, or accept it. |
