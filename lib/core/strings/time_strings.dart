@@ -21,4 +21,13 @@ abstract class TimeStrings {
     6 => weekdaySat,
     _ => weekdaySun,
   };
+  static const String pickDate = 'time.pick_date';
+  static const String pickTime = 'time.pick_time';
+  static const String today = 'time.today';
+  static const String prevMonth = 'time.prev_month';
+  static const String nextMonth = 'time.next_month';
+  static const String partMorning = 'time.part.morning';
+  static const String partAfternoon = 'time.part.afternoon';
+  static const String partEvening = 'time.part.evening';
+  static const String partNight = 'time.part.night';
 }

@@ -91,6 +91,10 @@ import 'package:synapse/features/settings/data/staff_repo_impl.dart';
 import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
 import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
+import 'package:synapse/features/setup/data/setup_datasource.dart';
+import 'package:synapse/features/setup/data/setup_repo_impl.dart';
+import 'package:synapse/features/setup/domain/setup_repo.dart';
+import 'package:synapse/features/setup/domain/setup_usecases.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -211,6 +215,11 @@ void registerDependencies({
   getIt.registerLazySingleton<ClinicSettingsRepo>(
     () => ClinicSettingsRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
   );
+  // Setup guide
+  getIt.registerLazySingleton(() => LocalSetupDatasource(db: getIt()));
+  getIt.registerLazySingleton<SetupRepo>(() => SetupRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => WatchSetupStatusUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetSetupDismissedUsecase(repo: getIt()));
   // Clinic rules (slice 004)
   getIt.registerLazySingleton<ClinicRulesRepo>(
     () => ClinicRulesRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),

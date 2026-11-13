@@ -418,6 +418,8 @@ class _BookSheetState extends State<BookSheet> {
           key: const ValueKey<String>('book_other_day'),
           controller: _otherDay,
           label: BookingStrings.otherDay.tr(),
+          firstDate: today,
+          lastDate: DateTime(today.year + 1, today.month, today.day),
           onDateParsed: (DateTime? d) {
             if (d != null && !d.isBefore(today)) {
               cubit.chooseDay(d);

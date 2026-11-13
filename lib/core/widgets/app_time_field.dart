@@ -2,6 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/utils/time_input.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_pickers.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 
 /// A time of day typed as `HH:MM`. Read when the field loses focus or Enter is pressed: rounded to
@@ -91,6 +94,25 @@ class _AppTimeFieldState extends State<AppTimeField> {
       errorText: _errorKey?.tr(),
       onChanged: _live,
       onSubmitted: (String _) => _commit(),
+      suffix: AppIconButton(
+        key: const ValueKey<String>('time_field_pick'),
+        icon: AppIcons.clock,
+        tooltip: TimeStrings.pickTime.tr(),
+        onPressed: () async {
+          final int? m = await showAppTimePicker(
+            context,
+            initial: TimeInput.parse(_controller.text.trim()),
+          );
+          if (m == null || !mounted) {
+            return;
+          }
+          setState(() {
+            _errorKey = null;
+            _controller.text = _shown(m);
+          });
+          widget.onChanged(m);
+        },
+      ),
     );
   }
 }

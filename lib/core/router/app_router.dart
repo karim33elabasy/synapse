@@ -62,6 +62,9 @@ import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart
 import 'package:synapse/features/settings/presentation/settings_screen.dart';
 import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
+import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/setup/presentation/setup_auto_open.dart';
+import 'package:synapse/features/setup/presentation/setup_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/coming_soon_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
@@ -187,20 +190,30 @@ abstract class AppRouter {
                   ),
                 ),
               ],
-              child: AppScaffoldShell(
-                location: state.uri.path,
-                registration: registration,
-                userName: lock ? _userName(context) : null,
-                onLock: lock ? () => context.read<SessionBloc>().add(const LockRequested()) : null,
-                onSwitchUser: lock ? () => switchUser(context) : null,
-                onChangePin: lock
-                    ? () => showChangePinSheet(
-                        context,
-                        createCubit: () =>
-                            ChangePinCubit(setPinUsecase: getIt(), memberId: _memberId(context)),
-                      )
+              child: SetupAutoOpen(
+                watchUsecase:
+                    lock &&
+                        _can(context, Permission.settingsClinic) &&
+                        getIt.isRegistered<WatchSetupStatusUsecase>()
+                    ? getIt()
                     : null,
-                child: child,
+                child: AppScaffoldShell(
+                  location: state.uri.path,
+                  registration: registration,
+                  userName: lock ? _userName(context) : null,
+                  onLock: lock
+                      ? () => context.read<SessionBloc>().add(const LockRequested())
+                      : null,
+                  onSwitchUser: lock ? () => switchUser(context) : null,
+                  onChangePin: lock
+                      ? () => showChangePinSheet(
+                          context,
+                          createCubit: () =>
+                              ChangePinCubit(setPinUsecase: getIt(), memberId: _memberId(context)),
+                        )
+                      : null,
+                  child: child,
+                ),
               ),
             );
           },
@@ -540,6 +553,17 @@ abstract class AppRouter {
                   ),
                 );
               },
+            ),
+            GoRoute(
+              path: AppRoutes.setup,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                BlocProvider<SetupCubit>(
+                  create: (_) =>
+                      SetupCubit(watchUsecase: getIt(), dismissUsecase: getIt())..watch(),
+                  child: const SetupScreen(),
+                ),
+              ),
             ),
             GoRoute(
               path: AppRoutes.calendar,

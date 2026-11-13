@@ -812,3 +812,37 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `gallery.fill_clinic_hint` | بتضيف تخصصات وخدمات بأسعارها، و4 دكاترة بمواعيدهم، ومرضى، وحجوزات أسبوع، ودور النهارده. شغليها تاني عشان تحجزي أكتر. | Adds specialties and services with prices, four doctors with hours, patients, a week of bookings and today's queue. Run it again to book more. |
 | `gallery.clinic_filled` | العيادة التجريبية جاهزة: {} خدمة، {} دكتور، {} مريض، {} حجز، {} في الدور | Test clinic ready: {} services, {} doctors, {} patients, {} bookings, {} in the queue |
 | `settings.booking.reason_drag` | اسحبي السبب من المقبض عشان تغيري الترتيب. | Drag a reason by its handle to change the order. |
+| `setup.title` | جهزي عيادتك | Set up your clinic |
+| `setup.intro` | خطوات بسيطة عشان العيادة تبقى جاهزة لأول مريض. اعمليها بأي ترتيب، وكل خطوة بتفتح الشاشة المناسبة. | A few steps to get the clinic ready for its first patient. Do them in any order; each one opens the right screen. |
+| `setup.progress` | {} من {} خلصوا | {} of {} done |
+| `setup.skip` | بعدين | Skip for now |
+| `setup.skip_hint` | تقدري تفتحي الدليل ده في أي وقت من الإعدادات. | You can open this guide any time from Settings. |
+| `setup.all_done` | العيادة جاهزة. تقدري تحجزي للمرضى دلوقتي. | The clinic is ready. You can book patients now. |
+| `setup.done` | خلصت | Done |
+| `setup.to_do` | لسه | To do |
+| `setup.optional` | اختياري | Optional |
+| `setup.open` | افتحي | Open |
+| `setup.menu_entry` | دليل التجهيز | Setup guide |
+| `setup.steps.region.title` | البلد والوقت والساعة | Country, time and clock |
+| `setup.steps.region.body` | اختاري بلدك: بيملا المنطقة الزمنية وأول يوم في الأسبوع والعملة وشكل رقم الموبايل. | Choose your country: it fills the time zone, first day of the week, currency and phone format. |
+| `setup.steps.services.title` | التخصصات والخدمات | Specialties and services |
+| `setup.steps.services.body` | ضيفي اللي العيادة بتقدمه، من قائمة جاهزة أو واحدة واحدة. | Add what the clinic offers, from a ready list or one by one. |
+| `setup.steps.prices.title` | الأسعار | Prices |
+| `setup.steps.prices.body` | حطي سعر لكل خدمة. لسه {} من غير سعر. | Give every service its price. {} still need one. |
+| `setup.steps.doctors.title` | الدكاترة | Doctors |
+| `setup.steps.doctors.body` | ضيفي دكاترة العيادة وتخصص كل واحد. | Add the clinic's doctors and their specialty. |
+| `setup.steps.hours.title` | مواعيد الشغل | Working hours |
+| `setup.steps.hours.body` | حددي أيام ومواعيد كل دكتور عشان الحجز يعرف المواعيد الفاضية. لسه {} دكتور من غير مواعيد. | Set each doctor's days and hours, so bookings know the free times. {} doctors have none yet. |
+| `setup.steps.staff.title` | الموظفين | Staff |
+| `setup.steps.staff.body` | ضيفي موظفين الاستقبال اللي هيستخدموا البرنامج. | Add the receptionists who will use the app. |
+| `setup.steps.booking.title` | أول حجز | First booking |
+| `setup.steps.booking.body` | احجزي لأول مريض عشان تشوفي كل حاجة شغالة مع بعض. | Book a first patient to see everything work together. |
+| `time.pick_date` | اختاري التاريخ | Choose a date |
+| `time.pick_time` | اختاري المعاد | Choose a time |
+| `time.today` | النهارده | Today |
+| `time.prev_month` | الشهر اللي فات | Previous month |
+| `time.next_month` | الشهر الجاي | Next month |
+| `time.part.morning` | الصبح | Morning |
+| `time.part.afternoon` | الضهر | Afternoon |
+| `time.part.evening` | بالليل | Evening |
+| `time.part.night` | بعد نص الليل | Night |

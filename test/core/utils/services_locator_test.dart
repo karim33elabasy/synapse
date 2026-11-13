@@ -33,6 +33,7 @@ import 'package:synapse/features/patients/domain/usecases/update_patient_usecase
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+import 'package:synapse/features/setup/domain/setup_usecases.dart';
 
 import '../../helpers/in_memory_secure_store.dart';
 import '../../helpers/test_database.dart';
@@ -186,6 +187,8 @@ void main() {
       getIt<WatchDoctorBusyUsecase>(),
       getIt<WatchClashesUsecase>(),
       getIt<WatchDayChoicesUsecase>(),
+      getIt<WatchSetupStatusUsecase>(),
+      getIt<SetSetupDismissedUsecase>(),
       // slice 004 use cases
     ];
     expect(built, everyElement(isNotNull));

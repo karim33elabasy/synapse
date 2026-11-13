@@ -719,6 +719,17 @@
       "5": "Fri",
       "6": "Sat",
       "7": "Sun"
+    },
+    "pick_date": "Choose a date",
+    "pick_time": "Choose a time",
+    "today": "Today",
+    "prev_month": "Previous month",
+    "next_month": "Next month",
+    "part": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "night": "Night"
     }
   },
   "doctors": {
@@ -1097,6 +1108,49 @@
       "not_urgent": "no longer urgent",
       "called_later": "called again later",
       "undo_arrival": "arrival undone"
+    }
+  },
+  "setup": {
+    "title": "Set up your clinic",
+    "intro": "A few steps to get the clinic ready for its first patient. Do them in any order; each one opens the right screen.",
+    "progress": "{} of {} done",
+    "skip": "Skip for now",
+    "skip_hint": "You can open this guide any time from Settings.",
+    "all_done": "The clinic is ready. You can book patients now.",
+    "done": "Done",
+    "to_do": "To do",
+    "optional": "Optional",
+    "open": "Open",
+    "menu_entry": "Setup guide",
+    "steps": {
+      "region": {
+        "title": "Country, time and clock",
+        "body": "Choose your country: it fills the time zone, first day of the week, currency and phone format."
+      },
+      "services": {
+        "title": "Specialties and services",
+        "body": "Add what the clinic offers, from a ready list or one by one."
+      },
+      "prices": {
+        "title": "Prices",
+        "body": "Give every service its price. {} still need one."
+      },
+      "doctors": {
+        "title": "Doctors",
+        "body": "Add the clinic's doctors and their specialty."
+      },
+      "hours": {
+        "title": "Working hours",
+        "body": "Set each doctor's days and hours, so bookings know the free times. {} doctors have none yet."
+      },
+      "staff": {
+        "title": "Staff",
+        "body": "Add the receptionists who will use the app."
+      },
+      "booking": {
+        "title": "First booking",
+        "body": "Book a first patient to see everything work together."
+      }
     }
   }
 }

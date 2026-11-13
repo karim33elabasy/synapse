@@ -22,6 +22,7 @@ abstract class AppRoutes {
   // Slice 004 (booking and queue).
   static const String calendar = '/calendar';
   static const String queue = '/queue';
+  static const String setup = '/setup';
 
   static String doctorOf(String id) => '/doctors/$id';
   static const String thisPc = '/settings/this-pc';

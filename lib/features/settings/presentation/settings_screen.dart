@@ -5,6 +5,7 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
+import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -33,6 +34,14 @@ class SettingsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(AppSizes.s8),
               child: Column(
                 children: <Widget>[
+                  if (canEditClinic)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_setup'),
+                      title: SetupStrings.menuEntry.tr(),
+                      leading: const Icon(AppIcons.checkCircle, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.setup),
+                    ),
                   AppListTile(
                     key: const ValueKey<String>('settings_this_pc'),
                     title: DevicesStrings.thisPcTitle.tr(),
