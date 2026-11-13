@@ -34,6 +34,9 @@ is traceable to who took it, when and why; mistakes are fixed by a visible rever
   this slice.
 - Q: Who should be able to void invoices and refund payments by default? → A: Reception can void unpaid invoices;
   refunds are Owner only until the owner grants them; every void and refund needs a reason and is logged.
+- Q: When the fee is due on arrival and a walk-in arrives with no service chosen, what should check-in do? → A: No
+  invoice at check-in; the walk-in is billed when the visit is recorded. For booked patients, reception chooses at
+  check-in whether the fee is collected now or not yet.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -96,8 +99,10 @@ both payments and how the invoice changed.
    stays where it is.
 4. **Given** "Fee due: when the visit is recorded" (default), **When** a patient is checked in, **Then** no
    money is due until the visit is recorded.
-5. **Given** a walk-in without a booked service, **When** they arrive under "on arrival", **Then** the arrival
-   step asks for the service before creating the invoice (or lets reception skip it and bill at recording).
+5. **Given** a walk-in without a booked service, **When** they arrive under "on arrival", **Then** no invoice is
+   created and they are billed when the visit is recorded.
+6. **Given** a booked patient under "on arrival", **When** reception checks them in, **Then** she chooses "Collect
+   now" or "Not yet"; with "Not yet" the invoice stays open and the patient shows as owing it until paid.
 
 ---
 
@@ -289,8 +294,9 @@ the owner sees it in "To review", with who, when, how much and why it was flagge
   rows (void, replacement, extra invoice, refund).
 - **FR-008**: The owner MUST be able to choose when a booked visit's fee becomes due: "when the visit is
   recorded" (default) or "on arrival".
-- **FR-009**: Under "on arrival", checking a patient in MUST create an invoice for the booked service (or ask
-  for one when there is none, or let reception skip and bill at recording).
+- **FR-009**: Under "on arrival", checking in a patient with a booked service MUST create an invoice for that
+  service, and reception MUST choose whether to collect it now or not yet; a walk-in without a booked service MUST
+  get no invoice at check-in and is billed when the visit is recorded.
 - **FR-010**: Changing the services of a visit MUST: replace an unpaid invoice (the old one void with reason
   "services changed"); bill added services on an extra invoice when the first is paid in part or in full;
   require a refund (FR-021) to remove a paid service.
