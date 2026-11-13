@@ -83,3 +83,24 @@ Stream<R> combineLatest4<A, B, C, D, R>(
     (ab, cd) => combine(ab.$1, ab.$2, cd.$1, cd.$2),
   );
 }
+
+/// Follows the stream built from the latest value of [source], dropping the previous one (like
+/// `switchMap`). Unlike `asyncExpand`, a new outer value is never blocked by an inner stream that
+/// does not end.
+Stream<R> switchLatest<A, R>(Stream<A> source, Stream<R> Function(A value) inner) {
+  late StreamController<R> out;
+  StreamSubscription<A>? outer;
+  StreamSubscription<R>? current;
+  out = StreamController<R>(
+    onListen: () {
+      outer = source.listen((A v) {
+        unawaited(current?.cancel());
+        current = inner(v).listen(out.add, onError: out.addError);
+      }, onError: out.addError);
+    },
+    onCancel: () async {
+      await Future.wait(<Future<void>>[?outer?.cancel(), ?current?.cancel()]);
+    },
+  );
+  return out.stream;
+}

@@ -94,15 +94,20 @@ void main() {
     expect(QueueOrder.keyBetween(10, null), 11);
   });
 
-  test('a pinned ticket keeps its place under booked when due', () {
-    // B was moved by hand ahead of A: pinned with a key below A's.
-    final TicketEntity moved = _b.copyWith(dueKey: _t(18, 20).toDouble(), pinned: true);
-    final List<String> order = QueueOrder.of(
+  test('a ticket moved by hand keeps its place under booked when due', () {
+    // At 18:40 A (booked 18:30) is due and first; B is moved above it by hand.
+    final double key = QueueOrder.keyBetween(
+      null,
+      QueueOrder.effectiveKey(_a, QueueRule.bookedWhenDue, _t(18, 40)),
+    );
+    final TicketEntity moved = _b.copyWith(dueKey: key, pinned: true);
+    List<String> at(int minute) => QueueOrder.of(
       <TicketEntity>[_a, moved],
       QueueRule.bookedWhenDue,
-      _t(18, 40),
+      minute,
     ).map((TicketEntity t) => t.ticketNo).toList();
-    expect(order, <String>['A-2', 'A-1']);
+    expect(at(_t(18, 40)), <String>['A-2', 'A-1']);
+    expect(at(_t(19, 30)), <String>['A-2', 'A-1']);
   });
 
   test('called again later goes just after the next patient', () {
@@ -111,6 +116,9 @@ void main() {
       _ticket('A-2', 20),
       _ticket('A-3', 30),
     ];
-    expect(QueueOrder.afterNext(ordered, ordered.first), 25);
+    expect(
+      QueueOrder.afterNext(ordered.skip(1).toList(), ordered.first, QueueRule.firstDue, 0),
+      25,
+    );
   });
 }

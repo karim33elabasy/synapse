@@ -218,7 +218,11 @@ class CalendarCubit extends Cubit<CalendarState> {
       return;
     }
     final ClinicNow now = ClinicTime.at(clock.now(), state.rules.timezone);
+    final bool newDay = state.today != null && state.today != now.date;
     emit(state.copyWith(today: now.date, nowMin: now.minutes));
+    if (newDay) {
+      _watchConfirm();
+    }
   }
 
   void _watchSettings(String doctorId) {

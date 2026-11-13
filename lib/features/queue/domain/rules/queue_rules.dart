@@ -29,44 +29,41 @@ abstract class DueKey {
 }
 
 abstract class QueueOrder {
-  static int _byKey(TicketEntity a, TicketEntity b) {
-    final int k = a.dueKey.compareTo(b.dueKey);
-    return k != 0
-        ? k
-        : TicketNumber.serialOf(a.ticketNo).compareTo(TicketNumber.serialOf(b.ticketNo));
-  }
+  /// Booked patients the rule puts first are shifted below every arrival minute.
+  static const double _bookedFirst = 10000;
 
-  /// The waiting list in the order the doctor sees it (research R3): urgent first, then the rule;
-  /// tickets placed by hand keep their place by key alone.
-  static List<TicketEntity> of(List<TicketEntity> waiting, QueueRule rule, int clinicMinute) {
-    final List<TicketEntity> urgent = waiting.where((TicketEntity t) => t.urgent).toList()
-      ..sort(_byKey);
-    final List<TicketEntity> pinned =
-        waiting.where((TicketEntity t) => !t.urgent && t.pinned).toList()..sort(_byKey);
-    final List<TicketEntity> rest = waiting
-        .where((TicketEntity t) => !t.urgent && !t.pinned)
-        .toList();
-
-    bool first(TicketEntity t) => switch (rule) {
+  /// The ticket's place on one scale for [rule] at [clinicMinute] (research R3). A ticket placed
+  /// by hand stores its key on this scale already, so it is used as it is.
+  static double effectiveKey(TicketEntity t, QueueRule rule, int clinicMinute) {
+    if (t.pinned) {
+      return t.dueKey;
+    }
+    final bool first = switch (rule) {
       QueueRule.firstDue => false,
       QueueRule.bookedWhenDue => t.bookedOnTime && t.dueKey <= clinicMinute,
       QueueRule.bookedAlways => t.bookedOnTime,
     };
-    rest.sort((TicketEntity a, TicketEntity b) {
-      final bool fa = first(a);
-      final bool fb = first(b);
-      if (fa != fb) {
-        return fa ? -1 : 1;
-      }
-      return _byKey(a, b);
-    });
+    return first ? t.dueKey - _bookedFirst : t.dueKey;
+  }
 
-    final List<TicketEntity> out = <TicketEntity>[...rest];
-    for (final TicketEntity p in pinned) {
-      final int i = out.indexWhere((TicketEntity t) => !t.pinned && t.dueKey > p.dueKey);
-      out.insert(i < 0 ? out.length : i, p);
+  /// The waiting list in the order the doctor sees it (research R3): urgent first, then every
+  /// ticket by its effective key; ties go to the earlier ticket number.
+  static List<TicketEntity> of(List<TicketEntity> waiting, QueueRule rule, int clinicMinute) {
+    int byKey(TicketEntity a, TicketEntity b) {
+      final int k = effectiveKey(
+        a,
+        rule,
+        clinicMinute,
+      ).compareTo(effectiveKey(b, rule, clinicMinute));
+      return k != 0
+          ? k
+          : TicketNumber.serialOf(a.ticketNo).compareTo(TicketNumber.serialOf(b.ticketNo));
     }
-    return <TicketEntity>[...urgent, ...out];
+
+    return <TicketEntity>[
+      ...waiting.where((TicketEntity t) => t.urgent).toList()..sort(byKey),
+      ...waiting.where((TicketEntity t) => !t.urgent).toList()..sort(byKey),
+    ];
   }
 
   /// A key between two neighbours; an open end is one minute beyond the other.
@@ -83,19 +80,15 @@ abstract class QueueOrder {
     return (before + after) / 2;
   }
 
-  /// "Called again later": the key that puts [t] just after the next patient.
-  static double afterNext(List<TicketEntity> ordered, TicketEntity t) {
+  /// "Called again later": the key that puts [t] just after the next patient of [ordered] (the
+  /// doctor's waiting list in order, without [t]).
+  static double afterNext(List<TicketEntity> ordered, TicketEntity t, QueueRule rule, int minute) {
     final List<TicketEntity> others = ordered.where((TicketEntity o) => o.id != t.id).toList();
-    final int i = ordered.indexWhere((TicketEntity o) => o.id == t.id);
-    final int nextIndex = i < 0 ? 0 : i; // in [others], the patient after t sits where t was
     if (others.isEmpty) {
-      return t.dueKey;
+      return effectiveKey(t, rule, minute);
     }
-    if (nextIndex >= others.length) {
-      return keyBetween(others.last.dueKey, null);
-    }
-    final double next = others[nextIndex].dueKey;
-    final double? afterThat = nextIndex + 1 < others.length ? others[nextIndex + 1].dueKey : null;
+    final double next = effectiveKey(others.first, rule, minute);
+    final double? afterThat = others.length > 1 ? effectiveKey(others[1], rule, minute) : null;
     return keyBetween(next, afterThat);
   }
 }

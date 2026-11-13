@@ -109,7 +109,16 @@ class LocalQueueDatasource {
   Future<TicketEntity> arrive(ArriveParams p) {
     return db.writeTransaction((DbTransaction tx) async {
       final AppointmentEntity a = p.appointment;
-      final Failure? refused = AppointmentStatusRules.can(a.status, AppointmentAction.arrive);
+      // Read the stored status inside the transaction: a second press (or a change synced from
+      // another PC) must not give a second ticket.
+      final DbRow? stored = await tx.getOptional(
+        'SELECT status FROM ${Tables.appointments} WHERE id = ?',
+        <Object?>[a.id],
+      );
+      final AppointmentStatus now = stored == null
+          ? a.status
+          : AppointmentStatus.fromValue(stored['status']);
+      final Failure? refused = AppointmentStatusRules.can(now, AppointmentAction.arrive);
       if (refused != null) {
         throw refused;
       }
@@ -309,7 +318,7 @@ class LocalQueueDatasource {
           if (t.status != TicketStatus.called) {
             throw const NotCallableFailure();
           }
-          final double key = QueueOrder.afterNext(<TicketEntity>[t, ...p.ordered], t);
+          final double key = QueueOrder.afterNext(p.ordered, t, p.rule, p.clinicMinute);
           await tx.update(Tables.queueTickets, t.id, <String, Object?>{
             QueueTicketsCols.status: TicketStatus.waiting.value,
             QueueTicketsCols.dueKey: key,
@@ -329,7 +338,10 @@ class LocalQueueDatasource {
       if ((p.reasonCode ?? '').isEmpty) {
         throw const ReasonRequiredFailure();
       }
-      final double key = QueueOrder.keyBetween(p.before?.dueKey, p.after?.dueKey);
+      final double key = QueueOrder.keyBetween(
+        p.before == null ? null : QueueOrder.effectiveKey(p.before!, p.rule, p.clinicMinute),
+        p.after == null ? null : QueueOrder.effectiveKey(p.after!, p.rule, p.clinicMinute),
+      );
       await tx.update(Tables.queueTickets, t.id, <String, Object?>{
         QueueTicketsCols.dueKey: key,
         QueueTicketsCols.pinned: 1,

@@ -53,6 +53,8 @@ class StageParams {
     required this.ticket,
     required this.stage,
     this.ordered = const <TicketEntity>[],
+    this.rule = QueueRule.firstDue,
+    this.clinicMinute = 0,
   });
 
   final CurrentMember? member;
@@ -61,6 +63,10 @@ class StageParams {
 
   /// The doctor's waiting list in order (for "called again later").
   final List<TicketEntity> ordered;
+
+  /// The doctor's queue rule and the clinic minute the list was ordered at.
+  final QueueRule rule;
+  final int clinicMinute;
 }
 
 class MoveParams {
@@ -71,10 +77,14 @@ class MoveParams {
     required this.after,
     required this.reasonCode,
     this.reasonText,
+    this.rule = QueueRule.firstDue,
+    this.clinicMinute = 0,
   });
 
   final CurrentMember? member;
   final TicketEntity ticket;
+  final QueueRule rule;
+  final int clinicMinute;
 
   /// The neighbours at the new place (null at an end).
   final TicketEntity? before;

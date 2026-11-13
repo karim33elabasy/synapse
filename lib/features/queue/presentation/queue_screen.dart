@@ -157,13 +157,18 @@ class _QueueScreenState extends State<QueueScreen> {
 
   Widget _arrivals(BuildContext context, QueueState s) {
     final String q = SearchNormalizer.normalize(_query);
+    // Phones are stored as +20 10…; a number typed the local way (010…) matches without its 0.
+    String digits = SearchNormalizer.westernDigits(_query).replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('0')) {
+      digits = digits.substring(1);
+    }
     final List<AppointmentEntity> list = q.isEmpty
         ? s.arrivals
         : s.arrivals
               .where(
                 (AppointmentEntity a) =>
                     SearchNormalizer.normalize(a.patientName ?? '').contains(q) ||
-                    (a.patientPhone ?? '').contains(SearchNormalizer.westernDigits(_query)),
+                    (digits.length >= 3 && (a.patientPhone ?? '').contains(digits)),
               )
               .toList();
     return ListView(
@@ -188,7 +193,7 @@ class _QueueScreenState extends State<QueueScreen> {
               key: ValueKey<String>('arrival_${a.id}'),
               title: a.patientName ?? '',
               subtitle: Text(_arrivalLine(a), style: context.type.caption),
-              onPressed: widget.canManage ? () => unawaited(_cubit.arrive(a)) : null,
+              onPressed: widget.canManage && !s.busy ? () => unawaited(_cubit.arrive(a)) : null,
               trailing: widget.canManage
                   ? AppButton(
                       key: ValueKey<String>('arrive_${a.id}'),

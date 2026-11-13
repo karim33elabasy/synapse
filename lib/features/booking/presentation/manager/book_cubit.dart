@@ -414,12 +414,12 @@ class BookCubit extends Cubit<BookState> {
 
   @override
   Future<void> close() async {
-    for (final StreamSubscription<dynamic> s in _subs) {
-      await s.cancel();
-    }
-    await _patients?.cancel();
-    await _settings?.cancel();
-    await _free?.cancel();
+    await Future.wait(<Future<void>>[
+      for (final StreamSubscription<dynamic> s in _subs) s.cancel(),
+      ?_patients?.cancel(),
+      ?_settings?.cancel(),
+      ?_free?.cancel(),
+    ]);
     return super.close();
   }
 }

@@ -71,7 +71,9 @@ class ClinicRulesSections extends StatelessWidget {
           spacing: AppSizes.s16,
           children: <Widget>[
             _RegionSection(
-              key: ValueKey<String>('region_${rules.hashCode}'),
+              key: ValueKey<String>(
+                'region_${rules.country}_${rules.timezone}_${rules.weekStart}_${rules.use24h}_${rules.currency}',
+              ),
               rules: rules,
               busy: s.busy,
             ),
@@ -289,7 +291,9 @@ class _BookingSection extends StatelessWidget {
             ],
           ),
           _ReasonList(
-            key: ValueKey<String>('move_${rules.moveReasons.length}_${rules.hashCode}'),
+            key: ValueKey<String>(
+              'move_${rules.moveReasons.map((Reason r) => r.toMap()).toList()}',
+            ),
             title: SettingsStrings.reasonsMove.tr(),
             list: 'move',
             initial: rules.moveReasons,
@@ -303,7 +307,9 @@ class _BookingSection extends StatelessWidget {
             }),
           ),
           _ReasonList(
-            key: ValueKey<String>('cancel_${rules.cancelReasons.length}_${rules.hashCode}'),
+            key: ValueKey<String>(
+              'cancel_${rules.cancelReasons.map((Reason r) => r.toMap()).toList()}',
+            ),
             title: SettingsStrings.reasonsCancel.tr(),
             list: 'cancel',
             initial: rules.cancelReasons,

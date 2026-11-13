@@ -361,7 +361,14 @@ class QueueCubit extends Cubit<QueueState> {
 
   Future<bool> stage(TicketEntity t, TicketStage s) => _run<Unit>(
     () => setTicketStageUsecase(
-      params: StageParams(member: member, ticket: t, stage: s, ordered: state.waiting(t.doctorId)),
+      params: StageParams(
+        member: member,
+        ticket: t,
+        stage: s,
+        ordered: state.waiting(t.doctorId),
+        rule: state.settingsOf(t.doctorId).queueRule,
+        clinicMinute: state.nowMin,
+      ),
     ),
   );
 
@@ -385,6 +392,8 @@ class QueueCubit extends Cubit<QueueState> {
           after: after,
           reasonCode: reason.code,
           reasonText: reason.text,
+          rule: state.settingsOf(t.doctorId).queueRule,
+          clinicMinute: state.nowMin,
         ),
       ),
     );

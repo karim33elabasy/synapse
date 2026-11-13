@@ -26,7 +26,7 @@ class WatchBookingSettingsUsecase extends StreamUsecase<BookingSettings, String>
 
   @override
   Stream<Either<Failure, BookingSettings>> call({required String params}) {
-    return rules.watchClinicRules().asyncExpand((Either<Failure, ClinicRules> r) {
+    return switchLatest(rules.watchClinicRules(), (Either<Failure, ClinicRules> r) {
       return r.fold(
         (Failure f) =>
             Stream<Either<Failure, BookingSettings>>.value(Left<Failure, BookingSettings>(f)),

@@ -166,7 +166,24 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   Widget _dayView(BuildContext context, CalendarState s) {
     final List<AppointmentEntity> all = s.calendar.appointments;
-    final List<DoctorEntity> doctors = s.doctors;
+    // Every working doctor of the branch, plus any other doctor who still has bookings here
+    // (turned off, or no longer at this branch), so no booking is hidden.
+    final Set<String> listed = <String>{for (final DoctorEntity d in s.doctors) d.id};
+    final Map<String, String> others = <String, String>{
+      for (final AppointmentEntity a in all)
+        if (!listed.contains(a.doctorId)) a.doctorId: a.doctorName ?? '',
+    };
+    final List<DoctorEntity> doctors = <DoctorEntity>[
+      ...s.doctors,
+      for (final MapEntry<String, String> e in others.entries)
+        DoctorEntity(
+          id: e.key,
+          name: e.value,
+          departmentId: '',
+          offersAllOfSpecialty: false,
+          isActive: false,
+        ),
+    ];
     final List<AppointmentEntity> late = s.lateToClose;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
