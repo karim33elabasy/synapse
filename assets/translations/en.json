@@ -405,7 +405,51 @@
     "idle_current": "Now: {} minutes without use",
     "needs_internet_hint": "Changing this needs the internet.",
     "region": {
-      "currency_locked": "The currency can't change after prices are set."
+      "currency_locked": "The currency can't change after prices are set.",
+      "title": "Region and calendar",
+      "intro": "The country fills the other fields; you can change each one. Saving needs the internet.",
+      "country": "Country",
+      "timezone": "Time zone",
+      "week_start": "First day of the week",
+      "clock": "Clock",
+      "clock_12": "12 hours (5:00 pm)",
+      "clock_24": "24 hours (17:00)",
+      "currency": "Currency",
+      "currency_hint": "Can change only before any price is set.",
+      "save": "Save",
+      "saved": "Clinic rules saved",
+      "preview_title": "Change the country?",
+      "preview_body": "This will set the time zone to {}, the week to start on {} and the currency to {}.",
+      "preview_confirm": "Change",
+      "countries": {
+        "EG": "Egypt",
+        "SA": "Saudi Arabia",
+        "AE": "United Arab Emirates",
+        "KW": "Kuwait",
+        "QA": "Qatar",
+        "BH": "Bahrain",
+        "OM": "Oman"
+      }
+    },
+    "booking": {
+      "title": "Booking and queue",
+      "intro": "Clinic defaults for doctors without their own settings, and the reasons offered for moves and cancellations.",
+      "save_defaults": "Save the defaults",
+      "apply_all": "Apply to all doctors",
+      "apply_all_title": "Apply to every doctor?",
+      "apply_all_body": "Every doctor's own booking settings will be replaced by these.",
+      "applied": "Applied to all doctors",
+      "reasons_move": "Reasons for moving a patient",
+      "reasons_cancel": "Reasons for cancelling",
+      "reason_add": "Add a reason",
+      "reason_rename": "Rename",
+      "reason_hide": "Shown",
+      "reason_up": "Up",
+      "reason_down": "Down",
+      "reason_ar": "Arabic text",
+      "reason_en": "English text",
+      "reasons_save": "Save the reasons",
+      "reason_too_long": "Write both texts, up to 60 characters each."
     }
   },
   "sync": {
@@ -877,6 +921,78 @@
         "doctor_away": "The doctor is away",
         "booked_by_mistake": "Booked by mistake"
       }
+    },
+    "calendar": {
+      "title": "Calendar",
+      "tabs": {
+        "day": "Day",
+        "week": "Week",
+        "confirm": "Confirm tomorrow"
+      },
+      "previous": "Previous",
+      "next": "Next",
+      "today": "Today",
+      "none": "No bookings on this day — press Ctrl+B to book.",
+      "doctor_none": "No bookings",
+      "clash": "Time clash",
+      "clash_title": "Two bookings at the same time",
+      "clash_body": "{} and {} are both booked with {} on {} at {}.",
+      "late": "Late",
+      "walk_in": "Walk-in",
+      "actions": {
+        "arrived": "Arrived",
+        "change_time": "Change time",
+        "cancel": "Cancel",
+        "no_show": "Didn't come"
+      },
+      "cancel_title": "Why cancel this booking?",
+      "mark_no_shows": "Mark {} as didn't come",
+      "details": "Booking",
+      "reschedule_title": "Change the time",
+      "reschedule_save": "Save the new time",
+      "changed": "Saved",
+      "week_doctor": "Doctor",
+      "clash_hint": "Two PCs booked the same doctor at the same time. Open the calendar to move one of them."
+    },
+    "confirm": {
+      "heading": "Bookings for {}",
+      "none": "Nothing to confirm: no bookings in the next two weeks.",
+      "confirmed": "Confirmed",
+      "no_answer": "No answer",
+      "state": {
+        "none": "Not called",
+        "confirmed": "Confirmed",
+        "no_answer": "No answer"
+      }
+    },
+    "settings": {
+      "tab": "Booking",
+      "mode": "Way of taking patients",
+      "mode_fixed": "Fixed time",
+      "mode_walk_in": "Walk-in only",
+      "mode_mixed": "Mixed",
+      "queue_rule": "Queue order",
+      "rule_first_due": "First due, first served",
+      "rule_first_due_hint": "A walk-in at 18:10 goes before a booking at 18:30.",
+      "rule_booked_when_due": "Booked patients first once their time comes",
+      "rule_booked_when_due_hint": "At 18:30 the 18:30 booking goes before walk-ins still waiting.",
+      "rule_booked_always": "Booked patients always first",
+      "rule_booked_always_hint": "Every booked patient who came on time goes before walk-ins.",
+      "default_minutes": "Default length (minutes)",
+      "default_minutes_hint": "Used when the service has no length. 5 to 480, in steps of 5.",
+      "max_per_period": "Most patients per period",
+      "max_per_period_hint": "Leave empty for no limit.",
+      "allow_over": "Allow going over the limit",
+      "late_after": "Minutes late before \"didn't come\"",
+      "late_after_hint": "0 to 240.",
+      "follow_up_days": "Follow-up window (days)",
+      "follow_up_days_hint": "A visit within this many days of the last one is a follow-up. 0 to 365.",
+      "save": "Save",
+      "use_clinic": "Use clinic defaults",
+      "using_clinic": "This doctor follows the clinic defaults.",
+      "apply_all": "Apply to all doctors",
+      "saved": "Booking settings saved",
+      "invalid": "Check the numbers: one is outside its range."
     }
   },
   "queue": {

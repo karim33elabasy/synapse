@@ -184,6 +184,7 @@ void main() {
       getIt<MoveTicketUsecase>(),
       getIt<SetUrgentUsecase>(),
       getIt<WatchDoctorBusyUsecase>(),
+      getIt<WatchClashesUsecase>(),
       // slice 004 use cases
     ];
     expect(built, everyElement(isNotNull));

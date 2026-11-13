@@ -51,17 +51,19 @@ List<RailDestination> railDestinations() {
       route: AppRoutes.doctors,
       isLive: true,
     ),
-    RailDestination(
+    const RailDestination(
       id: 'calendar',
       labelKey: ShellStrings.navCalendar,
       icon: AppIcons.calendar,
-      route: AppRoutes.soon('calendar'),
+      route: AppRoutes.calendar,
+      isLive: true,
     ),
     const RailDestination(
       id: 'queue',
       labelKey: ShellStrings.navQueue,
       icon: AppIcons.queue,
       route: AppRoutes.queue,
+      isLive: true,
     ),
     RailDestination(
       id: 'money',

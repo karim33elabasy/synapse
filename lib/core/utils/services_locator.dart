@@ -50,6 +50,7 @@ import 'package:synapse/features/booking/data/datasources/local_booking_datasour
 import 'package:synapse/features/booking/data/repo/booking_repo_impl.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/booking/presentation/clash_watcher.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/data/datasources/preset_source.dart';
 import 'package:synapse/features/catalog/data/repo/catalog_repo_impl.dart';
@@ -120,6 +121,7 @@ Future<void> setupLocator() async {
   await startSync();
   await getIt<NumberingService>().reconcile();
   getIt<ClinicRulesWatcher>().start();
+  getIt<ClashWatcher>().start();
 }
 
 /// Registers everything by abstract type, in the order of docs/ARCHITECTURE.md section 5.
@@ -236,6 +238,15 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchDoctorWeekUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchConfirmListUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientAppointmentsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchClashesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => ClashWatcher(
+      identity: getIt(),
+      clock: getIt(),
+      watchClashesUsecase: getIt(),
+      raiseAlertUsecase: getIt(),
+    ),
+  );
   // Queue (slice 004)
   getIt.registerLazySingleton(
     () => LocalQueueDatasource(db: getIt(), identity: getIt(), clock: getIt(), numbering: getIt()),

@@ -1,0 +1,493 @@
+import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/region_defaults.dart';
+import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/settings_strings.dart';
+import 'package:synapse/core/strings/time_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_checkbox.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_segmented.dart';
+import 'package:synapse/core/widgets/app_select.dart';
+import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/booking/presentation/widgets/booking_settings_form.dart';
+import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
+import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
+
+/// Region and calendar, and Booking and queue (specs/004 T057). Shown only when the route provides
+/// a [ClinicRulesCubit].
+class ClinicRulesSections extends StatelessWidget {
+  const ClinicRulesSections({super.key});
+
+  static bool available(BuildContext context) {
+    try {
+      BlocProvider.of<ClinicRulesCubit>(context);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!available(context)) {
+      return const SizedBox.shrink();
+    }
+    return BlocConsumer<ClinicRulesCubit, ClinicRulesState>(
+      listenWhen: (ClinicRulesState a, ClinicRulesState b) =>
+          a.saved != b.saved ||
+          a.applied != b.applied ||
+          (b.failure != null && a.failure != b.failure),
+      listener: (BuildContext context, ClinicRulesState s) {
+        if (s.failure != null) {
+          AppToast.show(context, message: s.failure!.messageKey.tr(), tone: AppTone.danger);
+        } else {
+          AppToast.show(
+            context,
+            message: (s.applied > 0 ? SettingsStrings.bookingApplied : SettingsStrings.regionSaved)
+                .tr(),
+            tone: AppTone.success,
+          );
+        }
+      },
+      builder: (BuildContext context, ClinicRulesState s) {
+        final ClinicRules? rules = s.rules;
+        if (rules == null) {
+          return const SizedBox.shrink();
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s16,
+          children: <Widget>[
+            _RegionSection(
+              key: ValueKey<String>('region_${rules.hashCode}'),
+              rules: rules,
+              busy: s.busy,
+            ),
+            _BookingSection(rules: rules, busy: s.busy),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// Region and calendar -------------------------------------------------------------------------
+
+class _RegionSection extends StatefulWidget {
+  const _RegionSection({required this.rules, required this.busy, super.key});
+
+  final ClinicRules rules;
+  final bool busy;
+
+  @override
+  State<_RegionSection> createState() => _RegionSectionState();
+}
+
+class _RegionSectionState extends State<_RegionSection> {
+  late String _country;
+  late String _timezone;
+  late int _weekStart;
+  late bool _use24h;
+  late String _currency;
+
+  static const List<String> _currencies = <String>['EGP', 'SAR', 'AED', 'KWD', 'QAR', 'BHD', 'OMR'];
+
+  @override
+  void initState() {
+    super.initState();
+    final ClinicRules r = widget.rules;
+    _country = r.country;
+    _timezone = r.timezone;
+    _weekStart = r.weekStart;
+    _use24h = r.use24h;
+    _currency = r.currency;
+  }
+
+  List<String> get _zones => <String>{
+    for (final String c in RegionDefaults.markets) RegionDefaults.forCountry(c).timezone,
+    _timezone,
+  }.toList();
+
+  Future<void> _pickCountry(String code) async {
+    final RegionPreset p = RegionDefaults.forCountry(code);
+    final bool yes = await showAppConfirm(
+      context,
+      title: SettingsStrings.regionPreviewTitle.tr(),
+      body: SettingsStrings.regionPreviewBody.tr(
+        args: <String>[p.timezone, TimeStrings.weekday(p.weekStart).tr(), p.currency],
+      ),
+      confirmLabel: SettingsStrings.regionPreviewConfirm.tr(),
+      cancelLabel: CommonStrings.back.tr(),
+    );
+    if (yes && mounted) {
+      setState(() {
+        _country = code;
+        _timezone = p.timezone;
+        _weekStart = p.weekStart;
+        _currency = p.currency;
+      });
+    }
+  }
+
+  void _save() {
+    final ClinicRules r = widget.rules;
+    unawaited(
+      context.read<ClinicRulesCubit>().save(<String, dynamic>{
+        'country': _country,
+        'timezone': _timezone,
+        'week_start': _weekStart,
+        'clock': _use24h ? '24h' : '12h',
+        // Currency is sent only when changed: the server refuses it once prices exist.
+        if (_currency != r.currency) 'currency': _currency,
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSection(
+      title: SettingsStrings.regionTitle.tr(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s16,
+        children: <Widget>[
+          Text(SettingsStrings.regionIntro.tr(), style: context.type.caption),
+          AppSelect<String>(
+            key: const ValueKey<String>('region_country'),
+            label: SettingsStrings.regionCountry.tr(),
+            items: <String>{...RegionDefaults.markets, _country}.toList(),
+            labelOf: (String c) =>
+                RegionDefaults.markets.contains(c) ? 'settings.region.countries.$c'.tr() : c,
+            value: _country,
+            placeholder: SettingsStrings.regionCountry.tr(),
+            onChanged: (String c) => unawaited(_pickCountry(c)),
+          ),
+          AppSelect<String>(
+            key: const ValueKey<String>('region_timezone'),
+            label: SettingsStrings.regionTimezone.tr(),
+            items: _zones,
+            labelOf: (String z) => z,
+            value: _timezone,
+            placeholder: SettingsStrings.regionTimezone.tr(),
+            onChanged: (String z) => setState(() => _timezone = z),
+          ),
+          AppSelect<int>(
+            key: const ValueKey<String>('region_week_start'),
+            label: SettingsStrings.regionWeekStart.tr(),
+            items: const <int>[6, 7, 1, 2, 3, 4, 5],
+            labelOf: (int d) => TimeStrings.weekday(d).tr(),
+            value: _weekStart,
+            placeholder: SettingsStrings.regionWeekStart.tr(),
+            onChanged: (int d) => setState(() => _weekStart = d),
+          ),
+          AppSegmented<bool>(
+            key: const ValueKey<String>('region_clock'),
+            label: SettingsStrings.regionClock.tr(),
+            value: _use24h,
+            onChanged: (bool v) => setState(() => _use24h = v),
+            segments: <AppSegment<bool>>[
+              AppSegment<bool>(value: false, label: SettingsStrings.regionClock12.tr()),
+              AppSegment<bool>(value: true, label: SettingsStrings.regionClock24.tr()),
+            ],
+          ),
+          AppSelect<String>(
+            key: const ValueKey<String>('region_currency'),
+            label: SettingsStrings.regionCurrency.tr(),
+            items: <String>{..._currencies, _currency}.toList(),
+            labelOf: (String c) => c,
+            value: _currency,
+            placeholder: SettingsStrings.regionCurrency.tr(),
+            onChanged: (String c) => setState(() => _currency = c),
+          ),
+          Text(SettingsStrings.regionCurrencyHint.tr(), style: context.type.caption),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: AppButton(
+              key: const ValueKey<String>('region_save'),
+              label: SettingsStrings.regionSave.tr(),
+              isLoading: widget.busy,
+              onPressed: widget.busy ? null : _save,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Booking and queue ---------------------------------------------------------------------------
+
+class _BookingSection extends StatelessWidget {
+  const _BookingSection({required this.rules, required this.busy});
+
+  final ClinicRules rules;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final ClinicRulesCubit cubit = context.read<ClinicRulesCubit>();
+    return AppSection(
+      title: SettingsStrings.bookingTitle.tr(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s16,
+        children: <Widget>[
+          Text(SettingsStrings.bookingIntro.tr(), style: context.type.caption),
+          BookingSettingsForm(
+            key: ValueKey<String>(rules.booking.toMap().toString()),
+            initial: rules.booking,
+            readOnly: false,
+            actions: (BookingSettings? Function() current) => <Widget>[
+              AppButton(
+                key: const ValueKey<String>('booking_apply_all'),
+                label: SettingsStrings.bookingApplyAll.tr(),
+                variant: AppButtonVariant.secondary,
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final BookingSettings? v = current();
+                        if (v == null) {
+                          return;
+                        }
+                        final bool yes = await showAppConfirm(
+                          context,
+                          title: SettingsStrings.bookingApplyAllTitle.tr(),
+                          body: SettingsStrings.bookingApplyAllBody.tr(),
+                          confirmLabel: SettingsStrings.bookingApplyAll.tr(),
+                          cancelLabel: CommonStrings.back.tr(),
+                        );
+                        if (yes) {
+                          await cubit.applyToAll(v);
+                        }
+                      },
+              ),
+              AppButton(
+                key: const ValueKey<String>('booking_save_defaults'),
+                label: SettingsStrings.bookingSaveDefaults.tr(),
+                isLoading: busy,
+                onPressed: busy
+                    ? null
+                    : () {
+                        final BookingSettings? v = current();
+                        if (v != null) {
+                          unawaited(cubit.save(<String, dynamic>{'booking': v.toMap()}));
+                        }
+                      },
+              ),
+            ],
+          ),
+          _ReasonList(
+            key: ValueKey<String>('move_${rules.moveReasons.length}_${rules.hashCode}'),
+            title: SettingsStrings.reasonsMove.tr(),
+            list: 'move',
+            initial: rules.moveReasons,
+            onSave: (List<Reason> l) => cubit.save(<String, dynamic>{
+              'reasons': <String, dynamic>{
+                'move': <Map<String, dynamic>>[for (final Reason r in l) r.toMap()],
+                'cancel': <Map<String, dynamic>>[
+                  for (final Reason r in rules.cancelReasons) r.toMap(),
+                ],
+              },
+            }),
+          ),
+          _ReasonList(
+            key: ValueKey<String>('cancel_${rules.cancelReasons.length}_${rules.hashCode}'),
+            title: SettingsStrings.reasonsCancel.tr(),
+            list: 'cancel',
+            initial: rules.cancelReasons,
+            onSave: (List<Reason> l) => cubit.save(<String, dynamic>{
+              'reasons': <String, dynamic>{
+                'move': <Map<String, dynamic>>[for (final Reason r in rules.moveReasons) r.toMap()],
+                'cancel': <Map<String, dynamic>>[for (final Reason r in l) r.toMap()],
+              },
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One owner-edited reason list: add (Arabic and English), rename, reorder and hide.
+class _ReasonList extends StatefulWidget {
+  const _ReasonList({
+    required this.title,
+    required this.list,
+    required this.initial,
+    required this.onSave,
+    super.key,
+  });
+
+  final String title;
+  final String list;
+  final List<Reason> initial;
+  final Future<void> Function(List<Reason> reasons) onSave;
+
+  @override
+  State<_ReasonList> createState() => _ReasonListState();
+}
+
+class _ReasonListState extends State<_ReasonList> {
+  late List<Reason> _items;
+
+  @override
+  void initState() {
+    super.initState();
+    _items = <Reason>[...widget.initial];
+  }
+
+  void _swap(int i, int j) => setState(() {
+    final Reason a = _items[i];
+    _items[i] = _items[j];
+    _items[j] = a;
+  });
+
+  Future<Map<String, String>?> _texts(Map<String, String> initial) async {
+    final TextEditingController ar = TextEditingController(text: initial['ar'] ?? '');
+    final TextEditingController en = TextEditingController(text: initial['en'] ?? '');
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      barrierColor: context.colors.scrim,
+      builder: (BuildContext d) => AppDialog(
+        title: SettingsStrings.reasonAdd.tr(),
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSizes.s12,
+          children: <Widget>[
+            AppTextField(
+              key: const ValueKey<String>('reason_ar'),
+              controller: ar,
+              label: SettingsStrings.reasonArabic.tr(),
+              maxLength: 60,
+              autofocus: true,
+            ),
+            AppTextField(
+              key: const ValueKey<String>('reason_en'),
+              controller: en,
+              label: SettingsStrings.reasonEnglish.tr(),
+              maxLength: 60,
+              ltr: true,
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: CommonStrings.back.tr(),
+            variant: AppButtonVariant.secondary,
+            onPressed: () => Navigator.of(d).pop(false),
+          ),
+          AppButton(
+            key: const ValueKey<String>('reason_ok'),
+            label: SettingsStrings.regionSave.tr(),
+            onPressed: () => Navigator.of(d).pop(true),
+          ),
+        ],
+      ),
+    );
+    final String a = ar.text.trim();
+    final String e = en.text.trim();
+    ar.dispose();
+    en.dispose();
+    if (ok != true) {
+      return null;
+    }
+    if (a.isEmpty || e.isEmpty || a.length > 60 || e.length > 60) {
+      if (mounted) {
+        AppToast.show(context, message: SettingsStrings.reasonTooLong.tr(), tone: AppTone.danger);
+      }
+      return null;
+    }
+    return <String, String>{'ar': a, 'en': e};
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String lang = context.locale.languageCode;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s8,
+        children: <Widget>[
+          Text(widget.title, style: context.type.subtitle),
+          for (int i = 0; i < _items.length; i++)
+            Row(
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                Expanded(
+                  child: AppCheckbox(
+                    key: ValueKey<String>('reason_${widget.list}_${_items[i].code}'),
+                    value: !_items[i].hidden,
+                    label: reasonText(_items[i], widget.list, lang),
+                    onChanged: (bool? v) => setState(() {
+                      final Reason r = _items[i];
+                      _items[i] = Reason(code: r.code, text: r.text, hidden: !(v ?? true));
+                    }),
+                  ),
+                ),
+                if (_items[i].isCustom)
+                  AppButton(
+                    label: SettingsStrings.reasonRename.tr(),
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () async {
+                      final Reason r = _items[i];
+                      final Map<String, String>? t = await _texts(r.text);
+                      if (t != null) {
+                        setState(() => _items[i] = Reason(code: r.code, text: t, hidden: r.hidden));
+                      }
+                    },
+                  ),
+                if (i > 0)
+                  AppButton(
+                    label: SettingsStrings.reasonUp.tr(),
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () => _swap(i, i - 1),
+                  ),
+                if (i < _items.length - 1)
+                  AppButton(
+                    label: SettingsStrings.reasonDown.tr(),
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () => _swap(i, i + 1),
+                  ),
+              ],
+            ),
+          Wrap(
+            spacing: AppSizes.s8,
+            alignment: WrapAlignment.end,
+            children: <Widget>[
+              AppButton(
+                key: ValueKey<String>('reason_add_${widget.list}'),
+                label: SettingsStrings.reasonAdd.tr(),
+                variant: AppButtonVariant.soft,
+                onPressed: () async {
+                  final Map<String, String>? t = await _texts(const <String, String>{});
+                  if (t != null) {
+                    final String code =
+                        'c_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+                    setState(() => _items.add(Reason(code: code, text: t)));
+                  }
+                },
+              ),
+              AppButton(
+                key: ValueKey<String>('reasons_save_${widget.list}'),
+                label: SettingsStrings.reasonsSave.tr(),
+                onPressed: () => unawaited(widget.onSave(_items)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

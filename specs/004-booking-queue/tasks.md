@@ -293,7 +293,7 @@ follow the clinic.
   - `markNoShow(appointments)`: each one late only, `status 'no_show'`, audit and event.
 
   Add `RescheduleAppointmentUsecase`, `CancelAppointmentUsecase` and `MarkNoShowUsecase` (`appointments.manage`; reason required for cancel), plus `WatchDayCalendarUsecase` and `WatchDoctorWeekUsecase`. Register them and add them to the locator test.
-- [ ] T054 [US6] Strings, and `lib/features/booking/presentation/calendar_screen.dart` with `AppTabs` (Day · Week · Confirm tomorrow; Confirm is built in US8), following `contracts/ui-contract.md` "Calendar":
+- [X] T054 [US6] Strings, and `lib/features/booking/presentation/calendar_screen.dart` with `AppTabs` (Day · Week · Confirm tomorrow; Confirm is built in US8), following `contracts/ui-contract.md` "Calendar":
   - Day: one column per doctor of the branch (specialty filter), working-period bands, blocks coloured by status with a legend, ← → and T keys;
   - Week: `AppWeekGrid` for one doctor;
   - a block opens a side sheet (Arrived, Change time, Cancel with reason, Didn't come);
@@ -310,8 +310,8 @@ follow the clinic.
 **Independent test**: spec User Story 7, scenarios 1–10.
 
 - [X] T055 [US7] Add `saveBookingSettings(doctorId, settings)` (id `DeterministicId.of(org,'booking:<doctorId>')`, insert or update, `_auditRow` `booking_settings_changed`) and `applyDefaultsToAll(defaults)` (one row per active doctor) to the booking data source. Add `SaveBookingSettingsUsecase` and `ApplyBookingDefaultsToAllUsecase` (`doctors.manage`; validate the ranges in `data-model.md` §2). Register them and add them to the locator test.
-- [ ] T056 [US7] Add the **Booking** tab to the doctor profile (`lib/features/doctors/presentation/doctor_profile_screen.dart`, `_ProfileTab`), as a new widget `lib/features/booking/presentation/widgets/doctor_booking_tab.dart`. It has the way of taking patients (AppSegmented: Fixed time · Walk-in only · Mixed), the queue order (three options, each with a one-line example) and the five number fields with hints. It also has "Use clinic defaults". Fields are read-only without `doctors.manage`.
-- [ ] T057 [US7] Add two sections to `lib/features/settings/presentation/clinic_settings_screen.dart`:
+- [X] T056 [US7] Add the **Booking** tab to the doctor profile (`lib/features/doctors/presentation/doctor_profile_screen.dart`, `_ProfileTab`), as a new widget `lib/features/booking/presentation/widgets/doctor_booking_tab.dart`. It has the way of taking patients (AppSegmented: Fixed time · Walk-in only · Mixed), the queue order (three options, each with a one-line example) and the five number fields with hints. It also has "Use clinic defaults". Fields are read-only without `doctors.manage`.
+- [X] T057 [US7] Add two sections to `lib/features/settings/presentation/clinic_settings_screen.dart`:
   - **Region and calendar**: country (the seven first), time zone, first day of week, clock 12/24, currency (read-only with the reason when locked). Changing the country shows the values it will set before saving, via `SaveClinicRulesUsecase`.
   - **Booking and queue**: the clinic defaults, "Apply to all doctors", and the two reason lists with add (Arabic and English text), rename, reorder and hide.
 
@@ -325,7 +325,7 @@ follow the clinic.
 **Independent test**: spec User Story 8.
 
 - [X] T058 [US8] Add `recordConfirmCall(appointment, outcome, reason?)` to the booking data source (`confirm_state`, `confirm_at`, `confirm_by`; `confirmed` also sets `status 'confirmed'`; event `appointment_confirm_call`; `cancelled` delegates to `cancel`). Add `RecordConfirmCallUsecase` (`appointments.manage`) and `WatchConfirmListUsecase` (`NextWorkingDay.of` over the branch's booked days; uncalled first). Register them and add them to the locator test.
-- [ ] T059 [US8] Strings, and the **Confirm tomorrow** tab of `calendar_screen.dart`: a heading naming the day, rows with time, doctor, patient, phone and state, and per row Confirmed, No answer and Cancel (reason).
+- [X] T059 [US8] Strings, and the **Confirm tomorrow** tab of `calendar_screen.dart`: a heading naming the day, rows with time, doctor, patient, phone and state, and per row Confirmed, No answer and Cancel (reason).
 
 ---
 
@@ -335,7 +335,7 @@ follow the clinic.
 **Independent test**: spec User Story 9.
 
 - [X] T060 [US9] Add `ClashFinder.of(day)` to `lib/features/booking/domain/rules/booking_rules.dart`: live appointments of the same doctor and day whose times overlap and whose `deviceId` differs. Add **1 case** to `booking_rules_test.dart`.
-- [ ] T061 [US9] Make `WatchDayCalendarUsecase` attach the clash marks, so the calendar shows a "Time clash" badge in `danger` with "booked on {} at {}". Create `lib/features/booking/presentation/clash_watcher.dart`, started with the clinic rules watcher (T021). It watches today's and the next 13 days' appointments and raises one alert per clash through `RaiseAlertUsecase`, with id `clash:<first id>:<second id>` (remember raised ids so each clash is raised once). Add the strings.
+- [X] T061 [US9] Make `WatchDayCalendarUsecase` attach the clash marks, so the calendar shows a "Time clash" badge in `danger` with "booked on {} at {}". Create `lib/features/booking/presentation/clash_watcher.dart`, started with the clinic rules watcher (T021). It watches today's and the next 13 days' appointments and raises one alert per clash through `RaiseAlertUsecase`, with id `clash:<first id>:<second id>` (remember raised ids so each clash is raised once). Add the strings.
 
 ---
 

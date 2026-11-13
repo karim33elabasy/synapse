@@ -674,3 +674,103 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.reasons.cancel.patient_called` | المريض كلمنا يلغي | The patient called to cancel |
 | `booking.reasons.cancel.doctor_away` | الدكتور مش موجود | The doctor is away |
 | `booking.reasons.cancel.booked_by_mistake` | اتحجز بالغلط | Booked by mistake |
+| `booking.calendar.title` | المواعيد | Calendar |
+| `booking.calendar.tabs.day` | اليوم | Day |
+| `booking.calendar.tabs.week` | الأسبوع | Week |
+| `booking.calendar.tabs.confirm` | تأكيد بكره | Confirm tomorrow |
+| `booking.calendar.previous` | اللي قبله | Previous |
+| `booking.calendar.next` | اللي بعده | Next |
+| `booking.calendar.today` | النهارده | Today |
+| `booking.calendar.none` | مفيش حجوزات في اليوم ده — دوسي Ctrl+B عشان تحجزي. | No bookings on this day — press Ctrl+B to book. |
+| `booking.calendar.doctor_none` | مفيش حجوزات | No bookings |
+| `booking.calendar.clash` | تعارض في المعاد | Time clash |
+| `booking.calendar.clash_title` | حجزين في نفس المعاد | Two bookings at the same time |
+| `booking.calendar.clash_body` | {} و{} محجوزين الاتنين مع {} يوم {} الساعة {}. | {} and {} are both booked with {} on {} at {}. |
+| `booking.calendar.late` | متأخر | Late |
+| `booking.calendar.walk_in` | من غير حجز | Walk-in |
+| `booking.calendar.actions.arrived` | وصل | Arrived |
+| `booking.calendar.actions.change_time` | غيّري المعاد | Change time |
+| `booking.calendar.actions.cancel` | ألغي الحجز | Cancel |
+| `booking.calendar.actions.no_show` | مجاش | Didn't come |
+| `booking.calendar.cancel_title` | ليه بتلغي الحجز؟ | Why cancel this booking? |
+| `booking.calendar.mark_no_shows` | سجّلي {} مجوش | Mark {} as didn't come |
+| `booking.calendar.details` | الحجز | Booking |
+| `booking.calendar.reschedule_title` | غيّري المعاد | Change the time |
+| `booking.calendar.reschedule_save` | احفظي المعاد الجديد | Save the new time |
+| `booking.calendar.changed` | اتحفظ | Saved |
+| `booking.calendar.week_doctor` | الدكتور | Doctor |
+| `booking.confirm.heading` | حجوزات {} | Bookings for {} |
+| `booking.confirm.none` | مفيش حاجة تتأكد: مفيش حجوزات في الأسبوعين الجايين. | Nothing to confirm: no bookings in the next two weeks. |
+| `booking.confirm.confirmed` | أكّد | Confirmed |
+| `booking.confirm.no_answer` | مردش | No answer |
+| `booking.confirm.state.none` | لسه متكلمش | Not called |
+| `booking.confirm.state.confirmed` | أكّد | Confirmed |
+| `booking.confirm.state.no_answer` | مردش | No answer |
+| `booking.calendar.clash_hint` | جهازين حجزوا نفس الدكتور في نفس المعاد. افتحي المواعيد وغيّري واحد منهم. | Two PCs booked the same doctor at the same time. Open the calendar to move one of them. |
+| `booking.settings.tab` | الحجز | Booking |
+| `booking.settings.mode` | طريقة استقبال المرضى | Way of taking patients |
+| `booking.settings.mode_fixed` | بمعاد محدد | Fixed time |
+| `booking.settings.mode_walk_in` | من غير حجز بس | Walk-in only |
+| `booking.settings.mode_mixed` | الاتنين | Mixed |
+| `booking.settings.queue_rule` | ترتيب الدور | Queue order |
+| `booking.settings.rule_first_due` | اللي معاده الأول يدخل الأول | First due, first served |
+| `booking.settings.rule_first_due_hint` | اللي جه من غير حجز 6:10 يدخل قبل المحجوز 6:30. | A walk-in at 18:10 goes before a booking at 18:30. |
+| `booking.settings.rule_booked_when_due` | المحجوز يدخل الأول لما معاده ييجي | Booked patients first once their time comes |
+| `booking.settings.rule_booked_when_due_hint` | الساعة 6:30 المحجوز 6:30 يدخل قبل اللي مستنيين من غير حجز. | At 18:30 the 18:30 booking goes before walk-ins still waiting. |
+| `booking.settings.rule_booked_always` | المحجوزين دايماً الأول | Booked patients always first |
+| `booking.settings.rule_booked_always_hint` | كل محجوز جه في معاده يدخل قبل اللي من غير حجز. | Every booked patient who came on time goes before walk-ins. |
+| `booking.settings.default_minutes` | مدة الكشف (دقايق) | Default length (minutes) |
+| `booking.settings.default_minutes_hint` | بتتاخد لو الخدمة ملهاش مدة. من 5 لـ 480، كل 5. | Used when the service has no length. 5 to 480, in steps of 5. |
+| `booking.settings.max_per_period` | أقصى عدد مرضى في الفترة | Most patients per period |
+| `booking.settings.max_per_period_hint` | سيبيها فاضية لو مفيش حد. | Leave empty for no limit. |
+| `booking.settings.allow_over` | مسموح نزود عن الحد | Allow going over the limit |
+| `booking.settings.late_after` | دقايق التأخير قبل ما يتحسب مجاش | Minutes late before "didn't come" |
+| `booking.settings.late_after_hint` | من 0 لـ 240. | 0 to 240. |
+| `booking.settings.follow_up_days` | مدة المتابعة (أيام) | Follow-up window (days) |
+| `booking.settings.follow_up_days_hint` | الزيارة خلال الأيام دي من آخر زيارة تبقى متابعة. من 0 لـ 365. | A visit within this many days of the last one is a follow-up. 0 to 365. |
+| `booking.settings.save` | احفظي | Save |
+| `booking.settings.use_clinic` | استخدمي إعدادات العيادة | Use clinic defaults |
+| `booking.settings.using_clinic` | الدكتور ده ماشي على إعدادات العيادة. | This doctor follows the clinic defaults. |
+| `booking.settings.apply_all` | طبّقي على كل الدكاترة | Apply to all doctors |
+| `booking.settings.saved` | إعدادات الحجز اتحفظت | Booking settings saved |
+| `booking.settings.invalid` | راجعي الأرقام: فيه رقم برة الحدود المسموحة. | Check the numbers: one is outside its range. |
+| `settings.region.title` | البلد والتقويم | Region and calendar |
+| `settings.region.intro` | البلد بيملا باقي الخانات، وتقدري تغيري أي واحدة. الحفظ محتاج إنترنت. | The country fills the other fields; you can change each one. Saving needs the internet. |
+| `settings.region.country` | البلد | Country |
+| `settings.region.timezone` | المنطقة الزمنية | Time zone |
+| `settings.region.week_start` | أول يوم في الأسبوع | First day of the week |
+| `settings.region.clock` | الساعة | Clock |
+| `settings.region.clock_12` | 12 ساعة (5:00 م) | 12 hours (5:00 pm) |
+| `settings.region.clock_24` | 24 ساعة (17:00) | 24 hours (17:00) |
+| `settings.region.currency` | العملة | Currency |
+| `settings.region.currency_hint` | تتغير بس قبل ما أي سعر يتحط. | Can change only before any price is set. |
+| `settings.region.save` | احفظي | Save |
+| `settings.region.saved` | قواعد العيادة اتحفظت | Clinic rules saved |
+| `settings.region.preview_title` | تغيري البلد؟ | Change the country? |
+| `settings.region.preview_body` | ده هيخلي المنطقة الزمنية {}، والأسبوع يبدأ يوم {}، والعملة {}. | This will set the time zone to {}, the week to start on {} and the currency to {}. |
+| `settings.region.preview_confirm` | غيّري | Change |
+| `settings.region.countries.EG` | مصر | Egypt |
+| `settings.region.countries.SA` | السعودية | Saudi Arabia |
+| `settings.region.countries.AE` | الإمارات | United Arab Emirates |
+| `settings.region.countries.KW` | الكويت | Kuwait |
+| `settings.region.countries.QA` | قطر | Qatar |
+| `settings.region.countries.BH` | البحرين | Bahrain |
+| `settings.region.countries.OM` | عمان | Oman |
+| `settings.booking.title` | الحجز والدور | Booking and queue |
+| `settings.booking.intro` | الإعدادات الافتراضية للدكاترة اللي ملهمش إعدادات خاصة، والأسباب اللي بتظهر لتغيير الدور وإلغاء الحجز. | Clinic defaults for doctors without their own settings, and the reasons offered for moves and cancellations. |
+| `settings.booking.save_defaults` | احفظي الإعدادات | Save the defaults |
+| `settings.booking.apply_all` | طبّقي على كل الدكاترة | Apply to all doctors |
+| `settings.booking.apply_all_title` | تطبّقي على كل الدكاترة؟ | Apply to every doctor? |
+| `settings.booking.apply_all_body` | إعدادات الحجز الخاصة بكل دكتور هتتغير للإعدادات دي. | Every doctor's own booking settings will be replaced by these. |
+| `settings.booking.applied` | اتطبقت على كل الدكاترة | Applied to all doctors |
+| `settings.booking.reasons_move` | أسباب تغيير دور المريض | Reasons for moving a patient |
+| `settings.booking.reasons_cancel` | أسباب إلغاء الحجز | Reasons for cancelling |
+| `settings.booking.reason_add` | ضيفي سبب | Add a reason |
+| `settings.booking.reason_rename` | غيّري الاسم | Rename |
+| `settings.booking.reason_hide` | ظاهر | Shown |
+| `settings.booking.reason_up` | فوق | Up |
+| `settings.booking.reason_down` | تحت | Down |
+| `settings.booking.reason_ar` | النص بالعربي | Arabic text |
+| `settings.booking.reason_en` | النص بالإنجليزي | English text |
+| `settings.booking.reasons_save` | احفظي الأسباب | Save the reasons |
+| `settings.booking.reason_too_long` | اكتبي النصين، كل واحد لحد 60 حرف. | Write both texts, up to 60 characters each. |

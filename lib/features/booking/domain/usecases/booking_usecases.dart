@@ -70,7 +70,7 @@ class SaveBookingSettingsUsecase extends MainUsecase<Unit, SaveBookingSettingsPa
         s.followUpDays <= 365;
     return ok
         ? null
-        : const ValidationFailure(field: 'booking', messageKey: 'sync.reasons.invalid_value');
+        : const ValidationFailure(field: 'booking', messageKey: 'booking.settings.invalid');
   }
 
   @override
@@ -363,4 +363,29 @@ class WatchPatientAppointmentsUsecase extends StreamUsecase<List<AppointmentEnti
   @override
   Stream<Either<Failure, List<AppointmentEntity>>> call({required String params}) =>
       repo.watchPatientAppointments(params);
+}
+
+/// Time clashes in a branch from [today] on, two weeks ahead (research R9).
+class WatchClashesUsecase extends StreamUsecase<List<Clash>, ({String branchId, DateTime today})> {
+  const WatchClashesUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<Clash>>> call({required ({String branchId, DateTime today}) params}) {
+    final DateTime t = params.today;
+    return repo
+        .watchBranchAhead(params.branchId, DateTime(t.year, t.month, t.day - 1))
+        .map(
+          (Either<Failure, List<AppointmentEntity>> r) => r.map((List<AppointmentEntity> all) {
+            final Map<String, List<AppointmentEntity>> byDay = <String, List<AppointmentEntity>>{};
+            for (final AppointmentEntity a in all) {
+              byDay.putIfAbsent(a.date, () => <AppointmentEntity>[]).add(a);
+            }
+            return <Clash>[
+              for (final List<AppointmentEntity> d in byDay.values) ...ClashFinder.of(d),
+            ];
+          }),
+        );
+  }
 }

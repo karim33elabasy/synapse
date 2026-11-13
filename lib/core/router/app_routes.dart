@@ -32,11 +32,5 @@ abstract class AppRoutes {
   static String patient(String id) => '/patients/$id';
   static String soon(String section) => '/coming-soon/$section';
 
-  static const List<String> soonSections = <String>[
-    'today',
-    // 'calendar' leaves this list when its screen arrives (slice 004 T054).
-    'calendar',
-    'money',
-    'reports',
-  ];
+  static const List<String> soonSections = <String>['today', 'money', 'reports'];
 }

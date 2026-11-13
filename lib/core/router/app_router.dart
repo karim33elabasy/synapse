@@ -9,6 +9,7 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
+import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -17,7 +18,10 @@ import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
+import 'package:synapse/features/booking/presentation/calendar_screen.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
+import 'package:synapse/features/booking/presentation/manager/booking_settings_cubit.dart';
+import 'package:synapse/features/booking/presentation/manager/calendar_cubit.dart';
 import 'package:synapse/features/catalog/presentation/catalog_screen.dart';
 import 'package:synapse/features/catalog/presentation/manager/bulk_change_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/catalog_list_cubit.dart';
@@ -48,6 +52,7 @@ import 'package:synapse/features/queue/presentation/queue_screen.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
+import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/sign_out_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
@@ -161,6 +166,15 @@ abstract class AppRouter {
                     createPatientAppointmentsCubit:
                         getIt.isRegistered<WatchPatientAppointmentsUsecase>()
                         ? () => PatientAppointmentsCubit(watchPatientAppointmentsUsecase: getIt())
+                        : null,
+                    createDoctorBookingCubit: getIt.isRegistered<SaveBookingSettingsUsecase>()
+                        ? (String doctorId) => DoctorBookingCubit(
+                            doctorId: doctorId,
+                            member: lock ? _currentMember(context) : null,
+                            watchBookingSettingsUsecase: getIt(),
+                            watchHasOwnBookingSettingsUsecase: getIt(),
+                            saveBookingSettingsUsecase: getIt(),
+                          )
                         : null,
                   ),
                 ),
@@ -395,6 +409,15 @@ abstract class AppRouter {
                             BlocProvider<IdleSaveCubit>(
                               create: (_) => IdleSaveCubit(setIdleLockMinutesUsecase: getIt()),
                             ),
+                            if (getIt.isRegistered<SaveClinicRulesUsecase>())
+                              BlocProvider<ClinicRulesCubit>(
+                                create: (_) => ClinicRulesCubit(
+                                  member: lock ? _currentMember(c) : null,
+                                  watchClinicRulesUsecase: getIt(),
+                                  saveClinicRulesUsecase: getIt(),
+                                  applyBookingDefaultsToAllUsecase: getIt(),
+                                )..start(),
+                              ),
                           ],
                           child: const ClinicSettingsScreen(),
                         );
@@ -506,6 +529,16 @@ abstract class AppRouter {
               },
             ),
             GoRoute(
+              path: AppRoutes.calendar,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                BlocProvider<CalendarCubit>(
+                  create: (_) => _calendarCubit(c, lock)..start(),
+                  child: CalendarScreen(canManage: lock && _can(c, Permission.appointmentsManage)),
+                ),
+              ),
+            ),
+            GoRoute(
               path: AppRoutes.queue,
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
@@ -541,6 +574,24 @@ abstract class AppRouter {
     final SessionState s = context.watch<SessionBloc>().state;
     return s is SessionUnlocked ? s.member.displayName : null;
   }
+
+  static CalendarCubit _calendarCubit(BuildContext context, bool lock) => CalendarCubit(
+    branchId: getIt<CurrentIdentity>().branchId,
+    member: lock ? _currentMember(context) : null,
+    clock: getIt(),
+    watchClinicRulesUsecase: getIt(),
+    watchDoctorsUsecase: getIt(),
+    watchDayCalendarUsecase: getIt(),
+    watchDoctorWeekUsecase: getIt(),
+    watchConfirmListUsecase: getIt(),
+    watchBookingSettingsUsecase: getIt(),
+    watchFreeTimesUsecase: getIt(),
+    rescheduleUsecase: getIt(),
+    cancelUsecase: getIt(),
+    markNoShowUsecase: getIt(),
+    recordConfirmCallUsecase: getIt(),
+    arriveUsecase: getIt(),
+  );
 
   static QueueCubit _queueCubit(BuildContext context, bool lock) => QueueCubit(
     branchId: getIt<CurrentIdentity>().branchId,

@@ -22,6 +22,7 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
+import 'package:synapse/features/settings/presentation/widgets/clinic_rules_sections.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
 
@@ -50,14 +51,31 @@ class ClinicSettingsScreen extends StatelessWidget {
               if (state is! SuccessStreamState<ClinicEntity?> || state.data == null) {
                 return const AppSkeleton(rows: 2);
               }
-              return Align(
-                alignment: AlignmentDirectional.topStart,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
-                  // Keyed by the saved value, so the field follows a change from another PC.
-                  child: _IdleForm(
-                    key: ValueKey<int>(state.data!.idleLockMinutes),
-                    clinic: state.data!,
+              final Widget idle = _IdleForm(
+                // Keyed by the saved value, so the field follows a change from another PC.
+                key: ValueKey<int>(state.data!.idleLockMinutes),
+                clinic: state.data!,
+              );
+              if (!ClinicRulesSections.available(context)) {
+                return Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
+                    child: idle,
+                  ),
+                );
+              }
+              return SingleChildScrollView(
+                padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s24),
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSizes.s16,
+                      children: <Widget>[idle, const ClinicRulesSections()],
+                    ),
                   ),
                 ),
               );
