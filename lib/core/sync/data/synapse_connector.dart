@@ -258,7 +258,10 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
   static _Author _authorOf(List<CrudEntry> entries) {
     String? member;
     for (final CrudEntry e in entries) {
-      final String? m = _metadata(e)?['m'] as String?;
+      // PowerSync does not keep `_metadata` on insert-only tables (audit_log), so their author is
+      // read from the stamp every row carries. Without this every change with an audit row was
+      // parked as "member session missing" and never reached the clinic.
+      final String? m = (_metadata(e)?['m'] as String?) ?? _stampedBy(e);
       if (m == null || m.isEmpty) {
         return const _Author.missing();
       }
@@ -269,6 +272,11 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       member = m;
     }
     return _Author(member);
+  }
+
+  static String? _stampedBy(CrudEntry e) {
+    final Object? by = e.opData?['created_by'] ?? e.opData?['updated_by'];
+    return by is String && by.isNotEmpty ? by : null;
   }
 
   static Map<String, dynamic>? _metadata(CrudEntry e) {

@@ -316,6 +316,30 @@ void main() {
     },
   );
 
+  test('a change with an audit row is sent, not parked (audit_log keeps no metadata)', () async {
+    identity.setMember(_member('hala'));
+    await db.writeTransaction((DbTransaction tx) async {
+      final String id = await tx.insert(Tables.departments, <String, Object?>{
+        'name': 'Dentistry',
+        'name_i18n': '{"ar":"أسنان"}',
+        'color_index': 0,
+        'is_active': 1,
+      });
+      await tx.insert(Tables.auditLog, <String, Object?>{
+        'actor_member_id': 'hala',
+        'entity': 'departments',
+        'entity_id': id,
+        'action': 'department_changed',
+        'diff': '{}',
+        'at': '2026-11-13T10:00:00.000Z',
+      });
+    });
+    await connector.uploadTransaction((await next())!);
+    expect(await db.getAll('SELECT * FROM ${Tables.syncIssues}'), isEmpty);
+    expect(await queued(), 0);
+    expect(remote.calls.where((_Call c) => c.memberId == 'hala'), hasLength(2));
+  });
+
   test('no saved session for the author: parked at once, nothing sent', () async {
     await writePatient('hala', 'p1', 'No Session');
     sessions.remove('hala');
