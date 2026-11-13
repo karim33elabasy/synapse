@@ -25,3 +25,13 @@ One line each: the idea, where it came from, and the slice or release it might j
 | Country-specific preset content (Gulf naming, regulated service names) | Slice 003 plan | Gulf release |
 | VAT on services and invoices (Saudi Arabia 15%, UAE 5%) | Slice 003 research R3 | Slice 005 / Gulf release |
 
+
+## Visit charges on the patient (owner request, 2026-11-13; next slice 005)
+
+- A clinic setting decides when a booked visit's fee becomes a due on the patient (when booked, or
+  when the patient arrives), using the service's price for that doctor and branch (slice 003
+  `effective_price`).
+- Reception can change the service of a visit, or add other services, and the due follows; each
+  change keeps who, when and why (money is append-only: a correction is a new row, never an edit).
+- The patient profile and the queue show what the patient owes; paying and receipts come in the
+  same slice.
