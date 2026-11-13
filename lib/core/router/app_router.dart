@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -31,6 +32,7 @@ import 'package:synapse/features/catalog/presentation/manager/price_entry_cubit.
 import 'package:synapse/features/catalog/presentation/manager/service_detail_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/what_price_cubit.dart';
 import 'package:synapse/features/catalog/presentation/price_entry_screen.dart';
+import 'package:synapse/features/catalog/presentation/service_sheet.dart';
 import 'package:synapse/features/catalog/presentation/what_price_dialog.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
@@ -316,6 +318,12 @@ abstract class AppRouter {
                             saveDepartmentUsecase: getIt(),
                             setServiceActiveUsecase: getIt(),
                             setDepartmentActiveUsecase: getIt(),
+                          ),
+                          createPriceCubit: () => PriceEntryCubit(
+                            watchServicesUsecase: getIt(),
+                            watchCurrencyUsecase: getIt(),
+                            setClinicPriceUsecase: getIt(),
+                            member: lock ? _currentMember(c) : null,
                           ),
                           member: lock ? _currentMember(c) : null,
                         ),
@@ -621,6 +629,7 @@ abstract class AppRouter {
     watchClinicRulesUsecase: getIt(),
     watchBookingSettingsUsecase: getIt(),
     watchFreeTimesUsecase: getIt(),
+    watchDayChoicesUsecase: getIt(),
     lastDoneVisitUsecase: getIt(),
     bookAppointmentUsecase: getIt(),
     clock: getIt(),
@@ -636,6 +645,19 @@ abstract class AppRouter {
     canManageDoctors: lock && _can(c, Permission.doctorsManage),
     canManagePrices: lock && _can(c, Permission.catalogManage),
     member: lock ? _currentMember(c) : null,
+    addSpecialty: lock && _can(c, Permission.catalogManage)
+        ? (BuildContext ctx) => showSpecialtyDialog(
+            ctx,
+            member: _currentMember(c),
+            languageCode: ctx.locale.languageCode,
+            createCubit: () => ManageCatalogCubit(
+              saveServiceUsecase: getIt(),
+              saveDepartmentUsecase: getIt(),
+              setServiceActiveUsecase: getIt(),
+              setDepartmentActiveUsecase: getIt(),
+            ),
+          )
+        : null,
     saveUsecase: getIt(),
     setActiveUsecase: getIt(),
     setRuleUsecase: getIt(),

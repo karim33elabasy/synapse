@@ -774,3 +774,37 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `settings.booking.reason_en` | النص بالإنجليزي | English text |
 | `settings.booking.reasons_save` | احفظي الأسباب | Save the reasons |
 | `settings.booking.reason_too_long` | اكتبي النصين، كل واحد لحد 60 حرف. | Write both texts, up to 60 characters each. |
+| `catalog.v2.specialties` | التخصصات | Specialties |
+| `catalog.v2.all_services` | كل الخدمات | All services |
+| `catalog.v2.needs_price` | محتاجة سعر | Needs a price |
+| `catalog.v2.add_specialty` | ضيفي تخصص | Add specialty |
+| `catalog.v2.add_service` | ضيفي خدمة | Add service |
+| `catalog.v2.rename_specialty` | غيّري الاسم | Rename |
+| `catalog.v2.edit_specialty` | غيّري اسم التخصص | Rename the specialty |
+| `catalog.v2.no_services` | مفيش خدمات في التخصص ده لسه. | No services in this specialty yet. |
+| `catalog.v2.no_services_hint` | ضيفي الخدمات اللي التخصص ده بيقدمها، بمدتها وسعرها. | Add the services this specialty offers, with their length and price. |
+| `catalog.v2.setup_title` | جهزي خدماتك | Set up your services |
+| `catalog.v2.setup_body` | ابدئي بقائمة جاهزة فيها التخصصات والخدمات المشهورة، أو ضيفي بنفسك واحدة واحدة. تقدري تغيري كل حاجة بعدين. | Start from a ready list of common specialties and services, or add your own one by one. You can change everything later. |
+| `catalog.v2.setup_ready` | استخدمي قائمة جاهزة | Use a ready list |
+| `catalog.v2.setup_own` | ضيفي تخصص بنفسي | Add my own specialty |
+| `catalog.v2.from_ready` | ضيفي من القائمة الجاهزة | Add from the ready list |
+| `catalog.v2.price_saved` | السعر اتحفظ | Price saved |
+| `catalog.v2.price_placeholder` | اكتبي السعر ودوسي Enter | Type the price, then Enter |
+| `catalog.v2.more_details` | تفاصيل أكتر | More details |
+| `catalog.v2.less_details` | تفاصيل أقل | Fewer details |
+| `catalog.v2.length_other` | غير كده | Other |
+| `catalog.v2.price_optional` | السعر (اختياري، ممكن يتحط بعدين) | Price (optional, can be added later) |
+| `catalog.v2.service_saved` | {} اتحفظت | {} saved |
+| `catalog.v2.specialty_saved` | {} اتحفظ | {} saved |
+| `catalog.v2.other_name` | الاسم بالـ{} (اختياري) | Name in {} (optional) |
+| `catalog.v2.open_details` | الأسعار حسب الفرع والدكتور | Prices per branch and doctor |
+| `catalog.v2.more` | المزيد | More |
+| `booking.book.no_services` | مفيش خدمات لسه. ضيفي التخصصات والخدمات الأول. | No services yet. Add your specialties and services first. |
+| `booking.book.go_services` | افتحي الخدمات والأسعار | Open Services and prices |
+| `booking.book.no_doctors` | مفيش دكاترة لسه. ضيفي دكتور الأول. | No doctors yet. Add a doctor first. |
+| `booking.book.go_doctors` | افتحي الدكاترة | Open Doctors |
+| `booking.book.no_hours` | الدكتور ده ملوش مواعيد شغل في الفرع ده لسه. | This doctor has no working hours at this branch yet. |
+| `booking.book.day_free` | {} فاضي | {} free |
+| `booking.book.day_full` | مليان | Full |
+| `booking.book.day_off` | إجازة | Off |
+| `booking.book.choose_doctor_first` | اختاري الدكتور عشان تشوفي الأيام الفاضية. | Choose the doctor to see the free days. |

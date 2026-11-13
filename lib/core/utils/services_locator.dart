@@ -239,6 +239,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchConfirmListUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientAppointmentsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClashesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDayChoicesUsecase(repo: getIt(), settings: getIt()));
   getIt.registerLazySingleton(
     () => ClashWatcher(
       identity: getIt(),

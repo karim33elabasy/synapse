@@ -2,28 +2,32 @@ import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_select.dart';
+import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 
-/// New or edit doctor (specs/003 T092). Returns the doctor's id when saved, null when closed.
+/// New or edit doctor (specs/003 T092), in a side sheet like the patient form. Returns the
+/// doctor's id when saved, null when closed. A clinic with no specialty yet adds one in place.
 Future<String?> showDoctorSheet(
   BuildContext context, {
   required List<DepartmentEntity> departments,
   required DoctorActions actions,
   DoctorEntity? doctor,
 }) {
-  return showDialog<String>(
-    context: context,
+  return showAppSideSheet<String>(
+    context,
     builder: (BuildContext _) =>
         _DoctorForm(departments: departments, actions: actions, doctor: doctor),
   );
@@ -45,7 +49,40 @@ class _DoctorFormState extends State<_DoctorForm> {
   late final TextEditingController _title = TextEditingController(text: widget.doctor?.title ?? '');
   late final TextEditingController _phone = TextEditingController(text: widget.doctor?.phone ?? '');
   late final TextEditingController _notes = TextEditingController(text: widget.doctor?.notes ?? '');
-  late String? _departmentId = widget.doctor?.departmentId;
+  late String? _departmentId =
+      widget.doctor?.departmentId ??
+      (_activeOf(widget.departments).length == 1 ? _activeOf(widget.departments).first.id : null);
+  late List<DepartmentEntity> _departments = widget.departments;
+
+  static List<DepartmentEntity> _activeOf(List<DepartmentEntity> l) =>
+      l.where((DepartmentEntity d) => d.isActive).toList();
+
+  Future<void> _addSpecialty() async {
+    final Future<String?> Function(BuildContext context)? add = widget.actions.addSpecialty;
+    if (add == null) {
+      return;
+    }
+    final String? id = await add(context);
+    if (id == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _departmentId = id;
+      if (!_departments.any((DepartmentEntity d) => d.id == id)) {
+        _departments = <DepartmentEntity>[
+          ..._departments,
+          DepartmentEntity(
+            id: id,
+            name: DoctorsStrings.fieldSpecialty.tr(),
+            nameI18n: const <String, String>{},
+            colorIndex: 0,
+            isActive: true,
+          ),
+        ];
+      }
+    });
+  }
+
   late bool _offersAll = widget.doctor?.offersAllOfSpecialty ?? true;
   bool _saving = false;
   String? _error;
@@ -129,74 +166,84 @@ class _DoctorFormState extends State<_DoctorForm> {
 
   @override
   Widget build(BuildContext context) {
-    final List<DepartmentEntity> active = widget.departments
-        .where((DepartmentEntity d) => d.isActive)
-        .toList();
+    final List<DepartmentEntity> active = _activeOf(_departments);
     DepartmentEntity? selected;
     for (final DepartmentEntity d in active) {
       if (d.id == _departmentId) {
         selected = d;
       }
     }
-    return AppDialog(
+    return AppSideSheet(
       title: (widget.doctor == null ? DoctorsStrings.sheetNewTitle : DoctorsStrings.sheetEditTitle)
           .tr(),
-      body: SizedBox(
-        width: AppSizes.s16 * 40,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            AppTextField(controller: _name, label: DoctorsStrings.fieldName.tr(), autofocus: true),
-            const SizedBox(height: AppSizes.s12),
-            AppTextField(
-              controller: _title,
-              label: DoctorsStrings.fieldTitle.tr(),
-              hint: DoctorsStrings.fieldTitleHint.tr(),
-            ),
-            const SizedBox(height: AppSizes.s12),
-            AppSelect<DepartmentEntity>(
-              items: active,
-              labelOf: (DepartmentEntity d) => d.displayName(context.locale.languageCode),
-              value: selected,
-              placeholder: DoctorsStrings.fieldSpecialtyPlaceholder.tr(),
-              label: DoctorsStrings.fieldSpecialty.tr(),
-              onChanged: (DepartmentEntity d) => setState(() => _departmentId = d.id),
-            ),
-            const SizedBox(height: AppSizes.s12),
-            AppTextField(
-              controller: _phone,
-              label: DoctorsStrings.fieldPhone.tr(),
-              kind: AppTextFieldKind.phone,
-            ),
-            const SizedBox(height: AppSizes.s12),
-            AppTextField(
-              controller: _notes,
-              label: DoctorsStrings.fieldNotes.tr(),
-              kind: AppTextFieldKind.multiline,
-            ),
-            const SizedBox(height: AppSizes.s12),
-            AppCheckbox(
-              value: _offersAll,
-              label: DoctorsStrings.fieldOffersAll.tr(),
-              onChanged: (bool v) => setState(() => _offersAll = v),
-            ),
-            if (_error != null) ...<Widget>[const SizedBox(height: AppSizes.s12), Text(_error!)],
-          ],
-        ),
+      closeTooltip: CommonStrings.cancel.tr(),
+      onCloseRequested: () => Navigator.of(context).pop(),
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        spacing: AppSizes.s12,
+        children: <Widget>[
+          AppButton(
+            label: CommonStrings.cancel.tr(),
+            variant: AppButtonVariant.secondary,
+            onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          ),
+          AppButton(
+            key: const ValueKey<String>('doctor_save'),
+            label: DoctorsStrings.save.tr(),
+            isLoading: _saving,
+            onPressed: _saving ? null : () => _save(),
+          ),
+        ],
       ),
-      actions: <Widget>[
-        AppButton(
-          label: CommonStrings.cancel.tr(),
-          variant: AppButtonVariant.secondary,
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
-        ),
-        AppButton(
-          label: DoctorsStrings.save.tr(),
-          isLoading: _saving,
-          onPressed: _saving ? null : () => _save(),
-        ),
-      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s16,
+        children: <Widget>[
+          if (_error != null) AppStatusChip(label: _error!, tone: AppTone.danger),
+          AppTextField(
+            key: const ValueKey<String>('doctor_name'),
+            controller: _name,
+            label: DoctorsStrings.fieldName.tr(),
+            autofocus: true,
+          ),
+          AppTextField(
+            key: const ValueKey<String>('doctor_title'),
+            controller: _title,
+            label: DoctorsStrings.fieldTitle.tr(),
+            hint: DoctorsStrings.fieldTitleHint.tr(),
+          ),
+          AppSelect<DepartmentEntity>(
+            key: const ValueKey<String>('doctor_specialty'),
+            items: active,
+            labelOf: (DepartmentEntity d) => d.displayName(context.locale.languageCode),
+            value: selected,
+            placeholder: DoctorsStrings.fieldSpecialtyPlaceholder.tr(),
+            label: DoctorsStrings.fieldSpecialty.tr(),
+            onChanged: (DepartmentEntity d) => setState(() => _departmentId = d.id),
+            addNewLabel: widget.actions.addSpecialty == null
+                ? null
+                : CatalogStrings.addSpecialty.tr(),
+            onAddNew: widget.actions.addSpecialty == null ? null : () => _addSpecialty(),
+          ),
+          AppTextField(
+            key: const ValueKey<String>('doctor_phone'),
+            controller: _phone,
+            label: DoctorsStrings.fieldPhone.tr(),
+            kind: AppTextFieldKind.phone,
+          ),
+          AppTextField(
+            key: const ValueKey<String>('doctor_notes'),
+            controller: _notes,
+            label: DoctorsStrings.fieldNotes.tr(),
+            kind: AppTextFieldKind.multiline,
+          ),
+          AppCheckbox(
+            value: _offersAll,
+            label: DoctorsStrings.fieldOffersAll.tr(),
+            onChanged: (bool v) => setState(() => _offersAll = v),
+          ),
+        ],
+      ),
     );
   }
 }

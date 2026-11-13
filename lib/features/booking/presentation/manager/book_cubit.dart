@@ -45,6 +45,7 @@ class BookState extends Equatable {
     this.today,
     this.day,
     this.freeTimes = const <FreeTime>[],
+    this.dayChoices = const <DayChoice>[],
     this.time,
     this.kind = AppointmentKind.newVisit,
     this.source = AppointmentSource.desk,
@@ -54,6 +55,8 @@ class BookState extends Equatable {
     this.busy = false,
     this.sameDayAsked = false,
     this.savedId,
+    this.servicesLoaded = false,
+    this.doctorsLoaded = false,
   });
 
   final PatientSummaryEntity? patient;
@@ -70,6 +73,9 @@ class BookState extends Equatable {
   final DateTime? today;
   final DateTime? day;
   final List<FreeTime> freeTimes;
+
+  /// The next 14 days of the chosen doctor, with their free-time counts.
+  final List<DayChoice> dayChoices;
   final FreeTime? time;
   final AppointmentKind kind;
   final AppointmentSource source;
@@ -79,6 +85,11 @@ class BookState extends Equatable {
   final bool busy;
   final bool sameDayAsked;
   final String? savedId;
+  final bool servicesLoaded;
+  final bool doctorsLoaded;
+
+  /// Services and doctors have arrived at least once (so an empty list means "none yet").
+  bool get loadedLists => servicesLoaded && doctorsLoaded;
 
   /// The doctors who work at the branch and offer the chosen service.
   List<DoctorEntity> get doctorsForService => <DoctorEntity>[
@@ -107,6 +118,7 @@ class BookState extends Equatable {
     DateTime? today,
     DateTime? Function()? day,
     List<FreeTime>? freeTimes,
+    List<DayChoice>? dayChoices,
     FreeTime? Function()? time,
     AppointmentKind? kind,
     AppointmentSource? source,
@@ -116,6 +128,8 @@ class BookState extends Equatable {
     bool? busy,
     bool? sameDayAsked,
     String? savedId,
+    bool? servicesLoaded,
+    bool? doctorsLoaded,
   }) => BookState(
     patient: patient != null ? patient() : this.patient,
     patientResults: patientResults ?? this.patientResults,
@@ -129,6 +143,7 @@ class BookState extends Equatable {
     today: today ?? this.today,
     day: day != null ? day() : this.day,
     freeTimes: freeTimes ?? this.freeTimes,
+    dayChoices: dayChoices ?? this.dayChoices,
     time: time != null ? time() : this.time,
     kind: kind ?? this.kind,
     source: source ?? this.source,
@@ -138,6 +153,8 @@ class BookState extends Equatable {
     busy: busy ?? this.busy,
     sameDayAsked: sameDayAsked ?? this.sameDayAsked,
     savedId: savedId ?? this.savedId,
+    servicesLoaded: servicesLoaded ?? this.servicesLoaded,
+    doctorsLoaded: doctorsLoaded ?? this.doctorsLoaded,
   );
 
   @override
@@ -154,6 +171,7 @@ class BookState extends Equatable {
     today,
     day,
     freeTimes,
+    dayChoices,
     time,
     kind,
     source,
@@ -163,6 +181,8 @@ class BookState extends Equatable {
     busy,
     sameDayAsked,
     savedId,
+    servicesLoaded,
+    doctorsLoaded,
   ];
 }
 
@@ -177,6 +197,7 @@ class BookCubit extends Cubit<BookState> {
     required this.watchClinicRulesUsecase,
     required this.watchBookingSettingsUsecase,
     required this.watchFreeTimesUsecase,
+    required this.watchDayChoicesUsecase,
     required this.lastDoneVisitUsecase,
     required this.bookAppointmentUsecase,
     required this.clock,
@@ -191,6 +212,7 @@ class BookCubit extends Cubit<BookState> {
   final WatchClinicRulesUsecase watchClinicRulesUsecase;
   final WatchBookingSettingsUsecase watchBookingSettingsUsecase;
   final WatchFreeTimesUsecase watchFreeTimesUsecase;
+  final WatchDayChoicesUsecase watchDayChoicesUsecase;
   final LastDoneVisitUsecase lastDoneVisitUsecase;
   final BookAppointmentUsecase bookAppointmentUsecase;
   final ClockService clock;
@@ -200,6 +222,8 @@ class BookCubit extends Cubit<BookState> {
   StreamSubscription<dynamic>? _patients;
   StreamSubscription<dynamic>? _settings;
   StreamSubscription<dynamic>? _free;
+  StreamSubscription<dynamic>? _days;
+  String? _daysKey;
   ClinicRules _clinic = const ClinicRules();
 
   void _on<T>(Stream<Either<Failure, T>> s, void Function(T v) f) {
@@ -226,11 +250,11 @@ class BookCubit extends Cubit<BookState> {
     _on(
       watchServicesUsecase(params: const WatchServicesParams()),
       (List<ServiceEntity> s) =>
-          emit(state.copyWith(services: s.where((e) => e.isActive).toList())),
+          emit(state.copyWith(services: s.where((e) => e.isActive).toList(), servicesLoaded: true)),
     );
     _on(
       watchDoctorsUsecase(params: const WatchDoctorsParams()),
-      (List<DoctorEntity> d) => emit(state.copyWith(doctors: d)),
+      (List<DoctorEntity> d) => emit(state.copyWith(doctors: d, doctorsLoaded: true)),
     );
     _on(
       watchAllServiceRulesUsecase(params: const NoParams()),
@@ -322,9 +346,11 @@ class BookCubit extends Cubit<BookState> {
     final DateTime? day = state.day;
     final String? branch = state.branchId;
     if (d == null || day == null || branch == null) {
-      emit(state.copyWith(freeTimes: const <FreeTime>[]));
+      emit(state.copyWith(freeTimes: const <FreeTime>[], dayChoices: const <DayChoice>[]));
+      _daysKey = null;
       return;
     }
+    _watchDays(d.id, branch);
     final bool isToday = day == state.today;
     _free =
         watchFreeTimesUsecase(
@@ -343,6 +369,34 @@ class BookCubit extends Cubit<BookState> {
             final FreeTime? kept = state.time != null && l.contains(state.time) ? state.time : null;
             emit(state.copyWith(freeTimes: l, time: () => kept));
           });
+        });
+  }
+
+  /// The day picker's counts: re-watched when the doctor, branch or service length changes.
+  void _watchDays(String doctorId, String branchId) {
+    final DateTime? today = state.today;
+    if (today == null) {
+      return;
+    }
+    final String key = '$doctorId|$branchId|$_minutes|$today';
+    if (key == _daysKey) {
+      return;
+    }
+    _daysKey = key;
+    unawaited(_days?.cancel());
+    _days =
+        watchDayChoicesUsecase(
+          params: DayChoicesParams(
+            doctorId: doctorId,
+            branchId: branchId,
+            from: today,
+            minutes: _minutes,
+            nowMin: ClinicTime.at(clock.now(), _clinic.timezone).minutes,
+          ),
+        ).listen((Either<Failure, List<DayChoice>> r) {
+          if (!isClosed) {
+            r.fold((_) {}, (List<DayChoice> l) => emit(state.copyWith(dayChoices: l)));
+          }
         });
   }
 
@@ -419,6 +473,7 @@ class BookCubit extends Cubit<BookState> {
       ?_patients?.cancel(),
       ?_settings?.cancel(),
       ?_free?.cancel(),
+      ?_days?.cancel(),
     ]);
     return super.close();
   }

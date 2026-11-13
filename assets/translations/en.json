@@ -663,6 +663,33 @@
       "branch": "The branch price",
       "clinic": "The clinic price",
       "none": "No price set"
+    },
+    "v2": {
+      "specialties": "Specialties",
+      "all_services": "All services",
+      "needs_price": "Needs a price",
+      "add_specialty": "Add specialty",
+      "add_service": "Add service",
+      "rename_specialty": "Rename",
+      "edit_specialty": "Rename the specialty",
+      "no_services": "No services in this specialty yet.",
+      "no_services_hint": "Add the services this specialty offers, with their length and price.",
+      "setup_title": "Set up your services",
+      "setup_body": "Start from a ready list of common specialties and services, or add your own one by one. You can change everything later.",
+      "setup_ready": "Use a ready list",
+      "setup_own": "Add my own specialty",
+      "from_ready": "Add from the ready list",
+      "price_saved": "Price saved",
+      "price_placeholder": "Type the price, then Enter",
+      "more_details": "More details",
+      "less_details": "Fewer details",
+      "length_other": "Other",
+      "price_optional": "Price (optional, can be added later)",
+      "service_saved": "{} saved",
+      "specialty_saved": "{} saved",
+      "other_name": "Name in {} (optional)",
+      "open_details": "Prices per branch and doctor",
+      "more": "More"
     }
   },
   "money": {
@@ -881,7 +908,16 @@
       "saved": "{} — {} {} with {}",
       "missing": "Choose the {} first.",
       "same_day_title": "Booked already today",
-      "same_day_continue": "Book again"
+      "same_day_continue": "Book again",
+      "no_services": "No services yet. Add your specialties and services first.",
+      "go_services": "Open Services and prices",
+      "no_doctors": "No doctors yet. Add a doctor first.",
+      "go_doctors": "Open Doctors",
+      "no_hours": "This doctor has no working hours at this branch yet.",
+      "day_free": "{} free",
+      "day_full": "Full",
+      "day_off": "Off",
+      "choose_doctor_first": "Choose the doctor to see the free days."
     },
     "kind": {
       "new": "New",

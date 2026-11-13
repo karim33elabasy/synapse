@@ -389,3 +389,87 @@ class WatchClashesUsecase extends StreamUsecase<List<Clash>, ({String branchId, 
         );
   }
 }
+
+/// One day of the Book sheet's day picker.
+class DayChoice {
+  const DayChoice({required this.day, required this.works, required this.free});
+
+  final DateTime day;
+
+  /// The doctor has hours that day at the branch.
+  final bool works;
+
+  /// Free times left (0 when full or not working).
+  final int free;
+}
+
+class DayChoicesParams {
+  const DayChoicesParams({
+    required this.doctorId,
+    required this.branchId,
+    required this.from,
+    required this.minutes,
+    required this.nowMin,
+    this.days = 14,
+  });
+
+  final String doctorId;
+  final String branchId;
+
+  /// The first day (the clinic's today).
+  final DateTime from;
+  final int minutes;
+
+  /// The clinic minute now: today's past times are not counted.
+  final int nowMin;
+  final int days;
+}
+
+/// The doctor's next days with their free-time counts, live (the Book sheet's day picker).
+class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesParams> {
+  const WatchDayChoicesUsecase({required this.repo, required this.settings});
+
+  final BookingRepo repo;
+  final WatchBookingSettingsUsecase settings;
+
+  @override
+  Stream<Either<Failure, List<DayChoice>>> call({required DayChoicesParams params}) {
+    final DateTime f = params.from;
+    final DateTime last = DateTime(f.year, f.month, f.day + params.days - 1);
+    return combineLatest3(
+      repo.watchDoctorHours(params.doctorId),
+      repo.watchDoctorRange(params.doctorId, f, last),
+      settings(params: params.doctorId),
+      (
+        Either<Failure, DoctorHours> h,
+        Either<Failure, List<AppointmentEntity>> r,
+        Either<Failure, BookingSettings> s,
+      ) => h.flatMap(
+        (DoctorHours hours) => r.flatMap(
+          (List<AppointmentEntity> all) => s.map((BookingSettings bs) {
+            final int minutes = params.minutes > 0 ? params.minutes : bs.defaultMinutes;
+            return <DayChoice>[
+              for (int i = 0; i < params.days; i++)
+                () {
+                  final DateTime day = DateTime(f.year, f.month, f.day + i);
+                  final String key =
+                      '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+                  final periods = hours.on(day, branchId: params.branchId);
+                  final int free = periods.isEmpty
+                      ? 0
+                      : FreeTimes.of(
+                          periods: periods,
+                          booked: all.where((AppointmentEntity a) => a.date == key).toList(),
+                          minutes: minutes,
+                          settings: bs,
+                          notBeforeMin: i == 0 ? params.nowMin : null,
+                        ).length;
+                  return DayChoice(day: day, works: periods.isNotEmpty, free: free);
+                }(),
+            ];
+          }),
+        ),
+      ),
+    );
+  }
+}

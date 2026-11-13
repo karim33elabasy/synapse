@@ -4,17 +4,22 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/time_input.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_date_field.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
+import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
@@ -22,6 +27,7 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
@@ -52,6 +58,64 @@ String clockText(int minutes) =>
 String _codeAndPhone(PatientSummaryEntity p) => '${p.code} · ${p.phone}';
 
 String _dayText(DateTime d, String lang) => DateFormat('EEEE d MMMM', lang).format(d);
+
+/// One day of the day picker: weekday, date and how many free times are left.
+class _DayCard extends StatelessWidget {
+  const _DayCard({
+    required this.choice,
+    required this.isToday,
+    required this.selected,
+    required this.lang,
+    required this.onPressed,
+  });
+
+  final DayChoice choice;
+  final bool isToday;
+  final bool selected;
+  final String lang;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    final bool off = !choice.works;
+    final String status = off
+        ? BookingStrings.dayOff.tr()
+        : choice.free == 0
+        ? BookingStrings.dayFull.tr()
+        : BookingStrings.dayFree.tr(args: <String>['${choice.free}']);
+    final Color fg = selected ? c.primary : (off ? c.textMuted : c.textPrimary);
+    return AppPressable(
+      key: ValueKey<String>('book_day_${choice.day.month}_${choice.day.day}'),
+      onPressed: off ? null : onPressed,
+      builder: (BuildContext _, PressState _) => Container(
+        width: 76,
+        padding: const EdgeInsets.symmetric(vertical: AppSizes.s8),
+        decoration: BoxDecoration(
+          color: selected ? c.primarySoft : c.surface,
+          borderRadius: BorderRadius.circular(AppSizes.r8),
+          border: Border.all(color: selected ? c.primary : c.border),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Text(
+              isToday ? BookingStrings.today.tr() : DateFormat('EEE', lang).format(choice.day),
+              style: context.type.caption.copyWith(color: fg),
+            ),
+            Text(choice.day.day.toString(), style: context.type.title.copyWith(color: fg)),
+            Text(
+              status,
+              style: context.type.caption.copyWith(
+                color: off ? c.textMuted : (choice.free == 0 ? c.warning : c.success),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class BookSheet extends StatefulWidget {
   const BookSheet({required this.onClose, this.onNewPatient, super.key});
@@ -163,6 +227,20 @@ class _BookSheetState extends State<BookSheet> {
                 if (state.failure != null)
                   AppStatusChip(label: state.failure!.messageKey.tr(), tone: AppTone.danger),
                 _patientField(context, cubit, state),
+                if (state.loadedLists && state.services.isEmpty)
+                  _guide(
+                    context,
+                    BookingStrings.noServicesYet.tr(),
+                    BookingStrings.goToServices.tr(),
+                    AppRoutes.catalog,
+                  )
+                else if (state.loadedLists && state.doctors.isEmpty)
+                  _guide(
+                    context,
+                    BookingStrings.noDoctorsYet.tr(),
+                    BookingStrings.goToDoctors.tr(),
+                    AppRoutes.doctors,
+                  ),
                 AppSelect<ServiceEntity>(
                   key: const ValueKey<String>('book_service'),
                   label: BookingStrings.fieldService.tr(),
@@ -310,30 +388,31 @@ class _BookSheetState extends State<BookSheet> {
     if (today == null) {
       return const SizedBox.shrink();
     }
+    if (state.doctor == null) {
+      return Text(BookingStrings.chooseDoctorFirst.tr(), style: context.type.caption);
+    }
+    final List<DayChoice> days = state.dayChoices;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s8,
       children: <Widget>[
         Text(BookingStrings.fieldDay.tr(), style: context.type.label),
-        Wrap(
-          spacing: AppSizes.s8,
-          runSpacing: AppSizes.s8,
-          children: <Widget>[
-            for (int i = 0; i < 14; i++)
-              Builder(
-                builder: (BuildContext _) {
-                  final DateTime d = DateTime(today.year, today.month, today.day + i);
-                  return AppChip(
-                    key: ValueKey<String>('book_day_$i'),
-                    label: i == 0
-                        ? BookingStrings.today.tr()
-                        : '${TimeStrings.weekday(d.weekday).tr()} ${d.day}',
-                    selected: state.day == d,
-                    onPressed: () => cubit.chooseDay(d),
-                  );
-                },
-              ),
-          ],
+        if (days.isNotEmpty && days.every((DayChoice d) => !d.works))
+          AppStatusChip(label: BookingStrings.noHoursYet.tr(), tone: AppTone.warning),
+        SizedBox(
+          height: 84,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: days.length,
+            separatorBuilder: (_, _) => const SizedBox(width: AppSizes.s8),
+            itemBuilder: (BuildContext _, int i) => _DayCard(
+              choice: days[i],
+              isToday: i == 0,
+              selected: state.day == days[i].day,
+              lang: lang,
+              onPressed: () => cubit.chooseDay(days[i].day),
+            ),
+          ),
         ),
         AppDateField(
           key: const ValueKey<String>('book_other_day'),
@@ -345,8 +424,29 @@ class _BookSheetState extends State<BookSheet> {
             }
           },
         ),
-        if (state.day != null) Text(_dayText(state.day!, lang), style: context.type.caption),
+        if (state.day != null) Text(_dayText(state.day!, lang), style: context.type.bodyStrong),
       ],
+    );
+  }
+
+  /// What to do when a list is empty, instead of a picker with nothing in it.
+  Widget _guide(BuildContext context, String message, String action, String route) {
+    final GoRouter router = GoRouter.of(context);
+    return AppCard(
+      child: Row(
+        spacing: AppSizes.s12,
+        children: <Widget>[
+          Expanded(child: Text(message, style: context.type.body)),
+          AppButton(
+            label: action,
+            variant: AppButtonVariant.secondary,
+            onPressed: () {
+              widget.onClose();
+              router.go(route);
+            },
+          ),
+        ],
+      ),
     );
   }
 

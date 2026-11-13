@@ -74,3 +74,42 @@ a hidden section.
   bands, day chips with free-time counts in the Book sheet.
 - Owner manual checks: `quickstart.md` scenarios 1–5, including the two-PC offline test and a real
   week at the pilot clinic.
+
+## Owner feedback round (2026-11-13)
+
+**Root cause of most reports.** The doctors' branch list queried `branches.deleted_at`, a column the
+local table does not have. Every screen that needed the branches failed: the error bar "We could not
+save or read the data on this device", the Doctors tab loading forever, and the Book sheet without a
+branch. Fixed in `local_doctors_datasource.dart`. A probe ran every local watch query and the
+book → arrive → call → walk-in path on a real local database; all pass now.
+
+**Empty clinic.** Test Clinic A has no specialties, services or doctors (Services and prices froze, so
+none were added). The pickers were empty with no guidance. Now:
+- the doctor form is a side sheet (like the patient form) and its specialty field has "+ Add
+  specialty";
+- the Book sheet says what is missing ("No services yet", "No doctors yet") with a button to the
+  right screen, and "This doctor has no working hours at this branch yet".
+
+**Services and prices redesign (plan, built).**
+- Two panes: specialties on the start side (All services, Needs a price, then each specialty with
+  its colour; "+" to add one; "Add from the ready list"; show turned off), the chosen specialty's
+  services on the other side.
+- Each service row: name, specialty and length, the **price typed straight into the row** (Enter
+  saves, toast "Price saved"), edit, and "Prices per branch and doctor" for the detail sheet.
+- The specialty header: rename (both languages) and turn off or on.
+- "Add service": name, specialty (preselected, "+ Add specialty" inside), length as chips (15, 20,
+  30, 45, 60, Other) and an optional price, all on one sheet; the other-language name, type and code
+  under "More details".
+- First run: "Set up your services" with "Use a ready list" or "Add my own specialty".
+- The separate price-entry page stays for typing many prices in a row; the main screen no longer
+  needs it.
+
+**Service sheet opened and closed at once.** Adding a specialty from inside the service sheet reused
+the sheet's own cubit: its "saved" state closed the service sheet, and closing the specialty dialog
+shut the cubit down. The specialty dialog now always has its own cubit.
+
+**Day picker.** 14 day cards per doctor (weekday, date, "N free", "Full" or "Off"; off days cannot be
+chosen), plus a date field for later days.
+
+**Supabase.** The owner's steps are in `supabase-steps.md`. PowerSync and the test clinic were
+checked and marked done in `docs/SUPABASE.md` §1.

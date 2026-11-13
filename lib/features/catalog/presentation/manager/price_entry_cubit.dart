@@ -91,9 +91,12 @@ class PriceEntryCubit extends Cubit<PriceEntryState> {
   }
 
   /// Saves one price. A blank field is not saved here (the screen just moves on).
-  Future<void> save(ServiceEntity service, Money money) async {
+  Future<void> save(ServiceEntity service, Money money) => saveItem(service.id, money);
+
+  /// Saves the clinic price of the service [itemId] (also right after a new service is saved).
+  Future<void> saveItem(String itemId, Money money) async {
     final Either<Failure, Unit> r = await setClinicPriceUsecase(
-      params: SetClinicPriceParams(itemId: service.id, price: money, member: member),
+      params: SetClinicPriceParams(itemId: itemId, price: money, member: member),
     );
     r.fold(
       (Failure f) => _emitIfOpen(state.copyWith(failure: f)),

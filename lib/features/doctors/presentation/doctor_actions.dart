@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
@@ -11,6 +12,7 @@ class DoctorActions {
     required this.canManageDoctors,
     required this.canManagePrices,
     required this.member,
+    this.addSpecialty,
     required this.saveUsecase,
     required this.setActiveUsecase,
     required this.setRuleUsecase,
@@ -34,6 +36,9 @@ class DoctorActions {
   /// catalog.manage: set a doctor's own price.
   final bool canManagePrices;
   final CurrentMember? member;
+
+  /// Opens "new specialty" and returns its id (the doctor form offers it when set).
+  final Future<String?> Function(BuildContext context)? addSpecialty;
   final SaveDoctorUsecase saveUsecase;
   final SetDoctorActiveUsecase setActiveUsecase;
   final SetServiceRuleUsecase setRuleUsecase;

@@ -106,8 +106,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Edit doctor'), findsOneWidget);
 
-    await tester.tap(find.text('Save'));
-    await tester.pump(const Duration(milliseconds: 300));
+    // The form is a side sheet: let it finish sliding in before tapping Save.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const ValueKey<String>('doctor_save')));
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(result, 'd1');
     expect(repo.saved, hasLength(1));

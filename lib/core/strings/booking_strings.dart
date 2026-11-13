@@ -118,4 +118,13 @@ abstract class BookingStrings {
   static const String settingsApplyAll = 'booking.settings.apply_all';
   static const String settingsSaved = 'booking.settings.saved';
   static const String settingsInvalid = 'booking.settings.invalid';
+  static const String noServicesYet = 'booking.book.no_services';
+  static const String goToServices = 'booking.book.go_services';
+  static const String noDoctorsYet = 'booking.book.no_doctors';
+  static const String goToDoctors = 'booking.book.go_doctors';
+  static const String noHoursYet = 'booking.book.no_hours';
+  static const String dayFree = 'booking.book.day_free';
+  static const String dayFull = 'booking.book.day_full';
+  static const String dayOff = 'booking.book.day_off';
+  static const String chooseDoctorFirst = 'booking.book.choose_doctor_first';
 }

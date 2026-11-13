@@ -196,9 +196,7 @@ class LocalDoctorsDatasource {
 
   Stream<List<DoctorBranchEntity>> watchBranches() {
     return db
-        .watch(
-          'SELECT id, name FROM ${Tables.branches} WHERE is_active = 1 AND deleted_at IS NULL ORDER BY name',
-        )
+        .watch('SELECT id, name FROM ${Tables.branches} WHERE is_active = 1 ORDER BY name')
         .map(
           (List<DbRow> rows) => <DoctorBranchEntity>[
             for (final DbRow r in rows)
