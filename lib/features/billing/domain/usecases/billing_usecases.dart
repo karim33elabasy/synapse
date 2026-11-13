@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
@@ -183,4 +184,81 @@ class LoadBookedItemUsecase extends MainUsecase<String?, String> {
 
   @override
   Future<Either<Failure, String?>> call({required String params}) => repo.bookedItemId(params);
+}
+
+class WatchMoneySettingsUsecase extends StreamUsecase<MoneySettings, NoParams> {
+  const WatchMoneySettingsUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Stream<Either<Failure, MoneySettings>> call({required NoParams params}) =>
+      repo.watchMoneySettings();
+}
+
+class WatchRolesMoneyUsecase extends StreamUsecase<List<RoleMoney>, NoParams> {
+  const WatchRolesMoneyUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<RoleMoney>>> call({required NoParams params}) =>
+      repo.watchRolesMoney();
+}
+
+/// Adds or changes a payment method (`settings.clinic`); the clinic keeps one active cash method.
+class SavePaymentMethodUsecase extends MainUsecase<String, Acting<SaveMethodParams>> {
+  const SavePaymentMethodUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  static Failure? validate(SaveMethodParams p) {
+    for (final String n in <String>[p.nameAr.trim(), p.nameEn.trim()]) {
+      if (n.length > 40) {
+        return const ValidationFailure(field: 'name', messageKey: BillingStrings.errMethodName);
+      }
+    }
+    if (p.id == null && p.nameAr.trim().isEmpty && p.nameEn.trim().isEmpty) {
+      return const ValidationFailure(field: 'name', messageKey: BillingStrings.errMethodName);
+    }
+    return null;
+  }
+
+  @override
+  Future<Either<Failure, String>> call({required Acting<SaveMethodParams> params}) {
+    final Failure? bad = validate(params.params);
+    if (bad != null) {
+      return Future<Either<Failure, String>>.value(Left<Failure, String>(bad));
+    }
+    return _needs(params.member, const <Permission>[
+      Permission.settingsClinic,
+    ], () => repo.savePaymentMethod(params.params));
+  }
+}
+
+class ReorderPaymentMethodsUsecase extends MainUsecase<Unit, Acting<List<String>>> {
+  const ReorderPaymentMethodsUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required Acting<List<String>> params}) => _needs(
+    params.member,
+    const <Permission>[Permission.settingsClinic],
+    () => repo.reorderPaymentMethods(params.params),
+  );
+}
+
+/// The owner sets a role's money permissions and discount limit (online only).
+class SaveRoleMoneyUsecase extends MainUsecase<Unit, Acting<SaveRoleMoneyParams>> {
+  const SaveRoleMoneyUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required Acting<SaveRoleMoneyParams> params}) => _needs(
+    params.member,
+    const <Permission>[Permission.settingsClinic],
+    () => repo.saveRoleMoney(params.params),
+  );
 }

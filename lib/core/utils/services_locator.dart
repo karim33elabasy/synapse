@@ -47,6 +47,7 @@ import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/features/billing/data/billing_remote.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
 import 'package:synapse/features/billing/data/repo/billing_repo_impl.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
@@ -266,7 +267,13 @@ void registerDependencies({
   );
   // Queue (slice 004)
   getIt.registerLazySingleton(
-    () => LocalQueueDatasource(db: getIt(), identity: getIt(), clock: getIt(), numbering: getIt()),
+    () => LocalQueueDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      numbering: getIt(),
+      hooks: getIt<LocalBillingDatasource>(),
+    ),
   );
   getIt.registerLazySingleton<QueueRepo>(() => QueueRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton(() => WatchArrivalsUsecase(repo: getIt()));
@@ -289,11 +296,14 @@ void registerDependencies({
     ),
   );
   // Billing (slice 005)
+  getIt.registerLazySingleton<BillingRemote>(() => SupabaseBillingRemote(pool: getIt()));
   getIt.registerLazySingleton(
     () =>
         LocalBillingDatasource(db: getIt(), identity: getIt(), clock: getIt(), numbering: getIt()),
   );
-  getIt.registerLazySingleton<BillingRepo>(() => BillingRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton<BillingRepo>(
+    () => BillingRepoImpl(datasource: getIt(), remote: getIt(), identity: getIt()),
+  );
   getIt.registerLazySingleton(() => WatchPaymentMethodsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientBalanceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientMoneyUsecase(repo: getIt()));
@@ -304,6 +314,11 @@ void registerDependencies({
   getIt.registerLazySingleton(() => TakeDepositUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => VoidInvoiceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RefundUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchMoneySettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchRolesMoneyUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SavePaymentMethodUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ReorderPaymentMethodsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveRoleMoneyUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => BuildReceiptUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadMoneySettingsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadClinicCurrencyUsecase(repo: getIt()));

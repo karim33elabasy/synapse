@@ -27,3 +27,11 @@
   (`v_flags || 'text'` read as an array literal; now `array_append`). Advisors: no ERROR; the usual WARNs
   for security-definer functions the app must call. The `record_money` function was first missing after the
   SQL-editor run and was applied again with `apply_migration`.
+- **US2, US4, US5 (app side)**: Settings → Money and receipts (billing, payment methods with drag reorder,
+  role limits and permissions, three reason lists, receipts), the invoice at check-in through the
+  `ArrivalHooks` port (queue → billing, same transaction), the arrival prompt (collect now / not yet and the
+  balance reminder), collect, deposit, credit use, void and refund dialogs on the patient's Money section.
+  Reason lists now live in `ClinicRules` (discount, void, refund) and the glossary keys are
+  `booking.reasons.<list>.<code>` so the existing reason editor works for them.
+  Not done yet: `balance_reminded` event, the discount UI in the sheet (US3), slip (US6), tooth/diagnoses
+  (US7), To review screen (US8), logo, setup-guide step, admin console, gallery and polish.

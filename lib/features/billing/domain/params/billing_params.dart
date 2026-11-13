@@ -275,3 +275,37 @@ class CollectResult extends Equatable {
   @override
   List<Object?> get props => <Object?>[receiptNo, paidMinor];
 }
+
+/// A payment method to add (no [id]) or change.
+class SaveMethodParams extends Equatable {
+  const SaveMethodParams({
+    required this.kind,
+    required this.nameAr,
+    required this.nameEn,
+    required this.needsReference,
+    required this.isActive,
+    this.id,
+  });
+
+  final String? id;
+  final String kind;
+  final String nameAr;
+  final String nameEn;
+  final bool needsReference;
+  final bool isActive;
+
+  @override
+  List<Object?> get props => <Object?>[id, kind, nameAr, nameEn, needsReference, isActive];
+}
+
+class SaveRoleMoneyParams extends Equatable {
+  const SaveRoleMoneyParams({required this.roleId, required this.patch});
+
+  final String roleId;
+
+  /// Money permission keys to booleans, and `max_discount_pct` (null clears the limit).
+  final Map<String, Object?> patch;
+
+  @override
+  List<Object?> get props => <Object?>[roleId, patch];
+}

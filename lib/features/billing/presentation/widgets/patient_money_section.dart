@@ -381,11 +381,13 @@ class _InvoiceDialog extends StatelessWidget {
 
   Future<void> _void(BuildContext context, InvoiceEntity inv) async {
     final PatientMoneyCubit cubit = context.read<PatientMoneyCubit>();
+    final PatientMoneyState s = cubit.state;
     final MoneyReason? reason = await pickMoneyReason(
       context,
       title: BillingStrings.voidTitle.tr(),
       confirmLabel: BillingStrings.confirmVoid.tr(),
-      reasons: voidReasonCodes,
+      reasons: s.rules.voidReasons,
+      list: 'void',
     );
     if (reason == null) {
       return;
@@ -427,7 +429,8 @@ class _InvoiceDialog extends StatelessWidget {
       context,
       title: BillingStrings.refundTitle.tr(),
       confirmLabel: BillingStrings.confirmRefund.tr(),
-      reasons: refundReasonCodes,
+      reasons: s.rules.refundReasons,
+      list: 'refund',
     );
     if (reason == null) {
       return;

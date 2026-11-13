@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
+import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -71,6 +72,14 @@ class SettingsScreen extends StatelessWidget {
                       leading: const Icon(AppIcons.settings, size: 20),
                       trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                       onPressed: () => context.go(AppRoutes.clinicSettings),
+                    ),
+                  if (canEditClinic)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_money'),
+                      title: MoneySettingsStrings.entry.tr(),
+                      leading: const Icon(AppIcons.wallet, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.moneySettings),
                     ),
                 ],
               ),

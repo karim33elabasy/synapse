@@ -1,13 +1,21 @@
+import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/money.dart';
+import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/presentation/billing_factory.dart';
+import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/billing/presentation/record_visit_sheet.dart';
+import 'package:synapse/features/billing/presentation/widgets/money_dialogs.dart';
 
 /// Opens "Record visit" for a patient: the sheet, then the receipt when something was collected.
 /// Does nothing when the member may not record visits.
@@ -63,4 +71,78 @@ Future<RecordVisitResult?> openRecordVisit(
     await f.printReceipt(receipt, copy: i > 0);
   }
   return r;
+}
+
+/// After a patient arrives: when the clinic bills on arrival (or the patient already owes money), shows
+/// what is owed and lets reception collect now or leave it on the account (specs/005 US2 and US4).
+Future<void> promptArrivalMoney(
+  BuildContext context, {
+  required String contactId,
+  required String? appointmentId,
+}) async {
+  final BillingFactory? f = readBillingFactory(context);
+  if (f == null || !f.canCollect) {
+    return;
+  }
+  final MoneySettings settings = await f.loadMoneySettings();
+  final String currency = await f.loadCurrency();
+  final PatientMoneyCubit cubit = f.createPatientMoneyCubit(contactId, currency);
+  try {
+    final PatientMoneyState s = await cubit.stream
+        .firstWhere((PatientMoneyState x) => x.money != null && x.methods.isNotEmpty)
+        .timeout(const Duration(seconds: 2), onTimeout: () => cubit.state);
+    final PatientMoney? m = s.money;
+    if (m == null || !context.mounted) {
+      return;
+    }
+    final int owed = m.balance.oweMinor;
+    if (owed <= 0) {
+      return;
+    }
+    final int thisVisit = m.invoices
+        .where((InvoiceEntity i) => appointmentId != null && i.appointmentId == appointmentId)
+        .fold<int>(0, (int a, InvoiceEntity i) => a + i.owedMinor);
+    final bool billedNow =
+        settings.feeDueOnArrival && settings.askCollectOnArrival && thisVisit > 0;
+    if (!billedNow && owed <= thisVisit) {
+      return;
+    }
+    final String shown = MoneyFormat.amount(Money(owed, CurrencyCode.of(currency)));
+    final bool collect = await showAppConfirm(
+      context,
+      title: BillingStrings.patientOwes.tr(args: <String>[shown]),
+      body: BillingStrings.arrivalOwesBody.tr(),
+      confirmLabel: BillingStrings.collectNow.tr(),
+      cancelLabel: BillingStrings.notYet.tr(),
+    );
+    if (!collect || !context.mounted) {
+      return;
+    }
+    final MoneyEntry? e = await showMoneyEntryDialog(
+      context,
+      title: BillingStrings.collectTitle.tr(),
+      currency: currency,
+      methods: s.methods,
+      open: s.open,
+      creditMinor: m.balance.creditMinor,
+    );
+    if (e == null) {
+      return;
+    }
+    final Either<Failure, String> r = await cubit.collect(
+      CollectParams(
+        contactId: contactId,
+        amountMinor: e.amountMinor,
+        methodId: e.methodId,
+        reference: e.reference,
+        useCreditMinor: e.useCreditMinor,
+      ),
+    );
+    final String? receipt = r.fold((_) => null, (String x) => x);
+    if (receipt != null) {
+      await f.printReceipt(receipt);
+    }
+  } finally {
+    await cubit.close();
+  }
 }

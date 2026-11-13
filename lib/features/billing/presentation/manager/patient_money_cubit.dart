@@ -5,6 +5,8 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
@@ -16,6 +18,7 @@ class PatientMoneyState extends Equatable {
     this.money,
     this.methods = const <PaymentMethodEntity>[],
     this.currency = 'EGP',
+    this.rules = const ClinicRules(),
     this.failure,
     this.busy = false,
   });
@@ -23,6 +26,7 @@ class PatientMoneyState extends Equatable {
   final PatientMoney? money;
   final List<PaymentMethodEntity> methods;
   final String currency;
+  final ClinicRules rules;
   final Failure? failure;
   final bool busy;
 
@@ -40,6 +44,7 @@ class PatientMoneyState extends Equatable {
     PatientMoney? money,
     List<PaymentMethodEntity>? methods,
     String? currency,
+    ClinicRules? rules,
     Failure? failure,
     bool clearFailure = false,
     bool? busy,
@@ -47,12 +52,13 @@ class PatientMoneyState extends Equatable {
     money: money ?? this.money,
     methods: methods ?? this.methods,
     currency: currency ?? this.currency,
+    rules: rules ?? this.rules,
     failure: clearFailure ? null : (failure ?? this.failure),
     busy: busy ?? this.busy,
   );
 
   @override
-  List<Object?> get props => <Object?>[money, methods, currency, failure, busy];
+  List<Object?> get props => <Object?>[money, methods, currency, rules, failure, busy];
 }
 
 /// A patient's money on the profile: balance, invoices, payments, and the actions on them.
@@ -62,6 +68,7 @@ class PatientMoneyCubit extends Cubit<PatientMoneyState> {
     required this.member,
     required WatchPatientMoneyUsecase watchMoney,
     required WatchPaymentMethodsUsecase watchMethods,
+    required WatchClinicRulesUsecase watchRules,
     required this.collectUsecase,
     required this.depositUsecase,
     required this.voidUsecase,
@@ -75,6 +82,11 @@ class PatientMoneyCubit extends Cubit<PatientMoneyState> {
             (Failure f) => _emit(state.copyWith(failure: f)),
             (PatientMoney m) => _emit(state.copyWith(money: m, clearFailure: true)),
           );
+        }),
+      )
+      ..add(
+        watchRules(params: const NoParams()).listen((Either<Failure, ClinicRules> r) {
+          r.fold((_) {}, (ClinicRules v) => _emit(state.copyWith(rules: v)));
         }),
       )
       ..add(

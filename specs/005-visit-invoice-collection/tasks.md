@@ -140,11 +140,11 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 **Goal**: `on_visit` / `on_arrival`; invoice at check-in with Collect now / Not yet; changing services later.
 **Independent test**: spec User Story 2; quickstart 3–5.
 
-- [ ] T040 [US2] `WatchMoneySettingsUsecase`/`SaveMoneySettingsUsecase` (through `set_clinic_rules`, online only like the clinic rules of slice 004) and `lib/features/settings/presentation/money_settings_screen.dart` (route `/settings/money`, Settings entry) with section 1 **Billing**: fee due (AppSegmented), ask "collect now?", print slip on arrival, rounding step; "Needs internet to save" when offline (copy `online_scope.dart` use).
-- [ ] T041 [US2] `CreateArrivalInvoiceUsecase` called from the arrival transaction in `lib/features/queue/data/datasources/local_queue_datasource.dart` `arrive()` when `fee_due = on_arrival` and the appointment has an `item_id`: invoice with `appointment_id`, price via `PriceResolver`; price missing → skip the invoice and show a notice, arrival continues. Walk-ins without a service: no invoice.
-- [ ] T042 [US2] Arrival step UI (the slice 004 arrival confirmation): with `on_arrival` and `ask_collect_on_arrival`, show **Collect now** (opens the collect dialog for that invoice) / **Not yet**.
-- [ ] T043 [US2] In `RecordVisitAndBillUsecase`, apply `VisitBillingDiff` to the appointment's invoices: `nothing` → link only; `replace` → `invoice_voids` row (`services_changed`) + new invoice with `replaces_invoice_id`; `extra` → new invoice for the added services; `needsRefund` → refuse with `NeedsRefund(lines)`. The sheet shows the banner and the outcome line before saving (`contracts/ui-contract.md`). Undo arrival (slice 004) voids an unpaid arrival invoice with `arrival_undone`.
-- [ ] T044 [US2] Strings and glossary rows for US2.
+- [X] T040 [US2] `WatchMoneySettingsUsecase`/`SaveMoneySettingsUsecase` (through `set_clinic_rules`, online only like the clinic rules of slice 004) and `lib/features/settings/presentation/money_settings_screen.dart` (route `/settings/money`, Settings entry) with section 1 **Billing**: fee due (AppSegmented), ask "collect now?", print slip on arrival, rounding step; "Needs internet to save" when offline (copy `online_scope.dart` use).
+- [X] T041 [US2] `CreateArrivalInvoiceUsecase` called from the arrival transaction in `lib/features/queue/data/datasources/local_queue_datasource.dart` `arrive()` when `fee_due = on_arrival` and the appointment has an `item_id`: invoice with `appointment_id`, price via `PriceResolver`; price missing → skip the invoice and show a notice, arrival continues. Walk-ins without a service: no invoice.
+- [X] T042 [US2] Arrival step UI (the slice 004 arrival confirmation): with `on_arrival` and `ask_collect_on_arrival`, show **Collect now** (opens the collect dialog for that invoice) / **Not yet**.
+- [X] T043 [US2] In `RecordVisitAndBillUsecase`, apply `VisitBillingDiff` to the appointment's invoices: `nothing` → link only; `replace` → `invoice_voids` row (`services_changed`) + new invoice with `replaces_invoice_id`; `extra` → new invoice for the added services; `needsRefund` → refuse with `NeedsRefund(lines)`. The sheet shows the banner and the outcome line before saving (`contracts/ui-contract.md`). Undo arrival (slice 004) voids an unpaid arrival invoice with `arrival_undone`.
+- [X] T044 [US2] Strings and glossary rows for US2.
 
 **Checkpoint**: quickstart 3–5. Commit. **MVP = Phases 1–4.**
 
@@ -156,8 +156,8 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 **Independent test**: spec User Story 3; quickstart 6–7.
 
 - [ ] T045 [US3] Sheet: per-line discount button (amount/percent toggle + reason chips from `reasons.discount` + "Other" text) and an **Invoice discount** row; `DiscountMath.apply` with the clinic's `round_minor`; hint "Your limit: 10%"; over the limit → red field, Save disabled, "Above your limit (10%)". `RecordVisitAndBillUsecase` refuses `OverDiscountLimit`/`ReasonRequired` and writes audit `discount_given`. Receipt shows discounts and reasons.
-- [ ] T046 [US3] Settings section 3 **Discounts**: per role limit (`AppMoneyField`-style percent field or "No limit") via `SaveRoleMoneyUsecase` (`set_role_money`); discount reasons list (copy the move/cancel reason editor in `clinic_rules_sections.dart`, with drag reorder).
-- [ ] T047 [US3] Strings, the five starting discount reasons (`billing.reasons.discount.<code>`), glossary rows.
+- [X] T046 [US3] Settings section 3 **Discounts**: per role limit (`AppMoneyField`-style percent field or "No limit") via `SaveRoleMoneyUsecase` (`set_role_money`); discount reasons list (copy the move/cancel reason editor in `clinic_rules_sections.dart`, with drag reorder).
+- [X] T047 [US3] Strings, the five starting discount reasons (`billing.reasons.discount.<code>`), glossary rows.
 
 ---
 
@@ -166,10 +166,10 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 **Goal**: oldest-first payments from the profile, deposits, credit use, overpayment to credit, "Owes" at arrival.
 **Independent test**: spec User Story 4; quickstart 8–10.
 
-- [ ] T048 [US4] `CollectUsecase` from the profile (no invoice): `PaymentSplit.oldestFirst` → one `payment` row per invoice, extra → `deposit`, one receipt; `TakeDepositUsecase`; credit use as a `credit_use` pair (`-X` no invoice, `+X` on the invoice, same `group_id`, no method), offered only when the patient has credit and applied only when switched on.
-- [ ] T049 [US4] Collect dialog (preview "Pays INV …123 in full, 100 left on …130") and Deposit dialog in `lib/features/billing/presentation/widgets/collect_dialogs.dart`; **Collect** and **Deposit** buttons on the Money tab; "Use credit (1,000)" switch in the sheet's collect bar.
-- [ ] T050 [US4] `WatchBalanceAtArrivalUsecase`: the arrival step and the queue ticket show "Owes 300 · Collect" (danger chip) or "In credit 200"; writes `balance_reminded` once per arrival.
-- [ ] T051 [US4] Strings and glossary rows.
+- [X] T048 [US4] `CollectUsecase` from the profile (no invoice): `PaymentSplit.oldestFirst` → one `payment` row per invoice, extra → `deposit`, one receipt; `TakeDepositUsecase`; credit use as a `credit_use` pair (`-X` no invoice, `+X` on the invoice, same `group_id`, no method), offered only when the patient has credit and applied only when switched on.
+- [X] T049 [US4] Collect dialog (preview "Pays INV …123 in full, 100 left on …130") and Deposit dialog in `lib/features/billing/presentation/widgets/collect_dialogs.dart`; **Collect** and **Deposit** buttons on the Money tab; "Use credit (1,000)" switch in the sheet's collect bar.
+- [X] T050 [US4] `WatchBalanceAtArrivalUsecase`: the arrival step and the queue ticket show "Owes 300 · Collect" (danger chip) or "In credit 200"; writes `balance_reminded` once per arrival.
+- [X] T051 [US4] Strings and glossary rows.
 
 ---
 
@@ -178,10 +178,10 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 **Goal**: void unpaid invoices (reception allowed), refund payments (owner by default), with reasons.
 **Independent test**: spec User Story 5; quickstart 11–12.
 
-- [ ] T052 [US5] `VoidInvoiceUsecase` (needs `billing.void`; `HasPayments` when net ≠ 0; `AlreadyVoid`; reason required) and `RefundUsecase` (needs `billing.refund`; `RefundTooLarge` via `RefundRules`; to cash: `refund` row with a method; to credit: `refund` (no method) + `deposit` same group; refund receipt). Audit and events.
-- [ ] T053 [US5] Void and Refund dialogs (reason chips from `reasons.void` / `reasons.refund` + text; refund shows the maximum, amount, "Back to patient" method chips or "Into credit") in the invoice/payment detail sheet; buttons shown only with the permission and the right state (Void: unpaid; Refund: payment with something left).
-- [ ] T054 [US5] Settings section 4 **Corrections**: per role switches for void and refund (`set_role_money`), void and refund reason lists.
-- [ ] T055 [US5] Strings, the starting void and refund reasons, glossary rows.
+- [X] T052 [US5] `VoidInvoiceUsecase` (needs `billing.void`; `HasPayments` when net ≠ 0; `AlreadyVoid`; reason required) and `RefundUsecase` (needs `billing.refund`; `RefundTooLarge` via `RefundRules`; to cash: `refund` row with a method; to credit: `refund` (no method) + `deposit` same group; refund receipt). Audit and events.
+- [X] T053 [US5] Void and Refund dialogs (reason chips from `reasons.void` / `reasons.refund` + text; refund shows the maximum, amount, "Back to patient" method chips or "Into credit") in the invoice/payment detail sheet; buttons shown only with the permission and the right state (Void: unpaid; Refund: payment with something left).
+- [X] T054 [US5] Settings section 4 **Corrections**: per role switches for void and refund (`set_role_money`), void and refund reason lists.
+- [X] T055 [US5] Strings, the starting void and refund reasons, glossary rows.
 
 ---
 
@@ -214,10 +214,10 @@ and one pgTAP file. No goldens, no test per screen. This meets constitution Prin
 
 ## Phase 11: Settings completion and setup guide (US2–US5 support)
 
-- [ ] T059 [P] Settings section 2 **Payment methods** (`lib/features/settings/presentation/widgets/money_settings_sections.dart`): drag-to-reorder list, add (code `c_` + random), rename in both languages, kind, needs reference, turn off; `LastCashMethod` refusal. `WatchPaymentMethodsUsecase`, `SavePaymentMethodUsecase`, `ReorderPaymentMethodsUsecase` (rows through `merge_row`, offline).
+- [X] T059 [P] Settings section 2 **Payment methods** (`lib/features/settings/presentation/widgets/money_settings_sections.dart`): drag-to-reorder list, add (code `c_` + random), rename in both languages, kind, needs reference, turn off; `LastCashMethod` refusal. `WatchPaymentMethodsUsecase`, `SavePaymentMethodUsecase`, `ReorderPaymentMethodsUsecase` (rows through `merge_row`, offline).
 - [ ] T060 [P] Settings section 5 **Receipts**: paper, copies, header/footer per language, show balance, show list price; logo upload (png/jpeg ≤ 512 KB to `clinic-brand/<org_id>/logo.<ext>`, cached on the PC), phone, address; **Preview receipt** with sample data. `SaveClinicBrandUsecase`. Receipts (T036) now read these settings and copies.
 - [ ] T061 [P] Setup guide (`lib/features/setup/`): new step "Money and receipts" (methods, fee due, logo) marked done when the clinic has a logo or changed any money setting.
-- [ ] T062 Strings and glossary rows for the settings sections.
+- [X] T062 Strings and glossary rows for the settings sections.
 
 ---
 

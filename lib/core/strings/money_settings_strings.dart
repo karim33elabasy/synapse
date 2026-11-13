@@ -1,2 +1,52 @@
 /// Keys for Settings → Money and receipts (`money_settings.*`). Placeholders: `{}` takes one value.
-abstract class MoneySettingsStrings {}
+abstract class MoneySettingsStrings {
+  static const String title = 'money_settings.title';
+  static const String intro = 'money_settings.intro';
+  static const String sectionBilling = 'money_settings.billing.title';
+  static const String feeDue = 'money_settings.billing.fee_due';
+  static const String feeOnVisit = 'money_settings.billing.on_visit';
+  static const String feeOnArrival = 'money_settings.billing.on_arrival';
+  static const String askCollect = 'money_settings.billing.ask_collect';
+  static const String printSlip = 'money_settings.billing.print_slip';
+  static const String rounding = 'money_settings.billing.rounding';
+  static const String roundingHint = 'money_settings.billing.rounding_hint';
+  static const String sectionMethods = 'money_settings.methods.title';
+  static const String addMethod = 'money_settings.methods.add';
+  static const String methodNameAr = 'money_settings.methods.name_ar';
+  static const String methodNameEn = 'money_settings.methods.name_en';
+  static const String methodKind = 'money_settings.methods.kind';
+  static const String kindCash = 'money_settings.methods.kind_cash';
+  static const String kindCard = 'money_settings.methods.kind_card';
+  static const String kindTransfer = 'money_settings.methods.kind_transfer';
+  static const String kindWallet = 'money_settings.methods.kind_wallet';
+  static const String kindOther = 'money_settings.methods.kind_other';
+  static const String needsRef = 'money_settings.methods.needs_reference';
+  static const String methodActive = 'money_settings.methods.active';
+  static const String methodOff = 'money_settings.methods.off';
+  static const String sectionRoles = 'money_settings.roles.title';
+  static const String roleOwner = 'money_settings.roles.owner';
+  static const String roleReceptionist = 'money_settings.roles.receptionist';
+  static const String maxDiscount = 'money_settings.roles.max_discount';
+  static const String permVisits = 'money_settings.roles.perm_visits';
+  static const String permCollect = 'money_settings.roles.perm_collect';
+  static const String permVoid = 'money_settings.roles.perm_void';
+  static const String permRefund = 'money_settings.roles.perm_refund';
+  static const String permReview = 'money_settings.roles.perm_review';
+  static const String reasonsDiscount = 'money_settings.reasons.discount';
+  static const String reasonsVoid = 'money_settings.reasons.void';
+  static const String reasonsRefund = 'money_settings.reasons.refund';
+  static const String sectionReceipts = 'money_settings.receipts.title';
+  static const String paper = 'money_settings.receipts.paper';
+  static const String copies = 'money_settings.receipts.copies';
+  static const String headerAr = 'money_settings.receipts.header_ar';
+  static const String headerEn = 'money_settings.receipts.header_en';
+  static const String footerAr = 'money_settings.receipts.footer_ar';
+  static const String footerEn = 'money_settings.receipts.footer_en';
+  static const String showBalance = 'money_settings.receipts.show_balance';
+  static const String showListPrice = 'money_settings.receipts.show_list_price';
+  static const String saveButton = 'money_settings.save';
+  static const String saved = 'money_settings.saved';
+  static const String needsInternet = 'money_settings.needs_internet';
+  static const String entry = 'money_settings.entry';
+  static const String editMethod = 'money_settings.methods.edit';
+}

@@ -1,15 +1,19 @@
 import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/features/billing/data/billing_remote.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
 
 class BillingRepoImpl with RepoExecutor implements BillingRepo {
-  const BillingRepoImpl({required this.datasource});
+  const BillingRepoImpl({required this.datasource, required this.remote, required this.identity});
 
   final LocalBillingDatasource datasource;
+  final BillingRemote remote;
+  final CurrentIdentity identity;
 
   @override
   Stream<Either<Failure, List<PaymentMethodEntity>>> watchMethods() =>
@@ -76,4 +80,32 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
   @override
   Future<Either<Failure, String?>> bookedItemId(String appointmentId) =>
       execute(() => datasource.bookedItemId(appointmentId));
+
+  @override
+  Stream<Either<Failure, MoneySettings>> watchMoneySettings() =>
+      executeStream(datasource.watchMoneySettings);
+
+  @override
+  Future<Either<Failure, String>> savePaymentMethod(SaveMethodParams params) =>
+      execute(() => datasource.savePaymentMethod(params));
+
+  @override
+  Future<Either<Failure, Unit>> reorderPaymentMethods(List<String> orderedIds) => execute(() async {
+    await datasource.reorderPaymentMethods(orderedIds);
+    return unit;
+  });
+
+  @override
+  Stream<Either<Failure, List<RoleMoney>>> watchRolesMoney() =>
+      executeStream(datasource.watchRolesMoney);
+
+  @override
+  Future<Either<Failure, Unit>> saveRoleMoney(SaveRoleMoneyParams params) => execute(() async {
+    await remote.setRoleMoney(
+      memberId: identity.memberId,
+      roleId: params.roleId,
+      patch: params.patch,
+    );
+    return unit;
+  });
 }

@@ -82,6 +82,14 @@ class _QueueScreenState extends State<QueueScreen> {
 
   QueueCubit get _cubit => context.read<QueueCubit>();
 
+  /// Arrival, then the money prompt (the fee at check-in, or what the patient already owes).
+  Future<void> _arrive(BuildContext context, AppointmentEntity a) async {
+    final bool ok = await _cubit.arrive(a);
+    if (ok && context.mounted) {
+      await promptArrivalMoney(context, contactId: a.contactId, appointmentId: a.id);
+    }
+  }
+
   Future<void> _walkIn(QueueState s) async {
     final TicketEntity? t = await openWalkInSheet(context, doctorId: s.doctorId);
     if (t != null && mounted) {
@@ -196,12 +204,12 @@ class _QueueScreenState extends State<QueueScreen> {
               key: ValueKey<String>('arrival_${a.id}'),
               title: a.patientName ?? '',
               subtitle: Text(_arrivalLine(a), style: context.type.caption),
-              onPressed: widget.canManage && !s.busy ? () => unawaited(_cubit.arrive(a)) : null,
+              onPressed: widget.canManage && !s.busy ? () => unawaited(_arrive(context, a)) : null,
               trailing: widget.canManage
                   ? AppButton(
                       key: ValueKey<String>('arrive_${a.id}'),
                       label: QueueStrings.arrived.tr(),
-                      onPressed: s.busy ? null : () => unawaited(_cubit.arrive(a)),
+                      onPressed: s.busy ? null : () => unawaited(_arrive(context, a)),
                     )
                   : null,
             ),

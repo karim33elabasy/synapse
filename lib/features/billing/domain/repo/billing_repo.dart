@@ -37,4 +37,15 @@ abstract class BillingRepo {
 
   /// Everything the receipt of [receiptNo] prints, from this PC.
   Future<Either<Failure, ReceiptEntity>> receipt(String receiptNo);
+
+  Stream<Either<Failure, MoneySettings>> watchMoneySettings();
+
+  Future<Either<Failure, String>> savePaymentMethod(SaveMethodParams params);
+
+  Future<Either<Failure, Unit>> reorderPaymentMethods(List<String> orderedIds);
+
+  Stream<Either<Failure, List<RoleMoney>>> watchRolesMoney();
+
+  /// Online only: `set_role_money`.
+  Future<Either<Failure, Unit>> saveRoleMoney(SaveRoleMoneyParams params);
 }

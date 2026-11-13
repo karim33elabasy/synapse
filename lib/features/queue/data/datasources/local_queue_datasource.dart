@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/arrival_hooks.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -31,12 +32,16 @@ class LocalQueueDatasource {
     required this.identity,
     required this.clock,
     required this.numbering,
+    this.hooks,
   });
 
   final AppDatabase db;
   final CurrentIdentity identity;
   final ClockService clock;
   final NumberingService numbering;
+
+  /// Other features' work that joins the arrival transaction (the invoice at check-in).
+  final ArrivalHooks? hooks;
 
   ClinicNow get _now => ClinicTime.at(clock.now(), ClinicTime.clinicZone);
 
@@ -131,6 +136,7 @@ class LocalQueueDatasource {
       await tx.update(Tables.appointments, a.id, <String, Object?>{
         AppointmentsCols.status: AppointmentStatus.arrived.value,
       });
+      await hooks?.arrived(tx, a.id);
       return t;
     });
   }
@@ -248,6 +254,7 @@ class LocalQueueDatasource {
       await _audit(tx, 'queue_arrival_undone', t.id, <String, Object?>{
         'ticket_no': t.ticketNo,
       }, p.reasonText ?? p.reasonCode);
+      await hooks?.undone(tx, t.appointmentId);
     });
   }
 

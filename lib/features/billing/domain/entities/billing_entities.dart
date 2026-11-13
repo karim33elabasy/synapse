@@ -556,3 +556,29 @@ class ReceiptEntity extends Equatable {
     logo,
   ];
 }
+
+/// A role's money permissions and discount limit (specs/005 research R15).
+class RoleMoney extends Equatable {
+  const RoleMoney({
+    required this.roleId,
+    required this.key,
+    required this.permissions,
+    required this.maxDiscountPct,
+  });
+
+  final String roleId;
+
+  /// `owner` or `receptionist`.
+  final String key;
+
+  /// The money permission keys this role holds (`visits.record`, `billing.collect`, ...).
+  final Set<String> permissions;
+
+  /// Null means no limit.
+  final int? maxDiscountPct;
+
+  bool has(String permission) => permissions.contains(permission);
+
+  @override
+  List<Object?> get props => <Object?>[roleId, key, permissions, maxDiscountPct];
+}

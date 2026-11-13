@@ -116,4 +116,71 @@ void main() {
     expect(numbers, hasLength(11));
     expect(rec, hasLength(11));
   });
+
+  test('fee on arrival: an invoice at check-in; a changed service voids the unpaid one', () async {
+    await t.db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal('UPDATE organizations SET settings = ? WHERE id = ?', <Object?>[
+        '{"money":{"fee_due":"on_arrival"}}',
+        'org',
+      ]);
+      await tx.insert('catalog_items', <String, Object?>{
+        'id': 'consult',
+        'name': 'Consultation',
+        'name_i18n': '{}',
+        'kind': 'service',
+        'service_type': 'consultation',
+        'duration_min': 30,
+        'default_price_minor': 30000,
+        'is_active': 1,
+      });
+      await tx.insert('catalog_items', <String, Object?>{
+        'id': 'xray',
+        'name': 'X-ray',
+        'name_i18n': '{}',
+        'kind': 'service',
+        'service_type': 'procedure',
+        'duration_min': 15,
+        'default_price_minor': 20000,
+        'is_active': 1,
+      });
+      await tx.insert('appointments', <String, Object?>{
+        'id': 'ap1',
+        'branch_id': 'b',
+        'doctor_id': 'd',
+        'contact_id': 'c4',
+        'item_id': 'consult',
+        'kind': 'new',
+        'source': 'desk',
+        'date': '2026-11-11',
+        'starts': '10:00',
+        'ends': '10:30',
+        'status': 'arrived',
+        'confirm_state': 'none',
+      });
+      await billing.arrived(tx, 'ap1');
+    });
+    expect(await owed('c4'), 30000);
+    final RecordVisitResult r = await billing.recordVisit(
+      const RecordVisitParams(
+        contactId: 'c4',
+        doctorId: 'd',
+        branchId: 'b',
+        appointmentId: 'ap1',
+        roundMinor: 100,
+        lines: <VisitLineParams>[
+          VisitLineParams(
+            itemId: 'xray',
+            description: 'X-ray',
+            qty: 1,
+            unitPriceMinor: 20000,
+            listPriceMinor: 20000,
+          ),
+        ],
+      ),
+    );
+    expect(r.invoiceIds, hasLength(1));
+    expect(await owed('c4'), 20000);
+    final List<DbRow> voids = await t.db.getAll('SELECT reason_code FROM invoice_voids');
+    expect(voids.single['reason_code'], 'services_changed');
+  });
 }

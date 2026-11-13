@@ -64,9 +64,11 @@ import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
+import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/sign_out_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
+import 'package:synapse/features/settings/presentation/money_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/settings_screen.dart';
 import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
@@ -457,6 +459,33 @@ abstract class AppRouter {
                   ),
                 ),
                 GoRoute(
+                  path: 'money',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.settingsClinic)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<MoneySettingsCubit>(
+                          create: (_) => MoneySettingsCubit(
+                            member: lock ? _currentMember(c) : null,
+                            watchMoney: getIt(),
+                            watchRules: getIt(),
+                            watchMethods: getIt(),
+                            watchRoles: getIt(),
+                            saveRules: getIt(),
+                            saveMethod: getIt(),
+                            reorderMethods: getIt(),
+                            saveRole: getIt(),
+                          ),
+                          child: const MoneySettingsScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
                   path: 'this-pc',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
@@ -697,6 +726,7 @@ abstract class AppRouter {
         member: member,
         watchMoney: getIt(),
         watchMethods: getIt(),
+        watchRules: getIt(),
         collectUsecase: getIt(),
         depositUsecase: getIt(),
         voidUsecase: getIt(),

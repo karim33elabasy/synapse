@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/arrival_hooks.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -18,7 +19,7 @@ import 'package:uuid/uuid.dart';
 
 /// Visits, invoices and payments on this PC (specs/005 research R1, R8, R11). Every action is one
 /// transaction; money rows are only ever inserted, never updated or deleted.
-class LocalBillingDatasource {
+class LocalBillingDatasource implements ArrivalHooks {
   const LocalBillingDatasource({
     required this.db,
     required this.identity,
@@ -82,9 +83,16 @@ class LocalBillingDatasource {
     required String itemId,
     required String? doctorId,
     required String? branchId,
+  }) => _listPriceWith(db.getOptional, itemId: itemId, doctorId: doctorId, branchId: branchId);
+
+  Future<ListPrice> _listPriceWith(
+    Future<DbRow?> Function(String sql, [List<Object?> parameters]) read, {
+    required String itemId,
+    required String? doctorId,
+    required String? branchId,
   }) async {
     Future<int?> one(String where, List<Object?> args) async {
-      final DbRow? r = await db.getOptional(
+      final DbRow? r = await read(
         'SELECT price_minor FROM ${Tables.itemPrices} WHERE item_id = ? AND deleted_at IS NULL '
         'AND payer_id IS NULL AND $where LIMIT 1',
         <Object?>[itemId, ...args],
@@ -104,7 +112,7 @@ class LocalBillingDatasource {
         return ListPrice(p);
       }
     }
-    final DbRow? c = await db.getOptional(
+    final DbRow? c = await read(
       'SELECT default_price_minor FROM ${Tables.catalogItems} WHERE id = ?',
       <Object?>[itemId],
     );
@@ -129,6 +137,123 @@ class LocalBillingDatasource {
       return null;
     }
   }
+
+  // ---- settings: money settings, payment methods, role limits ----
+
+  Stream<MoneySettings> watchMoneySettings() => db
+      .watch('SELECT settings, currency FROM ${Tables.organizations} LIMIT 1')
+      .map((List<DbRow> rows) {
+        final DbRow? org = rows.isEmpty ? null : rows.first;
+        Object? decoded;
+        try {
+          decoded = jsonDecode((org?['settings'] as String?) ?? '{}');
+        } on Object {
+          decoded = null;
+        }
+        final Object? money = decoded is Map<String, dynamic> ? decoded['money'] : null;
+        return MoneySettings.fromJson(
+          money is Map<String, dynamic> ? money : null,
+          currencyExponent: CurrencyCode.of((org?['currency'] as String?) ?? 'EGP').exponent,
+        );
+      });
+
+  /// Adds a payment method or changes one. The clinic always keeps one active cash method.
+  Future<String> savePaymentMethod(SaveMethodParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final Map<String, String> names = <String, String>{
+        if (p.nameAr.trim().isNotEmpty) 'ar': p.nameAr.trim(),
+        if (p.nameEn.trim().isNotEmpty) 'en': p.nameEn.trim(),
+      };
+      String id;
+      if (p.id == null) {
+        final DbRow? max = await tx.getOptional(
+          'SELECT COALESCE(MAX(sort), -1) AS m FROM ${Tables.paymentMethods}',
+        );
+        final String code = 'c_${_uuid.v4().replaceAll('-', '').substring(0, 8)}';
+        id = await tx.insert(Tables.paymentMethods, <String, Object?>{
+          'code': code,
+          'kind': p.kind,
+          'name_i18n': jsonEncode(names),
+          'needs_reference': p.needsReference ? 1 : 0,
+          'sort': _i(max?['m']) + 1,
+          'is_active': p.isActive ? 1 : 0,
+        });
+      } else {
+        id = p.id!;
+        final DbRow? old = await tx.getOptional(
+          'SELECT code FROM ${Tables.paymentMethods} WHERE id = ?',
+          <Object?>[id],
+        );
+        if (old == null) {
+          throw const NotFoundFailure();
+        }
+        final bool custom = (old['code'] as String).startsWith('c_');
+        await tx.update(Tables.paymentMethods, id, <String, Object?>{
+          if (custom) 'kind': p.kind,
+          'name_i18n': jsonEncode(names),
+          'needs_reference': p.needsReference ? 1 : 0,
+          'is_active': p.isActive ? 1 : 0,
+        });
+      }
+      final DbRow? cash = await tx.getOptional(
+        "SELECT COUNT(*) AS n FROM ${Tables.paymentMethods} "
+        "WHERE kind = 'cash' AND is_active = 1 AND deleted_at IS NULL",
+      );
+      if (_i(cash?['n']) == 0) {
+        throw const LastCashMethodFailure();
+      }
+      await _audit(tx, 'payment_methods', 'payment_method_changed', id, <String, Object?>{
+        'kind': p.kind,
+        'is_active': p.isActive,
+      }, null);
+      return id;
+    });
+  }
+
+  /// Puts the methods in the order of [orderedIds] (the order of the chips).
+  Future<void> reorderPaymentMethods(List<String> orderedIds) {
+    return db.writeTransaction((DbTransaction tx) async {
+      for (int i = 0; i < orderedIds.length; i++) {
+        await tx.update(Tables.paymentMethods, orderedIds[i], <String, Object?>{'sort': i});
+      }
+    });
+  }
+
+  Stream<List<RoleMoney>> watchRolesMoney() => db
+      .watch("SELECT id, key, permissions, limits FROM ${Tables.roles} ORDER BY key DESC")
+      .map((List<DbRow> rows) {
+        const List<String> keys = <String>[
+          'visits.record',
+          'billing.collect',
+          'billing.void',
+          'billing.refund',
+          'billing.review',
+        ];
+        Map<String, dynamic> json(Object? raw) {
+          try {
+            final Object? v = jsonDecode((raw as String?) ?? '{}');
+            return v is Map<String, dynamic> ? v : <String, dynamic>{};
+          } on Object {
+            return <String, dynamic>{};
+          }
+        }
+
+        return <RoleMoney>[
+          for (final DbRow r in rows)
+            if (r['key'] == 'owner' || r['key'] == 'receptionist')
+              RoleMoney(
+                roleId: r['id'] as String,
+                key: r['key'] as String,
+                permissions: <String>{
+                  for (final String k in keys)
+                    if (json(r['permissions'])[k] == true) k,
+                },
+                maxDiscountPct: json(r['limits'])['max_discount_pct'] is num
+                    ? (json(r['limits'])['max_discount_pct'] as num).toInt()
+                    : null,
+              ),
+        ];
+      });
 
   // ---- visit, invoice, collection ----
 
@@ -536,6 +661,116 @@ class LocalBillingDatasource {
     );
   }
 
+  // ---- the queue's arrival (specs/005 research R11) ----
+
+  @override
+  Future<void> arrived(DbTransaction tx, String appointmentId) async {
+    final MoneySettings money = await _settingsIn(tx);
+    if (!money.feeDueOnArrival) {
+      return;
+    }
+    final DbRow? a = await tx.getOptional(
+      'SELECT contact_id, branch_id, doctor_id, item_id FROM ${Tables.appointments} WHERE id = ?',
+      <Object?>[appointmentId],
+    );
+    final String? itemId = a?['item_id'] as String?;
+    if (a == null || itemId == null) {
+      // A walk-in (or a booking without a service): billed when the visit is recorded.
+      return;
+    }
+    final DbRow? already = await tx.getOptional(
+      'SELECT 1 AS x FROM ${Tables.invoices} i WHERE i.appointment_id = ? '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = i.id)',
+      <Object?>[appointmentId],
+    );
+    if (already != null) {
+      return;
+    }
+    final ListPrice price = await _listPriceWith(
+      tx.getOptional,
+      itemId: itemId,
+      doctorId: a['doctor_id'] as String?,
+      branchId: a['branch_id'] as String?,
+    );
+    final DbRow? item = await tx.getOptional(
+      'SELECT name FROM ${Tables.catalogItems} WHERE id = ?',
+      <Object?>[itemId],
+    );
+    if (price.minor == null || item == null) {
+      // No price yet: the arrival goes on, and the visit is billed when it is recorded.
+      return;
+    }
+    final String currency = await _currency(tx);
+    await _insertInvoice(
+      tx,
+      RecordVisitParams(
+        contactId: a['contact_id'] as String,
+        doctorId: a['doctor_id'] as String,
+        branchId: a['branch_id'] as String,
+        appointmentId: appointmentId,
+        roundMinor: money.roundMinor,
+        lines: <VisitLineParams>[
+          VisitLineParams(
+            itemId: itemId,
+            description: item['name'] as String,
+            qty: 1,
+            unitPriceMinor: price.minor!,
+            listPriceMinor: price.minor,
+          ),
+        ],
+      ),
+      lines: <VisitLineParams>[
+        VisitLineParams(
+          itemId: itemId,
+          description: item['name'] as String,
+          qty: 1,
+          unitPriceMinor: price.minor!,
+          listPriceMinor: price.minor,
+        ),
+      ],
+      currency: currency,
+      visitId: null,
+      replacesId: null,
+      allowInvoiceDiscount: false,
+    );
+  }
+
+  @override
+  Future<void> undone(DbTransaction tx, String appointmentId) async {
+    final List<DbRow> rows = await tx.getAll(
+      'SELECT i.id, i.contact_id FROM ${Tables.invoices} i WHERE i.appointment_id = ? AND i.visit_id IS NULL '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = i.id) '
+      'AND COALESCE((SELECT SUM(amount_minor) FROM ${Tables.payments} p WHERE p.invoice_id = i.id), 0) = 0',
+      <Object?>[appointmentId],
+    );
+    for (final DbRow r in rows) {
+      await _insertVoid(
+        tx,
+        r['id'] as String,
+        'arrival_undone',
+        null,
+        contactId: r['contact_id'] as String,
+      );
+    }
+  }
+
+  Future<MoneySettings> _settingsIn(DbTransaction tx) async {
+    final DbRow? org = await tx.getOptional(
+      'SELECT settings, currency FROM ${Tables.organizations} LIMIT 1',
+    );
+    Object? decoded;
+    try {
+      decoded = jsonDecode((org?['settings'] as String?) ?? '{}');
+    } on Object {
+      decoded = null;
+    }
+    final Object? money = decoded is Map<String, dynamic> ? decoded['money'] : null;
+    return MoneySettings.fromJson(
+      money is Map<String, dynamic> ? money : null,
+      currencyExponent: CurrencyCode.of((org?['currency'] as String?) ?? 'EGP').exponent,
+    );
+  }
+
   // ---- inside a transaction ----
 
   Future<String> _currency(DbTransaction tx) async {
@@ -649,7 +884,7 @@ class LocalBillingDatasource {
     RecordVisitParams p, {
     required List<VisitLineParams> lines,
     required String currency,
-    required String visitId,
+    required String? visitId,
     required String? replacesId,
     required bool allowInvoiceDiscount,
   }) async {

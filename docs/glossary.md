@@ -940,12 +940,70 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `billing.receipt.copy` | نسخة | Copy |
 | `billing.receipt.list_price` | القائمة {} | list {} |
 | `billing.reasons.other` | سبب تاني | Other |
-| `billing.reasons.void.wrong_patient` | مريض غلط | Wrong patient |
-| `billing.reasons.void.wrong_service` | خدمة غلط | Wrong service |
-| `billing.reasons.void.entered_twice` | اتسجلت مرتين | Entered twice |
-| `billing.reasons.refund.patient_returned` | المريض رجّع الخدمة | Patient returned it |
-| `billing.reasons.refund.overcharged` | اتحاسب زيادة | Overcharged |
-| `billing.reasons.refund.not_done` | الخدمة ماتعملتش | Service not done |
+| `booking.reasons.void.wrong_patient` | مريض غلط | Wrong patient |
+| `booking.reasons.void.wrong_service` | خدمة غلط | Wrong service |
+| `booking.reasons.void.entered_twice` | اتسجلت مرتين | Entered twice |
+| `booking.reasons.refund.patient_returned` | المريض رجّع الخدمة | Patient returned it |
+| `booking.reasons.refund.overcharged` | اتحاسب زيادة | Overcharged |
+| `booking.reasons.refund.not_done` | الخدمة ماتعملتش | Service not done |
 | `billing.reasons.system.services_changed` | الخدمات اتغيّرت | Services changed |
 | `billing.reasons.system.arrival_undone` | الوصول اتلغى | Arrival undone |
 | `billing.reasons.system.review_reversed` | اتعكس من اللي محتاج مراجعة | Reversed from To review |
+| `booking.reasons.discount.family` | عيلة | Family |
+| `booking.reasons.discount.staff` | موظفين | Staff |
+| `booking.reasons.discount.follow_up` | متابعة | Follow-up |
+| `booking.reasons.discount.loyal` | مريض دائم | Loyal patient |
+| `booking.reasons.discount.doctor_request` | طلب الدكتور | Doctor's request |
+| `billing.errors.method_name` | طريقة الدفع محتاجة اسم من حرف لـ 40 حرف. | A method needs a name of 1 to 40 characters. |
+| `money_settings.title` | الحسابات والإيصالات | Money and receipts |
+| `money_settings.intro` | إزاي الزيارات بتتحاسب وتتدفع وتتطبع. | How visits are billed, paid and printed. |
+| `money_settings.billing.title` | المحاسبة | Billing |
+| `money_settings.billing.fee_due` | إمتى مبلغ الكشف بيبقى مستحق على المريض | When the visit fee is due |
+| `money_settings.billing.on_visit` | لما الزيارة تتسجل | When the visit is recorded |
+| `money_settings.billing.on_arrival` | أول ما المريض يوصل | On arrival |
+| `money_settings.billing.ask_collect` | اسألي هتحصّلي ولا لأ أول ما المريض يوصل | Ask whether to collect when the patient arrives |
+| `money_settings.billing.print_slip` | اطبعي ورقة الكشف أول ما المريض يوصل | Print the visit slip on arrival |
+| `money_settings.billing.rounding` | قرّبي الخصم بالنسبة لأقرب | Round percent discounts to |
+| `money_settings.billing.rounding_hint` | إجمالي المريض بيتقرّب لتحت لأقرب مبلغ من ده. | The patient's total rounds down to this step. |
+| `money_settings.methods.title` | طرق الدفع | Payment methods |
+| `money_settings.methods.add` | أضيفي طريقة دفع | Add a payment method |
+| `money_settings.methods.name_ar` | الاسم بالعربي | Name in Arabic |
+| `money_settings.methods.name_en` | الاسم بالإنجليزي | Name in English |
+| `money_settings.methods.kind` | النوع | Type |
+| `money_settings.methods.kind_cash` | كاش | Cash |
+| `money_settings.methods.kind_card` | كارت | Card |
+| `money_settings.methods.kind_transfer` | تحويل | Transfer |
+| `money_settings.methods.kind_wallet` | محفظة | Wallet |
+| `money_settings.methods.kind_other` | تاني | Other |
+| `money_settings.methods.needs_reference` | اطلبي رقم مرجعي | Ask for a reference number |
+| `money_settings.methods.active` | متاحة عند الاستقبال | Offered at the desk |
+| `money_settings.methods.off` | مقفولة | Off |
+| `money_settings.roles.title` | الخصومات والتصحيحات | Discounts and corrections |
+| `money_settings.roles.owner` | المالك | Owner |
+| `money_settings.roles.receptionist` | موظفة الاستقبال | Receptionist |
+| `money_settings.roles.max_discount` | أعلى خصم (%)، سيبيه فاضي لو من غير حد | Highest discount (%), empty for no limit |
+| `money_settings.roles.perm_visits` | تسجيل الزيارات | Record visits |
+| `money_settings.roles.perm_collect` | تحصيل المدفوعات | Collect payments |
+| `money_settings.roles.perm_void` | إلغاء الفواتير غير المدفوعة | Void unpaid invoices |
+| `money_settings.roles.perm_refund` | استرداد المدفوعات | Refund payments |
+| `money_settings.roles.perm_review` | البت في اللي محتاج مراجعة | Decide items in To review |
+| `money_settings.reasons.discount` | أسباب الخصم | Discount reasons |
+| `money_settings.reasons.void` | أسباب الإلغاء | Void reasons |
+| `money_settings.reasons.refund` | أسباب الاسترداد | Refund reasons |
+| `money_settings.receipts.title` | الإيصالات | Receipts |
+| `money_settings.receipts.paper` | الورق | Paper |
+| `money_settings.receipts.copies` | عدد النسخ للطباعة | Copies to print |
+| `money_settings.receipts.header_ar` | نص أعلى الإيصال (عربي) | Top text (Arabic) |
+| `money_settings.receipts.header_en` | نص أعلى الإيصال (إنجليزي) | Top text (English) |
+| `money_settings.receipts.footer_ar` | نص أسفل الإيصال (عربي) | Bottom text (Arabic) |
+| `money_settings.receipts.footer_en` | نص أسفل الإيصال (إنجليزي) | Bottom text (English) |
+| `money_settings.receipts.show_balance` | اعرضي المتبقي على المريض | Show what the patient still owes |
+| `money_settings.receipts.show_list_price` | اعرضي سعر القائمة لو السعر اتغيّر | Show the list price when a price was changed |
+| `money_settings.save` | احفظي | Save |
+| `money_settings.saved` | اتحفظ | Saved |
+| `money_settings.needs_internet` | محتاجة إنترنت عشان تحفظي. | Needs the internet to save. |
+| `money_settings.entry` | الحسابات والإيصالات | Money and receipts |
+| `money_settings.methods.edit` | عدّلي | Edit |
+| `billing.arrival.not_yet` | لسه | Not yet |
+| `billing.arrival.collect_now` | حصّلي دلوقتي | Collect now |
+| `billing.arrival.owes_body` | هتحصّلي دلوقتي ولا تفضل على حساب المريض؟ | Collect it now, or leave it on the patient's account? |

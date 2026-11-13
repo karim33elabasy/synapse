@@ -291,7 +291,7 @@ class _BookingSection extends StatelessWidget {
               ),
             ],
           ),
-          _ReasonList(
+          ReasonListEditor(
             key: ValueKey<String>(
               'move_${rules.moveReasons.map((Reason r) => r.toMap()).toList()}',
             ),
@@ -307,7 +307,7 @@ class _BookingSection extends StatelessWidget {
               },
             }),
           ),
-          _ReasonList(
+          ReasonListEditor(
             key: ValueKey<String>(
               'cancel_${rules.cancelReasons.map((Reason r) => r.toMap()).toList()}',
             ),
@@ -328,8 +328,8 @@ class _BookingSection extends StatelessWidget {
 }
 
 /// One owner-edited reason list: add (Arabic and English), rename, reorder and hide.
-class _ReasonList extends StatefulWidget {
-  const _ReasonList({
+class ReasonListEditor extends StatefulWidget {
+  const ReasonListEditor({
     required this.title,
     required this.list,
     required this.initial,
@@ -343,10 +343,10 @@ class _ReasonList extends StatefulWidget {
   final Future<void> Function(List<Reason> reasons) onSave;
 
   @override
-  State<_ReasonList> createState() => _ReasonListState();
+  State<ReasonListEditor> createState() => _ReasonListEditorState();
 }
 
-class _ReasonListState extends State<_ReasonList> {
+class _ReasonListEditorState extends State<ReasonListEditor> {
   late List<Reason> _items;
 
   @override

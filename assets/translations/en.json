@@ -971,6 +971,23 @@
         "patient_called": "The patient called to cancel",
         "doctor_away": "The doctor is away",
         "booked_by_mistake": "Booked by mistake"
+      },
+      "void": {
+        "wrong_patient": "Wrong patient",
+        "wrong_service": "Wrong service",
+        "entered_twice": "Entered twice"
+      },
+      "refund": {
+        "patient_returned": "Patient returned it",
+        "overcharged": "Overcharged",
+        "not_done": "Service not done"
+      },
+      "discount": {
+        "family": "Family",
+        "staff": "Staff",
+        "follow_up": "Follow-up",
+        "loyal": "Loyal patient",
+        "doctor_request": "Doctor's request"
       }
     },
     "calendar": {
@@ -1168,7 +1185,8 @@
       "refund_too_large": "The refund is more than what was paid.",
       "no_permission": "You don't have permission for this.",
       "last_cash_method": "The clinic needs at least one active cash method.",
-      "print_failed": "Printing did not work. Try again or save the PDF."
+      "print_failed": "Printing did not work. Try again or save the PDF.",
+      "method_name": "A method needs a name of 1 to 40 characters."
     },
     "record": {
       "title": "Record visit",
@@ -1267,21 +1285,77 @@
     },
     "reasons": {
       "other": "Other",
-      "void": {
-        "wrong_patient": "Wrong patient",
-        "wrong_service": "Wrong service",
-        "entered_twice": "Entered twice"
-      },
-      "refund": {
-        "patient_returned": "Patient returned it",
-        "overcharged": "Overcharged",
-        "not_done": "Service not done"
-      },
       "system": {
         "services_changed": "Services changed",
         "arrival_undone": "Arrival undone",
         "review_reversed": "Reversed from To review"
       }
+    },
+    "arrival": {
+      "not_yet": "Not yet",
+      "collect_now": "Collect now",
+      "owes_body": "Collect it now, or leave it on the patient's account?"
     }
+  },
+  "money_settings": {
+    "title": "Money and receipts",
+    "intro": "How visits are billed, paid and printed.",
+    "billing": {
+      "title": "Billing",
+      "fee_due": "When the visit fee is due",
+      "on_visit": "When the visit is recorded",
+      "on_arrival": "On arrival",
+      "ask_collect": "Ask whether to collect when the patient arrives",
+      "print_slip": "Print the visit slip on arrival",
+      "rounding": "Round percent discounts to",
+      "rounding_hint": "The patient's total rounds down to this step."
+    },
+    "methods": {
+      "title": "Payment methods",
+      "add": "Add a payment method",
+      "name_ar": "Name in Arabic",
+      "name_en": "Name in English",
+      "kind": "Type",
+      "kind_cash": "Cash",
+      "kind_card": "Card",
+      "kind_transfer": "Transfer",
+      "kind_wallet": "Wallet",
+      "kind_other": "Other",
+      "needs_reference": "Ask for a reference number",
+      "active": "Offered at the desk",
+      "off": "Off",
+      "edit": "Edit"
+    },
+    "roles": {
+      "title": "Discounts and corrections",
+      "owner": "Owner",
+      "receptionist": "Receptionist",
+      "max_discount": "Highest discount (%), empty for no limit",
+      "perm_visits": "Record visits",
+      "perm_collect": "Collect payments",
+      "perm_void": "Void unpaid invoices",
+      "perm_refund": "Refund payments",
+      "perm_review": "Decide items in To review"
+    },
+    "reasons": {
+      "discount": "Discount reasons",
+      "void": "Void reasons",
+      "refund": "Refund reasons"
+    },
+    "receipts": {
+      "title": "Receipts",
+      "paper": "Paper",
+      "copies": "Copies to print",
+      "header_ar": "Top text (Arabic)",
+      "header_en": "Top text (English)",
+      "footer_ar": "Bottom text (Arabic)",
+      "footer_en": "Bottom text (English)",
+      "show_balance": "Show what the patient still owes",
+      "show_list_price": "Show the list price when a price was changed"
+    },
+    "save": "Save",
+    "saved": "Saved",
+    "needs_internet": "Needs the internet to save.",
+    "entry": "Money and receipts"
   }
 }

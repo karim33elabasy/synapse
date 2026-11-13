@@ -52,6 +52,9 @@ class ClinicRules {
     this.booking = const BookingSettings(),
     this.moveReasons = defaultMoveReasons,
     this.cancelReasons = defaultCancelReasons,
+    this.discountReasons = defaultDiscountReasons,
+    this.voidReasons = defaultVoidReasons,
+    this.refundReasons = defaultRefundReasons,
   });
 
   factory ClinicRules.fromSettings(
@@ -74,6 +77,9 @@ class ClinicRules {
       booking: BookingSettings.fromMap(booking is Map ? Map<String, dynamic>.from(booking) : null),
       moveReasons: _list(reasons, 'move') ?? defaultMoveReasons,
       cancelReasons: _list(reasons, 'cancel') ?? defaultCancelReasons,
+      discountReasons: _list(reasons, 'discount') ?? defaultDiscountReasons,
+      voidReasons: _list(reasons, 'void') ?? defaultVoidReasons,
+      refundReasons: _list(reasons, 'refund') ?? defaultRefundReasons,
     );
   }
 
@@ -97,6 +103,24 @@ class ClinicRules {
     Reason(code: 'booked_by_mistake'),
   ];
 
+  static const List<Reason> defaultDiscountReasons = <Reason>[
+    Reason(code: 'family'),
+    Reason(code: 'staff'),
+    Reason(code: 'follow_up'),
+    Reason(code: 'loyal'),
+    Reason(code: 'doctor_request'),
+  ];
+  static const List<Reason> defaultVoidReasons = <Reason>[
+    Reason(code: 'wrong_patient'),
+    Reason(code: 'wrong_service'),
+    Reason(code: 'entered_twice'),
+  ];
+  static const List<Reason> defaultRefundReasons = <Reason>[
+    Reason(code: 'patient_returned'),
+    Reason(code: 'overcharged'),
+    Reason(code: 'not_done'),
+  ];
+
   final String country;
   final String timezone;
   final int weekStart;
@@ -105,6 +129,9 @@ class ClinicRules {
   final BookingSettings booking;
   final List<Reason> moveReasons;
   final List<Reason> cancelReasons;
+  final List<Reason> discountReasons;
+  final List<Reason> voidReasons;
+  final List<Reason> refundReasons;
 
   String get phoneRegion => RegionDefaults.forCountry(country).phoneRegion;
 }
