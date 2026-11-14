@@ -96,21 +96,26 @@ class _DayCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppSizes.r8),
           border: Border.all(color: selected ? c.primary : c.border),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text(
-              isToday ? BookingStrings.today.tr() : DateFormat('EEE', lang).format(choice.day),
-              style: context.type.caption.copyWith(color: fg),
-            ),
-            Text(choice.day.day.toString(), style: context.type.title.copyWith(color: fg)),
-            Text(
-              status,
-              style: context.type.caption.copyWith(
-                color: off ? c.textMuted : (choice.free == 0 ? c.warning : c.success),
+        // The card's height is fixed by the day strip; the three lines shrink a little
+        // instead of overflowing (tight strips, larger system text).
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                isToday ? BookingStrings.today.tr() : DateFormat('EEE', lang).format(choice.day),
+                style: context.type.caption.copyWith(color: fg),
               ),
-            ),
-          ],
+              Text(choice.day.day.toString(), style: context.type.title.copyWith(color: fg)),
+              Text(
+                status,
+                style: context.type.caption.copyWith(
+                  color: off ? c.textMuted : (choice.free == 0 ? c.warning : c.success),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -96,6 +96,17 @@ class QueueState extends Equatable {
 
   List<TicketEntity> called(String doctorId) => _of(doctorId, TicketStatus.called);
 
+  /// Patients still to be seen by the doctor: waiting, called or in the room.
+  int liveCount(String doctorId) => tickets
+      .where(
+        (TicketEntity t) =>
+            t.doctorId == doctorId &&
+            (t.status == TicketStatus.waiting ||
+                t.status == TicketStatus.called ||
+                t.status == TicketStatus.inRoom),
+      )
+      .length;
+
   List<TicketEntity> inRoom(String doctorId) => _of(doctorId, TicketStatus.inRoom);
 
   /// Done and left today, every doctor, newest first.
@@ -329,8 +340,11 @@ class QueueCubit extends Cubit<QueueState> {
           state.nowMin,
         );
         final int before = withNew.indexWhere((TicketEntity x) => x.id == t.id);
+        // The queue follows the patient who just came: their doctor's list is the one shown, so
+        // the next arrival for another doctor is not hidden behind the first doctor's queue.
         emit(
           state.copyWith(
+            doctorId: () => a.doctorId,
             lastArrival: () => ArrivalResult(
               ticket: t,
               doctorName: a.doctorName ?? state.doctorName(a.doctorId),
@@ -347,6 +361,7 @@ class QueueCubit extends Cubit<QueueState> {
     final int before = state.waiting(t.doctorId).where((TicketEntity x) => x.id != t.id).length;
     emit(
       state.copyWith(
+        doctorId: () => t.doctorId,
         lastArrival: () =>
             ArrivalResult(ticket: t, doctorName: state.doctorName(t.doctorId), before: before),
       ),

@@ -40,6 +40,30 @@ const DoctorEntity _doctor = DoctorEntity(
   isActive: true,
 );
 
+const DoctorEntity _doctor2 = DoctorEntity(
+  id: 'd2',
+  name: 'Omar Fathy',
+  departmentId: 'dep',
+  offersAllOfSpecialty: true,
+  isActive: true,
+);
+
+AppointmentEntity _booking(String id, String doctorId, String patient, String doctor) =>
+    AppointmentEntity(
+      id: id,
+      branchId: 'b1',
+      doctorId: doctorId,
+      contactId: 'c-$id',
+      kind: AppointmentKind.newVisit,
+      source: AppointmentSource.desk,
+      date: '2026-11-16',
+      status: AppointmentStatus.booked,
+      startsMin: 18 * 60 + 30,
+      endsMin: 19 * 60,
+      patientName: patient,
+      doctorName: doctor,
+    );
+
 class _Live<T> {
   _Live(this.value);
 
@@ -60,6 +84,10 @@ class _Live<T> {
 }
 
 class _QueueRepo implements QueueRepo {
+  _QueueRepo([List<AppointmentEntity>? bookings]) {
+    if (bookings != null) arrivals.value = bookings;
+  }
+
   final _Live<List<AppointmentEntity>> arrivals =
       _Live<List<AppointmentEntity>>(<AppointmentEntity>[
         const AppointmentEntity(
@@ -95,22 +123,24 @@ class _QueueRepo implements QueueRepo {
 
   @override
   Future<Either<Failure, TicketEntity>> arrive(ArriveParams p) async {
-    const TicketEntity t = TicketEntity(
-      id: 't1',
-      appointmentId: 'a1',
+    final AppointmentEntity a = p.appointment;
+    final int n = tickets.value.length + 1;
+    final TicketEntity t = TicketEntity(
+      id: 't$n',
+      appointmentId: a.id,
       branchId: 'b1',
-      doctorId: 'd1',
-      contactId: 'c1',
+      doctorId: a.doctorId,
+      contactId: a.contactId,
       date: '2026-11-16',
-      ticketNo: 'A-1',
-      dueKey: 18 * 60 + 30,
+      ticketNo: 'A-$n',
+      dueKey: (a.startsMin ?? 0).toDouble(),
       status: TicketStatus.waiting,
       bookedOnTime: true,
-      patientName: 'Ahmed Mostafa',
+      patientName: a.patientName,
     );
-    arrivals.set(<AppointmentEntity>[]);
-    tickets.set(<TicketEntity>[t]);
-    return const Right<Failure, TicketEntity>(t);
+    arrivals.set(arrivals.value.where((AppointmentEntity x) => x.id != a.id).toList());
+    tickets.set(<TicketEntity>[...tickets.value, t]);
+    return Right<Failure, TicketEntity>(t);
   }
 
   @override
@@ -125,11 +155,15 @@ class _QueueRepo implements QueueRepo {
 }
 
 class _DoctorsRepo implements DoctorsRepo {
+  _DoctorsRepo([this.doctors = const <DoctorEntity>[_doctor]]);
+
+  final List<DoctorEntity> doctors;
+
   @override
   Stream<Either<Failure, List<DoctorEntity>>> watchDoctors({
     String query = '',
     bool includeInactive = false,
-  }) => _one(const <DoctorEntity>[_doctor]);
+  }) => _one(doctors);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
@@ -152,36 +186,38 @@ class _BookingRepo implements BookingRepo {
   dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
 }
 
+QueueCubit _cubit(_QueueRepo queue, _RulesRepo rules, _DoctorsRepo doctors) => QueueCubit(
+  branchId: 'b1',
+  member: const CurrentMember(
+    memberId: 'm1',
+    displayName: 'Mona',
+    roleKey: RoleKey.receptionist,
+    permissions: <Permission>{Permission.queueManage},
+  ),
+  // Monday 16 Nov 2026, 18:00 in Cairo.
+  clock: FakeClockService(DateTime.utc(2026, 11, 16, 16)),
+  watchClinicRulesUsecase: WatchClinicRulesUsecase(repo: rules),
+  watchArrivalsUsecase: WatchArrivalsUsecase(repo: queue),
+  watchQueueUsecase: WatchQueueUsecase(repo: queue),
+  watchQueueMovesUsecase: WatchQueueMovesUsecase(repo: queue),
+  watchDoctorsUsecase: WatchDoctorsUsecase(repo: doctors),
+  watchBookingSettingsUsecase: WatchBookingSettingsUsecase(repo: _BookingRepo(), rules: rules),
+  reconcileTicketsUsecase: ReconcileTicketsUsecase(repo: queue),
+  arriveUsecase: ArriveUsecase(repo: queue),
+  undoArrivalUsecase: UndoArrivalUsecase(repo: queue),
+  callNextUsecase: CallNextUsecase(repo: queue),
+  setTicketStageUsecase: SetTicketStageUsecase(repo: queue),
+  moveTicketUsecase: MoveTicketUsecase(repo: queue),
+  setUrgentUsecase: SetUrgentUsecase(repo: queue),
+);
+
 void main() {
   testWidgets('arrived gives a ticket; call next moves the patient to Called', (
     WidgetTester tester,
   ) async {
     final _QueueRepo queue = _QueueRepo();
     final _RulesRepo rules = _RulesRepo();
-    final QueueCubit cubit = QueueCubit(
-      branchId: 'b1',
-      member: const CurrentMember(
-        memberId: 'm1',
-        displayName: 'Mona',
-        roleKey: RoleKey.receptionist,
-        permissions: <Permission>{Permission.queueManage},
-      ),
-      // Monday 16 Nov 2026, 18:00 in Cairo.
-      clock: FakeClockService(DateTime.utc(2026, 11, 16, 16)),
-      watchClinicRulesUsecase: WatchClinicRulesUsecase(repo: rules),
-      watchArrivalsUsecase: WatchArrivalsUsecase(repo: queue),
-      watchQueueUsecase: WatchQueueUsecase(repo: queue),
-      watchQueueMovesUsecase: WatchQueueMovesUsecase(repo: queue),
-      watchDoctorsUsecase: WatchDoctorsUsecase(repo: _DoctorsRepo()),
-      watchBookingSettingsUsecase: WatchBookingSettingsUsecase(repo: _BookingRepo(), rules: rules),
-      reconcileTicketsUsecase: ReconcileTicketsUsecase(repo: queue),
-      arriveUsecase: ArriveUsecase(repo: queue),
-      undoArrivalUsecase: UndoArrivalUsecase(repo: queue),
-      callNextUsecase: CallNextUsecase(repo: queue),
-      setTicketStageUsecase: SetTicketStageUsecase(repo: queue),
-      moveTicketUsecase: MoveTicketUsecase(repo: queue),
-      setUrgentUsecase: SetUrgentUsecase(repo: queue),
-    );
+    final QueueCubit cubit = _cubit(queue, rules, _DoctorsRepo());
     final GoRouter router = GoRouter(
       routes: <RouteBase>[
         GoRoute(
@@ -212,5 +248,35 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
+  });
+
+  testWidgets('arriving patients for two doctors keeps both, and the queue follows each one', (
+    WidgetTester tester,
+  ) async {
+    final _QueueRepo queue = _QueueRepo(<AppointmentEntity>[
+      _booking('a1', 'd1', 'Ahmed Mostafa', 'Hala Samir'),
+      _booking('a2', 'd2', 'Sara Adel', 'Omar Fathy'),
+    ]);
+    final QueueCubit cubit = _cubit(
+      queue,
+      _RulesRepo(),
+      _DoctorsRepo(const <DoctorEntity>[_doctor, _doctor2]),
+    );
+    cubit.start();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(await cubit.arrive(queue.arrivals.value.first), isTrue);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(cubit.state.doctorId, 'd1');
+
+    expect(await cubit.arrive(queue.arrivals.value.first), isTrue);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(cubit.state.doctorId, 'd2');
+
+    expect(cubit.state.tickets.map((TicketEntity t) => t.ticketNo), <String>['A-1', 'A-2']);
+    expect(cubit.state.liveCount('d1'), 1);
+    expect(cubit.state.liveCount('d2'), 1);
+
+    await cubit.close();
   });
 }
