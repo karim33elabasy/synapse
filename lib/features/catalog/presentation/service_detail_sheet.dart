@@ -199,7 +199,7 @@ class _HistoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
     final String when = intl.DateFormat.yMMMd(
-      context.locale.toString(),
+      context.locale.languageCode,
     ).add_jm().format(change.changedAt.toLocal());
     final String who = (change.changedByName ?? '').trim();
     return Column(

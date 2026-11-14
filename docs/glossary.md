@@ -1236,3 +1236,24 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `cash.logo.hint` | بيتطبع على الإيصالات وتقارير القفل. | Printed on receipts and closing reports. |
 | `patients.history.balance_reminded` | اتبلّغ وقت الوصول بالمبلغ اللي عليه | Told at arrival what they owe |
 | `catalog.diagnoses.name_invalid` | الاسم لازم يكون من 2 لـ 80 حرف. | A name has 2 to 80 characters. |
+| `auth.lock.remove_tooltip` | شيليه من الجهاز ده | Remove from this PC |
+| `auth.lock.remove_title` | تشيلي {} من الجهاز ده؟ | Remove {} from this PC? |
+| `auth.lock.remove_body` | اسمه هيتشال من القايمة دي، والمرة الجاية هيدخل على الجهاز ده بكلمة السر. مفيش أي حاجة في العيادة هتتمسح. | Their name leaves this list. Next time they sign in here with their password. Nothing in the clinic is deleted. |
+| `auth.lock.remove_confirm` | شيليه | Remove |
+| `auth.lock.remove_me` | شيلي {} من الجهاز ده | Remove {} from this PC |
+| `setup.finish` | خلّصت التجهيز | I finished the setup |
+| `setup.finish_hint` | لحد ما تدوسي "خلّصت التجهيز"، فيه شريط فوق كل شاشة بيرجّعك هنا. وتقدري تفتحي الدليل ده تاني في أي وقت من الإعدادات. | Until you press "I finished the setup", a bar at the top of every screen brings you back here. You can always open this guide again from Settings. |
+| `setup.banner_text` | تجهيز العيادة: خلص {} من {} خطوات | Clinic setup: {} of {} steps done |
+| `setup.banner_continue` | كمّلي التجهيز | Continue setup |
+| `setup.remind_again` | فكّريني تاني | Remind me again |
+| `setup.finished_note` | إنتي قلتي إن التجهيز خلص. الخطوات موجودة هنا لو حبيتي تغيّري حاجة. | You marked the setup as finished. The steps stay here if you want to change anything. |
+| `patients.phone_country.tooltip` | رقم من بلد تانية | Number from another country |
+| `patients.phone_country.other` | بلد تانية: اكتبي الرقم وابدئي بـ + | Another country: type the number starting with + |
+| `patients.phone_country.eg` | مصر | Egypt |
+| `patients.phone_country.sa` | السعودية | Saudi Arabia |
+| `patients.phone_country.ae` | الإمارات | UAE |
+| `patients.phone_country.kw` | الكويت | Kuwait |
+| `patients.phone_country.qa` | قطر | Qatar |
+| `patients.phone_country.bh` | البحرين | Bahrain |
+| `patients.phone_country.om` | عُمان | Oman |
+| `patients.phone_country.jo` | الأردن | Jordan |

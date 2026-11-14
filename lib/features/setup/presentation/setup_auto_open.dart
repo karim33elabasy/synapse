@@ -9,8 +9,8 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 
-/// Opens the setup guide once, on a new clinic (no services and no doctors yet), for the owner,
-/// unless it was skipped on this PC. It never opens again in the same run of the app.
+/// Opens the setup guide once per start of the app for the owner, until they press "I finished the setup".
+/// Between starts, the setup bar above every screen (`SetupBanner`) brings them back to it.
 class SetupAutoOpen extends StatefulWidget {
   const SetupAutoOpen({required this.child, this.watchUsecase, super.key});
 
@@ -37,8 +37,7 @@ class _SetupAutoOpenState extends State<SetupAutoOpen> {
     _sub = w(params: const NoParams()).listen((Either<Failure, SetupStatus> r) {
       r.fold((_) {}, (SetupStatus s) {
         unawaited(_sub?.cancel());
-        final bool fresh = s.services == 0 && s.doctors == 0;
-        if (!SetupAutoOpen._shown && fresh && !s.dismissed && mounted) {
+        if (!SetupAutoOpen._shown && !s.dismissed && mounted) {
           SetupAutoOpen._shown = true;
           GoRouter.of(context).go(AppRoutes.setup);
         }

@@ -3,6 +3,8 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 
@@ -17,6 +19,8 @@ class AppPersonTile extends StatelessWidget {
     this.selected = false,
     this.onPressed,
     this.autofocus = false,
+    this.onRemove,
+    this.removeTooltip,
     super.key,
   });
 
@@ -28,6 +32,10 @@ class AppPersonTile extends StatelessWidget {
   final bool selected;
   final VoidCallback? onPressed;
   final bool autofocus;
+
+  /// When set, an x at the end removes the person (from this PC's quick sign-in).
+  final VoidCallback? onRemove;
+  final String? removeTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +73,15 @@ class AppPersonTile extends StatelessWidget {
                 AppStatusChip(label: blockedLabel!, tone: AppTone.warning)
               else if (roleLabel != null)
                 AppStatusChip(label: roleLabel!),
+              if (onRemove != null) ...<Widget>[
+                const SizedBox(width: AppSizes.s4),
+                AppIconButton(
+                  key: const ValueKey<String>('person_remove'),
+                  icon: AppIcons.close,
+                  tooltip: removeTooltip ?? '',
+                  onPressed: onRemove,
+                ),
+              ],
             ],
           ),
         );

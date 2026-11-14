@@ -6,6 +6,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/core/widgets/app_hint.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 
@@ -166,9 +167,16 @@ class _AppTextFieldState extends State<AppTextField> {
                   keyboardType: widget.kind == AppTextFieldKind.phone
                       ? TextInputType.phone
                       : (widget.kind == AppTextFieldKind.number ? TextInputType.number : null),
+                  // Numbers are always shown in Western digits (0-9): digits typed on an Arabic
+                  // keyboard are turned into them as they are typed.
                   inputFormatters: widget.kind == AppTextFieldKind.number
-                      ? <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩]'))]
-                      : null,
+                      ? <TextInputFormatter>[
+                          const WesternDigitsFormatter(),
+                          FilteringTextInputFormatter.allow(RegExp('[0-9]')),
+                        ]
+                      : (widget.kind == AppTextFieldKind.phone
+                            ? const <TextInputFormatter>[WesternDigitsFormatter()]
+                            : null),
                   textDirection: numeric ? ui.TextDirection.ltr : null,
                   textAlign: numeric && rtl ? TextAlign.right : TextAlign.start,
                   textInputAction:
@@ -205,5 +213,17 @@ class _AppTextFieldState extends State<AppTextField> {
           ),
       ],
     );
+  }
+}
+
+/// Turns Arabic-Indic (٠-٩) and Persian (۰-۹) digits into Western digits (0-9) while typing, so every number
+/// in the app reads the same in every language.
+class WesternDigitsFormatter extends TextInputFormatter {
+  const WesternDigitsFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final String text = SearchNormalizer.westernDigits(newValue.text);
+    return text == newValue.text ? newValue : newValue.copyWith(text: text);
   }
 }

@@ -91,6 +91,7 @@ class LockCubit extends Cubit<LockScreenState> {
     required this.changeOwnPasswordUsecase,
     required this.watchRegistrationUsecase,
     required this.onUnlocked,
+    this.signOutUsecase,
   }) : super(const LockScreenState()) {
     watchRegistrationUsecase(params: const NoParams()).listen((
       Either<Failure, DeviceRegistrationEntity?> r,
@@ -109,6 +110,9 @@ class LockCubit extends Cubit<LockScreenState> {
   final ChangeOwnPasswordUsecase changeOwnPasswordUsecase;
   final WatchRegistrationUsecase watchRegistrationUsecase;
   final void Function(CurrentMember member) onUnlocked;
+
+  /// Removes a person from this PC's quick sign-in (the x beside their name). Null hides the x.
+  final SignOutOfThisPcUsecase? signOutUsecase;
 
   /// Back to the people list, or straight to the PIN when one person is signed in.
   void showPeople(List<SignedInMemberEntity> people, {String? preselect}) {
@@ -173,6 +177,33 @@ class LockCubit extends Cubit<LockScreenState> {
         clearFailure: true,
         forgot: false,
       ),
+    );
+  }
+
+  /// Removes [memberId] from this PC: their name leaves the list and their saved session is forgotten,
+  /// so they sign in with their password next time. Nothing in the clinic changes. Refused while their
+  /// work has not reached the clinic yet (the failure says how many changes are waiting).
+  Future<bool> removePerson(String memberId) async {
+    final SignOutOfThisPcUsecase? usecase = signOutUsecase;
+    if (usecase == null || state.busy) {
+      return false;
+    }
+    emit(state.copyWith(busy: true, clearFailure: true));
+    final Either<Failure, Unit> r = await usecase(params: memberId);
+    if (isClosed) {
+      return false;
+    }
+    return r.fold(
+      (Failure f) {
+        emit(state.copyWith(busy: false, failure: f));
+        return false;
+      },
+      (_) {
+        emit(
+          state.copyWith(step: LockStep.people, busy: false, clearMember: true, clearFailure: true),
+        );
+        return true;
+      },
     );
   }
 

@@ -89,6 +89,7 @@ import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 import 'package:synapse/features/setup/presentation/setup_auto_open.dart';
+import 'package:synapse/features/setup/presentation/setup_banner.dart';
 import 'package:synapse/features/setup/presentation/setup_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/coming_soon_screen.dart';
@@ -243,7 +244,17 @@ abstract class AppRouter {
                               ChangePinCubit(setPinUsecase: getIt(), memberId: _memberId(context)),
                         )
                       : null,
-                  child: child,
+                  child: SetupBanner(
+                    location: state.uri.path,
+                    watchUsecase:
+                        lock &&
+                            _can(context, Permission.settingsClinic) &&
+                            getIt.isRegistered<WatchSetupStatusUsecase>()
+                        ? getIt()
+                        : null,
+                    finishUsecase: getIt.isRegistered<SetSetupDismissedUsecase>() ? getIt() : null,
+                    child: child,
+                  ),
                 ),
               ),
             );

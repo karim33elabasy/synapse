@@ -93,4 +93,14 @@ abstract class PatientsStrings {
   static const String historyChanged = 'patients.history.details_changed';
   static const String historyFamily = 'patients.history.family_linked';
   static const String historyBalanceReminded = 'patients.history.balance_reminded';
+  static const String phoneCountryTooltip = 'patients.phone_country.tooltip';
+  static const String phoneCountryOther = 'patients.phone_country.other';
+  static const String countryEG = 'patients.phone_country.eg';
+  static const String countrySA = 'patients.phone_country.sa';
+  static const String countryAE = 'patients.phone_country.ae';
+  static const String countryKW = 'patients.phone_country.kw';
+  static const String countryQA = 'patients.phone_country.qa';
+  static const String countryBH = 'patients.phone_country.bh';
+  static const String countryOM = 'patients.phone_country.om';
+  static const String countryJO = 'patients.phone_country.jo';
 }

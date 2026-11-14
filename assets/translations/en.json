@@ -170,6 +170,18 @@
       "details_changed": "Details changed",
       "family_linked": "Linked to family",
       "balance_reminded": "Told at arrival what they owe"
+    },
+    "phone_country": {
+      "tooltip": "Number from another country",
+      "other": "Another country: type the number starting with +",
+      "eg": "Egypt",
+      "sa": "Saudi Arabia",
+      "ae": "UAE",
+      "kw": "Kuwait",
+      "qa": "Qatar",
+      "bh": "Bahrain",
+      "om": "Oman",
+      "jo": "Jordan"
     }
   },
   "gallery": {
@@ -273,7 +285,12 @@
       "no_pin_body": "You have not chosen a PIN yet. Choose one now (this needs the internet).",
       "unlock": "Unlock",
       "switch_user_title": "Switch user",
-      "sign_in_intro": "Sign in with your sign-in name and password. This needs the internet."
+      "sign_in_intro": "Sign in with your sign-in name and password. This needs the internet.",
+      "remove_tooltip": "Remove from this PC",
+      "remove_title": "Remove {} from this PC?",
+      "remove_body": "Their name leaves this list. Next time they sign in here with their password. Nothing in the clinic is deleted.",
+      "remove_confirm": "Remove",
+      "remove_me": "Remove {} from this PC"
     },
     "pin": {
       "label": "Your PIN",
@@ -1189,7 +1206,13 @@
         "title": "Set up money and receipts",
         "body": "Choose when the visit fee is due, your payment methods, discount limits and how receipts print."
       }
-    }
+    },
+    "finish": "I finished the setup",
+    "finish_hint": "Until you press \"I finished the setup\", a bar at the top of every screen brings you back here. You can always open this guide again from Settings.",
+    "banner_text": "Clinic setup: {} of {} steps done",
+    "banner_continue": "Continue setup",
+    "remind_again": "Remind me again",
+    "finished_note": "You marked the setup as finished. The steps stay here if you want to change anything."
   },
   "billing": {
     "errors": {

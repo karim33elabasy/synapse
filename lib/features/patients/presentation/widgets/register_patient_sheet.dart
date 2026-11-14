@@ -13,6 +13,7 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/draft_scope.dart';
+import 'package:synapse/core/widgets/phone_country_button.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
@@ -272,6 +273,10 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                 hint: PatientsStrings.phoneHint.tr(),
                 help: PatientsStrings.phoneHelp.tr(),
                 errorText: _phoneError,
+                suffix: PhoneCountryButton(
+                  controller: _phone,
+                  onChanged: (String v) => context.read<PhoneMatchesCubit>().phoneChanged(v),
+                ),
                 textInputAction: TextInputAction.done,
                 onChanged: (String v) {
                   if (_phoneError != null) {

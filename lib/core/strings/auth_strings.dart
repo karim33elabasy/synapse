@@ -69,4 +69,9 @@ abstract class AuthStrings {
   static const String menuUserMenu = 'auth.menu.user_menu';
 
   static const String menuSwitchUser = 'auth.menu.switch_user';
+  static const String lockRemoveTooltip = 'auth.lock.remove_tooltip';
+  static const String lockRemoveTitle = 'auth.lock.remove_title';
+  static const String lockRemoveBody = 'auth.lock.remove_body';
+  static const String lockRemoveConfirm = 'auth.lock.remove_confirm';
+  static const String lockRemoveMe = 'auth.lock.remove_me';
 }

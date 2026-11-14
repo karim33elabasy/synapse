@@ -37,7 +37,7 @@ class NeedsAttentionScreen extends StatelessWidget {
 
   static String when(BuildContext context, DateTime? at) => at == null
       ? '—'
-      : intl.DateFormat.yMMMd(context.locale.toString()).add_jm().format(at.toLocal());
+      : intl.DateFormat.yMMMd(context.locale.languageCode).add_jm().format(at.toLocal());
 
   static String title(SyncIssueEntity i) {
     final String who = (i.patientName ?? i.patientCode ?? '').trim();

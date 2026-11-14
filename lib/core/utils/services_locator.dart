@@ -48,6 +48,7 @@ import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
+import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/secure_store.dart';
 import 'package:synapse/features/billing/data/billing_remote.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
@@ -307,6 +308,12 @@ void registerDependencies({
       booking: getIt(),
       freeTimes: getIt(),
       settings: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton(
+    () => RegionLanguage(
+      db: getIt(),
+      settings: LocalDeviceSettingsDatasource(db: getIt()),
     ),
   );
   getIt.registerLazySingleton(

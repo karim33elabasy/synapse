@@ -7,6 +7,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
+import 'package:synapse/core/widgets/phone_country_button.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
 import 'package:synapse/features/patients/presentation/widgets/edit_patient_form.dart';
@@ -42,6 +43,7 @@ class EditPatientFields extends StatelessWidget {
     bool optional = true,
     int? maxLength,
     ValueChanged<String>? alsoOnChanged,
+    Widget? suffix,
   }) {
     return AppTextField(
       key: ValueKey<String>('edit_$field'),
@@ -53,6 +55,7 @@ class EditPatientFields extends StatelessWidget {
       optionalTag: optional ? PatientsStrings.optional.tr() : null,
       errorText: errors[field],
       maxLength: maxLength,
+      suffix: suffix,
       onChanged: (String v) {
         onChanged(field);
         alsoOnChanged?.call(v);
@@ -111,6 +114,13 @@ class EditPatientFields extends StatelessWidget {
           kind: AppTextFieldKind.phone,
           optional: false,
           alsoOnChanged: onPhoneChanged,
+          suffix: PhoneCountryButton(
+            controller: form.phone,
+            onChanged: (String v) {
+              onChanged(PatientFields.phone);
+              onPhoneChanged(v);
+            },
+          ),
         ),
         if (phoneMatches != null) ...<Widget>[gap, phoneMatches!],
         gap,
@@ -119,6 +129,10 @@ class EditPatientFields extends StatelessWidget {
           form.phone2,
           label: PatientsStrings.fieldPhone2.tr(),
           kind: AppTextFieldKind.phone,
+          suffix: PhoneCountryButton(
+            controller: form.phone2,
+            onChanged: (String _) => onChanged(PatientFields.phone2),
+          ),
         ),
         gap,
         AppSegmented<PatientGender?>(

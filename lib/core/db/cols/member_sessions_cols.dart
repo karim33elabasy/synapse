@@ -15,4 +15,11 @@ abstract class MemberSessionsCols {
   static const String roleKey = 'role_key';
   static const String permissions = 'permissions';
   static const String pinHash = 'pin_hash';
+
+  /// The clinic of the member (slice 006 fix): the quick sign-in list shows only the clinic this PC is
+  /// registered to, and signing in for one clinic removes the people of any other clinic from this PC.
+  static const String orgId = 'org_id';
+
+  /// The member's gender, so the Egyptian Arabic wording is right before the first sync.
+  static const String gender = 'gender';
 }

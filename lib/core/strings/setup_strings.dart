@@ -27,4 +27,10 @@ abstract class SetupStrings {
   static const String bookingBody = 'setup.steps.booking.body';
   static const String moneyTitle = 'setup.steps.money.title';
   static const String moneyBody = 'setup.steps.money.body';
+  static const String finish = 'setup.finish';
+  static const String finishHint = 'setup.finish_hint';
+  static const String bannerText = 'setup.banner_text';
+  static const String bannerContinue = 'setup.banner_continue';
+  static const String remindAgain = 'setup.remind_again';
+  static const String finishedNote = 'setup.finished_note';
 }

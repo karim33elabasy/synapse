@@ -19,6 +19,14 @@ enum AppLanguage {
   final Locale locale;
   final String label;
 
+  /// The language a clinic in [country] (ISO code, e.g. `EG`, `SA`) starts with: Egyptian for Egypt,
+  /// Saudi for Saudi Arabia, standard Arabic for every other country (the Gulf and the rest).
+  static AppLanguage forCountry(String? country) => switch ((country ?? '').toUpperCase()) {
+    'EG' => AppLanguage.egyptian,
+    'SA' => AppLanguage.saudi,
+    _ => AppLanguage.standard,
+  };
+
   /// The offered language for [locale]. Any other Arabic reads as standard Arabic.
   static AppLanguage fromLocale(Locale locale) {
     for (final AppLanguage l in AppLanguage.values) {
@@ -44,8 +52,40 @@ abstract class LanguageSwitcher {
   /// example when a member unlocks). Set once by the app.
   static BuildContext? Function()? contextProvider;
 
+  /// Remembers on this PC that a person picked the language themselves, so the clinic's country no
+  /// longer chooses it. Set once by the app.
+  static Future<void> Function()? onUserChoice;
+
+  /// A person picked [locale] from the language list.
+  static Future<void> choose(BuildContext context, Locale locale) async {
+    await onUserChoice?.call();
+    if (context.mounted) {
+      await switchTo(context, locale);
+    }
+  }
+
+  /// Follows the clinic's country until a person picks a language on this PC: Egyptian for an
+  /// Egyptian clinic, Saudi for a Saudi one, standard Arabic elsewhere.
+  static Future<void> applyCountry(String? country, {required bool userChose}) async {
+    if (userChose || country == null || country.isEmpty) {
+      return;
+    }
+    final BuildContext? context = contextProvider?.call();
+    if (context == null || !context.mounted) {
+      return;
+    }
+    final AppLanguage current = AppLanguage.fromLocale(context.locale);
+    final AppLanguage wanted = AppLanguage.forCountry(country);
+    // English stays English: the country only picks among the Arabic forms.
+    if (current != AppLanguage.english && current != wanted) {
+      await switchTo(context, wanted.locale);
+    }
+  }
+
   static Future<void> switchTo(BuildContext context, Locale locale) async {
     await context.setLocale(locale);
+    // Default formatting stays on the plain language, so numbers keep Western digits (0-9).
+    Intl.defaultLocale = locale.languageCode;
     WidgetsBinding.instance.addPostFrameCallback((_) => generation.value++);
     WidgetsBinding.instance.scheduleFrame();
   }

@@ -1,5 +1,6 @@
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 
@@ -16,6 +17,8 @@ class MemberModel extends MemberEntity {
     required super.mustChangePassword,
     required this.permissions,
     this.pinHash,
+    this.orgId,
+    super.gender,
   });
 
   /// [member] is a `members` row, [role] the member's `roles` row.
@@ -42,6 +45,8 @@ class MemberModel extends MemberEntity {
       pinHash: (member['pin_hash'] as String?)?.isNotEmpty ?? false
           ? member['pin_hash'] as String
           : null,
+      orgId: member['org_id'] as String?,
+      gender: MemberGender.fromValue(member['gender'] as String?),
     );
   }
 
@@ -49,6 +54,9 @@ class MemberModel extends MemberEntity {
 
   /// The PIN hash as stored on the server, kept only to copy into this PC's `member_sessions`.
   final String? pinHash;
+
+  /// The member's clinic. Null only for rows saved before it was recorded.
+  final String? orgId;
 
   CurrentMember toCurrent() => CurrentMember(
     memberId: id,

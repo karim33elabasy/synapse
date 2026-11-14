@@ -56,6 +56,7 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
         password: params.password,
       );
       await local.recordSignIn(member);
+      await _forgetOtherClinics(member);
       final String? deviceId = await local.registeredDeviceId();
       if (deviceId != null) {
         try {
@@ -167,6 +168,27 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
       await local.removeSignIn(memberId);
       return unit;
     });
+  }
+
+  /// Signing in for one clinic removes the people of any other clinic from this PC (a clinic that was
+  /// deleted, or a PC moved to a new clinic): their quick sign-in and their saved session. People of the
+  /// same clinic stay, whatever branch they work in.
+  Future<void> _forgetOtherClinics(MemberModel member) async {
+    final String? orgId = member.orgId;
+    if (orgId == null || orgId.isEmpty) {
+      return;
+    }
+    for (final String id in await local.otherClinicMemberIds(orgId)) {
+      if (id == member.id) {
+        continue;
+      }
+      try {
+        await remote.forget(memberId: id);
+      } on Object {
+        AppLogger.error('forgetting the session of another clinic failed');
+      }
+      await local.removeSignIn(id);
+    }
   }
 
   Future<SessionRow> _requireRow(String memberId) async {

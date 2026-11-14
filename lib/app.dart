@@ -11,6 +11,8 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/theme/density.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
+import 'package:synapse/core/utils/region_language.dart';
+import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/sign_in/presentation/lock_layer.dart';
 
 /// Root widget: themes from the tokens, both languages, one router.
@@ -35,18 +37,25 @@ class _SynapseAppState extends State<SynapseApp> {
   void initState() {
     super.initState();
     LanguageSwitcher.contextProvider = () => _router.routerDelegate.navigatorKey.currentContext;
+    // The clinic's country picks the Arabic until someone chooses a language on this PC.
+    if (getIt.isRegistered<RegionLanguage>()) {
+      getIt<RegionLanguage>().start();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final ThemeModeSetting mode = context.watch<ThemeCubit>().state;
+    Intl.defaultLocale = context.locale.languageCode;
     return MaterialApp.router(
       onGenerateTitle: (_) => CommonStrings.appName.tr(),
       debugShowCheckedModeBanner: false,
       routerConfig: _router,
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,
-      locale: context.locale,
+      // Built-in widgets and default date/number formatting use the plain language ('ar', 'en'): the
+      // Egyptian and Saudi forms only change the words, and every number stays in Western digits (0-9).
+      locale: Locale(context.locale.languageCode),
       theme: AppTheme.light(context.locale),
       darkTheme: AppTheme.dark(context.locale),
       themeMode: mode == ThemeModeSetting.dark ? ThemeMode.dark : ThemeMode.light,

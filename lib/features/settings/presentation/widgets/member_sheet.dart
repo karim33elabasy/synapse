@@ -112,7 +112,10 @@ class _MemberBodyState extends State<_MemberBody> {
           children: <Widget>[
             FormNotice(failure: failure),
             RolePicker(value: _role, onChanged: (RoleKey r) => setState(() => _role = r)),
-            GenderPicker(value: _gender, onChanged: (MemberGender? g) => setState(() => _gender = g)),
+            GenderPicker(
+              value: _gender,
+              onChanged: (MemberGender? g) => setState(() => _gender = g),
+            ),
             AppButton(
               key: const ValueKey<String>('member_gender_save'),
               label: StaffStrings.genderSave.tr(),

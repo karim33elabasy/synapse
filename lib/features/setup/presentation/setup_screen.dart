@@ -73,12 +73,19 @@ class SetupScreen extends StatelessWidget {
             AppPageHeader(
               title: SetupStrings.title.tr(),
               subtitle: SetupStrings.intro.tr(),
-              primaryAction: s.complete
-                  ? null
+              // The guide stays until the owner says the setup is finished; after that it can be
+              // brought back from here (opened from Settings).
+              primaryAction: s.dismissed
+                  ? AppButton(
+                      key: const ValueKey<String>('setup_remind'),
+                      label: SetupStrings.remindAgain.tr(),
+                      variant: AppButtonVariant.secondary,
+                      onPressed: () => unawaited(context.read<SetupCubit>().reopen()),
+                    )
                   : AppButton(
-                      key: const ValueKey<String>('setup_skip'),
-                      label: SetupStrings.skip.tr(),
-                      variant: AppButtonVariant.ghost,
+                      key: const ValueKey<String>('setup_finish'),
+                      label: SetupStrings.finish.tr(),
+                      variant: s.complete ? AppButtonVariant.primary : AppButtonVariant.ghost,
                       onPressed: () async {
                         final GoRouter router = GoRouter.of(context);
                         await context.read<SetupCubit>().dismiss();
@@ -96,7 +103,10 @@ class SetupScreen extends StatelessWidget {
                   if (s.complete)
                     AppStatusChip(label: SetupStrings.allDone.tr(), tone: AppTone.success),
                   for (int i = 0; i < total; i++) _step(context, s, SetupStep.values[i], i + 1),
-                  if (!s.complete) Text(SetupStrings.skipHint.tr(), style: context.type.caption),
+                  Text(
+                    (s.dismissed ? SetupStrings.finishedNote : SetupStrings.finishHint).tr(),
+                    style: context.type.caption,
+                  ),
                 ],
               ),
             ),

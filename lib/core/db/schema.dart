@@ -150,6 +150,8 @@ const Schema appSchema = Schema(<Table>[
     Column.text(MemberSessionsCols.roleKey),
     Column.text(MemberSessionsCols.permissions),
     Column.text(MemberSessionsCols.pinHash),
+    Column.text(MemberSessionsCols.orgId),
+    Column.text(MemberSessionsCols.gender),
   ]),
   Table.localOnly(Tables.deviceRegistration, <Column>[
     Column.text(DeviceRegistrationCols.orgId),

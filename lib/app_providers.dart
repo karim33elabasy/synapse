@@ -71,6 +71,7 @@ class AppProviders extends StatelessWidget {
             changeOwnPasswordUsecase: getIt(),
             watchRegistrationUsecase: getIt(),
             onUnlocked: onUnlocked,
+            signOutUsecase: getIt(),
           ),
         ),
         child: child,
@@ -79,12 +80,21 @@ class AppProviders extends StatelessWidget {
   }
 }
 
-/// Reads the unlocked member's gender from this PC's synced copy of `members`, then tells
-/// the language which forms to use.
+/// The gender of the member who is working decides the Egyptian Arabic forms. It is read from this PC's synced
+/// staff list, or from what was saved at sign-in when the list has not arrived yet, and it is followed live:
+/// an owner who sets the gender in Settings changes the wording at once, with no new unlock.
+StreamSubscription<List<DbRow>>? _genderSub;
+
 Future<void> _applyGender(String memberId) async {
-  final DbRow? row = await getIt<AppDatabase>().getOptional(
-    'SELECT gender FROM ${Tables.members} WHERE id = ?',
-    <Object?>[memberId],
-  );
-  await LanguageSwitcher.applyMemberGender(MemberGender.fromValue(row?['gender'] as String?));
+  await _genderSub?.cancel();
+  _genderSub = getIt<AppDatabase>()
+      .watch(
+        'SELECT COALESCE(m.gender, s.gender) AS gender FROM ${Tables.memberSessions} s '
+        'LEFT JOIN ${Tables.members} m ON m.id = s.id WHERE s.id = ?',
+        parameters: <Object?>[memberId],
+      )
+      .listen((List<DbRow> rows) {
+        final String? value = rows.isEmpty ? null : rows.first['gender'] as String?;
+        unawaited(LanguageSwitcher.applyMemberGender(MemberGender.fromValue(value)));
+      }, onError: (Object _) {});
 }

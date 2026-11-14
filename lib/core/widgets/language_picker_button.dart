@@ -17,8 +17,7 @@ class LanguagePickerButton extends StatelessWidget {
       key: const ValueKey<String>('language_switch'),
       tooltip: ShellStrings.languageSwitch.tr(),
       initialValue: current,
-      onSelected: (AppLanguage language) =>
-          LanguageSwitcher.switchTo(context, language.locale),
+      onSelected: (AppLanguage language) => LanguageSwitcher.choose(context, language.locale),
       itemBuilder: (BuildContext context) => <PopupMenuEntry<AppLanguage>>[
         for (final AppLanguage language in AppLanguage.values)
           CheckedPopupMenuItem<AppLanguage>(

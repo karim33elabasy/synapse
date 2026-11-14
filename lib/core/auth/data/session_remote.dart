@@ -42,7 +42,8 @@ class SupabaseSessionRemote implements SessionRemote {
           final Map<String, dynamic>? member = await client
               .from('members')
               .select(
-                'id, role_id, display_name, sign_in_name, pin_hash, must_change_password, is_active',
+                'id, org_id, role_id, display_name, sign_in_name, pin_hash, must_change_password, '
+                'is_active, gender',
               )
               .eq('sign_in_name', name)
               .maybeSingle();

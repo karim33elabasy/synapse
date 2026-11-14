@@ -50,7 +50,7 @@ class SyncStatusSlot extends StatelessWidget {
     final String? last = status.lastContactAt == null
         ? null
         : intl.DateFormat.yMMMd(
-            context.locale.toString(),
+            context.locale.languageCode,
           ).add_jm().format(status.lastContactAt!.toLocal());
     showDialog<void>(
       context: context,

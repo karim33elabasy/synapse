@@ -11,6 +11,7 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_lock_screen.dart';
@@ -58,6 +59,35 @@ class LockOverlay extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// Asks first, then removes [p] from this PC's quick sign-in.
+  static Future<void> _remove(BuildContext context, LockCubit cubit, SignedInMemberEntity p) async {
+    final bool ok = await showAppConfirm(
+      context,
+      title: AuthStrings.lockRemoveTitle.tr(args: <String>[p.displayName]),
+      body: AuthStrings.lockRemoveBody.tr(),
+      confirmLabel: AuthStrings.lockRemoveConfirm.tr(),
+      cancelLabel: CommonStrings.cancel.tr(),
+      danger: true,
+    );
+    if (ok) {
+      await cubit.removePerson(p.memberId);
+    }
+  }
+
+  /// Why a person could not be removed (their work has not reached the clinic yet, or another reason).
+  static Widget _removeRefused(BuildContext context, Failure failure) {
+    final AppColors c = context.colors;
+    return AppBanner(
+      key: const ValueKey<String>('lock_remove_refused'),
+      message: failure is WaitingChangesFailure
+          ? failure.messageKey.tr(args: <String>['${failure.count}'])
+          : failure.messageKey.tr(),
+      icon: AppIcons.info,
+      fg: c.info,
+      bg: c.infoSoft,
     );
   }
 
@@ -123,7 +153,15 @@ class LockOverlay extends StatelessWidget {
                   blockedLabel: p.pinBlocked ? AuthStrings.lockSignInAgain.tr() : null,
                   autofocus: p.memberId == preselected,
                   onPressed: () => cubit.choose(p),
+                  onRemove: cubit.signOutUsecase == null || state.busy
+                      ? null
+                      : () => _remove(context, cubit, p),
+                  removeTooltip: AuthStrings.lockRemoveTooltip.tr(),
                 ),
+                const SizedBox(height: AppSizes.s8),
+              ],
+              if (state.failure != null) ...<Widget>[
+                _removeRefused(context, state.failure!),
                 const SizedBox(height: AppSizes.s8),
               ],
               const SizedBox(height: AppSizes.s8),
@@ -174,6 +212,21 @@ class LockOverlay extends StatelessWidget {
                   expand: true,
                   onPressed: cubit.showSignIn,
                 ),
+              ],
+              // With one person the list is skipped, so their removal is offered here.
+              if (people.length == 1 && person != null && cubit.signOutUsecase != null) ...<Widget>[
+                const SizedBox(height: AppSizes.s8),
+                AppButton(
+                  key: const ValueKey<String>('lock_remove_me'),
+                  label: AuthStrings.lockRemoveMe.tr(args: <String>[person.displayName]),
+                  variant: AppButtonVariant.ghost,
+                  expand: true,
+                  onPressed: state.busy ? null : () => _remove(context, cubit, person),
+                ),
+                if (state.failure is WaitingChangesFailure) ...<Widget>[
+                  const SizedBox(height: AppSizes.s8),
+                  _removeRefused(context, state.failure!),
+                ],
               ],
               back(),
             ],

@@ -74,6 +74,9 @@ abstract class MainSessionDatasource {
   /// Ids of signed-in members whose synced account is now disabled.
   Future<List<String>> inactiveMemberIds();
 
+  /// Members saved on this PC who do not belong to the clinic [orgId] (another clinic, or a deleted one).
+  Future<List<String>> otherClinicMemberIds(String orgId);
+
   Future<void> recordFailedAttempt(String memberId, {required int failed, required bool blocked});
 
   Future<void> recordUnlock(String memberId);
@@ -112,6 +115,15 @@ FROM member_sessions s
 LEFT JOIN members m ON m.id = s.id
 LEFT JOIN roles r ON r.id = m.role_id
 ''';
+
+  /// Only the people of the clinic this PC is registered to: those saved with its clinic id, and those
+  /// saved before the clinic was recorded whose account is in this PC's synced staff list. Every branch
+  /// of the clinic shares one list, so a member who works in several branches keeps their quick sign-in.
+  /// A PC that is not registered yet shows everyone saved on it.
+  static const String _thisClinic = '''
+(NOT EXISTS (SELECT 1 FROM device_registration)
+ OR s.org_id = (SELECT org_id FROM device_registration LIMIT 1)
+ OR (s.org_id IS NULL AND m.id IS NOT NULL))''';
 
   static SessionRow _row(DbRow r) {
     final Set<Permission> permissions = <Permission>{};
@@ -163,7 +175,8 @@ LEFT JOIN roles r ON r.id = m.role_id
         '${MemberSessionsCols.failedPinAttempts}, ${MemberSessionsCols.pinBlocked}, '
         '${MemberSessionsCols.needsPasswordChange}, ${MemberSessionsCols.signInName}, '
         '${MemberSessionsCols.roleKey}, ${MemberSessionsCols.permissions}, '
-        '${MemberSessionsCols.pinHash}) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?)',
+        '${MemberSessionsCols.pinHash}, ${MemberSessionsCols.orgId}, ${MemberSessionsCols.gender}) '
+        'VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?)',
         <Object?>[
           member.id,
           member.id,
@@ -175,9 +188,22 @@ LEFT JOIN roles r ON r.id = m.role_id
           member.roleKey.value,
           jsonEncode(<String, bool>{for (final Permission p in member.permissions) p.value: true}),
           member.pinHash,
+          member.orgId,
+          member.gender?.value,
         ],
       );
     });
+  }
+
+  @override
+  Future<List<String>> otherClinicMemberIds(String orgId) async {
+    final List<DbRow> rows = await db.getAll(
+      'SELECT s.id AS id FROM ${Tables.memberSessions} s LEFT JOIN ${Tables.members} m ON m.id = s.id '
+      'WHERE (s.org_id IS NOT NULL AND s.org_id <> ?) '
+      'OR (s.org_id IS NULL AND (m.id IS NULL OR m.org_id IS NOT ?))',
+      <Object?>[orgId, orgId],
+    );
+    return <String>[for (final DbRow r in rows) r['id']! as String];
   }
 
   @override
@@ -194,7 +220,7 @@ LEFT JOIN roles r ON r.id = m.role_id
     return db
         .watch(
           '$_select WHERE (CASE WHEN m.id IS NOT NULL THEN m.is_active ELSE 1 END) = 1 '
-          'ORDER BY s.last_unlock_at DESC',
+          'AND $_thisClinic ORDER BY s.last_unlock_at DESC',
         )
         .map((List<DbRow> rows) => rows.map(_row).toList());
   }
