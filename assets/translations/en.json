@@ -245,7 +245,9 @@
       "title": "Sign in to SYNAPSE",
       "intro": "Sign in once to set this PC up for your clinic.",
       "internet_once": "The internet is needed only this first time on this PC.",
-      "name_required": "Enter your sign-in name"
+      "name_required": "Enter your sign-in name",
+      "clinic_closed": "This clinic was closed, so its data was removed from this PC. Sign in to set this PC up for another clinic.",
+      "clinic_closed_named": "{clinic} was closed, so its data was removed from this PC. Sign in to set this PC up for another clinic."
     },
     "fields": {
       "sign_in_name": "Sign-in name",

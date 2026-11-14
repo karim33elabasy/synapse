@@ -14,6 +14,10 @@ abstract class MainDeviceDatasource {
 
   /// Stores the registration, replacing any earlier one.
   Future<void> storeRegistration(DeviceRegistrationModel registration);
+
+  /// Forgets which clinic this PC belongs to (the clinic was deleted on the server): the PC is
+  /// unregistered again and shows only the sign-in screen.
+  Future<void> clearRegistration();
 }
 
 class LocalDeviceDatasource implements MainDeviceDatasource {
@@ -53,6 +57,13 @@ class LocalDeviceDatasource implements MainDeviceDatasource {
         'VALUES (${List<String>.filled(cols.length, '?').join(', ')})',
         cols.map((String c) => row[c]).toList(),
       );
+    });
+  }
+
+  @override
+  Future<void> clearRegistration() {
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal('DELETE FROM ${Tables.deviceRegistration}');
     });
   }
 }

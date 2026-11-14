@@ -40,6 +40,12 @@ class _FakeLocal implements MainDeviceDatasource {
     log.add('store');
     stored = registration;
   }
+
+  @override
+  Future<void> clearRegistration() async {
+    log.add('unregister');
+    stored = null;
+  }
 }
 
 class _FakeRemote implements DeviceRemote {

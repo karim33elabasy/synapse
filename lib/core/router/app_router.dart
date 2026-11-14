@@ -17,6 +17,7 @@ import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
@@ -144,7 +145,7 @@ abstract class AppRouter {
             s,
             BlocProvider<SignInCubit>(
               create: (_) => SignInCubit(signInUsecase: getIt(), discardSignInUsecase: getIt()),
-              child: const SignInScreen(),
+              child: SignInScreen(closedNotice: getIt<ClinicClosedNotice>()),
             ),
           ),
           routes: <RouteBase>[

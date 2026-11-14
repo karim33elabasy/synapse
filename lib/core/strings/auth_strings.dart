@@ -29,6 +29,8 @@ abstract class AuthStrings {
   static const String welcomeIntro = 'auth.welcome.intro';
   static const String welcomeInternetOnce = 'auth.welcome.internet_once';
   static const String welcomeNameRequired = 'auth.welcome.name_required';
+  static const String clinicClosed = 'auth.welcome.clinic_closed';
+  static const String clinicClosedNamed = 'auth.welcome.clinic_closed_named';
   static const String fieldsSignInName = 'auth.fields.sign_in_name';
   static const String fieldsSignInNameHint = 'auth.fields.sign_in_name_hint';
   static const String fieldsPassword = 'auth.fields.password';

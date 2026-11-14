@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/sync/data/server_time_service.dart';
 import 'package:synapse/core/sync/data/synapse_connector.dart';
 import 'package:synapse/core/sync/data/sync_credentials.dart';
@@ -30,6 +31,9 @@ class SyncController {
     required this.remote,
     required this.credentials,
     required this.serverTime,
+    this.clinicWatch,
+    this.sessionLost = const Stream<String>.empty(),
+    this.clinicCheckEvery = const Duration(minutes: 10),
   });
 
   final PowerSyncDatabase database;
@@ -39,6 +43,14 @@ class SyncController {
   final UploadRemote remote;
   final SyncCredentials credentials;
   final ServerTimeService serverTime;
+
+  /// Stops this PC when its clinic was deleted on the server (null: never checked).
+  final ClinicWatch? clinicWatch;
+
+  /// Member sessions the server ended; one may mean the clinic was deleted.
+  final Stream<String> sessionLost;
+  final Duration clinicCheckEvery;
+  Timer? _clinicTimer;
 
   DeviceRegistrationEntity? _registration;
   int _members = 0;
@@ -60,8 +72,12 @@ class SyncController {
         watchRegistrationUsecase(params: const NoParams()).listen((
           Either<Failure, DeviceRegistrationEntity?> r,
         ) {
+          final String? before = _registration?.orgId;
           r.fold((Failure _) {}, (DeviceRegistrationEntity? reg) => _registration = reg);
           _evaluate();
+          if (_registration != null && _registration!.orgId != before) {
+            unawaited(checkClinic());
+          }
         }),
       )
       ..add(
@@ -72,7 +88,23 @@ class SyncController {
           _evaluate();
         }),
       )
-      ..add(database.statusStream.listen(_onStatus));
+      ..add(database.statusStream.listen(_onStatus))
+      ..add(sessionLost.listen((String _) => unawaited(checkClinic())));
+    if (clinicWatch != null) {
+      _clinicTimer = Timer.periodic(clinicCheckEvery, (Timer _) => unawaited(checkClinic()));
+    }
+  }
+
+  /// Asks the server whether this PC's clinic still exists; when it was deleted, the PC is wiped
+  /// (clinic data, registration, member sessions) and goes back to the sign-in screen. Runs when
+  /// the registration is read, on each connection, when a session is lost, and on a timer.
+  Future<bool> checkClinic() async {
+    final ClinicWatch? watch = clinicWatch;
+    final DeviceRegistrationEntity? reg = _registration;
+    if (watch == null || reg == null || !AppEnv.isSyncConfigured) {
+      return false;
+    }
+    return watch.check(orgId: reg.orgId, orgName: reg.orgName);
   }
 
   Future<void> _evaluate() async {
@@ -100,6 +132,7 @@ class SyncController {
     if (status.connected && !_wasConnectedToServer) {
       _wasConnectedToServer = true;
       unawaited(_recordServerTime());
+      unawaited(checkClinic());
     } else if (!status.connected) {
       _wasConnectedToServer = false;
     }
@@ -130,6 +163,8 @@ class SyncController {
   }
 
   Future<void> dispose() async {
+    _clinicTimer?.cancel();
+    _clinicTimer = null;
     for (final StreamSubscription<Object?> s in _subscriptions) {
       await s.cancel();
     }

@@ -215,6 +215,35 @@ class MemberSessionPool {
       unawaited(client.dispose());
     }
     _clients.clear();
+    final SupabaseClient? anonymous = _anonymous;
+    _anonymous = null;
+    if (anonymous != null) {
+      unawaited(anonymous.dispose());
+    }
+  }
+
+  SupabaseClient? _anonymous;
+
+  /// A client with no member session, for the few calls a PC makes before or after anyone is
+  /// signed in (for example asking whether its clinic still exists).
+  SupabaseClient get anonymousClient => _anonymous ??= _newClient();
+
+  /// Forget every member on this PC (the clinic was deleted): each held or pending session is
+  /// dropped and reported on [sessionLost], and every saved session key is deleted, including
+  /// ones not loaded yet.
+  Future<void> forgetAll() async {
+    final Set<String> ids = <String>{..._clients.keys, ..._pending.keys};
+    for (final String id in ids) {
+      await _drop(id, lost: true);
+    }
+    try {
+      final Map<String, String> saved = await _secureStore.readAll(AuthConstants.sessionKeyPrefix);
+      for (final String key in saved.keys) {
+        await _secureStore.delete(key);
+      }
+    } on Object {
+      AppLogger.error('session pool: saved sessions could not be listed');
+    }
   }
 
   SupabaseClient _newClient() => _clientFactory(supabaseUrl, supabaseAnonKey);
