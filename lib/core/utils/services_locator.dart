@@ -389,6 +389,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => UploadLogoUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAllDiagnosesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveDiagnosisUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPatientDiagnosesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordBalanceReminderUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => TakeDepositUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => VoidInvoiceUsecase(repo: getIt()));

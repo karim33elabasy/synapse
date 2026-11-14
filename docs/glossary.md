@@ -1273,3 +1273,22 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.advice.paid` | متابعة بفلوس | Paid follow-up |
 | `booking.advice.new` | كشف جديد | New visit |
 | `booking.advice.changed` | اخترتي نوع غير المقترح، وده بيتسجل لصاحب العيادة. | You chose another type than the suggestion. It is noted for the owner. |
+| `visits.record.dx_search` | دوّري أو اكتبي تشخيص | Search or type a diagnosis |
+| `visits.record.dx_add` | إضافة «{}» | Add “{}” |
+| `visits.record.dx_all` | كل التخصصات | All specialties |
+| `visits.record.dx_notes` | كلام الدكتور | Doctor's words |
+| `visits.record.dx_notes_hint` | اللي الدكتور قاله زي ما هو | What the doctor said, as it was said |
+| `visits.record.dx_ask` | مفيش تشخيص لسه. ممكن تحفظي برضه. | No diagnosis yet. You can still save. |
+| `visits.record.dx_required` | ضيفي تشخيص أو كلام الدكتور قبل الحفظ. | Add a diagnosis or the doctor's words before saving. |
+| `visits.record.fu_title` | المتابعة والزيارة الجاية | Follow-up and next visit |
+| `visits.record.fu_question` | الدكتور إدّى متابعة؟ | Did the doctor give a follow-up? |
+| `visits.record.fu_no` | لأ | No |
+| `visits.record.fu_free` | مجانًا | Free |
+| `visits.record.fu_paid` | بفلوس | Paid |
+| `visits.record.fu_within` | خلال (أيام) | Within (days) |
+| `visits.record.fu_auto_free` | متابعة مجانية خلال {} يوم من الزيارة دي. | Free follow-up within {} days of this visit. |
+| `visits.record.fu_auto_paid` | متابعة بفلوس خلال {} يوم من الزيارة دي. | Paid follow-up within {} days of this visit. |
+| `visits.record.fu_is_follow_up` | الزيارة دي متابعة. ممكن تتحفظ من غير خدمة. | This visit is a follow-up. It can be saved with no service. |
+| `visits.record.book_next` | احجزي الزيارة الجاية بعد الحفظ | Book the next visit after saving |
+| `visits.record.save_visit` | حفظ الزيارة | Save visit |
+| `visits.profile.diagnoses` | التشخيصات | Diagnoses |

@@ -286,6 +286,17 @@ class WatchDiagnosesUsecase extends StreamUsecase<List<DiagnosisOption>, NoParam
       repo.watchDiagnoses();
 }
 
+/// The diagnoses recorded on a patient's visits, for the profile.
+class WatchPatientDiagnosesUsecase extends StreamUsecase<List<PatientDiagnosis>, String> {
+  const WatchPatientDiagnosesUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<PatientDiagnosis>>> call({required String params}) =>
+      repo.watchPatientDiagnoses(params);
+}
+
 /// The owner accepts a "To review" entry, or reverses it with a reason.
 class DecideReviewFlagUsecase extends MainUsecase<Unit, Acting<DecideFlagParams>> {
   const DecideReviewFlagUsecase({required this.repo});

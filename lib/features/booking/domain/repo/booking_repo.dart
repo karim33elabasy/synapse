@@ -34,7 +34,10 @@ abstract class BookingRepo {
 
   Future<Either<Failure, VisitAdvice>> advise(String contactId, String doctorId, DateTime day);
 
-  Future<Either<Failure, CheckoutFollowUp>> checkoutFollowUp(String doctorId, String? appointmentId);
+  Future<Either<Failure, CheckoutFollowUp>> checkoutFollowUp(
+    String doctorId,
+    String? appointmentId,
+  );
 
   Future<Either<Failure, String>> book(BookParams params);
 

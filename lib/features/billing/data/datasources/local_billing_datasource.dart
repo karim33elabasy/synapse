@@ -71,6 +71,26 @@ class LocalBillingDatasource implements ArrivalHooks {
         ],
       );
 
+  /// The diagnoses recorded on the patient's visits, the latest first.
+  Stream<List<PatientDiagnosis>> watchPatientDiagnoses(String contactId) => db
+      .watch(
+        'SELECT ci.name AS name, MAX(v.visited_at) AS at FROM ${Tables.visitItems} vi '
+        'JOIN ${Tables.visits} v ON v.id = vi.visit_id '
+        'JOIN ${Tables.catalogItems} ci ON ci.id = vi.item_id '
+        "WHERE v.contact_id = ? AND vi.kind = 'diagnosis' AND vi.deleted_at IS NULL "
+        'AND v.deleted_at IS NULL GROUP BY ci.id, ci.name ORDER BY at DESC',
+        parameters: <Object?>[contactId],
+      )
+      .map(
+        (List<DbRow> rows) => <PatientDiagnosis>[
+          for (final DbRow r in rows)
+            PatientDiagnosis(
+              name: (r['name'] as String?) ?? '',
+              lastAt: DateTime.tryParse((r['at'] as String?) ?? '')?.toLocal(),
+            ),
+        ],
+      );
+
   /// Every diagnosis of the clinic (also the ones turned off), for the owner's list.
   Stream<List<DiagnosisItem>> watchAllDiagnoses() => db
       .watch(

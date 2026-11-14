@@ -11,6 +11,8 @@ abstract class BillingRepo {
 
   Stream<Either<Failure, List<DiagnosisOption>>> watchDiagnoses();
 
+  Stream<Either<Failure, List<PatientDiagnosis>>> watchPatientDiagnoses(String contactId);
+
   Stream<Either<Failure, PatientBalance>> watchBalance(String contactId);
 
   Stream<Either<Failure, PatientMoney>> watchMoney(String contactId);

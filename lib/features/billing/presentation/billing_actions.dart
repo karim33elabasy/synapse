@@ -16,6 +16,7 @@ import 'package:synapse/features/billing/presentation/manager/patient_money_cubi
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/billing/presentation/record_visit_sheet.dart';
 import 'package:synapse/features/billing/presentation/widgets/money_dialogs.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 
 /// Opens "Record visit" for a patient: the sheet, then the receipt when something was collected.
 /// Does nothing when the member may not record visits.
@@ -36,6 +37,7 @@ Future<RecordVisitResult?> openRecordVisit(
   final String currency = await f.loadCurrency();
   final String? booked =
       bookedItemId ?? (appointmentId == null ? null : await f.loadBookedItem(appointmentId));
+  final CheckoutFollowUp? checkout = await f.loadCheckout?.call(doctorId, appointmentId);
   if (!context.mounted) {
     return null;
   }
@@ -47,17 +49,37 @@ Future<RecordVisitResult?> openRecordVisit(
     currency: currency,
     appointmentId: appointmentId,
     bookedItemId: booked,
+    checkout: checkout,
   );
+  RecordVisitCubit? made;
   final RecordVisitResult? r = await showRecordVisitSheet(
     context,
-    createCubit: () => f.createRecordVisitCubit(args, settings.roundMinor),
+    createCubit: () => made = f.createRecordVisitCubit(args, settings.roundMinor),
   );
   if (r == null || !context.mounted) {
     return r;
   }
+  // The next visit (specs/visit-flow Phase 3): asked on the sheet, opened once the visit is saved.
+  final RecordVisitState? end = made?.state;
+  Future<void> next() async {
+    if (end == null || !end.bookNext || f.bookNext == null || !context.mounted) {
+      return;
+    }
+    final bool granted = (made?.asksFollowUp ?? false) && end.followUp != FollowUpChoice.none;
+    final bool auto =
+        checkout != null && checkout.asks && checkout.policy.mode == FollowUpMode.auto;
+    await f.bookNext!(
+      context,
+      contactId: contactId,
+      doctorId: doctorId,
+      followUpDays: granted ? end.followUpDays : (auto ? checkout.policy.days : null),
+    );
+  }
+
   final String? receipt = r.receiptNo;
   if (receipt == null) {
     AppToast.show(context, message: BillingStrings.savedNoReceipt.tr(), tone: AppTone.success);
+    await next();
     return r;
   }
   AppToast.show(
@@ -70,6 +92,7 @@ Future<RecordVisitResult?> openRecordVisit(
   for (int i = 0; i < settings.copies; i++) {
     await f.printReceipt(receipt, copy: i > 0);
   }
+  await next();
   return r;
 }
 

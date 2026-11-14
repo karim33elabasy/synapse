@@ -15,6 +15,7 @@ import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/billing/presentation/widgets/patient_diagnoses_section.dart';
 import 'package:synapse/features/billing/presentation/widgets/patient_money_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
@@ -121,6 +122,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                 birthDate: p.birthDate,
               ),
             ),
+            PatientDiagnosesSection(contactId: p.id),
             PatientMoneySection(contactId: p.id),
             const PatientFamilySection(),
             const SizedBox(height: AppSizes.s16),

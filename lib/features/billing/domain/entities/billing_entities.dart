@@ -661,3 +661,14 @@ class DiagnosisOption extends Equatable {
   @override
   List<Object?> get props => <Object?>[id, name, departmentId];
 }
+
+/// A diagnosis the patient was given, for the profile: its name and the last visit that recorded it.
+class PatientDiagnosis extends Equatable {
+  const PatientDiagnosis({required this.name, required this.lastAt});
+
+  final String name;
+  final DateTime? lastAt;
+
+  @override
+  List<Object?> get props => <Object?>[name, lastAt];
+}

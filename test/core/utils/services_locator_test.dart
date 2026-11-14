@@ -224,6 +224,7 @@ void main() {
       getIt<LogoCache>(),
       getIt<WatchAllDiagnosesUsecase>(),
       getIt<SaveDiagnosisUsecase>(),
+      getIt<WatchPatientDiagnosesUsecase>(),
       getIt<RecordBalanceReminderUsecase>(),
       getIt<WatchTodayScreenUsecase>(),
       getIt<WatchTickedStepsUsecase>(),

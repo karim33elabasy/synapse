@@ -335,21 +335,18 @@ class BookCubit extends Cubit<BookState> {
       (List<ServiceEntity> s) =>
           emit(state.copyWith(services: s.where((e) => e.isActive).toList(), servicesLoaded: true)),
     );
-    _on(
-      watchDoctorsUsecase(params: const WatchDoctorsParams()),
-      (List<DoctorEntity> d) {
-        emit(state.copyWith(doctors: d, doctorsLoaded: true));
-        final String? want = _wantDoctor;
-        if (want != null && state.doctor == null) {
-          _wantDoctor = null;
-          for (final DoctorEntity x in d) {
-            if (x.id == want) {
-              chooseDoctor(x);
-            }
+    _on(watchDoctorsUsecase(params: const WatchDoctorsParams()), (List<DoctorEntity> d) {
+      emit(state.copyWith(doctors: d, doctorsLoaded: true));
+      final String? want = _wantDoctor;
+      if (want != null && state.doctor == null) {
+        _wantDoctor = null;
+        for (final DoctorEntity x in d) {
+          if (x.id == want) {
+            chooseDoctor(x);
           }
         }
-      },
-    );
+      }
+    });
     _on(
       watchAllServiceRulesUsecase(params: const NoParams()),
       (List<DoctorServiceRuleEntity> r) => emit(state.copyWith(rules: r)),

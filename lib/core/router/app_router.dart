@@ -19,6 +19,7 @@ import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
@@ -32,6 +33,8 @@ import 'package:synapse/features/billing/presentation/manager/patient_money_cubi
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/review_cubit.dart';
 import 'package:synapse/features/billing/presentation/review_screen.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/calendar_screen.dart';
@@ -65,6 +68,9 @@ import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
+import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
@@ -830,7 +836,49 @@ abstract class AppRouter {
         watchBalance: getIt(),
         resolvePrice: getIt(),
         record: getIt(),
+        saveDiagnosis: getIt(),
       ),
+      watchPatientDiagnoses: (String contactId) =>
+          getIt<WatchPatientDiagnosesUsecase>()(params: contactId).map(
+            (Either<Failure, List<PatientDiagnosis>> r) =>
+                r.getOrElse(() => const <PatientDiagnosis>[]),
+          ),
+      loadCheckout: (String doctorId, String? appointmentId) async =>
+          (await getIt<LoadCheckoutFollowUpUsecase>()(
+            params: (doctorId: doctorId, appointmentId: appointmentId),
+          )).fold<CheckoutFollowUp?>((_) => null, (CheckoutFollowUp v) => v),
+      bookNext:
+          (
+            BuildContext ctx, {
+            required String contactId,
+            required String doctorId,
+            int? followUpDays,
+          }) async {
+            final PatientEntity? p = (await getIt<WatchPatientUsecase>()(
+              params: contactId,
+            ).first).fold<PatientEntity?>((_) => null, (PatientEntity v) => v);
+            if (p == null || !ctx.mounted) {
+              return;
+            }
+            final DateTime today = ClinicTime.at(
+              getIt<ClockService>().now(),
+              ClinicTime.clinicZone,
+            ).date;
+            await openBookSheet(
+              ctx,
+              patient: PatientSummaryEntity(
+                id: p.id,
+                code: p.code,
+                fullName: p.fullName,
+                phone: p.phone,
+                updatedAt: p.updatedAt,
+                birthDate: p.birthDate,
+              ),
+              doctorId: doctorId,
+              day: followUpDays == null ? null : today.add(Duration(days: followUpDays)),
+              kind: followUpDays == null ? null : AppointmentKind.followUp,
+            );
+          },
       createPatientMoneyCubit: (String contactId, String currency) => PatientMoneyCubit(
         contactId: contactId,
         member: member,

@@ -101,8 +101,7 @@ class LocalBookingDatasource {
       policy: policy,
       departmentId: d?['department_id'] as String?,
       isFollowUpVisit:
-          a != null &&
-          (a['kind'] == AppointmentKind.followUp.value || a['follow_up_of'] != null),
+          a != null && (a['kind'] == AppointmentKind.followUp.value || a['follow_up_of'] != null),
     );
   }
 

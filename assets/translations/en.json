@@ -1460,9 +1460,27 @@
   },
   "visits": {
     "record": {
-      "diagnoses": "Diagnoses (optional)",
+      "diagnoses": "Diagnosis",
       "site": "Tooth or body part",
-      "site_hint": "For example 36 or left knee"
+      "site_hint": "For example 36 or left knee",
+      "dx_search": "Search or type a diagnosis",
+      "dx_add": "Add “{}”",
+      "dx_all": "All specialties",
+      "dx_notes": "Doctor's words",
+      "dx_notes_hint": "What the doctor said, as it was said",
+      "dx_ask": "No diagnosis yet. You can still save.",
+      "dx_required": "Add a diagnosis or the doctor's words before saving.",
+      "fu_title": "Follow-up and next visit",
+      "fu_question": "Did the doctor give a follow-up?",
+      "fu_no": "No",
+      "fu_free": "Free",
+      "fu_paid": "Paid",
+      "fu_within": "Within (days)",
+      "fu_auto_free": "Free follow-up within {} days of this visit.",
+      "fu_auto_paid": "Paid follow-up within {} days of this visit.",
+      "fu_is_follow_up": "This visit is a follow-up. It can be saved with no service.",
+      "book_next": "Book the next visit after saving",
+      "save_visit": "Save visit"
     },
     "slip": {
       "title": "Visit slip",
@@ -1472,6 +1490,9 @@
       "doctor": "Doctor",
       "ticket": "Ticket",
       "print": "Print slip"
+    },
+    "profile": {
+      "diagnoses": "Diagnoses"
     }
   },
   "cash": {

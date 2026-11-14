@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 
 /// What the money screens need from the route: who may do what, and how to build their logic.
 class BillingFactory {
@@ -16,6 +17,9 @@ class BillingFactory {
     required this.printSlip,
     this.openCashDay,
     this.recordReminder,
+    this.loadCheckout,
+    this.bookNext,
+    this.watchPatientDiagnoses,
     this.canRecord = false,
     this.canCollect = false,
     this.canVoid = false,
@@ -28,6 +32,22 @@ class BillingFactory {
   final RecordVisitCubit Function(RecordVisitArgs args, int roundMinor) createRecordVisitCubit;
 
   final Future<MoneySettings> Function() loadMoneySettings;
+
+  /// The diagnoses on the patient's past visits (profile). Null hides the card.
+  final Stream<List<PatientDiagnosis>> Function(String contactId)? watchPatientDiagnoses;
+
+  /// The doctor's follow-up rule and specialty for checkout. Null hides the follow-up block.
+  final Future<CheckoutFollowUp?> Function(String doctorId, String? appointmentId)? loadCheckout;
+
+  /// Opens the book sheet for the next visit: the patient and doctor are filled in; [followUpDays] is set
+  /// when the doctor gave a follow-up (the day starts at today plus the days).
+  final Future<void> Function(
+    BuildContext context, {
+    required String contactId,
+    required String doctorId,
+    int? followUpDays,
+  })?
+  bookNext;
   final Future<String> Function() loadCurrency;
 
   /// The service booked for an appointment (null for a walk-in).

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -26,6 +29,7 @@ import 'package:synapse/features/billing/presentation/manager/record_visit_cubit
 import 'package:synapse/features/billing/presentation/method_label.dart';
 import 'package:synapse/features/billing/presentation/widgets/discount_dialog.dart';
 import 'package:synapse/features/billing/presentation/widgets/failure_line.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 
 /// Opens the record-and-collect sheet. Returns what was saved, or null when closed.
@@ -91,11 +95,15 @@ class _ServicesPane extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            if (s.rules.visit.diagnosis != DiagnosisRule.off) ...<Widget>[
+              const _DiagnosisBlock(),
+              const SizedBox(height: AppSizes.s24),
+            ],
             Text(BillingStrings.servicesTitle.tr(), style: context.type.subtitle),
             const SizedBox(height: AppSizes.s8),
             AppTextField(
               key: const ValueKey<String>('record_search'),
-              autofocus: true,
+              autofocus: s.rules.visit.diagnosis == DiagnosisRule.off,
               placeholder: BillingStrings.searchServices.tr(),
               prefixIcon: AppIcons.search,
               onChanged: cubit.search,
@@ -117,21 +125,6 @@ class _ServicesPane extends StatelessWidget {
                     onChanged: (bool _) => cubit.toggle(svc),
                   ),
                 ),
-              if (s.diagnoses.isNotEmpty) ...<Widget>[
-                const SizedBox(height: AppSizes.s16),
-                Text(VisitStrings.diagnosesTitle.tr(), style: context.type.subtitle),
-                const SizedBox(height: AppSizes.s8),
-                for (final DiagnosisOption d in s.diagnoses)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
-                    child: AppCheckbox(
-                      key: ValueKey<String>('dx_${d.id}'),
-                      value: s.pickedDiagnoses.contains(d.id),
-                      label: d.name,
-                      onChanged: (bool _) => cubit.toggleDiagnosis(d.id),
-                    ),
-                  ),
-              ],
             ],
           ],
         );
@@ -175,7 +168,10 @@ class _BillPane extends StatelessWidget {
             const SizedBox(height: AppSizes.s12),
             if (s.picked.isEmpty)
               Text(
-                BillingStrings.emptyBill.tr(),
+                (context.read<RecordVisitCubit>().isFollowUpVisit
+                        ? VisitStrings.fuIsFollowUp
+                        : BillingStrings.emptyBill)
+                    .tr(),
                 style: context.type.body.copyWith(color: c.textMuted),
               )
             else
@@ -217,11 +213,230 @@ class _BillPane extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: AppSizes.s24),
+            const _FollowUpBlock(),
           ],
         );
       },
     );
   }
+}
+
+/// Block 1: diagnosis chips (the doctor's specialty first), search, add, and the doctor's words.
+class _DiagnosisBlock extends StatefulWidget {
+  const _DiagnosisBlock();
+
+  @override
+  State<_DiagnosisBlock> createState() => _DiagnosisBlockState();
+}
+
+class _DiagnosisBlockState extends State<_DiagnosisBlock> {
+  final TextEditingController _search = TextEditingController();
+  final TextEditingController _notes = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add(RecordVisitCubit cubit) async {
+    await cubit.addTypedDiagnosis();
+    if (mounted) {
+      _search.clear();
+      if (_notes.text != cubit.state.notes) {
+        _notes.text = cubit.state.notes;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final RecordVisitCubit cubit = context.read<RecordVisitCubit>();
+    final AppColors c = context.colors;
+    return BlocBuilder<RecordVisitCubit, RecordVisitState>(
+      builder: (BuildContext context, RecordVisitState s) {
+        final bool required = s.rules.visit.diagnosis == DiagnosisRule.required;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s8,
+          children: <Widget>[
+            Text(VisitStrings.diagnosesTitle.tr(), style: context.type.subtitle),
+            AppTextField(
+              key: const ValueKey<String>('dx_search'),
+              controller: _search,
+              autofocus: true,
+              placeholder: VisitStrings.dxSearch.tr(),
+              prefixIcon: AppIcons.search,
+              onChanged: cubit.searchDiagnoses,
+              onSubmitted: (_) {
+                if (cubit.canAddTyped) {
+                  unawaited(_add(cubit));
+                }
+              },
+            ),
+            Wrap(
+              spacing: AppSizes.s8,
+              runSpacing: AppSizes.s8,
+              children: <Widget>[
+                for (final DiagnosisOption d in cubit.shownDiagnoses)
+                  AppChip(
+                    key: ValueKey<String>('dx_${d.id}'),
+                    label: d.name,
+                    selected: s.pickedDiagnoses.contains(d.id),
+                    onPressed: () => cubit.toggleDiagnosis(d.id),
+                  ),
+                if (cubit.canAddTyped)
+                  AppChip(
+                    key: const ValueKey<String>('dx_add'),
+                    label: VisitStrings.dxAdd.tr(args: <String>[s.dxQuery.trim()]),
+                    icon: AppIcons.add,
+                    onPressed: () => unawaited(_add(cubit)),
+                  ),
+                if (s.dxQuery.trim().isEmpty && cubit.hasOtherDiagnoses)
+                  AppChip(
+                    key: const ValueKey<String>('dx_all'),
+                    label: VisitStrings.dxAll.tr(),
+                    selected: s.dxAll,
+                    onPressed: () => cubit.showAllDiagnoses(!s.dxAll),
+                  ),
+              ],
+            ),
+            AppTextField(
+              key: const ValueKey<String>('dx_notes'),
+              controller: _notes,
+              kind: AppTextFieldKind.multiline,
+              label: VisitStrings.dxNotes.tr(),
+              placeholder: VisitStrings.dxNotesHint.tr(),
+              maxLength: 500,
+              onChanged: cubit.setNotes,
+            ),
+            if (s.diagnosisMissing)
+              Text(
+                (required ? VisitStrings.dxRequired : VisitStrings.dxAskWarn).tr(),
+                key: const ValueKey<String>('dx_missing'),
+                style: context.type.caption.copyWith(color: required ? c.danger : c.warning),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Block 4: the follow-up this visit gives, and booking the next visit.
+class _FollowUpBlock extends StatelessWidget {
+  const _FollowUpBlock();
+
+  @override
+  Widget build(BuildContext context) {
+    final RecordVisitCubit cubit = context.read<RecordVisitCubit>();
+    final AppColors c = context.colors;
+    final CheckoutFollowUp? co = cubit.args.checkout;
+    return BlocBuilder<RecordVisitCubit, RecordVisitState>(
+      builder: (BuildContext context, RecordVisitState s) {
+        final bool asks = cubit.asksFollowUp;
+        final bool auto = co != null && co.asks && co.policy.mode == FollowUpMode.auto;
+        final bool next = s.rules.visit.askNextAppointment && co != null;
+        if (!asks && !auto && !next) {
+          return const SizedBox.shrink();
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s8,
+          children: <Widget>[
+            Text(VisitStrings.fuTitle.tr(), style: context.type.subtitle),
+            if (auto)
+              Text(
+                (co.policy.fee == FollowUpFee.free
+                        ? VisitStrings.fuAutoFree
+                        : VisitStrings.fuAutoPaid)
+                    .tr(args: <String>['${co.policy.days}']),
+                key: const ValueKey<String>('fu_auto'),
+                style: context.type.body.copyWith(color: c.textSecondary),
+              ),
+            if (asks)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: AppSizes.s12,
+                children: <Widget>[
+                  Flexible(
+                    child: AppSegmented<FollowUpChoice>(
+                      key: const ValueKey<String>('fu_choice'),
+                      label: VisitStrings.fuQuestion.tr(),
+                      value: s.followUp,
+                      onChanged: cubit.setFollowUp,
+                      segments: <AppSegment<FollowUpChoice>>[
+                        AppSegment<FollowUpChoice>(
+                          value: FollowUpChoice.none,
+                          label: VisitStrings.fuNo.tr(),
+                        ),
+                        AppSegment<FollowUpChoice>(
+                          value: FollowUpChoice.free,
+                          label: VisitStrings.fuFree.tr(),
+                        ),
+                        AppSegment<FollowUpChoice>(
+                          value: FollowUpChoice.paid,
+                          label: VisitStrings.fuPaid.tr(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (s.followUp != FollowUpChoice.none)
+                    SizedBox(
+                      width: 120,
+                      child: _DaysField(initial: s.followUpDays, onChanged: cubit.setFollowUpDays),
+                    ),
+                ],
+              ),
+            if (next)
+              AppCheckbox(
+                key: const ValueKey<String>('book_next'),
+                value: s.bookNext,
+                label: VisitStrings.bookNext.tr(),
+                onChanged: cubit.setBookNext,
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _DaysField extends StatefulWidget {
+  const _DaysField({required this.initial, required this.onChanged});
+
+  final int initial;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_DaysField> createState() => _DaysFieldState();
+}
+
+class _DaysFieldState extends State<_DaysField> {
+  late final TextEditingController _c = TextEditingController(text: '${widget.initial}');
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppTextField(
+    key: const ValueKey<String>('fu_days'),
+    controller: _c,
+    kind: AppTextFieldKind.number,
+    label: VisitStrings.fuWithin.tr(),
+    maxLength: 3,
+    onChanged: (String v) {
+      final int? n = int.tryParse(v.trim());
+      if (n != null) {
+        widget.onChanged(n);
+      }
+    },
+  );
 }
 
 class _LineRow extends StatelessWidget {
@@ -440,16 +655,18 @@ class _Footer extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: <Widget>[
-                AppButton(
-                  key: const ValueKey<String>('save_no_pay'),
-                  label: BillingStrings.saveNoPay.tr(),
-                  variant: AppButtonVariant.secondary,
-                  onPressed: cubit.canSave ? () => cubit.save(collect: false) : null,
-                ),
+                if (s.picked.isNotEmpty)
+                  AppButton(
+                    key: const ValueKey<String>('save_no_pay'),
+                    label: BillingStrings.saveNoPay.tr(),
+                    variant: AppButtonVariant.secondary,
+                    onPressed: cubit.canSave ? () => cubit.save(collect: false) : null,
+                  ),
                 const SizedBox(width: AppSizes.s8),
                 AppButton(
                   key: const ValueKey<String>('save_print'),
-                  label: BillingStrings.saveAndPrint.tr(),
+                  label: (s.picked.isEmpty ? VisitStrings.saveVisit : BillingStrings.saveAndPrint)
+                      .tr(),
                   isLoading: s.saving,
                   onPressed: cubit.canSave ? () => cubit.save(collect: true) : null,
                 ),
