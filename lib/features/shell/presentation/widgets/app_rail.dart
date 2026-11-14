@@ -10,6 +10,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
+import 'package:synapse/core/widgets/brand_logo.dart';
 
 class RailDestination {
   const RailDestination({
@@ -150,36 +151,23 @@ class AppRail extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
                 children: <Widget>[
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: c.signal,
-                      borderRadius: BorderRadius.circular(AppSizes.r8),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'S',
-                      style: context.type
-                          .numeric(context.type.subtitle)
-                          .copyWith(color: c.rail, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  if (expanded) ...<Widget>[
-                    const SizedBox(width: AppSizes.s12),
+                  if (expanded)
                     Flexible(
-                      child: Text(
-                        CommonStrings.appName.tr(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.type.subtitle.copyWith(
-                          color: c.onRailStrong,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: BrandLockup(
+                          height: AppSizes.s32,
+                          onDark: true,
+                          semanticLabel: CommonStrings.appName.tr(),
                         ),
                       ),
+                    )
+                  else
+                    Tooltip(
+                      message: CommonStrings.appName.tr(),
+                      child: const BrandSymbol(height: AppSizes.s32),
                     ),
-                  ],
                 ],
               ),
             ),

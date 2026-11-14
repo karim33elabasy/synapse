@@ -1,11 +1,11 @@
 {
-    "name": "synapse",
-    "short_name": "synapse",
+    "name": "SYNAPSE",
+    "short_name": "SYNAPSE",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "Clinic management system",
+    "background_color": "#0B0F17",
+    "theme_color": "#0B1533",
+    "description": "SYNAPSE - clinic management system",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

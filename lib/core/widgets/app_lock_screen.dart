@@ -7,6 +7,7 @@ import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/brand_logo.dart';
 
 /// The full-window frame of every screen shown while nobody is working: sign-in, set-up and
 /// the lock screen. It is opaque: nothing of the app underneath shows through (privacy:
@@ -97,7 +98,7 @@ class _FormSide extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     if (!wide) ...<Widget>[
-                      const Center(child: _BrandMark(size: AppSizes.s48)),
+                      const Center(child: BrandSymbol(height: AppSizes.s48)),
                       const SizedBox(height: AppSizes.s16),
                       Text(
                         heading,
@@ -223,7 +224,7 @@ class _BrandPanel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const _BrandMark(size: AppSizes.s48),
+                  const BrandLockup(height: AppSizes.s48, onDark: true),
                   const Spacer(),
                   Text(
                     heading,
@@ -281,34 +282,6 @@ class _Promise extends StatelessWidget {
           child: Text(text, style: context.type.body.copyWith(color: c.onRail)),
         ),
       ],
-    );
-  }
-}
-
-/// The product's mark: a rounded tile from primary to signal with a pulse line.
-class _BrandMark extends StatelessWidget {
-  const _BrandMark({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors c = context.colors;
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[c.primary, c.signal],
-          ),
-          borderRadius: BorderRadius.circular(AppSizes.r12),
-          boxShadow: AppShadows.level1(c),
-        ),
-        child: Icon(AppIcons.pulse, size: size * 0.55, color: c.onPrimary),
-      ),
     );
   }
 }

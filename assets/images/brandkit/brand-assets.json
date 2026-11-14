@@ -1,0 +1,16 @@
+{
+  "brand": "SYNAPSE",
+  "wordmark_font": "Inter Display Semibold",
+  "colors": {
+    "light_text": "#101828",
+    "dark_canvas": "#0B0F17",
+    "dark_text": "#F2F4F7",
+    "primary": "#2F5BEA",
+    "signal": "#0FB5A6",
+    "rail": "#0B1533"
+  },
+  "app_icon_master": "SYNAPSE-app-icon-1024.png",
+  "horizontal_light": "SYNAPSE-horizontal-light.png",
+  "horizontal_dark": "SYNAPSE-horizontal-dark.png",
+  "android_adaptive_foreground": "SYNAPSE-android-adaptive-foreground-432.png"
+}
