@@ -16,6 +16,7 @@ import 'package:synapse/features/booking/data/datasources/local_booking_datasour
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
@@ -230,17 +231,22 @@ class TestClinicDatasource {
         for (int k = 0; k < min(4, free.length); k++) {
           final FreeTime t = free[(k * 3) % free.length];
           try {
+            // As in the app: no service is chosen and the visit type follows the clinic's rule.
+            final String contactId = patientIds[random.nextInt(patientIds.length)];
+            final VisitAdvice advice = await booking.advise(contactId, doctorId, day);
             await booking.book(
               BookParams(
                 member: null,
-                contactId: patientIds[random.nextInt(patientIds.length)],
+                contactId: contactId,
                 doctorId: doctorId,
                 branchId: branch,
                 date: day,
                 startsMin: t.startsMin,
                 minutes: 30,
                 settings: const BookingSettings(),
-                kind: random.nextInt(4) == 0 ? AppointmentKind.followUp : AppointmentKind.newVisit,
+                kind: advice.kind,
+                kindSuggested: advice.kind,
+                followUpOf: advice.kind == AppointmentKind.followUp ? advice.last?.visitId : null,
                 source: random.nextBool() ? AppointmentSource.phone : AppointmentSource.desk,
                 sameDayConfirmed: true,
               ),
@@ -357,19 +363,23 @@ class TestClinicDatasource {
           unitPriceMinor: r['default_price_minor']! as int,
           listPriceMinor: r['default_price_minor']! as int,
         );
-        Future<RecordVisitResult> visit(int n, List<DbRow> rows, int? pay) => money.recordVisit(
-          RecordVisitParams(
-            contactId: patientIds[n],
-            doctorId: doctorIds.first,
-            branchId: branch,
-            roundMinor: 100,
-            lines: <VisitLineParams>[for (final DbRow r in rows) line(r)],
-            collect: pay == null ? null : CollectPart(amountMinor: pay, methodId: methodId),
-          ),
-        );
+        // [grant]: the doctor gave a free follow-up within 14 days (specs/visit-flow).
+        Future<RecordVisitResult> visit(int n, List<DbRow> rows, int? pay, {bool grant = false}) =>
+            money.recordVisit(
+              RecordVisitParams(
+                contactId: patientIds[n],
+                doctorId: doctorIds.first,
+                branchId: branch,
+                roundMinor: 100,
+                lines: <VisitLineParams>[for (final DbRow r in rows) line(r)],
+                collect: pay == null ? null : CollectPart(amountMinor: pay, methodId: methodId),
+                followUpDays: grant ? 14 : null,
+                followUpFee: grant ? 'free' : null,
+              ),
+            );
         final int full =
             (priced[0]['default_price_minor']! as int) + (priced[1]['default_price_minor']! as int);
-        final RecordVisitResult paid = await visit(0, priced.take(2).toList(), full);
+        final RecordVisitResult paid = await visit(0, priced.take(2).toList(), full, grant: true);
         final RecordVisitResult part = await visit(1, priced.take(2).toList(), full ~/ 2);
         await visit(2, <DbRow>[priced[0]], null);
         final RecordVisitResult toVoid = await visit(3, <DbRow>[priced[1]], null);

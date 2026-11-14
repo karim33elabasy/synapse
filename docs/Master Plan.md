@@ -544,12 +544,13 @@ The **colleague** is a panel of guided steps. It watches what is happening and s
 - **Timeline:** every appointment, visit, service, diagnosis and payment in one list, each marked with its branch. The profile shows the branch that first registered the patient.
 - **Account:** total billed, paid and owed; instalments; deposits.
 - **Notes and flags** (VIP, often late). Consent per channel is recorded now so Phase 2 can use it.
+- **Diagnoses:** the diagnoses recorded on past visits show on the profile as tags, the latest first.
 - **Search** by name, phone or patient number, instant and offline.
 - **Merge** two records of the same person, with a preview, logged.
 
 ### 7.4 Doctors, shifts and absence
 
-- **Profile:** name, title, specialty, phone, branches, services offered with any personal prices, booking policy, share model.
+- **Profile:** name, title, specialty, phone, branches, services offered with any personal prices, booking policy, follow-up rule (its own, or the specialty's or clinic's), share model.
 - **Shifts:** working days and hours per branch, with a validity period for seasonal schedules.
 - **Absence:** record that a doctor is away for a day or a period. The system lists every affected appointment and for each offers: a substitute doctor (the appointment keeps the original doctor's name beside the substitute's), a new time, or cancel. It then creates a call list for reception; in Phase 2 the patients are also messaged automatically.
 - **Late or leaving early:** the same screen shifts or shortens one day's shift.
@@ -567,6 +568,8 @@ Each doctor (or specialty) follows one booking policy, chosen in setup:
 | Mixed | Fixed times with a share of each period kept for walk-ins | Most clinics in Egypt |
 
 - **Policy settings:** slot length, maximum patients per period, overbooking allowed or not, free or reduced follow-up within N days, deposit, minutes before a no-show is marked.
+- **Booking never asks for a service.** Reception picks the patient, then a specialty (its doctors are listed with the next free day, soonest first) or a doctor, then the day and time. The app picks the entry service itself: the doctor's consultation, or the follow-up service for a follow-up. The owner chooses whether booking starts with specialty or doctor, specialty first, or doctor only.
+- **New visit or follow-up, three levels:** the doctor's rule wins over the specialty's, which wins over the clinic's. Each rule has a mode (automatic within N days of the last visit, the doctor decides at checkout, or no follow-ups), the days, free or paid, and how many free follow-ups one visit gives. The booking and walk-in sheets suggest the type and say why ("Last visit 12 Sep, 63 days ago; follow-up was until 26 Sep"). Reception can change it; the change is kept in the audit log. A free follow-up makes no invoice.
 - **Calendar:** one column per doctor, filter by specialty and branch; drag to move; colours by status.
 - **Check-in** puts the patient in that doctor's queue and gives a ticket number.
 - **Queue screen:** waiting, called, in the room, done. "Call next" follows the policy's order.
@@ -579,7 +582,8 @@ Each doctor (or specialty) follows one booking policy, chosen in setup:
 Doctors do not use the system yet, so the receptionist records the visit from the doctor's slip.
 
 - At check-in the app can print a **visit slip** (PDF): patient, doctor, and a tick list of that doctor's common services and diagnoses.
-- After the visit the receptionist ticks the same items on screen. **Services are required** (they drive the invoice); **diagnosis is optional** (it drives Phase 2 marketing).
+- After the visit the receptionist records it on one sheet in four blocks: **diagnosis** (tags, the doctor's specialty first, with search, add in place, and the doctor's own words), **services** (prices from the list, editable), **payment** (all, part or later), and **follow-up and next visit** (the doctor's decision: none, free or paid within N days; then the book sheet opens with the patient, doctor and day filled in).
+- **Services are required**, except on a follow-up visit, which can be saved with none. **Diagnosis** follows the clinic's rule: not asked, asked (a warning, save allowed) or required. It drives Phase 2 marketing.
 - A tooth number or body part can be noted per service.
 - Saving creates the visit, its items, the invoice lines, and the events.
 

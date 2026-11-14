@@ -54,4 +54,8 @@ One line each: the idea, where it came from, and the slice or release it might j
 - The visit slip does not print the logo yet (receipts and closing reports do).
 - Golden and gallery entries for the denomination grid, the step card and the action tile.
 - Rich patient-history labels for money events (`balance_reminded` is written; it shows as a general change).
-
+- Visit flow: treatment plans with sessions and instalment dates (slice 017); for now several services on one invoice with part payment.
+- Visit flow: a 0.00 invoice line for a free follow-up, if the owner wants free visits in money reports.
+- Visit flow: limit who may record the doctor's follow-up decision (now anyone with `visits.record`).
+- Visit flow: diagnosis tags feeding marketing rules (slice 021); the doctor's own screen for diagnosis and follow-up (028+).
+- Visit flow: the walk-in sheet picks a doctor only (no specialty chips yet).
