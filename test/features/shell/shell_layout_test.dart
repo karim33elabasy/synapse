@@ -57,6 +57,8 @@ void main() {
     expect(find.text('المرضى'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey<String>('language_switch')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('language_english')));
+    await tester.pumpAndSettle();
     expect(find.text('Patients'), findsWidgets);
     expect(find.text('المرضى'), findsNothing);
     expect(tester.getTopLeft(find.byType(AppRail)).dx, 0);

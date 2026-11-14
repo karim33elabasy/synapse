@@ -80,7 +80,12 @@ Future<void> pumpApp(
   final FakeDeviceSettingsRepo repo = FakeDeviceSettingsRepo(mode);
   await tester.pumpWidget(
     EasyLocalization(
-      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+      supportedLocales: const <Locale>[
+        Locale('ar', 'EG'),
+        Locale('ar', 'SA'),
+        Locale('ar'),
+        Locale('en'),
+      ],
       path: 'assets/translations',
       startLocale: locale,
       fallbackLocale: const Locale('en'),
