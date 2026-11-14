@@ -8,6 +8,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
@@ -491,6 +492,9 @@ class BookCubit extends Cubit<BookState> {
   }
 
   void chooseSource(AppointmentSource s) => emit(state.copyWith(source: s));
+
+  /// How the clinic starts a booking: specialty chips, the doctor list, or both.
+  BookBy get bookBy => _clinic.visit.bookBy;
 
   int get _minutes => state.entryService?.durationMin ?? state.settings.defaultMinutes;
 

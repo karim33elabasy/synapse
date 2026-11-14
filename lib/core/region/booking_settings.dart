@@ -33,6 +33,9 @@ class BookingSettings {
     this.allowOver = false,
     this.lateAfterMin = 15,
     this.followUpDays = 14,
+    this.followUpMode,
+    this.followUpFee = 'free',
+    this.followUpMaxFree = 1,
   });
 
   /// Reads a `settings.booking` object or a `doctor_booking_settings` row; missing or bad values
@@ -46,6 +49,12 @@ class BookingSettings {
     }
     int? asInt(Object? v) => v is num ? v.toInt() : (v is String ? int.tryParse(v) : null);
     bool? asBool(Object? v) => v is bool ? v : (v is num ? v != 0 : null);
+    String? oneOf(Object? v, List<String> allowed) => allowed.contains(v) ? v! as String : null;
+    // The clinic keeps the policy as `follow_up: {mode, days, fee, max_free}`; a doctor's row has columns.
+    final Object? rawPolicy = m['follow_up'];
+    final Map<dynamic, dynamic>? f = rawPolicy is Map ? rawPolicy : null;
+    final bool row = m.containsKey('follow_up_mode');
+    final String? mode = oneOf(row ? m['follow_up_mode'] : f?['mode'], followUpModes);
     return BookingSettings(
       mode: m['mode'] == null ? fallback.mode : BookingMode.fromValue(m['mode']),
       queueRule: m['queue_rule'] == null
@@ -57,7 +66,16 @@ class BookingSettings {
           : fallback.maxPerPeriod,
       allowOver: asBool(m['allow_over']) ?? fallback.allowOver,
       lateAfterMin: asInt(m['late_after_min']) ?? fallback.lateAfterMin,
-      followUpDays: asInt(m['follow_up_days']) ?? fallback.followUpDays,
+      followUpDays: asInt(f?['days']) ?? asInt(m['follow_up_days']) ?? fallback.followUpDays,
+      followUpMode: row || f != null ? mode : fallback.followUpMode,
+      followUpFee:
+          oneOf(row ? m['follow_up_fee'] : f?['fee'], followUpFees) ??
+          (mode == null ? fallback.followUpFee : 'free'),
+      followUpMaxFree: row
+          ? (mode == null ? fallback.followUpMaxFree : asInt(m['follow_up_max_free']))
+          : (f != null && f.containsKey('max_free')
+                ? asInt(f['max_free'])
+                : fallback.followUpMaxFree),
     );
   }
 
@@ -71,6 +89,20 @@ class BookingSettings {
   final int lateAfterMin;
   final int followUpDays;
 
+  /// `auto`, `doctor_decides` or `none` (specs/visit-flow §3.3). Null: a doctor follows the specialty
+  /// or the clinic; for the clinic it means `auto`.
+  final String? followUpMode;
+
+  /// `free` or `paid`.
+  final String followUpFee;
+
+  /// Free follow-ups one visit gives; null = no limit.
+  final int? followUpMaxFree;
+
+  static const List<String> followUpModes = <String>['auto', 'doctor_decides', 'none'];
+  static const List<String> followUpFees = <String>['free', 'paid'];
+
+  /// The clinic's `settings.booking` object.
   Map<String, dynamic> toMap() => <String, dynamic>{
     'mode': mode.value,
     'queue_rule': queueRule.value,
@@ -79,6 +111,12 @@ class BookingSettings {
     'allow_over': allowOver,
     'late_after_min': lateAfterMin,
     'follow_up_days': followUpDays,
+    'follow_up': <String, dynamic>{
+      'mode': followUpMode ?? 'auto',
+      'days': followUpDays,
+      'fee': followUpFee,
+      'max_free': followUpMaxFree,
+    },
   };
 
   BookingSettings copyWith({
@@ -89,6 +127,9 @@ class BookingSettings {
     bool? allowOver,
     int? lateAfterMin,
     int? followUpDays,
+    String? Function()? followUpMode,
+    String? followUpFee,
+    int? Function()? followUpMaxFree,
   }) => BookingSettings(
     mode: mode ?? this.mode,
     queueRule: queueRule ?? this.queueRule,
@@ -97,5 +138,8 @@ class BookingSettings {
     allowOver: allowOver ?? this.allowOver,
     lateAfterMin: lateAfterMin ?? this.lateAfterMin,
     followUpDays: followUpDays ?? this.followUpDays,
+    followUpMode: followUpMode != null ? followUpMode() : this.followUpMode,
+    followUpFee: followUpFee ?? this.followUpFee,
+    followUpMaxFree: followUpMaxFree != null ? followUpMaxFree() : this.followUpMaxFree,
   );
 }

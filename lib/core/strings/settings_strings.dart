@@ -59,4 +59,16 @@ abstract class SettingsStrings {
   static const String reasonsSave = 'settings.booking.reasons_save';
   static const String reasonTooLong = 'settings.booking.reason_too_long';
   static const String reasonDragHint = 'settings.booking.reason_drag';
+  static const String visitTitle = 'settings.visit.title';
+  static const String visitIntro = 'settings.visit.intro';
+  static const String visitDiagnosis = 'settings.visit.diagnosis';
+  static const String visitDxOff = 'settings.visit.dx_off';
+  static const String visitDxAsk = 'settings.visit.dx_ask';
+  static const String visitDxRequired = 'settings.visit.dx_required';
+  static const String visitAskNext = 'settings.visit.ask_next';
+  static const String visitBookBy = 'settings.visit.book_by';
+  static const String visitBookByBoth = 'settings.visit.book_by_both';
+  static const String visitBookByDoctor = 'settings.visit.book_by_doctor';
+  static const String visitBookBySpecialty = 'settings.visit.book_by_specialty';
+  static const String visitSave = 'settings.visit.save';
 }

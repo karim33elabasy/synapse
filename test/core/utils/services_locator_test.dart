@@ -126,6 +126,7 @@ void main() {
       getIt<SetBranchPriceUsecase>(),
       getIt<SetClinicPriceUsecase>(),
       getIt<SetDepartmentActiveUsecase>(),
+      getIt<SetDepartmentFollowUpUsecase>(),
       getIt<SetDoctorActiveUsecase>(),
       getIt<SetDoctorPriceUsecase>(),
       getIt<SetServiceActiveUsecase>(),

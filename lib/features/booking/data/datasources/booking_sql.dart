@@ -39,7 +39,8 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
 
   static const String settings =
       'SELECT id, doctor_id, mode, queue_rule, default_minutes, max_per_period, allow_over, '
-      'late_after_min, follow_up_days, deleted_at FROM ${Tables.doctorBookingSettings} '
+      'late_after_min, follow_up_days, follow_up_mode, follow_up_fee, follow_up_max_free, deleted_at '
+      'FROM ${Tables.doctorBookingSettings} '
       'WHERE doctor_id = ? LIMIT 1';
 
   static const String schedules =

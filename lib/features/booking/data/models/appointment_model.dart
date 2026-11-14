@@ -45,6 +45,9 @@ abstract class BookingSettingsModel {
         DoctorBookingSettingsCols.allowOver: r[DoctorBookingSettingsCols.allowOver],
         DoctorBookingSettingsCols.lateAfterMin: r[DoctorBookingSettingsCols.lateAfterMin],
         DoctorBookingSettingsCols.followUpDays: r[DoctorBookingSettingsCols.followUpDays],
+        DoctorBookingSettingsCols.followUpMode: r[DoctorBookingSettingsCols.followUpMode],
+        DoctorBookingSettingsCols.followUpFee: r[DoctorBookingSettingsCols.followUpFee],
+        DoctorBookingSettingsCols.followUpMaxFree: r[DoctorBookingSettingsCols.followUpMaxFree],
       }, fallback: fallback);
 
   static DbRow toRow(String doctorId, BookingSettings s) => <String, Object?>{
@@ -56,5 +59,8 @@ abstract class BookingSettingsModel {
     DoctorBookingSettingsCols.allowOver: s.allowOver ? 1 : 0,
     DoctorBookingSettingsCols.lateAfterMin: s.lateAfterMin,
     DoctorBookingSettingsCols.followUpDays: s.followUpDays,
+    DoctorBookingSettingsCols.followUpMode: s.followUpMode,
+    DoctorBookingSettingsCols.followUpFee: s.followUpMode == null ? null : s.followUpFee,
+    DoctorBookingSettingsCols.followUpMaxFree: s.followUpMode == null ? null : s.followUpMaxFree,
   };
 }

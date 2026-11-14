@@ -143,4 +143,22 @@ abstract class BookingStrings {
   static const String advicePaid = 'booking.advice.paid';
   static const String adviceNew = 'booking.advice.new';
   static const String adviceChanged = 'booking.advice.changed';
+  static const String fuMode = 'booking.settings.fu_mode';
+  static const String fuInherit = 'booking.settings.fu_inherit';
+  static const String fuAuto = 'booking.settings.fu_auto';
+  static const String fuDoctor = 'booking.settings.fu_doctor';
+  static const String fuNone = 'booking.settings.fu_none';
+  static const String fuInheritHint = 'booking.settings.fu_inherit_hint';
+  static const String fuAutoHint = 'booking.settings.fu_auto_hint';
+  static const String fuDoctorHint = 'booking.settings.fu_doctor_hint';
+  static const String fuNoneHint = 'booking.settings.fu_none_hint';
+  static const String fuFee = 'booking.settings.fu_fee';
+  static const String fuFeeFree = 'booking.settings.fu_fee_free';
+  static const String fuFeePaid = 'booking.settings.fu_fee_paid';
+  static const String fuMaxFree = 'booking.settings.fu_max_free';
+  static const String fuMaxFreeHint = 'booking.settings.fu_max_free_hint';
+  static const String fuSpecialtyTitle = 'booking.settings.fu_specialty_title';
+  static const String fuSpecialtyButton = 'booking.settings.fu_specialty_button';
+  static const String fuInheritClinic = 'booking.settings.fu_inherit_clinic';
+  static const String fuInheritClinicHint = 'booking.settings.fu_inherit_clinic_hint';
 }

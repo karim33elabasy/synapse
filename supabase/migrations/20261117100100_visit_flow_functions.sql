@@ -33,6 +33,9 @@ begin
 end;
 $$;
 
+revoke all on function public.follow_up_policy_ok(jsonb) from public, anon;
+grant execute on function public.follow_up_policy_ok(jsonb) to authenticated;
+
 -- A specialty's own follow-up policy must have the same shape.
 alter table public.departments
   add constraint departments_follow_up_shape check (public.follow_up_policy_ok(follow_up));

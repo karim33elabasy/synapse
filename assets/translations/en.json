@@ -476,6 +476,20 @@
       "reasons_save": "Save the reasons",
       "reason_too_long": "Write both texts, up to 60 characters each.",
       "reason_drag": "Drag a reason by its handle to change the order."
+    },
+    "visit": {
+      "title": "Visit flow",
+      "intro": "How booking starts and what checkout asks for. The follow-up rule is in Booking and queue above.",
+      "diagnosis": "Diagnosis at checkout",
+      "dx_off": "Not asked",
+      "dx_ask": "Asked, can be skipped",
+      "dx_required": "Required",
+      "ask_next": "Offer to book the next visit at checkout",
+      "book_by": "Booking starts with",
+      "book_by_both": "Specialty or doctor",
+      "book_by_doctor": "Doctor only",
+      "book_by_specialty": "Specialty first",
+      "save": "Save visit flow"
     }
   },
   "sync": {
@@ -1100,7 +1114,25 @@
       "using_clinic": "This doctor follows the clinic defaults.",
       "apply_all": "Apply to all doctors",
       "saved": "Booking settings saved",
-      "invalid": "Check the numbers: one is outside its range."
+      "invalid": "Check the numbers: one is outside its range.",
+      "fu_mode": "Follow-up visits",
+      "fu_inherit": "Like the specialty or the clinic",
+      "fu_auto": "Automatic",
+      "fu_doctor": "The doctor decides",
+      "fu_none": "No follow-ups",
+      "fu_inherit_hint": "Uses the specialty's rule, or the clinic's when the specialty has none.",
+      "fu_auto_hint": "A visit within the days below after the last visit with the same doctor is a follow-up.",
+      "fu_doctor_hint": "A follow-up only when the doctor gives one at checkout. The values below are the starting choice.",
+      "fu_none_hint": "Every visit is a new visit.",
+      "fu_fee": "Follow-up fee",
+      "fu_fee_free": "Free",
+      "fu_fee_paid": "Paid (the follow-up service price)",
+      "fu_max_free": "Free follow-ups per visit",
+      "fu_max_free_hint": "Leave empty for no limit. Up to 20.",
+      "fu_specialty_title": "Follow-up for {}",
+      "fu_specialty_button": "Follow-up rule",
+      "fu_inherit_clinic": "Like the clinic",
+      "fu_inherit_clinic_hint": "This specialty uses the clinic's rule."
     },
     "advice": {
       "first": "First visit with {}.",

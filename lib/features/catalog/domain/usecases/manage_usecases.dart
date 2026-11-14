@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
@@ -87,5 +88,23 @@ class SetDepartmentActiveUsecase extends MainUsecase<Unit, SetActiveParams> {
       return const Left<Failure, Unit>(NotAllowedFailure());
     }
     return repo.setDepartmentActive(params: params);
+  }
+}
+
+/// Sets a specialty's own follow-up policy, or clears it so the specialty follows the clinic.
+class SetDepartmentFollowUpUsecase
+    extends MainUsecase<Unit, ({String id, Map<String, Object?>? policy, CurrentMember? member})> {
+  const SetDepartmentFollowUpUsecase({required this.repo});
+
+  final CatalogRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({
+    required ({String id, Map<String, Object?>? policy, CurrentMember? member}) params,
+  }) async {
+    if (params.member == null || !params.member!.can(Permission.catalogManage)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.setDepartmentFollowUp(params.id, params.policy);
   }
 }

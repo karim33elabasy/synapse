@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
+import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
@@ -79,6 +80,11 @@ class ClinicRulesSections extends StatelessWidget {
               busy: s.busy,
             ),
             _BookingSection(rules: rules, busy: s.busy),
+            _VisitSection(
+              key: ValueKey<String>('visit_${rules.visit.toMap()}'),
+              initial: rules.visit,
+              busy: s.busy,
+            ),
           ],
         );
       },
@@ -222,6 +228,93 @@ class _RegionSectionState extends State<_RegionSection> {
               label: SettingsStrings.regionSave.tr(),
               isLoading: widget.busy,
               onPressed: widget.busy ? null : _save,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Visit flow -----------------------------------------------------------------------------------
+
+/// How booking starts and what checkout asks for (specs/visit-flow Phase 4).
+class _VisitSection extends StatefulWidget {
+  const _VisitSection({required this.initial, required this.busy, super.key});
+
+  final VisitSettings initial;
+  final bool busy;
+
+  @override
+  State<_VisitSection> createState() => _VisitSectionState();
+}
+
+class _VisitSectionState extends State<_VisitSection> {
+  late VisitSettings _v = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final ClinicRulesCubit cubit = context.read<ClinicRulesCubit>();
+    return AppSection(
+      title: SettingsStrings.visitTitle.tr(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s16,
+        children: <Widget>[
+          Text(SettingsStrings.visitIntro.tr(), style: context.type.caption),
+          AppSegmented<BookBy>(
+            key: const ValueKey<String>('visit_book_by'),
+            label: SettingsStrings.visitBookBy.tr(),
+            value: _v.bookBy,
+            onChanged: (BookBy b) => setState(() => _v = _v.copyWith(bookBy: b)),
+            segments: <AppSegment<BookBy>>[
+              AppSegment<BookBy>(value: BookBy.both, label: SettingsStrings.visitBookByBoth.tr()),
+              AppSegment<BookBy>(
+                value: BookBy.specialty,
+                label: SettingsStrings.visitBookBySpecialty.tr(),
+              ),
+              AppSegment<BookBy>(
+                value: BookBy.doctor,
+                label: SettingsStrings.visitBookByDoctor.tr(),
+              ),
+            ],
+          ),
+          AppSegmented<DiagnosisRule>(
+            key: const ValueKey<String>('visit_diagnosis'),
+            label: SettingsStrings.visitDiagnosis.tr(),
+            value: _v.diagnosis,
+            onChanged: (DiagnosisRule r) => setState(() => _v = _v.copyWith(diagnosis: r)),
+            segments: <AppSegment<DiagnosisRule>>[
+              AppSegment<DiagnosisRule>(
+                value: DiagnosisRule.off,
+                label: SettingsStrings.visitDxOff.tr(),
+              ),
+              AppSegment<DiagnosisRule>(
+                value: DiagnosisRule.ask,
+                label: SettingsStrings.visitDxAsk.tr(),
+              ),
+              AppSegment<DiagnosisRule>(
+                value: DiagnosisRule.required,
+                label: SettingsStrings.visitDxRequired.tr(),
+              ),
+            ],
+          ),
+          AppCheckbox(
+            key: const ValueKey<String>('visit_ask_next'),
+            value: _v.askNextAppointment,
+            label: SettingsStrings.visitAskNext.tr(),
+            onChanged: (bool? on) =>
+                setState(() => _v = _v.copyWith(askNextAppointment: on ?? false)),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: AppButton(
+              key: const ValueKey<String>('visit_save'),
+              label: SettingsStrings.visitSave.tr(),
+              isLoading: widget.busy,
+              onPressed: widget.busy || _v == widget.initial
+                  ? null
+                  : () => unawaited(cubit.save(<String, dynamic>{'visit': _v.toMap()})),
             ),
           ),
         ],

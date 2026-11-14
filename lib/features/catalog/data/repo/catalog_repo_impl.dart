@@ -155,6 +155,14 @@ class CatalogRepoImpl with RepoExecutor implements CatalogRepo {
       return unit;
     });
   }
+
+  @override
+  Future<Either<Failure, Unit>> setDepartmentFollowUp(String id, Map<String, Object?>? policy) {
+    return execute<Unit>(() async {
+      await datasource.setDepartmentFollowUp(id: id, policy: policy);
+      return unit;
+    });
+  }
 }
 
 class PresetRepoImpl with RepoExecutor implements PresetRepo {

@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
@@ -37,7 +38,31 @@ class ManageCatalogCubit extends Cubit<ManageCatalogState> {
     required this.saveDepartmentUsecase,
     required this.setServiceActiveUsecase,
     required this.setDepartmentActiveUsecase,
+    this.setDepartmentFollowUpUsecase,
   }) : super(const ManageCatalogState());
+
+  final SetDepartmentFollowUpUsecase? setDepartmentFollowUpUsecase;
+
+  /// Saves the specialty's follow-up policy (null = like the clinic).
+  Future<void> setDepartmentFollowUp(
+    String id,
+    Map<String, Object?>? policy,
+    CurrentMember? member,
+  ) async {
+    final SetDepartmentFollowUpUsecase? u = setDepartmentFollowUpUsecase;
+    if (u == null) {
+      return;
+    }
+    emit(const ManageCatalogState(busy: true));
+    final Either<Failure, Unit> r = await u(params: (id: id, policy: policy, member: member));
+    if (isClosed) {
+      return;
+    }
+    r.fold(
+      (Failure f) => emit(ManageCatalogState(failure: f)),
+      (_) => emit(ManageCatalogState(savedId: id)),
+    );
+  }
 
   final SaveServiceUsecase saveServiceUsecase;
   final SaveDepartmentUsecase saveDepartmentUsecase;

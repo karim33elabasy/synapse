@@ -581,4 +581,16 @@ class LocalCatalogDatasource {
       return (doctors: 0, services: 0);
     });
   }
+
+  /// The specialty's own follow-up policy; null = like the clinic (specs/visit-flow §3.3).
+  Future<void> setDepartmentFollowUp({required String id, Map<String, Object?>? policy}) {
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.update(Tables.departments, id, <String, Object?>{
+        'follow_up': policy == null ? null : jsonEncode(policy),
+      });
+      await _audit(tx, 'departments', 'department_changed', id, <String, Object?>{
+        'follow_up': policy,
+      });
+    });
+  }
 }

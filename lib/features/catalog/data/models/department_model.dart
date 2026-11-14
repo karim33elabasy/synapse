@@ -12,7 +12,20 @@ abstract class DepartmentModel {
     colorIndex: (r['color_index'] as int?) ?? 0,
     isActive: ((r['is_active'] as int?) ?? 1) == 1,
     presetKey: r['preset_key'] as String?,
+    followUp: _policy(r['follow_up'] as String?),
   );
+
+  static Map<String, dynamic>? _policy(String? raw) {
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    try {
+      final Object? v = jsonDecode(raw);
+      return v is Map<String, dynamic> ? v : null;
+    } on FormatException {
+      return null;
+    }
+  }
 
   /// The `name_i18n` JSON text as a map; anything unreadable is empty (the name still shows).
   static Map<String, String> decodeNames(String? raw) {

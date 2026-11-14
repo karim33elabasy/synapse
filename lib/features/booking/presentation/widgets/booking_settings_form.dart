@@ -8,6 +8,8 @@ import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
+import 'package:synapse/features/booking/presentation/widgets/follow_up_fields.dart';
 
 /// The booking fields of a doctor or of the clinic defaults (specs/004 ui-contract "Booking tab").
 /// Edits stay in the form until [onSave]; [readOnly] shows the values only.
@@ -16,8 +18,12 @@ class BookingSettingsForm extends StatefulWidget {
     required this.initial,
     required this.readOnly,
     required this.actions,
+    this.followUpInherits = false,
     super.key,
   });
+
+  /// A doctor's form: the follow-up rule may follow the specialty or the clinic.
+  final bool followUpInherits;
 
   final BookingSettings initial;
   final bool readOnly;
@@ -36,7 +42,8 @@ class _BookingSettingsFormState extends State<BookingSettingsForm> {
   late final TextEditingController _minutes;
   late final TextEditingController _max;
   late final TextEditingController _late;
-  late final TextEditingController _follow;
+  FollowUpPolicy? _followUp;
+  bool _followUpValid = true;
 
   @override
   void initState() {
@@ -48,7 +55,15 @@ class _BookingSettingsFormState extends State<BookingSettingsForm> {
     _minutes = TextEditingController(text: '${s.defaultMinutes}');
     _max = TextEditingController(text: s.maxPerPeriod == null ? '' : '${s.maxPerPeriod}');
     _late = TextEditingController(text: '${s.lateAfterMin}');
-    _follow = TextEditingController(text: '${s.followUpDays}');
+    final FollowUpMode? fm = FollowUpMode.fromValue(s.followUpMode);
+    _followUp = fm == null && widget.followUpInherits
+        ? null
+        : FollowUpPolicy(
+            mode: fm ?? FollowUpMode.auto,
+            days: s.followUpDays,
+            fee: FollowUpFee.fromValue(s.followUpFee) ?? FollowUpFee.free,
+            maxFree: s.followUpMaxFree,
+          );
   }
 
   @override
@@ -56,7 +71,6 @@ class _BookingSettingsFormState extends State<BookingSettingsForm> {
     _minutes.dispose();
     _max.dispose();
     _late.dispose();
-    _follow.dispose();
     super.dispose();
   }
 
@@ -65,8 +79,8 @@ class _BookingSettingsFormState extends State<BookingSettingsForm> {
     final String maxText = _max.text.trim();
     final int? max = maxText.isEmpty ? null : int.tryParse(maxText);
     final int? late = int.tryParse(_late.text.trim());
-    final int? follow = int.tryParse(_follow.text.trim());
-    if (minutes == null || late == null || follow == null || (maxText.isNotEmpty && max == null)) {
+    final FollowUpPolicy? fu = _followUp;
+    if (minutes == null || late == null || !_followUpValid || (maxText.isNotEmpty && max == null)) {
       return null;
     }
     return BookingSettings(
@@ -76,7 +90,10 @@ class _BookingSettingsFormState extends State<BookingSettingsForm> {
       maxPerPeriod: max,
       allowOver: _allowOver,
       lateAfterMin: late,
-      followUpDays: follow,
+      followUpDays: fu?.days ?? widget.initial.followUpDays,
+      followUpMode: fu?.mode.value,
+      followUpFee: fu?.fee.value ?? 'free',
+      followUpMaxFree: fu?.maxFree,
     );
   }
 
@@ -178,14 +195,14 @@ class _BookingSettingsFormState extends State<BookingSettingsForm> {
           enabled: enabled,
           ltr: true,
         ),
-        AppTextField(
-          key: const ValueKey<String>('booking_follow_up'),
-          controller: _follow,
-          label: BookingStrings.settingsFollowUp.tr(),
-          help: BookingStrings.settingsFollowUpHint.tr(),
-          kind: AppTextFieldKind.number,
+        FollowUpFields(
+          initial: _followUp,
           enabled: enabled,
-          ltr: true,
+          inheritLabel: widget.followUpInherits ? BookingStrings.fuInherit.tr() : null,
+          onChanged: (FollowUpPolicy? p, {required bool valid}) {
+            _followUp = p;
+            _followUpValid = valid;
+          },
         ),
         if (enabled)
           Wrap(

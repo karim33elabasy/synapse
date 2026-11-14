@@ -58,4 +58,7 @@ abstract class CatalogRepo {
 
   /// Turns a specialty off; refused (DependencyFailure) while doctors or services still work in it.
   Future<Either<Failure, Unit>> setDepartmentActive({required SetActiveParams params});
+
+  /// Sets or clears (null) a specialty's own follow-up policy.
+  Future<Either<Failure, Unit>> setDepartmentFollowUp(String id, Map<String, Object?>? policy);
 }

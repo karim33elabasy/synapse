@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -367,7 +368,7 @@ class _BookSheetState extends State<BookSheet> {
   /// Book by specialty (its doctors, soonest free first) or straight by doctor (specs/visit-flow §3).
   Widget _specialtyField(BuildContext context, BookCubit cubit, BookState state, String lang) {
     final List<DepartmentEntity> deps = state.departmentsWithDoctors;
-    if (deps.length < 2) {
+    if (deps.length < 2 || cubit.bookBy == BookBy.doctor) {
       return const SizedBox.shrink();
     }
     return Column(
@@ -399,7 +400,15 @@ class _BookSheetState extends State<BookSheet> {
   }
 
   Widget _doctorField(BookCubit cubit, BookState state) {
-    final List<DoctorEntity> doctors = state.doctorsToChoose;
+    // "Specialty first": the doctor list opens once a specialty is chosen.
+    final bool specialtyFirst =
+        cubit.bookBy == BookBy.specialty &&
+        state.departmentId == null &&
+        state.doctor == null &&
+        state.departmentsWithDoctors.length >= 2;
+    final List<DoctorEntity> doctors = specialtyFirst
+        ? const <DoctorEntity>[]
+        : state.doctorsToChoose;
     if (state.departmentId != null && doctors.isEmpty) {
       return AppStatusChip(label: BookingStrings.noDoctorInSpecialty.tr(), tone: AppTone.warning);
     }

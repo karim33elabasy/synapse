@@ -402,7 +402,8 @@ class LocalBookingDatasource {
         'SELECT id FROM ${Tables.doctors} WHERE deleted_at IS NULL',
       );
       for (final DbRow d in doctors) {
-        await _saveSettings(tx, d['id']! as String, s);
+        // Each doctor keeps following the specialty's or the clinic's follow-up rule.
+        await _saveSettings(tx, d['id']! as String, s.copyWith(followUpMode: () => null));
       }
     });
   }

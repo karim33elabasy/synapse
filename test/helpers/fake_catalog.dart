@@ -126,4 +126,10 @@ class FakeCatalogRepo implements CatalogRepo {
   @override
   Future<Either<Failure, Unit>> setDepartmentActive({required SetActiveParams params}) async =>
       const Right<Failure, Unit>(unit);
+
+  @override
+  Future<Either<Failure, Unit>> setDepartmentFollowUp(
+    String id,
+    Map<String, Object?>? policy,
+  ) async => const Right<Failure, Unit>(unit);
 }

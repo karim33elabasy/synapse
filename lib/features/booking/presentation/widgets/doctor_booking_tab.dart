@@ -59,7 +59,9 @@ class DoctorBookingTab extends StatelessWidget {
                 BookingSettingsForm(
                   // A new key rebuilds the fields when the stored values change.
                   key: ValueKey<Object>(settings.toMap().toString()),
-                  initial: settings,
+                  // Without an own row the doctor follows the specialty or the clinic.
+                  initial: s.ownRow ? settings : settings.copyWith(followUpMode: () => null),
+                  followUpInherits: true,
                   readOnly: !canEdit,
                   actions: (BookingSettings? Function() current) => <Widget>[
                     if (s.ownRow)

@@ -3,7 +3,7 @@ abstract class CatalogSql {
   /// Every department that is not deleted: the working ones first, then the turned-off ones (they
   /// stay listed so they can be turned back on), each by name.
   static const String departments = '''
-SELECT id, name, name_i18n, color_index, preset_key, is_active
+SELECT id, name, name_i18n, color_index, preset_key, is_active, follow_up
 FROM departments
 WHERE deleted_at IS NULL
 ORDER BY is_active DESC, name

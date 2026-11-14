@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -44,6 +45,7 @@ import 'package:synapse/features/catalog/presentation/manager/price_entry_cubit.
 import 'package:synapse/features/catalog/presentation/manager/service_detail_cubit.dart';
 import 'package:synapse/features/catalog/presentation/service_detail_sheet.dart';
 import 'package:synapse/features/catalog/presentation/service_sheet.dart';
+import 'package:synapse/features/catalog/presentation/specialty_follow_up_dialog.dart';
 
 /// Settings > Services and prices: the clinic's specialties on the start side, the services of the
 /// chosen one on the other, each with its length and a price typed straight into the row. A clinic
@@ -512,6 +514,18 @@ class _ServicesPane extends StatelessWidget {
                     createCubit: createManageCubit,
                     languageCode: lang,
                     existing: d,
+                  ),
+                ),
+                AppButton(
+                  key: const ValueKey<String>('specialty_follow_up'),
+                  label: BookingStrings.fuSpecialtyButton.tr(),
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () => showSpecialtyFollowUpDialog(
+                    context,
+                    department: d,
+                    member: member,
+                    createCubit: createManageCubit,
+                    languageCode: lang,
                   ),
                 ),
                 AppButton(

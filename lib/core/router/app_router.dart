@@ -410,6 +410,7 @@ abstract class AppRouter {
                             saveDepartmentUsecase: getIt(),
                             setServiceActiveUsecase: getIt(),
                             setDepartmentActiveUsecase: getIt(),
+                            setDepartmentFollowUpUsecase: getIt(),
                           ),
                           createPriceCubit: () => PriceEntryCubit(
                             watchServicesUsecase: getIt(),
@@ -1011,6 +1012,7 @@ abstract class AppRouter {
               saveDepartmentUsecase: getIt(),
               setServiceActiveUsecase: getIt(),
               setDepartmentActiveUsecase: getIt(),
+              setDepartmentFollowUpUsecase: getIt(),
             ),
           )
         : null,

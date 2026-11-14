@@ -1292,3 +1292,33 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `visits.record.book_next` | احجزي الزيارة الجاية بعد الحفظ | Book the next visit after saving |
 | `visits.record.save_visit` | حفظ الزيارة | Save visit |
 | `visits.profile.diagnoses` | التشخيصات | Diagnoses |
+| `booking.settings.fu_mode` | زيارات المتابعة | Follow-up visits |
+| `booking.settings.fu_inherit` | زي التخصص أو العيادة | Like the specialty or the clinic |
+| `booking.settings.fu_auto` | تلقائي | Automatic |
+| `booking.settings.fu_doctor` | الدكتور يحدد | The doctor decides |
+| `booking.settings.fu_none` | مفيش متابعات | No follow-ups |
+| `booking.settings.fu_inherit_hint` | بيمشي على قاعدة التخصص، ولو التخصص ملوش قاعدة يبقى على قاعدة العيادة. | Uses the specialty's rule, or the clinic's when the specialty has none. |
+| `booking.settings.fu_auto_hint` | أي زيارة لنفس الدكتور خلال الأيام اللي تحت من آخر زيارة تبقى متابعة. | A visit within the days below after the last visit with the same doctor is a follow-up. |
+| `booking.settings.fu_doctor_hint` | المتابعة بس لما الدكتور يديها وقت الحساب. القيم اللي تحت هي الاختيار المبدئي. | A follow-up only when the doctor gives one at checkout. The values below are the starting choice. |
+| `booking.settings.fu_none_hint` | كل زيارة تبقى كشف جديد. | Every visit is a new visit. |
+| `booking.settings.fu_fee` | سعر المتابعة | Follow-up fee |
+| `booking.settings.fu_fee_free` | مجانًا | Free |
+| `booking.settings.fu_fee_paid` | بفلوس (سعر خدمة المتابعة) | Paid (the follow-up service price) |
+| `booking.settings.fu_max_free` | عدد المتابعات المجانية لكل زيارة | Free follow-ups per visit |
+| `booking.settings.fu_max_free_hint` | سيبيها فاضية لو مفيش حد. بحد أقصى 20. | Leave empty for no limit. Up to 20. |
+| `booking.settings.fu_specialty_title` | المتابعة لتخصص {} | Follow-up for {} |
+| `booking.settings.fu_specialty_button` | قاعدة المتابعة | Follow-up rule |
+| `booking.settings.fu_inherit_clinic` | زي العيادة | Like the clinic |
+| `booking.settings.fu_inherit_clinic_hint` | التخصص ده ماشي على قاعدة العيادة. | This specialty uses the clinic's rule. |
+| `settings.visit.title` | سير الزيارة | Visit flow |
+| `settings.visit.intro` | الحجز بيبدأ إزاي والحساب بيسأل عن إيه. قاعدة المتابعة موجودة في «الحجز والدور» فوق. | How booking starts and what checkout asks for. The follow-up rule is in Booking and queue above. |
+| `settings.visit.diagnosis` | التشخيص وقت الحساب | Diagnosis at checkout |
+| `settings.visit.dx_off` | مش مطلوب | Not asked |
+| `settings.visit.dx_ask` | بيتسأل وممكن يتخطى | Asked, can be skipped |
+| `settings.visit.dx_required` | إجباري | Required |
+| `settings.visit.ask_next` | اعرض حجز الزيارة الجاية وقت الحساب | Offer to book the next visit at checkout |
+| `settings.visit.book_by` | الحجز بيبدأ بـ | Booking starts with |
+| `settings.visit.book_by_both` | التخصص أو الدكتور | Specialty or doctor |
+| `settings.visit.book_by_doctor` | الدكتور بس | Doctor only |
+| `settings.visit.book_by_specialty` | التخصص الأول | Specialty first |
+| `settings.visit.save` | حفظ سير الزيارة | Save visit flow |
