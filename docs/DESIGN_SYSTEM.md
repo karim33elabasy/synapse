@@ -271,6 +271,18 @@ Screens never use raw `Scaffold`, `ElevatedButton`, `TextFormField`, `DataTable`
 - Illustrations are simple line drawings in `textMuted` with one `signal` accent, used only in empty
   states, onboarding and the practice run.
 
+### 7.1 The brand mark
+
+The brand kit lives in `assets/images/brandkit/` (read its `README-Brand-Guidelines.md`). The app ships only the trimmed copies in `assets/images/brand/` (1x, 2.0x, 3.0x), drawn through `lib/core/widgets/brand_logo.dart`:
+
+- `BrandSymbol(height:)`: the gradient symbol alone (collapsed rail, narrow lock screen).
+- `BrandLockup(height:, onDark:)`: symbol and wordmark (expanded rail, brand panel). `onDark` picks the light lettering.
+- `BrandWordmark(height:, onDark:)`: the wordmark alone.
+
+Scale by height only. Never stretch, rotate, recolour, shadow or outline the mark, and never redraw it with icons or text.
+
+Platform icons come from the same kit: Windows `app_icon.ico`, macOS and iOS app icon sets, Android adaptive icon (foreground on #0B0F17, plus a monochrome layer for themed icons), web icons and favicon, Linux window icon, and the admin console favicon. The installed name is SYNAPSE everywhere; the Windows installer script is `windows/installer/synapse.iss`.
+
 ## 8. Keyboard and focus
 
 - Everything reachable by mouse is reachable by keyboard.

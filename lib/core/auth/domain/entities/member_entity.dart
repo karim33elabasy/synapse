@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 
 /// A staff member of the clinic, as the app needs to know them. Never holds a PIN or hash.
@@ -11,6 +12,7 @@ class MemberEntity extends Equatable {
     required this.isActive,
     required this.hasPin,
     required this.mustChangePassword,
+    this.gender,
   });
 
   final String id;
@@ -21,6 +23,9 @@ class MemberEntity extends Equatable {
   final bool hasPin;
   final bool mustChangePassword;
 
+  /// Null when not set. Chooses the Egyptian Arabic forms only.
+  final MemberGender? gender;
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -30,5 +35,6 @@ class MemberEntity extends Equatable {
     isActive,
     hasPin,
     mustChangePassword,
+    gender,
   ];
 }

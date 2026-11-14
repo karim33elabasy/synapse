@@ -12,12 +12,11 @@ import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
-import 'package:synapse/core/utils/language_switcher.dart';
-import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
+import 'package:synapse/core/widgets/language_picker_button.dart';
 import 'package:synapse/features/shell/presentation/widgets/alerts_bell.dart';
 import 'package:synapse/features/shell/presentation/widgets/sync_status_slot.dart';
 import 'package:synapse/features/shell/presentation/widgets/user_menu.dart';
@@ -70,7 +69,6 @@ class AppTopBar extends StatelessWidget {
     final AppColors c = context.colors;
     final bool compact = MediaQuery.sizeOf(context).width < AppSizes.bpDesktop;
     final ThemeModeSetting mode = context.watch<ThemeCubit>().state;
-    final bool isArabic = context.locale.languageCode == 'ar';
     return Container(
       height: AppSizes.topBarHeight,
       padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s24),
@@ -119,13 +117,7 @@ class AppTopBar extends StatelessWidget {
             onPressed: () => context.read<ThemeCubit>().toggle(),
           ),
           const SizedBox(width: AppSizes.s4),
-          AppButton(
-            key: const ValueKey<String>('language_switch'),
-            label: ShellStrings.languageSwitch.tr(),
-            icon: AppIcons.language,
-            variant: AppButtonVariant.ghost,
-            onPressed: () => LanguageSwitcher.switchTo(context, Locale(isArabic ? 'en' : 'ar')),
-          ),
+          const LanguagePickerButton(),
           if (userName != null && onLock != null) ...<Widget>[
             const SizedBox(width: AppSizes.s8),
             UserMenu(

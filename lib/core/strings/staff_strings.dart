@@ -30,12 +30,14 @@ abstract class StaffStrings {
   static const String actionReset = 'staff.sheet.action_reset';
   static const String actionDisable = 'staff.sheet.action_disable';
   static const String roleSave = 'staff.sheet.role_save';
+  static const String genderSave = 'staff.sheet.gender_save';
   static const String back = 'staff.sheet.back';
   static const String added = 'staff.done.added';
   static const String resetDone = 'staff.done.reset';
   static const String disabledDone = 'staff.done.disabled';
   static const String enabledDone = 'staff.done.enabled';
   static const String roleDone = 'staff.done.role';
+  static const String genderDone = 'staff.done.gender';
   static const String roleOwner = 'auth.roles.owner';
   static const String roleReceptionist = 'auth.roles.receptionist';
 }

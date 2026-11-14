@@ -294,7 +294,11 @@ class _QueueScreenState extends State<QueueScreen> {
                 key: const ValueKey<String>('queue_doctor'),
                 label: QueueStrings.doctor.tr(),
                 items: doctors,
-                labelOf: (DoctorEntity d) => d.displayName,
+                // Each doctor's count, so patients in another doctor's queue are never out of sight.
+                labelOf: (DoctorEntity d) {
+                  final int n = s.liveCount(d.id);
+                  return n == 0 ? d.displayName : '${d.displayName} ($n)';
+                },
                 value: doctors.where((DoctorEntity d) => d.id == id).firstOrNull,
                 placeholder: QueueStrings.doctor.tr(),
                 onChanged: (DoctorEntity d) => _cubit.chooseDoctor(d.id),

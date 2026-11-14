@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -54,6 +55,7 @@ class _AddBodyState extends State<_AddBody> {
   final TextEditingController _signIn = TextEditingController();
   final TextEditingController _password = TextEditingController();
   RoleKey _role = RoleKey.receptionist;
+  MemberGender? _gender;
 
   @override
   void dispose() {
@@ -70,6 +72,7 @@ class _AddBodyState extends State<_AddBody> {
         signInName: _signIn.text,
         password: _password.text,
         roleKey: _role,
+        gender: _gender,
       ),
     );
   }
@@ -106,6 +109,7 @@ class _AddBodyState extends State<_AddBody> {
             errorText: fieldError(failure, AuthFields.password),
           ),
           RolePicker(value: _role, onChanged: (RoleKey r) => setState(() => _role = r)),
+          GenderPicker(value: _gender, onChanged: (MemberGender? g) => setState(() => _gender = g)),
         ],
       ),
     );

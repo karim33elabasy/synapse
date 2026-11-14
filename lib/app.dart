@@ -10,6 +10,7 @@ import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/features/sign_in/presentation/lock_layer.dart';
 
 /// Root widget: themes from the tokens, both languages, one router.
@@ -29,6 +30,12 @@ class SynapseApp extends StatefulWidget {
 
 class _SynapseAppState extends State<SynapseApp> {
   late final GoRouter _router = widget.router ?? AppRouter.create(lock: widget.lockEnabled);
+
+  @override
+  void initState() {
+    super.initState();
+    LanguageSwitcher.contextProvider = () => _router.routerDelegate.navigatorKey.currentContext;
+  }
 
   @override
   Widget build(BuildContext context) {

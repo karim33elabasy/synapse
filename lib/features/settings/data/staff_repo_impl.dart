@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/db/app_database.dart';
@@ -46,7 +47,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
           .watch(
             'SELECT m.id AS id, m.display_name AS display_name, m.sign_in_name AS sign_in_name, '
             'r.key AS role_key, m.pin_hash AS pin_hash, '
-            'm.must_change_password AS must_change, m.is_active AS is_active '
+            'm.must_change_password AS must_change, m.is_active AS is_active, m.gender AS gender '
             'FROM ${Tables.members} m LEFT JOIN ${Tables.roles} r ON r.id = m.role_id '
             'ORDER BY m.is_active DESC, m.display_name',
           )
@@ -61,6 +62,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
                     isActive: ((r['is_active'] as int?) ?? 1) == 1,
                     hasPin: (r['pin_hash'] as String?)?.isNotEmpty ?? false,
                     mustChangePassword: ((r['must_change'] as int?) ?? 0) == 1,
+                    gender: MemberGender.fromValue(r['gender'] as String?),
                   ),
                 )
                 .toList(),
@@ -89,6 +91,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
         'sign_in_name': AuthValidators.tidySignInName(params.signInName),
         'password': params.password,
         'role_key': params.roleKey.value,
+        if (params.gender != null) 'gender': params.gender!.value,
       });
       return unit;
     });
@@ -140,6 +143,18 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
         'action': 'set_role',
         'member_id': params.memberId,
         'role_key': params.roleKey.value,
+      });
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> setGender({required SetGenderParams params}) {
+    return execute<Unit>(() async {
+      await _act(<String, Object?>{
+        'action': 'set_gender',
+        'member_id': params.memberId,
+        'gender': params.gender?.value,
       });
       return unit;
     });

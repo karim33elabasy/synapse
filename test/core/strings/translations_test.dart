@@ -32,20 +32,69 @@ Set<String> _constants() {
   return keys;
 }
 
-void main() {
-  final Set<String> ar = _flatten(
-    jsonDecode(File('assets/translations/ar.json').readAsStringSync()) as Map<String, dynamic>,
-  );
-  final Set<String> en = _flatten(
-    jsonDecode(File('assets/translations/en.json').readAsStringSync()) as Map<String, dynamic>,
-  );
+/// Every `{}` and `{name}` placeholder in [value], in order.
+List<String> _placeholders(String value) {
+  return RegExp(r'\{[a-zA-Z_]*\}').allMatches(value).map((RegExpMatch m) => m.group(0)!).toList();
+}
 
-  test('ar.json and en.json have identical keys', () {
-    expect(ar.difference(en), isEmpty, reason: 'in ar but not en');
-    expect(en.difference(ar), isEmpty, reason: 'in en but not ar');
+Map<String, String> _values(Map<String, dynamic> map, [String prefix = '']) {
+  final Map<String, String> out = <String, String>{};
+  map.forEach((String k, dynamic v) {
+    final String key = prefix.isEmpty ? k : '$prefix.$k';
+    if (v is Map<String, dynamic>) {
+      out.addAll(_values(v, key));
+    } else {
+      out[key] = v as String;
+    }
+  });
+  return out;
+}
+
+Map<String, dynamic> _json(String path) =>
+    jsonDecode(File('assets/translations/$path').readAsStringSync()) as Map<String, dynamic>;
+
+void main() {
+  final Set<String> en = _flatten(_json('en.json'));
+  // The full Arabic files: the Egyptian base (female forms), the male Egyptian overlay
+  // is checked separately, and standard and Saudi Arabic.
+  final Map<String, Set<String>> fullArabic = <String, Set<String>>{
+    'ar-EG.json': _flatten(_json('ar-EG.json')),
+    'ar.json': _flatten(_json('ar.json')),
+    'ar-SA.json': _flatten(_json('ar-SA.json')),
+  };
+
+  test('every full Arabic file has exactly the English keys', () {
+    for (final MapEntry<String, Set<String>> file in fullArabic.entries) {
+      expect(file.value.difference(en), isEmpty, reason: '${file.key}: in file but not en');
+      expect(en.difference(file.value), isEmpty, reason: '${file.key}: in en but not file');
+    }
   });
 
-  test('every <Feature>Strings constant has an entry in both files', () {
+  test('the male Egyptian overlay only changes keys that exist in the base', () {
+    final Set<String> overlay = _flatten(_json('ar-EG-male.json'));
+    expect(overlay.difference(en), isEmpty, reason: 'overlay key not in en');
+    expect(overlay, isNotEmpty);
+  });
+
+  test('placeholders match English in every Arabic file', () {
+    final Map<String, String> enValues = _values(_json('en.json'));
+    for (final String file in <String>['ar-EG.json', 'ar.json', 'ar-SA.json', 'ar-EG-male.json']) {
+      final Map<String, String> values = _values(_json(file));
+      for (final MapEntry<String, String> entry in values.entries) {
+        final String? reference = enValues[entry.key];
+        if (reference == null) {
+          continue;
+        }
+        expect(
+          _placeholders(entry.value),
+          _placeholders(reference),
+          reason: '$file: ${entry.key}',
+        );
+      }
+    }
+  });
+
+  test('every <Feature>Strings constant has an entry in English', () {
     final Set<String> constants = _constants();
     expect(constants.difference(en), isEmpty, reason: 'constant without entry');
   });

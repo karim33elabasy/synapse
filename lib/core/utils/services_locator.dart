@@ -34,6 +34,7 @@ import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/settings/data/device_settings_repo_impl.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
+import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/sync/data/issue_replayer.dart';
 import 'package:synapse/core/sync/data/server_time_service.dart';
 import 'package:synapse/core/sync/data/synapse_connector.dart';
@@ -137,6 +138,7 @@ Future<void> setupLocator() async {
   if (AppEnv.isConfigured) {
     await getIt<MemberSessionPool>().restoreAll();
   }
+  await getIt<ClinicClosedNotice>().load();
   await getIt<RegistrationGate>().start();
   await startSync();
   await getIt<NumberingService>().reconcile();
@@ -172,6 +174,9 @@ void registerDependencies({
       supabaseUrl: AppEnv.supabaseUrl,
       supabaseAnonKey: AppEnv.supabaseAnonKey,
     ),
+  );
+  getIt.registerLazySingleton<ClinicClosedNotice>(
+    () => ClinicClosedNotice(store: secureStore ?? getIt<SecureStore>()),
   );
   getIt.registerSingleton<CurrentIdentity>(identity);
   if (identity is SessionIdentity) {
@@ -484,6 +489,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ResetStaffPasswordUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffActiveUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffRoleUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetStaffGenderUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClinicUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetIdleLockMinutesUsecase(repo: getIt()));
   // Settings
@@ -550,6 +556,19 @@ Future<void> startSync() async {
     remote: remote,
     credentials: credentials,
     serverTime: serverTime,
+    sessionLost: pool.sessionLost,
+    clinicWatch: ClinicWatch(
+      clinicExists: supabaseClinicExists(() => pool.anonymousClient),
+      // The clinic was deleted on the server: nothing of it may stay on this PC. The notice is
+      // set first so the sign-in screen explains why it appears.
+      wipe: (String clinicName) async {
+        final MainDeviceDatasource device = getIt<MainDeviceDatasource>();
+        await getIt<ClinicClosedNotice>().show(clinicName);
+        await device.clearPracticeData();
+        await device.clearRegistration();
+        await pool.forgetAll();
+      },
+    ),
   );
   getIt<IssueReplayerRef>().current = connector;
   getIt.registerSingleton<ServerTimeService>(serverTime);

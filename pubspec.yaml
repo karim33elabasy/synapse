@@ -51,6 +51,7 @@ flutter:
   assets:
     - assets/translations/
     - assets/presets/
+    - assets/images/brand/
 
   fonts:
     - family: IBMPlexSans

@@ -128,6 +128,7 @@ const Schema appSchema = Schema(<Table>[
     Column.text(MembersCols.pinHash),
     Column.integer(MembersCols.mustChangePassword),
     Column.integer(MembersCols.isActive),
+    Column.text(MembersCols.gender),
   ]),
   Table(Tables.devices, <Column>[
     Column.text(CommonCols.orgId),

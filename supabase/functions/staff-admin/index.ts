@@ -1,7 +1,7 @@
 // staff-admin: the only place that holds the Auth admin key (constitution IV, research R19).
 // It verifies the caller's token, resolves who they are, then calls one SQL function with the
 // service role. Errors are returned as { "code": "<code>" } only, never a stack trace or message.
-// Actions: create_clinic, create_member, reset_password, set_active, set_role.
+// Actions: create_clinic, create_member, reset_password, set_active, set_role, set_gender.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Internal address for sign-in names (research R2). Change here and in
@@ -54,6 +54,7 @@ Deno.serve(async (req: Request) => {
       case "reset_password":
       case "set_active":
       case "set_role":
+      case "set_gender":
         return await memberAction(String(body.action), userData.user.id, admin, body);
       default:
         return fail(400, "invalid_input");
@@ -170,6 +171,13 @@ async function memberAction(
   const memberId = typeof body.member_id === "string" ? body.member_id : "";
   if (action !== "create_member" && !UUID.test(memberId)) return fail(400, "invalid_input");
 
+  // Optional on create and set_gender; null clears it. Only the two values the app knows.
+  const gender = body.gender === "male" || body.gender === "female" ? body.gender : null;
+  if (body.gender !== undefined && body.gender !== null && gender === null) {
+    return fail(400, "invalid_input");
+  }
+  if (action === "set_gender" && body.gender === undefined) return fail(400, "invalid_input");
+
   if (action === "create_member") {
     const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
     const signInName = typeof body.sign_in_name === "string" ? body.sign_in_name.trim().toLowerCase() : "";
@@ -206,6 +214,15 @@ async function memberAction(
       await admin.auth.admin.deleteUser(created.data.user.id);
       return sqlError(error.message);
     }
+    if (gender !== null) {
+      const set = await admin.rpc("staff_set_gender", {
+        p_org_id: orgId,
+        p_caller_member_id: callerMemberId,
+        p_member_id: id,
+        p_gender: gender,
+      });
+      if (set.error) return sqlError(set.error.message);
+    }
     return json(200, { member_id: id });
   }
 
@@ -230,6 +247,17 @@ async function memberAction(
     if (flags.error) return sqlError(flags.error.message);
     const updated = await admin.auth.admin.updateUserById(targetUser, { password: temporary });
     if (updated.error) return fail(500, "server_error");
+    return json(200, {});
+  }
+
+  if (action === "set_gender") {
+    const changed = await admin.rpc("staff_set_gender", {
+      p_org_id: orgId,
+      p_caller_member_id: callerMemberId,
+      p_member_id: memberId,
+      p_gender: gender,
+    });
+    if (changed.error) return sqlError(changed.error.message);
     return json(200, {});
   }
 

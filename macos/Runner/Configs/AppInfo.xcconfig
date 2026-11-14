@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = synapse
+PRODUCT_NAME = SYNAPSE
 
 // The application's bundle identifier
 PRODUCT_BUNDLE_IDENTIFIER = com.karimelabasy.synapse
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.karimelabasy. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 SYNAPSE. All rights reserved.

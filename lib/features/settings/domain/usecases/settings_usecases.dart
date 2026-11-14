@@ -56,6 +56,16 @@ class SetStaffRoleUsecase extends MainUsecase<Unit, SetRoleParams> {
       repo.setRole(params: params);
 }
 
+class SetStaffGenderUsecase extends MainUsecase<Unit, SetGenderParams> {
+  const SetStaffGenderUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetGenderParams params}) =>
+      repo.setGender(params: params);
+}
+
 class WatchClinicUsecase extends StreamUsecase<ClinicEntity?, NoParams> {
   const WatchClinicUsecase({required this.repo});
 

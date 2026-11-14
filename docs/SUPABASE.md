@@ -552,6 +552,7 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 | `101300` brand bucket | private bucket `clinic-brand` (logo upload comes later) |
 | `101400` publication | the eight tables join the PowerSync publication |
 | `101500` admin console | billing health: `admin_money_health`, new fields in `admin_overview` and `admin_list_clinics` |
+| `20261114120000` admin manage | edit clinic, branches, retire PC, platform admins, `admin_delete_clinic` (see `specs/admin-console/plan.md`) |
 
 - **Applied** from the session with `apply_migration`; `100600` and the next ones were pasted into the SQL
   editor by the owner (the confirmation for dropping the audit-log checks timed out twice), and `record_money`

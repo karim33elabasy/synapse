@@ -1,7 +1,7 @@
 // platform-admin: the admin console's actions that need the Auth admin key. It verifies the
 // caller's token and that they are a platform admin, then acts with the service role. Every action
 // is written to platform_audit. Errors are returned as { "code": "<code>" } only.
-// Actions: create_clinic, reset_password, set_member_active.
+// Actions: create_clinic, reset_password, set_member_active, delete_clinic.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Internal address for sign-in names; the same as staff-admin and the app.
@@ -60,6 +60,8 @@ Deno.serve(async (req: Request) => {
         return await resetPassword(admin, adminId, body);
       case "set_member_active":
         return await setMemberActive(admin, adminId, body);
+      case "delete_clinic":
+        return await deleteClinic(caller, admin, adminId, body);
       default:
         return fail(400, "invalid_input");
     }
@@ -179,4 +181,54 @@ async function setMemberActive(admin: Admin, adminId: string, body: Record<strin
     reason: reason || null,
   });
   return json(200, { ok: true });
+}
+
+// Deletes a clinic: the database rows go in one transaction (admin_delete_clinic, called as the
+// admin so it checks them and logs who did it), then its staff's Auth accounts and its stored
+// files. If a cleanup step fails the clinic is still gone; what was left is logged.
+async function deleteClinic(caller: Admin, admin: Admin, adminId: string, body: Record<string, unknown>) {
+  const orgId = body.org_id;
+  if (typeof orgId !== "string" || !UUID.test(orgId)) return fail(400, "invalid_input");
+  const { data, error } = await caller.rpc("admin_delete_clinic", {
+    p_org: orgId,
+    p_confirm_name: typeof body.confirm_name === "string" ? body.confirm_name : "",
+    p_reason: typeof body.reason === "string" ? body.reason : "",
+  });
+  if (error) {
+    const code = /^[a-z_]+/.exec(error.message ?? "")?.[0];
+    const known = ["not_found", "name_mismatch", "reason_required", "not_allowed", "delete_blocked"];
+    return fail(code === "not_allowed" ? 403 : 400, known.includes(code ?? "") ? code! : "server_error");
+  }
+  const userIds: string[] = Array.isArray(data?.user_ids) ? data.user_ids : [];
+  const failedUsers: string[] = [];
+  for (const id of userIds) {
+    const r = await admin.auth.admin.deleteUser(id);
+    if (r.error && r.error.status !== 404) failedUsers.push(id);
+  }
+  let filesRemoved = 0;
+  let filesFailed = false;
+  const bucket = admin.storage.from("clinic-brand");
+  const { data: files, error: listError } = await bucket.list(orgId, { limit: 1000 });
+  if (listError) {
+    filesFailed = true;
+  } else if (files && files.length > 0) {
+    const r = await bucket.remove(files.map((f) => `${orgId}/${f.name}`));
+    if (r.error) filesFailed = true;
+    else filesRemoved = files.length;
+  }
+  if (failedUsers.length > 0 || filesFailed) {
+    await log(admin, adminId, "clinic_delete_cleanup_failed", null, {
+      clinic_id: orgId,
+      accounts_left: failedUsers,
+      files_left: filesFailed,
+    });
+  }
+  return json(200, {
+    ok: true,
+    removed: data?.removed ?? {},
+    accounts_deleted: userIds.length - failedUsers.length,
+    accounts_left: failedUsers.length,
+    files_removed: filesRemoved,
+    files_left: filesFailed,
+  });
 }
