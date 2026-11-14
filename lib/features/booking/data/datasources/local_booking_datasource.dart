@@ -16,6 +16,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
@@ -76,9 +77,95 @@ class LocalBookingDatasource {
     ),
   );
 
-  Future<DateTime?> lastDone(String contactId, String doctorId) async {
-    final DbRow? r = await db.getOptional(BookingSql.lastDone, <Object?>[contactId, doctorId]);
-    return ScheduleModel.parseDate(r?['d'] as String?);
+  /// Suggests new visit or follow-up for [contactId] with [doctorId] on [day] (specs/visit-flow §3).
+  Future<VisitAdvice> advise(String contactId, String doctorId, DateTime day) async {
+    final FollowUpPolicy policy = await followUpPolicy(doctorId);
+    final LastVisit? last = await _lastVisit(contactId, doctorId);
+    return VisitKindAdvisor.advise(policy: policy, last: last, day: day);
+  }
+
+  /// The follow-up rule, specialty and visit kind that checkout needs (specs/visit-flow Phase 3).
+  Future<CheckoutFollowUp> checkoutFollowUp(String doctorId, String? appointmentId) async {
+    final FollowUpPolicy policy = await followUpPolicy(doctorId);
+    final DbRow? d = await db.getOptional(
+      'SELECT department_id FROM ${Tables.doctors} WHERE id = ?',
+      <Object?>[doctorId],
+    );
+    final DbRow? a = appointmentId == null
+        ? null
+        : await db.getOptional(
+            'SELECT kind, follow_up_of FROM ${Tables.appointments} WHERE id = ?',
+            <Object?>[appointmentId],
+          );
+    return CheckoutFollowUp(
+      policy: policy,
+      departmentId: d?['department_id'] as String?,
+      isFollowUpVisit:
+          a != null &&
+          (a['kind'] == AppointmentKind.followUp.value || a['follow_up_of'] != null),
+    );
+  }
+
+  /// The follow-up policy in force for [doctorId]: the doctor's own, else the specialty's, else the clinic's.
+  Future<FollowUpPolicy> followUpPolicy(String doctorId) async {
+    final DbRow? r = await db.getOptional(BookingSql.followUpLevels, <Object?>[doctorId]);
+    Map<String, dynamic>? json(Object? raw) {
+      try {
+        final Object? v = jsonDecode((raw as String?) ?? 'null');
+        return v is Map<String, dynamic> ? v : null;
+      } on Object {
+        return null;
+      }
+    }
+
+    final Map<String, dynamic>? booking = json(r?['clinic'])?['booking'] as Map<String, dynamic>?;
+    final int? clinicDays = (booking?['follow_up_days'] as num?)?.toInt();
+    final FollowUpPolicy clinic =
+        FollowUpPolicy.fromMap(
+          booking?['follow_up'] as Map<String, dynamic>?,
+          fallbackDays: clinicDays,
+        ) ??
+        FollowUpPolicy(days: clinicDays ?? 14);
+    final FollowUpPolicy? doctor = r == null || r['gone'] != null
+        ? null
+        : FollowUpPolicy.fromMap(<String, dynamic>{
+            'mode': r['mode'],
+            'days': r['days'],
+            'fee': r['fee'],
+            'max_free': r['max_free'],
+          });
+    return FollowUpPolicy.resolve(
+      doctor: doctor,
+      specialty: FollowUpPolicy.fromMap(json(r?['specialty']), fallbackDays: clinic.days),
+      clinic: clinic,
+    );
+  }
+
+  Future<LastVisit?> _lastVisit(String contactId, String doctorId) async {
+    final DbRow? v = await db.getOptional(BookingSql.lastVisit, <Object?>[contactId, doctorId]);
+    final DbRow? a = await db.getOptional(BookingSql.lastDone, <Object?>[contactId, doctorId]);
+    final DateTime? visitAt = DateTime.tryParse((v?['at'] as String?) ?? '')?.toLocal();
+    final DateTime? doneDay = ScheduleModel.parseDate(a?['d'] as String?);
+    final DateTime? visitDay = visitAt == null
+        ? null
+        : DateTime(visitAt.year, visitAt.month, visitAt.day);
+    if (visitDay == null && doneDay == null) {
+      return null;
+    }
+    final bool useVisit = visitDay != null && (doneDay == null || !doneDay.isAfter(visitDay));
+    final DateTime base = useVisit ? visitDay : doneDay!;
+    final DbRow? used = await db.getOptional(BookingSql.followUpsSince, <Object?>[
+      contactId,
+      doctorId,
+      AppointmentModel.day(base),
+    ]);
+    return LastVisit(
+      date: base,
+      visitId: useVisit ? v!['id'] as String? : null,
+      grantUntil: useVisit ? ScheduleModel.parseDate(v!['until'] as String?) : null,
+      grantFee: useVisit ? FollowUpFee.fromValue(v!['fee']) : null,
+      followUpsUsed: (used?['n'] as num?)?.toInt() ?? 0,
+    );
   }
 
   Future<DoctorHours> _hours(DbTransaction tx, String doctorId) async => DoctorHours(
@@ -160,7 +247,16 @@ class LocalBookingDatasource {
         AppointmentsCols.status: AppointmentStatus.booked.value,
         AppointmentsCols.confirmState: ConfirmState.none.value,
         AppointmentsCols.notes: (p.notes ?? '').trim().isEmpty ? null : p.notes!.trim(),
+        AppointmentsCols.followUpOf: p.kind == AppointmentKind.followUp ? p.followUpOf : null,
+        AppointmentsCols.kindSuggested: p.kindSuggested?.value,
       });
+      // Reception chose another type than the one suggested: kept for the owner, no reason asked.
+      if (p.kindSuggested != null && p.kindSuggested != p.kind) {
+        await _audit(tx, 'visit_kind_overridden', id, <String, Object?>{
+          'suggested': p.kindSuggested!.value,
+          'chosen': p.kind.value,
+        }, null);
+      }
       await tx.insertEvent(
         contactId: p.contactId,
         typeKey: 'appointment_booked',

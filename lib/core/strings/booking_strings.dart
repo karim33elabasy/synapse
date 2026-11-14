@@ -127,4 +127,20 @@ abstract class BookingStrings {
   static const String dayFull = 'booking.book.day_full';
   static const String dayOff = 'booking.book.day_off';
   static const String chooseDoctorFirst = 'booking.book.choose_doctor_first';
+  static const String fieldSpecialty = 'booking.book.specialty';
+  static const String allSpecialties = 'booking.book.all_specialties';
+  static const String doctorNextFree = 'booking.book.doctor_next_free';
+  static const String noDoctorInSpecialty = 'booking.book.no_doctor_specialty';
+  static const String opensWith = 'booking.book.opens_with';
+  static const String opensWithNone = 'booking.book.opens_with_none';
+  static const String reasonFirst = 'booking.advice.first';
+  static const String reasonNoFollowUps = 'booking.advice.no_follow_ups';
+  static const String reasonWithin = 'booking.advice.within';
+  static const String reasonEnded = 'booking.advice.ended';
+  static const String reasonDoctorGaveNone = 'booking.advice.doctor_gave_none';
+  static const String reasonFreeUsedUp = 'booking.advice.free_used_up';
+  static const String adviceFree = 'booking.advice.free';
+  static const String advicePaid = 'booking.advice.paid';
+  static const String adviceNew = 'booking.advice.new';
+  static const String adviceChanged = 'booking.advice.changed';
 }

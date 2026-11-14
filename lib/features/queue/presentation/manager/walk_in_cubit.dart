@@ -8,6 +8,8 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
@@ -30,6 +32,8 @@ class WalkInState extends Equatable {
     this.failure,
     this.busy = false,
     this.added,
+    this.advice,
+    this.followUp = false,
   });
 
   final PatientSummaryEntity? patient;
@@ -45,6 +49,12 @@ class WalkInState extends Equatable {
   final bool busy;
   final TicketEntity? added;
 
+  /// New visit or follow-up, suggested from the clinic's rules (specs/visit-flow §3).
+  final VisitAdvice? advice;
+
+  /// Reception's choice: a follow-up of the last visit (starts as the suggestion).
+  final bool followUp;
+
   WalkInState copyWith({
     PatientSummaryEntity? Function()? patient,
     List<PatientSummaryEntity>? results,
@@ -56,6 +66,8 @@ class WalkInState extends Equatable {
     Failure? Function()? failure,
     bool? busy,
     TicketEntity? added,
+    VisitAdvice? Function()? advice,
+    bool? followUp,
   }) => WalkInState(
     patient: patient != null ? patient() : this.patient,
     results: results ?? this.results,
@@ -67,6 +79,8 @@ class WalkInState extends Equatable {
     failure: failure != null ? failure() : this.failure,
     busy: busy ?? this.busy,
     added: added ?? this.added,
+    advice: advice != null ? advice() : this.advice,
+    followUp: followUp ?? this.followUp,
   );
 
   @override
@@ -81,6 +95,8 @@ class WalkInState extends Equatable {
     failure,
     busy,
     added,
+    advice,
+    followUp,
   ];
 }
 
@@ -95,6 +111,7 @@ class WalkInCubit extends Cubit<WalkInState> {
     required this.watchBookingSettingsUsecase,
     required this.watchDoctorBusyUsecase,
     required this.addWalkInUsecase,
+    this.adviseVisitKindUsecase,
   }) : super(const WalkInState());
 
   final String branchId;
@@ -105,6 +122,7 @@ class WalkInCubit extends Cubit<WalkInState> {
   final WatchBookingSettingsUsecase watchBookingSettingsUsecase;
   final WatchDoctorBusyUsecase watchDoctorBusyUsecase;
   final AddWalkInUsecase addWalkInUsecase;
+  final AdviseVisitKindUsecase? adviseVisitKindUsecase;
 
   StreamSubscription<dynamic>? _doctors;
   StreamSubscription<dynamic>? _patients;
@@ -148,11 +166,39 @@ class WalkInCubit extends Cubit<WalkInState> {
     });
   }
 
-  void choosePatient(PatientSummaryEntity? p) =>
-      emit(state.copyWith(patient: () => p, results: const <PatientSummaryEntity>[]));
+  void choosePatient(PatientSummaryEntity? p) {
+    emit(state.copyWith(patient: () => p, results: const <PatientSummaryEntity>[]));
+    unawaited(_advise());
+  }
+
+  /// The clinic's working date, for "N days ago" in the advice.
+  DateTime get today => ClinicTime.at(clock.now(), ClinicTime.clinicZone).date;
+
+  void setFollowUp(bool v) => emit(state.copyWith(followUp: v));
+
+  Future<void> _advise() async {
+    final AdviseVisitKindUsecase? u = adviseVisitKindUsecase;
+    final PatientSummaryEntity? p = state.patient;
+    final DoctorEntity? d = state.doctor;
+    if (u == null || p == null || d == null) {
+      emit(state.copyWith(advice: () => null, followUp: false));
+      return;
+    }
+    final Either<Failure, VisitAdvice> r = await u(
+      params: (contactId: p.id, doctorId: d.id, day: today),
+    );
+    if (!isClosed) {
+      r.fold(
+        (_) {},
+        (VisitAdvice a) =>
+            emit(state.copyWith(advice: () => a, followUp: a.kind == AppointmentKind.followUp)),
+      );
+    }
+  }
 
   void chooseDoctor(DoctorEntity d) {
     emit(state.copyWith(doctor: () => d, busyLine: () => null, full: false));
+    unawaited(_advise());
     final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
     unawaited(_busy?.cancel());
     _busy =
@@ -193,6 +239,9 @@ class WalkInCubit extends Cubit<WalkInState> {
         branchId: branchId,
         settings: state.settings,
         overConfirmed: anyway,
+        isFollowUp: state.followUp,
+        followUpOf: state.followUp ? state.advice?.last?.visitId : null,
+        kindSuggested: state.advice?.kind,
       ),
     );
     if (isClosed) {

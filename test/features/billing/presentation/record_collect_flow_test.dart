@@ -97,8 +97,8 @@ class _Billing implements BillingRepo {
       ]);
 
   @override
-  Stream<Either<Failure, List<({String id, String name})>>> watchDiagnoses() =>
-      _one(const <({String id, String name})>[]);
+  Stream<Either<Failure, List<DiagnosisOption>>> watchDiagnoses() =>
+      _one(const <DiagnosisOption>[]);
 
   @override
   Stream<Either<Failure, PatientBalance>> watchBalance(String contactId) =>

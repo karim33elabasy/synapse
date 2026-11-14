@@ -90,13 +90,6 @@ void main() {
     );
   });
 
-  test('follow-up inside and outside the window', () {
-    final DateTime day = DateTime(2026, 11, 20);
-    expect(FollowUp.isFollowUp(lastDone: DateTime(2026, 11, 10), day: day, days: 14), isTrue);
-    expect(FollowUp.isFollowUp(lastDone: DateTime(2026, 10, 1), day: day, days: 14), isFalse);
-    expect(FollowUp.isFollowUp(day: day, days: 14), isFalse);
-  });
-
   test('NextWorkingDay skips days with no bookings', () {
     final DateTime thursday = DateTime(2026, 11, 12);
     expect(

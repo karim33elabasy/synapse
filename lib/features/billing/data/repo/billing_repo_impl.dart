@@ -32,7 +32,7 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
       executeStream(datasource.watchMethods);
 
   @override
-  Stream<Either<Failure, List<({String id, String name})>>> watchDiagnoses() =>
+  Stream<Either<Failure, List<DiagnosisOption>>> watchDiagnoses() =>
       executeStream(datasource.watchDiagnoses);
 
   @override

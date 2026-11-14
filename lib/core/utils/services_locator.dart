@@ -260,7 +260,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ApplyBookingDefaultsToAllUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchFreeTimesUsecase(repo: getIt(), settings: getIt()));
   getIt.registerLazySingleton(() => WatchDoctorHoursUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => LastDoneVisitUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => AdviseVisitKindUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadCheckoutFollowUpUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => BookAppointmentUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RescheduleAppointmentUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => CancelAppointmentUsecase(repo: getIt()));

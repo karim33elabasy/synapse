@@ -86,7 +86,7 @@ class RecordVisitAndBillUsecase extends MainUsecase<RecordVisitResult, Acting<Re
       params.member,
       <Permission>[Permission.visitsRecord, if (p.collect != null) Permission.billingCollect],
       () async {
-        if (p.lines.isEmpty) {
+        if (p.lines.isEmpty && !p.allowNoServices) {
           return const Left<Failure, RecordVisitResult>(NoServiceFailure());
         }
         final Either<Failure, int?> limit = await repo.maxDiscountPct();
@@ -276,13 +276,13 @@ class LoadDiscountLimitUsecase extends MainUsecase<int?, NoParams> {
   Future<Either<Failure, int?>> call({required NoParams params}) => repo.maxDiscountPct();
 }
 
-class WatchDiagnosesUsecase extends StreamUsecase<List<({String id, String name})>, NoParams> {
+class WatchDiagnosesUsecase extends StreamUsecase<List<DiagnosisOption>, NoParams> {
   const WatchDiagnosesUsecase({required this.repo});
 
   final BillingRepo repo;
 
   @override
-  Stream<Either<Failure, List<({String id, String name})>>> call({required NoParams params}) =>
+  Stream<Either<Failure, List<DiagnosisOption>>> call({required NoParams params}) =>
       repo.watchDiagnoses();
 }
 

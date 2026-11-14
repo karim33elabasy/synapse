@@ -12,6 +12,7 @@ import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
 import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 
 bool _canBook(CurrentMember? m) => m != null && m.can(Permission.appointmentsManage);
@@ -169,15 +170,30 @@ class WatchDoctorHoursUsecase extends StreamUsecase<DoctorHours, String> {
       repo.watchDoctorHours(params);
 }
 
-class LastDoneVisitUsecase extends MainUsecase<DateTime?, ({String contactId, String doctorId})> {
-  const LastDoneVisitUsecase({required this.repo});
+/// New visit or follow-up for a booking, with the reason (specs/visit-flow §3).
+class AdviseVisitKindUsecase
+    extends MainUsecase<VisitAdvice, ({String contactId, String doctorId, DateTime day})> {
+  const AdviseVisitKindUsecase({required this.repo});
 
   final BookingRepo repo;
 
   @override
-  Future<Either<Failure, DateTime?>> call({
-    required ({String contactId, String doctorId}) params,
-  }) => repo.lastDone(params.contactId, params.doctorId);
+  Future<Either<Failure, VisitAdvice>> call({
+    required ({String contactId, String doctorId, DateTime day}) params,
+  }) => repo.advise(params.contactId, params.doctorId, params.day);
+}
+
+/// The doctor's follow-up rule and specialty for checkout, and whether this visit is a follow-up.
+class LoadCheckoutFollowUpUsecase
+    extends MainUsecase<CheckoutFollowUp, ({String doctorId, String? appointmentId})> {
+  const LoadCheckoutFollowUpUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, CheckoutFollowUp>> call({
+    required ({String doctorId, String? appointmentId}) params,
+  }) => repo.checkoutFollowUp(params.doctorId, params.appointmentId);
 }
 
 /// Books a fixed time. Refuses taken times, times outside the hours and full periods; asks once

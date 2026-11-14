@@ -4,6 +4,7 @@ import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 
 abstract class BookingRepo {
   Stream<Either<Failure, List<AppointmentEntity>>> watchDay(String branchId, DateTime day);
@@ -31,7 +32,9 @@ abstract class BookingRepo {
 
   Stream<Either<Failure, DoctorHours>> watchDoctorHours(String doctorId);
 
-  Future<Either<Failure, DateTime?>> lastDone(String contactId, String doctorId);
+  Future<Either<Failure, VisitAdvice>> advise(String contactId, String doctorId, DateTime day);
+
+  Future<Either<Failure, CheckoutFollowUp>> checkoutFollowUp(String doctorId, String? appointmentId);
 
   Future<Either<Failure, String>> book(BookParams params);
 

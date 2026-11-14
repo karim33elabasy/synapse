@@ -161,7 +161,25 @@ class LocalQueueDatasource {
         AppointmentsCols.date: ScheduleModel.formatDate(now.date),
         AppointmentsCols.status: AppointmentStatus.arrived.value,
         AppointmentsCols.confirmState: ConfirmState.none.value,
+        AppointmentsCols.followUpOf: p.isFollowUp ? p.followUpOf : null,
+        AppointmentsCols.kindSuggested: p.kindSuggested?.value,
       });
+      final AppointmentKind chosen = p.isFollowUp
+          ? AppointmentKind.followUp
+          : AppointmentKind.newVisit;
+      if (p.kindSuggested != null && p.kindSuggested != chosen) {
+        await tx.insert(Tables.auditLog, <String, Object?>{
+          'actor_member_id': identity.memberId,
+          'entity': 'appointments',
+          'entity_id': id,
+          'action': 'visit_kind_overridden',
+          'diff': jsonEncode(<String, Object?>{
+            'suggested': p.kindSuggested!.value,
+            'chosen': chosen.value,
+          }),
+          'at': _stamp,
+        });
+      }
       final AppointmentEntity a = AppointmentEntity(
         id: id,
         branchId: p.branchId,

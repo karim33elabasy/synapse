@@ -19,6 +19,9 @@ class WalkInParams {
     required this.branchId,
     required this.settings,
     this.overConfirmed = false,
+    this.isFollowUp = false,
+    this.followUpOf,
+    this.kindSuggested,
   });
 
   final CurrentMember? member;
@@ -26,6 +29,13 @@ class WalkInParams {
   final String doctorId;
   final String branchId;
   final BookingSettings settings;
+
+  /// Reception marked the walk-in as a follow-up of [followUpOf] (suggested by the clinic's rules).
+  final bool isFollowUp;
+  final String? followUpOf;
+
+  /// What the system suggested; an audit row is kept when reception chose otherwise.
+  final AppointmentKind? kindSuggested;
 
   /// "Add anyway" was chosen after "The period is full".
   final bool overConfirmed;

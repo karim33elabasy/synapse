@@ -966,7 +966,13 @@
       "day_free": "{} free",
       "day_full": "Full",
       "day_off": "Off",
-      "choose_doctor_first": "Choose the doctor to see the free days."
+      "choose_doctor_first": "Choose the doctor to see the free days.",
+      "specialty": "Specialty",
+      "all_specialties": "All doctors",
+      "doctor_next_free": "{} · free {}",
+      "no_doctor_specialty": "No doctor of this specialty works at this branch.",
+      "opens_with": "Opens with: {}",
+      "opens_with_none": "No consultation service is set for this doctor; services are added after the visit."
     },
     "kind": {
       "new": "New",
@@ -1095,6 +1101,18 @@
       "apply_all": "Apply to all doctors",
       "saved": "Booking settings saved",
       "invalid": "Check the numbers: one is outside its range."
+    },
+    "advice": {
+      "first": "First visit with {}.",
+      "no_follow_ups": "Last visit with {} on {} ({} days ago). This specialty has no follow-ups: a new visit.",
+      "within": "Last visit with {} on {} ({} days ago). Follow-up until {}.",
+      "ended": "Last visit with {} on {} ({} days ago). The follow-up ended on {}: a new visit.",
+      "doctor_gave_none": "Last visit with {} on {} ({} days ago). The doctor gave no follow-up: a new visit.",
+      "free_used_up": "Last visit with {} on {} ({} days ago). The free follow-up was already used: a paid follow-up until {}.",
+      "free": "Free follow-up",
+      "paid": "Paid follow-up",
+      "new": "New visit",
+      "changed": "You chose another type than the suggestion. It is noted for the owner."
     }
   },
   "queue": {

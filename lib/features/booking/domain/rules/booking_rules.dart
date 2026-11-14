@@ -28,20 +28,6 @@ abstract class AppointmentStatusRules {
   }
 }
 
-abstract class FollowUp {
-  /// A visit on [day] is a follow-up when the patient's last finished visit with the doctor is at
-  /// most [days] days before it.
-  static bool isFollowUp({DateTime? lastDone, required DateTime day, required int days}) {
-    if (lastDone == null || days <= 0) {
-      return false;
-    }
-    final DateTime a = DateTime(lastDone.year, lastDone.month, lastDone.day);
-    final DateTime b = DateTime(day.year, day.month, day.day);
-    final int diff = b.difference(a).inDays;
-    return diff >= 0 && diff <= days;
-  }
-}
-
 abstract class NextWorkingDay {
   /// The first day after [today] (within two weeks) that has bookings: "Confirm tomorrow" skips
   /// the weekend by itself (research R13). Null when nothing is booked.

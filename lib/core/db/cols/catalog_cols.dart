@@ -4,6 +4,9 @@ abstract class DepartmentsCols {
   static const String name = 'name';
   static const String nameI18n = 'name_i18n';
   static const String colorIndex = 'color_index';
+
+  /// The specialty's own follow-up policy (JSON text), null = the clinic's.
+  static const String followUp = 'follow_up';
   static const String presetKey = 'preset_key';
   static const String isActive = 'is_active';
 }

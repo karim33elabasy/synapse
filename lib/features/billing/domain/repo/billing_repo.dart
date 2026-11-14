@@ -9,7 +9,7 @@ import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 abstract class BillingRepo {
   Stream<Either<Failure, List<PaymentMethodEntity>>> watchMethods();
 
-  Stream<Either<Failure, List<({String id, String name})>>> watchDiagnoses();
+  Stream<Either<Failure, List<DiagnosisOption>>> watchDiagnoses();
 
   Stream<Either<Failure, PatientBalance>> watchBalance(String contactId);
 

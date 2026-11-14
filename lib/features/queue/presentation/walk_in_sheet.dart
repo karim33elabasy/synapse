@@ -11,10 +11,13 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
+import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
+import 'package:synapse/features/booking/presentation/widgets/visit_advice_card.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
@@ -162,6 +165,25 @@ class _WalkInSheetState extends State<_WalkInSheet> {
               ),
               if (state.busyLine != null)
                 AppStatusChip(label: _busyText(state.busyLine!), tone: AppTone.info),
+              if (state.advice != null && state.doctor != null) ...<Widget>[
+                AppSegmented<bool>(
+                  key: const ValueKey<String>('walk_in_kind'),
+                  label: BookingStrings.fieldKind.tr(),
+                  value: state.followUp,
+                  onChanged: cubit.setFollowUp,
+                  segments: <AppSegment<bool>>[
+                    AppSegment<bool>(value: false, label: BookingStrings.kindNew.tr()),
+                    AppSegment<bool>(value: true, label: BookingStrings.kindFollowUp.tr()),
+                  ],
+                ),
+                VisitAdviceCard(
+                  advice: state.advice!,
+                  doctorName: state.doctor!.displayName,
+                  today: cubit.today,
+                  chosen: state.followUp ? AppointmentKind.followUp : AppointmentKind.newVisit,
+                  keyPrefix: 'walk_in',
+                ),
+              ],
             ],
           ),
         );

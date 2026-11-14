@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
+import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
 import 'package:synapse/core/db/open_cash_day.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -53,14 +55,19 @@ class LocalBillingDatasource implements ArrivalHooks {
       .map((List<DbRow> rows) => rows.map(BillingModels.method).toList());
 
   /// The clinic's diagnosis list (catalog items of kind `diagnosis`), id and name.
-  Stream<List<({String id, String name})>> watchDiagnoses() => db
+  Stream<List<DiagnosisOption>> watchDiagnoses() => db
       .watch(
-        "SELECT id, name FROM ${Tables.catalogItems} WHERE kind = 'diagnosis' "
+        "SELECT id, name, department_id FROM ${Tables.catalogItems} WHERE kind = 'diagnosis' "
         'AND is_active = 1 AND deleted_at IS NULL ORDER BY name',
       )
       .map(
-        (List<DbRow> rows) => <({String id, String name})>[
-          for (final DbRow r in rows) (id: r['id'] as String, name: r['name'] as String),
+        (List<DbRow> rows) => <DiagnosisOption>[
+          for (final DbRow r in rows)
+            DiagnosisOption(
+              id: r['id'] as String,
+              name: r['name'] as String,
+              departmentId: r['department_id'] as String?,
+            ),
         ],
       );
 
@@ -108,9 +115,11 @@ class LocalBillingDatasource implements ArrivalHooks {
       });
       final String id;
       if (p.id == null) {
-        final DbRow? dept = await tx.getOptional(
-          'SELECT id FROM ${Tables.departments} WHERE deleted_at IS NULL ORDER BY name LIMIT 1',
-        );
+        final DbRow? dept = p.departmentId != null
+            ? <String, Object?>{'id': p.departmentId}
+            : await tx.getOptional(
+                'SELECT id FROM ${Tables.departments} WHERE deleted_at IS NULL ORDER BY name LIMIT 1',
+              );
         if (dept == null) {
           throw const ValidationFailure(field: 'department', messageKey: CatalogStrings.diagNoDept);
         }
@@ -396,7 +405,7 @@ class LocalBillingDatasource implements ArrivalHooks {
   // ---- visit, invoice, collection ----
 
   Future<RecordVisitResult> recordVisit(RecordVisitParams p) {
-    if (p.lines.isEmpty) {
+    if (p.lines.isEmpty && !p.allowNoServices) {
       throw const NoServiceFailure();
     }
     return db.writeTransaction((DbTransaction tx) async {
@@ -421,7 +430,7 @@ class LocalBillingDatasource implements ArrivalHooks {
           await _insertVoid(tx, id, 'services_changed', null, contactId: p.contactId);
         }
       }
-      if (diff is! BillNothing) {
+      if (diff is! BillNothing && p.lines.isNotEmpty) {
         final List<VisitLineParams> toBill = diff is BillExtra
             ? <VisitLineParams>[
                 for (final BilledLine b in diff.lines)
@@ -1061,9 +1070,13 @@ class LocalBillingDatasource implements ArrivalHooks {
         'appointment_id': p.appointmentId,
         'visited_at': _stamp,
         'notes': _blank(p.notes),
+        ..._followUp(p),
       });
     } else {
-      await tx.update(Tables.visits, visitId, <String, Object?>{'notes': _blank(p.notes)});
+      await tx.update(Tables.visits, visitId, <String, Object?>{
+        'notes': _blank(p.notes),
+        ..._followUp(p),
+      });
       // The visit is recorded again: its earlier items are replaced (a soft delete, never a delete).
       final List<DbRow> items = await tx.getAll(
         'SELECT id FROM ${Tables.visitItems} WHERE visit_id = ? AND deleted_at IS NULL',
@@ -1108,6 +1121,24 @@ class LocalBillingDatasource implements ArrivalHooks {
       },
     );
     return visitId;
+  }
+
+  /// The doctor's follow-up grant (specs/visit-flow Phase 3): until the clinic date plus the days.
+  Map<String, Object?> _followUp(RecordVisitParams p) {
+    final int? days = p.followUpDays;
+    final String? fee = p.followUpFee;
+    if (days == null || fee == null) {
+      return <String, Object?>{VisitsCols.followUpUntil: null, VisitsCols.followUpFee: null};
+    }
+    final DateTime until = ClinicTime.at(
+      clock.now(),
+      ClinicTime.clinicZone,
+    ).date.add(Duration(days: days));
+    String two(int v) => v.toString().padLeft(2, '0');
+    return <String, Object?>{
+      VisitsCols.followUpUntil: '${until.year}-${two(until.month)}-${two(until.day)}',
+      VisitsCols.followUpFee: fee,
+    };
   }
 
   static String? _blank(String? v) => (v ?? '').trim().isEmpty ? null : v!.trim();

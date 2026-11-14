@@ -1257,3 +1257,19 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `patients.phone_country.bh` | البحرين | Bahrain |
 | `patients.phone_country.om` | عُمان | Oman |
 | `patients.phone_country.jo` | الأردن | Jordan |
+| `booking.book.specialty` | التخصص | Specialty |
+| `booking.book.all_specialties` | كل الدكاترة | All doctors |
+| `booking.book.doctor_next_free` | {} · فاضي {} | {} · free {} |
+| `booking.book.no_doctor_specialty` | مفيش دكتور من التخصص ده شغال في الفرع ده. | No doctor of this specialty works at this branch. |
+| `booking.book.opens_with` | هيبدأ بـ: {} | Opens with: {} |
+| `booking.book.opens_with_none` | مفيش خدمة كشف متسجلة للدكتور ده؛ الخدمات بتتضاف بعد الزيارة. | No consultation service is set for this doctor; services are added after the visit. |
+| `booking.advice.first` | أول زيارة عند {}. | First visit with {}. |
+| `booking.advice.no_follow_ups` | آخر زيارة عند {} يوم {} (من {} يوم). التخصص ده مفيهوش متابعات: كشف جديد. | Last visit with {} on {} ({} days ago). This specialty has no follow-ups: a new visit. |
+| `booking.advice.within` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة لحد {}. | Last visit with {} on {} ({} days ago). Follow-up until {}. |
+| `booking.advice.ended` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة خلصت يوم {}: كشف جديد. | Last visit with {} on {} ({} days ago). The follow-up ended on {}: a new visit. |
+| `booking.advice.doctor_gave_none` | آخر زيارة عند {} يوم {} (من {} يوم). الدكتور مدّاش متابعة: كشف جديد. | Last visit with {} on {} ({} days ago). The doctor gave no follow-up: a new visit. |
+| `booking.advice.free_used_up` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة المجانية اتاخدت قبل كده: متابعة بفلوس لحد {}. | Last visit with {} on {} ({} days ago). The free follow-up was already used: a paid follow-up until {}. |
+| `booking.advice.free` | متابعة مجانية | Free follow-up |
+| `booking.advice.paid` | متابعة بفلوس | Paid follow-up |
+| `booking.advice.new` | كشف جديد | New visit |
+| `booking.advice.changed` | اخترتي نوع غير المقترح، وده بيتسجل لصاحب العيادة. | You chose another type than the suggestion. It is noted for the owner. |

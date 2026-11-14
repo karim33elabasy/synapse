@@ -4,15 +4,18 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 
@@ -26,6 +29,7 @@ class RecordVisitArgs extends Equatable {
     required this.currency,
     this.appointmentId,
     this.bookedItemId,
+    this.checkout,
   });
 
   final String contactId;
@@ -40,6 +44,9 @@ class RecordVisitArgs extends Equatable {
   /// The service booked, ticked at the start.
   final String? bookedItemId;
 
+  /// The doctor's follow-up rule and specialty; null hides the follow-up block.
+  final CheckoutFollowUp? checkout;
+
   @override
   List<Object?> get props => <Object?>[
     contactId,
@@ -49,6 +56,7 @@ class RecordVisitArgs extends Equatable {
     currency,
     appointmentId,
     bookedItemId,
+    checkout,
   ];
 }
 
@@ -118,6 +126,9 @@ class LineDraft extends Equatable {
   ];
 }
 
+/// The doctor's follow-up decision at checkout (specs/visit-flow §3.3, mode `doctor_decides`).
+enum FollowUpChoice { none, free, paid }
+
 class RecordVisitState extends Equatable {
   const RecordVisitState({
     this.offered = const <ServiceEntity>[],
@@ -136,8 +147,14 @@ class RecordVisitState extends Equatable {
     this.maxDiscountPct,
     this.roundMinor = 100,
     this.rules = const ClinicRules(),
-    this.diagnoses = const <({String id, String name})>[],
+    this.diagnoses = const <DiagnosisOption>[],
     this.pickedDiagnoses = const <String>{},
+    this.dxQuery = '',
+    this.dxAll = false,
+    this.notes = '',
+    this.followUp = FollowUpChoice.none,
+    this.followUpDays = 14,
+    this.bookNext = false,
     this.saving = false,
     this.failure,
     this.result,
@@ -163,8 +180,22 @@ class RecordVisitState extends Equatable {
   final int? maxDiscountPct;
   final int roundMinor;
   final ClinicRules rules;
-  final List<({String id, String name})> diagnoses;
+  final List<DiagnosisOption> diagnoses;
   final Set<String> pickedDiagnoses;
+
+  /// The diagnosis search text.
+  final String dxQuery;
+
+  /// Show every diagnosis, not only the doctor's specialty.
+  final bool dxAll;
+
+  /// The doctor's own words (`visits.notes`).
+  final String notes;
+  final FollowUpChoice followUp;
+  final int followUpDays;
+
+  /// Open the book sheet for the next visit after saving.
+  final bool bookNext;
   final bool saving;
   final Failure? failure;
   final RecordVisitResult? result;
@@ -194,6 +225,9 @@ class RecordVisitState extends Equatable {
       (invoiceDiscount != null && (invoiceDiscountReasonCode ?? '').isEmpty);
 
   bool get hasMissingPrice => picked.any((LineDraft l) => l.unitMinor == null);
+
+  /// No diagnosis chip and no doctor's words.
+  bool get diagnosisMissing => pickedDiagnoses.isEmpty && notes.trim().isEmpty;
 
   /// Credit that can be used on this visit.
   int get creditUsableMinor =>
@@ -233,8 +267,14 @@ class RecordVisitState extends Equatable {
     int? maxDiscountPct,
     int? roundMinor,
     ClinicRules? rules,
-    List<({String id, String name})>? diagnoses,
+    List<DiagnosisOption>? diagnoses,
     Set<String>? pickedDiagnoses,
+    String? dxQuery,
+    bool? dxAll,
+    String? notes,
+    FollowUpChoice? followUp,
+    int? followUpDays,
+    bool? bookNext,
     bool? saving,
     Failure? failure,
     bool clearFailure = false,
@@ -262,6 +302,12 @@ class RecordVisitState extends Equatable {
     rules: rules ?? this.rules,
     diagnoses: diagnoses ?? this.diagnoses,
     pickedDiagnoses: pickedDiagnoses ?? this.pickedDiagnoses,
+    dxQuery: dxQuery ?? this.dxQuery,
+    dxAll: dxAll ?? this.dxAll,
+    notes: notes ?? this.notes,
+    followUp: followUp ?? this.followUp,
+    followUpDays: followUpDays ?? this.followUpDays,
+    bookNext: bookNext ?? this.bookNext,
     saving: saving ?? this.saving,
     failure: clearFailure ? null : (failure ?? this.failure),
     result: result ?? this.result,
@@ -287,6 +333,12 @@ class RecordVisitState extends Equatable {
     rules,
     diagnoses,
     pickedDiagnoses,
+    dxQuery,
+    dxAll,
+    notes,
+    followUp,
+    followUpDays,
+    bookNext,
     saving,
     failure,
     result,
@@ -308,7 +360,10 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     required WatchPatientBalanceUsecase watchBalance,
     required this.resolvePrice,
     required this.record,
-  }) : super(RecordVisitState(roundMinor: roundMinor)) {
+    this.saveDiagnosis,
+  }) : super(
+         RecordVisitState(roundMinor: roundMinor, followUpDays: args.checkout?.policy.days ?? 14),
+       ) {
     unawaited(
       loadLimit(params: const NoParams()).then(
         (Either<Failure, int?> r) =>
@@ -317,13 +372,8 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     );
     _subs
       ..add(
-        watchDiagnoses(params: const NoParams()).listen((
-          Either<Failure, List<({String id, String name})>> r,
-        ) {
-          r.fold(
-            (_) {},
-            (List<({String id, String name})> v) => _emit(state.copyWith(diagnoses: v)),
-          );
+        watchDiagnoses(params: const NoParams()).listen((Either<Failure, List<DiagnosisOption>> r) {
+          r.fold((_) {}, (List<DiagnosisOption> v) => _emit(state.copyWith(diagnoses: v)));
         }),
       )
       ..add(
@@ -370,6 +420,9 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   final CurrentMember? member;
   final ResolveListPriceUsecase resolvePrice;
   final RecordVisitAndBillUsecase record;
+
+  /// Adds a diagnosis typed at checkout (needs `catalog.manage`); null = the text goes to the notes.
+  final SaveDiagnosisUsecase? saveDiagnosis;
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
   bool _bookedTicked = false;
 
@@ -504,6 +557,103 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   void setSite(String serviceId, String text) =>
       _update(serviceId, (LineDraft l) => l.copyWith(site: text));
 
+  /// The diagnoses to show: the doctor's specialty first (all of them when searching or asked).
+  List<DiagnosisOption> get shownDiagnoses {
+    final String q = SearchNormalizer.normalize(state.dxQuery);
+    final String? dep = args.checkout?.departmentId;
+    final List<DiagnosisOption> all = state.diagnoses;
+    if (q.isNotEmpty) {
+      return all
+          .where((DiagnosisOption d) => SearchNormalizer.normalize(d.name).contains(q))
+          .toList();
+    }
+    final List<DiagnosisOption> mine = dep == null
+        ? all
+        : all.where((DiagnosisOption d) => d.departmentId == dep).toList();
+    if (state.dxAll || mine.isEmpty) {
+      return <DiagnosisOption>[...mine, ...all.where((DiagnosisOption d) => !mine.contains(d))];
+    }
+    return <DiagnosisOption>[
+      ...mine,
+      ...all.where(
+        (DiagnosisOption d) => !mine.contains(d) && state.pickedDiagnoses.contains(d.id),
+      ),
+    ];
+  }
+
+  /// Some diagnoses of other specialties are hidden behind "All".
+  bool get hasOtherDiagnoses {
+    final String? dep = args.checkout?.departmentId;
+    return dep != null &&
+        state.diagnoses.any((DiagnosisOption d) => d.departmentId == dep) &&
+        state.diagnoses.any((DiagnosisOption d) => d.departmentId != dep);
+  }
+
+  /// The typed search can be added as a new diagnosis (no exact match yet).
+  bool get canAddTyped {
+    final String q = SearchNormalizer.normalize(state.dxQuery);
+    return q.length >= 2 &&
+        !state.diagnoses.any((DiagnosisOption d) => SearchNormalizer.normalize(d.name) == q);
+  }
+
+  void searchDiagnoses(String text) => _emit(state.copyWith(dxQuery: text));
+
+  void showAllDiagnoses(bool on) => _emit(state.copyWith(dxAll: on));
+
+  void setNotes(String text) => _emit(state.copyWith(notes: text));
+
+  /// Adds the typed text as a diagnosis and ticks it. Without `catalog.manage` the text is added to the
+  /// doctor's words instead. Returns true when it became a diagnosis.
+  Future<bool> addTypedDiagnosis() async {
+    final String text = state.dxQuery.trim();
+    if (text.length < 2) {
+      return false;
+    }
+    final SaveDiagnosisUsecase? save = saveDiagnosis;
+    final bool may = member?.can(Permission.catalogManage) ?? false;
+    if (save == null || !may) {
+      final String n = state.notes.trim();
+      _emit(state.copyWith(notes: n.isEmpty ? text : '$n\n$text', dxQuery: ''));
+      return false;
+    }
+    final bool arabic = RegExp('[\u0600-\u06FF]').hasMatch(text);
+    final Either<Failure, String> r = await save(
+      params: (
+        member: member,
+        params: SaveDiagnosisParams(
+          nameAr: arabic ? text : '',
+          nameEn: arabic ? '' : text,
+          departmentId: args.checkout?.departmentId,
+        ),
+      ),
+    );
+    return r.fold(
+      (Failure f) {
+        _emit(state.copyWith(failure: f));
+        return false;
+      },
+      (String id) {
+        _emit(state.copyWith(pickedDiagnoses: <String>{...state.pickedDiagnoses, id}, dxQuery: ''));
+        return true;
+      },
+    );
+  }
+
+  /// The follow-up decision; granting one also suggests booking it.
+  void setFollowUp(FollowUpChoice c) =>
+      _emit(state.copyWith(followUp: c, bookNext: c != FollowUpChoice.none || state.bookNext));
+
+  void setFollowUpDays(int days) => _emit(state.copyWith(followUpDays: days.clamp(1, 365)));
+
+  void setBookNext(bool on) => _emit(state.copyWith(bookNext: on));
+
+  /// The doctor decides at checkout (otherwise the rule decides, or there is no follow-up).
+  bool get asksFollowUp =>
+      (args.checkout?.asks ?? false) && args.checkout!.policy.mode == FollowUpMode.doctorDecides;
+
+  /// This visit is a follow-up: it may be saved with no service.
+  bool get isFollowUpVisit => args.checkout?.isFollowUpVisit ?? false;
+
   void toggleDiagnosis(String id) {
     final Set<String> next = <String>{...state.pickedDiagnoses};
     if (!next.remove(id)) {
@@ -522,7 +672,8 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   void setUseCredit(bool on) => _emit(state.copyWith(useCredit: on, clearAmount: true));
 
   bool get canSave =>
-      state.picked.isNotEmpty &&
+      (state.picked.isNotEmpty || isFollowUpVisit) &&
+      !(state.rules.visit.diagnosis == DiagnosisRule.required && state.diagnosisMissing) &&
       !state.hasMissingPrice &&
       !state.saving &&
       state.servicesLoaded &&
@@ -549,6 +700,18 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
           branchId: args.branchId,
           appointmentId: args.appointmentId,
           diagnosisItemIds: state.pickedDiagnoses.toList(),
+          notes: state.notes.trim().isEmpty ? null : state.notes.trim(),
+          allowNoServices: isFollowUpVisit,
+          followUpDays: asksFollowUp && state.followUp != FollowUpChoice.none
+              ? state.followUpDays
+              : null,
+          followUpFee: !asksFollowUp
+              ? null
+              : switch (state.followUp) {
+                  FollowUpChoice.none => null,
+                  FollowUpChoice.free => FollowUpFee.free.value,
+                  FollowUpChoice.paid => FollowUpFee.paid.value,
+                },
           roundMinor: state.roundMinor,
           invoiceDiscount: state.invoiceDiscount,
           invoiceDiscountReasonCode: state.invoiceDiscountReasonCode,

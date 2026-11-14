@@ -17,13 +17,23 @@ class BookParams {
     this.source = AppointmentSource.desk,
     this.notes,
     this.sameDayConfirmed = false,
+    this.kindSuggested,
+    this.followUpOf,
   });
 
   final CurrentMember? member;
   final String contactId;
   final String doctorId;
   final String branchId;
+
+  /// The entry service the system chose (the doctor's consultation or follow-up), never typed.
   final String? itemId;
+
+  /// What the system suggested; an audit row is kept when [kind] differs.
+  final AppointmentKind? kindSuggested;
+
+  /// The visit a follow-up follows.
+  final String? followUpOf;
 
   /// The clinic day (midnight).
   final DateTime date;

@@ -121,7 +121,7 @@ class _ServicesPane extends StatelessWidget {
                 const SizedBox(height: AppSizes.s16),
                 Text(VisitStrings.diagnosesTitle.tr(), style: context.type.subtitle),
                 const SizedBox(height: AppSizes.s8),
-                for (final ({String id, String name}) d in s.diagnoses)
+                for (final DiagnosisOption d in s.diagnoses)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
                     child: AppCheckbox(

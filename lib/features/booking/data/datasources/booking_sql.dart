@@ -50,8 +50,31 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
       'SELECT id, schedule_id, doctor_id, branch_id, weekday, starts, ends, room, label '
       'FROM ${Tables.doctorPeriods} WHERE doctor_id = ? AND deleted_at IS NULL';
 
-  /// The patient's last finished visit with a doctor (for follow-up).
+  /// The patient's last recorded visit with a doctor that was not itself a follow-up, with the doctor's
+  /// follow-up grant (specs/visit-flow §3).
+  static const String lastVisit =
+      'SELECT v.id AS id, v.visited_at AS at, v.follow_up_until AS until, v.follow_up_fee AS fee '
+      'FROM ${Tables.visits} v LEFT JOIN ${Tables.appointments} a ON a.id = v.appointment_id '
+      "WHERE v.contact_id = ? AND v.doctor_id = ? AND v.deleted_at IS NULL AND (a.id IS NULL OR (a.kind <> 'follow_up' AND a.follow_up_of IS NULL)) "
+      'ORDER BY v.visited_at DESC LIMIT 1';
+
+  /// The last finished appointment that was not a follow-up (when no visit was recorded).
   static const String lastDone =
       'SELECT MAX(date) AS d FROM ${Tables.appointments} '
-      "WHERE contact_id = ? AND doctor_id = ? AND status = 'done' AND deleted_at IS NULL";
+      "WHERE contact_id = ? AND doctor_id = ? AND status = 'done' AND kind <> 'follow_up' AND follow_up_of IS NULL AND deleted_at IS NULL";
+
+  /// Follow-ups booked with the doctor since a day (they use up the free follow-ups of that visit).
+  static const String followUpsSince =
+      'SELECT COUNT(*) AS n FROM ${Tables.appointments} '
+      "WHERE contact_id = ? AND doctor_id = ? AND (kind = 'follow_up' OR follow_up_of IS NOT NULL) "
+      "AND status NOT IN ('cancelled', 'no_show') "
+      'AND deleted_at IS NULL AND date >= ?';
+
+  /// The three follow-up policy levels for a doctor: own settings row, specialty, clinic.
+  static const String followUpLevels =
+      'SELECT s.follow_up_mode AS mode, s.follow_up_days AS days, s.follow_up_fee AS fee, '
+      's.follow_up_max_free AS max_free, s.deleted_at AS gone, dep.follow_up AS specialty, '
+      '(SELECT settings FROM ${Tables.organizations} LIMIT 1) AS clinic '
+      'FROM ${Tables.doctors} d LEFT JOIN ${Tables.doctorBookingSettings} s ON s.doctor_id = d.id '
+      'LEFT JOIN ${Tables.departments} dep ON dep.id = d.department_id WHERE d.id = ?';
 }

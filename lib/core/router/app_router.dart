@@ -45,6 +45,7 @@ import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/cash/presentation/documents/closing_pdf.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 import 'package:synapse/features/cash/presentation/widgets/open_day_dialog.dart';
+import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
 import 'package:synapse/features/catalog/presentation/catalog_screen.dart';
 import 'package:synapse/features/catalog/presentation/diagnoses_dialog.dart';
 import 'package:synapse/features/catalog/presentation/manager/bulk_change_cubit.dart';
@@ -192,6 +193,7 @@ abstract class AppRouter {
                       watchBookingSettingsUsecase: getIt(),
                       watchDoctorBusyUsecase: getIt(),
                       addWalkInUsecase: getIt(),
+                      adviseVisitKindUsecase: getIt(),
                     ),
                   ),
                 ),
@@ -794,7 +796,8 @@ abstract class AppRouter {
     watchBookingSettingsUsecase: getIt(),
     watchFreeTimesUsecase: getIt(),
     watchDayChoicesUsecase: getIt(),
-    lastDoneVisitUsecase: getIt(),
+    adviseVisitKindUsecase: getIt(),
+    watchDepartmentsUsecase: getIt.isRegistered<WatchDepartmentsUsecase>() ? getIt() : null,
     bookAppointmentUsecase: getIt(),
     clock: getIt(),
     member: lock ? _currentMember(context) : null,

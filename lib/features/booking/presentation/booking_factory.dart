@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/booking/presentation/manager/booking_settings_cubit.dart';
@@ -26,7 +27,13 @@ class BookingFactory {
 }
 
 /// Opens the Book sheet with the factories the shell provides. Does nothing without them.
-Future<void> openBookSheet(BuildContext context, {PatientSummaryEntity? patient}) async {
+Future<void> openBookSheet(
+  BuildContext context, {
+  PatientSummaryEntity? patient,
+  String? doctorId,
+  DateTime? day,
+  AppointmentKind? kind,
+}) async {
   final BookingFactory? f = _read<BookingFactory>(context);
   if (f == null || !f.canBook) {
     return;
@@ -36,6 +43,9 @@ Future<void> openBookSheet(BuildContext context, {PatientSummaryEntity? patient}
     createCubit: f.createBookCubit,
     patient: patient,
     onNewPatient: newPatientCallback(context),
+    doctorId: doctorId,
+    day: day,
+    kind: kind,
   );
 }
 

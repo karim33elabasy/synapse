@@ -9,6 +9,11 @@ abstract class DoctorBookingSettingsCols {
   static const String allowOver = 'allow_over';
   static const String lateAfterMin = 'late_after_min';
   static const String followUpDays = 'follow_up_days';
+
+  /// Null = the doctor follows the specialty's (or the clinic's) follow-up policy.
+  static const String followUpMode = 'follow_up_mode';
+  static const String followUpFee = 'follow_up_fee';
+  static const String followUpMaxFree = 'follow_up_max_free';
 }
 
 abstract class AppointmentsCols {
@@ -28,6 +33,12 @@ abstract class AppointmentsCols {
   static const String confirmAt = 'confirm_at';
   static const String confirmBy = 'confirm_by';
   static const String notes = 'notes';
+
+  /// The visit this follow-up follows; null for a new visit.
+  static const String followUpOf = 'follow_up_of';
+
+  /// The type the system suggested when it was booked (reception may have chosen another).
+  static const String kindSuggested = 'kind_suggested';
 }
 
 abstract class QueueTicketsCols {

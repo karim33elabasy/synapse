@@ -14,9 +14,10 @@ import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
-import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
@@ -29,14 +30,17 @@ import 'package:synapse/features/patients/domain/entities/patient_summary_entity
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 
 /// What the sheet still needs before it can save.
-enum BookMissing { patient, service, doctor, time }
+enum BookMissing { patient, doctor, time }
 
 class BookState extends Equatable {
   const BookState({
     this.patient,
     this.patientResults = const <PatientSummaryEntity>[],
     this.services = const <ServiceEntity>[],
-    this.service,
+    this.departments = const <DepartmentEntity>[],
+    this.departmentId,
+    this.advice,
+    this.nextFree = const <String, DateTime>{},
     this.doctors = const <DoctorEntity>[],
     this.rules = const <DoctorServiceRuleEntity>[],
     this.doctor,
@@ -62,7 +66,16 @@ class BookState extends Equatable {
   final PatientSummaryEntity? patient;
   final List<PatientSummaryEntity> patientResults;
   final List<ServiceEntity> services;
-  final ServiceEntity? service;
+  final List<DepartmentEntity> departments;
+
+  /// The specialty chosen to find a doctor (null = every doctor).
+  final String? departmentId;
+
+  /// New visit or follow-up, suggested from the clinic's rules, with the reason.
+  final VisitAdvice? advice;
+
+  /// The first day each doctor of the chosen specialty has a free time (doctor id → day).
+  final Map<String, DateTime> nextFree;
   final List<DoctorEntity> doctors;
   final List<DoctorServiceRuleEntity> rules;
   final DoctorEntity? doctor;
@@ -91,25 +104,71 @@ class BookState extends Equatable {
   /// Services and doctors have arrived at least once (so an empty list means "none yet").
   bool get loadedLists => servicesLoaded && doctorsLoaded;
 
-  /// The doctors who work at the branch and offer the chosen service.
-  List<DoctorEntity> get doctorsForService => <DoctorEntity>[
-    for (final DoctorEntity d in doctors)
-      if (d.isActive &&
-          (branchId == null || d.worksIn(branchId!)) &&
-          (service == null ||
-              OfferedServices.resolve(
-                doctor: d,
-                allServices: services,
-                rules: rules,
-              ).any((ServiceEntity s) => s.id == service!.id)))
-        d,
+  /// The doctors who work at the branch, of the chosen specialty; soonest free first when known.
+  List<DoctorEntity> get doctorsToChoose {
+    final List<DoctorEntity> list = <DoctorEntity>[
+      for (final DoctorEntity d in doctors)
+        if (d.isActive &&
+            (branchId == null || d.worksIn(branchId!)) &&
+            (departmentId == null || d.departmentId == departmentId))
+          d,
+    ];
+    if (departmentId != null) {
+      final DateTime far = DateTime(9999);
+      list.sort(
+        (DoctorEntity a, DoctorEntity b) =>
+            (nextFree[a.id] ?? far).compareTo(nextFree[b.id] ?? far),
+      );
+    }
+    return list;
+  }
+
+  /// Specialties that have at least one active doctor.
+  List<DepartmentEntity> get departmentsWithDoctors => <DepartmentEntity>[
+    for (final DepartmentEntity dep in departments)
+      if (dep.isActive && doctors.any((DoctorEntity d) => d.isActive && d.departmentId == dep.id))
+        dep,
   ];
+
+  /// The service the visit opens with, chosen by the system (never typed by reception): the doctor's
+  /// follow-up service for a follow-up, else the consultation of the doctor's specialty. Null when the
+  /// clinic has none: the slot then uses the default length and services are added at checkout.
+  ServiceEntity? get entryService {
+    final DoctorEntity? d = doctor;
+    if (d == null) {
+      return null;
+    }
+    final List<ServiceEntity> offered = OfferedServices.resolve(
+      doctor: d,
+      allServices: services,
+      rules: rules,
+    );
+    ServiceEntity? pick(ServiceType t) {
+      for (final ServiceEntity s in offered) {
+        if (s.serviceType == t && s.departmentId == d.departmentId) {
+          return s;
+        }
+      }
+      for (final ServiceEntity s in offered) {
+        if (s.serviceType == t) {
+          return s;
+        }
+      }
+      return null;
+    }
+
+    return (kind == AppointmentKind.followUp ? pick(ServiceType.followUp) : null) ??
+        pick(ServiceType.consultation);
+  }
 
   BookState copyWith({
     PatientSummaryEntity? Function()? patient,
     List<PatientSummaryEntity>? patientResults,
     List<ServiceEntity>? services,
-    ServiceEntity? Function()? service,
+    List<DepartmentEntity>? departments,
+    String? Function()? departmentId,
+    VisitAdvice? Function()? advice,
+    Map<String, DateTime>? nextFree,
     List<DoctorEntity>? doctors,
     List<DoctorServiceRuleEntity>? rules,
     DoctorEntity? Function()? doctor,
@@ -134,7 +193,10 @@ class BookState extends Equatable {
     patient: patient != null ? patient() : this.patient,
     patientResults: patientResults ?? this.patientResults,
     services: services ?? this.services,
-    service: service != null ? service() : this.service,
+    departments: departments ?? this.departments,
+    departmentId: departmentId != null ? departmentId() : this.departmentId,
+    advice: advice != null ? advice() : this.advice,
+    nextFree: nextFree ?? this.nextFree,
     doctors: doctors ?? this.doctors,
     rules: rules ?? this.rules,
     doctor: doctor != null ? doctor() : this.doctor,
@@ -162,7 +224,10 @@ class BookState extends Equatable {
     patient,
     patientResults,
     services,
-    service,
+    departments,
+    departmentId,
+    advice,
+    nextFree,
     doctors,
     rules,
     doctor,
@@ -198,7 +263,8 @@ class BookCubit extends Cubit<BookState> {
     required this.watchBookingSettingsUsecase,
     required this.watchFreeTimesUsecase,
     required this.watchDayChoicesUsecase,
-    required this.lastDoneVisitUsecase,
+    required this.adviseVisitKindUsecase,
+    this.watchDepartmentsUsecase,
     required this.bookAppointmentUsecase,
     required this.clock,
     required this.member,
@@ -213,7 +279,8 @@ class BookCubit extends Cubit<BookState> {
   final WatchBookingSettingsUsecase watchBookingSettingsUsecase;
   final WatchFreeTimesUsecase watchFreeTimesUsecase;
   final WatchDayChoicesUsecase watchDayChoicesUsecase;
-  final LastDoneVisitUsecase lastDoneVisitUsecase;
+  final AdviseVisitKindUsecase adviseVisitKindUsecase;
+  final WatchDepartmentsUsecase? watchDepartmentsUsecase;
   final BookAppointmentUsecase bookAppointmentUsecase;
   final ClockService clock;
   final CurrentMember? member;
@@ -223,6 +290,7 @@ class BookCubit extends Cubit<BookState> {
   StreamSubscription<dynamic>? _settings;
   StreamSubscription<dynamic>? _free;
   StreamSubscription<dynamic>? _days;
+  final List<StreamSubscription<dynamic>> _nextFreeSubs = <StreamSubscription<dynamic>>[];
   String? _daysKey;
   ClinicRules _clinic = const ClinicRules();
 
@@ -237,9 +305,24 @@ class BookCubit extends Cubit<BookState> {
   }
 
   /// Starts the lists; [patient] is preselected when the sheet opens from a patient.
-  void start({PatientSummaryEntity? patient}) {
+  /// [doctorId], [day] and [kind] prefill the sheet ("book the next visit" after checkout).
+  String? _wantDoctor;
+
+  void start({
+    PatientSummaryEntity? patient,
+    String? doctorId,
+    DateTime? day,
+    AppointmentKind? kind,
+  }) {
+    _wantDoctor = doctorId;
     if (patient != null) {
       emit(state.copyWith(patient: () => patient));
+    }
+    if (day != null) {
+      emit(state.copyWith(day: () => DateTime(day.year, day.month, day.day)));
+    }
+    if (kind != null) {
+      emit(state.copyWith(kind: kind));
     }
     _on(watchClinicRulesUsecase(params: const NoParams()), (ClinicRules c) {
       _clinic = c;
@@ -254,12 +337,30 @@ class BookCubit extends Cubit<BookState> {
     );
     _on(
       watchDoctorsUsecase(params: const WatchDoctorsParams()),
-      (List<DoctorEntity> d) => emit(state.copyWith(doctors: d, doctorsLoaded: true)),
+      (List<DoctorEntity> d) {
+        emit(state.copyWith(doctors: d, doctorsLoaded: true));
+        final String? want = _wantDoctor;
+        if (want != null && state.doctor == null) {
+          _wantDoctor = null;
+          for (final DoctorEntity x in d) {
+            if (x.id == want) {
+              chooseDoctor(x);
+            }
+          }
+        }
+      },
     );
     _on(
       watchAllServiceRulesUsecase(params: const NoParams()),
       (List<DoctorServiceRuleEntity> r) => emit(state.copyWith(rules: r)),
     );
+    final WatchDepartmentsUsecase? deps = watchDepartmentsUsecase;
+    if (deps != null) {
+      _on(
+        deps(params: const NoParams()),
+        (List<DepartmentEntity> d) => emit(state.copyWith(departments: d)),
+      );
+    }
     _on(watchBranchesUsecase(params: const NoParams()), (List<DoctorBranchEntity> b) {
       emit(
         state.copyWith(
@@ -293,16 +394,64 @@ class BookCubit extends Cubit<BookState> {
         missing: () => null,
       ),
     );
-    unawaited(_checkFollowUp());
+    unawaited(_advise());
   }
 
-  void chooseService(ServiceEntity s) {
+  /// A specialty narrows the doctors to its own, soonest free first. Null shows every doctor.
+  void chooseDepartment(String? id) {
     final DoctorEntity? d = state.doctor;
-    emit(state.copyWith(service: () => s, missing: () => null, time: () => null));
-    if (d != null && !state.doctorsForService.contains(d)) {
-      emit(state.copyWith(doctor: () => null, freeTimes: const <FreeTime>[]));
+    emit(state.copyWith(departmentId: () => id, nextFree: const <String, DateTime>{}));
+    if (d != null && id != null && d.departmentId != id) {
+      emit(
+        state.copyWith(
+          doctor: () => null,
+          time: () => null,
+          freeTimes: const <FreeTime>[],
+          advice: () => null,
+        ),
+      );
     }
-    _watchFree();
+    _watchNextFree();
+  }
+
+  /// The first free day of each doctor of the chosen specialty (to list the soonest first).
+  void _watchNextFree() {
+    for (final StreamSubscription<dynamic> s in _nextFreeSubs) {
+      unawaited(s.cancel());
+    }
+    _nextFreeSubs.clear();
+    final DateTime? today = state.today;
+    final String? branch = state.branchId;
+    if (state.departmentId == null || today == null || branch == null) {
+      return;
+    }
+    for (final DoctorEntity d in state.doctorsToChoose.take(8)) {
+      _nextFreeSubs.add(
+        watchDayChoicesUsecase(
+          params: DayChoicesParams(
+            doctorId: d.id,
+            branchId: branch,
+            from: today,
+            minutes: state.settings.defaultMinutes,
+            nowMin: ClinicTime.at(clock.now(), _clinic.timezone).minutes,
+          ),
+        ).listen((Either<Failure, List<DayChoice>> r) {
+          if (isClosed) {
+            return;
+          }
+          r.fold((_) {}, (List<DayChoice> l) {
+            final DayChoice? first = l.where((DayChoice c) => c.free > 0).firstOrNull;
+            final Map<String, DateTime> next = <String, DateTime>{...state.nextFree};
+            if (first == null) {
+              next.remove(d.id);
+            } else {
+              next[d.id] = first.day;
+            }
+            emit(state.copyWith(nextFree: next));
+          });
+        }),
+      );
+    }
   }
 
   void chooseDoctor(DoctorEntity d) {
@@ -314,7 +463,7 @@ class BookCubit extends Cubit<BookState> {
       if (!isClosed) {
         r.fold((_) {}, (BookingSettings s) {
           emit(state.copyWith(settings: s));
-          unawaited(_checkFollowUp());
+          unawaited(_advise());
         });
       }
     });
@@ -329,16 +478,24 @@ class BookCubit extends Cubit<BookState> {
   void chooseDay(DateTime d) {
     emit(state.copyWith(day: () => DateTime(d.year, d.month, d.day), time: () => null));
     _watchFree();
-    unawaited(_checkFollowUp());
+    unawaited(_advise());
   }
 
   void chooseTime(FreeTime t) => emit(state.copyWith(time: () => t, missing: () => null));
 
-  void chooseKind(AppointmentKind k) => emit(state.copyWith(kind: k));
+  void chooseKind(AppointmentKind k) {
+    final int before = _minutes;
+    emit(state.copyWith(kind: k));
+    // A follow-up may have its own service with another length.
+    if (_minutes != before) {
+      emit(state.copyWith(time: () => null));
+      _watchFree();
+    }
+  }
 
   void chooseSource(AppointmentSource s) => emit(state.copyWith(source: s));
 
-  int get _minutes => state.service?.durationMin ?? state.settings.defaultMinutes;
+  int get _minutes => state.entryService?.durationMin ?? state.settings.defaultMinutes;
 
   void _watchFree() {
     unawaited(_free?.cancel());
@@ -400,34 +557,35 @@ class BookCubit extends Cubit<BookState> {
         });
   }
 
-  Future<void> _checkFollowUp() async {
+  /// Suggests new visit or follow-up from the clinic's rules and the patient's last visit with the doctor.
+  /// The suggestion becomes the chosen type; reception can still change it.
+  Future<void> _advise() async {
     final PatientSummaryEntity? p = state.patient;
     final DoctorEntity? d = state.doctor;
     final DateTime? day = state.day;
     if (p == null || d == null || day == null) {
+      emit(state.copyWith(advice: () => null));
       return;
     }
-    final Either<Failure, DateTime?> r = await lastDoneVisitUsecase(
-      params: (contactId: p.id, doctorId: d.id),
+    final Either<Failure, VisitAdvice> r = await adviseVisitKindUsecase(
+      params: (contactId: p.id, doctorId: d.id, day: day),
     );
     if (isClosed) {
       return;
     }
-    r.fold((_) {}, (DateTime? last) {
-      final bool follow = FollowUp.isFollowUp(
-        lastDone: last,
-        day: day,
-        days: state.settings.followUpDays,
-      );
-      emit(state.copyWith(kind: follow ? AppointmentKind.followUp : AppointmentKind.newVisit));
+    r.fold((_) {}, (VisitAdvice a) {
+      final int before = _minutes;
+      emit(state.copyWith(advice: () => a, kind: a.kind));
+      if (_minutes != before) {
+        emit(state.copyWith(time: () => null));
+        _watchFree();
+      }
     });
   }
 
   Future<void> save({String? notes, bool sameDayConfirmed = false}) async {
     final BookMissing? missing = state.patient == null
         ? BookMissing.patient
-        : state.service == null
-        ? BookMissing.service
         : state.doctor == null
         ? BookMissing.doctor
         : (state.time == null || state.day == null || state.branchId == null)
@@ -444,7 +602,10 @@ class BookCubit extends Cubit<BookState> {
         contactId: state.patient!.id,
         doctorId: state.doctor!.id,
         branchId: state.branchId!,
-        itemId: state.service!.id,
+        // A free follow-up carries no service, so arrival makes no invoice and checkout pre-ticks nothing.
+        itemId: state.kind == AppointmentKind.followUp && (state.advice?.free ?? false)
+            ? null
+            : state.entryService?.id,
         date: state.day!,
         startsMin: state.time!.startsMin,
         minutes: state.time!.endsMin - state.time!.startsMin,
@@ -453,6 +614,8 @@ class BookCubit extends Cubit<BookState> {
         source: state.source,
         notes: notes,
         sameDayConfirmed: sameDayConfirmed,
+        kindSuggested: state.advice?.kind,
+        followUpOf: state.advice?.last?.visitId,
       ),
     );
     if (isClosed) {
@@ -474,6 +637,7 @@ class BookCubit extends Cubit<BookState> {
       ?_settings?.cancel(),
       ?_free?.cancel(),
       ?_days?.cancel(),
+      for (final StreamSubscription<dynamic> s in _nextFreeSubs) s.cancel(),
     ]);
     return super.close();
   }

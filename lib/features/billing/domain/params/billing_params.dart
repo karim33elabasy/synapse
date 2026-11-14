@@ -80,6 +80,9 @@ class RecordVisitParams extends Equatable {
     this.invoiceDiscountReasonText,
     this.collect,
     this.maxDiscountPct,
+    this.followUpDays,
+    this.followUpFee,
+    this.allowNoServices = false,
   });
 
   final String contactId;
@@ -87,6 +90,15 @@ class RecordVisitParams extends Equatable {
   final String branchId;
   final String? appointmentId;
   final List<VisitLineParams> lines;
+
+  /// The doctor granted a follow-up within this many days (null = none given).
+  final int? followUpDays;
+
+  /// `free` or `paid`, with [followUpDays].
+  final String? followUpFee;
+
+  /// A free follow-up may be recorded with no service (no invoice is made).
+  final bool allowNoServices;
   final List<String> diagnosisItemIds;
   final String? notes;
   final DiscountSpec? invoiceDiscount;
@@ -114,6 +126,9 @@ class RecordVisitParams extends Equatable {
     collect: collect,
     roundMinor: roundMinor,
     maxDiscountPct: maxPct,
+    followUpDays: followUpDays,
+    followUpFee: followUpFee,
+    allowNoServices: allowNoServices,
   );
 
   @override
@@ -131,6 +146,9 @@ class RecordVisitParams extends Equatable {
     collect,
     roundMinor,
     maxDiscountPct,
+    followUpDays,
+    followUpFee,
+    allowNoServices,
   ];
 }
 
@@ -339,6 +357,7 @@ class SaveDiagnosisParams extends Equatable {
     required this.nameAr,
     required this.nameEn,
     this.isActive = true,
+    this.departmentId,
   });
 
   final String? id;
@@ -346,6 +365,9 @@ class SaveDiagnosisParams extends Equatable {
   final String nameEn;
   final bool isActive;
 
+  /// The specialty a new diagnosis belongs to (the doctor's at checkout); null = the first one.
+  final String? departmentId;
+
   @override
-  List<Object?> get props => <Object?>[id, nameAr, nameEn, isActive];
+  List<Object?> get props => <Object?>[id, nameAr, nameEn, isActive, departmentId];
 }

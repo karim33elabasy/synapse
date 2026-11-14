@@ -7,6 +7,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 
 class BookingRepoImpl with RepoExecutor implements BookingRepo {
   const BookingRepoImpl({required this.datasource});
@@ -49,8 +50,14 @@ class BookingRepoImpl with RepoExecutor implements BookingRepo {
       executeStream(() => datasource.watchDoctorHours(doctorId));
 
   @override
-  Future<Either<Failure, DateTime?>> lastDone(String contactId, String doctorId) =>
-      execute(() => datasource.lastDone(contactId, doctorId));
+  Future<Either<Failure, VisitAdvice>> advise(String contactId, String doctorId, DateTime day) =>
+      execute(() => datasource.advise(contactId, doctorId, day));
+
+  @override
+  Future<Either<Failure, CheckoutFollowUp>> checkoutFollowUp(
+    String doctorId,
+    String? appointmentId,
+  ) => execute(() => datasource.checkoutFollowUp(doctorId, appointmentId));
 
   @override
   Future<Either<Failure, String>> book(BookParams params) => execute(() => datasource.book(params));

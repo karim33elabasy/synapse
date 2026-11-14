@@ -222,7 +222,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
 
   /// Columns the server reads as JSON objects or arrays, and as booleans: the app keeps the first
   /// as text and the second as 0/1.
-  static const Set<String> _jsonObjectColumns = <String>{'name_i18n', 'branch_ids'};
+  static const Set<String> _jsonObjectColumns = <String>{'name_i18n', 'branch_ids', 'follow_up'};
   static const Set<String> _booleanColumns = <String>{
     'is_active',
     'needs_reference',

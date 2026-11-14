@@ -649,3 +649,15 @@ class DiagnosisItem extends Equatable {
   @override
   List<Object?> get props => <Object?>[id, nameAr, nameEn, fallback, isActive];
 }
+
+/// A diagnosis offered at checkout: a catalog item of kind `diagnosis` and its specialty.
+class DiagnosisOption extends Equatable {
+  const DiagnosisOption({required this.id, required this.name, this.departmentId});
+
+  final String id;
+  final String name;
+  final String? departmentId;
+
+  @override
+  List<Object?> get props => <Object?>[id, name, departmentId];
+}

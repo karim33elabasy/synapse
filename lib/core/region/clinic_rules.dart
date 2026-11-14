@@ -1,5 +1,6 @@
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/region_defaults.dart';
+import 'package:synapse/core/region/visit_settings.dart';
 
 /// A move or cancel reason (research R6). Starting codes are translated by glossary key; owner
 /// codes start with `c_` and carry their own text per language.
@@ -50,6 +51,7 @@ class ClinicRules {
     this.currency = 'EGP',
     this.use24h = false,
     this.booking = const BookingSettings(),
+    this.visit = const VisitSettings(),
     this.moveReasons = defaultMoveReasons,
     this.cancelReasons = defaultCancelReasons,
     this.discountReasons = defaultDiscountReasons,
@@ -68,6 +70,7 @@ class ClinicRules {
     final Object? ws = settings['week_start'];
     final Object? booking = settings['booking'];
     final Object? reasons = settings['reasons'];
+    final Object? visit = settings['visit'];
     return ClinicRules(
       country: country,
       timezone: (timezone != null && timezone.isNotEmpty) ? timezone : preset.timezone,
@@ -75,6 +78,7 @@ class ClinicRules {
       currency: (currency != null && currency.isNotEmpty) ? currency : preset.currency,
       use24h: settings['clock'] == '24h',
       booking: BookingSettings.fromMap(booking is Map ? Map<String, dynamic>.from(booking) : null),
+      visit: VisitSettings.fromMap(visit is Map ? Map<String, dynamic>.from(visit) : null),
       moveReasons: _list(reasons, 'move') ?? defaultMoveReasons,
       cancelReasons: _list(reasons, 'cancel') ?? defaultCancelReasons,
       discountReasons: _list(reasons, 'discount') ?? defaultDiscountReasons,
@@ -127,6 +131,7 @@ class ClinicRules {
   final String currency;
   final bool use24h;
   final BookingSettings booking;
+  final VisitSettings visit;
   final List<Reason> moveReasons;
   final List<Reason> cancelReasons;
   final List<Reason> discountReasons;

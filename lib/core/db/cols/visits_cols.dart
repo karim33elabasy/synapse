@@ -8,6 +8,10 @@ abstract class VisitsCols {
   static const String appointmentId = 'appointment_id';
   static const String visitedAt = 'visited_at';
   static const String notes = 'notes';
+
+  /// The doctor's follow-up grant: until when, and free or paid.
+  static const String followUpUntil = 'follow_up_until';
+  static const String followUpFee = 'follow_up_fee';
 }
 
 abstract class VisitItemsCols {
