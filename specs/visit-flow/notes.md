@@ -36,4 +36,5 @@ Plan: `specs/visit-flow/plan.md`. Branch `claude/keen-cray-0nswum`.
 
 The owner asked to stop test runs. `flutter analyze`, the UI rules check and the no-stubs check pass. The test
 suite was not run after Phase 1; the planned extra cases (booking offline, required diagnosis, pgTAP) are not written.
-`book_arrive_call_test.dart` hung in one run before it was stopped; the cause was not found.
+`book_arrive_call_test.dart` (second case) hangs; it also hangs on the commit before this work (`156d019`), so it
+is not caused by the visit flow. The cause was not found.
