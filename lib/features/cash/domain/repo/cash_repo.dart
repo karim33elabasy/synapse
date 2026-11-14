@@ -8,6 +8,7 @@ abstract class CashRepo {
   Stream<Either<Failure, List<CashDayView>>> watchDays({required bool allPcs});
   Stream<Either<Failure, List<CashDayView>>> watchOpenDays();
   Future<Either<Failure, CashDayView?>> loadDay(String dayId);
+  Future<Either<Failure, ClosingReport>> closingReport(String dayId);
   Stream<Either<Failure, List<CashAccount>>> watchAccounts();
   Stream<Either<Failure, CashSettings>> watchSettings();
   Future<Either<Failure, CashSettings>> settings();

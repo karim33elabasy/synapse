@@ -365,3 +365,48 @@ class CashSettings extends Equatable {
     todayHome,
   ];
 }
+
+/// Everything the closing report prints (specs/006 US3): the day, the clinic's names and the people.
+class ClosingReport extends Equatable {
+  const ClosingReport({
+    required this.view,
+    required this.clinicName,
+    required this.branchName,
+    required this.currency,
+    required this.paperA4,
+    required this.openedByName,
+    required this.closedByName,
+    required this.accounts,
+    required this.methodNames,
+    this.logo,
+  });
+
+  final CashDayView view;
+  final String clinicName;
+  final String branchName;
+  final String currency;
+  final bool paperA4;
+  final String openedByName;
+  final String closedByName;
+
+  /// Every account of the clinic by id (to name a transfer's destination).
+  final Map<String, CashAccount> accounts;
+
+  /// Method id to its code and the owner's own names (empty when never renamed).
+  final Map<String, ({String code, String nameAr, String nameEn})> methodNames;
+  final List<int>? logo;
+
+  @override
+  List<Object?> get props => <Object?>[
+    view,
+    clinicName,
+    branchName,
+    currency,
+    paperA4,
+    openedByName,
+    closedByName,
+    accounts,
+    methodNames,
+    logo,
+  ];
+}

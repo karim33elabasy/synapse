@@ -26,6 +26,7 @@ import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/method_label.dart';
 import 'package:synapse/features/billing/presentation/widgets/billing_reasons.dart';
+import 'package:synapse/features/billing/presentation/widgets/failure_line.dart';
 import 'package:synapse/features/billing/presentation/widgets/money_dialogs.dart';
 
 String invoiceStatusLabel(InvoiceStatus s) => switch (s) {
@@ -136,11 +137,7 @@ class _MoneyBody extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (s.failure != null)
-                  Text(
-                    s.failure!.messageKey.tr(),
-                    style: context.type.body.copyWith(color: c.danger),
-                  ),
+                if (s.failure != null) FailureLine(failure: s.failure!),
                 if (m == null || (m.invoices.isEmpty && m.payments.isEmpty))
                   Text(
                     BillingStrings.timelineEmpty.tr(),
@@ -353,11 +350,7 @@ class _InvoiceDialog extends StatelessWidget {
                       ),
                   ],
                 ),
-              if (s.failure != null)
-                Text(
-                  s.failure!.messageKey.tr(),
-                  style: context.type.body.copyWith(color: c.danger),
-                ),
+              if (s.failure != null) FailureLine(failure: s.failure!),
             ],
           ),
           actions: <Widget>[

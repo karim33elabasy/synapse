@@ -126,6 +126,70 @@ class LocalCashDatasource implements OpenCashDay {
     );
   }
 
+  /// The closing report of a day: its numbers and the names printed on it.
+  Future<ClosingReport> closingReport(String dayId) async {
+    final CashDayView? view = await loadView(dayId);
+    if (view == null) {
+      throw const NotFoundFailure();
+    }
+    final DbRow? org = await db.getOptional(
+      'SELECT name, currency, settings FROM ${Tables.organizations} LIMIT 1',
+    );
+    final DbRow? branch = await db.getOptional(
+      'SELECT name FROM ${Tables.branches} WHERE id = ?',
+      <Object?>[view.day.branchId],
+    );
+    Future<String> member(String id) async =>
+        ((await db.getOptional('SELECT display_name FROM ${Tables.members} WHERE id = ?', <Object?>[
+              id,
+            ]))?['display_name']
+            as String?) ??
+        '';
+    Object? money;
+    try {
+      final Object? d = jsonDecode((org?['settings'] as String?) ?? '{}');
+      money = d is Map<String, dynamic> ? d['money'] : null;
+    } on Object {
+      money = null;
+    }
+    final List<DbRow> accountRows = await db.getAll('SELECT * FROM ${Tables.cashAccounts}');
+    final List<DbRow> methodRows = await db.getAll(
+      'SELECT id, code, name_i18n FROM ${Tables.paymentMethods}',
+    );
+    return ClosingReport(
+      view: view,
+      clinicName: (org?['name'] as String?) ?? '',
+      branchName: (branch?['name'] as String?) ?? '',
+      currency: (org?['currency'] as String?) ?? 'EGP',
+      paperA4: money is Map<String, dynamic> && money['paper'] == 'A4',
+      openedByName: await member(view.day.openedBy),
+      closedByName: view.day.closing == null ? '' : await member(view.day.closing!.closedBy),
+      accounts: <String, CashAccount>{
+        for (final DbRow r in accountRows) r['id'] as String: CashModels.account(r),
+      },
+      methodNames: <String, ({String code, String nameAr, String nameEn})>{
+        for (final DbRow r in methodRows) r['id'] as String: _methodNames(r),
+      },
+    );
+  }
+
+  static ({String code, String nameAr, String nameEn}) _methodNames(DbRow r) {
+    Map<String, dynamic> names = <String, dynamic>{};
+    try {
+      final Object? d = jsonDecode((r['name_i18n'] as String?) ?? '{}');
+      if (d is Map<String, dynamic>) {
+        names = d;
+      }
+    } on Object {
+      // shown with the starting words
+    }
+    return (
+      code: (r['code'] as String?) ?? '',
+      nameAr: (names['ar'] as String?) ?? '',
+      nameEn: (names['en'] as String?) ?? '',
+    );
+  }
+
   // ---- the port billing uses ----
 
   @override

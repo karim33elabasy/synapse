@@ -1430,6 +1430,140 @@
       "bad_amount": "Enter an amount above zero.",
       "bad_account": "Choose where the cash goes.",
       "no_permission": "You are not allowed to do this with cash."
+    },
+    "open": {
+      "title": "Open the cash day",
+      "intro": "Count the cash in the drawer before you start.",
+      "working_date": "Working date",
+      "change_date": "Change date",
+      "last_closing": "Last closing: {}",
+      "same_as_last": "Same as the last closing.",
+      "differs": "Different from the last closing by {}.",
+      "button": "Open the day",
+      "close_previous": "Close it",
+      "done": "Cash day opened.",
+      "to_take": "Open the day to take cash"
+    },
+    "count": {
+      "counted": "Counted in the drawer",
+      "with_notes": "Count notes and coins",
+      "type_total": "Type the total instead",
+      "pieces": "pieces",
+      "total": "Total",
+      "times": "×"
+    },
+    "continue": "Continue",
+    "reason": "Reason for the difference",
+    "chip": {
+      "open": "Cash day open",
+      "none": "No cash day"
+    },
+    "close": {
+      "title": "Close the cash day",
+      "step_count": "Count",
+      "step_review": "Review",
+      "step_done": "Done",
+      "count_intro": "Count the cash in the drawer. The expected amount appears after you continue.",
+      "button": "Close the day",
+      "summary": "Day closed. Difference: {}",
+      "print": "Print the closing report",
+      "other_pc": "Close this PC's day"
+    },
+    "review": {
+      "opening": "Opening",
+      "cash_in": "Cash taken",
+      "cash_out": "Cash refunded",
+      "transfers": "Moved out of the drawer",
+      "expected": "Expected",
+      "counted": "Counted",
+      "difference": "Difference",
+      "diff_none": "No difference",
+      "diff_short": "Short by {}",
+      "diff_over": "Over by {}",
+      "reason_needed": "Write why before closing.",
+      "other_methods": "Other payment methods",
+      "matches": "Matches the machine or bank",
+      "float_suggest": "Keep {} for change. Move {} out of the drawer?",
+      "float_move": "Move it"
+    },
+    "back": "Back",
+    "report": {
+      "title": "Cash day closing",
+      "pc": "PC",
+      "date": "Date",
+      "opened_by": "Opened by",
+      "closed_by": "Closed by",
+      "late": "Late entries (reached the clinic after closing)",
+      "methods": "Payments by method",
+      "match": "matches",
+      "no_match": "does not match",
+      "transfers": "Transfers",
+      "reason": "Reason",
+      "elsewhere": "Closed by the owner from another PC"
+    },
+    "account": {
+      "owner": "Owner",
+      "safe": "Safe",
+      "bank": "Bank",
+      "wallet": "Wallet",
+      "drawer": "Drawer · {}"
+    },
+    "kind": {
+      "transfer": "Bank transfer",
+      "other": "Other"
     }
+  },
+  "today": {
+    "title": "Today",
+    "tile": {
+      "new_patient": "New patient",
+      "book": "Book",
+      "check_in": "Check in",
+      "collect": "Collect",
+      "queue": "Queue"
+    },
+    "appointments": "Today's appointments",
+    "appointments_empty": "No appointments today.",
+    "walk_in": "Walk-in",
+    "queue": "Waiting room",
+    "queue_empty": "Nobody is waiting.",
+    "waiting_count": "{} waiting",
+    "in_room_now": "In the room: {}",
+    "money": "Money today",
+    "money_no_day": "No cash day is open on this PC.",
+    "money_cash_in": "Cash taken",
+    "money_expected": "Expected in the drawer",
+    "money_opened": "Opened with {}",
+    "open_day": "Open the day",
+    "close_day": "Close the day",
+    "arrive": "Check in",
+    "flow": {
+      "arrived": "{} has arrived",
+      "left": "{} left the doctor",
+      "start": "Start of the day",
+      "end": "End of the day"
+    },
+    "step": {
+      "phone": "Confirm the phone number",
+      "fee": "Collect the fee: {}",
+      "queue": "Number {} for {}: ask the patient to wait",
+      "visit": "Enter what the doctor wrote",
+      "rest": "Collect what is left: {}",
+      "next": "Book the next visit",
+      "open_day": "Open the cash day",
+      "waiting": "{} patients are still waiting",
+      "close_day": "Count the drawer and close the day",
+      "do": "Do it",
+      "skip": "Skip"
+    },
+    "act": {
+      "open_file": "Open the file",
+      "collect": "Collect",
+      "queue": "Open the queue",
+      "visit": "Record the visit",
+      "book": "Book"
+    },
+    "colleague": "Your colleague",
+    "colleague_empty": "All done for now. I will tell you what is next."
   }
 }

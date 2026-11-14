@@ -14,6 +14,7 @@ class BillingFactory {
     required this.loadBookedItem,
     required this.printReceipt,
     required this.printSlip,
+    this.openCashDay,
     this.canRecord = false,
     this.canCollect = false,
     this.canVoid = false,
@@ -36,6 +37,9 @@ class BillingFactory {
 
   /// Builds the visit slip of an appointment and sends it to the print dialog.
   final Future<bool> Function(String appointmentId) printSlip;
+
+  /// Opens the cash day (slice 006); true when it was opened. Null when the member may not.
+  final Future<bool> Function(BuildContext context)? openCashDay;
 
   /// `visits.record`.
   final bool canRecord;

@@ -45,6 +45,15 @@ class LoadCashDayUsecase extends MainUsecase<CashDayView?, String> {
   Future<Either<Failure, CashDayView?>> call({required String params}) => repo.loadDay(params);
 }
 
+class BuildClosingReportUsecase extends MainUsecase<ClosingReport, String> {
+  const BuildClosingReportUsecase({required this.repo});
+  final CashRepo repo;
+
+  @override
+  Future<Either<Failure, ClosingReport>> call({required String params}) =>
+      repo.closingReport(params);
+}
+
 class WatchCashAccountsUsecase extends StreamUsecase<List<CashAccount>, NoParams> {
   const WatchCashAccountsUsecase({required this.repo});
   final CashRepo repo;

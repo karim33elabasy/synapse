@@ -51,6 +51,10 @@ class AppScaffoldShell extends StatelessWidget {
       // sheet or dialog is open, because focus is then outside the shell.
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.f2): () => context.go(AppRoutes.patientsNew),
+        const SingleActivator(LogicalKeyboardKey.f3): () => openBookSheet(context),
+        const SingleActivator(LogicalKeyboardKey.f4): () => openWalkInSheet(context),
+        const SingleActivator(LogicalKeyboardKey.f6): () => context.go(AppRoutes.queue),
+        const SingleActivator(LogicalKeyboardKey.f9): () => _openSearch(context),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _openSearch(context),
         const SingleActivator(LogicalKeyboardKey.keyB, control: true): () => openBookSheet(context),
         const SingleActivator(LogicalKeyboardKey.keyW, control: true, shift: true): () =>

@@ -10,6 +10,7 @@ import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/documents/document_printer.dart';
@@ -35,6 +36,12 @@ import 'package:synapse/features/booking/presentation/calendar_screen.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/booking/presentation/manager/booking_settings_cubit.dart';
 import 'package:synapse/features/booking/presentation/manager/calendar_cubit.dart';
+import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
+import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
+import 'package:synapse/features/cash/presentation/cash_factory.dart';
+import 'package:synapse/features/cash/presentation/documents/closing_pdf.dart';
+import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
+import 'package:synapse/features/cash/presentation/widgets/open_day_dialog.dart';
 import 'package:synapse/features/catalog/presentation/catalog_screen.dart';
 import 'package:synapse/features/catalog/presentation/manager/bulk_change_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/catalog_list_cubit.dart';
@@ -94,6 +101,8 @@ import 'package:synapse/features/sign_in/presentation/switch_user.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/issue_action_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/sync_issues_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/needs_attention_screen.dart';
+import 'package:synapse/features/today/presentation/manager/today_cubit.dart';
+import 'package:synapse/features/today/presentation/today_screen.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:synapse/features/visits/presentation/documents/visit_slip_pdf.dart';
 
@@ -201,6 +210,7 @@ abstract class AppRouter {
                   ),
                 ),
                 RepositoryProvider<BillingFactory>.value(value: _billingFactory(context, lock)),
+                RepositoryProvider<CashFactory>.value(value: _cashFactory(context, lock)),
                 RepositoryProvider<GlobalSearchFactory>.value(
                   value: GlobalSearchFactory(
                     () => WatchPatientsCubit(watchPatientsUsecase: getIt(), limit: 8),
@@ -235,7 +245,28 @@ abstract class AppRouter {
             );
           },
           routes: <RouteBase>[
-            GoRoute(path: AppRoutes.root, redirect: (_, _) => AppRoutes.patients),
+            GoRoute(
+              path: AppRoutes.root,
+              redirect: (BuildContext c, _) =>
+                  lock && _currentMember(c)?.roleKey == RoleKey.receptionist
+                  ? AppRoutes.today
+                  : AppRoutes.patients,
+            ),
+            GoRoute(
+              path: AppRoutes.today,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                TodayScreen(
+                  cash: _cashFactory(c, lock),
+                  branchId: getIt<CurrentIdentity>().branchId,
+                  createTodayCubit: () => TodayScreenCubit(
+                    watchToday: getIt(),
+                    watchSteps: getIt(),
+                    tickUsecase: getIt(),
+                  ),
+                ),
+              ),
+            ),
             GoRoute(
               path: AppRoutes.patientsNew,
               redirect: (_, GoRouterState s) {
@@ -746,6 +777,9 @@ abstract class AppRouter {
   static BillingFactory _billingFactory(BuildContext context, bool lock) {
     final CurrentMember? member = lock ? _currentMember(context) : null;
     return BillingFactory(
+      openCashDay: lock && _can(context, Permission.cashManage)
+          ? (BuildContext ctx) async => (await showOpenDayDialog(ctx)) == OpenDayOutcome.opened
+          : null,
       canRecord: lock && _can(context, Permission.visitsRecord),
       canCollect: lock && _can(context, Permission.billingCollect),
       canVoid: lock && _can(context, Permission.billingVoid),
@@ -807,6 +841,40 @@ abstract class AppRouter {
         final String lang = context.mounted ? context.locale.languageCode : 'en';
         final Uint8List bytes = await ReceiptPdf.build(r, language: lang, copy: copy);
         return getIt<DocumentPrinter>().print(bytes, name: receiptNo);
+      },
+    );
+  }
+
+  static CashFactory _cashFactory(BuildContext context, bool lock) {
+    final CurrentMember? member = lock ? _currentMember(context) : null;
+    return CashFactory(
+      canManage: lock && _can(context, Permission.cashManage),
+      canOversee: lock && _can(context, Permission.cashOversee),
+      createCubit: () => CashDayCubit(
+        member: member,
+        watchOpenDay: getIt(),
+        watchSettings: getIt(),
+        watchAccounts: getIt(),
+        previousClosingUsecase: getIt(),
+        openUsecase: getIt(),
+        closeUsecase: getIt(),
+        closeOtherUsecase: getIt(),
+        transferUsecase: getIt(),
+        reverseUsecase: getIt(),
+      ),
+      loadCurrency: () async => (await getIt<LoadClinicCurrencyUsecase>()(
+        params: const NoParams(),
+      )).getOrElse(() => 'EGP'),
+      printClosing: (String dayId) async {
+        final ClosingReport? r = (await getIt<BuildClosingReportUsecase>()(
+          params: dayId,
+        )).fold<ClosingReport?>((_) => null, (ClosingReport e) => e);
+        if (r == null) {
+          return false;
+        }
+        final String lang = context.mounted ? context.locale.languageCode : 'en';
+        final Uint8List bytes = await ClosingPdf.build(r, language: lang);
+        return getIt<DocumentPrinter>().print(bytes, name: dayId);
       },
     );
   }

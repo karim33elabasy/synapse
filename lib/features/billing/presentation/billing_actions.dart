@@ -143,15 +143,19 @@ Future<void> promptArrivalMoney(
     if (e == null) {
       return;
     }
-    final Either<Failure, String> r = await cubit.collect(
-      CollectParams(
-        contactId: contactId,
-        amountMinor: e.amountMinor,
-        methodId: e.methodId,
-        reference: e.reference,
-        useCreditMinor: e.useCreditMinor,
-      ),
+    final CollectParams params = CollectParams(
+      contactId: contactId,
+      amountMinor: e.amountMinor,
+      methodId: e.methodId,
+      reference: e.reference,
+      useCreditMinor: e.useCreditMinor,
     );
+    Either<Failure, String> r = await cubit.collect(params);
+    // No cash day open: offer to open it, then take the same payment again (nothing typed is lost).
+    final bool needsDay = r.fold((Failure x) => x is CashDayNotOpenFailure, (_) => false);
+    if (needsDay && context.mounted && f.openCashDay != null && await f.openCashDay!(context)) {
+      r = await cubit.collect(params);
+    }
     final String? receipt = r.fold((_) => null, (String x) => x);
     if (receipt != null) {
       await f.printReceipt(receipt);

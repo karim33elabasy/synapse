@@ -1,2 +1,46 @@
 /// Keys for the Today screen and the colleague panel (`today.*`). Placeholders: `{}` takes one value.
-abstract class TodayStrings {}
+abstract class TodayStrings {
+  static const String title = 'today.title';
+  static const String tileNewPatient = 'today.tile.new_patient';
+  static const String tileBook = 'today.tile.book';
+  static const String tileCheckIn = 'today.tile.check_in';
+  static const String tileCollect = 'today.tile.collect';
+  static const String tileQueue = 'today.tile.queue';
+  static const String appointments = 'today.appointments';
+  static const String appointmentsEmpty = 'today.appointments_empty';
+  static const String walkInTag = 'today.walk_in';
+  static const String queueTitle = 'today.queue';
+  static const String queueEmpty = 'today.queue_empty';
+  static const String waitingCount = 'today.waiting_count';
+  static const String inRoomNow = 'today.in_room_now';
+  static const String moneyTitle = 'today.money';
+  static const String moneyNoDay = 'today.money_no_day';
+  static const String moneyCashIn = 'today.money_cash_in';
+  static const String moneyExpected = 'today.money_expected';
+  static const String moneyOpenedAt = 'today.money_opened';
+  static const String openDayAction = 'today.open_day';
+  static const String closeDayAction = 'today.close_day';
+  static const String arrive = 'today.arrive';
+  static const String flowArrived = 'today.flow.arrived';
+  static const String flowLeft = 'today.flow.left';
+  static const String flowStart = 'today.flow.start';
+  static const String flowEnd = 'today.flow.end';
+  static const String stepPhone = 'today.step.phone';
+  static const String stepFee = 'today.step.fee';
+  static const String stepQueue = 'today.step.queue';
+  static const String stepVisit = 'today.step.visit';
+  static const String stepRest = 'today.step.rest';
+  static const String stepNext = 'today.step.next';
+  static const String stepOpenDay = 'today.step.open_day';
+  static const String stepWaiting = 'today.step.waiting';
+  static const String stepCloseDay = 'today.step.close_day';
+  static const String doStep = 'today.step.do';
+  static const String skipStep = 'today.step.skip';
+  static const String actOpenFile = 'today.act.open_file';
+  static const String actCollect = 'today.act.collect';
+  static const String actQueue = 'today.act.queue';
+  static const String actVisit = 'today.act.visit';
+  static const String actBook = 'today.act.book';
+  static const String colleagueTitle = 'today.colleague';
+  static const String colleagueEmpty = 'today.colleague_empty';
+}

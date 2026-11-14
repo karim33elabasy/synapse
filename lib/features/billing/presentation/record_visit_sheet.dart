@@ -25,6 +25,7 @@ import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/billing/presentation/method_label.dart';
 import 'package:synapse/features/billing/presentation/widgets/discount_dialog.dart';
+import 'package:synapse/features/billing/presentation/widgets/failure_line.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 
 /// Opens the record-and-collect sheet. Returns what was saved, or null when closed.
@@ -378,10 +379,7 @@ class _Footer extends StatelessWidget {
             if (s.failure != null)
               Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
-                child: Text(
-                  s.failure!.messageKey.tr(),
-                  style: context.type.body.copyWith(color: c.danger),
-                ),
+                child: FailureLine(failure: s.failure!),
               ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,

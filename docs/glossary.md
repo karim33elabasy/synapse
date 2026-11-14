@@ -1063,3 +1063,111 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `cash.errors.bad_amount` | اكتبي مبلغ أكبر من صفر. | Enter an amount above zero. |
 | `cash.errors.bad_account` | اختاري الكاش رايح فين. | Choose where the cash goes. |
 | `cash.errors.no_permission` | مش مسموح لك تعملي ده في الخزنة. | You are not allowed to do this with cash. |
+| `cash.open.title` | افتحي يومية الخزنة | Open the cash day |
+| `cash.open.intro` | عدّي الكاش اللي في الدرج قبل ما تبدأي. | Count the cash in the drawer before you start. |
+| `cash.open.working_date` | تاريخ اليوم | Working date |
+| `cash.open.change_date` | غيّري التاريخ | Change date |
+| `cash.count.counted` | اللي اتعد في الدرج | Counted in the drawer |
+| `cash.count.with_notes` | عدّي الورق والفكة | Count notes and coins |
+| `cash.count.type_total` | اكتبي الإجمالي بدل كده | Type the total instead |
+| `cash.count.pieces` | قطعة | pieces |
+| `cash.count.total` | الإجمالي | Total |
+| `cash.continue` | كمّلي | Continue |
+| `cash.open.last_closing` | آخر قفل: {} | Last closing: {} |
+| `cash.open.same_as_last` | زي آخر قفل بالظبط. | Same as the last closing. |
+| `cash.open.differs` | مختلف عن آخر قفل بـ {}. | Different from the last closing by {}. |
+| `cash.reason` | سبب الفرق | Reason for the difference |
+| `cash.open.button` | افتحي اليوم | Open the day |
+| `cash.open.close_previous` | اقفليها | Close it |
+| `cash.open.done` | اتفتحت يومية الخزنة. | Cash day opened. |
+| `cash.chip.open` | اليومية مفتوحة | Cash day open |
+| `cash.chip.none` | مفيش يومية | No cash day |
+| `cash.open.to_take` | افتحي اليوم علشان تستلمي كاش | Open the day to take cash |
+| `cash.close.title` | اقفلي يومية الخزنة | Close the cash day |
+| `cash.close.step_count` | العدّ | Count |
+| `cash.close.step_review` | المراجعة | Review |
+| `cash.close.step_done` | تمّ | Done |
+| `cash.close.count_intro` | عدّي الكاش اللي في الدرج. المبلغ المتوقع هيظهر بعد ما تكمّلي. | Count the cash in the drawer. The expected amount appears after you continue. |
+| `cash.review.opening` | الافتتاح | Opening |
+| `cash.review.cash_in` | كاش مستلم | Cash taken |
+| `cash.review.cash_out` | كاش مرتجع | Cash refunded |
+| `cash.review.transfers` | اتحوّل بره الدرج | Moved out of the drawer |
+| `cash.review.expected` | المتوقع | Expected |
+| `cash.review.counted` | اللي اتعد | Counted |
+| `cash.review.difference` | الفرق | Difference |
+| `cash.review.diff_none` | مفيش فرق | No difference |
+| `cash.review.diff_short` | ناقص {} | Short by {} |
+| `cash.review.diff_over` | زيادة {} | Over by {} |
+| `cash.review.reason_needed` | اكتبي السبب قبل ما تقفلي. | Write why before closing. |
+| `cash.review.other_methods` | طرق الدفع التانية | Other payment methods |
+| `cash.review.matches` | مطابق لماكينة الكارت أو البنك | Matches the machine or bank |
+| `cash.review.float_suggest` | سيبي {} فكة. تحوّلي {} بره الدرج؟ | Keep {} for change. Move {} out of the drawer? |
+| `cash.review.float_move` | حوّليه | Move it |
+| `cash.close.button` | اقفلي اليوم | Close the day |
+| `cash.close.summary` | اليومية اتقفلت. الفرق: {} | Day closed. Difference: {} |
+| `cash.close.print` | اطبعي تقرير القفل | Print the closing report |
+| `cash.close.other_pc` | اقفلي يومية الجهاز ده | Close this PC's day |
+| `cash.back` | رجوع | Back |
+| `cash.report.title` | قفل يومية الخزنة | Cash day closing |
+| `cash.report.pc` | الجهاز | PC |
+| `cash.report.date` | التاريخ | Date |
+| `cash.report.opened_by` | اتفتحت بواسطة | Opened by |
+| `cash.report.closed_by` | اتقفلت بواسطة | Closed by |
+| `cash.report.late` | عمليات متأخرة (وصلت العيادة بعد القفل) | Late entries (reached the clinic after closing) |
+| `cash.report.methods` | المدفوعات حسب الطريقة | Payments by method |
+| `cash.report.match` | مطابق | matches |
+| `cash.report.no_match` | غير مطابق | does not match |
+| `cash.report.transfers` | التحويلات | Transfers |
+| `cash.report.reason` | السبب | Reason |
+| `cash.report.elsewhere` | اتقفلت من المالك من جهاز تاني | Closed by the owner from another PC |
+| `cash.account.owner` | المالك | Owner |
+| `cash.account.safe` | الخزنة الحديد | Safe |
+| `cash.account.bank` | البنك | Bank |
+| `cash.account.wallet` | محفظة | Wallet |
+| `cash.account.drawer` | درج · {} | Drawer · {} |
+| `cash.count.times` | × | × |
+| `today.title` | النهارده | Today |
+| `today.tile.new_patient` | مريض جديد | New patient |
+| `today.tile.book` | احجزي | Book |
+| `today.tile.check_in` | سجّلي وصول | Check in |
+| `today.tile.collect` | استلمي فلوس | Collect |
+| `today.tile.queue` | الطابور | Queue |
+| `today.appointments` | مواعيد النهارده | Today's appointments |
+| `today.appointments_empty` | مفيش مواعيد النهارده. | No appointments today. |
+| `today.walk_in` | من غير ميعاد | Walk-in |
+| `today.queue` | الانتظار | Waiting room |
+| `today.queue_empty` | مفيش حد مستني. | Nobody is waiting. |
+| `today.waiting_count` | {} مستني | {} waiting |
+| `today.in_room_now` | جوه عند الدكتور: {} | In the room: {} |
+| `today.money` | فلوس النهارده | Money today |
+| `today.money_no_day` | مفيش يومية مفتوحة على الجهاز ده. | No cash day is open on this PC. |
+| `today.money_cash_in` | كاش مستلم | Cash taken |
+| `today.money_expected` | المتوقع في الدرج | Expected in the drawer |
+| `today.money_opened` | اتفتحت بـ {} | Opened with {} |
+| `today.open_day` | افتحي اليوم | Open the day |
+| `today.close_day` | اقفلي اليوم | Close the day |
+| `today.arrive` | سجّلي وصول | Check in |
+| `today.flow.arrived` | {} وصل | {} has arrived |
+| `today.flow.left` | {} خرج من عند الدكتور | {} left the doctor |
+| `today.flow.start` | بداية اليوم | Start of the day |
+| `today.flow.end` | نهاية اليوم | End of the day |
+| `today.step.phone` | اتأكدي من رقم التليفون | Confirm the phone number |
+| `today.step.fee` | استلمي الكشف: {} | Collect the fee: {} |
+| `today.step.queue` | رقم {} عند {}: قولي للمريض يستنى | Number {} for {}: ask the patient to wait |
+| `today.step.visit` | اكتبي اللي الدكتور كتبه | Enter what the doctor wrote |
+| `today.step.rest` | استلمي الباقي: {} | Collect what is left: {} |
+| `today.step.next` | احجزي الزيارة الجاية | Book the next visit |
+| `today.step.open_day` | افتحي يومية الخزنة | Open the cash day |
+| `today.step.waiting` | لسه {} مرضى مستنيين | {} patients are still waiting |
+| `today.step.close_day` | عدّي الدرج واقفلي اليوم | Count the drawer and close the day |
+| `today.step.do` | نفّذي | Do it |
+| `today.step.skip` | تخطّي | Skip |
+| `today.act.open_file` | افتحي الملف | Open the file |
+| `today.act.collect` | استلمي | Collect |
+| `today.act.queue` | افتحي الطابور | Open the queue |
+| `today.act.visit` | سجّلي الزيارة | Record the visit |
+| `today.act.book` | احجزي | Book |
+| `today.colleague` | زميلتك | Your colleague |
+| `today.colleague_empty` | خلصتي كل حاجة دلوقتي. هقولك اللي بعده. | All done for now. I will tell you what is next. |
+| `cash.kind.transfer` | تحويل بنكي | Bank transfer |
+| `cash.kind.other` | طريقة تانية | Other |

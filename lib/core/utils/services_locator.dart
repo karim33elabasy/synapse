@@ -105,6 +105,10 @@ import 'package:synapse/features/setup/data/setup_datasource.dart';
 import 'package:synapse/features/setup/data/setup_repo_impl.dart';
 import 'package:synapse/features/setup/domain/setup_repo.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/today/data/datasources/local_today_datasource.dart';
+import 'package:synapse/features/today/data/repo/today_repo_impl.dart';
+import 'package:synapse/features/today/domain/repo/today_repo.dart';
+import 'package:synapse/features/today/domain/usecases/today_usecases.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -318,11 +322,20 @@ void registerDependencies({
       cashDay: getIt<LocalCashDatasource>(),
     ),
   );
+  // Today screen (slice 006)
+  getIt.registerLazySingleton(
+    () => LocalTodayDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<TodayRepo>(() => TodayRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => WatchTodayScreenUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchTickedStepsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => TickStepUsecase(repo: getIt()));
   // Cash day (slice 006)
   getIt.registerLazySingleton<CashRepo>(() => CashRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton(() => WatchOpenDayUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchCashDaysUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadCashDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => BuildClosingReportUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchCashAccountsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchCashSettingsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => PreviousClosingUsecase(repo: getIt()));

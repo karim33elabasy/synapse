@@ -36,6 +36,7 @@ import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/today/domain/usecases/today_usecases.dart';
 
 import '../../helpers/in_memory_secure_store.dart';
 import '../../helpers/test_database.dart';
@@ -217,9 +218,13 @@ void main() {
       getIt<SaveRoleMoneyUsecase>(),
       // slice 005 use cases
       // slice 006 use cases
+      getIt<WatchTodayScreenUsecase>(),
+      getIt<WatchTickedStepsUsecase>(),
+      getIt<TickStepUsecase>(),
       getIt<WatchOpenDayUsecase>(),
       getIt<WatchCashDaysUsecase>(),
       getIt<LoadCashDayUsecase>(),
+      getIt<BuildClosingReportUsecase>(),
       getIt<WatchCashAccountsUsecase>(),
       getIt<WatchCashSettingsUsecase>(),
       getIt<PreviousClosingUsecase>(),

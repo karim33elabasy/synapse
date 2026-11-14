@@ -27,6 +27,10 @@ class CashRepoImpl with RepoExecutor implements CashRepo {
       execute(() => datasource.loadView(dayId));
 
   @override
+  Future<Either<Failure, ClosingReport>> closingReport(String dayId) =>
+      execute(() => datasource.closingReport(dayId));
+
+  @override
   Stream<Either<Failure, List<CashAccount>>> watchAccounts() =>
       executeStream(datasource.watchAccounts);
 
