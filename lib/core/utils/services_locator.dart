@@ -25,6 +25,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/documents/document_printer.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
@@ -303,6 +304,15 @@ void registerDependencies({
       settings: getIt(),
     ),
   );
+  getIt.registerLazySingleton(
+    () => LogoCache(
+      db: getIt(),
+      download: (String path) => getIt<BillingRemote>().downloadLogo(
+        memberId: getIt<CurrentIdentity>().memberId,
+        path: path,
+      ),
+    ),
+  );
   // Billing (slice 005)
   getIt.registerLazySingleton<BillingRemote>(() => SupabaseBillingRemote(pool: getIt()));
   getIt.registerLazySingleton(
@@ -355,6 +365,10 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ResolveListPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordVisitAndBillUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => CollectUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => UploadLogoUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchAllDiagnosesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveDiagnosisUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordBalanceReminderUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => TakeDepositUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => VoidInvoiceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RefundUsecase(repo: getIt()));
@@ -390,6 +404,7 @@ void registerDependencies({
       booking: getIt(),
       queue: getIt(),
       billing: getIt(),
+      cash: getIt<LocalCashDatasource>(),
     ),
   );
   getIt.registerLazySingleton<SampleDataRepo>(

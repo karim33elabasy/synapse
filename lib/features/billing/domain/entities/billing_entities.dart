@@ -593,3 +593,32 @@ class RoleMoney extends Equatable {
   @override
   List<Object?> get props => <Object?>[roleId, key, permissions, maxDiscountPct];
 }
+
+/// A diagnosis of the clinic's list (catalog item of kind `diagnosis`).
+class DiagnosisItem extends Equatable {
+  const DiagnosisItem({
+    required this.id,
+    required this.nameAr,
+    required this.nameEn,
+    required this.fallback,
+    required this.isActive,
+  });
+
+  final String id;
+  final String nameAr;
+  final String nameEn;
+
+  /// The stored name, shown when neither language has its own.
+  final String fallback;
+  final bool isActive;
+
+  String nameFor(String languageCode) {
+    final String own = languageCode == 'ar' ? nameAr : nameEn;
+    return own.isNotEmpty
+        ? own
+        : (nameEn.isNotEmpty ? nameEn : (nameAr.isNotEmpty ? nameAr : fallback));
+  }
+
+  @override
+  List<Object?> get props => <Object?>[id, nameAr, nameEn, fallback, isActive];
+}

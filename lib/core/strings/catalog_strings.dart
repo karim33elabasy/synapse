@@ -144,4 +144,13 @@ abstract class CatalogStrings {
   static const String otherLanguageName = 'catalog.v2.other_name';
   static const String openDetails = 'catalog.v2.open_details';
   static const String moreActions = 'catalog.v2.more';
+  static const String diagTitle = 'catalog.diagnoses.title';
+  static const String diagOpen = 'catalog.diagnoses.open';
+  static const String diagAdd = 'catalog.diagnoses.add';
+  static const String diagNameAr = 'catalog.diagnoses.name_ar';
+  static const String diagNameEn = 'catalog.diagnoses.name_en';
+  static const String diagActive = 'catalog.diagnoses.active';
+  static const String diagEmpty = 'catalog.diagnoses.empty';
+  static const String diagSave = 'catalog.diagnoses.save';
+  static const String diagNoDept = 'catalog.diagnoses.no_department';
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
+import 'package:synapse/core/db/event_keys.dart';
 import 'package:synapse/core/db/open_cash_day.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -61,6 +62,80 @@ class LocalBillingDatasource implements ArrivalHooks {
           for (final DbRow r in rows) (id: r['id'] as String, name: r['name'] as String),
         ],
       );
+
+  /// Every diagnosis of the clinic (also the ones turned off), for the owner's list.
+  Stream<List<DiagnosisItem>> watchAllDiagnoses() => db
+      .watch(
+        "SELECT id, name, name_i18n, is_active FROM ${Tables.catalogItems} WHERE kind = 'diagnosis' "
+        'AND deleted_at IS NULL ORDER BY name',
+      )
+      .map(
+        (List<DbRow> rows) => <DiagnosisItem>[
+          for (final DbRow r in rows)
+            DiagnosisItem(
+              id: r['id'] as String,
+              nameAr: _nameOf(r['name_i18n'], 'ar'),
+              nameEn: _nameOf(r['name_i18n'], 'en'),
+              fallback: (r['name'] as String?) ?? '',
+              isActive: r['is_active'] == 1,
+            ),
+        ],
+      );
+
+  static String _nameOf(Object? raw, String lang) {
+    try {
+      final Object? d = jsonDecode((raw as String?) ?? '{}');
+      return d is Map<String, dynamic> ? ((d[lang] as String?) ?? '') : '';
+    } on Object {
+      return '';
+    }
+  }
+
+  /// Adds, renames or turns off a diagnosis (a catalog item of kind `diagnosis`, no price).
+  Future<String> saveDiagnosis(SaveDiagnosisParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final String ar = p.nameAr.trim();
+      final String en = p.nameEn.trim();
+      final String name = en.isNotEmpty ? en : ar;
+      if (name.length < 2 || name.length > 80) {
+        throw const ValidationFailure(field: 'name', messageKey: 'catalog.diagnoses.name_en');
+      }
+      final String names = jsonEncode(<String, String>{
+        if (ar.isNotEmpty) 'ar': ar,
+        if (en.isNotEmpty) 'en': en,
+      });
+      final String id;
+      if (p.id == null) {
+        final DbRow? dept = await tx.getOptional(
+          'SELECT id FROM ${Tables.departments} WHERE deleted_at IS NULL ORDER BY name LIMIT 1',
+        );
+        if (dept == null) {
+          throw const ValidationFailure(
+            field: 'department',
+            messageKey: 'catalog.diagnoses.no_department',
+          );
+        }
+        id = await tx.insert(Tables.catalogItems, <String, Object?>{
+          'department_id': dept['id'],
+          'kind': 'diagnosis',
+          'name': name,
+          'name_i18n': names,
+          'is_active': p.isActive ? 1 : 0,
+        });
+      } else {
+        id = p.id!;
+        await tx.update(Tables.catalogItems, id, <String, Object?>{
+          'name': name,
+          'name_i18n': names,
+          'is_active': p.isActive ? 1 : 0,
+        });
+      }
+      await _audit(tx, 'catalog_items', 'diagnosis_changed', id, <String, Object?>{
+        'active': p.isActive,
+      }, null);
+      return id;
+    });
+  }
 
   Stream<PatientBalance> watchBalance(String contactId) => db
       .watch(BillingSql.balance, parameters: <Object?>[contactId, contactId])
@@ -435,6 +510,28 @@ class LocalBillingDatasource implements ArrivalHooks {
         methodId: p.methodId,
         reference: p.reference,
         creditUseMinor: p.useCreditMinor,
+      );
+    });
+  }
+
+  /// Writes one "balance reminded" history entry for an arrival (slice 005 carry-over): the patient was told what
+  /// they owe. A second prompt for the same appointment writes nothing.
+  Future<void> recordBalanceReminder(String contactId, int owedMinor, String? appointmentId) {
+    return db.writeTransaction((DbTransaction tx) async {
+      if (appointmentId != null) {
+        final DbRow? seen = await tx.getOptional(
+          'SELECT id FROM ${Tables.events} WHERE contact_id = ? AND event_type_key = ? '
+          "AND json_extract(data, '\$.appointment_id') = ?",
+          <Object?>[contactId, EventKeys.balanceReminded, appointmentId],
+        );
+        if (seen != null) {
+          return;
+        }
+      }
+      await tx.insertEvent(
+        contactId: contactId,
+        typeKey: EventKeys.balanceReminded,
+        data: <String, Object?>{'amount_minor': owedMinor, 'appointment_id': appointmentId},
       );
     });
   }

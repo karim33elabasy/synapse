@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
@@ -92,6 +93,7 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
     required WatchCashSettingsUsecase watchCash,
     required WatchCashAccountsUsecase watchAccounts,
     required this.saveAccount,
+    required this.uploadLogoUsecase,
   }) : super(const MoneySettingsState()) {
     _subs
       ..add(
@@ -134,6 +136,7 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
   final ReorderPaymentMethodsUsecase reorderMethods;
   final SaveRoleMoneyUsecase saveRole;
   final SaveCashAccountUsecase saveAccount;
+  final UploadLogoUsecase uploadLogoUsecase;
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
 
   void _emit(MoneySettingsState s) {
@@ -166,6 +169,24 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
       params: SaveClinicRulesParams(patch: <String, dynamic>{'cash': c.toJson()}, member: member),
     ),
   );
+
+  /// Uploads the logo, then saves its path in the clinic's brand (online).
+  Future<void> uploadLogo(Uint8List bytes, String ext) => _run(() async {
+    final Either<Failure, String> up = await uploadLogoUsecase(
+      params: (member: member, params: (bytes: bytes, ext: ext)),
+    );
+    return up.fold<Future<Either<Failure, dynamic>>>(
+      (Failure f) async => Left<Failure, dynamic>(f),
+      (String path) => saveRules(
+        params: SaveClinicRulesParams(
+          patch: <String, dynamic>{
+            'brand': <String, dynamic>{'logo_path': path},
+          },
+          member: member,
+        ),
+      ),
+    );
+  });
 
   Future<void> saveDestination(SaveAccountParams p) =>
       _run(() => saveAccount(params: (member: member, params: p)));

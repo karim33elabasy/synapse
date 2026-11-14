@@ -332,3 +332,20 @@ class DecideFlagParams extends Equatable {
   @override
   List<Object?> get props => <Object?>[flagId, entity, entityId, accept, reasonText];
 }
+
+class SaveDiagnosisParams extends Equatable {
+  const SaveDiagnosisParams({
+    this.id,
+    required this.nameAr,
+    required this.nameEn,
+    this.isActive = true,
+  });
+
+  final String? id;
+  final String nameAr;
+  final String nameEn;
+  final bool isActive;
+
+  @override
+  List<Object?> get props => <Object?>[id, nameAr, nameEn, isActive];
+}

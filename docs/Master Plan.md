@@ -398,6 +398,8 @@ installments    plan_id null, invoice_id null, contact_id, due_on, amount, statu
 
 **6.6 Cash, expenses and doctor accounts (insert-only)**
 
+> *As built in slice 006:* `cash_accounts` (drawer per PC, safe, bank, owner, wallet), `cash_days` (opening, blind count), `cash_day_closings` (a day is closed when it has a closing row), `cash_transfers` (reversed by a negative row). Expected cash is computed: opening + cash payments - cash refunds - transfers. Late rows are kept and flagged `late_entry`; a difference above the owner's threshold is flagged `cash_difference`.
+
 ```sql
 cash_days       branch_id, cash_account_id, device_id, business_date, opened_by, opened_at, opening_balance
 cash_day_closings cash_day_id, expected_closing, counted_closing, difference, difference_reason,
@@ -515,6 +517,8 @@ A new clinic is ready to take its first patient after one guided session. Each s
 
 ### 7.2 Today screen and the reception colleague
 
+> *As built in slice 006:* the Today screen (`/today`) is reception's home: five actions with F2/F3/F4/F9/F6, today's appointments and queue, the money card of this PC's open day and the colleague with the two fixed flows plus start and end of day.
+
 The Today screen is the receptionist's home: today's appointments, the waiting queue per doctor, money collected so far, and five large buttons (New patient, Book, Check in, Collect, Queue).
 
 The **colleague** is a panel of guided steps. It watches what is happening and says the next thing to do, in short sentences, with one button per step and a tick when done.
@@ -593,6 +597,8 @@ Doctors do not use the system yet, so the receptionist records the visit from th
 - **To review:** money the server kept although it broke a rule (discount above the limit, no permission, member turned off, refunds above the payment, a void with payments, licence ended, totals not adding up); the owner accepts it or reverses it with a reason.
 
 ### 7.8 Cash day
+
+> *As built in slice 006:* blind count with a notes-and-coins grid per currency (EGP, SAR, AED, QAR, KWD, BHD, OMR), difference threshold to "To review", a day change hour for late-night clinics, a float suggestion at closing, transfer destinations and a printed closing report. All of it is set in Settings → Money and receipts → Cash day.
 
 - Each cash drawer is opened in the morning with a counted amount and closed at night.
 - Closing shows: expected cash (opening + cash payments - cash expenses - payouts), the counted amount, and the difference with a required reason.

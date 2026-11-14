@@ -165,22 +165,22 @@ closing), the locator test, pgTAP `cash_security` (6 checks). No goldens.
 ## Phase 10: Settings and carry-overs (US9)
 
 - [X] T050 [US9] Settings → Money and receipts → **Cash day** section in `lib/features/settings/presentation/money_settings_screen.dart` (fields of research R9), saved through `SaveClinicRulesUsecase` with patch `{'cash': …}`; "Needs internet" offline.
-- [ ] T051 [US9] Logo: picker in the Receipts section (`file_selector`, png/jpg ≤ 512 KB) → Supabase Storage upload `clinic-brand/<org>/logo.<ext>` (upsert) through a new `BillingRemote.uploadLogo` → `set_clinic_rules {'brand': {'logo_path': …}}`; a `LogoCache` in `lib/core/documents/logo_cache.dart` downloads it to the app support folder when `brand.logo_path` changes and returns bytes; `ReceiptEntity.logo`, slip and closing PDFs use it.
-- [ ] T052 [US9] `balance_reminded` event: in `promptArrivalMoney` (`lib/features/billing/presentation/billing_actions.dart`) after the owed amount is known, call a new `RecordBalanceReminderUsecase(contactId, owedMinor, appointmentId)` that writes one event per appointment (skip when an event with that `appointment_id` exists).
-- [ ] T053 [US9] Diagnoses tab in `lib/features/catalog/presentation/catalog_screen.dart`: list of `catalog_items` kind `diagnosis`, add / rename (ar, en) / turn off through the catalog data source (`kind: 'diagnosis'`, no price); audit `diagnosis_changed`.
-- [ ] T054 [US9] Strings.
+- [X] T051 [US9] Logo: picker in the Receipts section (`file_selector`, png/jpg ≤ 512 KB) → Supabase Storage upload `clinic-brand/<org>/logo.<ext>` (upsert) through a new `BillingRemote.uploadLogo` → `set_clinic_rules {'brand': {'logo_path': …}}`; a `LogoCache` in `lib/core/documents/logo_cache.dart` downloads it to the app support folder when `brand.logo_path` changes and returns bytes; `ReceiptEntity.logo`, slip and closing PDFs use it.
+- [X] T052 [US9] `balance_reminded` event: in `promptArrivalMoney` (`lib/features/billing/presentation/billing_actions.dart`) after the owed amount is known, call a new `RecordBalanceReminderUsecase(contactId, owedMinor, appointmentId)` that writes one event per appointment (skip when an event with that `appointment_id` exists).
+- [X] T053 [US9] Diagnoses tab in `lib/features/catalog/presentation/catalog_screen.dart`: list of `catalog_items` kind `diagnosis`, add / rename (ar, en) / turn off through the catalog data source (`kind: 'diagnosis'`, no price); audit `diagnosis_changed`.
+- [X] T054 [US9] Strings.
 
 ## Phase 11: Admin console
 
-- [ ] T055 Migration `20261115101100_extend_admin_money_cash.sql`: re-create `admin_money_health` and `admin_list_clinics` from `20261114101500_extend_admin_console_money.sql` adding the fields of `contracts/admin-contract.md`; apply; check as an admin (read the org id before `set local role`).
-- [ ] T056 `admin/index.html`: Cash days block in the Billing health tab; warning chip "N days left open" in the clinics list; check the script parses (`node -e` new Function test as in slice 005).
+- [X] T055 Migration `20261115101100_extend_admin_money_cash.sql`: re-create `admin_money_health` and `admin_list_clinics` from `20261114101500_extend_admin_console_money.sql` adding the fields of `contracts/admin-contract.md`; apply; check as an admin (read the org id before `set local role`).
+- [X] T056 `admin/index.html`: Cash days block in the Billing health tab; warning chip "N days left open" in the clinics list; check the script parses (`node -e` new Function test as in slice 005).
 
 ## Phase 12: Polish
 
-- [ ] T057 [P] Fill a test clinic: open a day on this PC before the slice 005 money data, a transfer, and close it (`lib/features/dev_gallery/data/datasources/test_clinic_datasource.dart`).
-- [ ] T058 [P] `docs/Master Plan.md` §6.6 (cash tables as built), §7.2 (Today screen), §7.8 (blind count, threshold, day change hour, float); `docs/SUPABASE.md` slice 006 entry and change-log row; `docs/backlog.md`.
-- [ ] T059 Run the full gate; fix everything. Ask the owner to run `/code-review high` with Opus.
-- [ ] T060 `specs/006-cash-day-today/notes.md`: built, gate and pgTAP results, deferrals, owner manual checks (PowerSync deploy, quickstart 1–19 on two PCs).
+- [X] T057 [P] Fill a test clinic: open a day on this PC before the slice 005 money data, a transfer, and close it (`lib/features/dev_gallery/data/datasources/test_clinic_datasource.dart`).
+- [X] T058 [P] `docs/Master Plan.md` §6.6 (cash tables as built), §7.2 (Today screen), §7.8 (blind count, threshold, day change hour, float); `docs/SUPABASE.md` slice 006 entry and change-log row; `docs/backlog.md`.
+- [X] T059 Run the full gate; fix everything. Ask the owner to run `/code-review high` with Opus.
+- [X] T060 `specs/006-cash-day-today/notes.md`: built, gate and pgTAP results, deferrals, owner manual checks (PowerSync deploy, quickstart 1–19 on two PCs).
 
 ---
 

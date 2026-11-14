@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
@@ -312,4 +314,53 @@ class BuildVisitSlipUsecase extends MainUsecase<VisitSlipEntity, String> {
 
   @override
   Future<Either<Failure, VisitSlipEntity>> call({required String params}) => repo.visitSlip(params);
+}
+
+/// One "balance reminded" history entry per arrival (slice 005 carry-over).
+class RecordBalanceReminderUsecase
+    extends MainUsecase<void, ({String contactId, int owedMinor, String? appointmentId})> {
+  const RecordBalanceReminderUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, void>> call({
+    required ({String contactId, int owedMinor, String? appointmentId}) params,
+  }) => repo.recordBalanceReminder(params.contactId, params.owedMinor, params.appointmentId);
+}
+
+class WatchAllDiagnosesUsecase extends StreamUsecase<List<DiagnosisItem>, NoParams> {
+  const WatchAllDiagnosesUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<DiagnosisItem>>> call({required NoParams params}) =>
+      repo.watchAllDiagnoses();
+}
+
+class SaveDiagnosisUsecase extends MainUsecase<String, Acting<SaveDiagnosisParams>> {
+  const SaveDiagnosisUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, String>> call({required Acting<SaveDiagnosisParams> params}) => _needs(
+    params.member,
+    const <Permission>[Permission.catalogManage],
+    () => repo.saveDiagnosis(params.params),
+  );
+}
+
+/// Uploads the clinic logo (the owner); returns its path in the clinic's storage.
+class UploadLogoUsecase extends MainUsecase<String, Acting<({Uint8List bytes, String ext})>> {
+  const UploadLogoUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, String>> call({required Acting<({Uint8List bytes, String ext})> params}) =>
+      _needs(params.member, const <Permission>[
+        Permission.settingsClinic,
+      ], () => repo.uploadLogo(params.params.bytes, params.params.ext));
 }

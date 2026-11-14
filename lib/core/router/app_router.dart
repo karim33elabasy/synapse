@@ -14,6 +14,7 @@ import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/documents/document_printer.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -23,6 +24,7 @@ import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
+import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/billing/presentation/documents/receipt_pdf.dart';
@@ -44,6 +46,7 @@ import 'package:synapse/features/cash/presentation/documents/closing_pdf.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 import 'package:synapse/features/cash/presentation/widgets/open_day_dialog.dart';
 import 'package:synapse/features/catalog/presentation/catalog_screen.dart';
+import 'package:synapse/features/catalog/presentation/diagnoses_dialog.dart';
 import 'package:synapse/features/catalog/presentation/manager/bulk_change_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/catalog_list_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/choose_specialties_cubit.dart';
@@ -359,6 +362,7 @@ abstract class AppRouter {
                         )..watch(),
                         child: CatalogScreen(
                           canManage: lock && _can(c, Permission.catalogManage),
+                          diagnoses: _diagnosesPort(c, lock),
                           createChooseCubit: () => ChooseSpecialtiesCubit(
                             loadPresetUsecase: getIt(),
                             watchServicesUsecase: getIt(),
@@ -525,6 +529,7 @@ abstract class AppRouter {
                             watchCash: getIt(),
                             watchAccounts: getIt(),
                             saveAccount: getIt(),
+                            uploadLogoUsecase: getIt(),
                           ),
                           child: const MoneySettingsScreen(),
                         );
@@ -789,6 +794,11 @@ abstract class AppRouter {
       openCashDay: lock && _can(context, Permission.cashManage)
           ? (BuildContext ctx) async => (await showOpenDayDialog(ctx)) == OpenDayOutcome.opened
           : null,
+      recordReminder: (String contactId, int owedMinor, String? appointmentId) async {
+        await getIt<RecordBalanceReminderUsecase>()(
+          params: (contactId: contactId, owedMinor: owedMinor, appointmentId: appointmentId),
+        );
+      },
       canRecord: lock && _can(context, Permission.visitsRecord),
       canCollect: lock && _can(context, Permission.billingCollect),
       canVoid: lock && _can(context, Permission.billingVoid),
@@ -848,9 +858,40 @@ abstract class AppRouter {
           return false;
         }
         final String lang = context.mounted ? context.locale.languageCode : 'en';
-        final Uint8List bytes = await ReceiptPdf.build(r, language: lang, copy: copy);
+        final Uint8List bytes = await ReceiptPdf.build(
+          r,
+          language: lang,
+          copy: copy,
+          logo: await getIt<LogoCache>().bytes(),
+        );
         return getIt<DocumentPrinter>().print(bytes, name: receiptNo);
       },
+    );
+  }
+
+  static DiagnosesPort _diagnosesPort(BuildContext c, bool lock) {
+    final CurrentMember? member = lock ? _currentMember(c) : null;
+    final String lang = c.locale.languageCode;
+    return DiagnosesPort(
+      watch: () => getIt<WatchAllDiagnosesUsecase>()(params: const NoParams()).map(
+        (Either<Failure, List<DiagnosisItem>> r) => <DiagnosisRow>[
+          for (final DiagnosisItem d in r.getOrElse(() => const <DiagnosisItem>[]))
+            DiagnosisRow(
+              id: d.id,
+              nameAr: d.nameAr,
+              nameEn: d.nameEn,
+              label: d.nameFor(lang),
+              isActive: d.isActive,
+            ),
+        ],
+      ),
+      save: (String? id, String ar, String en, bool active) async =>
+          (await getIt<SaveDiagnosisUsecase>()(
+            params: (
+              member: member,
+              params: SaveDiagnosisParams(id: id, nameAr: ar, nameEn: en, isActive: active),
+            ),
+          )).fold((Failure f) => f.messageKey, (_) => null),
     );
   }
 
@@ -887,7 +928,11 @@ abstract class AppRouter {
           return false;
         }
         final String lang = context.mounted ? context.locale.languageCode : 'en';
-        final Uint8List bytes = await ClosingPdf.build(r, language: lang);
+        final Uint8List bytes = await ClosingPdf.build(
+          r,
+          language: lang,
+          logo: await getIt<LogoCache>().bytes(),
+        );
         return getIt<DocumentPrinter>().print(bytes, name: dayId);
       },
     );

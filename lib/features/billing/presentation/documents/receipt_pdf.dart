@@ -22,6 +22,7 @@ abstract class ReceiptPdf {
     ReceiptEntity r, {
     required String language,
     bool copy = false,
+    List<int>? logo,
   }) async {
     final DocumentFonts fonts = await DocumentFonts.load();
     final bool ar = language == 'ar';
@@ -61,12 +62,12 @@ abstract class ReceiptPdf {
           children: <pw.Widget>[
             pw.Row(
               children: <pw.Widget>[
-                if (r.logo != null)
+                if ((r.logo ?? logo) != null)
                   pw.Container(
                     width: 48,
                     height: 48,
                     margin: const pw.EdgeInsets.symmetric(horizontal: 10),
-                    child: pw.Image(pw.MemoryImage(Uint8List.fromList(r.logo!))),
+                    child: pw.Image(pw.MemoryImage(Uint8List.fromList((r.logo ?? logo)!))),
                   ),
                 pw.Expanded(
                   child: pw.Column(

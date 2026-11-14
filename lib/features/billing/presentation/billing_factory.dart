@@ -15,6 +15,7 @@ class BillingFactory {
     required this.printReceipt,
     required this.printSlip,
     this.openCashDay,
+    this.recordReminder,
     this.canRecord = false,
     this.canCollect = false,
     this.canVoid = false,
@@ -40,6 +41,10 @@ class BillingFactory {
 
   /// Opens the cash day (slice 006); true when it was opened. Null when the member may not.
   final Future<bool> Function(BuildContext context)? openCashDay;
+
+  /// Writes the "balance reminded" history entry (slice 006).
+  final Future<void> Function(String contactId, int owedMinor, String? appointmentId)?
+  recordReminder;
 
   /// `visits.record`.
   final bool canRecord;

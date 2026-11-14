@@ -8,3 +8,19 @@
 - pgTAP `cash_security`: 6/6 ok.
 - Advisors: no new findings.
 - Owner step: deploy the new `powersync/sync-config.yaml` (four cash queries added) in the PowerSync dashboard.
+
+## Built (all 60 tasks)
+- App: cash domain/data/UI (open day dialog with blind count and notes-and-coins grid, close sheet in 3 steps, closing report PDF, transfers and reversal, cash days list with owner close-other-PC), Today screen with the five actions (F2/F3/F4/F9/F6), appointments, queue, money card and the colleague (guided flows, local ticks), Settings -> Cash day (all R9 settings and transfer destinations), logo upload + cache + print on receipts and closing reports, `balance_reminded`, diagnoses list, admin console cash block.
+- Server on dev: 14 migrations (`20261115100000` to `20261115101300`), pgTAP `cash_security` 6/6.
+- Gate: format, analyze, UI rules, no-stubs clean; 677 tests pass.
+
+## Deviations and deferrals
+- Collect tile opens the patient search (then the profile's Collect button); Arrive on a Today row opens the queue.
+- The visit slip does not print the logo yet.
+- Failures thrown inside a local transaction now keep their identity (`rethrowAsStorage` passes a `Failure` through); before, they were wrapped as a storage error.
+- Opus review of money logic (record_money, CashMath, datasource) and `/code-review high` not run yet.
+
+## Owner manual checks
+1. Deploy `powersync/sync-config.yaml` (four cash queries) in the PowerSync dashboard.
+2. Quickstart 1-19 on two real PCs (open, collect, close, late entry, transfer, Today, colleague, settings).
+3. Print the Arabic closing report; upload a logo and print a receipt.

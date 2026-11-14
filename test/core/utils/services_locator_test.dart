@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
@@ -218,6 +219,11 @@ void main() {
       getIt<SaveRoleMoneyUsecase>(),
       // slice 005 use cases
       // slice 006 use cases
+      getIt<UploadLogoUsecase>(),
+      getIt<LogoCache>(),
+      getIt<WatchAllDiagnosesUsecase>(),
+      getIt<SaveDiagnosisUsecase>(),
+      getIt<RecordBalanceReminderUsecase>(),
       getIt<WatchTodayScreenUsecase>(),
       getIt<WatchTickedStepsUsecase>(),
       getIt<TickStepUsecase>(),

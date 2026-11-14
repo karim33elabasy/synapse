@@ -694,6 +694,17 @@
       "other_name": "Name in {} (optional)",
       "open_details": "Prices per branch and doctor",
       "more": "More"
+    },
+    "diagnoses": {
+      "title": "Diagnoses",
+      "open": "Diagnoses",
+      "add": "Add a diagnosis",
+      "name_ar": "Name in Arabic",
+      "name_en": "Name in English",
+      "active": "In use",
+      "empty": "No diagnoses yet.",
+      "save": "Save",
+      "no_department": "Add a specialty first."
     }
   },
   "money": {
@@ -1570,6 +1581,11 @@
       "dest_name_en": "Name in English",
       "dest_active": "In use",
       "needs_internet": "Cash day settings need an internet connection."
+    },
+    "logo": {
+      "choose": "Choose the clinic logo",
+      "too_big": "The logo must be a PNG or JPG of 512 KB or less.",
+      "hint": "Printed on receipts and closing reports."
     }
   },
   "today": {

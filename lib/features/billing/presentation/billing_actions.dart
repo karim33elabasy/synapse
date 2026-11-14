@@ -121,6 +121,10 @@ Future<void> promptArrivalMoney(
     if (!billedNow && owed <= thisVisit) {
       return;
     }
+    await f.recordReminder?.call(contactId, owed, appointmentId);
+    if (!context.mounted) {
+      return;
+    }
     final String shown = MoneyFormat.amount(Money(owed, CurrencyCode.of(currency)));
     final bool collect = await showAppConfirm(
       context,

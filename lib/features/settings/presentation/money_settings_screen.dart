@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -530,6 +533,28 @@ class _ReceiptsSectionState extends State<_ReceiptsSection> {
     super.dispose();
   }
 
+  Future<void> _chooseLogo(BuildContext context) async {
+    final MoneySettingsCubit cubit = context.read<MoneySettingsCubit>();
+    final XFile? file = await openFile(
+      acceptedTypeGroups: const <XTypeGroup>[
+        XTypeGroup(label: 'images', extensions: <String>['png', 'jpg', 'jpeg']),
+      ],
+    );
+    if (file == null) {
+      return;
+    }
+    final Uint8List bytes = await file.readAsBytes();
+    final String ext = file.name.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+    if (!context.mounted) {
+      return;
+    }
+    if (bytes.length > 512 * 1024) {
+      AppToast.show(context, message: CashStrings.logoTooBig.tr(), tone: AppTone.danger);
+      return;
+    }
+    await cubit.uploadLogo(bytes, ext);
+  }
+
   @override
   Widget build(BuildContext context) {
     final MoneySettingsCubit cubit = context.read<MoneySettingsCubit>();
@@ -570,6 +595,20 @@ class _ReceiptsSectionState extends State<_ReceiptsSection> {
             label: MoneySettingsStrings.footerEn.tr(),
             maxLength: 200,
             ltr: true,
+          ),
+          Row(
+            spacing: AppSizes.s12,
+            children: <Widget>[
+              AppButton(
+                key: const ValueKey<String>('logo_choose'),
+                label: CashStrings.logoChoose.tr(),
+                variant: AppButtonVariant.secondary,
+                onPressed: widget.online && !widget.s.busy
+                    ? () => unawaited(_chooseLogo(context))
+                    : null,
+              ),
+              Expanded(child: Text(CashStrings.logoHint.tr(), style: context.type.caption)),
+            ],
           ),
           AppCheckbox(
             value: _m.showBalance,

@@ -128,4 +128,7 @@ abstract class CashStrings {
   static const String setDestNameEn = 'cash.settings.dest_name_en';
   static const String setDestActive = 'cash.settings.dest_active';
   static const String setNeedsInternet = 'cash.settings.needs_internet';
+  static const String logoChoose = 'cash.logo.choose';
+  static const String logoTooBig = 'cash.logo.too_big';
+  static const String logoHint = 'cash.logo.hint';
 }

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -144,4 +146,29 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
     );
     return unit;
   });
+
+  @override
+  Future<Either<Failure, void>> recordBalanceReminder(
+    String contactId,
+    int owedMinor,
+    String? appointmentId,
+  ) => execute(() => datasource.recordBalanceReminder(contactId, owedMinor, appointmentId));
+
+  @override
+  Stream<Either<Failure, List<DiagnosisItem>>> watchAllDiagnoses() =>
+      executeStream(datasource.watchAllDiagnoses);
+
+  @override
+  Future<Either<Failure, String>> saveDiagnosis(SaveDiagnosisParams params) =>
+      execute(() => datasource.saveDiagnosis(params));
+
+  @override
+  Future<Either<Failure, String>> uploadLogo(Uint8List bytes, String ext) => execute(
+    () => remote.uploadLogo(
+      memberId: identity.memberId,
+      orgId: identity.orgId,
+      bytes: bytes,
+      ext: ext,
+    ),
+  );
 }

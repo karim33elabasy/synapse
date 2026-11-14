@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
@@ -56,4 +58,12 @@ abstract class BillingRepo {
 
   /// Accepts or reverses a flagged money row (online: the server records the decision).
   Future<Either<Failure, Unit>> decideReviewFlag(DecideFlagParams params);
+  Future<Either<Failure, void>> recordBalanceReminder(
+    String contactId,
+    int owedMinor,
+    String? appointmentId,
+  );
+  Stream<Either<Failure, List<DiagnosisItem>>> watchAllDiagnoses();
+  Future<Either<Failure, String>> saveDiagnosis(SaveDiagnosisParams params);
+  Future<Either<Failure, String>> uploadLogo(Uint8List bytes, String ext);
 }

@@ -1222,3 +1222,15 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `cash.settings.dest_name_en` | الاسم بالإنجليزي | Name in English |
 | `cash.settings.dest_active` | شغّالة | In use |
 | `cash.settings.needs_internet` | إعدادات يومية الخزنة محتاجة إنترنت. | Cash day settings need an internet connection. |
+| `catalog.diagnoses.title` | التشخيصات | Diagnoses |
+| `catalog.diagnoses.open` | التشخيصات | Diagnoses |
+| `catalog.diagnoses.add` | ضيفي تشخيص | Add a diagnosis |
+| `catalog.diagnoses.name_ar` | الاسم بالعربي | Name in Arabic |
+| `catalog.diagnoses.name_en` | الاسم بالإنجليزي | Name in English |
+| `catalog.diagnoses.active` | شغّال | In use |
+| `catalog.diagnoses.empty` | مفيش تشخيصات لسه. | No diagnoses yet. |
+| `catalog.diagnoses.save` | احفظي | Save |
+| `catalog.diagnoses.no_department` | ضيفي تخصص الأول. | Add a specialty first. |
+| `cash.logo.choose` | اختاري لوجو العيادة | Choose the clinic logo |
+| `cash.logo.too_big` | اللوجو لازم يكون PNG أو JPG وحجمه 512 كيلوبايت أو أقل. | The logo must be a PNG or JPG of 512 KB or less. |
+| `cash.logo.hint` | بيتطبع على الإيصالات وتقارير القفل. | Printed on receipts and closing reports. |
