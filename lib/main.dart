@@ -8,6 +8,7 @@ import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/theme/app_theme.dart';
+import 'package:synapse/core/utils/app_asset_loader.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/shell/presentation/startup_failed_screen.dart';
@@ -18,6 +19,8 @@ Future<void> main() async {
   await EasyLocalization.ensureInitialized();
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
+  await initializeDateFormatting('ar_EG');
+  await initializeDateFormatting('ar_SA');
   Widget home = const AppProviders(child: SynapseApp(lockEnabled: true));
   try {
     if (!AppEnv.isConfigured) {
@@ -46,9 +49,15 @@ Future<void> main() async {
   }
   runApp(
     EasyLocalization(
-      supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+      supportedLocales: const <Locale>[
+        Locale('ar', 'EG'),
+        Locale('ar', 'SA'),
+        Locale('ar'),
+        Locale('en'),
+      ],
       path: 'assets/translations',
-      startLocale: const Locale('ar'),
+      assetLoader: const AppAssetLoader(),
+      startLocale: const Locale('ar', 'EG'),
       fallbackLocale: const Locale('en'),
       child: home,
     ),

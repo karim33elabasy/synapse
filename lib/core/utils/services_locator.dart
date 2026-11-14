@@ -489,6 +489,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ResetStaffPasswordUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffActiveUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffRoleUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetStaffGenderUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClinicUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetIdleLockMinutesUsecase(repo: getIt()));
   // Settings

@@ -72,6 +72,12 @@ class FakeStaffRepo implements StaffRepo {
     calls.add('role:${params.memberId}:${params.roleKey.value}');
     return _result();
   }
+
+  @override
+  Future<Either<Failure, Unit>> setGender({required SetGenderParams params}) async {
+    calls.add('gender:${params.memberId}:${params.gender?.value}');
+    return _result();
+  }
 }
 
 class FakeClinicRepo implements ClinicSettingsRepo {

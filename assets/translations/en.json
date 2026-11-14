@@ -47,7 +47,7 @@
       "saved_on_device_hint": "Everything you enter is saved on this device at once, even with no internet."
     },
     "language": {
-      "switch_to": "العربية"
+      "switch_to": "Language"
     },
     "theme": {
       "light": "Light mode",
@@ -381,6 +381,7 @@
       "action_reset": "Reset password",
       "action_disable": "Turn account off",
       "role_save": "Change role",
+      "gender_save": "Change gender",
       "back": "Back"
     },
     "done": {
@@ -388,7 +389,8 @@
       "reset": "Password reset.",
       "disabled": "Account turned off.",
       "enabled": "Account turned on.",
-      "role": "Role changed."
+      "role": "Role changed.",
+      "gender": "Gender changed."
     }
   },
   "settings": {

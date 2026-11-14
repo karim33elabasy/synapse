@@ -34,6 +34,7 @@ void main() {
     resetUsecase: ResetStaffPasswordUsecase(repo: staff),
     setActiveUsecase: SetStaffActiveUsecase(repo: staff),
     setRoleUsecase: SetStaffRoleUsecase(repo: staff),
+    setGenderUsecase: SetStaffGenderUsecase(repo: staff),
   );
 
   Future<void> pumpStaff(

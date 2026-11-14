@@ -1,9 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -31,6 +33,32 @@ class RolePicker extends StatelessWidget {
       onChanged: onChanged,
       segments: <AppSegment<RoleKey>>[
         for (final RoleKey r in RoleKey.values) AppSegment<RoleKey>(value: r, label: roleLabel(r)),
+      ],
+    );
+  }
+}
+
+/// The gender choice (not set, female or male). It only chooses the Egyptian Arabic forms.
+class GenderPicker extends StatelessWidget {
+  const GenderPicker({required this.value, required this.onChanged, super.key});
+
+  final MemberGender? value;
+  final ValueChanged<MemberGender?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSegmented<MemberGender?>(
+      key: const ValueKey<String>('gender_picker'),
+      label: PatientsStrings.fieldGender.tr(),
+      value: value,
+      onChanged: onChanged,
+      segments: <AppSegment<MemberGender?>>[
+        AppSegment<MemberGender?>(value: null, label: PatientsStrings.genderNotSet.tr()),
+        AppSegment<MemberGender?>(
+          value: MemberGender.female,
+          label: PatientsStrings.genderFemale.tr(),
+        ),
+        AppSegment<MemberGender?>(value: MemberGender.male, label: PatientsStrings.genderMale.tr()),
       ],
     );
   }

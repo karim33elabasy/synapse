@@ -17,7 +17,7 @@ class StaffListCubit extends StreamCubit<List<MemberEntity>> {
   void watch() => listenTo(watchStaffUsecase(params: const NoParams()));
 }
 
-enum StaffDone { added, reset, disabled, enabled, roleChanged }
+enum StaffDone { added, reset, disabled, enabled, roleChanged, genderChanged }
 
 sealed class StaffActionState extends Equatable {
   const StaffActionState();
@@ -55,12 +55,14 @@ class StaffActionCubit extends Cubit<StaffActionState> {
     required this.resetUsecase,
     required this.setActiveUsecase,
     required this.setRoleUsecase,
+    required this.setGenderUsecase,
   }) : super(const StaffActionIdle());
 
   final CreateStaffMemberUsecase createUsecase;
   final ResetStaffPasswordUsecase resetUsecase;
   final SetStaffActiveUsecase setActiveUsecase;
   final SetStaffRoleUsecase setRoleUsecase;
+  final SetStaffGenderUsecase setGenderUsecase;
 
   Future<void> _run(Future<Either<Failure, Unit>> call, StaffDone done) async {
     emit(const StaffActionBusy());
@@ -79,4 +81,7 @@ class StaffActionCubit extends Cubit<StaffActionState> {
       _run(setActiveUsecase(params: p), p.isActive ? StaffDone.enabled : StaffDone.disabled);
 
   Future<void> setRole(SetRoleParams p) => _run(setRoleUsecase(params: p), StaffDone.roleChanged);
+
+  Future<void> setGender(SetGenderParams p) =>
+      _run(setGenderUsecase(params: p), StaffDone.genderChanged);
 }

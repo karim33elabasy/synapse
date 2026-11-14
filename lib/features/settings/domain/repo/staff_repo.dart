@@ -13,4 +13,5 @@ abstract class StaffRepo {
   Future<Either<Failure, Unit>> resetPassword({required ResetPasswordParams params});
   Future<Either<Failure, Unit>> setActive({required SetActiveParams params});
   Future<Either<Failure, Unit>> setRole({required SetRoleParams params});
+  Future<Either<Failure, Unit>> setGender({required SetGenderParams params});
 }

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 
 /// Passwords are never part of equality, printing or logs.
@@ -8,15 +9,17 @@ class CreateStaffParams extends Equatable {
     required this.signInName,
     required this.password,
     required this.roleKey,
+    this.gender,
   });
 
   final String displayName;
   final String signInName;
   final String password;
   final RoleKey roleKey;
+  final MemberGender? gender;
 
   @override
-  List<Object?> get props => <Object?>[displayName, signInName, roleKey];
+  List<Object?> get props => <Object?>[displayName, signInName, roleKey, gender];
 }
 
 class ResetPasswordParams extends Equatable {
@@ -40,6 +43,18 @@ class SetActiveParams extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[memberId, isActive];
+}
+
+class SetGenderParams extends Equatable {
+  const SetGenderParams({required this.memberId, required this.gender});
+
+  final String memberId;
+
+  /// Null clears it.
+  final MemberGender? gender;
+
+  @override
+  List<Object?> get props => <Object?>[memberId, gender];
 }
 
 class SetRoleParams extends Equatable {

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -42,6 +43,7 @@ Future<void> showMemberSheet(
                   StaffDone.disabled => StaffStrings.disabledDone,
                   StaffDone.enabled => StaffStrings.enabledDone,
                   StaffDone.roleChanged => StaffStrings.roleDone,
+                  StaffDone.genderChanged => StaffStrings.genderDone,
                 }.tr(),
                 tone: AppTone.success,
               );
@@ -81,6 +83,7 @@ class _MemberBodyState extends State<_MemberBody> {
   final TextEditingController _reason = TextEditingController();
   _Mode _mode = _Mode.menu;
   late RoleKey _role = widget.member.roleKey;
+  late MemberGender? _gender = widget.member.gender;
 
   @override
   void dispose() {
@@ -109,6 +112,15 @@ class _MemberBodyState extends State<_MemberBody> {
           children: <Widget>[
             FormNotice(failure: failure),
             RolePicker(value: _role, onChanged: (RoleKey r) => setState(() => _role = r)),
+            GenderPicker(value: _gender, onChanged: (MemberGender? g) => setState(() => _gender = g)),
+            AppButton(
+              key: const ValueKey<String>('member_gender_save'),
+              label: StaffStrings.genderSave.tr(),
+              variant: AppButtonVariant.secondary,
+              onPressed: canAct && _gender != m.gender
+                  ? () => cubit.setGender(SetGenderParams(memberId: m.id, gender: _gender))
+                  : null,
+            ),
             AppButton(
               key: const ValueKey<String>('member_role_save'),
               label: StaffStrings.roleSave.tr(),

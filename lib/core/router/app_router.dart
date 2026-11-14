@@ -466,6 +466,7 @@ abstract class AppRouter {
                               resetUsecase: getIt(),
                               setActiveUsecase: getIt(),
                               setRoleUsecase: getIt(),
+                              setGenderUsecase: getIt(),
                             ),
                           ),
                         );
