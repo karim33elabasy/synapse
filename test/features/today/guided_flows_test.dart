@@ -10,7 +10,7 @@ void main() {
     patientName: 'Ahmed',
     doctorId: 'd1',
     doctorName: 'Hala',
-    ticketNo: 5,
+    ticketNo: 'A-5',
     status: 'waiting',
     arrivedAt: DateTime.utc(2026, 11, 14, 9),
     doneAt: null,

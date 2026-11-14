@@ -85,7 +85,9 @@ class TodayTicket extends Equatable {
   final String patientName;
   final String doctorId;
   final String doctorName;
-  final int ticketNo;
+
+  /// The ticket as printed, e.g. `A-12`.
+  final String ticketNo;
   final String status;
   final DateTime? arrivedAt;
   final DateTime? doneAt;

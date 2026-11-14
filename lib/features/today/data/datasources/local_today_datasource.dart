@@ -16,7 +16,7 @@ class LocalTodayDatasource {
   final CurrentIdentity identity;
   final ClockService clock;
 
-  static int _i(Object? v) => (v as num?)?.toInt() ?? 0;
+  static int _i(Object? v) => v is num ? v.toInt() : (int.tryParse('${v ?? ''}') ?? 0);
 
   ClinicNow get _now => ClinicTime.at(clock.now(), ClinicTime.clinicZone);
 
@@ -161,7 +161,7 @@ class LocalTodayDatasource {
             patientName: (t['patient_name'] as String?) ?? '',
             doctorId: (t['doctor_id'] as String?) ?? '',
             doctorName: (t['doctor_name'] as String?) ?? '',
-            ticketNo: _i(t['ticket_no']),
+            ticketNo: (t['ticket_no'] as String?) ?? '',
             status: (t['status'] as String?) ?? '',
             arrivedAt: DateTime.tryParse((t['arrived_at'] as String?) ?? ''),
             doneAt: DateTime.tryParse((t['done_at'] as String?) ?? ''),

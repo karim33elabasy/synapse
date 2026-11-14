@@ -85,11 +85,7 @@ void main() {
         if (reference == null) {
           continue;
         }
-        expect(
-          _placeholders(entry.value),
-          _placeholders(reference),
-          reason: '$file: ${entry.key}',
-        );
+        expect(_placeholders(entry.value), _placeholders(reference), reason: '$file: ${entry.key}');
       }
     }
   });

@@ -144,7 +144,7 @@ abstract class GuidedFlows {
               GuidedStep(
                 id: '$p:queue',
                 textKey: TodayStrings.stepQueue,
-                args: <String>['${t.ticketNo}', t.doctorName],
+                args: <String>[t.ticketNo, t.doctorName],
                 action: GuidedAction.openQueue,
                 done: t.status == 'in_room' || tick('$p:queue'),
                 doctorId: t.doctorId,
