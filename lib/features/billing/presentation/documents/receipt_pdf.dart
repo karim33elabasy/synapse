@@ -29,6 +29,7 @@ abstract class ReceiptPdf {
     final CurrencyCode cur = CurrencyCode.of(r.currency);
     String money(int minor) => '${MoneyFormat.amount(Money(minor, cur))} ${cur.code}';
     final pw.Document doc = pw.Document(theme: fonts.themeFor(language));
+    final pw.ImageProvider? logo = pdfLogo(r.logo);
 
     pw.Widget row(String label, String value, {bool bold = false}) => pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -61,12 +62,12 @@ abstract class ReceiptPdf {
           children: <pw.Widget>[
             pw.Row(
               children: <pw.Widget>[
-                if (r.logo != null)
+                if (logo != null)
                   pw.Container(
                     width: 48,
                     height: 48,
                     margin: const pw.EdgeInsets.symmetric(horizontal: 10),
-                    child: pw.Image(pw.MemoryImage(Uint8List.fromList(r.logo!))),
+                    child: pw.Image(logo),
                   ),
                 pw.Expanded(
                   child: pw.Column(

@@ -15,7 +15,9 @@ enum Permission {
   billingCollect('billing.collect'),
   billingVoid('billing.void'),
   billingRefund('billing.refund'),
-  billingReview('billing.review');
+  billingReview('billing.review'),
+  cashManage('cash.manage'),
+  cashOversee('cash.oversee');
 
   const Permission(this.value);
 

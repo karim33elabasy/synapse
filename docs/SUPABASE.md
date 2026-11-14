@@ -563,6 +563,17 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 - **PowerSync**: the sync config gained eight queries, `brand` on organizations and `limits` on roles. The
   owner deploys it in the dashboard (`supabase-steps.md`).
 
+### Slice 006 · Cash day and Today screen (2026-11-15)
+
+- Migrations (dev): `create_cash_accounts`, `create_cash_days` (days, closings, transfers, the `payments.cash_day_id` key),
+  `extend_review_flags_cash`, `create_cash_views` (`v_cash_day`, `v_cash_day_late`), `extend_record_money_cash`,
+  `extend_permissions_cash` (`cash.manage`, `cash.oversee`), `extend_set_clinic_rules_cash` (`settings.cash`),
+  `extend_merge_row_cash`, `extend_audit_log_cash` (+ publication), `fix_cash_accounts_drawer_key`,
+  `extend_decide_review_flag_cash`, `extend_admin_money_cash`. Files are in `supabase/migrations/20261115*`.
+- `record_money` accepts `cash_days`, `cash_day_closings`, `cash_transfers`; flags `late_entry`, `cash_difference`,
+  `expected_mismatch`, `no_permission`. pgTAP `cash_security` 6/6.
+- Owner step: deploy the new four cash queries in `powersync/sync-config.yaml`.
+
 ### Admin control center (2026-11-13)
 
 - Migration `create_platform_admin_console` applied to dev (MCP): `subscriptions`, `platform_audit`,
@@ -618,3 +629,4 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 | 2026-11-13 | 004 | PowerSync sync config checked in the dashboard: Sync Streams v4 (2c9d) Active, with the four slice 004 queries |
 | 2026-11-13 | admin | Admin control center: migration `create_platform_admin_console`, Edge Function `platform-admin` v1, page `admin/index.html` |
 | 2026-11-14 | 005 | Sixteen money migrations, `record_money`, money pgTAP, admin billing health; eight tables, `brand` and role `limits` added to the PowerSync config (owner deploys it) |
+| 2026-11-15 | 006 | Cash day: twelve migrations, `record_money` extended, `settings.cash`, `cash.manage` and `cash.oversee`, pgTAP `cash_security` 6/6, admin cash block; four tables added to the PowerSync config (owner deploys it) |

@@ -395,13 +395,15 @@ async function loadClinics() {
 }
 
 const RULES = { over_discount_limit: 'Discount above the limit', no_permission: 'Done without permission', member_disabled: 'Done by a turned-off member',
-  over_refund: 'Refunds above what was paid', void_with_payments: 'Voided with payments on it', licence_expired: 'Taken after the licence ended', totals_mismatch: 'Invoice totals do not add up' };
+  over_refund: 'Refunds above what was paid', void_with_payments: 'Voided with payments on it', licence_expired: 'Taken after the licence ended', totals_mismatch: 'Invoice totals do not add up',
+  late_entry: 'Reached the clinic after the day was closed', cash_difference: 'Cash difference above the limit', expected_mismatch: 'Expected cash did not match the records' };
 
 // A dot for "billing in use" (money recorded in the last 7 days) and the count of open "To review" items.
 function billingCell(c) {
   const inUse = c.last_money_at && (Date.now() - new Date(c.last_money_at).getTime()) < 7 * 864e5;
   const review = Number(c.review_open || 0);
-  return `<span class="chip ${inUse ? 'active' : ''}">${inUse ? 'in use' : 'not yet'}</span>${review ? ` <span class="chip grace">${esc(review)} to review</span>` : ''}`;
+  const left = Number(c.days_left_open || 0);
+  return `<span class="chip ${inUse ? 'active' : ''}">${inUse ? 'in use' : 'not yet'}</span>${review ? ` <span class="chip grace">${esc(review)} to review</span>` : ''}${left ? ` <span class="chip suspended">${esc(left)} days left open</span>` : ''}`;
 }
 
 function renderClinics() {
@@ -488,6 +490,8 @@ function renderPanel() {
           ['Voids 30d', k.voids_30d], ['Refunds 30d', k.refunds_30d], ['Deposits 30d', k.deposits_30d]].map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>
         <h3>To review (${esc(h.review.open)} open)</h3>
         ${Object.keys(byRule).length ? `<table><tbody>${Object.entries(byRule).map(([r, n]) => `<tr style="cursor:default"><td>${esc(RULES[r] || r)}</td><td class="num">${esc(n)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing open.</div>'}
+        <h3>Cash days</h3>
+        <div class="kv">${[['Days open over 24 hours', (h.cash || {}).open_over_24h], ['Closings, 30 days', (h.cash || {}).closings_30d], ['Differences above the limit, 30 days', (h.cash || {}).differences_over_threshold_30d], ['Late entries, 30 days', (h.cash || {}).late_entries_30d]].map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b>${esc(v == null ? 0 : v)}</b></div>`).join('')}</div>
         <h3>Numbers</h3>
         <p>${dup === 0 ? '<span class="chip active">No repeated numbers</span>' : `<span class="chip suspended">${esc(dup)} repeated numbers</span>`}
           · Last money entry: ${fmtWhen(h.last_money_at)} · Taken after the licence ended (30 days): ${esc(h.licence_flags_30d)}</p>

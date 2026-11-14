@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
@@ -15,6 +16,7 @@ import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
@@ -35,6 +37,7 @@ import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/today/domain/usecases/today_usecases.dart';
 
 import '../../helpers/in_memory_secure_store.dart';
 import '../../helpers/test_database.dart';
@@ -215,6 +218,28 @@ void main() {
       getIt<ReorderPaymentMethodsUsecase>(),
       getIt<SaveRoleMoneyUsecase>(),
       // slice 005 use cases
+      // slice 006 use cases
+      getIt<UploadLogoUsecase>(),
+      getIt<LogoCache>(),
+      getIt<WatchAllDiagnosesUsecase>(),
+      getIt<SaveDiagnosisUsecase>(),
+      getIt<RecordBalanceReminderUsecase>(),
+      getIt<WatchTodayScreenUsecase>(),
+      getIt<WatchTickedStepsUsecase>(),
+      getIt<TickStepUsecase>(),
+      getIt<WatchOpenDayUsecase>(),
+      getIt<WatchCashDaysUsecase>(),
+      getIt<LoadCashDayUsecase>(),
+      getIt<BuildClosingReportUsecase>(),
+      getIt<WatchCashAccountsUsecase>(),
+      getIt<WatchCashSettingsUsecase>(),
+      getIt<PreviousClosingUsecase>(),
+      getIt<OpenCashDayUsecase>(),
+      getIt<CloseCashDayUsecase>(),
+      getIt<CloseOtherPcDayUsecase>(),
+      getIt<TransferCashUsecase>(),
+      getIt<ReverseTransferUsecase>(),
+      getIt<SaveCashAccountUsecase>(),
     ];
     expect(built, everyElement(isNotNull));
   });

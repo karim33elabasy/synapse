@@ -1,0 +1,51 @@
+/// The cash day arithmetic as SQL, the same on the PC as `v_cash_day` is on the server (specs/006 R3).
+abstract class CashSql {
+  static const String _cashIn =
+      'COALESCE((SELECT SUM(p.amount_minor) FROM payments p JOIN payment_methods m ON m.id = p.payment_method_id '
+      "WHERE p.cash_day_id = d.id AND m.kind = 'cash' AND p.amount_minor > 0), 0)";
+  static const String _cashOut =
+      'COALESCE((SELECT SUM(p.amount_minor) FROM payments p JOIN payment_methods m ON m.id = p.payment_method_id '
+      "WHERE p.cash_day_id = d.id AND m.kind = 'cash' AND p.amount_minor < 0), 0)";
+  static const String _transfers =
+      'COALESCE((SELECT SUM(t.amount_minor) FROM cash_transfers t WHERE t.cash_day_id = d.id), 0)';
+  static const String _late =
+      '(CASE WHEN c.server_received_at IS NULL THEN 0 ELSE '
+      '(SELECT COUNT(*) FROM payments p WHERE p.cash_day_id = d.id AND p.server_received_at > c.server_received_at) '
+      '+ (SELECT COUNT(*) FROM cash_transfers t WHERE t.cash_day_id = d.id AND t.server_received_at > c.server_received_at) END)';
+
+  /// One row per day: the day, its device, its closing (when closed) and the three sums.
+  static const String dayRows =
+      'SELECT d.id, d.branch_id, d.cash_account_id, d.device_id, d.business_date, d.opening_minor, '
+      'd.previous_closing_minor, d.opening_difference_reason, d.opened_by, d.opened_at, d.auto_opened, '
+      'dev.name AS device_name, dev.code AS device_code, '
+      'c.id AS closing_id, c.counted_minor, c.expected_minor AS closing_expected, c.difference_minor, '
+      'c.difference_reason, c.method_totals, c.closed_by, c.closed_at, c.closed_elsewhere, '
+      '$_cashIn AS cash_in, $_cashOut AS cash_out, $_transfers AS transfers, $_late AS late_count '
+      'FROM cash_days d LEFT JOIN devices dev ON dev.id = d.device_id '
+      'LEFT JOIN cash_day_closings c ON c.cash_day_id = d.id';
+
+  static const String openDayOfDevice =
+      '$dayRows WHERE d.device_id = ? AND c.id IS NULL ORDER BY d.business_date DESC LIMIT 1';
+
+  static const String dayById = '$dayRows WHERE d.id = ?';
+
+  static const String recentDays =
+      '$dayRows ORDER BY d.business_date DESC, d.opened_at DESC LIMIT ?';
+
+  static const String openDays = '$dayRows WHERE c.id IS NULL ORDER BY d.business_date DESC';
+
+  static const String methodsOfDay =
+      'SELECT m.id AS method_id, m.kind AS kind, COUNT(*) AS n, SUM(p.amount_minor) AS total '
+      'FROM payments p JOIN payment_methods m ON m.id = p.payment_method_id '
+      'WHERE p.cash_day_id = ? GROUP BY m.id, m.kind ORDER BY m.sort';
+
+  static const String transfersOfDay =
+      'SELECT * FROM cash_transfers WHERE cash_day_id = ? ORDER BY moved_at';
+
+  static const String lastClosingOfDevice =
+      'SELECT c.counted_minor AS counted FROM cash_day_closings c JOIN cash_days d ON d.id = c.cash_day_id '
+      'WHERE d.device_id = ? ORDER BY c.closed_at DESC LIMIT 1';
+
+  static const String accounts =
+      "SELECT * FROM cash_accounts WHERE deleted_at IS NULL AND kind <> 'drawer' ORDER BY kind, name_i18n";
+}

@@ -45,3 +45,13 @@ One line each: the idea, where it came from, and the slice or release it might j
   they exist.
 - Dev gallery entries and goldens for the record sheet, the Money section, To review and the receipt.
 - Thermal receipt printers, VAT and e-invoicing, WhatsApp receipts (already out of this slice).
+
+## From slice 006 (cash day and Today screen)
+
+- Expenses and doctor payouts (slice 1B), approvals (007), the steps engine (013), bank reconciliation.
+- The Collect tile opens the patient search; a dedicated "pick a patient then collect" dialog is not built.
+- Arrive in place on the Today appointment list: the button opens the queue, where arrival and the fee prompt live.
+- The visit slip does not print the logo yet (receipts and closing reports do).
+- Golden and gallery entries for the denomination grid, the step card and the action tile.
+- Rich patient-history labels for money events (`balance_reminded` is written; it shows as a general change).
+

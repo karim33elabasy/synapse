@@ -1,4 +1,6 @@
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions, SupabaseClient;
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/failure/failure.dart';
 
@@ -21,6 +23,17 @@ abstract class BillingRemote {
     String? reversingEntity,
     String? reversingId,
   });
+
+  /// Uploads the clinic logo to `clinic-brand/<org>/logo.<ext>` (replacing the old one); returns its path.
+  Future<String> uploadLogo({
+    required String memberId,
+    required String orgId,
+    required Uint8List bytes,
+    required String ext,
+  });
+
+  /// The logo file at [path] in `clinic-brand`.
+  Future<Uint8List> downloadLogo({required String memberId, required String path});
 }
 
 class SupabaseBillingRemote implements BillingRemote {
@@ -71,4 +84,30 @@ class SupabaseBillingRemote implements BillingRemote {
         )
         .timeout(timeout);
   }
+
+  @override
+  Future<String> uploadLogo({
+    required String memberId,
+    required String orgId,
+    required Uint8List bytes,
+    required String ext,
+  }) async {
+    final String path = '$orgId/logo.$ext';
+    await _client(memberId).storage
+        .from('clinic-brand')
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            upsert: true,
+            contentType: ext == 'png' ? 'image/png' : 'image/jpeg',
+          ),
+        )
+        .timeout(timeout);
+    return path;
+  }
+
+  @override
+  Future<Uint8List> downloadLogo({required String memberId, required String path}) =>
+      _client(memberId).storage.from('clinic-brand').download(path).timeout(timeout);
 }

@@ -17,6 +17,10 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
+import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
+import 'package:synapse/features/cash/domain/params/cash_params.dart';
+import 'package:synapse/features/cash/domain/rules/cash_rules.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
@@ -43,6 +47,7 @@ class TestClinicDatasource {
     required this.booking,
     required this.queue,
     this.billing,
+    this.cash,
   });
 
   final AppDatabase db;
@@ -56,6 +61,9 @@ class TestClinicDatasource {
 
   /// When given, the test clinic also gets visits, invoices and payments.
   final LocalBillingDatasource? billing;
+
+  /// When given, a cash day is opened before the money rows, so the test payments land on it (slice 006).
+  final LocalCashDatasource? cash;
 
   static const String patientPrefix = 'TST-';
   static const List<int> _prices = <int>[15000, 20000, 25000, 30000, 50000, 75000];
@@ -297,6 +305,24 @@ class TestClinicDatasource {
       }
     }
 
+    // 6a. A cash day for this PC (opening 500.00) on the clinic's working date, so the payments below carry it.
+    // A day already open (today's or an older one) is left as it is, and nothing is moved on it.
+    final LocalCashDatasource? drawer = cash;
+    String? testDayId;
+    if (drawer != null) {
+      try {
+        final CashSettings rules = await drawer.settings();
+        final String date = WorkingDate.of(clock.now().toLocal(), rules.dayChangeHour);
+        if (await drawer.watchOpenDay().first == null) {
+          testDayId = await drawer.openDay(
+            OpenDayParams(businessDate: date, countedMinor: 50000, differenceReason: 'test clinic'),
+          );
+        }
+      } on Object {
+        // the clock guard refused, or the date was closed already: the money rows are written anyway
+      }
+    }
+
     // 6. Money: visits paid in full, in part and not at all, a deposit, a void and a refund.
     int invoices = 0;
     final LocalBillingDatasource? money = billing;
@@ -372,6 +398,21 @@ class TestClinicDatasource {
           );
         }
         invoices = <RecordVisitResult>[paid, part].length + 3;
+      }
+    }
+
+    if (drawer != null && testDayId != null) {
+      try {
+        final DbRow? owner = await db.getOptional(
+          "SELECT id FROM ${Tables.cashAccounts} WHERE kind = 'owner' AND deleted_at IS NULL LIMIT 1",
+        );
+        if (owner != null) {
+          await drawer.transfer(
+            TransferParams(toAccountId: owner['id']! as String, amountMinor: 10000),
+          );
+        }
+      } on Object {
+        // no open day: nothing to move
       }
     }
 

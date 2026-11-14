@@ -25,6 +25,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/documents/document_printer.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
@@ -57,6 +58,10 @@ import 'package:synapse/features/booking/data/repo/booking_repo_impl.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/clash_watcher.dart';
+import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
+import 'package:synapse/features/cash/data/repo/cash_repo_impl.dart';
+import 'package:synapse/features/cash/domain/repo/cash_repo.dart';
+import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/data/datasources/preset_source.dart';
 import 'package:synapse/features/catalog/data/repo/catalog_repo_impl.dart';
@@ -101,6 +106,10 @@ import 'package:synapse/features/setup/data/setup_datasource.dart';
 import 'package:synapse/features/setup/data/setup_repo_impl.dart';
 import 'package:synapse/features/setup/domain/setup_repo.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/today/data/datasources/local_today_datasource.dart';
+import 'package:synapse/features/today/data/repo/today_repo_impl.dart';
+import 'package:synapse/features/today/domain/repo/today_repo.dart';
+import 'package:synapse/features/today/domain/usecases/today_usecases.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -295,14 +304,67 @@ void registerDependencies({
       settings: getIt(),
     ),
   );
+  getIt.registerLazySingleton(
+    () => LogoCache(
+      db: getIt(),
+      settings: LocalDeviceSettingsDatasource(db: getIt()),
+      download: (String path) => getIt<BillingRemote>().downloadLogo(
+        memberId: getIt<CurrentIdentity>().memberId,
+        path: path,
+      ),
+    ),
+  );
   // Billing (slice 005)
   getIt.registerLazySingleton<BillingRemote>(() => SupabaseBillingRemote(pool: getIt()));
   getIt.registerLazySingleton(
-    () =>
-        LocalBillingDatasource(db: getIt(), identity: getIt(), clock: getIt(), numbering: getIt()),
+    () => LocalCashDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      serverTime: ServerTimeService(db: getIt()),
+    ),
   );
+  getIt.registerLazySingleton(
+    () => LocalBillingDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      numbering: getIt(),
+      cashDay: getIt<LocalCashDatasource>(),
+    ),
+  );
+  // Today screen (slice 006)
+  getIt.registerLazySingleton(
+    () => LocalTodayDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<TodayRepo>(() => TodayRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => WatchTodayScreenUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchTickedStepsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => TickStepUsecase(repo: getIt()));
+  // Cash day (slice 006)
+  getIt.registerLazySingleton<CashRepo>(
+    () => CashRepoImpl(datasource: getIt(), logo: getIt<LogoCache>()),
+  );
+  getIt.registerLazySingleton(() => WatchOpenDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchCashDaysUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadCashDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => BuildClosingReportUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchCashAccountsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchCashSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => PreviousClosingUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => OpenCashDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CloseCashDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CloseOtherPcDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => TransferCashUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ReverseTransferUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveCashAccountUsecase(repo: getIt()));
   getIt.registerLazySingleton<BillingRepo>(
-    () => BillingRepoImpl(datasource: getIt(), remote: getIt(), identity: getIt()),
+    () => BillingRepoImpl(
+      datasource: getIt(),
+      remote: getIt(),
+      identity: getIt(),
+      logo: getIt<LogoCache>(),
+    ),
   );
   getIt.registerLazySingleton(() => WatchPaymentMethodsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientBalanceUsecase(repo: getIt()));
@@ -311,6 +373,10 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ResolveListPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordVisitAndBillUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => CollectUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => UploadLogoUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchAllDiagnosesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveDiagnosisUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordBalanceReminderUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => TakeDepositUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => VoidInvoiceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RefundUsecase(repo: getIt()));
@@ -346,6 +412,7 @@ void registerDependencies({
       booking: getIt(),
       queue: getIt(),
       billing: getIt(),
+      cash: getIt<LocalCashDatasource>(),
     ),
   );
   getIt.registerLazySingleton<SampleDataRepo>(

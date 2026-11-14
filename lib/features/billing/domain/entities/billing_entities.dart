@@ -260,6 +260,9 @@ enum ReviewRule {
   voidWithPayments,
   licenceExpired,
   totalsMismatch,
+  lateEntry,
+  cashDifference,
+  expectedMismatch,
 }
 
 class ReviewFlagEntity extends Equatable {
@@ -531,6 +534,33 @@ class ReceiptEntity extends Equatable {
   /// PNG or JPEG bytes of the clinic logo, when it has been downloaded to this PC.
   final List<int>? logo;
 
+  /// The same receipt with the logo this PC has cached (the repository adds it).
+  ReceiptEntity withLogo(List<int>? bytes) => ReceiptEntity(
+    receiptNo: receiptNo,
+    issuedAt: issuedAt,
+    currency: currency,
+    clinicName: clinicName,
+    branchName: branchName,
+    patientName: patientName,
+    patientCode: patientCode,
+    lines: lines,
+    payments: payments,
+    subtotalMinor: subtotalMinor,
+    lineDiscountMinor: lineDiscountMinor,
+    invoiceDiscountMinor: invoiceDiscountMinor,
+    invoiceDiscountReason: invoiceDiscountReason,
+    totalMinor: totalMinor,
+    paidNowMinor: paidNowMinor,
+    balanceMinor: balanceMinor,
+    receivedBy: receivedBy,
+    settings: settings,
+    phone: phone,
+    addressAr: addressAr,
+    addressEn: addressEn,
+    invoiceNumbers: invoiceNumbers,
+    logo: bytes,
+  );
+
   bool get isRefund => payments.any((ReceiptPayment p) => p.kind == PaymentKind.refund);
   bool get isDepositOnly =>
       lines.isEmpty &&
@@ -589,4 +619,33 @@ class RoleMoney extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[roleId, key, permissions, maxDiscountPct];
+}
+
+/// A diagnosis of the clinic's list (catalog item of kind `diagnosis`).
+class DiagnosisItem extends Equatable {
+  const DiagnosisItem({
+    required this.id,
+    required this.nameAr,
+    required this.nameEn,
+    required this.fallback,
+    required this.isActive,
+  });
+
+  final String id;
+  final String nameAr;
+  final String nameEn;
+
+  /// The stored name, shown when neither language has its own.
+  final String fallback;
+  final bool isActive;
+
+  String nameFor(String languageCode) {
+    final String own = languageCode == 'ar' ? nameAr : nameEn;
+    return own.isNotEmpty
+        ? own
+        : (nameEn.isNotEmpty ? nameEn : (nameAr.isNotEmpty ? nameAr : fallback));
+  }
+
+  @override
+  List<Object?> get props => <Object?>[id, nameAr, nameEn, fallback, isActive];
 }

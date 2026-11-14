@@ -3,6 +3,7 @@ import 'package:synapse/core/db/cols/audit_log_cols.dart';
 import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/branches_cols.dart';
+import 'package:synapse/core/db/cols/cash_cols.dart';
 import 'package:synapse/core/db/cols/catalog_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
@@ -159,6 +160,11 @@ const Schema appSchema = Schema(<Table>[
     Column.text(DeviceRegistrationCols.registeredAt),
     Column.text(DeviceRegistrationCols.orgName),
     Column.text(DeviceRegistrationCols.branchName),
+  ]),
+  // Ticks of the colleague panel (slice 006): kept on the PC, never synced.
+  Table.localOnly(Tables.guidedSteps, <Column>[
+    Column.text(GuidedStepsCols.state),
+    Column.text(GuidedStepsCols.at),
   ]),
   Table.localOnly(Tables.syncIssues, <Column>[
     Column.text(SyncIssuesCols.kind),
@@ -487,6 +493,7 @@ const Schema appSchema = Schema(<Table>[
       Index('payments_contact', <IndexedColumn>[IndexedColumn(PaymentsCols.contactId)]),
       Index('payments_invoice', <IndexedColumn>[IndexedColumn(PaymentsCols.invoiceId)]),
       Index('payments_receipt', <IndexedColumn>[IndexedColumn(PaymentsCols.receiptNo)]),
+      Index('payments_cash_day', <IndexedColumn>[IndexedColumn(PaymentsCols.cashDayId)]),
     ],
   ),
   // Made on the server; the PC only reads it.
@@ -505,4 +512,78 @@ const Schema appSchema = Schema(<Table>[
     Column.text(ReviewFlagsCols.createdAt),
     Column.text(ReviewFlagsCols.updatedAt),
   ]),
+  Table(Tables.cashAccounts, <Column>[
+    Column.text(CashAccountsCols.branchId),
+    Column.text(CashAccountsCols.kind),
+    Column.text(CashAccountsCols.nameI18n),
+    Column.integer(CashAccountsCols.isActive),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(
+    Tables.cashDays,
+    <Column>[
+      Column.text(CashDaysCols.branchId),
+      Column.text(CashDaysCols.cashAccountId),
+      Column.text(CashDaysCols.businessDate),
+      Column.integer(CashDaysCols.openingMinor),
+      Column.integer(CashDaysCols.previousClosingMinor),
+      Column.text(CashDaysCols.openingDifferenceReason),
+      Column.text(CashDaysCols.countDetails),
+      Column.text(CashDaysCols.openedBy),
+      Column.text(CashDaysCols.openedAt),
+      Column.integer(CashDaysCols.autoOpened),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('cash_days_device_date', <IndexedColumn>[
+        IndexedColumn(CommonCols.deviceId),
+        IndexedColumn(CashDaysCols.businessDate),
+      ]),
+    ],
+  ),
+  Table(
+    Tables.cashDayClosings,
+    <Column>[
+      Column.text(CashDayClosingsCols.cashDayId),
+      Column.integer(CashDayClosingsCols.countedMinor),
+      Column.integer(CashDayClosingsCols.expectedMinor),
+      Column.integer(CashDayClosingsCols.differenceMinor),
+      Column.text(CashDayClosingsCols.differenceReason),
+      Column.text(CashDayClosingsCols.methodTotals),
+      Column.text(CashDayClosingsCols.countDetails),
+      Column.text(CashDayClosingsCols.closedBy),
+      Column.text(CashDayClosingsCols.closedAt),
+      Column.integer(CashDayClosingsCols.closedElsewhere),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('cash_day_closings_day', <IndexedColumn>[IndexedColumn(CashDayClosingsCols.cashDayId)]),
+    ],
+  ),
+  Table(
+    Tables.cashTransfers,
+    <Column>[
+      Column.text(CashTransfersCols.cashDayId),
+      Column.text(CashTransfersCols.fromAccountId),
+      Column.text(CashTransfersCols.toAccountId),
+      Column.integer(CashTransfersCols.amountMinor),
+      Column.text(CashTransfersCols.note),
+      Column.text(CashTransfersCols.reversesTransferId),
+      Column.text(CashTransfersCols.reason),
+      Column.text(CashTransfersCols.movedBy),
+      Column.text(CashTransfersCols.movedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('cash_transfers_day', <IndexedColumn>[IndexedColumn(CashTransfersCols.cashDayId)]),
+    ],
+  ),
 ]);

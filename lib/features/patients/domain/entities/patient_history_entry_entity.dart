@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum PatientHistoryType { registered, detailsChanged, familyLinked }
+enum PatientHistoryType { registered, detailsChanged, familyLinked, balanceReminded }
 
 /// One line of a patient's history (from the append-only `events` table).
 class PatientHistoryEntryEntity extends Equatable {

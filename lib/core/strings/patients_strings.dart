@@ -92,4 +92,5 @@ abstract class PatientsStrings {
   static const String historyRegistered = 'patients.history.registered';
   static const String historyChanged = 'patients.history.details_changed';
   static const String historyFamily = 'patients.history.family_linked';
+  static const String historyBalanceReminded = 'patients.history.balance_reminded';
 }

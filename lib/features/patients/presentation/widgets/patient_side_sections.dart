@@ -70,6 +70,8 @@ class PatientHistorySection extends StatelessWidget {
         return PatientsStrings.historyChanged.tr();
       case PatientHistoryType.familyLinked:
         return PatientsStrings.historyFamily.tr();
+      case PatientHistoryType.balanceReminded:
+        return PatientsStrings.historyBalanceReminded.tr();
     }
   }
 

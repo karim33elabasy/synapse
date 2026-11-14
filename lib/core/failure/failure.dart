@@ -223,3 +223,10 @@ class NotCallableFailure extends Failure {
   const NotCallableFailure()
     : super(errorMessage: 'not_callable', messageKey: 'queue.errors.not_callable');
 }
+
+/// Cash was about to be taken while this PC has no open cash day (slice 006). Billing raises it; the cash
+/// feature owns the dialog that opens the day.
+class CashDayNotOpenFailure extends Failure {
+  const CashDayNotOpenFailure()
+    : super(errorMessage: 'cash_day_not_open', messageKey: 'cash.errors.day_not_open');
+}

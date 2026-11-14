@@ -28,6 +28,10 @@ abstract class AppRoutes {
   static const String review = '/settings/review';
   static const String moneySettings = '/settings/money';
 
+  // Slice 006 (cash day and Today screen).
+  static const String today = '/today';
+  static const String cashDays = '/settings/cash-days';
+
   static String doctorOf(String id) => '/doctors/$id';
   static const String thisPc = '/settings/this-pc';
   static const String staff = '/settings/staff';
@@ -37,5 +41,5 @@ abstract class AppRoutes {
   static String patient(String id) => '/patients/$id';
   static String soon(String section) => '/coming-soon/$section';
 
-  static const List<String> soonSections = <String>['today', 'money', 'reports'];
+  static const List<String> soonSections = <String>['money', 'reports'];
 }

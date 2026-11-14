@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -32,6 +33,9 @@ String reviewRuleLabel(ReviewRule r) => switch (r) {
   ReviewRule.voidWithPayments => BillingStrings.ruleVoidWithPayments,
   ReviewRule.licenceExpired => BillingStrings.ruleLicenceExpired,
   ReviewRule.totalsMismatch => BillingStrings.ruleTotalsMismatch,
+  ReviewRule.lateEntry => CashStrings.ruleLate,
+  ReviewRule.cashDifference => CashStrings.ruleDifference,
+  ReviewRule.expectedMismatch => CashStrings.ruleExpectedMismatch,
 }.tr();
 
 /// The owner's "To review" screen (specs/005 ui-contract): each money entry the server kept although it

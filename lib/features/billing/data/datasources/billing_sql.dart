@@ -48,9 +48,15 @@ abstract class BillingSql {
       'SELECT f.*, '
       "CASE f.entity WHEN 'invoices' THEN (SELECT number FROM ${Tables.invoices} WHERE id = f.entity_id) "
       "WHEN 'payments' THEN (SELECT receipt_no FROM ${Tables.payments} WHERE id = f.entity_id) "
-      "ELSE (SELECT i.number FROM ${Tables.invoices} i JOIN ${Tables.invoiceVoids} v ON v.invoice_id = i.id WHERE v.id = f.entity_id) END AS label, "
+      "WHEN 'invoice_voids' THEN (SELECT i.number FROM ${Tables.invoices} i JOIN ${Tables.invoiceVoids} v ON v.invoice_id = i.id WHERE v.id = f.entity_id) "
+      "WHEN 'cash_days' THEN (SELECT business_date FROM ${Tables.cashDays} WHERE id = f.entity_id) "
+      "WHEN 'cash_day_closings' THEN (SELECT d.business_date FROM ${Tables.cashDays} d JOIN ${Tables.cashDayClosings} c ON c.cash_day_id = d.id WHERE c.id = f.entity_id) "
+      "WHEN 'cash_transfers' THEN (SELECT d.business_date FROM ${Tables.cashDays} d JOIN ${Tables.cashTransfers} t ON t.cash_day_id = d.id WHERE t.id = f.entity_id) "
+      "ELSE '' END AS label, "
       "CASE f.entity WHEN 'invoices' THEN (SELECT total_minor FROM ${Tables.invoices} WHERE id = f.entity_id) "
-      "WHEN 'payments' THEN (SELECT amount_minor FROM ${Tables.payments} WHERE id = f.entity_id) ELSE 0 END AS amount_minor, "
+      "WHEN 'payments' THEN (SELECT amount_minor FROM ${Tables.payments} WHERE id = f.entity_id) "
+      "WHEN 'cash_day_closings' THEN (SELECT difference_minor FROM ${Tables.cashDayClosings} WHERE id = f.entity_id) "
+      "WHEN 'cash_transfers' THEN (SELECT amount_minor FROM ${Tables.cashTransfers} WHERE id = f.entity_id) ELSE 0 END AS amount_minor, "
       "(SELECT display_name FROM ${Tables.members} WHERE id = json_extract(f.details, '\$.member_id')) AS by_name "
       'FROM ${Tables.reviewFlags} f ORDER BY (f.status = \'open\') DESC, f.created_at DESC';
 }

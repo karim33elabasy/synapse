@@ -3,8 +3,11 @@ import 'dart:convert';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
+import 'package:synapse/core/db/event_keys.dart';
+import 'package:synapse/core/db/open_cash_day.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -26,12 +29,16 @@ class LocalBillingDatasource implements ArrivalHooks {
     required this.identity,
     required this.clock,
     required this.numbering,
+    this.cashDay,
   });
 
   final AppDatabase db;
   final CurrentIdentity identity;
   final ClockService clock;
   final NumberingService numbering;
+
+  /// The cash day of this PC (slice 006). Null in tests that do not use one.
+  final OpenCashDay? cashDay;
 
   static const Uuid _uuid = Uuid();
 
@@ -56,6 +63,78 @@ class LocalBillingDatasource implements ArrivalHooks {
           for (final DbRow r in rows) (id: r['id'] as String, name: r['name'] as String),
         ],
       );
+
+  /// Every diagnosis of the clinic (also the ones turned off), for the owner's list.
+  Stream<List<DiagnosisItem>> watchAllDiagnoses() => db
+      .watch(
+        "SELECT id, name, name_i18n, is_active FROM ${Tables.catalogItems} WHERE kind = 'diagnosis' "
+        'AND deleted_at IS NULL ORDER BY name',
+      )
+      .map(
+        (List<DbRow> rows) => <DiagnosisItem>[
+          for (final DbRow r in rows)
+            DiagnosisItem(
+              id: r['id'] as String,
+              nameAr: _nameOf(r['name_i18n'], 'ar'),
+              nameEn: _nameOf(r['name_i18n'], 'en'),
+              fallback: (r['name'] as String?) ?? '',
+              isActive: r['is_active'] == 1,
+            ),
+        ],
+      );
+
+  static String _nameOf(Object? raw, String lang) {
+    try {
+      final Object? d = jsonDecode((raw as String?) ?? '{}');
+      return d is Map<String, dynamic> ? ((d[lang] as String?) ?? '') : '';
+    } on Object {
+      return '';
+    }
+  }
+
+  /// Adds, renames or turns off a diagnosis (a catalog item of kind `diagnosis`, no price).
+  Future<String> saveDiagnosis(SaveDiagnosisParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final String ar = p.nameAr.trim();
+      final String en = p.nameEn.trim();
+      final String name = en.isNotEmpty ? en : ar;
+      bool bad(String v) => v.isNotEmpty && (v.length < 2 || v.length > 80);
+      if (name.isEmpty || bad(ar) || bad(en)) {
+        throw const ValidationFailure(field: 'name', messageKey: CatalogStrings.diagNameInvalid);
+      }
+      final String names = jsonEncode(<String, String>{
+        if (ar.isNotEmpty) 'ar': ar,
+        if (en.isNotEmpty) 'en': en,
+      });
+      final String id;
+      if (p.id == null) {
+        final DbRow? dept = await tx.getOptional(
+          'SELECT id FROM ${Tables.departments} WHERE deleted_at IS NULL ORDER BY name LIMIT 1',
+        );
+        if (dept == null) {
+          throw const ValidationFailure(field: 'department', messageKey: CatalogStrings.diagNoDept);
+        }
+        id = await tx.insert(Tables.catalogItems, <String, Object?>{
+          'department_id': dept['id'],
+          'kind': 'diagnosis',
+          'name': name,
+          'name_i18n': names,
+          'is_active': p.isActive ? 1 : 0,
+        });
+      } else {
+        id = p.id!;
+        await tx.update(Tables.catalogItems, id, <String, Object?>{
+          'name': name,
+          'name_i18n': names,
+          'is_active': p.isActive ? 1 : 0,
+        });
+      }
+      await _audit(tx, 'catalog_items', 'diagnosis_changed', id, <String, Object?>{
+        'active': p.isActive,
+      }, null);
+      return id;
+    });
+  }
 
   Stream<PatientBalance> watchBalance(String contactId) => db
       .watch(BillingSql.balance, parameters: <Object?>[contactId, contactId])
@@ -430,6 +509,32 @@ class LocalBillingDatasource implements ArrivalHooks {
         methodId: p.methodId,
         reference: p.reference,
         creditUseMinor: p.useCreditMinor,
+      );
+    });
+  }
+
+  /// Writes one "balance reminded" history entry for an arrival (slice 005 carry-over): the patient was told what
+  /// they owe. Once per appointment; without an appointment (a walk-in), once per patient per day.
+  Future<void> recordBalanceReminder(String contactId, int owedMinor, String? appointmentId) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? seen = appointmentId != null
+          ? await tx.getOptional(
+              'SELECT id FROM ${Tables.events} WHERE contact_id = ? AND event_type_key = ? '
+              "AND json_extract(data, '\$.appointment_id') = ?",
+              <Object?>[contactId, EventKeys.balanceReminded, appointmentId],
+            )
+          : await tx.getOptional(
+              'SELECT id FROM ${Tables.events} WHERE contact_id = ? AND event_type_key = ? '
+              "AND json_extract(data, '\$.appointment_id') IS NULL AND substr(occurred_at, 1, 10) = ?",
+              <Object?>[contactId, EventKeys.balanceReminded, _stamp.substring(0, 10)],
+            );
+      if (seen != null) {
+        return;
+      }
+      await tx.insertEvent(
+        contactId: contactId,
+        typeKey: EventKeys.balanceReminded,
+        data: <String, Object?>{'amount_minor': owedMinor, 'appointment_id': appointmentId},
       );
     });
   }
@@ -896,6 +1001,32 @@ class LocalBillingDatasource implements ArrivalHooks {
           'from_review': true,
         }, reasonText ?? 'review_reversed');
         return (entity: 'payments', id: id);
+      }
+      if (entity == 'cash_transfers') {
+        final DbRow? t = await tx.getOptional(
+          'SELECT * FROM ${Tables.cashTransfers} WHERE id = ?',
+          <Object?>[entityId],
+        );
+        final String? dayId = await cashDay?.openDayId(tx);
+        if (t == null || _i(t['amount_minor']) <= 0 || dayId == null) {
+          throw const CannotReverseFailure();
+        }
+        // The correction goes on today's open day; the closed one is never changed.
+        final String id = await tx.insert(Tables.cashTransfers, <String, Object?>{
+          'cash_day_id': dayId,
+          'from_account_id': t['from_account_id'],
+          'to_account_id': t['to_account_id'],
+          'amount_minor': -_i(t['amount_minor']),
+          'reverses_transfer_id': entityId,
+          'reason': reasonText,
+          'moved_by': identity.memberId,
+          'moved_at': _stamp,
+        });
+        await _audit(tx, 'cash_transfers', 'cash_transfer_reversed', id, <String, Object?>{
+          'reverses': entityId,
+          'from_review': true,
+        }, reasonText ?? 'review_reversed');
+        return (entity: 'cash_transfers', id: id);
       }
       throw const CannotReverseFailure();
     });
@@ -1379,7 +1510,22 @@ class LocalBillingDatasource implements ArrivalHooks {
     String? reversesPaymentId,
     String? reasonCode,
     String? reasonText,
-  }) {
+  }) async {
+    // A payment carries the cash day this PC has open (slice 006). Cash needs one when the clinic asks for it;
+    // credit use never touches the drawer.
+    String? cashDayId;
+    if (kind != 'credit_use' && cashDay != null) {
+      cashDayId = await cashDay!.openDayId(tx);
+      if (cashDayId == null && methodId != null) {
+        final DbRow? m = await tx.getOptional(
+          'SELECT kind FROM ${Tables.paymentMethods} WHERE id = ?',
+          <Object?>[methodId],
+        );
+        if (m?['kind'] == 'cash') {
+          throw const CashDayNotOpenFailure();
+        }
+      }
+    }
     return tx.insert(Tables.payments, <String, Object?>{
       'receipt_no': receiptNo,
       'group_id': groupId,
@@ -1396,6 +1542,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       'reason_text': _blank(reasonText),
       'received_by': identity.memberId,
       'paid_at': _stamp,
+      'cash_day_id': cashDayId,
     });
   }
 

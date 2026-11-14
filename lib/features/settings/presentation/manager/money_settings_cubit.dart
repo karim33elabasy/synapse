@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
@@ -11,6 +12,9 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
+import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
+import 'package:synapse/features/cash/domain/params/cash_params.dart';
+import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 
 class MoneySettingsState extends Equatable {
   const MoneySettingsState({
@@ -18,6 +22,8 @@ class MoneySettingsState extends Equatable {
     this.rules = const ClinicRules(),
     this.methods = const <PaymentMethodEntity>[],
     this.roles = const <RoleMoney>[],
+    this.cash = const CashSettings(),
+    this.accounts = const <CashAccount>[],
     this.busy = false,
     this.failure,
     this.saved = 0,
@@ -27,6 +33,8 @@ class MoneySettingsState extends Equatable {
   final ClinicRules rules;
   final List<PaymentMethodEntity> methods;
   final List<RoleMoney> roles;
+  final CashSettings cash;
+  final List<CashAccount> accounts;
   final bool busy;
   final Failure? failure;
 
@@ -38,6 +46,8 @@ class MoneySettingsState extends Equatable {
     ClinicRules? rules,
     List<PaymentMethodEntity>? methods,
     List<RoleMoney>? roles,
+    CashSettings? cash,
+    List<CashAccount>? accounts,
     bool? busy,
     Failure? Function()? failure,
     int? saved,
@@ -46,13 +56,25 @@ class MoneySettingsState extends Equatable {
     rules: rules ?? this.rules,
     methods: methods ?? this.methods,
     roles: roles ?? this.roles,
+    cash: cash ?? this.cash,
+    accounts: accounts ?? this.accounts,
     busy: busy ?? this.busy,
     failure: failure == null ? this.failure : failure(),
     saved: saved ?? this.saved,
   );
 
   @override
-  List<Object?> get props => <Object?>[money, rules, methods, roles, busy, failure, saved];
+  List<Object?> get props => <Object?>[
+    money,
+    rules,
+    methods,
+    roles,
+    cash,
+    accounts,
+    busy,
+    failure,
+    saved,
+  ];
 }
 
 /// Settings → Money and receipts: the clinic's money settings, payment methods, role limits and
@@ -68,6 +90,10 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
     required this.saveMethod,
     required this.reorderMethods,
     required this.saveRole,
+    required WatchCashSettingsUsecase watchCash,
+    required WatchCashAccountsUsecase watchAccounts,
+    required this.saveAccount,
+    required this.uploadLogoUsecase,
   }) : super(const MoneySettingsState()) {
     _subs
       ..add(
@@ -88,6 +114,16 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
         }),
       )
       ..add(
+        watchCash(params: const NoParams()).listen((Either<Failure, CashSettings> r) {
+          r.fold((_) {}, (CashSettings v) => _emit(state.copyWith(cash: v)));
+        }),
+      )
+      ..add(
+        watchAccounts(params: const NoParams()).listen((Either<Failure, List<CashAccount>> r) {
+          r.fold((_) {}, (List<CashAccount> v) => _emit(state.copyWith(accounts: v)));
+        }),
+      )
+      ..add(
         watchRoles(params: const NoParams()).listen((Either<Failure, List<RoleMoney>> r) {
           r.fold((_) {}, (List<RoleMoney> v) => _emit(state.copyWith(roles: v)));
         }),
@@ -99,6 +135,8 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
   final SavePaymentMethodUsecase saveMethod;
   final ReorderPaymentMethodsUsecase reorderMethods;
   final SaveRoleMoneyUsecase saveRole;
+  final SaveCashAccountUsecase saveAccount;
+  final UploadLogoUsecase uploadLogoUsecase;
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
 
   void _emit(MoneySettingsState s) {
@@ -124,6 +162,38 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
       params: SaveClinicRulesParams(patch: <String, dynamic>{'money': s.toJson()}, member: member),
     ),
   );
+
+  /// Saves the cash day settings (the whole `cash` object) on the server.
+  Future<void> saveCash(CashSettings c) => _run(
+    () => saveRules(
+      params: SaveClinicRulesParams(patch: <String, dynamic>{'cash': c.toJson()}, member: member),
+    ),
+  );
+
+  /// Uploads the logo, then saves its path in the clinic's brand (online).
+  Future<void> uploadLogo(Uint8List bytes, String ext) => _run(() async {
+    final Either<Failure, String> up = await uploadLogoUsecase(
+      params: (member: member, params: (bytes: bytes, ext: ext)),
+    );
+    return up.fold<Future<Either<Failure, dynamic>>>(
+      (Failure f) async => Left<Failure, dynamic>(f),
+      (String path) => saveRules(
+        params: SaveClinicRulesParams(
+          patch: <String, dynamic>{
+            // A new version makes every PC download the logo again, even at the same path.
+            'brand': <String, dynamic>{
+              'logo_path': path,
+              'logo_version': DateTime.now().millisecondsSinceEpoch,
+            },
+          },
+          member: member,
+        ),
+      ),
+    );
+  });
+
+  Future<void> saveDestination(SaveAccountParams p) =>
+      _run(() => saveAccount(params: (member: member, params: p)));
 
   /// Saves one reason list (`discount`, `void` or `refund`).
   Future<void> saveReasons(String list, List<Reason> reasons) => _run(

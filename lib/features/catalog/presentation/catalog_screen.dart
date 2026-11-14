@@ -35,6 +35,7 @@ import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/presentation/bulk_change_sheet.dart';
 import 'package:synapse/features/catalog/presentation/choose_specialties_screen.dart';
+import 'package:synapse/features/catalog/presentation/diagnoses_dialog.dart';
 import 'package:synapse/features/catalog/presentation/manager/bulk_change_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/catalog_list_cubit.dart';
 import 'package:synapse/features/catalog/presentation/manager/choose_specialties_cubit.dart';
@@ -56,6 +57,7 @@ class CatalogScreen extends StatefulWidget {
     required this.createManageCubit,
     required this.member,
     this.createPriceCubit,
+    this.diagnoses,
     super.key,
   });
 
@@ -70,6 +72,9 @@ class CatalogScreen extends StatefulWidget {
   /// Gives the clinic currency and saves a typed price. Without it prices are shown, not edited.
   final PriceEntryCubit Function()? createPriceCubit;
   final CurrentMember? member;
+
+  /// The diagnosis list (slice 006). Null hides the button.
+  final DiagnosesPort? diagnoses;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -174,6 +179,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
                             variant: AppButtonVariant.ghost,
                             onPressed: () => context.go(AppRoutes.whatPrice),
                           ),
+                          if (widget.canManage && widget.diagnoses != null)
+                            AppButton(
+                              key: const ValueKey<String>('catalog_diagnoses'),
+                              label: CatalogStrings.diagOpen.tr(),
+                              variant: AppButtonVariant.ghost,
+                              onPressed: () => showDiagnosesDialog(context, widget.diagnoses!),
+                            ),
                           if (widget.canManage && !firstRun)
                             AppButton(
                               key: const ValueKey<String>('catalog_bulk'),

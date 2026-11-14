@@ -32,15 +32,26 @@ class LocalDeviceSettingsDatasource implements MainDeviceSettingsDatasource {
   }
 
   @override
-  Future<void> setThemeMode({required ThemeModeSetting mode}) {
+  Future<void> setThemeMode({required ThemeModeSetting mode}) => writeValue(themeKey, mode.value);
+
+  /// One value of this PC's own settings (never synced); null when it was never written.
+  Future<String?> readValue(String key) async {
+    final DbRow? row = await db.getOptional(
+      'SELECT ${DeviceSettingsCols.value} FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?',
+      <Object?>[key],
+    );
+    return row?[DeviceSettingsCols.value] as String?;
+  }
+
+  Future<void> writeValue(String key, String value) {
     return db.writeTransaction((DbTransaction tx) async {
       await tx.executeLocal(
         'DELETE FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?',
-        <Object?>[themeKey],
+        <Object?>[key],
       );
       await tx.executeLocal(
         'INSERT INTO ${Tables.deviceSettings} (${CommonCols.id}, ${DeviceSettingsCols.value}) VALUES (?, ?)',
-        <Object?>[themeKey, mode.value],
+        <Object?>[key, value],
       );
     });
   }
