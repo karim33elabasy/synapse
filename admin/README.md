@@ -19,3 +19,10 @@ Supabase cannot serve web pages on its own domain, so host this folder on a stat
 
 Optional: copy `config.example.js` to `config.js` with your URL and key before uploading, so the
 page does not ask for them.
+
+## Public copy (GitHub Pages)
+
+`python3 tool/build_admin_site.py OUT_DIR https://<ref>.supabase.co sb_publishable_...` builds the copy for a
+public host: the page with a strict Content-Security-Policy (only its own script and the pinned supabase-js,
+checked by hash, and only this Supabase project), `config.js` with the two public values, `robots.txt` and
+`noindex` so search engines skip it. It refuses a secret key. Publish only that folder, never this repository.
