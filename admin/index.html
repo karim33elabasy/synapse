@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SYNAPSE Control Center</title>
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<meta name="theme-color" content="#0B1533">
 <style>
 :root {
   --canvas: #f5f7fb; --surface: #ffffff; --sunken: #eef1f6; --border: #e3e6eb;
@@ -30,8 +33,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .hidden { display: none !important; }
 .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
 nav { background: var(--surface); border-inline-end: 1px solid var(--border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
-nav .brand { font-weight: 700; letter-spacing: .04em; padding: 8px 10px 16px; }
-nav .brand small { display: block; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+nav .brand { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; font-weight: 700; letter-spacing: .04em; padding: 8px 10px 16px; }
+nav .brand img, .login .mark { height: 32px; width: auto; display: block; }
+nav .brand img { grid-row: span 2; }
+.login .mark { height: 48px; margin-bottom: 12px; }
+nav .brand small { display: block; grid-column: 2; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 nav button { text-align: start; border: 0; background: none; padding: 9px 10px; border-radius: 8px; cursor: pointer; color: var(--text2); }
 nav button:hover { background: var(--sunken); }
 nav button.on { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
@@ -51,6 +57,10 @@ h1 { font-size: 22px; margin: 0 0 4px; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .btn.primary:hover { filter: brightness(1.05); }
 .btn.danger { color: var(--danger); }
+.btn.danger-fill { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger-fill:hover { filter: brightness(1.05); }
+.danger-zone { border: 1px solid var(--danger); border-radius: var(--radius); padding: 16px; background: var(--danger-soft); }
+.danger-zone h3 { margin: 0 0 6px; color: var(--danger); }
 .btn.ghost { border-color: transparent; background: none; }
 .btn:disabled { opacity: .55; cursor: default; }
 input, select, textarea { width: 100%; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 8px 10px; }
@@ -103,6 +113,7 @@ tbody tr:hover td { background: var(--sunken); }
 <!-- Sign in -->
 <section id="login" class="login hidden">
   <div class="card">
+    <img class="mark" src="brand/symbol.png" alt="">
     <h1>SYNAPSE Control Center</h1>
     <p class="sub">For platform admins only.</p>
     <form id="loginForm">
@@ -141,10 +152,11 @@ tbody tr:hover td { background: var(--sunken); }
 <!-- The console -->
 <div id="app" class="app hidden">
   <nav>
-    <div class="brand">SYNAPSE<small>Control Center</small></div>
+    <div class="brand"><img src="brand/symbol.png" alt="">SYNAPSE<small>Control Center</small></div>
     <button data-view="overview" class="on">Overview</button>
     <button data-view="clinics">Clinics</button>
     <button data-view="activity">Admin activity</button>
+    <button data-view="admins">Platform admins</button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
     <button id="changePass">Change password</button>
@@ -188,6 +200,16 @@ tbody tr:hover td { background: var(--sunken); }
         <tbody id="logRows"></tbody>
       </table></div></div>
     </section>
+    <section data-page="admins" class="hidden">
+      <div class="row" style="margin-bottom:16px">
+        <div class="grow"><h1>Platform admins</h1><p class="sub" style="margin:0">Who can use this console. Each person needs a Supabase Auth account first (Authentication → Users).</p></div>
+        <button class="btn primary" id="addAdmin">+ Add admin</button>
+      </div>
+      <div class="card"><div style="overflow:auto"><table>
+        <thead><tr><th>Email</th><th class="hide-sm">Added</th><th class="hide-sm">Last sign-in</th><th></th></tr></thead>
+        <tbody id="adminRows"></tbody>
+      </table></div></div>
+    </section>
   </main>
 </div>
 
@@ -198,6 +220,7 @@ tbody tr:hover td { background: var(--sunken); }
       <h1 id="pName" style="font-size:20px"></h1>
       <div class="muted" id="pMeta"></div>
     </div>
+    <button class="btn" id="pEdit">Edit details</button>
     <button class="btn" id="pLicence">Set licence</button>
     <button class="btn ghost" id="pClose" aria-label="Close">✕</button>
   </header>
@@ -205,11 +228,13 @@ tbody tr:hover td { background: var(--sunken); }
     <div class="kv" id="pCounts"></div>
     <div class="tabs" id="pTabs">
       <button data-tab="staff" class="on">Staff</button>
+      <button data-tab="branches">Branches</button>
       <button data-tab="pcs">PCs</button>
       <button data-tab="licence">Licence</button>
       <button data-tab="billing">Billing health</button>
       <button data-tab="activity">Clinic activity</button>
       <button data-tab="admin">Admin log</button>
+      <button data-tab="danger" style="color:var(--danger)">Delete</button>
     </div>
     <div id="pBody"></div>
   </div>
@@ -240,6 +265,15 @@ const ERRORS = {
   member_not_found: 'That staff member no longer exists.',
   not_found: 'That clinic no longer exists.',
   server_error: 'The server could not do that. Try again.',
+  name_mismatch: 'The name you typed does not match the clinic name exactly.',
+  delete_blocked: 'Some of the clinic\'s data could not be removed. Nothing was deleted. See the server logs.',
+  invalid_timezone: 'That time zone is not known. Use a name like Africa/Cairo.',
+  branch_code_taken: 'This clinic already has a branch with that code.',
+  last_branch: 'A clinic needs at least one branch turned on.',
+  user_not_found: 'No account with that email. Create it first in Supabase (Authentication → Users).',
+  staff_account: 'Clinic staff accounts cannot be platform admins.',
+  cannot_remove_self: 'You cannot remove yourself. Ask another admin.',
+  last_admin: 'There must always be at least one platform admin.',
 };
 
 let sb = null;
@@ -272,7 +306,7 @@ function toast(msg) {
 
 function codeOf(error) {
   if (!error) return null;
-  const m = (error.message || '').trim();
+  const m = (error.message || '').trim().split(':')[0];
   return ERRORS[m] ? m : (error.code && ERRORS[error.code] ? error.code : 'server_error');
 }
 
@@ -361,6 +395,7 @@ function go(view) {
   if (view === 'overview') loadOverview();
   if (view === 'clinics') loadClinics();
   if (view === 'activity') loadLog();
+  if (view === 'admins') loadAdmins();
 }
 
 // ------------------------------------------------------------------------------------- overview
@@ -430,6 +465,7 @@ $('pClose').addEventListener('click', closePanel);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('dialogs').children.length) closePanel(); });
 $('pTabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; renderPanel(); }));
 $('pLicence').addEventListener('click', () => current && licenceDialog(current));
+$('pEdit').addEventListener('click', () => current && editDialog(current));
 
 function closePanel() { $('panel').classList.add('hidden'); current = null; }
 
@@ -469,9 +505,34 @@ function renderPanel() {
     body.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', () => resetDialog(d.staff.find((m) => m.id === b.dataset.reset))));
     body.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => toggleDialog(d.staff.find((m) => m.id === b.dataset.toggle))));
   } else if (tab === 'pcs') {
-    body.innerHTML = `<table><thead><tr><th>PC</th><th>Branch</th><th>Last seen</th><th>App</th></tr></thead><tbody>${
+    body.innerHTML = `<p class="muted">Retire a PC that was lost, stolen or replaced: it is signed out and cannot sync again. It needs to be set up again to come back.</p>
+      <table><thead><tr><th>PC</th><th>Branch</th><th>Last seen</th><th>App</th><th></th></tr></thead><tbody>${
       d.pcs.map((p) => `<tr style="cursor:default"><td><span class="mono">${esc(p.code)}</span> ${esc(p.name)} ${p.retired_at ? '<span class="chip off">retired</span>' : ''}</td>
-        <td>${esc(p.branch)}</td><td>${fmtWhen(p.last_seen_at)}</td><td class="mono">${esc(p.app_version || '—')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No PCs registered.</td></tr>'}</tbody></table>`;
+        <td>${esc(p.branch)}</td><td>${fmtWhen(p.last_seen_at)}</td><td class="mono">${esc(p.app_version || '—')}</td>
+        <td class="num">${p.retired_at ? '' : `<button class="btn ghost danger" data-retire="${esc(p.id)}">Retire</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No PCs registered.</td></tr>'}</tbody></table>`;
+    body.querySelectorAll('[data-retire]').forEach((b) => b.addEventListener('click', () => retireDialog(d.pcs.find((p) => p.id === b.dataset.retire))));
+  } else if (tab === 'branches') {
+    body.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="grow muted">A turned-off branch keeps its history; its PCs cannot be set up again until it is turned on.</span><button class="btn primary" id="addBranch">+ Add branch</button></div>
+      <table><thead><tr><th>Branch</th><th>Code</th><th>State</th><th></th></tr></thead><tbody>${
+      d.branches.map((b) => `<tr style="cursor:default"><td>${esc(b.name)}</td><td class="mono">${esc(b.code)}</td>
+        <td>${b.is_active ? '<span class="chip active">on</span>' : '<span class="chip off">off</span>'}</td>
+        <td class="num"><button class="btn ghost ${b.is_active ? 'danger' : ''}" data-branch="${esc(b.id)}">${b.is_active ? 'Turn off' : 'Turn on'}</button></td></tr>`).join('') || '<tr><td colspan="4" class="empty">No branches.</td></tr>'}</tbody></table>`;
+    $('addBranch').addEventListener('click', () => branchDialog(d));
+    body.querySelectorAll('[data-branch]').forEach((b) => b.addEventListener('click', () => branchToggle(d.branches.find((x) => x.id === b.dataset.branch))));
+  } else if (tab === 'danger') {
+    body.innerHTML = '<div class="empty">Counting the clinic\'s data…</div>';
+    const id = c.id;
+    rpc('admin_clinic_footprint', { p_org: id }).then((f) => {
+      if (tab !== 'danger' || !current || current.clinic.id !== id) return;
+      const rows = Object.entries(f).sort((a, b) => b[1] - a[1]);
+      body.innerHTML = `<div class="danger-zone">
+        <h3>Delete this clinic</h3>
+        <p>Removes the clinic and <b>everything</b> in it for good: patients, staff and their sign-in accounts, PCs, bookings, visits, money, settings and its logo. It cannot be undone. PCs still holding the clinic's data will stop syncing.</p>
+        <p class="muted">If the clinic only stopped paying, set the licence to <b>suspended</b> instead.</p>
+        ${rows.length ? `<table style="margin:10px 0"><thead><tr><th>Data</th><th class="num">Rows</th></tr></thead><tbody>${rows.map(([t, n]) => `<tr style="cursor:default"><td class="mono">${esc(t)}</td><td class="num">${esc(Number(n).toLocaleString())}</td></tr>`).join('')}</tbody></table>` : ''}
+        <button class="btn danger-fill" id="delClinic">Delete clinic…</button></div>`;
+      $('delClinic').addEventListener('click', () => deleteDialog(d));
+    }).catch((e) => { body.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; });
   } else if (tab === 'licence') {
     body.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="grow muted">Each change adds a row; the newest is the clinic's licence.</span><button class="btn primary" id="addLic">Set licence</button></div>
       <table><thead><tr><th>Status</th><th>From</th><th>To</th><th>Plan</th><th class="num">Amount</th><th class="hide-sm">Notes</th></tr></thead><tbody>${
@@ -619,6 +680,74 @@ function toggleDialog(m) {
     });
 }
 
+function editDialog(d) {
+  const c = d.clinic, country = (c.settings || {}).country || '';
+  dialog('Edit clinic', 'Changes show on the clinic\'s PCs at their next sync.', `
+    <label>Clinic name</label><input name="name" required maxlength="80" value="${esc(c.name)}">
+    <div class="grid2">
+      <div><label>Country</label><select name="country"><option value="">—</option>${COUNTRIES.map(([k, n]) => `<option value="${k}" ${k === country ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <div><label>Currency</label><select name="currency">${CURRENCIES.map((x) => `<option ${x === c.currency ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div><label>Time zone</label><input name="timezone" value="${esc(c.timezone)}" placeholder="Africa/Cairo"></div>
+      <div><label>Language</label><select name="locale"><option value="">Keep as is</option><option value="ar">Arabic</option><option value="en">English</option></select></div>
+    </div>`, 'Save', async (f) => {
+      const patch = { name: val(f, 'name'), currency: val(f, 'currency'), timezone: val(f, 'timezone'), country: val(f, 'country') };
+      if (val(f, 'locale')) patch.locale = val(f, 'locale');
+      await rpc('admin_update_clinic', { p_org: c.id, p_patch: patch });
+      toast('Clinic saved.');
+      await refreshClinic();
+    });
+}
+
+function branchDialog(d) {
+  dialog('Add branch', `A new branch of ${d.clinic.name}. PCs can then be set up for it.`, `
+    <div class="grid2">
+      <div><label>Branch name</label><input name="name" required maxlength="80"></div>
+      <div><label>Code (2–4 letters)</label><input name="code" maxlength="4" style="text-transform:uppercase"></div>
+    </div>`, 'Add branch', async (f) => {
+      await rpc('admin_add_branch', { p_org: d.clinic.id, p_name: val(f, 'name'), p_code: val(f, 'code').toUpperCase() });
+      toast('Branch added.');
+      tab = 'branches';
+      await refreshClinic();
+    });
+}
+
+function branchToggle(b) {
+  const off = b.is_active;
+  dialog(off ? 'Turn off branch' : 'Turn on branch',
+    off ? `${b.name} keeps its history. Its PCs stay as they are; retire them separately if needed.` : `${b.name} will be usable again.`,
+    '', off ? 'Turn off' : 'Turn on', async () => {
+      await rpc('admin_set_branch_active', { p_branch: b.id, p_active: !off });
+      toast(off ? 'Branch turned off.' : 'Branch turned on.');
+      await refreshClinic();
+    });
+}
+
+function retireDialog(p) {
+  dialog('Retire PC', `${p.code} ${p.name} (${p.branch}) will be signed out and cannot sync again.`,
+    '<label>Reason</label><input name="reason" maxlength="200" required placeholder="Stolen / replaced / sold…">', 'Retire PC', async (f) => {
+      await rpc('admin_retire_device', { p_device: p.id, p_reason: val(f, 'reason') });
+      toast('PC retired.');
+      await refreshClinic();
+    });
+}
+
+function deleteDialog(d) {
+  const name = d.clinic.name;
+  const form = dialog('Delete clinic for good', `This removes ${name} and all its data. It cannot be undone.`, `
+    <label>Type the clinic name exactly: <span class="mono">${esc(name)}</span></label><input name="confirm" autocomplete="off">
+    <label>Reason</label><input name="reason" maxlength="300" placeholder="Asked to close the account / test clinic…">`, 'Delete clinic', async (f) => {
+      if (f.elements.confirm.value !== name) throw new Error('name_mismatch');
+      if (val(f, 'reason').length < 3) throw new Error('reason_required');
+      const r = await action({ action: 'delete_clinic', org_id: d.clinic.id, confirm_name: f.elements.confirm.value, reason: val(f, 'reason') });
+      closePanel();
+      await loadClinics();
+      const left = (r && (r.accounts_left || r.files_left)) ? ' Some accounts or files could not be removed; see Admin activity.' : '';
+      toast(`${name} deleted.${left}`);
+    });
+  const btn = form.querySelector('[type=submit]');
+  btn.classList.remove('primary'); btn.classList.add('danger-fill');
+}
+
 $('changePass').addEventListener('click', () => {
   dialog('Change password', 'Your own password for this console (at least 10 characters).', `
     <label>New password</label><input name="p1" type="password" autocomplete="new-password">
@@ -637,11 +766,39 @@ $('changePass').addEventListener('click', () => {
 async function loadLog() {
   try {
     const log = await rpc('admin_recent_log', { p_limit: 200 });
-    $('logRows').innerHTML = log.map((a) => `<tr data-id="${esc(a.org_id || '')}"><td>${fmtWhen(a.at)}</td><td>${esc(a.action)}</td><td>${esc(a.clinic || '—')}</td>
+    $('logRows').innerHTML = log.map((a) => `<tr data-id="${esc(a.org_id || '')}"><td>${fmtWhen(a.at)}</td><td>${esc(a.action)}</td><td>${esc(a.clinic || (a.detail && a.detail.clinic) || '—')}${!a.org_id && a.detail && a.detail.clinic ? ' <span class="chip off">deleted</span>' : ''}</td>
       <td class="hide-sm">${esc(a.by || '')}</td><td class="hide-sm mono">${esc(JSON.stringify(a.detail))}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nothing yet.</td></tr>';
     $('logRows').querySelectorAll('tr[data-id]').forEach((r) => r.dataset.id && r.addEventListener('click', () => openClinic(r.dataset.id)));
   } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
 }
+
+// -------------------------------------------------------------------------------- platform admins
+
+async function loadAdmins() {
+  try {
+    const list = await rpc('admin_list_platform_admins');
+    $('adminRows').innerHTML = list.map((a) => `<tr style="cursor:default"><td>${esc(a.email || a.user_id)} ${a.is_me ? '<span class="chip active">you</span>' : ''}</td>
+      <td class="hide-sm">${fmtDate(a.added_at)}</td><td class="hide-sm">${fmtWhen(a.last_sign_in_at)}</td>
+      <td class="num">${a.is_me ? '' : `<button class="btn ghost danger" data-remove="${esc(a.user_id)}">Remove</button>`}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No admins.</td></tr>';
+    $('adminRows').querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => {
+      const a = list.find((x) => x.user_id === b.dataset.remove);
+      dialog('Remove platform admin', `${a.email || a.user_id} will no longer be able to use this console. Their account itself stays.`, '', 'Remove', async () => {
+        await rpc('admin_remove_platform_admin', { p_user: a.user_id });
+        toast('Admin removed.');
+        await loadAdmins();
+      });
+    }));
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+$('addAdmin').addEventListener('click', () => {
+  dialog('Add platform admin', 'Gives an existing Supabase account full control of every clinic. Create the account first in Supabase (Authentication → Users → Add user).',
+    '<label>Email</label><input name="email" type="email" autocomplete="off" required>', 'Add admin', async (f) => {
+      await rpc('admin_add_platform_admin', { p_email: val(f, 'email').toLowerCase() });
+      toast('Admin added.');
+      await loadAdmins();
+    });
+});
 
 boot();
 </script>
