@@ -18,6 +18,7 @@ import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
+import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/domain/params/cash_params.dart';
 import 'package:synapse/features/cash/domain/rules/cash_rules.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
@@ -304,19 +305,21 @@ class TestClinicDatasource {
       }
     }
 
-    // 6a. A cash day for this PC (opening 500.00), so the payments below carry it and Today shows a money card.
+    // 6a. A cash day for this PC (opening 500.00) on the clinic's working date, so the payments below carry it.
+    // A day already open (today's or an older one) is left as it is, and nothing is moved on it.
     final LocalCashDatasource? drawer = cash;
+    String? testDayId;
     if (drawer != null) {
       try {
-        await drawer.openDay(
-          OpenDayParams(
-            businessDate: WorkingDate.of(clock.now().toLocal(), 4),
-            countedMinor: 50000,
-            differenceReason: 'test clinic',
-          ),
-        );
+        final CashSettings rules = await drawer.settings();
+        final String date = WorkingDate.of(clock.now().toLocal(), rules.dayChangeHour);
+        if (await drawer.watchOpenDay().first == null) {
+          testDayId = await drawer.openDay(
+            OpenDayParams(businessDate: date, countedMinor: 50000, differenceReason: 'test clinic'),
+          );
+        }
       } on Object {
-        // a day is already open or the clock guard refused: the money rows are written anyway
+        // the clock guard refused, or the date was closed already: the money rows are written anyway
       }
     }
 
@@ -398,7 +401,7 @@ class TestClinicDatasource {
       }
     }
 
-    if (drawer != null) {
+    if (drawer != null && testDayId != null) {
       try {
         final DbRow? owner = await db.getOptional(
           "SELECT id FROM ${Tables.cashAccounts} WHERE kind = 'owner' AND deleted_at IS NULL LIMIT 1",

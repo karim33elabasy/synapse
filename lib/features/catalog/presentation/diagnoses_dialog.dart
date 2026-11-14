@@ -59,13 +59,16 @@ class _DiagnosesDialogState extends State<_DiagnosesDialog> {
   String _en = '';
   String? _error;
   int _fresh = 0;
+  bool _busy = false;
 
   Future<void> _add() async {
+    setState(() => _busy = true);
     final String? err = await widget.port.save(null, _ar, _en, true);
     if (!mounted) {
       return;
     }
     setState(() {
+      _busy = false;
       _error = err;
       if (err == null) {
         _ar = '';
@@ -73,6 +76,24 @@ class _DiagnosesDialogState extends State<_DiagnosesDialog> {
         _fresh++;
       }
     });
+  }
+
+  /// Turns a diagnosis on or off. A row saved with only its plain name keeps that name in English.
+  Future<void> _toggle(DiagnosisRow r, bool active) async {
+    setState(() => _busy = true);
+    final bool noNames = r.nameAr.isEmpty && r.nameEn.isEmpty;
+    final String? err = await widget.port.save(
+      r.id,
+      r.nameAr,
+      noNames ? r.label : r.nameEn,
+      active,
+    );
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _error = err;
+      });
+    }
   }
 
   @override
@@ -108,7 +129,8 @@ class _DiagnosesDialogState extends State<_DiagnosesDialog> {
                 AppButton(
                   key: const ValueKey<String>('diag_add'),
                   label: CatalogStrings.diagAdd.tr(),
-                  onPressed: (_ar.trim().isEmpty && _en.trim().isEmpty) ? null : _add,
+                  isLoading: _busy,
+                  onPressed: _busy || (_ar.trim().isEmpty && _en.trim().isEmpty) ? null : _add,
                 ),
               ],
             ),
@@ -139,7 +161,7 @@ class _DiagnosesDialogState extends State<_DiagnosesDialog> {
                               key: ValueKey<String>('diag_active_${r.id}'),
                               value: r.isActive,
                               label: CatalogStrings.diagActive.tr(),
-                              onChanged: (bool v) => widget.port.save(r.id, r.nameAr, r.nameEn, v),
+                              onChanged: _busy ? null : (bool v) => _toggle(r, v),
                             ),
                           ],
                         ),

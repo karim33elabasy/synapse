@@ -534,6 +534,33 @@ class ReceiptEntity extends Equatable {
   /// PNG or JPEG bytes of the clinic logo, when it has been downloaded to this PC.
   final List<int>? logo;
 
+  /// The same receipt with the logo this PC has cached (the repository adds it).
+  ReceiptEntity withLogo(List<int>? bytes) => ReceiptEntity(
+    receiptNo: receiptNo,
+    issuedAt: issuedAt,
+    currency: currency,
+    clinicName: clinicName,
+    branchName: branchName,
+    patientName: patientName,
+    patientCode: patientCode,
+    lines: lines,
+    payments: payments,
+    subtotalMinor: subtotalMinor,
+    lineDiscountMinor: lineDiscountMinor,
+    invoiceDiscountMinor: invoiceDiscountMinor,
+    invoiceDiscountReason: invoiceDiscountReason,
+    totalMinor: totalMinor,
+    paidNowMinor: paidNowMinor,
+    balanceMinor: balanceMinor,
+    receivedBy: receivedBy,
+    settings: settings,
+    phone: phone,
+    addressAr: addressAr,
+    addressEn: addressEn,
+    invoiceNumbers: invoiceNumbers,
+    logo: bytes,
+  );
+
   bool get isRefund => payments.any((ReceiptPayment p) => p.kind == PaymentKind.refund);
   bool get isDepositOnly =>
       lines.isEmpty &&

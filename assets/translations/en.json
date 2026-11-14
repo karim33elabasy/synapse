@@ -168,7 +168,8 @@
     "history": {
       "registered": "Registered",
       "details_changed": "Details changed",
-      "family_linked": "Linked to family"
+      "family_linked": "Linked to family",
+      "balance_reminded": "Told at arrival what they owe"
     }
   },
   "gallery": {
@@ -704,7 +705,8 @@
       "active": "In use",
       "empty": "No diagnoses yet.",
       "save": "Save",
-      "no_department": "Add a specialty first."
+      "no_department": "Add a specialty first.",
+      "name_invalid": "A name has 2 to 80 characters."
     }
   },
   "money": {

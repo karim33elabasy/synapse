@@ -1234,3 +1234,5 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `cash.logo.choose` | اختاري لوجو العيادة | Choose the clinic logo |
 | `cash.logo.too_big` | اللوجو لازم يكون PNG أو JPG وحجمه 512 كيلوبايت أو أقل. | The logo must be a PNG or JPG of 512 KB or less. |
 | `cash.logo.hint` | بيتطبع على الإيصالات وتقارير القفل. | Printed on receipts and closing reports. |
+| `patients.history.balance_reminded` | اتبلّغ وقت الوصول بالمبلغ اللي عليه | Told at arrival what they owe |
+| `catalog.diagnoses.name_invalid` | الاسم لازم يكون من 2 لـ 80 حرف. | A name has 2 to 80 characters. |

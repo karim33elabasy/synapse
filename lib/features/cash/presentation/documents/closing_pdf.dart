@@ -18,17 +18,14 @@ typedef PdfStyle = pw.TextStyle;
 /// The closing report of a cash day (specs/006 US3): A5 or A4 as the clinic chose, in the screen's language,
 /// right to left for Arabic. It shows what the receptionist counted, what was expected and the difference.
 abstract class ClosingPdf {
-  static Future<Uint8List> build(
-    ClosingReport r, {
-    required String language,
-    List<int>? logo,
-  }) async {
+  static Future<Uint8List> build(ClosingReport r, {required String language}) async {
     final DocumentFonts fonts = await DocumentFonts.load();
     final bool ar = language == 'ar';
     final PdfPageFormat format = r.paperA4 ? PdfPageFormat.a4 : PdfPageFormat.a5;
     final CurrencyCode cur = CurrencyCode.of(r.currency);
     String money(int minor) => '${MoneyFormat.amount(Money(minor, cur))} ${cur.code}';
     final pw.Document doc = pw.Document(theme: fonts.themeFor(language));
+    final pw.ImageProvider? logo = pdfLogo(r.logo);
     final CashDayView v = r.view;
     final CashClosing? c = v.day.closing;
 
@@ -63,12 +60,12 @@ abstract class ClosingPdf {
           children: <pw.Widget>[
             pw.Row(
               children: <pw.Widget>[
-                if ((r.logo ?? logo) != null)
+                if (logo != null)
                   pw.Container(
                     width: 48,
                     height: 48,
                     margin: const pw.EdgeInsets.symmetric(horizontal: 10),
-                    child: pw.Image(pw.MemoryImage(Uint8List.fromList((r.logo ?? logo)!))),
+                    child: pw.Image(logo),
                   ),
                 pw.Expanded(
                   child: pw.Column(

@@ -153,4 +153,5 @@ abstract class CatalogStrings {
   static const String diagEmpty = 'catalog.diagnoses.empty';
   static const String diagSave = 'catalog.diagnoses.save';
   static const String diagNoDept = 'catalog.diagnoses.no_department';
+  static const String diagNameInvalid = 'catalog.diagnoses.name_invalid';
 }

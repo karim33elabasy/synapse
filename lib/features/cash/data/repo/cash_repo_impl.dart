@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
@@ -7,9 +8,12 @@ import 'package:synapse/features/cash/domain/params/cash_params.dart';
 import 'package:synapse/features/cash/domain/repo/cash_repo.dart';
 
 class CashRepoImpl with RepoExecutor implements CashRepo {
-  const CashRepoImpl({required this.datasource});
+  const CashRepoImpl({required this.datasource, this.logo});
 
   final LocalCashDatasource datasource;
+
+  /// The clinic logo cached on this PC; closing reports print it. Null in tests.
+  final LogoCache? logo;
 
   @override
   Stream<Either<Failure, CashDayView?>> watchOpenDay() => executeStream(datasource.watchOpenDay);
@@ -28,7 +32,7 @@ class CashRepoImpl with RepoExecutor implements CashRepo {
 
   @override
   Future<Either<Failure, ClosingReport>> closingReport(String dayId) =>
-      execute(() => datasource.closingReport(dayId));
+      execute(() async => (await datasource.closingReport(dayId)).withLogo(await logo?.bytes()));
 
   @override
   Stream<Either<Failure, List<CashAccount>>> watchAccounts() =>

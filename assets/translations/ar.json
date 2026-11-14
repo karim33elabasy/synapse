@@ -168,7 +168,8 @@
     "history": {
       "registered": "اتسجّل",
       "details_changed": "اتعدّلت البيانات",
-      "family_linked": "اتربط بالأسرة"
+      "family_linked": "اتربط بالأسرة",
+      "balance_reminded": "اتبلّغ وقت الوصول بالمبلغ اللي عليه"
     }
   },
   "gallery": {
@@ -704,7 +705,8 @@
       "active": "شغّال",
       "empty": "مفيش تشخيصات لسه.",
       "save": "احفظي",
-      "no_department": "ضيفي تخصص الأول."
+      "no_department": "ضيفي تخصص الأول.",
+      "name_invalid": "الاسم لازم يكون من 2 لـ 80 حرف."
     }
   },
   "money": {

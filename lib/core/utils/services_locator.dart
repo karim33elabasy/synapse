@@ -307,6 +307,7 @@ void registerDependencies({
   getIt.registerLazySingleton(
     () => LogoCache(
       db: getIt(),
+      settings: LocalDeviceSettingsDatasource(db: getIt()),
       download: (String path) => getIt<BillingRemote>().downloadLogo(
         memberId: getIt<CurrentIdentity>().memberId,
         path: path,
@@ -341,7 +342,9 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchTickedStepsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => TickStepUsecase(repo: getIt()));
   // Cash day (slice 006)
-  getIt.registerLazySingleton<CashRepo>(() => CashRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton<CashRepo>(
+    () => CashRepoImpl(datasource: getIt(), logo: getIt<LogoCache>()),
+  );
   getIt.registerLazySingleton(() => WatchOpenDayUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchCashDaysUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadCashDayUsecase(repo: getIt()));
@@ -356,7 +359,12 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ReverseTransferUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveCashAccountUsecase(repo: getIt()));
   getIt.registerLazySingleton<BillingRepo>(
-    () => BillingRepoImpl(datasource: getIt(), remote: getIt(), identity: getIt()),
+    () => BillingRepoImpl(
+      datasource: getIt(),
+      remote: getIt(),
+      identity: getIt(),
+      logo: getIt<LogoCache>(),
+    ),
   );
   getIt.registerLazySingleton(() => WatchPaymentMethodsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientBalanceUsecase(repo: getIt()));

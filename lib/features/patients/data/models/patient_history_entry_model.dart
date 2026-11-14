@@ -26,6 +26,8 @@ class PatientHistoryEntryModel extends PatientHistoryEntryEntity {
     final String key = row[EventsCols.eventTypeKey] as String? ?? '';
     final PatientHistoryType type = key == EventKeys.contactCreated
         ? PatientHistoryType.registered
+        : key == EventKeys.balanceReminded
+        ? PatientHistoryType.balanceReminded
         : (data['reason'] == 'family_link' && changes == null
               ? PatientHistoryType.familyLinked
               : PatientHistoryType.detailsChanged);

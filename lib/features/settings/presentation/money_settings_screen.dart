@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
@@ -544,11 +545,12 @@ class _ReceiptsSectionState extends State<_ReceiptsSection> {
       return;
     }
     final Uint8List bytes = await file.readAsBytes();
-    final String ext = file.name.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+    // The type is read from the file's own bytes, not its name: a renamed file is refused.
+    final String ext = bytes.length > 3 && bytes[0] == 0x89 ? 'png' : 'jpg';
     if (!context.mounted) {
       return;
     }
-    if (bytes.length > 512 * 1024) {
+    if (bytes.length > 512 * 1024 || !LogoCache.isImage(bytes)) {
       AppToast.show(context, message: CashStrings.logoTooBig.tr(), tone: AppTone.danger);
       return;
     }

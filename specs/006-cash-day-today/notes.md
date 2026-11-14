@@ -24,3 +24,13 @@
 1. Deploy `powersync/sync-config.yaml` (four cash queries) in the PowerSync dashboard.
 2. Quickstart 1-19 on two real PCs (open, collect, close, late entry, transfer, Today, colleague, settings).
 3. Print the Arabic closing report; upload a logo and print a receipt.
+
+## Code review fixes (10 findings)
+1. Logo: `brand.logo_version` (migration `20261115101400_brand_logo_version`, applied on dev) is raised on every upload; the cache key is path + version, so a replaced logo downloads again on every PC.
+2. `balance_reminded` shows as its own history entry ("Told at arrival what they owe").
+3. Without an appointment the reminder is written once per patient per day.
+4. Upload and cache check the file's own bytes (PNG/JPEG); `pdfLogo` drops an unreadable image, so printing never fails on a bad logo.
+5. Printing waits at most 3 s for a logo download, and a failure is not retried for 5 minutes (the old copy prints meanwhile).
+6–8. Diagnoses: toggle errors are shown, rows with only a plain name keep it, names are checked in both languages with their own message, and Add has a busy state.
+9. Test clinic: uses the clinic's day change hour and moves cash only on the day it opened itself.
+10. Receipts and closing reports get the logo in their repositories (no extra PDF parameter); the cache uses the device-settings helpers.

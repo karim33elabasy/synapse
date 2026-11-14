@@ -7,6 +7,7 @@ import 'package:synapse/core/db/event_keys.dart';
 import 'package:synapse/core/db/open_cash_day.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -97,8 +98,9 @@ class LocalBillingDatasource implements ArrivalHooks {
       final String ar = p.nameAr.trim();
       final String en = p.nameEn.trim();
       final String name = en.isNotEmpty ? en : ar;
-      if (name.length < 2 || name.length > 80) {
-        throw const ValidationFailure(field: 'name', messageKey: 'catalog.diagnoses.name_en');
+      bool bad(String v) => v.isNotEmpty && (v.length < 2 || v.length > 80);
+      if (name.isEmpty || bad(ar) || bad(en)) {
+        throw const ValidationFailure(field: 'name', messageKey: CatalogStrings.diagNameInvalid);
       }
       final String names = jsonEncode(<String, String>{
         if (ar.isNotEmpty) 'ar': ar,
@@ -110,10 +112,7 @@ class LocalBillingDatasource implements ArrivalHooks {
           'SELECT id FROM ${Tables.departments} WHERE deleted_at IS NULL ORDER BY name LIMIT 1',
         );
         if (dept == null) {
-          throw const ValidationFailure(
-            field: 'department',
-            messageKey: 'catalog.diagnoses.no_department',
-          );
+          throw const ValidationFailure(field: 'department', messageKey: CatalogStrings.diagNoDept);
         }
         id = await tx.insert(Tables.catalogItems, <String, Object?>{
           'department_id': dept['id'],
@@ -515,18 +514,22 @@ class LocalBillingDatasource implements ArrivalHooks {
   }
 
   /// Writes one "balance reminded" history entry for an arrival (slice 005 carry-over): the patient was told what
-  /// they owe. A second prompt for the same appointment writes nothing.
+  /// they owe. Once per appointment; without an appointment (a walk-in), once per patient per day.
   Future<void> recordBalanceReminder(String contactId, int owedMinor, String? appointmentId) {
     return db.writeTransaction((DbTransaction tx) async {
-      if (appointmentId != null) {
-        final DbRow? seen = await tx.getOptional(
-          'SELECT id FROM ${Tables.events} WHERE contact_id = ? AND event_type_key = ? '
-          "AND json_extract(data, '\$.appointment_id') = ?",
-          <Object?>[contactId, EventKeys.balanceReminded, appointmentId],
-        );
-        if (seen != null) {
-          return;
-        }
+      final DbRow? seen = appointmentId != null
+          ? await tx.getOptional(
+              'SELECT id FROM ${Tables.events} WHERE contact_id = ? AND event_type_key = ? '
+              "AND json_extract(data, '\$.appointment_id') = ?",
+              <Object?>[contactId, EventKeys.balanceReminded, appointmentId],
+            )
+          : await tx.getOptional(
+              'SELECT id FROM ${Tables.events} WHERE contact_id = ? AND event_type_key = ? '
+              "AND json_extract(data, '\$.appointment_id') IS NULL AND substr(occurred_at, 1, 10) = ?",
+              <Object?>[contactId, EventKeys.balanceReminded, _stamp.substring(0, 10)],
+            );
+      if (seen != null) {
+        return;
       }
       await tx.insertEvent(
         contactId: contactId,

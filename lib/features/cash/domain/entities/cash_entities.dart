@@ -396,6 +396,20 @@ class ClosingReport extends Equatable {
   final Map<String, ({String code, String nameAr, String nameEn})> methodNames;
   final List<int>? logo;
 
+  /// The same report with the logo this PC has cached (the repository adds it).
+  ClosingReport withLogo(List<int>? bytes) => ClosingReport(
+    view: view,
+    clinicName: clinicName,
+    branchName: branchName,
+    currency: currency,
+    paperA4: paperA4,
+    openedByName: openedByName,
+    closedByName: closedByName,
+    accounts: accounts,
+    methodNames: methodNames,
+    logo: bytes,
+  );
+
   @override
   List<Object?> get props => <Object?>[
     view,

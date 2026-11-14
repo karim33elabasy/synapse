@@ -14,7 +14,6 @@ import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/documents/document_printer.dart';
-import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -858,12 +857,7 @@ abstract class AppRouter {
           return false;
         }
         final String lang = context.mounted ? context.locale.languageCode : 'en';
-        final Uint8List bytes = await ReceiptPdf.build(
-          r,
-          language: lang,
-          copy: copy,
-          logo: await getIt<LogoCache>().bytes(),
-        );
+        final Uint8List bytes = await ReceiptPdf.build(r, language: lang, copy: copy);
         return getIt<DocumentPrinter>().print(bytes, name: receiptNo);
       },
     );
@@ -928,11 +922,7 @@ abstract class AppRouter {
           return false;
         }
         final String lang = context.mounted ? context.locale.languageCode : 'en';
-        final Uint8List bytes = await ClosingPdf.build(
-          r,
-          language: lang,
-          logo: await getIt<LogoCache>().bytes(),
-        );
+        final Uint8List bytes = await ClosingPdf.build(r, language: lang);
         return getIt<DocumentPrinter>().print(bytes, name: dayId);
       },
     );

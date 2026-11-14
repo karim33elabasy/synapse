@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/widgets.dart' as pw;
 
@@ -42,5 +44,18 @@ class DocumentFonts {
       bold: ar ? arabicBold : latinBold,
       fontFallback: <pw.Font>[ar ? latin : arabic],
     );
+  }
+}
+
+/// The clinic logo as a PDF image, or null when there is none or its bytes are not a readable image: a bad
+/// file must never stop a receipt or a closing report from printing.
+pw.ImageProvider? pdfLogo(List<int>? bytes) {
+  if (bytes == null || bytes.isEmpty) {
+    return null;
+  }
+  try {
+    return pw.MemoryImage(Uint8List.fromList(bytes));
+  } on Object {
+    return null;
   }
 }

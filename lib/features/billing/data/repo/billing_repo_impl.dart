@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/features/billing/data/billing_remote.dart';
@@ -12,11 +13,19 @@ import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 
 class BillingRepoImpl with RepoExecutor implements BillingRepo {
-  const BillingRepoImpl({required this.datasource, required this.remote, required this.identity});
+  const BillingRepoImpl({
+    required this.datasource,
+    required this.remote,
+    required this.identity,
+    this.logo,
+  });
 
   final LocalBillingDatasource datasource;
   final BillingRemote remote;
   final CurrentIdentity identity;
+
+  /// The clinic logo cached on this PC; receipts print it. Null in tests.
+  final LogoCache? logo;
 
   @override
   Stream<Either<Failure, List<PaymentMethodEntity>>> watchMethods() =>
@@ -76,7 +85,7 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
 
   @override
   Future<Either<Failure, ReceiptEntity>> receipt(String receiptNo) =>
-      execute(() => datasource.receipt(receiptNo));
+      execute(() async => (await datasource.receipt(receiptNo)).withLogo(await logo?.bytes()));
 
   @override
   Future<Either<Failure, VisitSlipEntity>> visitSlip(String appointmentId) =>

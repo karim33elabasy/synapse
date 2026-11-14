@@ -180,7 +180,11 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
       (String path) => saveRules(
         params: SaveClinicRulesParams(
           patch: <String, dynamic>{
-            'brand': <String, dynamic>{'logo_path': path},
+            // A new version makes every PC download the logo again, even at the same path.
+            'brand': <String, dynamic>{
+              'logo_path': path,
+              'logo_version': DateTime.now().millisecondsSinceEpoch,
+            },
           },
           member: member,
         ),
