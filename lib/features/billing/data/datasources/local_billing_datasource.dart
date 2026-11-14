@@ -902,6 +902,32 @@ class LocalBillingDatasource implements ArrivalHooks {
         }, reasonText ?? 'review_reversed');
         return (entity: 'payments', id: id);
       }
+      if (entity == 'cash_transfers') {
+        final DbRow? t = await tx.getOptional(
+          'SELECT * FROM ${Tables.cashTransfers} WHERE id = ?',
+          <Object?>[entityId],
+        );
+        final String? dayId = await cashDay?.openDayId(tx);
+        if (t == null || _i(t['amount_minor']) <= 0 || dayId == null) {
+          throw const CannotReverseFailure();
+        }
+        // The correction goes on today's open day; the closed one is never changed.
+        final String id = await tx.insert(Tables.cashTransfers, <String, Object?>{
+          'cash_day_id': dayId,
+          'from_account_id': t['from_account_id'],
+          'to_account_id': t['to_account_id'],
+          'amount_minor': -_i(t['amount_minor']),
+          'reverses_transfer_id': entityId,
+          'reason': reasonText,
+          'moved_by': identity.memberId,
+          'moved_at': _stamp,
+        });
+        await _audit(tx, 'cash_transfers', 'cash_transfer_reversed', id, <String, Object?>{
+          'reverses': entityId,
+          'from_review': true,
+        }, reasonText ?? 'review_reversed');
+        return (entity: 'cash_transfers', id: id);
+      }
       throw const CannotReverseFailure();
     });
   }

@@ -145,26 +145,26 @@ closing), the locator test, pgTAP `cash_security` (6 checks). No goldens.
 
 ## Phase 7: User Story 4 — Transfers (P2)
 
-- [ ] T040 [US4] `widgets/transfer_dialog.dart`: destination chips (active non-drawer accounts), amount (default float suggestion), note; above expected → `showAppConfirm`. Owner reverse action on a transfer row (reason via `showAppReasonDialog`).
-- [ ] T041 [US4] Settings: destinations list in the Cash day section (T050) — add/rename/turn off accounts of kind bank/safe/owner/wallet (copy the payment methods list of `money_settings_screen.dart`).
-- [ ] T042 [US4] Strings.
+- [X] T040 [US4] `widgets/transfer_dialog.dart`: destination chips (active non-drawer accounts), amount (default float suggestion), note; above expected → `showAppConfirm`. Owner reverse action on a transfer row (reason via `showAppReasonDialog`).
+- [X] T041 [US4] Settings: destinations list in the Cash day section (T050) — add/rename/turn off accounts of kind bank/safe/owner/wallet (copy the payment methods list of `money_settings_screen.dart`).
+- [X] T042 [US4] Strings.
 
 ## Phase 8: User Story 5 — Late entries (P2)
 
-- [ ] T043 [US5] Late entries on the closing (cash days list and closing PDF): local query of payments/transfers of the day whose `server_received_at` is after the closing's; "To review" already lists the server flags — add rule labels `late_entry`, `cash_difference`, `expected_mismatch` to `reviewRuleLabel` in `lib/features/billing/presentation/review_screen.dart`, `ReviewRule` enum and `BillingModels.flag`, plus `reverseFlagged` support for `cash_transfers` (a reversing transfer on the current day).
-- [ ] T044 [US5] `lib/features/cash/presentation/cash_days_screen.dart` (route `/settings/cash-days`): rows date, PC, opening, expected, counted, difference chip, late badge; open a row → closing report; owner: "Close this PC's day" (closing with `closed_elsewhere`) for another PC's open day. Settings entry.
-- [ ] T045 [US5] Strings.
+- [X] T043 [US5] Late entries on the closing (cash days list and closing PDF): local query of payments/transfers of the day whose `server_received_at` is after the closing's; "To review" already lists the server flags — add rule labels `late_entry`, `cash_difference`, `expected_mismatch` to `reviewRuleLabel` in `lib/features/billing/presentation/review_screen.dart`, `ReviewRule` enum and `BillingModels.flag`, plus `reverseFlagged` support for `cash_transfers` (a reversing transfer on the current day).
+- [X] T044 [US5] `lib/features/cash/presentation/cash_days_screen.dart` (route `/settings/cash-days`): rows date, PC, opening, expected, counted, difference chip, late badge; open a row → closing report; owner: "Close this PC's day" (closing with `closed_elsewhere`) for another PC's open day. Settings entry.
+- [X] T045 [US5] Strings.
 
 ## Phase 9: User Stories 7–8 — The colleague (P2/P3)
 
 - [X] T046 [US7] `lib/features/today/domain/rules/guided_flows.dart`: `GuidedFlows.of(TodayState, Set<String> ticked)` builds flows of research R11 (steps `{id, flow, textKey, args, action, done}`); start-of-day and end-of-day flows (end after the last `doctor_periods` end of today). Test `test/features/today/guided_flows_test.dart`, **1 case** (arrival flow: collect step done when the invoice is paid).
-- [ ] T047 [US7] `lib/features/today/presentation/widgets/colleague_panel.dart`: one card per flow, steps with a circle → tick (200 ms), one button each, Skip; ticks saved in `guided_steps` (local-only) through `TickStepUsecase`.
-- [ ] T048 [US8] Start/end-of-day cards wired to open/close the day.
-- [ ] T049 [US7] Strings.
+- [X] T047 [US7] `lib/features/today/presentation/widgets/colleague_panel.dart`: one card per flow, steps with a circle → tick (200 ms), one button each, Skip; ticks saved in `guided_steps` (local-only) through `TickStepUsecase`.
+- [X] T048 [US8] Start/end-of-day cards wired to open/close the day.
+- [X] T049 [US7] Strings.
 
 ## Phase 10: Settings and carry-overs (US9)
 
-- [ ] T050 [US9] Settings → Money and receipts → **Cash day** section in `lib/features/settings/presentation/money_settings_screen.dart` (fields of research R9), saved through `SaveClinicRulesUsecase` with patch `{'cash': …}`; "Needs internet" offline.
+- [X] T050 [US9] Settings → Money and receipts → **Cash day** section in `lib/features/settings/presentation/money_settings_screen.dart` (fields of research R9), saved through `SaveClinicRulesUsecase` with patch `{'cash': …}`; "Needs internet" offline.
 - [ ] T051 [US9] Logo: picker in the Receipts section (`file_selector`, png/jpg ≤ 512 KB) → Supabase Storage upload `clinic-brand/<org>/logo.<ext>` (upsert) through a new `BillingRemote.uploadLogo` → `set_clinic_rules {'brand': {'logo_path': …}}`; a `LogoCache` in `lib/core/documents/logo_cache.dart` downloads it to the app support folder when `brand.logo_path` changes and returns bytes; `ReceiptEntity.logo`, slip and closing PDFs use it.
 - [ ] T052 [US9] `balance_reminded` event: in `promptArrivalMoney` (`lib/features/billing/presentation/billing_actions.dart`) after the owed amount is known, call a new `RecordBalanceReminderUsecase(contactId, owedMinor, appointmentId)` that writes one event per appointment (skip when an event with that `appointment_id` exists).
 - [ ] T053 [US9] Diagnoses tab in `lib/features/catalog/presentation/catalog_screen.dart`: list of `catalog_items` kind `diagnosis`, add / rename (ar, en) / turn off through the catalog data source (`kind: 'diagnosis'`, no price); audit `diagnosis_changed`.

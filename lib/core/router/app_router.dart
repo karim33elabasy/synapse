@@ -38,6 +38,7 @@ import 'package:synapse/features/booking/presentation/manager/booking_settings_c
 import 'package:synapse/features/booking/presentation/manager/calendar_cubit.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
+import 'package:synapse/features/cash/presentation/cash_days_screen.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/cash/presentation/documents/closing_pdf.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
@@ -251,6 +252,11 @@ abstract class AppRouter {
                   lock && _currentMember(c)?.roleKey == RoleKey.receptionist
                   ? AppRoutes.today
                   : AppRoutes.patients,
+            ),
+            GoRoute(
+              path: AppRoutes.cashDays,
+              pageBuilder: (BuildContext c, GoRouterState s) =>
+                  _page(s, CashDaysScreen(cash: _cashFactory(c, lock))),
             ),
             GoRoute(
               path: AppRoutes.today,
@@ -516,6 +522,9 @@ abstract class AppRouter {
                             saveMethod: getIt(),
                             reorderMethods: getIt(),
                             saveRole: getIt(),
+                            watchCash: getIt(),
+                            watchAccounts: getIt(),
+                            saveAccount: getIt(),
                           ),
                           child: const MoneySettingsScreen(),
                         );
@@ -865,6 +874,11 @@ abstract class AppRouter {
       loadCurrency: () async => (await getIt<LoadClinicCurrencyUsecase>()(
         params: const NoParams(),
       )).getOrElse(() => 'EGP'),
+      watchDays: (bool allPcs) => getIt<WatchCashDaysUsecase>()(
+        params: allPcs,
+      ).map((Either<Failure, List<CashDayView>> r) => r.getOrElse(() => const <CashDayView>[])),
+      loadDay: (String dayId) async =>
+          (await getIt<LoadCashDayUsecase>()(params: dayId)).getOrElse(() => null),
       printClosing: (String dayId) async {
         final ClosingReport? r = (await getIt<BuildClosingReportUsecase>()(
           params: dayId,

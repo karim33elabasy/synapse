@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 
 /// What the cash screens need from the route: who may do what, and how to build their logic.
@@ -8,6 +9,8 @@ class CashFactory {
     required this.createCubit,
     required this.loadCurrency,
     required this.printClosing,
+    required this.watchDays,
+    required this.loadDay,
     this.canManage = false,
     this.canOversee = false,
   });
@@ -17,6 +20,10 @@ class CashFactory {
 
   /// Builds the closing report of a day and sends it to the print dialog. False when it could not.
   final Future<bool> Function(String dayId) printClosing;
+
+  /// The recent cash days (every PC for the owner, this PC's otherwise).
+  final Stream<List<CashDayView>> Function(bool allPcs) watchDays;
+  final Future<CashDayView?> Function(String dayId) loadDay;
 
   /// `cash.manage`: open, close, transfer.
   final bool canManage;

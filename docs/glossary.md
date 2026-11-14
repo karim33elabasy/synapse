@@ -1171,3 +1171,54 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `today.colleague_empty` | خلصتي كل حاجة دلوقتي. هقولك اللي بعده. | All done for now. I will tell you what is next. |
 | `cash.kind.transfer` | تحويل بنكي | Bank transfer |
 | `cash.kind.other` | طريقة تانية | Other |
+| `cash.transfer.title` | حوّلي كاش بره الدرج | Move cash out of the drawer |
+| `cash.transfer.to` | رايح فين؟ | Where does it go? |
+| `cash.transfer.amount` | المبلغ | Amount |
+| `cash.transfer.note` | ملاحظة (اختياري) | Note (optional) |
+| `cash.transfer.button` | حوّليه | Move it |
+| `cash.transfer.done` | اتحوّل الكاش. | Cash moved. |
+| `cash.transfer.no_accounts` | مفيش وجهة لسه. المالك بيضيفها من الإعدادات. | No destination yet. The owner adds one in Settings. |
+| `cash.transfer.over_title` | أكتر من الكاش المتوقع | More than the cash expected |
+| `cash.transfer.over_body` | الدرج المفروض فيه {}. تحوّلي المبلغ ده برضه؟ | The drawer should hold {}. Move this amount anyway? |
+| `cash.transfer.over_confirm` | حوّليه برضه | Move it anyway |
+| `cash.transfer.action` | حوّلي كاش | Move cash |
+| `cash.transfer.reverse` | اعكسي | Reverse |
+| `cash.transfer.reverse_title` | اعكسي التحويل ده | Reverse this transfer |
+| `cash.transfer.reverse_confirm` | اعكسيه | Reverse it |
+| `cash.transfer.reverse_reason` | ليه بتعكسيه؟ | Why is it reversed? |
+| `cash.transfer.reversed` | اتعكس التحويل. | Transfer reversed. |
+| `cash.transfer.reversed_tag` | معكوس | Reversed |
+| `cash.transfer.reason_mistake` | اتسجل بالغلط | Entered by mistake |
+| `cash.transfer.reason_returned` | الكاش رجع | Cash came back |
+| `cash.rules.late_entry` | وصل العيادة بعد قفل اليومية | Reached the clinic after the day was closed |
+| `cash.rules.cash_difference` | فرق كاش أكبر من الحد | Cash difference above the limit |
+| `cash.rules.expected_mismatch` | المتوقع مطابقش سجلات العيادة | The expected cash did not match the clinic's records |
+| `cash.days.title` | يوميات الخزنة | Cash days |
+| `cash.days.empty` | مفيش يوميات لسه. | No cash days yet. |
+| `cash.days.open` | مفتوحة | Open |
+| `cash.days.closed` | مقفولة | Closed |
+| `cash.days.late` | {} متأخر | {} late |
+| `cash.days.opening` | الافتتاح | Opening |
+| `cash.days.detail` | تفاصيل اليومية | Day details |
+| `cash.days.no_transfers` | مفيش تحويلات في اليوم ده. | No transfers on this day. |
+| `cash.days.close_other` | اقفلي يومية {} | Close the day of {} |
+| `cash.settings.title` | يومية الخزنة | Cash day |
+| `cash.settings.threshold` | الفرق اللي يروح للمراجعة | Difference that goes to To review |
+| `cash.settings.require_day` | لازم يومية مفتوحة قبل استلام الكاش | Require an open cash day before taking cash |
+| `cash.settings.day_hour` | اليوم بيتغير الساعة (من 0 لـ 6) | The day changes at (hour, 0 to 6) |
+| `cash.settings.float` | الفكة اللي تفضل في الدرج (اختياري) | Keep in the drawer for change (optional) |
+| `cash.settings.helper` | العدّ بالورق والفكة | Count with notes and coins |
+| `cash.settings.hidden` | اخفي الورق والفكة اللي مش بتشوفوها | Hide notes and coins the clinic never sees |
+| `cash.settings.print_closing` | اطبعي تقرير القفل وقت قفل اليومية | Print the closing report when the day is closed |
+| `cash.settings.check_methods` | اسألي عن "مطابق" وقت القفل لـ | Ask to tick "matches" at closing for |
+| `cash.settings.home` | الشاشة الرئيسية | Home screen |
+| `cash.settings.home_reception` | شاشة النهارده للاستقبال | Today screen for receptionists |
+| `cash.settings.home_everyone` | شاشة النهارده للكل | Today screen for everyone |
+| `cash.settings.save` | احفظي | Save |
+| `cash.settings.destinations` | الكاش ممكن يروح فين | Where cash can go |
+| `cash.settings.add_destination` | ضيفي وجهة | Add a destination |
+| `cash.settings.dest_kind` | النوع | Type |
+| `cash.settings.dest_name_ar` | الاسم بالعربي | Name in Arabic |
+| `cash.settings.dest_name_en` | الاسم بالإنجليزي | Name in English |
+| `cash.settings.dest_active` | شغّالة | In use |
+| `cash.settings.needs_internet` | إعدادات يومية الخزنة محتاجة إنترنت. | Cash day settings need an internet connection. |

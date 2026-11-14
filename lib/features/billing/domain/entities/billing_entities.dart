@@ -260,6 +260,9 @@ enum ReviewRule {
   voidWithPayments,
   licenceExpired,
   totalsMismatch,
+  lateEntry,
+  cashDifference,
+  expectedMismatch,
 }
 
 class ReviewFlagEntity extends Equatable {

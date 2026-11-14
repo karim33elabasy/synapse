@@ -31,6 +31,7 @@ import 'package:synapse/features/cash/presentation/cash_labels.dart';
 import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 import 'package:synapse/features/cash/presentation/widgets/open_day_dialog.dart';
+import 'package:synapse/features/cash/presentation/widgets/transfer_dialog.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/widgets/global_search.dart';
@@ -513,6 +514,16 @@ class _MoneyCard extends StatelessWidget {
                     line('${kindLabel(m.kind)} (${m.count})', fmt(m.totalMinor)),
                 const Divider(),
                 line(TodayStrings.moneyExpected.tr(), fmt(d.expectedMinor)),
+                if (canManage)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppButton(
+                      key: const ValueKey<String>('money_move_cash'),
+                      label: CashStrings.moveCashAction.tr(),
+                      variant: AppButtonVariant.soft,
+                      onPressed: () => showTransferDialog(context),
+                    ),
+                  ),
               ],
             ),
     );

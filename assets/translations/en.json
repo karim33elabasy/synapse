@@ -1511,6 +1511,65 @@
     "kind": {
       "transfer": "Bank transfer",
       "other": "Other"
+    },
+    "transfer": {
+      "title": "Move cash out of the drawer",
+      "to": "Where does it go?",
+      "amount": "Amount",
+      "note": "Note (optional)",
+      "button": "Move it",
+      "done": "Cash moved.",
+      "no_accounts": "No destination yet. The owner adds one in Settings.",
+      "over_title": "More than the cash expected",
+      "over_body": "The drawer should hold {}. Move this amount anyway?",
+      "over_confirm": "Move it anyway",
+      "action": "Move cash",
+      "reverse": "Reverse",
+      "reverse_title": "Reverse this transfer",
+      "reverse_confirm": "Reverse it",
+      "reverse_reason": "Why is it reversed?",
+      "reversed": "Transfer reversed.",
+      "reversed_tag": "Reversed",
+      "reason_mistake": "Entered by mistake",
+      "reason_returned": "Cash came back"
+    },
+    "rules": {
+      "late_entry": "Reached the clinic after the day was closed",
+      "cash_difference": "Cash difference above the limit",
+      "expected_mismatch": "The expected cash did not match the clinic's records"
+    },
+    "days": {
+      "title": "Cash days",
+      "empty": "No cash days yet.",
+      "open": "Open",
+      "closed": "Closed",
+      "late": "{} late",
+      "opening": "Opening",
+      "detail": "Day details",
+      "no_transfers": "No transfers on this day.",
+      "close_other": "Close the day of {}"
+    },
+    "settings": {
+      "title": "Cash day",
+      "threshold": "Difference that goes to To review",
+      "require_day": "Require an open cash day before taking cash",
+      "day_hour": "The day changes at (hour, 0 to 6)",
+      "float": "Keep in the drawer for change (optional)",
+      "helper": "Count with notes and coins",
+      "hidden": "Hide notes and coins the clinic never sees",
+      "print_closing": "Print the closing report when the day is closed",
+      "check_methods": "Ask to tick \"matches\" at closing for",
+      "home": "Home screen",
+      "home_reception": "Today screen for receptionists",
+      "home_everyone": "Today screen for everyone",
+      "save": "Save",
+      "destinations": "Where cash can go",
+      "add_destination": "Add a destination",
+      "dest_kind": "Type",
+      "dest_name_ar": "Name in Arabic",
+      "dest_name_en": "Name in English",
+      "dest_active": "In use",
+      "needs_internet": "Cash day settings need an internet connection."
     }
   },
   "today": {
