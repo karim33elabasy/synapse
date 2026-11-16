@@ -1929,6 +1929,7 @@
   "approvals": {
     "title": "Approvals",
     "needs_manager": "This needs a manager",
+    "ask": "Ask for approval",
     "discount_over": "Discount {}% · your limit is {}%",
     "refund_over": "Refund of {}",
     "void_over": "Cancel a payment of {}",

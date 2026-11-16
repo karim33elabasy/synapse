@@ -83,6 +83,8 @@ class RecordVisitParams extends Equatable {
     this.followUpDays,
     this.followUpFee,
     this.allowNoServices = false,
+    this.invoiceId,
+    this.approvalId,
   });
 
   final String contactId;
@@ -112,6 +114,13 @@ class RecordVisitParams extends Equatable {
   /// The acting member's discount limit in percent; null = no limit.
   final int? maxDiscountPct;
 
+  /// The invoice id chosen ahead of time, so an approval can name it before the bill is saved.
+  final String? invoiceId;
+
+  /// An approved discount request for [invoiceId]; the local limit check is then skipped and the id
+  /// goes on the line with the largest discount (the server re-checks it).
+  final String? approvalId;
+
   RecordVisitParams withLimit(int? maxPct) => RecordVisitParams(
     contactId: contactId,
     doctorId: doctorId,
@@ -129,6 +138,8 @@ class RecordVisitParams extends Equatable {
     followUpDays: followUpDays,
     followUpFee: followUpFee,
     allowNoServices: allowNoServices,
+    invoiceId: invoiceId,
+    approvalId: approvalId,
   );
 
   @override
@@ -149,6 +160,8 @@ class RecordVisitParams extends Equatable {
     followUpDays,
     followUpFee,
     allowNoServices,
+    invoiceId,
+    approvalId,
   ];
 }
 
@@ -218,14 +231,22 @@ class DepositParams extends Equatable {
 }
 
 class VoidInvoiceParams extends Equatable {
-  const VoidInvoiceParams({required this.invoiceId, required this.reasonCode, this.reasonText});
+  const VoidInvoiceParams({
+    required this.invoiceId,
+    required this.reasonCode,
+    this.reasonText,
+    this.approvalId,
+  });
 
   final String invoiceId;
   final String reasonCode;
   final String? reasonText;
 
+  /// An approved void (or late change) request that lets this void through.
+  final String? approvalId;
+
   @override
-  List<Object?> get props => <Object?>[invoiceId, reasonCode, reasonText];
+  List<Object?> get props => <Object?>[invoiceId, reasonCode, reasonText, approvalId];
 }
 
 class RefundParams extends Equatable {
@@ -236,6 +257,7 @@ class RefundParams extends Equatable {
     this.reasonText,
     this.toCredit = false,
     this.methodId,
+    this.approvalId,
   });
 
   final String paymentId;
@@ -247,6 +269,9 @@ class RefundParams extends Equatable {
   final bool toCredit;
   final String? methodId;
 
+  /// An approved refund (or late change) request that lets this refund through.
+  final String? approvalId;
+
   @override
   List<Object?> get props => <Object?>[
     paymentId,
@@ -255,6 +280,7 @@ class RefundParams extends Equatable {
     reasonText,
     toCredit,
     methodId,
+    approvalId,
   ];
 }
 

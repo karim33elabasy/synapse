@@ -58,13 +58,14 @@ pre-existing items. No new RLS or table warnings. Performance: only pre-existing
 ## pgTAP
 
 - `roles_security` part 1 (T034), run via MCP on 2026-11-16: 1..9, all ok (create, name_taken, dependency, limit range, owner locked, copy, last_owner, not_allowed, clinic isolation).
+- `roles_security` full file (T034 + T038), run via MCP on 2026-11-16: 17/17 ok, rolled back. The `bad_row` was the test, not `record_money`: the `inv3` invoice that the approval fixtures pointed at was never inserted (foreign key), and two fixtures had the wrong `kind` after the hardening. Also, `pgtap` is now created inside the transaction, and the result check uses a temp `res` table plus a DO block that raises on any failure (instead of reading `__tresults__`).
 
 ## Gate runs
 
 - Phase 1 (2026-11-16): analyze clean; ui_rules and no_stubs passed. `flutter test`: +617 ~5 -71 failures, in goldens and in screens that use the visit-flow diagnoses (e.g. `WatchPatientDiagnosesUsecase` not registered in test GetIt). They come from the earlier visit-flow slice, not from slice 007's strings or routes. Not yet confirmed against a clean `main` run. `dart format --set-exit-if-changed .` fails on 3 files outside this slice (billing datasource, 2 patients tests).
 
 - Final (2026-11-16): analyze clean; ui_rules, no_stubs and format clean. `flutter test`: +661 ~5 -72. The 71 known visit-flow and golden failures plus one load-sensitive timing test (`search_speed_test`, 20,000 patients); it passes alone (worst search 32 ms). Not caused by slice 007.
-- pgTAP: `roles_security` 1-9 pass; 10-15 in the Opus queue. Advisors (2026-11-16): only the expected security-definer WARNs, 4 INFO tables without policies (member_devices, platform_*; by design), leaked-password protection off (owner setting in Supabase Auth).
+- pgTAP: `roles_security` 17/17 pass (see pgTAP). Advisors (2026-11-16): only the expected security-definer WARNs, 4 INFO tables without policies (member_devices, platform_*; by design), leaked-password protection off (owner setting in Supabase Auth).
 
 ## Quickstart
 Not run by the agent (needs two real PCs). See Owner manual checks.
@@ -81,8 +82,6 @@ Not run by the agent (needs two real PCs). See Owner manual checks.
 ## Opus review queue
 Items that failed twice or need a closer look (per the owner: skip and log here).
 - T030 deferred.
-- T043 not built: the billing, refund/void and late-change call sites ('Ask for approval' when a local limit check fails) touch the money screens and need a closer look. The server side, use cases, PIN dialog and inbox are ready for it.
-- T038 `roles_security` part 2 (checks 10-15): `record_money` raises `bad_row` (the insert's exception handler, line 121 of the function) in the full test file, twice. Part 1 (1-9) passes. A debug run of the same calls succeeded, so the cause is unconfirmed. Suspects: fixture ordering (ap1-ap3 inserted as superuser, ap3 decided by the receptionist), or an insert constraint hit by `_t_inv` / `_t_pay` rows. Next step: wrap the insert in the test to print `PG_EXCEPTION_DETAIL`. The flag logic itself (over_discount_limit, approval_invalid, approved discount, late_entry after the `roles_fill_limits_merge` fix) was confirmed in the debug run. Check 14 (`no_permission`, branch outside `branch_ids`) is not yet verified.
 - Pre-existing 71 visit-flow and golden test failures, and `dart format` on 3 files (see Gate runs).
 
 ## Review fixes (Opus, 2026-11-16)
@@ -93,9 +92,19 @@ Server, applied to `cusbnavrvygblecvqlcj` via MCP:
 - `revoke_internal_helpers` (file `20261118101600`): `_caller_is_owner`, `_check_no_escalation`, `_clinic_date` no longer callable over RPC.
 Decisions: approvals inserted already decided stay allowed (offline PIN approvals; the insert path runs `approver_ok`). The expiry trigger skips PIN decisions (made offline, uploaded later). `record_money` does not check expiry when consuming an approval, for the same reason.
 
-Client: audit screen date-range guard and inclusive end date; audit cubit keeps the status filter when paging and handles stream errors; inbox cubit guards `isClosed` and handles errors; inbox pct formatting; decide use case checks the PIN before `canDecide` and requires a 3-200 character reason; the alerts bridge is disposed when replaced, ignores own requests and branches the approver does not cover, and expires in clinic-local time; the PIN dialog resets when the approver changes; the role editor shows an error state with retry. `approval_id` was added to the client schema, `billing_cols` and the sync config to match the server; writes still wait on T043.
+Client: audit screen date-range guard and inclusive end date; audit cubit keeps the status filter when paging and handles stream errors; inbox cubit guards `isClosed` and handles errors; inbox pct formatting; decide use case checks the PIN before `canDecide` and requires a 3-200 character reason; the alerts bridge is disposed when replaced, ignores own requests and branches the approver does not cover, and expires in clinic-local time; the PIN dialog resets when the approver changes; the role editor shows an error state with retry. `approval_id` was added to the client schema, `billing_cols` and the sync config to match the server; written since T043.
 
 ## PowerSync deploy (owner action)
 `powersync/sync-config.yaml` gained the `approvals` query, `copied_from`/`deleted_at` on roles and a new `audit` stream
 (role-gated on `admin.view_audit_log`). The owner must deploy the sync config from the PowerSync dashboard. Not deployed by the agent.
 Deviation: the connector still uploads local `audit_log` rows (insert-only) as before; removing that would break audit rows written by slices 002-006.
+
+## T043 call sites (2026-11-16)
+- `ApprovalAsker` (`lib/core/approvals/presentation/ask_approval.dart`, in GetIt): reuses an approved or pending request on the row, otherwise asks for a reason and either sends the request or takes a manager's PIN on this PC (when the clinic allows it). `drop` cancels with `no_longer_needed`.
+- Billing discount: when the discount is over the limit, the record sheet shows "Ask for approval" instead of only blocking. The invoice id is made up front so the request can point at it. Once approved, Save works and the `approval_id` goes on the line with the largest discount share. Any change to the bill after approval drops the approval (CancelApproval) and starts a new invoice id, so an old approval never covers a new bill. The use case and the local datasource skip the local limit check only when an approval is passed; the server checks it again (`approval_for`, single use, else `approval_invalid`). Money math unchanged.
+- Refund and void (`patient_money_section.dart`): a member without the refund or void permission still sees the action; it asks for approval first and then records the row with the `approval_id`.
+- Deviations:
+  - Late change has no client call site. The client has no local `edit_days_back` block to replace; the server keeps late rows and flags them `late_entry`, which the inbox and audit show.
+  - `ask` reuses an existing pending or approved request on the row even if the refund amount has since changed; the server flags it when the amount is over what was approved.
+  - The task named `patient_money_cubit.dart`; the discount actually lives in `record_visit_cubit.dart` / `record_visit_sheet.dart`.
+- Tests: cubit (approval enables save, a bill change drops it and rotates the invoice id, save sends both ids; within the limit no approval is sent), datasource (over the limit throws without an approval, with one it saves and writes `approval_id` on the line).

@@ -133,7 +133,8 @@ class VoidInvoiceUsecase extends MainUsecase<Unit, Acting<VoidInvoiceParams>> {
   @override
   Future<Either<Failure, Unit>> call({required Acting<VoidInvoiceParams> params}) => _needs(
     params.member,
-    const <Permission>[Permission.billingVoid],
+    // A manager's approval stands in for the permission; the server re-checks it (T043).
+    <Permission>[if (params.params.approvalId == null) Permission.billingVoid],
     () => repo.voidInvoice(params.params),
   );
 }
@@ -146,7 +147,7 @@ class RefundUsecase extends MainUsecase<String, Acting<RefundParams>> {
   @override
   Future<Either<Failure, String>> call({required Acting<RefundParams> params}) => _needs(
     params.member,
-    const <Permission>[Permission.billingRefund],
+    <Permission>[if (params.params.approvalId == null) Permission.billingRefund],
     () => repo.refund(params.params),
   );
 }

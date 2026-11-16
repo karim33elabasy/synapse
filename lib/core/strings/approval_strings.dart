@@ -2,6 +2,7 @@
 abstract class ApprovalStrings {
   static const String approvalsTitle = 'approvals.title';
   static const String approvalsNeedsManager = 'approvals.needs_manager';
+  static const String approvalsAsk = 'approvals.ask';
   static const String approvalsDiscountOver = 'approvals.discount_over';
   static const String approvalsRefundOver = 'approvals.refund_over';
   static const String approvalsVoidOver = 'approvals.void_over';

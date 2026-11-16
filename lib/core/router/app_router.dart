@@ -10,6 +10,7 @@ import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/approvals/domain/entities/approval_policy.dart';
 import 'package:synapse/core/approvals/manager/approvals_inbox_cubit.dart';
 import 'package:synapse/core/approvals/presentation/approvals_inbox.dart';
+import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
@@ -937,6 +938,7 @@ abstract class AppRouter {
       canCollect: lock && _can(context, Permission.billingCollect),
       canVoid: lock && _can(context, Permission.billingVoid),
       canRefund: lock && _can(context, Permission.billingRefund),
+      approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
       createRecordVisitCubit: (RecordVisitArgs args, int roundMinor) => RecordVisitCubit(
         args: args,
         member: member,
@@ -950,6 +952,7 @@ abstract class AppRouter {
         resolvePrice: getIt(),
         record: getIt(),
         saveDiagnosis: getIt(),
+        approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
       ),
       watchPatientDiagnoses: (String contactId) =>
           getIt<WatchPatientDiagnosesUsecase>()(params: contactId).map(

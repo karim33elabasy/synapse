@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/approvals/domain/entities/approval.dart';
 import 'package:synapse/core/region/visit_settings.dart';
+import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -199,11 +201,25 @@ class _BillPane extends StatelessWidget {
                     ),
                 ],
               ),
-            if (s.overLimit)
+            if (s.overLimit && s.approvalId != null)
+              AppStatusChip(
+                key: const ValueKey<String>('discount_approved'),
+                label: ApprovalStrings.approvalsStatusApproved.tr(),
+                tone: AppTone.success,
+              )
+            else if (s.overLimit) ...<Widget>[
               Text(
                 BillingStrings.aboveLimit.tr(args: <String>['${s.maxDiscountPct}']),
                 style: context.type.body.copyWith(color: c.danger),
               ),
+              if (context.read<RecordVisitCubit>().approvals != null)
+                AppButton(
+                  key: const ValueKey<String>('ask_discount_approval'),
+                  label: ApprovalStrings.approvalsAsk.tr(),
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => _askApproval(context),
+                ),
+            ],
             Row(
               children: <Widget>[
                 Expanded(child: Text(BillingStrings.total.tr(), style: context.type.subtitle)),
@@ -570,6 +586,33 @@ Future<void> _askInvoiceDiscount(BuildContext context) async {
   );
   if (e != null) {
     cubit.setInvoiceDiscount(e.spec, reasonCode: e.reasonCode, reasonText: e.reasonText);
+  }
+}
+
+/// Over the discount limit: ask a manager (T043). The reasons already typed start the request.
+Future<void> _askApproval(BuildContext context) async {
+  final RecordVisitCubit cubit = context.read<RecordVisitCubit>();
+  final RecordVisitState s = cubit.state;
+  final String reason = <String?>[
+    s.invoiceDiscountReasonText,
+    for (final LineDraft l in s.picked) l.discountReasonText,
+  ].whereType<String>().where((String t) => t.trim().isNotEmpty).join(' · ');
+  final String? id = await cubit.approvals?.ask(
+    context,
+    kind: ApprovalKind.discount,
+    entity: 'invoices',
+    entityId: cubit.invoiceId,
+    branchId: cubit.args.branchId,
+    pct: s.discountPct,
+    amountMinor: s.discountMinor,
+    reason: reason.length > 200 ? reason.substring(0, 200) : reason,
+    summary: ApprovalStrings.approvalsDiscountOver.tr(
+      args: <String>['${s.discountPct}', '${s.maxDiscountPct}'],
+    ),
+  );
+  // Only when the bill is still the one that was approved.
+  if (id != null && cubit.state.bill == s.bill) {
+    cubit.setApproval(id);
   }
 }
 

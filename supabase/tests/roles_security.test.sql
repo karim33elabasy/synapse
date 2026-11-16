@@ -1,7 +1,7 @@
 -- roles_security: role RPC rules (specs/007 T034). Owner locked, last owner, name rules,
 -- permission dependencies, reader without staff.manage refused, clinics isolated.
 begin;
-select plan(16);
+select plan(17);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -9,6 +9,7 @@ grant all on fx to public;
 insert into auth.users (id, email) values
   ('a0000000-0000-4000-8000-00000000000a', 'pgtap.a@staff.synapse.invalid'),
   ('a1000000-0000-4000-8000-0000000000a1', 'recep.a@staff.synapse.invalid'),
+  ('a2000000-0000-4000-8000-0000000000a2', 'recep2.a@staff.synapse.invalid'),
   ('b0000000-0000-4000-8000-00000000000b', 'pgtap.b@staff.synapse.invalid');
 
 set local request.jwt.claims to '{"role":"service_role"}';
@@ -22,8 +23,13 @@ insert into public.members (org_id, user_id, role_id, display_name, sign_in_name
 select f.v, 'a1000000-0000-4000-8000-0000000000a1',
        (select r.id from public.roles r where r.org_id = f.v and r.key = 'receptionist'), 'Recep A', 'recep.a'
 from fx f where f.k = 'orgA';
+insert into public.members (org_id, user_id, role_id, display_name, sign_in_name)
+select f.v, 'a2000000-0000-4000-8000-0000000000a2',
+       (select r.id from public.roles r where r.org_id = f.v and r.key = 'receptionist'), 'Recep A2', 'recep2.a'
+from fx f where f.k = 'orgA';
 insert into fx select 'ownerA', id from public.members where sign_in_name = 'pgtap.a';
 insert into fx select 'recepA', id from public.members where sign_in_name = 'recep.a';
+insert into fx select 'recep2A', id from public.members where sign_in_name = 'recep2.a';
 insert into fx select 'ownerRoleA', id from public.roles
   where org_id = (select v from fx where k = 'orgA') and key = 'owner';
 insert into fx select 'recepRoleA', id from public.roles
@@ -93,7 +99,7 @@ select 'c0000000-0000-4000-8000-00000000000a', (select v from fx where k = 'orgA
 insert into fx select 'branchA', id from public.branches where org_id = (select v from fx where k = 'orgA');
 insert into fx select 'cashA', id from public.payment_methods
   where org_id = (select v from fx where k = 'orgA') and code = 'cash';
-insert into fx select k, gen_random_uuid() from unnest(array['inv1','inv2','inv3','invOld','p1','p2','p3','p4','ap1','ap2','ap3','ap4']) k;
+insert into fx select k, gen_random_uuid() from unnest(array['inv1','inv2','invOld','invOld2','p1','p2','p3','p4','ap1','ap3','ap4']) k;
 
 create function public._t_inv(p_id uuid, p_num text, p_by uuid, p_sub bigint, p_disc bigint, p_at timestamptz)
 returns jsonb language sql stable as $$
@@ -123,17 +129,18 @@ language sql stable security definer set search_path = '' as $$
 $$;
 grant execute on function public._flag(text, uuid, text) to public;
 
--- approvals made directly (the table is read-only through RLS)
+-- approvals made directly (the table is read-only through RLS). A payment accepts only a refund or
+-- late_change approval, and only from its requester, so 12 and 13 use late_change approvals on inv2.
 insert into public.approvals (id, org_id, branch_id, kind, entity, entity_id, requested_by, pct, reason,
                               status, decided_by, decided_at, decided_device_id, expires_on)
 values
  (public._t('ap1'), public._t('orgA'), public._t('branchA'), 'discount', 'invoices', public._t('inv2'),
   public._t('recepA'), 20, 'family', 'approved', public._t('ownerA'), now(), 'pin', current_date),
- (public._t('ap2'), public._t('orgA'), public._t('branchA'), 'discount', 'invoices', public._t('inv3'),
-  public._t('recepA'), 20, 'family', 'approved', public._t('ownerA'), now(), 'pin', current_date),
+ (public._t('ap4'), public._t('orgA'), public._t('branchA'), 'late_change', 'invoices', public._t('inv2'),
+  public._t('recepA'), null, 'late payment', 'approved', public._t('ownerA'), now(), 'pin', current_date),
  -- decided by a member without admin.approve_requests
- (public._t('ap3'), public._t('orgA'), public._t('branchA'), 'discount', 'invoices', public._t('inv3'),
-  public._t('ownerA'), 20, 'family', 'approved', public._t('recepA'), now(), 'pin', current_date);
+ (public._t('ap3'), public._t('orgA'), public._t('branchA'), 'late_change', 'invoices', public._t('inv2'),
+  public._t('recepA'), null, 'late payment', 'approved', public._t('recep2A'), now(), 'pin', current_date);
 
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a1000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
@@ -150,14 +157,14 @@ select is(public._flag('invoices', public._t('inv2'), 'over_discount_limit'), 0,
   '11. an approved discount is not flagged');
 
 -- 12. An approval used twice: the second payment is flagged approval_invalid.
-select public.record_money('payments', public._t_pay(public._t('p1'), 'AA-A-R000101', public._t('inv2'), public._t('recepA'), public._t('ap1')));
-select public.record_money('payments', public._t_pay(public._t('p2'), 'AA-A-R000102', public._t('inv2'), public._t('recepA'), public._t('ap1')));
+select public.record_money('payments', public._t_pay(public._t('p1'), 'AA-A-R000101', public._t('inv2'), public._t('recepA'), public._t('ap4')));
+select public.record_money('payments', public._t_pay(public._t('p2'), 'AA-A-R000102', public._t('inv2'), public._t('recepA'), public._t('ap4')));
 select is(public._flag('payments', public._t('p1'), 'approval_invalid') * 10
           + public._flag('payments', public._t('p2'), 'approval_invalid'), 1,
   '12. an approval cited twice flags only the second use');
 
 -- 13. An approval given by a member without the approve permission is invalid.
-select public.record_money('payments', public._t_pay(public._t('p3'), 'AA-A-R000103', public._t('inv3'), public._t('recepA'), public._t('ap3')));
+select public.record_money('payments', public._t_pay(public._t('p3'), 'AA-A-R000103', public._t('inv2'), public._t('recepA'), public._t('ap3')));
 select is(public._flag('payments', public._t('p3'), 'approval_invalid'), 1,
   '13. an approval from someone who may not approve is flagged');
 
@@ -178,6 +185,11 @@ set local role authenticated;
 select public.record_money('invoices', public._t_inv(public._t('invOld'), 'AA-A-I000104', public._t('recepA'), 50000, 0, now() - interval '10 days'));
 select is(public._flag('invoices', public._t('invOld'), 'late_entry'), 1,
   '15. an old entry past the role''s days back is flagged late_entry');
+
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select public.record_money('invoices', public._t_inv(public._t('invOld2'), 'AA-A-I000105', public._t('ownerA'), 50000, 0, now() - interval '10 days'));
+select is(public._flag('invoices', public._t('invOld2'), 'late_entry'), 0,
+  '15b. the owner''s old entry is not flagged');
 
 select * from finish();
 rollback;

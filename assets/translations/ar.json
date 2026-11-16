@@ -1929,6 +1929,7 @@
   "approvals": {
     "title": "الموافقات",
     "needs_manager": "هذا يحتاج إلى مدير",
+    "ask": "اطلب موافقة",
     "discount_over": "خصم {}٪ · حدك {}٪",
     "refund_over": "استرجاع {}",
     "void_over": "إلغاء دفعة {}",

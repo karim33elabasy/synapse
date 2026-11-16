@@ -2,7 +2,9 @@ import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/approvals/domain/entities/approval.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -294,7 +296,8 @@ class _InvoiceDialog extends StatelessWidget {
           for (final PaymentEntity p in m!.payments)
             if (p.invoiceId == inv.id && p.kind != PaymentKind.creditUse) p,
         ];
-        final bool voidable = !inv.voided && inv.paidNetMinor == 0 && factory.canVoid;
+        final bool voidable =
+            !inv.voided && inv.paidNetMinor == 0 && (factory.canVoid || factory.approvals != null);
         return AppDialog(
           title: BillingStrings.invoiceLine.tr(args: <String>[inv.number]),
           body: Column(
@@ -341,12 +344,13 @@ class _InvoiceDialog extends StatelessWidget {
                       variant: AppButtonVariant.ghost,
                       onPressed: () => factory.printReceipt(p.receiptNo, copy: true),
                     ),
-                    if (factory.canRefund && p.kind == PaymentKind.payment)
+                    if ((factory.canRefund || factory.approvals != null) &&
+                        p.kind == PaymentKind.payment)
                       AppButton(
                         key: ValueKey<String>('refund_${p.id}'),
                         label: BillingStrings.refundButton.tr(),
                         variant: AppButtonVariant.ghost,
-                        onPressed: () => _refund(context, s, p, pays),
+                        onPressed: () => _refund(context, s, p, pays, inv!.branchId),
                       ),
                   ],
                 ),
@@ -382,11 +386,35 @@ class _InvoiceDialog extends StatelessWidget {
       reasons: s.rules.voidReasons,
       list: 'void',
     );
-    if (reason == null) {
+    if (reason == null || !context.mounted) {
       return;
     }
+    String? approvalId;
+    if (!factory.canVoid) {
+      // Without billing.void a manager approves first (T043); the server re-checks the approval.
+      approvalId = await factory.approvals?.ask(
+        context,
+        kind: ApprovalKind.voidBill,
+        entity: 'invoices',
+        entityId: inv.id,
+        branchId: inv.branchId,
+        amountMinor: inv.totalMinor,
+        reason: reason.text,
+        summary: ApprovalStrings.approvalsVoidOver.tr(
+          args: <String>[MoneyFormat.amount(Money(inv.totalMinor, CurrencyCode.of(s.currency)))],
+        ),
+      );
+      if (approvalId == null) {
+        return;
+      }
+    }
     final Either<Failure, dynamic> r = await cubit.voidInvoice(
-      VoidInvoiceParams(invoiceId: inv.id, reasonCode: reason.code, reasonText: reason.text),
+      VoidInvoiceParams(
+        invoiceId: inv.id,
+        reasonCode: reason.code,
+        reasonText: reason.text,
+        approvalId: approvalId,
+      ),
     );
     if (context.mounted && r.isRight()) {
       Navigator.of(context).pop();
@@ -398,6 +426,7 @@ class _InvoiceDialog extends StatelessWidget {
     PatientMoneyState s,
     PaymentEntity p,
     List<PaymentEntity> pays,
+    String branchId,
   ) async {
     final PatientMoneyCubit cubit = context.read<PatientMoneyCubit>();
     final int earlier = -pays
@@ -425,8 +454,26 @@ class _InvoiceDialog extends StatelessWidget {
       reasons: s.rules.refundReasons,
       list: 'refund',
     );
-    if (reason == null) {
+    if (reason == null || !context.mounted) {
       return;
+    }
+    String? approvalId;
+    if (!factory.canRefund) {
+      approvalId = await factory.approvals?.ask(
+        context,
+        kind: ApprovalKind.refund,
+        entity: 'payments',
+        entityId: p.id,
+        branchId: branchId,
+        amountMinor: e.amountMinor,
+        reason: reason.text,
+        summary: ApprovalStrings.approvalsRefundOver.tr(
+          args: <String>[MoneyFormat.amount(Money(e.amountMinor, CurrencyCode.of(s.currency)))],
+        ),
+      );
+      if (approvalId == null) {
+        return;
+      }
     }
     final Either<Failure, String> r = await cubit.refund(
       RefundParams(
@@ -436,6 +483,7 @@ class _InvoiceDialog extends StatelessWidget {
         reasonText: reason.text,
         toCredit: e.toCredit,
         methodId: e.methodId,
+        approvalId: approvalId,
       ),
     );
     final String? receipt = r.fold((_) => null, (String x) => x);

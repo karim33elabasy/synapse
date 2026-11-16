@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
@@ -24,6 +25,7 @@ class BillingFactory {
     this.canCollect = false,
     this.canVoid = false,
     this.canRefund = false,
+    this.approvals,
   });
 
   final PatientMoneyCubit Function(String contactId, String currency) createPatientMoneyCubit;
@@ -77,6 +79,10 @@ class BillingFactory {
 
   /// `billing.refund`.
   final bool canRefund;
+
+  /// Turns a refused void, refund or discount into a manager's approval (T043); null when the
+  /// route offers none (tests of one screen, or no member).
+  final ApprovalAsker? approvals;
 }
 
 /// The factory the route provides, or null when it does not (tests of one screen).

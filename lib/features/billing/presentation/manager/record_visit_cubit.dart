@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -18,6 +19,7 @@ import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
+import 'package:uuid/uuid.dart';
 
 /// Who and what the sheet is for.
 class RecordVisitArgs extends Equatable {
@@ -145,6 +147,7 @@ class RecordVisitState extends Equatable {
     this.invoiceDiscountReasonCode,
     this.invoiceDiscountReasonText,
     this.maxDiscountPct,
+    this.approvalId,
     this.roundMinor = 100,
     this.rules = const ClinicRules(),
     this.diagnoses = const <DiagnosisOption>[],
@@ -178,6 +181,9 @@ class RecordVisitState extends Equatable {
 
   /// The acting member's discount limit in percent; null = no limit.
   final int? maxDiscountPct;
+
+  /// A manager's approval for a discount above [maxDiscountPct] on this bill (T043).
+  final String? approvalId;
   final int roundMinor;
   final ClinicRules rules;
   final List<DiagnosisOption> diagnoses;
@@ -219,6 +225,13 @@ class RecordVisitState extends Equatable {
     totalDiscountMinor: discountMinor,
     maxPct: maxDiscountPct,
   );
+
+  /// The discount in percent of the gross, rounded up to 2 decimals (what an approval must cover).
+  double get discountPct =>
+      grossMinor <= 0 ? 0 : ((discountMinor * 10000 + grossMinor - 1) ~/ grossMinor) / 100;
+
+  /// Above the limit and no approval yet.
+  bool get needsApproval => overLimit && approvalId == null;
 
   bool get discountMissingReason =>
       picked.any((LineDraft l) => l.discount != null && (l.discountReasonCode ?? '').isEmpty) ||
@@ -265,6 +278,8 @@ class RecordVisitState extends Equatable {
     String? invoiceDiscountReasonCode,
     String? invoiceDiscountReasonText,
     int? maxDiscountPct,
+    String? approvalId,
+    bool clearApproval = false,
     int? roundMinor,
     ClinicRules? rules,
     List<DiagnosisOption>? diagnoses,
@@ -298,6 +313,7 @@ class RecordVisitState extends Equatable {
         ? null
         : (invoiceDiscountReasonText ?? this.invoiceDiscountReasonText),
     maxDiscountPct: maxDiscountPct ?? this.maxDiscountPct,
+    approvalId: clearApproval ? null : (approvalId ?? this.approvalId),
     roundMinor: roundMinor ?? this.roundMinor,
     rules: rules ?? this.rules,
     diagnoses: diagnoses ?? this.diagnoses,
@@ -329,6 +345,7 @@ class RecordVisitState extends Equatable {
     invoiceDiscountReasonCode,
     invoiceDiscountReasonText,
     maxDiscountPct,
+    approvalId,
     roundMinor,
     rules,
     diagnoses,
@@ -361,6 +378,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     required this.resolvePrice,
     required this.record,
     this.saveDiagnosis,
+    this.approvals,
   }) : super(
          RecordVisitState(roundMinor: roundMinor, followUpDays: args.checkout?.policy.days ?? 14),
        ) {
@@ -423,6 +441,14 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
 
   /// Adds a diagnosis typed at checkout (needs `catalog.manage`); null = the text goes to the notes.
   final SaveDiagnosisUsecase? saveDiagnosis;
+
+  /// Turns an over-limit discount into a request (T043); null = no approvals here (blocked as before).
+  final ApprovalAsker? approvals;
+
+  /// The invoice's id, made up front so an approval can point at it before it is saved. A new one is
+  /// made whenever the bill changes after an approval, so an old approval never covers a new bill.
+  String get invoiceId => _invoiceId;
+  String _invoiceId = const Uuid().v4();
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
   bool _bookedTicked = false;
 
@@ -430,6 +456,20 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     if (!isClosed) {
       emit(s);
     }
+  }
+
+  /// Records the manager's approval for the current bill.
+  void setApproval(String id) => _emit(state.copyWith(approvalId: id));
+
+  /// The bill changed: an approval for the old bill is no longer needed.
+  RecordVisitState _billChanged(RecordVisitState next) {
+    final String? old = state.approvalId;
+    if (old == null) {
+      return next;
+    }
+    _invoiceId = const Uuid().v4();
+    unawaited(approvals?.drop(old));
+    return next.copyWith(clearApproval: true);
   }
 
   void _tickBooked(List<ServiceEntity> offered) {
@@ -464,21 +504,25 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   Future<void> toggle(ServiceEntity s) async {
     if (isPicked(s.id)) {
       _emit(
-        state.copyWith(
-          picked: state.picked.where((LineDraft l) => l.service.id != s.id).toList(),
-          clearAmount: true,
+        _billChanged(
+          state.copyWith(
+            picked: state.picked.where((LineDraft l) => l.service.id != s.id).toList(),
+            clearAmount: true,
+          ),
         ),
       );
       return;
     }
     _emit(
-      state.copyWith(
-        picked: <LineDraft>[
-          ...state.picked,
-          LineDraft(service: s),
-        ],
-        clearAmount: true,
-        clearFailure: true,
+      _billChanged(
+        state.copyWith(
+          picked: <LineDraft>[
+            ...state.picked,
+            LineDraft(service: s),
+          ],
+          clearAmount: true,
+          clearFailure: true,
+        ),
       ),
     );
     final Either<Failure, ListPrice> price = await resolvePrice(
@@ -498,14 +542,12 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   }
 
   void _update(String serviceId, LineDraft Function(LineDraft) change) {
-    _emit(
-      state.copyWith(
-        picked: <LineDraft>[
-          for (final LineDraft l in state.picked) l.service.id == serviceId ? change(l) : l,
-        ],
-        clearAmount: true,
-      ),
-    );
+    final List<LineDraft> next = <LineDraft>[
+      for (final LineDraft l in state.picked) l.service.id == serviceId ? change(l) : l,
+    ];
+    final RecordVisitState changed = state.copyWith(picked: next, clearAmount: true);
+    // Only the price, quantity or discount change the bill; the site text does not.
+    _emit(changed.bill == state.bill ? changed : _billChanged(changed));
   }
 
   void setQty(String serviceId, int qty) {
@@ -543,14 +585,16 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   /// A discount on the whole invoice (null removes it).
   void setInvoiceDiscount(DiscountSpec? spec, {String? reasonCode, String? reasonText}) {
     _emit(
-      spec == null
-          ? state.copyWith(clearInvoiceDiscount: true, clearAmount: true)
-          : state.copyWith(
-              invoiceDiscount: spec,
-              invoiceDiscountReasonCode: reasonCode,
-              invoiceDiscountReasonText: reasonText,
-              clearAmount: true,
-            ),
+      _billChanged(
+        spec == null
+            ? state.copyWith(clearInvoiceDiscount: true, clearAmount: true)
+            : state.copyWith(
+                invoiceDiscount: spec,
+                invoiceDiscountReasonCode: reasonCode,
+                invoiceDiscountReasonText: reasonText,
+                clearAmount: true,
+              ),
+      ),
     );
   }
 
@@ -677,7 +721,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       !state.hasMissingPrice &&
       !state.saving &&
       state.servicesLoaded &&
-      !state.overLimit &&
+      !state.needsApproval &&
       !state.picked.any((LineDraft l) => l.site.trim().length > 40) &&
       !state.discountMissingReason;
 
@@ -699,6 +743,8 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
           doctorId: args.doctorId,
           branchId: args.branchId,
           appointmentId: args.appointmentId,
+          invoiceId: invoiceId,
+          approvalId: state.overLimit ? state.approvalId : null,
           diagnosisItemIds: state.pickedDiagnoses.toList(),
           notes: state.notes.trim().isEmpty ? null : state.notes.trim(),
           allowNoServices: isFollowUpVisit,

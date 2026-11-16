@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
@@ -15,6 +16,7 @@ import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
+import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/billing/presentation/record_visit_sheet.dart';
@@ -79,6 +81,9 @@ class _Rules implements ClinicRulesRepo {
 }
 
 class _Billing implements BillingRepo {
+  _Billing({this.limit});
+
+  final int? limit;
   RecordVisitParams? saved;
 
   @override
@@ -109,7 +114,7 @@ class _Billing implements BillingRepo {
       const Right<Failure, ListPrice>(ListPrice(50000));
 
   @override
-  Future<Either<Failure, int?>> maxDiscountPct() async => const Right<Failure, int?>(null);
+  Future<Either<Failure, int?>> maxDiscountPct() async => Right<Failure, int?>(limit);
 
   @override
   Future<Either<Failure, RecordVisitResult>> recordVisit(RecordVisitParams params) async {
@@ -129,7 +134,95 @@ class _Billing implements BillingRepo {
   dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
 }
 
+class _Asker implements ApprovalAsker {
+  final List<String> dropped = <String>[];
+
+  @override
+  Future<void> drop(String approvalId) async => dropped.add(approvalId);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
+}
+
+RecordVisitCubit _cubit(_Billing repo, {ApprovalAsker? approvals}) => RecordVisitCubit(
+  args: const RecordVisitArgs(
+    contactId: 'c1',
+    patientName: 'Ahmed',
+    doctorId: 'd1',
+    branchId: 'b1',
+    currency: 'EGP',
+  ),
+  member: const CurrentMember(
+    memberId: 'm',
+    displayName: 'Mona',
+    roleKey: RoleKey.receptionist,
+    permissions: <Permission>{Permission.visitsRecord, Permission.billingCollect},
+  ),
+  roundMinor: 100,
+  watchOffered: _Offered(),
+  watchRules: WatchClinicRulesUsecase(repo: _Rules()),
+  loadLimit: LoadDiscountLimitUsecase(repo: repo),
+  watchDiagnoses: WatchDiagnosesUsecase(repo: repo),
+  watchMethods: WatchPaymentMethodsUsecase(repo: repo),
+  watchBalance: WatchPatientBalanceUsecase(repo: repo),
+  resolvePrice: ResolveListPriceUsecase(repo: repo),
+  record: RecordVisitAndBillUsecase(repo: repo),
+  approvals: approvals,
+);
+
+Future<void> _settle() async {
+  for (int i = 0; i < 5; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
 void main() {
+  test(
+    'T043: an over-limit discount saves once approved; a bill change drops the approval',
+    () async {
+      final _Billing repo = _Billing(limit: 10);
+      final _Asker asker = _Asker();
+      final RecordVisitCubit cubit = _cubit(repo, approvals: asker);
+      await _settle();
+      await cubit.toggle(cubit.state.offered.single);
+      await _settle();
+      cubit.setInvoiceDiscount(const DiscountSpec.percent(2000), reasonCode: 'family');
+      expect(cubit.state.overLimit, isTrue);
+      expect(cubit.state.discountPct, 20);
+      expect(cubit.canSave, isFalse);
+
+      final String first = cubit.invoiceId;
+      cubit.setApproval('ap1');
+      expect(cubit.canSave, isTrue);
+
+      // The bill changes: the approval no longer covers it.
+      cubit.setInvoiceDiscount(const DiscountSpec.percent(2500), reasonCode: 'family');
+      expect(cubit.state.approvalId, isNull);
+      expect(asker.dropped, <String>['ap1']);
+      expect(cubit.invoiceId, isNot(first));
+      expect(cubit.canSave, isFalse);
+
+      cubit.setApproval('ap2');
+      await cubit.save(collect: false);
+      expect(repo.saved!.approvalId, 'ap2');
+      expect(repo.saved!.invoiceId, cubit.invoiceId);
+      await cubit.close();
+    },
+  );
+
+  test('T043: within the limit no approval is sent with the bill', () async {
+    final _Billing repo = _Billing(limit: 50);
+    final RecordVisitCubit cubit = _cubit(repo, approvals: _Asker());
+    await _settle();
+    await cubit.toggle(cubit.state.offered.single);
+    await _settle();
+    cubit.setInvoiceDiscount(const DiscountSpec.percent(2000), reasonCode: 'family');
+    cubit.setApproval('ap1');
+    await cubit.save(collect: false);
+    expect(repo.saved!.approvalId, isNull);
+    await cubit.close();
+  });
+
   testWidgets('tick a service, edit its price, take part of it and save', (
     WidgetTester tester,
   ) async {

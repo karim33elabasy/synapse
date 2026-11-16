@@ -10,6 +10,7 @@ import 'package:synapse/core/approvals/domain/approval_rules.dart';
 import 'package:synapse/core/approvals/domain/entities/approval.dart';
 import 'package:synapse/core/approvals/domain/repo/approvals_repo.dart';
 import 'package:synapse/core/approvals/domain/usecases/approvals_usecases.dart';
+import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/data/device_datasource.dart';
 import 'package:synapse/core/auth/data/device_remote.dart';
@@ -505,6 +506,17 @@ void registerDependencies({
   );
   getIt.registerLazySingleton(
     () => CancelApprovalUsecase(repo: getIt(), member: () => getIt<SessionIdentity>().member),
+  );
+  getIt.registerLazySingleton(
+    () => ApprovalAsker(
+      request: getIt(),
+      watchForEntity: getIt(),
+      cancel: getIt(),
+      listApprovers: getIt(),
+      approveWithPin: getIt(),
+      policy: () => getIt<ClinicRulesWatcher>().current.approval,
+      memberId: () => getIt<SessionIdentity>().member?.memberId,
+    ),
   );
   // Catalog (slice 003)
   getIt.registerLazySingleton<PresetRepo>(() => PresetRepoImpl(source: getIt()));

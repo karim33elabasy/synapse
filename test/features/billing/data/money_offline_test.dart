@@ -3,7 +3,9 @@ import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
+import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
+import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 
 import '../../../helpers/test_database.dart';
 
@@ -83,6 +85,40 @@ void main() {
       }
     },
   );
+
+  test('T043: an approval stands in for the discount limit and is written on the line', () async {
+    RecordVisitParams over({String? approval, String? invoice}) => RecordVisitParams(
+      contactId: 'c9',
+      doctorId: 'd',
+      branchId: 'b',
+      roundMinor: 100,
+      maxDiscountPct: 10,
+      invoiceId: invoice,
+      approvalId: approval,
+      lines: const <VisitLineParams>[
+        VisitLineParams(
+          itemId: 'i1',
+          description: 'Consultation',
+          qty: 1,
+          unitPriceMinor: 10000,
+          listPriceMinor: 10000,
+          discount: DiscountSpec.percent(2000),
+          discountReasonCode: 'family',
+        ),
+      ],
+    );
+    await expectLater(billing.recordVisit(over()), throwsA(isA<OverDiscountLimitFailure>()));
+
+    final RecordVisitResult r = await billing.recordVisit(
+      over(approval: 'ap1', invoice: 'inv-approved'),
+    );
+    expect(r.invoiceIds, <String>['inv-approved']);
+    final List<DbRow> lines = await t.db.getAll(
+      'SELECT approval_id FROM invoice_lines WHERE invoice_id = ?',
+      <Object?>['inv-approved'],
+    );
+    expect(lines.single['approval_id'], 'ap1');
+  });
 
   test('a payment of 400 from the profile settles the oldest invoice first', () async {
     await billing.recordVisit(visit('c2', 30000));

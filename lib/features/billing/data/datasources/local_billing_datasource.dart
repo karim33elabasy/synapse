@@ -610,6 +610,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         p.reasonText,
         contactId: inv['contact_id'] as String,
         enforce: true,
+        approvalId: p.approvalId,
       );
     });
   }
@@ -657,6 +658,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         reversesPaymentId: p.paymentId,
         reasonCode: p.reasonCode,
         reasonText: p.reasonText,
+        approvalId: p.approvalId,
       );
       if (toCredit) {
         await _insertPayment(
@@ -1217,15 +1219,18 @@ class LocalBillingDatasource implements ArrivalHooks {
     if (r.invoiceDiscountMinor > 0 && (p.invoiceDiscountReasonCode ?? '').isEmpty) {
       throw const ReasonRequiredFailure();
     }
-    if (!DiscountMath.withinLimit(
-      subtotalMinor: r.subtotalMinor,
-      totalDiscountMinor: r.lineDiscountMinor + r.invoiceDiscountMinor,
-      maxPct: p.maxDiscountPct,
-    )) {
+    // An approved request (T043) stands in for the limit; the server checks it again.
+    if (p.approvalId == null &&
+        !DiscountMath.withinLimit(
+          subtotalMinor: r.subtotalMinor,
+          totalDiscountMinor: r.lineDiscountMinor + r.invoiceDiscountMinor,
+          maxPct: p.maxDiscountPct,
+        )) {
       throw OverDiscountLimitFailure(p.maxDiscountPct!);
     }
     final String number = await numbering.nextInvoiceNumber(tx);
     final String invoiceId = await tx.insert(Tables.invoices, <String, Object?>{
+      if (p.invoiceId != null) 'id': p.invoiceId,
       'number': number,
       'contact_id': p.contactId,
       'branch_id': p.branchId,
@@ -1249,6 +1254,9 @@ class LocalBillingDatasource implements ArrivalHooks {
       'issued_at': _stamp,
       'issued_by': identity.memberId,
     });
+    // The approval is cited once, on the line with the largest discount share. With only an invoice
+    // discount no line cites it; the server still clears the invoice flag from the approval itself.
+    final int citing = p.approvalId == null ? -1 : _largestDiscountLine(lines, r.lines);
     for (int i = 0; i < lines.length; i++) {
       final VisitLineParams l = lines[i];
       final LineResult lr = r.lines[i];
@@ -1272,6 +1280,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         'doctor_id': p.doctorId,
         'external_cost_minor': 0,
         'sort': i,
+        if (i == citing) 'approval_id': p.approvalId,
       });
       if (source != 'rule') {
         await _audit(
@@ -1314,6 +1323,25 @@ class LocalBillingDatasource implements ArrivalHooks {
     return invoiceId;
   }
 
+  /// Index of the line whose own discount is the largest share of its gross, or -1 when no line has one.
+  static int _largestDiscountLine(List<VisitLineParams> lines, List<LineResult> results) {
+    int best = -1;
+    double bestPct = 0;
+    for (int i = 0; i < lines.length; i++) {
+      final int gross = lines[i].qty * lines[i].unitPriceMinor;
+      final int disc = results[i].discountMinor;
+      if (disc <= 0 || gross <= 0) {
+        continue;
+      }
+      final double pct = disc / gross;
+      if (pct > bestPct) {
+        bestPct = pct;
+        best = i;
+      }
+    }
+    return best;
+  }
+
   Future<String> _insertVoid(
     DbTransaction tx,
     String invoiceId,
@@ -1321,6 +1349,7 @@ class LocalBillingDatasource implements ArrivalHooks {
     String? reasonText, {
     required String contactId,
     bool enforce = false,
+    String? approvalId,
   }) async {
     if (enforce) {
       final DbRow? state = await tx.getOptional(
@@ -1344,6 +1373,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       'reason_text': _blank(reasonText),
       'voided_by': identity.memberId,
       'voided_at': _stamp,
+      'approval_id': approvalId,
     });
     await _audit(tx, 'invoices', 'invoice_voided', invoiceId, <String, Object?>{
       'reason_code': reasonCode,
@@ -1568,6 +1598,7 @@ class LocalBillingDatasource implements ArrivalHooks {
     String? reversesPaymentId,
     String? reasonCode,
     String? reasonText,
+    String? approvalId,
   }) async {
     // A payment carries the cash day this PC has open (slice 006). Cash needs one when the clinic asks for it;
     // credit use never touches the drawer.
@@ -1598,6 +1629,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       'reference': _blank(reference),
       'reason_code': reasonCode,
       'reason_text': _blank(reasonText),
+      'approval_id': approvalId,
       'received_by': identity.memberId,
       'paid_at': _stamp,
       'cash_day_id': cashDayId,
