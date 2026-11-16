@@ -17,7 +17,9 @@ import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
 import 'package:synapse/core/db/cols/members_cols.dart';
 import 'package:synapse/core/db/cols/organizations_cols.dart';
+import 'package:synapse/core/db/cols/platform_settings_cols.dart';
 import 'package:synapse/core/db/cols/roles_cols.dart';
+import 'package:synapse/core/db/cols/subscriptions_cols.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -124,6 +126,22 @@ const Schema appSchema = Schema(<Table>[
     Column.text(RolesCols.limits),
     Column.text(RolesCols.copiedFrom),
     Column.text(RolesCols.deletedAt),
+  ]),
+  // Slice 008: licence periods and the renewal contact. Downloaded, never written here.
+  Table(Tables.subscriptions, <Column>[
+    Column.text(CommonCols.orgId),
+    Column.text(SubscriptionsCols.plan),
+    Column.text(SubscriptionsCols.period),
+    Column.text(SubscriptionsCols.status),
+    Column.text(SubscriptionsCols.startsOn),
+    Column.text(SubscriptionsCols.endsOn),
+    Column.integer(SubscriptionsCols.amountMinor),
+    Column.text(SubscriptionsCols.currency),
+    Column.text(SubscriptionsCols.createdAt),
+  ]),
+  Table(Tables.platformSettings, <Column>[
+    Column.text(PlatformSettingsCols.value),
+    Column.text(PlatformSettingsCols.updatedAt),
   ]),
   Table(Tables.members, <Column>[
     Column.text(CommonCols.orgId),

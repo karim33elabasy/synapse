@@ -27,7 +27,10 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     required this.issues,
     required this.serverTime,
     required this.hasSession,
+    this.canWrite = _always,
   });
+
+  static bool _always() => true;
 
   final SyncCredentials credentials;
   final UploadRemote remote;
@@ -36,6 +39,10 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
 
   /// Whether this PC holds a saved session for the member (no network needed to answer).
   final bool Function(String memberId) hasSession;
+
+  /// Whether the licence lets this PC write now (turns a refusal on the licence-checked tables
+  /// into a "licence had ended" park).
+  final bool Function() canWrite;
 
   /// Failed attempts per transaction (keyed by the first entry), for the 20-attempt rule.
   final Map<int, int> _attempts = <int, int>{};
@@ -79,8 +86,10 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       return;
     }
 
+    String? failedTable;
     try {
       for (final CrudEntry e in entries) {
+        failedTable = e.table;
         await _send(memberId, e);
       }
       _attempts.remove(key);
@@ -88,7 +97,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     } on Object catch (error) {
       final int attempts = (_attempts[key] ?? 0) + 1;
       _attempts[key] = attempts;
-      final UploadDecision decision = UploadClassifier.classify(error, attempts: attempts);
+      final UploadDecision decision = UploadClassifier.classify(
+        error,
+        attempts: attempts,
+        table: failedTable,
+        canWrite: canWrite(),
+      );
       // Only the decision is logged, never the error text (it can hold patient data).
       AppLogger.error(
         'upload: ${decision.action.name} ${decision.reasonCode ?? ''} ${decision.serverCode ?? ''}',
@@ -112,14 +126,21 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     if (!hasSession(author.memberId!)) {
       return const UploadDecision.park(SyncReasons.memberSessionMissing);
     }
+    String? failedTable;
     try {
       for (final CrudEntry e in entries) {
+        failedTable = e.table;
         await _send(author.memberId!, e);
       }
       return null;
     } on Object catch (error) {
       AppLogger.error('retry: ${error.runtimeType}');
-      return UploadClassifier.classify(error, attempts: attempts);
+      return UploadClassifier.classify(
+        error,
+        attempts: attempts,
+        table: failedTable,
+        canWrite: canWrite(),
+      );
     }
   }
 

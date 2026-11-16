@@ -6,6 +6,7 @@ import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
+import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
@@ -61,6 +62,13 @@ class SettingsScreen extends StatelessWidget {
                     leading: const Icon(AppIcons.pc, size: 20),
                     trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                     onPressed: () => context.go(AppRoutes.thisPc),
+                  ),
+                  AppListTile(
+                    key: const ValueKey<String>('settings_licence'),
+                    title: LicenceStrings.pageEntry.tr(),
+                    leading: const Icon(AppIcons.privacy, size: 20),
+                    trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                    onPressed: () => context.go(AppRoutes.settingsLicence),
                   ),
                   AppListTile(
                     key: const ValueKey<String>('settings_catalog'),

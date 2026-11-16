@@ -41,6 +41,7 @@ abstract class AppIcons {
   static const IconData user = LucideIcons.user;
   static const IconData family = LucideIcons.usersRound;
   static const IconData phone = LucideIcons.phone;
+  static const IconData chat = LucideIcons.messageCircle;
   static const IconData history = LucideIcons.history;
   static const IconData lock = LucideIcons.lockKeyhole;
   static const IconData privacy = LucideIcons.shieldCheck;

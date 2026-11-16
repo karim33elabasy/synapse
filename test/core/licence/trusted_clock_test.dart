@@ -1,0 +1,100 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/core/licence/domain/trusted_clock.dart';
+
+class _Store implements LicenceClockStore {
+  ClockSnapshot snap = const ClockSnapshot();
+  @override
+  Future<ClockSnapshot> load() async => snap;
+  @override
+  Future<void> save(ClockSnapshot snapshot) async => snap = snapshot;
+}
+
+DateTime _day(DateTime t) => DateTime.utc(t.year, t.month, t.day);
+
+void main() {
+  late DateTime pc;
+  late Duration run;
+  late _Store store;
+  late TrustedClock clock;
+
+  Future<void> boot() async {
+    clock = TrustedClock(pcNow: () => pc, store: store, runElapsed: () => run);
+    await clock.load();
+  }
+
+  setUp(() async {
+    pc = DateTime.utc(2026, 11, 1, 10);
+    run = Duration.zero;
+    store = _Store();
+    await boot();
+  });
+
+  test('never goes backwards when the PC clock is set back', () async {
+    await clock.recordContact(pc);
+    pc = DateTime.utc(2026, 11, 2);
+    final DateTime a = clock.now();
+    pc = DateTime.utc(2026, 11, 1);
+    expect(clock.now(), a);
+    expect(clock.clockLooksWrong, isTrue);
+  });
+
+  test('a PC booting in 2010 (dead CMOS battery) does not move time back', () async {
+    await clock.recordContact(pc);
+    await clock.persist();
+    pc = DateTime.utc(2010);
+    await boot();
+    expect(clock.now().year, 2026);
+    expect(clock.clockLooksWrong, isTrue);
+  });
+
+  test('a small step back is not reported', () async {
+    await clock.recordContact(pc);
+    clock.now();
+    pc = pc.subtract(const Duration(minutes: 5));
+    expect(clock.clockLooksWrong, isFalse);
+  });
+
+  test('forward jump is kept until the next contact, then the server wins', () async {
+    await clock.recordContact(pc);
+    pc = DateTime.utc(2030);
+    expect(clock.now().year, 2030);
+    await clock.recordContact(DateTime.utc(2026, 11, 3));
+    pc = DateTime.utc(2026, 11, 3, 0, 1);
+    expect(clock.now().year, 2030); // highest ever stays; offline days use contact day
+    expect(clock.offlineDays(DateTime.utc(2026, 11, 3), clinicDay: _day), 0);
+  });
+
+  test('offset after contact corrects a wrong time zone', () async {
+    pc = DateTime.utc(2026, 11, 1, 7);
+    await clock.recordContact(DateTime.utc(2026, 11, 1, 10));
+    pc = DateTime.utc(2026, 11, 1, 8);
+    expect(clock.now(), DateTime.utc(2026, 11, 1, 11));
+  });
+
+  test('restart keeps latest_seen_at and the counter', () async {
+    await clock.recordContact(pc);
+    run = const Duration(hours: 5);
+    pc = DateTime.utc(2026, 11, 1, 15);
+    await clock.persist();
+    await boot();
+    expect(store.snap.latestSeenAt, DateTime.utc(2026, 11, 1, 15));
+    expect(clock.runMs, const Duration(hours: 5).inMilliseconds);
+  });
+
+  test('offline days use the larger of calendar gap and running time', () async {
+    await clock.recordContact(pc);
+    expect(clock.offlineDays(DateTime.utc(2026, 11, 16), clinicDay: _day), 15);
+    run = const Duration(days: 20);
+    expect(clock.offlineDays(DateTime.utc(2026, 11, 2), clinicDay: _day), 20);
+  });
+
+  test('no contact yet means 0 offline days', () {
+    expect(clock.offlineDays(DateTime.utc(2027), clinicDay: _day), 0);
+  });
+
+  test('contact resets the running counter', () async {
+    run = const Duration(days: 3);
+    await clock.recordContact(pc);
+    expect(clock.runMs, 0);
+  });
+}

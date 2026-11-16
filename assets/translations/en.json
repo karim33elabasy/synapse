@@ -535,7 +535,8 @@
       "use_rpc": "This change cannot be sent as it is. Roles are changed from the roles screen.",
       "bad_transition": "This approval was already decided or cannot change that way.",
       "approval_not_allowed": "The person who decided this request is not allowed to decide it.",
-      "approval_mode": "The clinic's approval setting does not allow a decision made this way."
+      "approval_mode": "The clinic's approval setting does not allow a decision made this way.",
+      "licence_ended": "The licence had ended"
     },
     "sheet": {
       "title": "Change that was not accepted",
@@ -552,7 +553,8 @@
       "discarded": "Change set aside.",
       "discard_reason_label": "Why are you setting this aside?",
       "discard_reason_help": "The reason is kept in the clinic's record.",
-      "discard_confirm": "Set aside for good"
+      "discard_confirm": "Set aside for good",
+      "retry_needs_licence": "Renew the licence to send this change again."
     },
     "errors": {
       "still_refused": "The clinic still did not accept it."
@@ -2044,5 +2046,117 @@
     "loading": "Loading policy",
     "error": "Could not load the policy",
     "offline_stale": "Offline: showing the saved policy"
+  },
+  "licence": {
+    "strip": {
+      "suspended": "Your clinic's account is suspended. Contact Synapse.",
+      "expired": "Your licence ended on {}. You can view, print and export. Renew to make changes.",
+      "expired_trial": "Your trial ended on {}. You can view, print and export. Renew to make changes.",
+      "offline_read_only": "This PC has not connected for {}. Connect to the internet to make changes.",
+      "pending_suspension": "This clinic's account will be suspended from tomorrow.",
+      "pending_expiry": "Your licence ends tonight. From tomorrow the clinic is read-only.",
+      "offline_warn": "This PC has not connected for {}. Connect to the internet within {} to keep making changes.",
+      "grace": "Your licence ended. Everything works until {}. Renew now.",
+      "grace_trial": "Your trial ended. Everything works until {}. Renew now.",
+      "ending": "Your licence ends in {}, on {}.",
+      "ending_trial": "Your trial ends in {}, on {}.",
+      "ends_today": "Your licence ends today.",
+      "ends_today_trial": "Your trial ends today.",
+      "clock_wrong": "This PC's date looks wrong. Check the date and time in Windows."
+    },
+    "action": {
+      "renew": "Renew",
+      "contact": "Contact"
+    },
+    "read_only": {
+      "title": "This clinic is read-only",
+      "ended": "Your licence ended on {}.",
+      "suspended": "This clinic's account is suspended.",
+      "offline": "This PC has not connected to the internet for a while.",
+      "body": "You can still view, print and export everything.",
+      "body_suspended": "You can still view and export everything. Printing is off.",
+      "call": "Call Synapse",
+      "whatsapp": "WhatsApp",
+      "details": "Licence details",
+      "back": "Back"
+    },
+    "reminder": {
+      "title": "Your licence has ended",
+      "body": "The clinic keeps working until {}. After that it becomes read-only.",
+      "left": "{} left.",
+      "later": "Remind me tomorrow",
+      "renew": "Renew now"
+    },
+    "renew": {
+      "title": "Renew your licence",
+      "phone": "Phone",
+      "whatsapp": "WhatsApp",
+      "hours": "Hours",
+      "call": "Call",
+      "open": "Open",
+      "ways_to_pay": "Ways to pay",
+      "clinic_code": "Clinic code",
+      "copy": "Copy",
+      "copied": "Copied",
+      "cannot_open": "Could not open the link. Use the number to contact us.",
+      "message": "Hello, I want to renew the licence for {} ({})."
+    },
+    "pay": {
+      "bank_transfer": "Bank transfer",
+      "instapay": "InstaPay",
+      "vodafone_cash": "Vodafone Cash",
+      "fawry": "Fawry",
+      "cash_office": "Cash at our office",
+      "other": "Other"
+    },
+    "page": {
+      "title": "Licence",
+      "state": "State",
+      "plan": "Plan",
+      "ends": "Ends",
+      "days_left": "({} left)",
+      "next_starts": "Next period starts {}",
+      "last_connected": "This PC last connected",
+      "never_connected": "Not yet",
+      "history": "History",
+      "col_period": "Period",
+      "col_status": "Status",
+      "col_amount": "Amount",
+      "no_history": "No licence periods yet",
+      "no_history_body": "Your clinic works normally until a licence is recorded.",
+      "entry": "Licence",
+      "state_line": "Licence: {}"
+    },
+    "state": {
+      "trial": "Trial",
+      "active": "Active",
+      "grace": "Grace",
+      "expired": "Expired",
+      "suspended": "Suspended",
+      "none": "No licence"
+    },
+    "plan": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "trial": "Trial",
+      "custom": "Custom"
+    },
+    "print_blocked": "Printing is off while the account is suspended. You can still export.",
+    "read_only_failure": "The licence does not allow changes right now.",
+    "sync_ended": "The licence had ended",
+    "flag_expired": "Taken after the licence ended",
+    "save_disabled_hint": "Saving is off while the clinic is read-only.",
+    "days": {
+      "one": "1 day",
+      "two": "2 days",
+      "few": "{} days",
+      "many": "{} days",
+      "other": "{} days"
+    },
+    "error": {
+      "read_only": "Your licence is read-only, so this can't be saved. You can still view, print and export."
+    },
+    "print_off": "Printing is off while the account is suspended. You can still export.",
+    "page_no_amount": "—"
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
@@ -229,7 +230,9 @@ class _BookSheetState extends State<BookSheet> {
                   label: BookingStrings.save.tr(),
                   isLoading: state.busy,
                   shortcutHint: 'Ctrl+Enter',
-                  onPressed: state.busy ? null : () => _save(cubit),
+                  onPressed: state.busy || !LicenceWriteScope.canWrite(context)
+                      ? null
+                      : () => _save(cubit),
                 ),
               ],
             ),

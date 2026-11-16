@@ -10,6 +10,14 @@ import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
+import 'package:synapse/core/licence/data/licence_write_guard.dart';
+import 'package:synapse/core/licence/domain/licence_recheck.dart';
+import 'package:synapse/core/licence/domain/licence_repository.dart';
+import 'package:synapse/core/licence/domain/trusted_clock.dart';
+import 'package:synapse/core/licence/domain/usecases/record_server_contact.dart';
+import 'package:synapse/core/licence/domain/usecases/tick_trusted_clock.dart';
+import 'package:synapse/core/licence/domain/usecases/watch_licence.dart';
+import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
@@ -263,6 +271,14 @@ void main() {
       getIt<DecideApprovalUsecase>(instanceName: 'approve'),
       getIt<DecideApprovalUsecase>(instanceName: 'reject'),
       getIt<CancelApprovalUsecase>(),
+      getIt<LicenceWriteGuard>(),
+      getIt<LicenceRecheck>(),
+      getIt<LicenceRepository>(),
+      getIt<TrustedClock>(),
+      getIt<RecordServerContact>(),
+      getIt<TickTrustedClock>(),
+      getIt<WatchLicence>(),
+      getIt<LicenceCubit>(),
     ];
     expect(built, everyElement(isNotNull));
   });

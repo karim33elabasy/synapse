@@ -84,6 +84,18 @@ class NotAllowedFailure extends Failure {
   const NotAllowedFailure() : super(errorMessage: 'not_allowed', messageKey: 'errors.not_allowed');
 }
 
+/// The licence is read-only: nothing new can be saved (view, print and export still work).
+class LicenceReadOnlyFailure extends Failure {
+  const LicenceReadOnlyFailure()
+    : super(errorMessage: 'licence_read_only', messageKey: 'licence.error.read_only');
+}
+
+/// A phone or WhatsApp link could not be opened on this PC.
+class CannotOpenLinkFailure extends Failure {
+  const CannotOpenLinkFailure()
+    : super(errorMessage: 'cannot_open_link', messageKey: 'licence.renew.cannot_open');
+}
+
 class LastOwnerFailure extends Failure {
   const LastOwnerFailure()
     : super(errorMessage: 'last_owner', messageKey: 'staff.errors.last_owner');
@@ -134,6 +146,11 @@ class StorageException extends AppException {
 
 class StorageLockedException extends AppException {
   const StorageLockedException() : super('StorageLocked');
+}
+
+/// A save was refused on this device because the licence is read-only.
+class LicenceReadOnlyException extends AppException {
+  const LicenceReadOnlyException() : super('LicenceReadOnly');
 }
 
 class NotFoundException extends AppException {

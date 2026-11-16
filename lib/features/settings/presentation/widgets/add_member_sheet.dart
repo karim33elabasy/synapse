@@ -5,6 +5,7 @@ import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -94,7 +95,7 @@ class _AddBodyState extends State<_AddBody> {
             key: const ValueKey<String>('staff_add_save'),
             label: StaffStrings.addSave.tr(),
             isLoading: busy,
-            onPressed: busy ? null : _save,
+            onPressed: busy || !LicenceWriteScope.canWrite(context) ? null : _save,
           ),
         ],
       ),

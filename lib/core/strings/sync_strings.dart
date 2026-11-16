@@ -73,6 +73,9 @@ abstract class SyncStrings {
     'bad_transition' => reasonBadTransition,
     'approval_not_allowed' => reasonApprovalNotAllowed,
     'approval_mode' => reasonApprovalMode,
+    'licence_ended' => reasonLicenceEnded,
     _ => reasonCouldNotSend,
   };
+  static const String reasonLicenceEnded = 'sync.reason.licence_ended';
+  static const String retryNeedsLicence = 'sync.sheet.retry_needs_licence';
 }

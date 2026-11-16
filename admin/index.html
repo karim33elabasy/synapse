@@ -168,8 +168,12 @@ tbody tr:hover td { background: var(--sunken); }
       <p class="sub">All clinics on this project, now.</p>
       <div class="stats" id="stats"></div>
       <div class="card">
-        <div class="row" style="margin-bottom:8px"><strong class="grow">Licences ending in the next 14 days</strong></div>
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Licences ending soon, in grace or stopped</strong></div>
         <div id="ending"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row"><strong class="grow">Renewal contact shown in the apps</strong><button class="btn" id="editContact">Edit</button></div>
+        <p class="sub" style="margin:6px 0 0">Phone, WhatsApp and payment methods clinics see when they renew.</p>
       </div>
     </section>
 
@@ -179,7 +183,10 @@ tbody tr:hover td { background: var(--sunken); }
         <button class="btn primary" id="newClinic">+ New clinic</button>
       </div>
       <div class="card">
-        <input id="search" type="search" placeholder="Search by clinic name" style="max-width:320px;margin-bottom:12px">
+        <div class="row" style="margin-bottom:12px;gap:8px">
+          <input id="search" type="search" placeholder="Search by clinic name" style="max-width:320px">
+          <select id="stateFilter" style="max-width:200px"><option value="">All licence states</option><option value="trial">Trial</option><option value="active">Active</option><option value="grace">In grace</option><option value="expired">Expired</option><option value="suspended">Suspended</option><option value="none">No licence row</option></select>
+        </div>
         <div style="overflow:auto">
           <table>
             <thead><tr>
@@ -257,6 +264,7 @@ const CURRENCIES = ['EGP','SAR','AED','KWD','QAR','BHD','OMR','USD'];
 const STATUSES = ['trial','active','grace','expired','suspended'];
 const ERRORS = {
   not_allowed: 'This account is not a platform admin.',
+  invalid_setting: 'A value is not valid. Phone numbers need the international form (+20…), and each payment line needs a known kind.',
   invalid_input: 'Some fields are missing or not valid.',
   sign_in_name_invalid: 'The sign-in name must be 3–32 characters: lowercase letters, digits, dots or dashes, starting with a letter.',
   sign_in_name_taken: 'That sign-in name is already used.',
@@ -295,6 +303,15 @@ const fmtWhen = (v) => {
 };
 const money = (minor, cur) => minor == null ? '—' : (minor / 100).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2}) + ' ' + (cur || '');
 const chip = (status) => status ? `<span class="chip ${esc(status)}">${esc(status)}</span>` : '<span class="chip">no licence</span>';
+// The licence as the apps see it: worked out on the server from the dates, not the stored status.
+const stateChip = (c) => c.has_licence === false ? '<span class="chip">no licence</span>' : chip(c.licence_state);
+const stateNote = (c) => {
+  if (c.licence_state === 'grace') return `grace until ${fmtDate(c.grace_until)}`;
+  if (c.licence_state === 'expired' || c.licence_state === 'suspended') return c.licence_ends_on ? `ended ${fmtDate(c.licence_ends_on)}` : '';
+  if (c.licence_ends_on) return `${c.licence_days_left} day${c.licence_days_left === 1 ? '' : 's'} left · to ${fmtDate(c.licence_ends_on)}`;
+  return '';
+};
+const pendingNote = (c) => c.pending_status ? `<div class="muted">${esc(c.pending_status)} starts later</div>` : '';
 const isoDay = (d) => d.toISOString().slice(0, 10);
 const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoDay(d); };
 
@@ -406,13 +423,16 @@ async function loadOverview() {
     clinics = list;
     const items = [['Clinics', o.clinics], ['Branches', o.branches], ['Active staff', o.staff], ['PCs', o.pcs],
       ['PCs seen today', o.pcs_seen_today], ['Patients', o.patients], ['Bookings, 7 days', o.bookings_7d], ['Clinic actions, 24 h', o.audit_24h],
+      ['Trial', (o.licence_counts || {}).trial || 0], ['Active', (o.licence_counts || {}).active || 0], ['In grace', (o.licence_counts || {}).grace || 0],
+      ['Expired', (o.licence_counts || {}).expired || 0], ['Suspended', (o.licence_counts || {}).suspended || 0], ['No licence row', o.no_licence || 0],
       ['Invoices, 7 days', o.invoices_7d], ['Clinics billing, 7 days', o.clinics_billing_7d], ['To review, open', o.review_open], ['Money sync issues', o.money_issues_open]];
     $('stats').innerHTML = items.map(([l, v]) => `<div class="card stat"><div class="label">${esc(l)}</div><div class="value">${esc(Number(v).toLocaleString())}</div></div>`).join('');
     const soon = addDays(14);
-    const ending = list.filter((c) => c.licence && c.licence.ends_on <= soon).sort((a, b) => a.licence.ends_on.localeCompare(b.licence.ends_on));
+    const ending = list.filter((c) => c.licence_ends_on && (c.licence_ends_on <= soon || ['grace', 'expired', 'suspended'].includes(c.licence_state)))
+      .sort((a, b) => a.licence_ends_on.localeCompare(b.licence_ends_on));
     $('ending').innerHTML = ending.length
-      ? `<table><tbody>${ending.map((c) => `<tr data-id="${esc(c.id)}"><td>${esc(c.name)}</td><td>${chip(c.licence.status)}</td><td>ends ${fmtDate(c.licence.ends_on)}</td></tr>`).join('')}</tbody></table>`
-      : '<div class="empty">No licence ends in the next 14 days.</div>';
+      ? `<table><tbody>${ending.map((c) => `<tr data-id="${esc(c.id)}"><td>${esc(c.name)}</td><td>${stateChip(c)}</td><td>${esc(stateNote(c))}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">No licence needs attention.</div>';
     $('ending').querySelectorAll('tr[data-id]').forEach((r) => r.addEventListener('click', () => openClinic(r.dataset.id)));
   } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
 }
@@ -420,6 +440,7 @@ async function loadOverview() {
 // -------------------------------------------------------------------------------------- clinics
 
 let searchTimer = null;
+$('stateFilter').addEventListener('change', () => renderClinics());
 $('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadClinics, 250); });
 
 async function loadClinics() {
@@ -444,13 +465,14 @@ function billingCell(c) {
 
 function renderClinics() {
   const rows = $('clinicRows');
-  if (!clinics.length) { rows.innerHTML = '<tr><td colspan="9" class="empty">No clinics found.</td></tr>'; return; }
-  rows.innerHTML = clinics.map((c) => {
-    const l = c.licence;
+  const want = $('stateFilter').value;
+  const shown = want ? clinics.filter((c) => (want === 'none' ? c.has_licence === false : c.licence_state === want)) : clinics;
+  if (!shown.length) { rows.innerHTML = '<tr><td colspan="9" class="empty">No clinics found.</td></tr>'; return; }
+  rows.innerHTML = shown.map((c) => {
     const country = (COUNTRIES.find(([k]) => k === c.country) || [c.country, c.country || ''])[1];
     return `<tr data-id="${esc(c.id)}">
       <td><strong>${esc(c.name)}</strong><div class="muted">${esc(country)}${c.owner ? ' · ' + esc(c.owner) : ''}</div></td>
-      <td>${chip(l && l.status)}${l ? `<div class="muted">to ${fmtDate(l.ends_on)}</div>` : ''}</td>
+      <td>${stateChip(c)}<div class="muted">${esc(stateNote(c))}</div>${pendingNote(c)}</td>
       <td class="num">${esc(c.staff)}</td><td class="num hide-sm">${esc(c.pcs)}</td>
       <td class="num hide-sm">${esc(c.patients)}</td><td class="num hide-sm">${esc(c.bookings_7d)}</td>
       <td class="hide-sm">${billingCell(c)}</td>
@@ -511,7 +533,8 @@ async function refreshClinic() {
 function renderPanel() {
   const d = current, c = d.clinic, lic = d.licences[0];
   $('pName').textContent = c.name;
-  $('pMeta').innerHTML = `${chip(lic && lic.status)} ${lic ? 'to ' + fmtDate(lic.ends_on) : ''} · ${esc(c.currency)} · ${esc(c.timezone)} · since ${fmtDate(c.created_at)}`;
+  const ls = d.licence_state || {};
+  $('pMeta').innerHTML = `${stateChip({ has_licence: ls.has_row, licence_state: ls.state })} ${esc(stateNote({ licence_state: ls.state, licence_days_left: ls.days_left, licence_ends_on: ls.ends_on, grace_until: ls.grace_until }))} · ${esc(c.currency)} · ${esc(c.timezone)} · since ${fmtDate(c.created_at)}`;
   const k = d.counts;
   $('pCounts').innerHTML = [['Patients', k.patients], ['Services', k.services], ['Doctors', k.doctors], ['Bookings', k.bookings], ['Bookings 7d', k.bookings_7d], ['Branches', d.branches.length]]
     .map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
@@ -652,7 +675,7 @@ $('newClinic').addEventListener('click', () => {
 
 function licenceDialog(d) {
   const lic = d.licences[0];
-  const form = dialog('Set licence', `${d.clinic.name}: record a payment (Active) or change the state. The newest row is the clinic's licence.`, `
+  const form = dialog('Set licence', `${d.clinic.name}: record a payment (Active) or change the state. The clinic's state is worked out from the dates: a licence that ends goes to grace for 7 days, then stops writing. A row that starts later waits and shows as pending.`, `
     <div class="grid2">
       <div><label>Status</label><select name="status">${STATUSES.map((s) => `<option ${s === 'active' ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       <div><label>Period</label><select name="period"><option value="">—</option><option value="monthly">monthly</option><option value="yearly">yearly</option></select></div>
@@ -679,6 +702,35 @@ function licenceDialog(d) {
     if (p === 'yearly') { s.setFullYear(s.getFullYear() + 1); form.elements.ends.value = isoDay(s); }
   });
 }
+
+const METHOD_KINDS = ['bank_transfer', 'instapay', 'vodafone_cash', 'fawry', 'cash_office', 'other'];
+$('editContact').addEventListener('click', async () => {
+  let cur = {};
+  try {
+    const { data } = await sb.from('platform_settings').select('value').eq('key', 'licence_contact').maybeSingle();
+    cur = (data && data.value) || {};
+  } catch (e) { /* a blank form is fine */ }
+  const lines = (cur.methods || []).map((m) => [m.kind, m.label_en, m.label_ar, m.detail].join(' | ')).join('\n');
+  const form = dialog('Renewal contact', 'Shown to every clinic on its licence page. Phone numbers use the international form, like +201001234567.', `
+    <div class="grid2">
+      <div><label>Phone</label><input name="phone" value="${esc(cur.phone || '')}" placeholder="+20…"></div>
+      <div><label>WhatsApp</label><input name="whatsapp" value="${esc(cur.whatsapp || '')}" placeholder="+20…"></div>
+      <div><label>Hours (English)</label><input name="hours_en" maxlength="60" value="${esc(cur.hours_en || '')}"></div>
+      <div><label>Hours (Arabic)</label><input name="hours_ar" maxlength="60" value="${esc(cur.hours_ar || '')}"></div>
+    </div>
+    <label>Payment methods, one per line: kind | English label | Arabic label | detail</label>
+    <textarea name="methods" rows="5" placeholder="instapay | InstaPay | إنستا باي | name@instapay">${esc(lines)}</textarea>
+    <p class="muted">Kinds: ${METHOD_KINDS.join(', ')}. Up to 8 lines.</p>`, 'Save', async (f) => {
+      const methods = val(f, 'methods').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+        const [kind, label_en, label_ar, detail] = l.split('|').map((x) => (x || '').trim());
+        return { kind, label_en, label_ar, detail };
+      });
+      await rpc('admin_set_platform_setting', { p_key: 'licence_contact', p_value: {
+        phone: val(f, 'phone'), whatsapp: val(f, 'whatsapp'), hours_en: val(f, 'hours_en'), hours_ar: val(f, 'hours_ar'), methods } });
+      toast('Renewal contact saved.');
+    });
+  void form;
+});
 
 function resetDialog(m) {
   const form = dialog('Reset password', `${m.display_name} (${m.sign_in_name}) signs in with this password once, then chooses a new one.`, `

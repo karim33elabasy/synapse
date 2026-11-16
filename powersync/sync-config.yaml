@@ -46,6 +46,8 @@ streams:
       - SELECT id, org_id, cash_day_id, counted_minor, expected_minor, difference_minor, difference_reason, method_totals, count_details, closed_by, closed_at, closed_elsewhere, created_at, updated_at, created_by, updated_by, device_id, server_received_at FROM cash_day_closings WHERE org_id IN my_org
       - SELECT id, org_id, cash_day_id, from_account_id, to_account_id, amount_minor, note, reverses_transfer_id, reason, moved_by, moved_at, created_at, updated_at, created_by, updated_by, device_id, server_received_at FROM cash_transfers WHERE org_id IN my_org
       - SELECT id, org_id, branch_id, kind, entity, entity_id, requested_by, amount_minor, pct, reason, status, decided_by, decided_at, decided_device_id, reject_reason, expires_on, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM approvals WHERE org_id IN my_org
+      # Slice 008: the licence periods. Never notes or created_by (they stay on the server). Download only.
+      - SELECT id, org_id, plan, period, status, starts_on, ends_on, amount_minor, currency, created_at FROM subscriptions WHERE org_id IN my_org
 
   # Slice 007: only members whose role holds admin.view_audit_log receive the audit log.
   audit:
@@ -54,3 +56,9 @@ streams:
       audit_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'admin.view_audit_log' = 'true'
     queries:
       - SELECT id, org_id, actor_member_id, entity, entity_id, action, reason, diff, at FROM audit_log WHERE org_id IN audit_org
+
+  # Slice 008: the renewal contact. Global, the same for every signed-in PC. Download only.
+  platform:
+    auto_subscribe: true
+    queries:
+      - SELECT key AS id, value, updated_at FROM platform_settings WHERE key = 'licence_contact'

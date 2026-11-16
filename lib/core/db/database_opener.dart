@@ -8,6 +8,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/db/schema.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/licence/data/licence_write_guard.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/secure_store.dart';
 
@@ -25,10 +26,17 @@ abstract class DatabaseOpener {
     required CurrentIdentity identity,
     required ClockService clock,
     String? directoryPath,
+    LicenceWriteGuard? writeGuard,
   }) async {
     final String dir = directoryPath ?? (await getApplicationSupportDirectory()).path;
     final String path = p.join(dir, fileName);
-    return openAt(path: path, secureStore: secureStore, identity: identity, clock: clock);
+    return openAt(
+      path: path,
+      secureStore: secureStore,
+      identity: identity,
+      clock: clock,
+      writeGuard: writeGuard,
+    );
   }
 
   static Future<AppDatabase> openAt({
@@ -36,6 +44,7 @@ abstract class DatabaseOpener {
     required SecureStore secureStore,
     required CurrentIdentity identity,
     required ClockService clock,
+    LicenceWriteGuard? writeGuard,
   }) async {
     await Directory(p.dirname(path)).create(recursive: true);
     String? key = await secureStore.read(keyName);
@@ -52,6 +61,7 @@ abstract class DatabaseOpener {
       identity: identity,
       clock: clock,
       encryptionKey: key,
+      writeGuard: writeGuard,
     );
   }
 

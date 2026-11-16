@@ -1,0 +1,1185 @@
+{
+  "judged_at_cases": [
+    {
+      "id": "rollback-none",
+      "note": "No device time sent: judge at arrival.",
+      "device_ts": null,
+      "server_now": "2026-11-16T10:00:00Z",
+      "expect_judged": "2026-11-16T10:00:00Z"
+    },
+    {
+      "id": "rollback-recent",
+      "note": "Made offline 3 days ago: judged at the time it was made.",
+      "device_ts": "2026-11-13T09:00:00Z",
+      "server_now": "2026-11-16T10:00:00Z",
+      "expect_judged": "2026-11-13T09:00:00Z"
+    },
+    {
+      "id": "rollback-14-days",
+      "note": "Exactly 14 days old is still trusted.",
+      "device_ts": "2026-11-02T10:00:00Z",
+      "server_now": "2026-11-16T10:00:00Z",
+      "expect_judged": "2026-11-02T10:00:00Z"
+    },
+    {
+      "id": "rollback-too-old",
+      "note": "Claims to be 20 days old (clock set back): judged at arrival.",
+      "device_ts": "2026-10-27T10:00:00Z",
+      "server_now": "2026-11-16T10:00:00Z",
+      "expect_judged": "2026-11-16T10:00:00Z"
+    },
+    {
+      "id": "rollback-future",
+      "note": "Device clock ahead of the server: judged at arrival.",
+      "device_ts": "2026-11-18T10:00:00Z",
+      "server_now": "2026-11-16T10:00:00Z",
+      "expect_judged": "2026-11-16T10:00:00Z"
+    }
+  ],
+  "note": "Shared cases for public.licence_state and the Dart LicenceRules. Times are UTC. Each case is judged at \"at\" in the given IANA time zone with the given day change hour. Western digits everywhere.",
+  "cases": [
+    {
+      "id": "no-row",
+      "note": "A clinic with no licence rows works as Active. The console labels it \"No licence\".",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [],
+      "expect": {
+        "state": "active",
+        "ends_on": null,
+        "grace_until": null,
+        "days_left": null,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": false
+      }
+    },
+    {
+      "id": "active-mid",
+      "note": "Yearly licence in the middle of its period.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-12-31",
+        "grace_until": null,
+        "days_left": 45,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "trial-mid",
+      "note": "Trial with 14 days left.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "trial",
+          "starts_on": "2026-11-01",
+          "ends_on": "2026-11-30",
+          "created_at": "2026-11-01T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "trial",
+        "ends_on": "2026-11-30",
+        "grace_until": null,
+        "days_left": 14,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "active-last-day",
+      "note": "The end date is still a working day.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-17",
+          "ends_on": "2026-11-16",
+          "created_at": "2025-11-17T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-11-16",
+        "grace_until": null,
+        "days_left": 0,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "grace-day-1",
+      "note": "The day after the end date starts 7 days of grace.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-16",
+          "ends_on": "2026-11-15",
+          "created_at": "2025-11-16T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-11-15",
+        "grace_until": "2026-11-22",
+        "days_left": 6,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "grace-last-day",
+      "note": "The 7th day of grace still allows work.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-10",
+          "ends_on": "2026-11-09",
+          "created_at": "2025-11-10T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-11-09",
+        "grace_until": "2026-11-16",
+        "days_left": 0,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "expired-after-grace",
+      "note": "The day after grace ends the clinic is read-only but can still print and export.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-17T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-10",
+          "ends_on": "2026-11-09",
+          "created_at": "2025-11-10T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "expired",
+        "ends_on": "2026-11-09",
+        "grace_until": null,
+        "days_left": null,
+        "can_write": false,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "trial-grace",
+      "note": "A trial also gets 7 days of grace.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "trial",
+          "starts_on": "2026-10-27",
+          "ends_on": "2026-11-10",
+          "created_at": "2026-10-27T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-11-10",
+        "grace_until": "2026-11-17",
+        "days_left": 1,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "hand-grace-last-day",
+      "note": "Grace set by hand ends on its own end date, with no extra 7 days.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-18T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "grace",
+          "starts_on": "2026-11-10",
+          "ends_on": "2026-11-18",
+          "created_at": "2026-11-10T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-11-18",
+        "grace_until": "2026-11-18",
+        "days_left": 0,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "hand-grace-over",
+      "note": "The day after a hand-set grace ends the clinic is expired.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-19T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "grace",
+          "starts_on": "2026-11-10",
+          "ends_on": "2026-11-18",
+          "created_at": "2026-11-10T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "expired",
+        "ends_on": "2026-11-18",
+        "grace_until": null,
+        "days_left": null,
+        "can_write": false,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "hand-expired",
+      "note": "Expired set by hand on an earlier day counts at once, even inside a paid period.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "expired",
+          "starts_on": "2026-11-10",
+          "ends_on": "2026-11-10",
+          "created_at": "2026-11-10T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "expired",
+        "ends_on": "2026-11-10",
+        "grace_until": null,
+        "days_left": null,
+        "can_write": false,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "hand-expired-today",
+      "note": "Expired set today waits for the next clinic day and shows as pending.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T15:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "expired",
+          "starts_on": "2026-11-16",
+          "ends_on": "2026-11-16",
+          "created_at": "2026-11-16T09:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-12-31",
+        "grace_until": null,
+        "days_left": 45,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": "expired",
+        "has_row": true
+      }
+    },
+    {
+      "id": "hand-expired-tomorrow",
+      "note": "The same row counts from the next clinic day.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-17T03:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "expired",
+          "starts_on": "2026-11-16",
+          "ends_on": "2026-11-16",
+          "created_at": "2026-11-16T09:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "expired",
+        "ends_on": "2026-11-16",
+        "grace_until": null,
+        "days_left": null,
+        "can_write": false,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "suspended-same-day",
+      "note": "Suspension made today does not stop today's work.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T15:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "suspended",
+          "starts_on": "2026-11-16",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-11-16T10:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-12-31",
+        "grace_until": null,
+        "days_left": 45,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": "suspended",
+        "has_row": true
+      }
+    },
+    {
+      "id": "suspended-before-day-change",
+      "note": "At 03:00 Cairo time the clinic day has not changed yet (day change at 04:00).",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-17T01:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "suspended",
+          "starts_on": "2026-11-16",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-11-16T10:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-12-31",
+        "grace_until": null,
+        "days_left": 45,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": "suspended",
+        "has_row": true
+      }
+    },
+    {
+      "id": "next-day",
+      "note": "After 04:00 Cairo time the suspension counts: no work, no printing, export only.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-17T03:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "suspended",
+          "starts_on": "2026-11-16",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-11-16T10:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "suspended",
+        "ends_on": "2026-12-31",
+        "grace_until": null,
+        "days_left": null,
+        "can_write": false,
+        "can_print": false,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "suspended-starts-tomorrow",
+      "note": "A suspension recorded days ago that starts tomorrow shows as pending today.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "suspended",
+          "starts_on": "2026-11-17",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-11-10T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-12-31",
+        "grace_until": null,
+        "days_left": 45,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": "suspended",
+        "has_row": true
+      }
+    },
+    {
+      "id": "unsuspend-now",
+      "note": "A new active row lifts a suspension at once.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "suspended",
+          "starts_on": "2026-11-10",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-11-10T08:00:00Z"
+        },
+        {
+          "status": "active",
+          "starts_on": "2026-11-16",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-11-16T09:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-12-31",
+        "grace_until": null,
+        "days_left": 45,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "expired-before-renewal",
+      "note": "Period ended 31 Oct, grace ended 7 Nov.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T08:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-01",
+          "ends_on": "2026-10-31",
+          "created_at": "2025-11-01T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "expired",
+        "ends_on": "2026-10-31",
+        "grace_until": null,
+        "days_left": null,
+        "can_write": false,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "renewal-after-expiry",
+      "note": "A renewal works at once, with no wait for the next day.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-01",
+          "ends_on": "2026-10-31",
+          "created_at": "2025-11-01T08:00:00Z"
+        },
+        {
+          "status": "active",
+          "starts_on": "2026-11-16",
+          "ends_on": "2027-11-15",
+          "created_at": "2026-11-16T09:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2027-11-15",
+        "grace_until": null,
+        "days_left": 364,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "future-period-before-start",
+      "note": "A payment recorded for a period that starts later gives no days early.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-01",
+          "ends_on": "2026-10-31",
+          "created_at": "2025-11-01T08:00:00Z"
+        },
+        {
+          "status": "active",
+          "starts_on": "2026-11-20",
+          "ends_on": "2027-11-19",
+          "created_at": "2026-11-10T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "expired",
+        "ends_on": "2026-10-31",
+        "grace_until": null,
+        "days_left": null,
+        "can_write": false,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "future-period-starts",
+      "note": "The future period counts from its start date.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-20T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-01",
+          "ends_on": "2026-10-31",
+          "created_at": "2025-11-01T08:00:00Z"
+        },
+        {
+          "status": "active",
+          "starts_on": "2026-11-20",
+          "ends_on": "2027-11-19",
+          "created_at": "2026-11-10T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2027-11-19",
+        "grace_until": null,
+        "days_left": 364,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "renewal-ahead-of-end",
+      "note": "Renewal paid early: days left still count to the current end until the new period starts.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-12-01",
+          "ends_on": "2026-11-30",
+          "created_at": "2025-12-01T08:00:00Z"
+        },
+        {
+          "status": "active",
+          "starts_on": "2026-12-01",
+          "ends_on": "2027-11-30",
+          "created_at": "2026-11-10T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-11-30",
+        "grace_until": null,
+        "days_left": 14,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "tie-by-id",
+      "note": "Two rows with the same created_at: the higher id wins.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-16T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-11-01T08:00:00Z",
+          "id": "00000000-0000-0000-0000-00000000000a"
+        },
+        {
+          "status": "trial",
+          "starts_on": "2026-11-01",
+          "ends_on": "2026-11-20",
+          "created_at": "2026-11-01T08:00:00Z",
+          "id": "00000000-0000-0000-0000-00000000000b"
+        }
+      ],
+      "expect": {
+        "state": "trial",
+        "ends_on": "2026-11-20",
+        "grace_until": null,
+        "days_left": 4,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "dst-start-before",
+      "note": "Cairo summer time starts 24 Apr 2026. 00:30Z is 03:30 local, before the 04:00 day change.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-04-24T00:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-04-24",
+          "ends_on": "2026-04-23",
+          "created_at": "2025-04-24T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-04-23",
+        "grace_until": null,
+        "days_left": 0,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "dst-start-after",
+      "note": "01:30Z is 04:30 local: the new clinic day has started.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-04-24T01:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-04-24",
+          "ends_on": "2026-04-23",
+          "created_at": "2025-04-24T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-04-23",
+        "grace_until": "2026-04-30",
+        "days_left": 6,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "dst-end-before",
+      "note": "Cairo summer time ends at the end of 29 Oct 2026. 01:30Z is 03:30 local.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-10-30T01:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-10-30",
+          "ends_on": "2026-10-29",
+          "created_at": "2025-10-30T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-10-29",
+        "grace_until": null,
+        "days_left": 0,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "dst-end-after",
+      "note": "02:30Z is 04:30 local.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-10-30T02:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-10-30",
+          "ends_on": "2026-10-29",
+          "created_at": "2025-10-30T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-10-29",
+        "grace_until": "2026-11-05",
+        "days_left": 6,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "night-shift",
+      "note": "01:30 Cairo time after midnight still belongs to Friday 20 Nov (the end date).",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-20T23:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-21",
+          "ends_on": "2026-11-20",
+          "created_at": "2025-11-21T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-11-20",
+        "grace_until": null,
+        "days_left": 0,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "weekend-end",
+      "note": "04:30 Cairo time is Saturday 21 Nov. Weekends do not pause grace.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-21T02:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-21",
+          "ends_on": "2026-11-20",
+          "created_at": "2025-11-21T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-11-20",
+        "grace_until": "2026-11-27",
+        "days_left": 6,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "tz-riyadh",
+      "note": "At 01:30Z Riyadh (UTC+3) is at 04:30 and has moved to the next day.",
+      "timezone": "Asia/Riyadh",
+      "day_change_hour": 4,
+      "at": "2026-11-21T01:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-21",
+          "ends_on": "2026-11-20",
+          "created_at": "2025-11-21T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-11-20",
+        "grace_until": "2026-11-27",
+        "days_left": 6,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "tz-cairo-same-moment",
+      "note": "At 01:30Z Cairo (UTC+2 in winter) is at 03:30 and is still on the end date.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-21T01:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-21",
+          "ends_on": "2026-11-20",
+          "created_at": "2025-11-21T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-11-20",
+        "grace_until": null,
+        "days_left": 0,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "tz-dubai",
+      "note": "Dubai (UTC+4) changes day at 00:00Z.",
+      "timezone": "Asia/Dubai",
+      "day_change_hour": 4,
+      "at": "2026-11-21T00:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-21",
+          "ends_on": "2026-11-20",
+          "created_at": "2025-11-21T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-11-20",
+        "grace_until": "2026-11-27",
+        "days_left": 6,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "tz-day-change-midnight",
+      "note": "A clinic that sets the day change to 00:00 moves to the next day at midnight.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 0,
+      "at": "2026-11-20T22:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-11-21",
+          "ends_on": "2026-11-20",
+          "created_at": "2025-11-21T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-11-20",
+        "grace_until": "2026-11-27",
+        "days_left": 6,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "expired-set-after-midnight",
+      "note": "Set at 01:30 Cairo on 17 Nov, which is still clinic day 16 Nov, so it counts from 04:00.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-17T01:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "expired",
+          "starts_on": "2026-11-16",
+          "ends_on": "2026-11-16",
+          "created_at": "2026-11-16T23:30:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-12-31",
+        "grace_until": null,
+        "days_left": 45,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": "expired",
+        "has_row": true
+      }
+    },
+    {
+      "id": "expired-set-after-midnight-counts",
+      "note": "After 04:00 Cairo the row counts.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2026-11-17T02:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2026-01-01",
+          "ends_on": "2026-12-31",
+          "created_at": "2026-01-01T08:00:00Z"
+        },
+        {
+          "status": "expired",
+          "starts_on": "2026-11-16",
+          "ends_on": "2026-11-16",
+          "created_at": "2026-11-16T23:30:00Z"
+        }
+      ],
+      "expect": {
+        "state": "expired",
+        "ends_on": "2026-11-16",
+        "grace_until": null,
+        "days_left": null,
+        "can_write": false,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "tz-casablanca-ramadan",
+      "note": "Morocco moves to UTC+0 during Ramadan 2026, so 03:30Z is 03:30 local.",
+      "timezone": "Africa/Casablanca",
+      "day_change_hour": 4,
+      "at": "2026-03-02T03:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-03-02",
+          "ends_on": "2026-03-01",
+          "created_at": "2025-03-02T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-03-01",
+        "grace_until": null,
+        "days_left": 0,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "tz-amman",
+      "note": "Jordan stays on UTC+3 all year.",
+      "timezone": "Asia/Amman",
+      "day_change_hour": 4,
+      "at": "2026-01-15T01:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-01-15",
+          "ends_on": "2026-01-14",
+          "created_at": "2025-01-15T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2026-01-14",
+        "grace_until": "2026-01-21",
+        "days_left": 6,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "tz-beirut-summer",
+      "note": "Beirut is UTC+3 in summer: 00:30Z is 03:30 local.",
+      "timezone": "Asia/Beirut",
+      "day_change_hour": 4,
+      "at": "2026-07-01T00:30:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2025-07-01",
+          "ends_on": "2026-06-30",
+          "created_at": "2025-07-01T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "active",
+        "ends_on": "2026-06-30",
+        "grace_until": null,
+        "days_left": 0,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    },
+    {
+      "id": "leap-day",
+      "note": "Grace across 29 Feb 2028 counts the extra day.",
+      "timezone": "Africa/Cairo",
+      "day_change_hour": 4,
+      "at": "2028-02-29T10:00:00Z",
+      "rows": [
+        {
+          "status": "active",
+          "starts_on": "2027-03-01",
+          "ends_on": "2028-02-28",
+          "created_at": "2027-03-01T08:00:00Z"
+        }
+      ],
+      "expect": {
+        "state": "grace",
+        "ends_on": "2028-02-28",
+        "grace_until": "2028-03-06",
+        "days_left": 6,
+        "can_write": true,
+        "can_print": true,
+        "can_export": true,
+        "pending_status": null,
+        "has_row": true
+      }
+    }
+  ]
+}

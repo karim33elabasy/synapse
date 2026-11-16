@@ -25,6 +25,26 @@ enum Permission {
 
   final String value;
 
+  /// Permissions that change data. While the licence is read-only none of them is granted in the
+  /// app (the database also refuses the write). Viewing, clinic settings, device registration,
+  /// sync discard and the audit log are not in it.
+  static const Set<Permission> writes = <Permission>{
+    patientsCreate,
+    patientsEdit,
+    catalogManage,
+    doctorsManage,
+    appointmentsManage,
+    queueManage,
+    visitsRecord,
+    billingCollect,
+    billingVoid,
+    billingRefund,
+    billingReview,
+    cashManage,
+    staffManage,
+    adminApproveRequests,
+  };
+
   /// Null for a key this version of the app does not know: no permission.
   static Permission? fromValue(String? value) {
     for (final Permission p in Permission.values) {

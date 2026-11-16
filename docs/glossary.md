@@ -1541,3 +1541,93 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `policy.loading` | بنحمّل السياسة | Loading policy |
 | `policy.error` | معرفناش نحمّل السياسة | Could not load the policy |
 | `policy.offline_stale` | أوفلاين: بنعرض السياسة المحفوظة | Offline: showing the saved policy |
+| `licence.strip.suspended` | تم إيقاف حساب العيادة. تواصل مع Synapse. | Your clinic's account is suspended. Contact Synapse. |
+| `licence.strip.expired` | انتهى الترخيص في {}. يمكنك العرض والطباعة والتصدير. جدّد الترخيص للتعديل. | Your licence ended on {}. You can view, print and export. Renew to make changes. |
+| `licence.strip.expired_trial` | انتهت الفترة التجريبية في {}. يمكنك العرض والطباعة والتصدير. جدّد الترخيص للتعديل. | Your trial ended on {}. You can view, print and export. Renew to make changes. |
+| `licence.strip.offline_read_only` | لم يتصل هذا الجهاز بالإنترنت منذ {}. اتصل بالإنترنت لتتمكن من التعديل. | This PC has not connected for {}. Connect to the internet to make changes. |
+| `licence.strip.pending_suspension` | سيتم إيقاف حساب العيادة اعتبارًا من الغد. | This clinic's account will be suspended from tomorrow. |
+| `licence.strip.pending_expiry` | ينتهي ترخيصك الليلة. من الغد تصبح العيادة للقراءة فقط. | Your licence ends tonight. From tomorrow the clinic is read-only. |
+| `licence.strip.offline_warn` | لم يتصل هذا الجهاز منذ {}. اتصل بالإنترنت خلال {} لتستمر في التعديل. | This PC has not connected for {}. Connect to the internet within {} to keep making changes. |
+| `licence.strip.grace` | انتهى ترخيصك. كل شيء يعمل حتى {}. جدّد الآن. | Your licence ended. Everything works until {}. Renew now. |
+| `licence.strip.grace_trial` | انتهت الفترة التجريبية. كل شيء يعمل حتى {}. جدّد الآن. | Your trial ended. Everything works until {}. Renew now. |
+| `licence.strip.ending` | ينتهي ترخيصك خلال {}، في {}. | Your licence ends in {}, on {}. |
+| `licence.strip.ending_trial` | تنتهي الفترة التجريبية خلال {}، في {}. | Your trial ends in {}, on {}. |
+| `licence.strip.ends_today` | ينتهي ترخيصك اليوم. | Your licence ends today. |
+| `licence.strip.ends_today_trial` | تنتهي الفترة التجريبية اليوم. | Your trial ends today. |
+| `licence.strip.clock_wrong` | يبدو أن تاريخ الجهاز غير صحيح. راجع التاريخ والوقت في Windows. | This PC's date looks wrong. Check the date and time in Windows. |
+| `licence.action.renew` | جدّد | Renew |
+| `licence.action.contact` | تواصل | Contact |
+| `licence.read_only.title` | العيادة في وضع القراءة فقط | This clinic is read-only |
+| `licence.read_only.ended` | انتهى ترخيصك في {}. | Your licence ended on {}. |
+| `licence.read_only.suspended` | حساب العيادة موقوف. | This clinic's account is suspended. |
+| `licence.read_only.offline` | لم يتصل هذا الجهاز بالإنترنت منذ فترة. | This PC has not connected to the internet for a while. |
+| `licence.read_only.body` | يمكنك عرض كل البيانات وطباعتها وتصديرها. | You can still view, print and export everything. |
+| `licence.read_only.body_suspended` | يمكنك عرض كل البيانات وتصديرها. الطباعة متوقفة. | You can still view and export everything. Printing is off. |
+| `licence.read_only.call` | اتصل بـ Synapse | Call Synapse |
+| `licence.read_only.whatsapp` | واتساب | WhatsApp |
+| `licence.read_only.details` | تفاصيل الترخيص | Licence details |
+| `licence.read_only.back` | رجوع | Back |
+| `licence.reminder.title` | انتهى ترخيصك | Your licence has ended |
+| `licence.reminder.body` | تظل العيادة تعمل حتى {}. بعد ذلك تصبح للقراءة فقط. | The clinic keeps working until {}. After that it becomes read-only. |
+| `licence.reminder.left` | متبقي {}. | {} left. |
+| `licence.reminder.later` | ذكّرني غدًا | Remind me tomorrow |
+| `licence.reminder.renew` | جدّد الآن | Renew now |
+| `licence.renew.title` | جدّد ترخيصك | Renew your licence |
+| `licence.renew.phone` | الهاتف | Phone |
+| `licence.renew.whatsapp` | واتساب | WhatsApp |
+| `licence.renew.hours` | ساعات العمل | Hours |
+| `licence.renew.call` | اتصل | Call |
+| `licence.renew.open` | افتح | Open |
+| `licence.renew.ways_to_pay` | طرق الدفع | Ways to pay |
+| `licence.renew.clinic_code` | رمز العيادة | Clinic code |
+| `licence.renew.copy` | انسخ | Copy |
+| `licence.renew.copied` | تم النسخ | Copied |
+| `licence.renew.cannot_open` | تعذر فتح الرابط. استخدم الرقم للتواصل معنا. | Could not open the link. Use the number to contact us. |
+| `licence.renew.message` | مرحبًا، أريد تجديد ترخيص {} ({}). | Hello, I want to renew the licence for {} ({}). |
+| `licence.pay.bank_transfer` | تحويل بنكي | Bank transfer |
+| `licence.pay.instapay` | إنستاباي | InstaPay |
+| `licence.pay.vodafone_cash` | فودافون كاش | Vodafone Cash |
+| `licence.pay.fawry` | فوري | Fawry |
+| `licence.pay.cash_office` | نقدًا في مكتبنا | Cash at our office |
+| `licence.pay.other` | أخرى | Other |
+| `licence.page.title` | الترخيص | Licence |
+| `licence.page.state` | الحالة | State |
+| `licence.page.plan` | الخطة | Plan |
+| `licence.page.ends` | ينتهي | Ends |
+| `licence.page.days_left` | (متبقي {}) | ({} left) |
+| `licence.page.next_starts` | تبدأ الفترة التالية في {} | Next period starts {} |
+| `licence.page.last_connected` | آخر اتصال لهذا الجهاز | This PC last connected |
+| `licence.page.never_connected` | لم يتصل بعد | Not yet |
+| `licence.page.history` | السجل | History |
+| `licence.page.col_period` | الفترة | Period |
+| `licence.page.col_status` | الحالة | Status |
+| `licence.page.col_amount` | المبلغ | Amount |
+| `licence.page.no_history` | لا توجد فترات ترخيص بعد | No licence periods yet |
+| `licence.page.no_history_body` | تعمل عيادتك بشكل طبيعي حتى يتم تسجيل ترخيص. | Your clinic works normally until a licence is recorded. |
+| `licence.page.entry` | الترخيص | Licence |
+| `licence.page.state_line` | الترخيص: {} | Licence: {} |
+| `licence.state.trial` | تجريبي | Trial |
+| `licence.state.active` | فعّال | Active |
+| `licence.state.grace` | فترة سماح | Grace |
+| `licence.state.expired` | منتهي | Expired |
+| `licence.state.suspended` | موقوف | Suspended |
+| `licence.state.none` | بدون ترخيص | No licence |
+| `licence.plan.monthly` | شهري | Monthly |
+| `licence.plan.yearly` | سنوي | Yearly |
+| `licence.plan.trial` | تجريبي | Trial |
+| `licence.plan.custom` | مخصص | Custom |
+| `licence.print_blocked` | الطباعة متوقفة أثناء إيقاف الحساب. يمكنك التصدير. | Printing is off while the account is suspended. You can still export. |
+| `licence.read_only_failure` | الترخيص لا يسمح بالتعديل الآن. | The licence does not allow changes right now. |
+| `licence.sync_ended` | كان الترخيص منتهيًا | The licence had ended |
+| `licence.flag_expired` | تم تحصيله بعد انتهاء الترخيص | Taken after the licence ended |
+| `licence.save_disabled_hint` | الحفظ متوقف أثناء وضع القراءة فقط. | Saving is off while the clinic is read-only. |
+| `licence.days.one` | يوم واحد | 1 day |
+| `licence.days.two` | يومان | 2 days |
+| `licence.days.few` | {} أيام | {} days |
+| `licence.days.many` | {} يومًا | {} days |
+| `licence.days.other` | {} يوم | {} days |
+| `licence.error.read_only` | الاشتراك دلوقتي للعرض بس، فمش هينفع نحفظ ده. لسه تقدر تشوف وتطبع وتصدّر. | Your licence is read-only, so this can't be saved. You can still view, print and export. |
+| `licence.print_off` | الطباعة متوقفة أثناء إيقاف الحساب. تقدر تصدّر. | Printing is off while the account is suspended. You can still export. |
+| `sync.reason.licence_ended` | الترخيص كان منتهي | The licence had ended |
+| `sync.sheet.retry_needs_licence` | جدّد الترخيص علشان تبعت التغيير ده تاني. | Renew the licence to send this change again. |
+| `licence.page_no_amount` | — | — |

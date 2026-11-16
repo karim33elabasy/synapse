@@ -13,6 +13,8 @@ import 'package:synapse/core/auth/manager/idle_lock_cubit.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/licence/domain/licence_recheck.dart';
+import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
@@ -63,6 +65,8 @@ class AppProviders extends StatelessWidget {
             onMemberChanged: (CurrentMember? member) {
               getIt<SessionIdentity>().setMember(member);
               _approvalAlerts?.setMember(member);
+              // An unlock or a member switch works the licence out again.
+              getIt<LicenceRecheck>().trigger();
               if (member != null) {
                 getIt<NumberingService>().reconcile();
                 getIt<NumberingService>().reconcileMoney();
@@ -72,6 +76,7 @@ class AppProviders extends StatelessWidget {
             },
           )..add(const Started()),
         ),
+        BlocProvider<LicenceCubit>(create: (_) => getIt<LicenceCubit>()..start()),
         BlocProvider<IdleLockCubit>(
           create: (_) => IdleLockCubit(watchIdleLockMinutesUsecase: getIt())..watch(),
         ),

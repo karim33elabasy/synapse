@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
+import 'package:synapse/core/licence/presentation/widgets/licence_app_strip.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -91,6 +92,7 @@ class AppScaffoldShell extends StatelessWidget {
                     onChangePin: onChangePin,
                     onOpenAttention: () => context.go(AppRoutes.syncAttention),
                   ),
+                  const LicenceAppStrip(),
                   Expanded(
                     child: Padding(
                       padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter, gutter, 0),

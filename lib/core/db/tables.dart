@@ -42,6 +42,9 @@ abstract class Tables {
   // Slice 007: approvals merge (merge_row); the PIN attempt counter never leaves the PC.
   static const String approvals = 'approvals';
   static const String approvalPinAttempts = 'approval_pin_attempts';
+  // Slice 008: the licence. Both are downloaded only. The PC never writes or uploads them.
+  static const String subscriptions = 'subscriptions';
+  static const String platformSettings = 'platform_settings';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';

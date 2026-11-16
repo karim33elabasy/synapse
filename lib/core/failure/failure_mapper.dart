@@ -19,6 +19,9 @@ abstract class FailureMapper {
     if (error is StorageLockedException) {
       return const StorageLockedFailure();
     }
+    if (error is LicenceReadOnlyException) {
+      return const LicenceReadOnlyFailure();
+    }
     if (error is NotFoundException) {
       return const NotFoundFailure();
     }
@@ -60,6 +63,8 @@ abstract class FailureMapper {
     switch (code) {
       case 'not_allowed':
         return const NotAllowedFailure();
+      case 'licence_read_only':
+        return const LicenceReadOnlyFailure();
       case 'currency_locked':
         return const CurrencyLockedFailure();
       case 'last_owner':

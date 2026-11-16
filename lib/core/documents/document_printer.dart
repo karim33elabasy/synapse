@@ -5,10 +5,19 @@ import 'package:printing/printing.dart';
 
 /// Sends a finished PDF to the system print dialog, or saves it as a file (specs/005 research R13).
 class DocumentPrinter {
-  const DocumentPrinter();
+  const DocumentPrinter({this.canPrint = _always});
+
+  /// Asked before every print. Slice 008: false while the account is suspended. Saving a file
+  /// is never blocked, so a suspended clinic can still export.
+  final bool Function() canPrint;
+
+  static bool _always() => true;
 
   /// Opens the print dialog with [bytes]. Returns false when printing could not start.
   Future<bool> print(Uint8List bytes, {required String name}) async {
+    if (!canPrint()) {
+      return false;
+    }
     try {
       return await Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
     } on Object {

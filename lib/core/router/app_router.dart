@@ -19,9 +19,17 @@ import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/licence/domain/clinic_day.dart';
+import 'package:synapse/core/licence/domain/trusted_clock.dart';
+import 'package:synapse/core/licence/domain/usecases/check_reminder.dart';
+import 'package:synapse/core/licence/domain/usecases/mark_reminded.dart';
+import 'package:synapse/core/licence/presentation/licence_cubit.dart';
+import 'package:synapse/core/licence/presentation/read_only_page.dart';
+import 'package:synapse/core/licence/presentation/widgets/grace_reminder_dialog.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
@@ -29,6 +37,8 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/audit/presentation/audit_screen.dart';
 import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
@@ -95,9 +105,11 @@ import 'package:synapse/features/roles/presentation/roles_screen.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/approval_policy_screen.dart';
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
+import 'package:synapse/features/settings/presentation/licence_page.dart';
 import 'package:synapse/features/settings/presentation/manager/approval_policy_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
+import 'package:synapse/features/settings/presentation/manager/licence_page_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/sign_out_cubit.dart';
@@ -242,38 +254,45 @@ abstract class AppRouter {
                   ),
                 ),
               ],
-              child: SetupAutoOpen(
-                watchUsecase:
-                    lock &&
-                        _can(context, Permission.settingsClinic) &&
-                        getIt.isRegistered<WatchSetupStatusUsecase>()
-                    ? getIt()
-                    : null,
-                child: AppScaffoldShell(
-                  location: state.uri.path,
-                  registration: registration,
-                  userName: lock ? _userName(context) : null,
-                  onLock: lock
-                      ? () => context.read<SessionBloc>().add(const LockRequested())
+              child: _graceReminder(
+                lock: lock,
+                child: SetupAutoOpen(
+                  watchUsecase:
+                      lock &&
+                          _can(context, Permission.settingsClinic) &&
+                          getIt.isRegistered<WatchSetupStatusUsecase>()
+                      ? getIt()
                       : null,
-                  onSwitchUser: lock ? () => switchUser(context) : null,
-                  onChangePin: lock
-                      ? () => showChangePinSheet(
-                          context,
-                          createCubit: () =>
-                              ChangePinCubit(setPinUsecase: getIt(), memberId: _memberId(context)),
-                        )
-                      : null,
-                  child: SetupBanner(
+                  child: AppScaffoldShell(
                     location: state.uri.path,
-                    watchUsecase:
-                        lock &&
-                            _can(context, Permission.settingsClinic) &&
-                            getIt.isRegistered<WatchSetupStatusUsecase>()
-                        ? getIt()
+                    registration: registration,
+                    userName: lock ? _userName(context) : null,
+                    onLock: lock
+                        ? () => context.read<SessionBloc>().add(const LockRequested())
                         : null,
-                    finishUsecase: getIt.isRegistered<SetSetupDismissedUsecase>() ? getIt() : null,
-                    child: child,
+                    onSwitchUser: lock ? () => switchUser(context) : null,
+                    onChangePin: lock
+                        ? () => showChangePinSheet(
+                            context,
+                            createCubit: () => ChangePinCubit(
+                              setPinUsecase: getIt(),
+                              memberId: _memberId(context),
+                            ),
+                          )
+                        : null,
+                    child: SetupBanner(
+                      location: state.uri.path,
+                      watchUsecase:
+                          lock &&
+                              _can(context, Permission.settingsClinic) &&
+                              getIt.isRegistered<WatchSetupStatusUsecase>()
+                          ? getIt()
+                          : null,
+                      finishUsecase: getIt.isRegistered<SetSetupDismissedUsecase>()
+                          ? getIt()
+                          : null,
+                      child: child,
+                    ),
                   ),
                 ),
               ),
@@ -714,6 +733,21 @@ abstract class AppRouter {
                   ),
                 ),
                 GoRoute(
+                  path: 'licence',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        final bool details = !lock || _can(c, Permission.settingsClinic);
+                        return BlocProvider<LicencePageCubit>(
+                          create: (_) => LicencePageCubit(watchHistory: getIt())..watch(),
+                          child: LicencePage(canSeeDetails: details),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
                   path: 'this-pc',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
@@ -852,6 +886,10 @@ abstract class AppRouter {
               ),
             ),
             GoRoute(
+              path: AppRoutes.readOnly,
+              pageBuilder: (_, GoRouterState s) => _page(s, const ReadOnlyPage()),
+            ),
+            GoRoute(
               path: AppRoutes.comingSoon,
               pageBuilder: (_, GoRouterState s) {
                 final String section = s.pathParameters['section'] ?? '';
@@ -870,6 +908,23 @@ abstract class AppRouter {
           AppScaffoldShell(location: state.uri.path, child: const NotFoundScreen()),
         );
       },
+    );
+  }
+
+  /// The once-a-day "licence is ending" reminder, after a member unlocks (needs a session).
+  static Widget _graceReminder({required bool lock, required Widget child}) {
+    if (!lock || !getIt.isRegistered<CheckReminder>()) {
+      return child;
+    }
+    return GraceReminderListener(
+      check: getIt<CheckReminder>(),
+      mark: getIt<MarkReminded>(),
+      today: () => ClinicDay.of(
+        getIt<TrustedClock>().now(),
+        ClinicTime.clinicZone,
+        getIt<ClinicRulesWatcher>().current.dayChangeHour,
+      ),
+      child: child,
     );
   }
 
@@ -1037,7 +1092,7 @@ abstract class AppRouter {
         )).getOrElse(MoneySettings.new);
         final String lang = context.mounted ? context.locale.languageCode : 'en';
         final Uint8List bytes = await VisitSlipPdf.build(slip, language: lang, a4: money.paperA4);
-        return getIt<DocumentPrinter>().print(bytes, name: appointmentId);
+        return _printOrExplain(context.mounted ? context : null, bytes, name: appointmentId);
       },
       printReceipt: (String receiptNo, {bool copy = false}) async {
         final ReceiptEntity? r = (await getIt<BuildReceiptUsecase>()(
@@ -1048,7 +1103,7 @@ abstract class AppRouter {
         }
         final String lang = context.mounted ? context.locale.languageCode : 'en';
         final Uint8List bytes = await ReceiptPdf.build(r, language: lang, copy: copy);
-        return getIt<DocumentPrinter>().print(bytes, name: receiptNo);
+        return _printOrExplain(context.mounted ? context : null, bytes, name: receiptNo);
       },
     );
   }
@@ -1113,7 +1168,7 @@ abstract class AppRouter {
         }
         final String lang = context.mounted ? context.locale.languageCode : 'en';
         final Uint8List bytes = await ClosingPdf.build(r, language: lang);
-        return getIt<DocumentPrinter>().print(bytes, name: dayId);
+        return _printOrExplain(context.mounted ? context : null, bytes, name: dayId);
       },
     );
   }
@@ -1160,7 +1215,17 @@ abstract class AppRouter {
 
   static bool _can(BuildContext context, Permission p) {
     final SessionState s = context.read<SessionBloc>().state;
-    return s is SessionUnlocked && s.member.can(p);
+    if (s is! SessionUnlocked || !s.member.can(p)) {
+      return false;
+    }
+    // A read-only licence takes every write permission away (slice 008, FR-020).
+    if (Permission.writes.contains(p)) {
+      final LicenceCubit? licence = context.read<LicenceCubit?>();
+      if (licence != null && !licence.state.canWrite) {
+        return false;
+      }
+    }
+    return true;
   }
 
   static String _memberId(BuildContext context) {
@@ -1207,4 +1272,16 @@ class _LanguageKeyed extends StatelessWidget {
       },
     );
   }
+}
+
+/// Prints through [DocumentPrinter]; when the licence is suspended it says why instead.
+Future<bool> _printOrExplain(BuildContext? context, Uint8List bytes, {required String name}) async {
+  final DocumentPrinter printer = getIt<DocumentPrinter>();
+  if (!printer.canPrint()) {
+    if (context != null && context.mounted) {
+      AppToast.show(context, message: LicenceStrings.printOff.tr(), tone: AppTone.warning);
+    }
+    return false;
+  }
+  return printer.print(bytes, name: name);
 }

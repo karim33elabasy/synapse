@@ -8,12 +8,15 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/licence/data/licence_write_guard.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 
 /// [AppDatabase] on PowerSync. Opened but never connected to a server in slice 001.
 class PowerSyncAppDatabase implements AppDatabase {
-  PowerSyncAppDatabase._(this._db, this._stamper);
+  PowerSyncAppDatabase._(this._db, this._stamper, this._guard);
+
+  final LicenceWriteGuard? _guard;
 
   final PowerSyncDatabase _db;
 
@@ -32,6 +35,7 @@ class PowerSyncAppDatabase implements AppDatabase {
     required CurrentIdentity identity,
     required ClockService clock,
     String? encryptionKey,
+    LicenceWriteGuard? writeGuard,
   }) async {
     final PowerSyncDatabase db = PowerSyncDatabase(
       schema: schema,
@@ -51,7 +55,7 @@ class PowerSyncAppDatabase implements AppDatabase {
       }
       rethrowAsStorage(e);
     }
-    return PowerSyncAppDatabase._(db, RowStamper(identity: identity, clock: clock));
+    return PowerSyncAppDatabase._(db, RowStamper(identity: identity, clock: clock), writeGuard);
   }
 
   @override
@@ -88,7 +92,7 @@ class PowerSyncAppDatabase implements AppDatabase {
   Future<T> writeTransaction<T>(Future<T> Function(DbTransaction tx) action) async {
     try {
       return await _db.writeTransaction((SqliteWriteContext ctx) {
-        return action(_PowerSyncTransaction(ctx, _stamper));
+        return action(_PowerSyncTransaction(ctx, _stamper, _guard));
       });
     } catch (e) {
       rethrowAsStorage(e);
@@ -131,7 +135,9 @@ class PowerSyncAppDatabase implements AppDatabase {
 }
 
 class _PowerSyncTransaction implements DbTransaction {
-  _PowerSyncTransaction(this._ctx, this._stamper);
+  _PowerSyncTransaction(this._ctx, this._stamper, this._guard);
+
+  final LicenceWriteGuard? _guard;
 
   final SqliteWriteContext _ctx;
   final RowStamper _stamper;
@@ -150,6 +156,11 @@ class _PowerSyncTransaction implements DbTransaction {
 
   @override
   Future<String> insert(String table, DbRow row) async {
+    _guard?.check(table);
+    return _insert(table, row);
+  }
+
+  Future<String> _insert(String table, DbRow row) async {
     final DbRow full = _stamper.forInsertInto(table, row);
     final List<String> cols = full.keys.toList();
     final String sql =
@@ -161,6 +172,7 @@ class _PowerSyncTransaction implements DbTransaction {
 
   @override
   Future<void> update(String table, String id, DbRow changes) async {
+    _guard?.check(table);
     final DbRow full = _stamper.forUpdateOf(table, changes);
     final List<String> cols = full.keys.toList();
     final String sql =
@@ -177,7 +189,7 @@ class _PowerSyncTransaction implements DbTransaction {
     String source = 'manual',
   }) async {
     final String now = _stamper.nowText();
-    await insert(Tables.events, <String, Object?>{
+    await _insert(Tables.events, <String, Object?>{
       'contact_id': contactId,
       'event_type_key': typeKey,
       'occurred_at': now,

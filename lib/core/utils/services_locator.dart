@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:get_it/get_it.dart';
 import 'package:synapse/core/alerts/data/alerts_repo_impl.dart';
 import 'package:synapse/core/alerts/data/alerts_service.dart';
@@ -22,6 +24,7 @@ import 'package:synapse/core/auth/data/session_datasource.dart';
 import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/data/session_remote.dart';
 import 'package:synapse/core/auth/data/session_repo_impl.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/repo/device_repo.dart';
 import 'package:synapse/core/auth/domain/repo/idle_lock_repo.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
@@ -35,6 +38,21 @@ import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
+import 'package:synapse/core/licence/data/licence_clock_debug.dart';
+import 'package:synapse/core/licence/data/licence_local_datasource.dart';
+import 'package:synapse/core/licence/data/licence_repository_impl.dart';
+import 'package:synapse/core/licence/data/licence_write_guard.dart';
+import 'package:synapse/core/licence/domain/licence_recheck.dart';
+import 'package:synapse/core/licence/domain/licence_repository.dart';
+import 'package:synapse/core/licence/domain/trusted_clock.dart';
+import 'package:synapse/core/licence/domain/usecases/check_reminder.dart';
+import 'package:synapse/core/licence/domain/usecases/mark_reminded.dart';
+import 'package:synapse/core/licence/domain/usecases/open_renewal_contact.dart';
+import 'package:synapse/core/licence/domain/usecases/record_server_contact.dart';
+import 'package:synapse/core/licence/domain/usecases/tick_trusted_clock.dart';
+import 'package:synapse/core/licence/domain/usecases/watch_licence.dart';
+import 'package:synapse/core/licence/domain/usecases/watch_licence_history.dart';
+import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
@@ -130,6 +148,7 @@ import 'package:synapse/features/today/data/datasources/local_today_datasource.d
 import 'package:synapse/features/today/data/repo/today_repo_impl.dart';
 import 'package:synapse/features/today/domain/repo/today_repo.dart';
 import 'package:synapse/features/today/domain/usecases/today_usecases.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -142,10 +161,13 @@ Future<void> setupLocator() async {
   // before both exist (the router and the lock screen see to that).
   final SessionIdentity identity = SessionIdentity();
   const SecureStore secureStore = FlutterSecureStore();
+  // The licence write guard sits inside the database so no screen can skip it.
+  final LicenceWriteGuard writeGuard = LicenceWriteGuard();
   final AppDatabase database = await DatabaseOpener.openDefault(
     secureStore: secureStore,
     identity: identity,
     clock: clock,
+    writeGuard: writeGuard,
   );
   await identity.attachDatabase(database);
   registerDependencies(
@@ -153,7 +175,9 @@ Future<void> setupLocator() async {
     clock: clock,
     identity: identity,
     secureStore: secureStore,
+    writeGuard: writeGuard,
   );
+  await getIt<TrustedClock>().load();
   if (AppEnv.isConfigured) {
     await getIt<MemberSessionPool>().restoreAll();
   }
@@ -174,6 +198,7 @@ void registerDependencies({
   required ClockService clock,
   required CurrentIdentity identity,
   SecureStore? secureStore,
+  LicenceWriteGuard? writeGuard,
 }) {
   // ========================= Core =========================
   getIt.registerSingleton<ClockService>(clock);
@@ -425,7 +450,50 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchDiagnosesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => DecideReviewFlagUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => BuildVisitSlipUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => const DocumentPrinter());
+  // slice 008 licence
+  final LicenceWriteGuard guard = writeGuard ?? LicenceWriteGuard();
+  getIt.registerSingleton<LicenceWriteGuard>(guard);
+  getIt.registerLazySingleton(() => DocumentPrinter(canPrint: () => guard.view.canPrint));
+  getIt.registerSingleton<LicenceRecheck>(LicenceRecheck());
+  getIt.registerLazySingleton(() => LicenceLocalDatasource(db: getIt()));
+  getIt.registerLazySingleton<LicenceRepository>(
+    () => LicenceRepositoryImpl(local: getIt<LicenceLocalDatasource>()),
+  );
+  getIt.registerLazySingleton(
+    () => TrustedClock(
+      pcNow: () => LicenceClockDebug.apply(getIt<ClockService>().now()),
+      store: getIt<LicenceLocalDatasource>(),
+    ),
+  );
+  getIt.registerLazySingleton(() => RecordServerContact(clock: getIt(), repo: getIt()));
+  getIt.registerLazySingleton(() => TickTrustedClock(clock: getIt()));
+  getIt.registerLazySingleton(() => CheckReminder(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkReminded(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => OpenRenewalContact(
+      launch: (Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchLicenceHistory(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => WatchLicence(
+      repo: getIt(),
+      clock: getIt(),
+      zone: () => ClinicTime.clinicZone,
+      dayChangeHour: () => getIt<ClinicRulesWatcher>().current.dayChangeHour,
+      canManageClinic: () =>
+          identity is SessionIdentity && (identity.member?.can(Permission.settingsClinic) ?? false),
+      ticks: Stream<Object?>.periodic(const Duration(minutes: 1)),
+      recheck: getIt<LicenceRecheck>().stream,
+    ),
+  );
+  getIt.registerLazySingleton(
+    () => LicenceCubit(
+      watch: getIt<WatchLicence>(),
+      tick: getIt<TickTrustedClock>(),
+      onView: guard.update,
+    ),
+  );
   // Roles and limits (slice 007)
   getIt.registerLazySingleton(() => LocalRolesDatasource(db: getIt()));
   getIt.registerLazySingleton<RolesRemote>(
@@ -660,13 +728,20 @@ Future<void> startSync() async {
     },
   );
   final UploadRemote remote = SupabaseUploadRemote(pool: pool);
-  final ServerTimeService serverTime = ServerTimeService(db: db);
+  final ServerTimeService serverTime = ServerTimeService(
+    db: db,
+    // A server contact re-anchors the licence clock, then the licence is worked out again.
+    onContact: (DateTime seen) => unawaited(
+      getIt<RecordServerContact>()(params: seen).then((_) => getIt<LicenceRecheck>().trigger()),
+    ),
+  );
   final SynapseConnector connector = SynapseConnector(
     credentials: credentials,
     remote: remote,
     issues: SyncIssuesStore(db: db),
     serverTime: serverTime,
     hasSession: (String id) => pool.clientFor(id) != null,
+    canWrite: () => getIt<LicenceWriteGuard>().view.canWrite,
   );
   final SyncController controller = SyncController(
     database: db.powerSync,

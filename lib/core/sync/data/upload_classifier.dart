@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException, PostgrestException;
+import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/safe_code.dart';
 
 /// Why a change was parked in "Needs attention" (one translation key each, in `SyncStrings`).
@@ -36,6 +37,10 @@ abstract class SyncReasons {
 
   /// The clinic's approval policy does not allow a decision made this way (PIN or remote).
   static const String approvalMode = 'approval_mode';
+
+  /// The clinic's licence had ended when the change reached the server (slice 008). The change
+  /// is kept; it can be sent again once the licence is renewed.
+  static const String licenceEnded = 'licence_ended';
 }
 
 /// The app itself refuses to send a change (a delete of a patient, an update of insert-only
@@ -78,7 +83,15 @@ abstract class UploadClassifier {
   /// Unknown errors are retried this many times, then parked (R6).
   static const int maxAttempts = 20;
 
-  static UploadDecision classify(Object error, {required int attempts}) {
+  /// [table] is the table the failed change was for; [canWrite] is whether the licence lets this
+  /// PC write now. Together they turn a bare "refused" on the two tables whose row security
+  /// checks the licence (`price_changes`, `queue_moves`) into a licence-ended park.
+  static UploadDecision classify(
+    Object error, {
+    required int attempts,
+    String? table,
+    bool canWrite = true,
+  }) {
     if (error is ChangeNotSendable) {
       return UploadDecision.park(SyncReasons.refusedByServer, serverCode: error.code);
     }
@@ -90,7 +103,7 @@ abstract class UploadClassifier {
       return UploadDecision.park(SyncReasons.memberSessionEnded, serverCode: error.code);
     }
     if (error is PostgrestException) {
-      return _postgrest(error, attempts);
+      return _postgrest(error, attempts, table: table, canWrite: canWrite);
     }
     if (_isNetwork(error)) {
       return const UploadDecision.retry();
@@ -110,7 +123,12 @@ abstract class UploadClassifier {
         type == 'WebSocketException';
   }
 
-  static UploadDecision _postgrest(PostgrestException e, int attempts) {
+  static UploadDecision _postgrest(
+    PostgrestException e,
+    int attempts, {
+    String? table,
+    required bool canWrite,
+  }) {
     final String code = (e.code ?? '').trim();
     // HTTP status codes that come back as the code when the body was not a Postgres error.
     if (RegExp(r'^5\d\d$').hasMatch(code) || code == '429' || code == '408') {
@@ -132,6 +150,14 @@ abstract class UploadClassifier {
     }
     if (code == 'P0001' && e.message.trim() == 'not_allowed') {
       return const UploadDecision.park(SyncReasons.notAllowed, serverCode: 'not_allowed');
+    }
+    if (code == 'P0001' && e.message.trim() == 'licence_ended') {
+      return const UploadDecision.park(SyncReasons.licenceEnded, serverCode: 'licence_ended');
+    }
+    if (code == '42501' &&
+        !canWrite &&
+        (table == Tables.priceChanges || table == Tables.queueMoves)) {
+      return const UploadDecision.park(SyncReasons.licenceEnded, serverCode: '42501');
     }
     if (code == 'P0001') {
       final String reason = switch (e.message.trim()) {

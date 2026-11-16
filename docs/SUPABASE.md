@@ -598,6 +598,15 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 - pgTAP `roles_security`: checks 1-9 pass; 10-15 are in the Opus review queue.
 - Owner step: deploy `powersync/sync-config.yaml` (approvals query, audit stream).
 
+### Licence states (slice 008)
+
+- Migrations (dev): `licence_state`, `platform_settings`, `licence_sync`, `record_money_licence`, `licence_write_guards`, `admin_licence_state`, `revoke_licence_helper` (applied on dev; files `20261119100000`–`…100600`).
+- `public.licence_state(org, at)` and `_licence_compute(org, at)` work the state out from `subscriptions` dates, the clinic time zone and the day-change hour. Nothing is stored. States: trial, active, grace (7 days after `ends_on`), expired, suspended. Flags: `can_write`, `can_print` (false only in suspended), `can_export` (always true). The Dart twin is `LicenceRule.evaluate`; both match `specs/008-licence-states/contracts/licence-cases.json` (`tool/gen_licence_cases.dart --check`).
+- Guarded: the 12 clinic write RPCs, `merge_row`, `record_money` and `seed_cash_accounts` refuse with `licence_ended` when `can_write` is false. Always allowed: reads, export, sign-in, device registration, and the admin console.
+- `platform_settings` holds `licence_contact` (readable by signed-in users, written only by `admin_set_platform_setting`, validated and audited). Both new tables sync download-only: `subscriptions` in the clinic stream, `platform_settings` in the global stream. Owner step: deploy `powersync/sync-config.yaml`.
+- Admin: `admin_list_clinics` adds `licence_state`, `licence_days_left`, `licence_ends_on`, `grace_until`, `pending_status`, `has_licence`; `admin_clinic_detail` adds `licence_state`; `admin_overview` adds `licence_counts` and `no_licence`. The old `licence` / `licences` keys stay for one release.
+- pgTAP: `supabase/tests/licence_states.test.sql`, plan 70 (run through `tool/pgtap_wrap.py`).
+
 ## 9. Tips and known problems
 
 | Topic | Tip |

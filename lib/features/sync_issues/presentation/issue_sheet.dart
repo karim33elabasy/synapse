@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_issue_entity.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -76,6 +77,15 @@ class _IssueBody extends StatefulWidget {
   State<_IssueBody> createState() => _IssueBodyState();
 }
 
+/// Whether the licence lets this PC write now; true where no licence cubit is provided.
+bool _licenceCanWrite(BuildContext context) {
+  try {
+    return context.select((LicenceCubit c) => c.state.canWrite);
+  } on Object {
+    return true;
+  }
+}
+
 class _IssueBodyState extends State<_IssueBody> {
   final TextEditingController _reason = TextEditingController();
   bool _discarding = false;
@@ -95,6 +105,9 @@ class _IssueBodyState extends State<_IssueBody> {
         ? (widget.state as IssueActionIdle).failure
         : null;
     final bool reasonMissing = failure is ValidationFailure;
+    // A change parked because the licence had ended can be sent again only once it can write.
+    final bool waitingForLicence =
+        issue.reasonCode == 'licence_ended' && !_licenceCanWrite(context);
     return AppSideSheet(
       title: SyncStrings.sheetTitle.tr(),
       closeTooltip: SyncStrings.close.tr(),
@@ -130,7 +143,9 @@ class _IssueBodyState extends State<_IssueBody> {
               label: SyncStrings.retry.tr(),
               icon: AppIcons.syncWaiting,
               isLoading: busy,
-              onPressed: busy ? null : () => context.read<IssueActionCubit>().retry(),
+              onPressed: busy || waitingForLicence
+                  ? null
+                  : () => context.read<IssueActionCubit>().retry(),
             ),
           ],
         ],
@@ -157,6 +172,14 @@ class _IssueBodyState extends State<_IssueBody> {
             const SizedBox(height: AppSizes.s12),
             Text(
               SyncStrings.sheetNewPatientNote.tr(),
+              style: context.type.body.copyWith(color: c.textSecondary),
+            ),
+          ],
+          if (waitingForLicence) ...<Widget>[
+            const SizedBox(height: AppSizes.s12),
+            Text(
+              SyncStrings.retryNeedsLicence.tr(),
+              key: const ValueKey<String>('issue_licence_hint'),
               style: context.type.body.copyWith(color: c.textSecondary),
             ),
           ],

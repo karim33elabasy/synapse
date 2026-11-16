@@ -49,6 +49,8 @@ void main() {
       Tables.approvals,
       Tables.approvalPinAttempts,
       Tables.guidedSteps,
+      Tables.subscriptions,
+      Tables.platformSettings,
     });
   });
 

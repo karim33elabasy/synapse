@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/manager/draft_registry.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
@@ -239,7 +240,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                   label: PatientsStrings.save.tr(),
                   shortcutHint: 'Enter',
                   isLoading: saving,
-                  onPressed: _save,
+                  onPressed: LicenceWriteScope.canWrite(context) ? _save : null,
                 ),
               ],
             ],

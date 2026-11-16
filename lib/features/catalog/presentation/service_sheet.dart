@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -266,7 +267,9 @@ class _ServiceFormState extends State<_ServiceForm> {
               key: const ValueKey<String>('service_save'),
               label: CatalogStrings.saveService.tr(),
               isLoading: state.busy,
-              onPressed: state.busy ? null : () => unawaited(cubit.saveService(_params())),
+              onPressed: state.busy || !LicenceWriteScope.canWrite(context)
+                  ? null
+                  : () => unawaited(cubit.saveService(_params())),
             ),
           ),
           child: Column(

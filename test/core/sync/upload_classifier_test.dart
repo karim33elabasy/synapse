@@ -165,6 +165,42 @@ void main() {
     });
   }
 
+  test('the server saying licence_ended parks the change as licence_ended', () {
+    final UploadDecision d = UploadClassifier.classify(
+      const PostgrestException(message: 'licence_ended', code: 'P0001'),
+      attempts: 1,
+    );
+    expect(d.action, UploadAction.park);
+    expect(d.reasonCode, 'licence_ended');
+    expect(d.serverCode, 'licence_ended');
+  });
+
+  test(
+    'a row-security refusal on price_changes or queue_moves is licence_ended only when the licence cannot write',
+    () {
+      const PostgrestException refused = PostgrestException(message: 'rls', code: '42501');
+      for (final String t in <String>['price_changes', 'queue_moves']) {
+        expect(
+          UploadClassifier.classify(refused, attempts: 1, table: t, canWrite: false).reasonCode,
+          'licence_ended',
+        );
+        expect(
+          UploadClassifier.classify(refused, attempts: 1, table: t).reasonCode,
+          'refused_by_server',
+        );
+      }
+      expect(
+        UploadClassifier.classify(
+          refused,
+          attempts: 1,
+          table: 'invoices',
+          canWrite: false,
+        ).reasonCode,
+        'refused_by_server',
+      );
+    },
+  );
+
   test('no decision ever carries a server message or patient data', () {
     final UploadDecision d = UploadClassifier.classify(
       const PostgrestException(
