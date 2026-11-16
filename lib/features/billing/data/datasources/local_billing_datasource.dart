@@ -1289,11 +1289,18 @@ class LocalBillingDatasource implements ArrivalHooks {
       }
     }
     if (r.lineDiscountMinor + r.invoiceDiscountMinor > 0) {
-      await _audit(tx, 'invoices', 'discount_given', invoiceId, <String, Object?>{
-        'line_discount_minor': r.lineDiscountMinor,
-        'invoice_discount_minor': r.invoiceDiscountMinor,
-        'subtotal_minor': r.subtotalMinor,
-      }, _blank(p.invoiceDiscountReasonText) ?? p.invoiceDiscountReasonCode);
+      await _audit(
+        tx,
+        'invoices',
+        'discount_given',
+        invoiceId,
+        <String, Object?>{
+          'line_discount_minor': r.lineDiscountMinor,
+          'invoice_discount_minor': r.invoiceDiscountMinor,
+          'subtotal_minor': r.subtotalMinor,
+        },
+        _blank(p.invoiceDiscountReasonText) ?? p.invoiceDiscountReasonCode,
+      );
     }
     await tx.insertEvent(
       contactId: p.contactId,

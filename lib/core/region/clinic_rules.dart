@@ -1,3 +1,4 @@
+import 'package:synapse/core/approvals/domain/entities/approval_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/region_defaults.dart';
 import 'package:synapse/core/region/visit_settings.dart';
@@ -52,6 +53,8 @@ class ClinicRules {
     this.use24h = false,
     this.booking = const BookingSettings(),
     this.visit = const VisitSettings(),
+    this.approval = const ApprovalPolicy(),
+    this.dayChangeHour = 4,
     this.moveReasons = defaultMoveReasons,
     this.cancelReasons = defaultCancelReasons,
     this.discountReasons = defaultDiscountReasons,
@@ -71,6 +74,9 @@ class ClinicRules {
     final Object? booking = settings['booking'];
     final Object? reasons = settings['reasons'];
     final Object? visit = settings['visit'];
+    final Object? approval = settings['approval'];
+    final Object? cash = settings['cash'];
+    final Object? dch = cash is Map ? cash['day_change_hour'] : null;
     return ClinicRules(
       country: country,
       timezone: (timezone != null && timezone.isNotEmpty) ? timezone : preset.timezone,
@@ -79,6 +85,10 @@ class ClinicRules {
       use24h: settings['clock'] == '24h',
       booking: BookingSettings.fromMap(booking is Map ? Map<String, dynamic>.from(booking) : null),
       visit: VisitSettings.fromMap(visit is Map ? Map<String, dynamic>.from(visit) : null),
+      approval: ApprovalPolicy.fromJson(
+        approval is Map ? Map<String, dynamic>.from(approval) : null,
+      ),
+      dayChangeHour: dch is num ? dch.toInt().clamp(0, 6) : 4,
       moveReasons: _list(reasons, 'move') ?? defaultMoveReasons,
       cancelReasons: _list(reasons, 'cancel') ?? defaultCancelReasons,
       discountReasons: _list(reasons, 'discount') ?? defaultDiscountReasons,
@@ -132,6 +142,10 @@ class ClinicRules {
   final bool use24h;
   final BookingSettings booking;
   final VisitSettings visit;
+  final ApprovalPolicy approval;
+
+  /// Hour (clinic-local, 0-6) when the working day turns over; `settings.cash.day_change_hour`.
+  final int dayChangeHour;
   final List<Reason> moveReasons;
   final List<Reason> cancelReasons;
   final List<Reason> discountReasons;

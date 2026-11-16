@@ -3,5 +3,6 @@ abstract class CommonStrings {
   static const String back = 'common.back';
   static const String reasonRequired = 'common.validation.reason_required';
   static const String cancel = 'common.cancel';
+  static const String close = 'common.close';
   static const String reasonTyped = 'common.reason.typed';
 }

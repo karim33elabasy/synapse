@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/alerts/domain/alerts_repo.dart';
 import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
+import 'package:synapse/core/approvals/domain/usecases/approvals_usecases.dart';
 import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/domain/repo/device_repo.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
@@ -14,6 +15,8 @@ import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/audit/data/audit_local.dart';
+import 'package:synapse/features/audit/domain/usecases/audit_usecases.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
@@ -36,6 +39,7 @@ import 'package:synapse/features/patients/domain/usecases/update_patient_usecase
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 import 'package:synapse/features/today/domain/usecases/today_usecases.dart';
 
@@ -243,6 +247,22 @@ void main() {
       getIt<TransferCashUsecase>(),
       getIt<ReverseTransferUsecase>(),
       getIt<SaveCashAccountUsecase>(),
+      getIt<WatchRolesUsecase>(),
+      getIt<AuditLocal>(),
+      getIt<WatchAuditUsecase>(),
+      getIt<ListAuditMembersUsecase>(),
+      getIt<SaveRoleUsecase>(),
+      getIt<CopyRoleUsecase>(),
+      getIt<DeleteRoleReassignUsecase>(),
+      getIt<SetMemberRoleUsecase>(),
+      getIt<WatchPendingApprovalsUsecase>(),
+      getIt<WatchApprovalsForEntityUsecase>(),
+      getIt<ListApproversUsecase>(),
+      getIt<RequestApprovalUsecase>(),
+      getIt<ApproveWithPinUsecase>(),
+      getIt<DecideApprovalUsecase>(instanceName: 'approve'),
+      getIt<DecideApprovalUsecase>(instanceName: 'reject'),
+      getIt<CancelApprovalUsecase>(),
     ];
     expect(built, everyElement(isNotNull));
   });

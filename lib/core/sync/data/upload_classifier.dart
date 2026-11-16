@@ -24,6 +24,18 @@ abstract class SyncReasons {
 
   /// The clinic refused a value (a check on the server, Postgres 23514).
   static const String invalidValue = 'invalid_value';
+
+  /// Roles change only through the role functions, not through a plain upload (slice 007).
+  static const String useRpc = 'use_rpc';
+
+  /// An approval changed in a way the rules do not allow, for example deciding one twice.
+  static const String badTransition = 'bad_transition';
+
+  /// The person who decided an approval may not decide it (role, limit, branch, own request).
+  static const String approvalNotAllowed = 'approval_not_allowed';
+
+  /// The clinic's approval policy does not allow a decision made this way (PIN or remote).
+  static const String approvalMode = 'approval_mode';
 }
 
 /// The app itself refuses to send a change (a delete of a patient, an update of insert-only
@@ -120,6 +132,18 @@ abstract class UploadClassifier {
     }
     if (code == 'P0001' && e.message.trim() == 'not_allowed') {
       return const UploadDecision.park(SyncReasons.notAllowed, serverCode: 'not_allowed');
+    }
+    if (code == 'P0001') {
+      final String reason = switch (e.message.trim()) {
+        'use_rpc' => SyncReasons.useRpc,
+        'bad_transition' => SyncReasons.badTransition,
+        'approval_not_allowed' => SyncReasons.approvalNotAllowed,
+        'approval_mode' => SyncReasons.approvalMode,
+        _ => '',
+      };
+      if (reason.isNotEmpty) {
+        return UploadDecision.park(reason, serverCode: e.message.trim());
+      }
     }
     if (code == '23514') {
       return const UploadDecision.park(SyncReasons.invalidValue, serverCode: '23514');

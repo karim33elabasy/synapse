@@ -263,6 +263,7 @@ enum ReviewRule {
   lateEntry,
   cashDifference,
   expectedMismatch,
+  approvalInvalid,
 }
 
 class ReviewFlagEntity extends Equatable {

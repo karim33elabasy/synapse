@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +34,7 @@ CurrentMember _m(String id) => CurrentMember(
 void main() {
   late FakeSessionRepo repo;
   late List<CurrentMember?> acting;
+  late StreamController<CurrentMember?> watched;
 
   SessionBloc build() {
     repo = FakeSessionRepo();
@@ -210,4 +213,38 @@ void main() {
     expect(r, isNotNull);
     expect(const Right<Failure, int>(1).isRight(), isTrue);
   });
+
+  blocTest<SessionBloc, SessionState>(
+    'role changed under an unlocked member -> rebuilt with the roleChanged flag',
+    build: () {
+      final StreamController<CurrentMember?> roles = StreamController<CurrentMember?>();
+      addTearDown(roles.close);
+      repo = FakeSessionRepo();
+      acting = <CurrentMember?>[];
+      final SessionBloc bloc = SessionBloc(
+        watchSignedInMembersUsecase: WatchSignedInMembersUsecase(repo: repo),
+        onMemberChanged: acting.add,
+        watchMember: (String id) => roles.stream,
+      );
+      watched = roles;
+      return bloc;
+    },
+    act: (SessionBloc b) async {
+      b.add(Unlocked(_m('a')));
+      await Future<void>.delayed(Duration.zero);
+      watched.add(
+        const CurrentMember(
+          memberId: 'a',
+          displayName: 'a',
+          roleKey: RoleKey.receptionist,
+          permissions: <Permission>{Permission.patientsView, Permission.billingCollect},
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+    },
+    expect: () => <Matcher>[
+      isA<SessionUnlocked>().having((SessionUnlocked s) => s.roleChanged, 'roleChanged', false),
+      isA<SessionUnlocked>().having((SessionUnlocked s) => s.roleChanged, 'roleChanged', true),
+    ],
+  );
 }

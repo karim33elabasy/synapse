@@ -39,6 +39,9 @@ abstract class Tables {
   static const String cashDays = 'cash_days';
   static const String cashDayClosings = 'cash_day_closings';
   static const String cashTransfers = 'cash_transfers';
+  // Slice 007: approvals merge (merge_row); the PIN attempt counter never leaves the PC.
+  static const String approvals = 'approvals';
+  static const String approvalPinAttempts = 'approval_pin_attempts';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -75,5 +78,6 @@ abstract class Tables {
     cashDays,
     cashDayClosings,
     cashTransfers,
+    approvals,
   };
 }

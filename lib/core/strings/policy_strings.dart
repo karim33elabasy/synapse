@@ -1,0 +1,41 @@
+/// Keys for policy (`policy.*`).
+abstract class PolicyStrings {
+  static const String policyTitle = 'policy.title';
+  static const String policySave = 'policy.save';
+  static const String policySaved = 'policy.saved';
+  static const String policyExpiry = 'policy.expiry';
+  static const String policyExpiryHint = 'policy.expiry_hint';
+  static const String policyExpiryDayChange = 'policy.expiry_day_change';
+  static const String policyExpiryAfterHours = 'policy.expiry_after_hours';
+  static const String policyExpiryHours = 'policy.expiry_hours';
+  static const String policyMode = 'policy.mode';
+  static const String policyModeHint = 'policy.mode_hint';
+  static const String policyModeBoth = 'policy.mode_both';
+  static const String policyModePinOnly = 'policy.mode_pin_only';
+  static const String policyModeRemoteOnly = 'policy.mode_remote_only';
+  static const String policyAuditVisibility = 'policy.audit_visibility';
+  static const String policyAuditVisibilityHint = 'policy.audit_visibility_hint';
+  static const String policyAuditByPermission = 'policy.audit_by_permission';
+  static const String policyAuditOwnerOnly = 'policy.audit_owner_only';
+  static const String policyDaysBackMode = 'policy.days_back_mode';
+  static const String policyDaysBackHint = 'policy.days_back_hint';
+  static const String policyDaysWorking = 'policy.days_working';
+  static const String policyDaysCalendar = 'policy.days_calendar';
+  static const String policyWeeklyOff = 'policy.weekly_off';
+  static const String policyWeeklyOffHint = 'policy.weekly_off_hint';
+  static const String policyPresetEgypt = 'policy.preset_egypt';
+  static const String policyPresetGulf = 'policy.preset_gulf';
+  static const String policyDiscountMode = 'policy.discount_mode';
+  static const String policyDiscountModeHint = 'policy.discount_mode_hint';
+  static const String policyDiscountPercent = 'policy.discount_percent';
+  static const String policyDiscountAmount = 'policy.discount_amount';
+  static const String policyAmountStepTitle = 'policy.amount_step_title';
+  static const String policyNewRoleDefaults = 'policy.new_role_defaults';
+  static const String policyNewRoleDefaultsHint = 'policy.new_role_defaults_hint';
+  static const String policyErrAmountMissing = 'policy.err_amount_missing';
+  static const String policyErrHours = 'policy.err_hours';
+  static const String policyErrGeneric = 'policy.err_generic';
+  static const String policyLoading = 'policy.loading';
+  static const String policyError = 'policy.error';
+  static const String policyOfflineStale = 'policy.offline_stale';
+}

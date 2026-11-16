@@ -47,6 +47,9 @@ abstract class InvoiceLinesCols {
   static const String doctorId = 'doctor_id';
   static const String externalCostMinor = 'external_cost_minor';
   static const String sort = 'sort';
+
+  /// The approval this row cites (slice 007); null when none was needed.
+  static const String approvalId = 'approval_id';
 }
 
 abstract class InvoiceVoidsCols {
@@ -55,6 +58,9 @@ abstract class InvoiceVoidsCols {
   static const String reasonText = 'reason_text';
   static const String voidedBy = 'voided_by';
   static const String voidedAt = 'voided_at';
+
+  /// The approval this row cites (slice 007); null when none was needed.
+  static const String approvalId = 'approval_id';
 }
 
 abstract class PaymentsCols {
@@ -74,6 +80,9 @@ abstract class PaymentsCols {
   static const String receivedBy = 'received_by';
   static const String paidAt = 'paid_at';
   static const String cashDayId = 'cash_day_id';
+
+  /// The approval this row cites (slice 007); null when none was needed.
+  static const String approvalId = 'approval_id';
 }
 
 abstract class ReviewFlagsCols {

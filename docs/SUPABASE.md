@@ -588,6 +588,16 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 - The page is `admin/index.html` (static; Supabase serves no HTML on `*.supabase.co`). Plan:
   `specs/admin-console/plan.md`.
 
+### Roles, limits and approvals (slice 007, 2026-11-16)
+
+- Applied to dev via MCP (versions in `specs/007-roles-limits-approvals/notes.md`): custom roles, the
+  20-key permission catalogue, `approvals`, widened audit/review-flag checks, role RPCs (`save_role`,
+  `copy_role`, `delete_role_reassign`, `set_member_role`, `set_role_money`), `record_money` limit flags,
+  `merge_row` rules for roles and approvals, `expire_approvals_cron` (pg_cron, 15 min),
+  `set_clinic_rules` approvals patch, `admin_roles_health`.
+- pgTAP `roles_security`: checks 1-9 pass; 10-15 are in the Opus review queue.
+- Owner step: deploy `powersync/sync-config.yaml` (approvals query, audit stream).
+
 ## 9. Tips and known problems
 
 | Topic | Tip |

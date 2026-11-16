@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
@@ -27,6 +28,16 @@ class Started extends SessionEvent {
 /// A member typed the right PIN (or just chose one) and is now working.
 class Unlocked extends SessionEvent {
   const Unlocked(this.member);
+
+  final CurrentMember member;
+
+  @override
+  List<Object?> get props => <Object?>[member];
+}
+
+/// The unlocked member's role changed on the server (permissions or limits).
+class RoleRefreshed extends SessionEvent {
+  const RoleRefreshed(this.member);
 
   final CurrentMember member;
 
@@ -99,12 +110,15 @@ class SessionLocked extends SessionState {
 }
 
 class SessionUnlocked extends SessionState {
-  const SessionUnlocked(this.member);
+  const SessionUnlocked(this.member, {this.roleChanged = false});
 
   final CurrentMember member;
 
+  /// True once after the role changed under a working member: the screen shows a calm banner.
+  final bool roleChanged;
+
   @override
-  List<Object?> get props => <Object?>[member];
+  List<Object?> get props => <Object?>[member, roleChanged];
 }
 
 // ----------------------------------------------------------------------------- bloc
@@ -116,10 +130,11 @@ class SessionUnlocked extends SessionState {
 /// [onMemberChanged] tells the rest of the app who is acting (the stamp identity); it gets
 /// null whenever nobody is unlocked.
 class SessionBloc extends Bloc<SessionEvent, SessionState> {
-  SessionBloc({required this.watchSignedInMembersUsecase, this.onMemberChanged})
+  SessionBloc({required this.watchSignedInMembersUsecase, this.onMemberChanged, this.watchMember})
     : super(const SessionStarting()) {
     on<Started>(_onStarted);
     on<Unlocked>(_onUnlocked);
+    on<RoleRefreshed>(_onRoleRefreshed);
     on<LockRequested>((LockRequested e, Emitter<SessionState> emit) => _lock(emit));
     on<IdleElapsed>((IdleElapsed e, Emitter<SessionState> emit) => _lock(emit));
     on<SwitchUserRequested>((SwitchUserRequested e, Emitter<SessionState> emit) => _lock(emit));
@@ -129,6 +144,10 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
 
   final WatchSignedInMembersUsecase watchSignedInMembersUsecase;
   final void Function(CurrentMember? member)? onMemberChanged;
+
+  /// Follows the member's role while unlocked; null in tests that do not need it.
+  final Stream<CurrentMember?> Function(String memberId)? watchMember;
+  StreamSubscription<CurrentMember?>? _memberSub;
 
   StreamSubscription<Either<Failure, List<SignedInMemberEntity>>>? _subscription;
   List<SignedInMemberEntity> _members = const <SignedInMemberEntity>[];
@@ -148,11 +167,32 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   void _onUnlocked(Unlocked event, Emitter<SessionState> emit) {
     onMemberChanged?.call(event.member);
     emit(SessionUnlocked(event.member));
+    _memberSub?.cancel();
+    final Stream<CurrentMember?>? stream = watchMember?.call(event.member.memberId);
+    _memberSub = stream?.listen((CurrentMember? m) {
+      final SessionState s = state;
+      if (m != null && s is SessionUnlocked) {
+        // Set and limits compared by value: every write to members/roles re-emits the same role.
+        if (!setEquals(m.permissions, s.member.permissions) || m.limits != s.member.limits) {
+          add(RoleRefreshed(m));
+        }
+      }
+    });
+  }
+
+  void _onRoleRefreshed(RoleRefreshed event, Emitter<SessionState> emit) {
+    final SessionState s = state;
+    if (s is! SessionUnlocked || s.member.memberId != event.member.memberId) {
+      return;
+    }
+    onMemberChanged?.call(event.member);
+    emit(SessionUnlocked(event.member, roleChanged: true));
   }
 
   void _lock(Emitter<SessionState> emit) {
     final SessionState current = state;
     if (current is SessionUnlocked) {
+      _memberSub?.cancel();
       onMemberChanged?.call(null);
       emit(SessionLocked(lastMemberId: current.member.memberId, members: _members));
     }
@@ -208,6 +248,7 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   @override
   Future<void> close() {
     _subscription?.cancel();
+    _memberSub?.cancel();
     return super.close();
   }
 }

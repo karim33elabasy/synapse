@@ -3,12 +3,20 @@ import 'package:synapse/core/alerts/data/alerts_repo_impl.dart';
 import 'package:synapse/core/alerts/data/alerts_service.dart';
 import 'package:synapse/core/alerts/domain/alerts_repo.dart';
 import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
+import 'package:synapse/core/approvals/data/approvals_local.dart';
+import 'package:synapse/core/approvals/data/approvals_repo_impl.dart';
+import 'package:synapse/core/approvals/data/pin_lock.dart';
+import 'package:synapse/core/approvals/domain/approval_rules.dart';
+import 'package:synapse/core/approvals/domain/entities/approval.dart';
+import 'package:synapse/core/approvals/domain/repo/approvals_repo.dart';
+import 'package:synapse/core/approvals/domain/usecases/approvals_usecases.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/data/device_datasource.dart';
 import 'package:synapse/core/auth/data/device_remote.dart';
 import 'package:synapse/core/auth/data/device_repo_impl.dart';
 import 'package:synapse/core/auth/data/idle_lock_repo_impl.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
+import 'package:synapse/core/auth/data/pin_hasher.dart';
 import 'package:synapse/core/auth/data/session_datasource.dart';
 import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/data/session_remote.dart';
@@ -26,6 +34,7 @@ import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
@@ -46,10 +55,13 @@ import 'package:synapse/core/sync/data/upload_remote.dart';
 import 'package:synapse/core/sync/domain/repo/sync_repo.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/core/utils/app_logger.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/features/audit/data/audit_local.dart';
+import 'package:synapse/features/audit/domain/usecases/audit_usecases.dart';
 import 'package:synapse/features/billing/data/billing_remote.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
 import 'package:synapse/features/billing/data/repo/billing_repo_impl.dart';
@@ -98,6 +110,11 @@ import 'package:synapse/features/queue/data/datasources/local_queue_datasource.d
 import 'package:synapse/features/queue/data/repo/queue_repo_impl.dart';
 import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+import 'package:synapse/features/roles/data/datasources/local_roles_datasource.dart';
+import 'package:synapse/features/roles/data/repo/roles_repo_impl.dart';
+import 'package:synapse/features/roles/data/roles_remote.dart';
+import 'package:synapse/features/roles/domain/repo/roles_repo.dart';
+import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
 import 'package:synapse/features/settings/data/clinic_settings_repo_impl.dart';
 import 'package:synapse/features/settings/data/settings_remote.dart';
 import 'package:synapse/features/settings/data/staff_repo_impl.dart';
@@ -408,6 +425,87 @@ void registerDependencies({
   getIt.registerLazySingleton(() => DecideReviewFlagUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => BuildVisitSlipUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => const DocumentPrinter());
+  // Roles and limits (slice 007)
+  getIt.registerLazySingleton(() => LocalRolesDatasource(db: getIt()));
+  getIt.registerLazySingleton<RolesRemote>(
+    () => SupabaseRolesRemote(pool: getIt<MemberSessionPool>()),
+  );
+  getIt.registerLazySingleton<RolesRepo>(
+    () => RolesRepoImpl(local: getIt(), remote: getIt(), identity: getIt()),
+  );
+  getIt.registerLazySingleton(() => WatchRolesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => SaveRoleUsecase(repo: getIt(), member: () => getIt<SessionIdentity>().member),
+  );
+  getIt.registerLazySingleton(
+    () => CopyRoleUsecase(repo: getIt(), member: () => getIt<SessionIdentity>().member),
+  );
+  getIt.registerLazySingleton(
+    () => DeleteRoleReassignUsecase(repo: getIt(), member: () => getIt<SessionIdentity>().member),
+  );
+  getIt.registerLazySingleton(
+    () => SetMemberRoleUsecase(repo: getIt(), member: () => getIt<SessionIdentity>().member),
+  );
+  // slice 007 use cases (audit)
+  getIt.registerLazySingleton(() => AuditLocal(db: getIt()));
+  getIt.registerLazySingleton(
+    () => WatchAuditUsecase(local: getIt(), member: () => getIt<SessionIdentity>().member),
+  );
+  getIt.registerLazySingleton(() => ListAuditMembersUsecase(local: getIt()));
+  // slice 007 use cases (approvals)
+  getIt.registerLazySingleton(() => ApprovalsLocal(db: getIt(), clock: getIt()));
+  getIt.registerLazySingleton<ApprovalsRepo>(
+    () => ApprovalsRepoImpl(local: getIt(), identity: getIt()),
+  );
+  getIt.registerLazySingleton(() => PinLock(db: getIt(), clock: getIt()));
+  getIt.registerLazySingleton(
+    () =>
+        WatchPendingApprovalsUsecase(repo: getIt(), member: () => getIt<SessionIdentity>().member),
+  );
+  getIt.registerLazySingleton(() => WatchApprovalsForEntityUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ListApproversUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => RequestApprovalUsecase(
+      repo: getIt(),
+      now: () => getIt<ClockService>().now(),
+      timezone: () => getIt<ClinicRulesWatcher>().current.timezone,
+      dayChangeHour: () => getIt<ClinicRulesWatcher>().current.dayChangeHour,
+    ),
+  );
+  getIt.registerLazySingleton(
+    () => ApproveWithPinUsecase(
+      repo: getIt(),
+      lock: getIt(),
+      hasher: const PinHasher(),
+      policy: () => getIt<ClinicRulesWatcher>().current.approval,
+      expired: _approvalExpired,
+    ),
+  );
+  getIt.registerLazySingleton(
+    () => DecideApprovalUsecase(
+      repo: getIt(),
+      member: () => getIt<SessionIdentity>().member,
+      policy: () => getIt<ClinicRulesWatcher>().current.approval,
+      deviceId: () => getIt<CurrentIdentity>().deviceId,
+      approve: true,
+      expired: _approvalExpired,
+    ),
+    instanceName: 'approve',
+  );
+  getIt.registerLazySingleton(
+    () => DecideApprovalUsecase(
+      repo: getIt(),
+      member: () => getIt<SessionIdentity>().member,
+      policy: () => getIt<ClinicRulesWatcher>().current.approval,
+      deviceId: () => getIt<CurrentIdentity>().deviceId,
+      approve: false,
+      expired: _approvalExpired,
+    ),
+    instanceName: 'reject',
+  );
+  getIt.registerLazySingleton(
+    () => CancelApprovalUsecase(repo: getIt(), member: () => getIt<SessionIdentity>().member),
+  );
   // Catalog (slice 003)
   getIt.registerLazySingleton<PresetRepo>(() => PresetRepoImpl(source: getIt()));
   getIt.registerLazySingleton<CatalogRepo>(() => CatalogRepoImpl(datasource: getIt()));
@@ -584,4 +682,16 @@ Future<void> startSync() async {
   getIt.registerSingleton<ServerTimeService>(serverTime);
   getIt.registerSingleton<SyncController>(controller);
   await controller.start();
+}
+
+/// A request has run out by the clinic's own clock, day-change hour and expiry policy.
+bool _approvalExpired(Approval a) {
+  final ClinicRules r = getIt<ClinicRulesWatcher>().current;
+  final ClinicNow n = ClinicTime.at(getIt<ClockService>().now().toUtc(), r.timezone);
+  return ApprovalRules.isExpired(
+    a,
+    n.date.add(Duration(minutes: n.minutes)),
+    r.dayChangeHour,
+    r.approval,
+  );
 }

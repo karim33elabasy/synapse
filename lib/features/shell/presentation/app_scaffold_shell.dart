@@ -71,35 +71,37 @@ class AppScaffoldShell extends StatelessWidget {
   Widget _frame(BuildContext context, bool wide, double gutter) {
     return Material(
       color: context.colors.canvas,
-      child: Row(
-        children: <Widget>[
-          AppRail(
-            currentLocation: location,
-            expanded: wide,
-            onSelect: (RailDestination d) => context.go(d.route),
-          ),
-          Expanded(
-            child: Column(
-              children: <Widget>[
-                AppTopBar(
-                  onSearch: () => _openSearch(context),
-                  registration: registration,
-                  userName: userName,
-                  onLock: onLock,
-                  onSwitchUser: onSwitchUser,
-                  onChangePin: onChangePin,
-                  onOpenAttention: () => context.go(AppRoutes.syncAttention),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter, gutter, 0),
-                    child: child,
-                  ),
-                ),
-              ],
+      child: SafeArea(
+        child: Row(
+          children: <Widget>[
+            AppRail(
+              currentLocation: location,
+              expanded: wide,
+              onSelect: (RailDestination d) => context.go(d.route),
             ),
-          ),
-        ],
+            Expanded(
+              child: Column(
+                children: <Widget>[
+                  AppTopBar(
+                    onSearch: () => _openSearch(context),
+                    registration: registration,
+                    userName: userName,
+                    onLock: onLock,
+                    onSwitchUser: onSwitchUser,
+                    onChangePin: onChangePin,
+                    onOpenAttention: () => context.go(AppRoutes.syncAttention),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter, gutter, 0),
+                      child: child,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

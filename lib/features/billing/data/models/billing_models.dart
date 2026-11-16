@@ -125,6 +125,7 @@ abstract class BillingModels {
         'late_entry' => ReviewRule.lateEntry,
         'cash_difference' => ReviewRule.cashDifference,
         'expected_mismatch' => ReviewRule.expectedMismatch,
+        'approval_invalid' => ReviewRule.approvalInvalid,
         _ => ReviewRule.totalsMismatch,
       },
       details: details,

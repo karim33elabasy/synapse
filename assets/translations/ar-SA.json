@@ -6,6 +6,7 @@
     },
     "back": "رجوع",
     "cancel": "إلغاء",
+    "close": "إغلاق",
     "reason": {
       "typed": "أو اكتب سبب ثاني"
     }
@@ -530,7 +531,11 @@
       "refused_by_server": "العيادة رفضت هذا التعديل.",
       "could_not_send": "ما قدرنا نرسل هذا التعديل بعد محاولات كثيرة.",
       "not_allowed": "دورك ما يسمح بهذا التعديل. اسأل صاحب العيادة.",
-      "invalid_value": "العيادة رفضت قيمة في هذا التعديل."
+      "invalid_value": "العيادة رفضت قيمة في هذا التعديل.",
+      "use_rpc": "لا يمكن إرسال هذا التغيير كما هو. تُعدَّل الأدوار من شاشة الأدوار.",
+      "bad_transition": "تم البت في هذا الطلب من قبل أو لا يمكن تغييره بهذه الطريقة.",
+      "approval_not_allowed": "الشخص الذي بتّ في هذا الطلب غير مخوّل بذلك.",
+      "approval_mode": "إعداد الموافقات في العيادة لا يسمح بقرار بهذه الطريقة."
     },
     "sheet": {
       "title": "تعديل مرفوض",
@@ -1418,6 +1423,7 @@
       "reversed": "انعكست",
       "rule": {
         "over_discount_limit": "خصم أكبر من الحد",
+        "approval_invalid": "الموافقة على هذا القيد غير صالحة",
         "no_permission": "انعملت بدون صلاحية",
         "member_disabled": "انعملت من موظف انقفل حسابه",
         "over_refund": "استرداد أكبر من المدفوع",
@@ -1740,5 +1746,302 @@
     },
     "colleague": "زميلك",
     "colleague_empty": "خلّصنا كل شي الحين. بقولك اللي بعده."
+  },
+  "permissions": {
+    "patients": {
+      "view": {
+        "title": "عرض المرضى",
+        "hint": "فتح قائمة المرضى وملفاتهم."
+      },
+      "create": {
+        "title": "إضافة مرضى جدد",
+        "hint": "تسجيل مريض جديد."
+      },
+      "edit": {
+        "title": "تعديل بيانات المرضى",
+        "hint": "تغيير بيانات المريض."
+      }
+    },
+    "appointments": {
+      "manage": {
+        "title": "حجز المواعيد ونقلها",
+        "hint": "حجز المواعيد ونقلها وإلغاؤها."
+      }
+    },
+    "queue": {
+      "manage": {
+        "title": "إدارة الطابور",
+        "hint": "تسجيل وصول المرضى والنداء عليهم."
+      }
+    },
+    "visits": {
+      "record": {
+        "title": "تسجيل الزيارات",
+        "hint": "كتابة الزيارات والعلاجات."
+      }
+    },
+    "billing": {
+      "collect": {
+        "title": "تحصيل الدفعات",
+        "hint": "استلام الدفعات ومنح الخصم ضمن الحد."
+      },
+      "void": {
+        "title": "إلغاء الدفعات",
+        "hint": "إلغاء دفعة تم استلامها."
+      },
+      "refund": {
+        "title": "رد المبالغ",
+        "hint": "إرجاع مبلغ للمريض."
+      },
+      "review": {
+        "title": "مراجعة تنبيهات المال",
+        "hint": "عرض الصفوف المالية المعلّمة وإغلاقها."
+      }
+    },
+    "cash": {
+      "manage": {
+        "title": "فتح يوم الصندوق وإقفاله",
+        "hint": "عد الدرج وإقفال اليوم."
+      },
+      "oversee": {
+        "title": "متابعة كل أيام الصندوق",
+        "hint": "عرض أي يوم صندوق وإعادة فتحه."
+      }
+    },
+    "settings": {
+      "clinic": {
+        "title": "تغيير إعدادات العيادة",
+        "hint": "تعديل بيانات العيادة وقواعدها."
+      }
+    },
+    "catalog": {
+      "manage": {
+        "title": "إدارة قائمة الأسعار",
+        "hint": "تعديل العلاجات والأسعار."
+      }
+    },
+    "doctors": {
+      "manage": {
+        "title": "إدارة الأطباء",
+        "hint": "إضافة الأطباء وجداولهم."
+      }
+    },
+    "staff": {
+      "manage": {
+        "title": "إدارة الفريق والأدوار",
+        "hint": "دعوة الموظفين وتغيير الأدوار والحدود."
+      }
+    },
+    "devices": {
+      "register": {
+        "title": "تسجيل الأجهزة",
+        "hint": "السماح لجهاز جديد بالانضمام للعيادة."
+      }
+    },
+    "sync": {
+      "discard": {
+        "title": "تجاهل مشاكل المزامنة",
+        "hint": "حذف تغيير تعذرت مزامنته."
+      }
+    },
+    "admin": {
+      "approve_requests": {
+        "title": "الموافقة على الطلبات",
+        "hint": "الموافقة على الخصومات والمرتجعات والتعديلات المتأخرة."
+      },
+      "view_audit_log": {
+        "title": "عرض سجل التغييرات",
+        "hint": "قراءة من غيّر ماذا."
+      }
+    }
+  },
+  "permission_groups": {
+    "patients": "المرضى",
+    "appointments": "المواعيد والطابور",
+    "visits": "الزيارات",
+    "billing": "الحسابات",
+    "cash": "الصندوق",
+    "clinic_setup": "إعداد العيادة",
+    "staff_devices": "الفريق والأجهزة",
+    "approvals_audit": "الموافقات والسجل"
+  },
+  "roles": {
+    "title": "الأدوار",
+    "new": "دور جديد",
+    "copy": "نسخ",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "rename": "تغيير الاسم",
+    "save": "حفظ الدور",
+    "cancel": "إلغاء",
+    "name": "الاسم",
+    "tab_permissions": "الصلاحيات",
+    "tab_limits": "الحدود",
+    "tab_branches": "الفروع",
+    "members": "{} أعضاء",
+    "custom": "مخصص",
+    "copied_from": "منسوخ من {}",
+    "owner_locked": "دور المالك لديه دائمًا كل الصلاحيات",
+    "empty_title": "أنشئ دورًا للاستقبال",
+    "empty_action": "دور جديد",
+    "group_all": "الكل",
+    "group_none": "لا شيء",
+    "group_count": "{} من {}",
+    "also_turned_on": "تم تفعيل {} أيضًا لأنه مطلوب",
+    "also_turned_off": "تم إيقاف {} أيضًا لأنه يحتاج هذا",
+    "sensitive_hint": "حساسة: يرجى الحذر",
+    "limit_discount": "الخصم حتى",
+    "limit_discount_amount": "الخصم حتى (مبلغ)",
+    "limit_days_back": "يمكن التعديل",
+    "days_today": "اليوم فقط",
+    "days_n": "آخر {} يوم",
+    "days_unlimited": "بلا حد",
+    "limit_approve": "يوافق على طلبات حتى",
+    "branches_all": "كل الفروع",
+    "branches_only": "هذه الفروع فقط",
+    "summary_title": "حفظ التغييرات على {}؟",
+    "summary_members": "{} أعضاء سيتأثرون",
+    "summary_added": "أضيف",
+    "summary_removed": "أزيل",
+    "summary_sensitive": "تغييرات حساسة",
+    "delete_title": "حذف {}؟",
+    "delete_move": "نقل {} أعضاء إلى",
+    "err_name_taken": "هذا الاسم مستخدم",
+    "err_name_invalid": "الاسم من 1 إلى 40 حرفًا",
+    "err_no_branch": "اختر فرعًا واحدًا على الأقل",
+    "err_approve_limit": "حد الموافقة لا يتجاوز حد الخصم",
+    "err_role_in_use": "ما زال بعض الأعضاء على هذا الدور",
+    "err_last_owner": "يجب وجود مالك واحد على الأقل",
+    "err_owner_locked": "لا يمكن تغيير دور المالك",
+    "err_offline": "لا يمكن تغيير الأدوار إلا عند الاتصال",
+    "err_generic": "تعذر حفظ الدور",
+    "saved": "تم حفظ الدور",
+    "changed_banner": "تم تحديث صلاحياتك من قبل مالك العيادة.",
+    "no_access": "ليس لديك صلاحية",
+    "back_today": "العودة إلى اليوم",
+    "loading": "جارٍ تحميل الأدوار",
+    "error": "تعذر تحميل الأدوار",
+    "offline_stale": "دون اتصال: عرض الأدوار المحفوظة",
+    "summary_limits": "الحدود",
+    "limit_no_discount": "بلا خصم",
+    "approves": "يوافق"
+  },
+  "approvals": {
+    "title": "الموافقات",
+    "needs_manager": "هذا يحتاج إلى مدير",
+    "discount_over": "خصم {}٪ · حدك {}٪",
+    "refund_over": "استرجاع {}",
+    "void_over": "إلغاء دفعة {}",
+    "late_change": "تعديل أقدم من حدك ({} يوم)",
+    "reason": "السبب",
+    "reason_hint": "3 أحرف على الأقل",
+    "approve_here": "وافق هنا",
+    "manager": "المدير",
+    "pin": "الرقم السري",
+    "approve": "موافقة",
+    "reject": "رفض",
+    "reject_reason": "السبب (اختياري)",
+    "send_request": "إرسال الطلب",
+    "send_title": "إرسال إلى مدير",
+    "send_hint": "يمكنك متابعة العمل وسنخبرك عند البت.",
+    "wrong_pin": "رقم خاطئ، بقي {} محاولات",
+    "pin_locked": "رقم {} مقفل على هذا الجهاز. أرسل الطلب بدلًا من ذلك.",
+    "waiting": "بانتظار الموافقة",
+    "status_pending": "بالانتظار",
+    "status_approved": "تمت الموافقة",
+    "status_rejected": "مرفوض",
+    "status_expired": "منتهي",
+    "status_no_longer_needed": "لم يعد مطلوبًا",
+    "empty": "لا شيء بانتظارك",
+    "loading": "جارٍ تحميل الطلبات",
+    "error": "تعذر تحميل الطلبات",
+    "offline_stale": "دون اتصال: عرض الطلبات المحفوظة",
+    "requested_by": "طلب من {}",
+    "waiting_since": "بالانتظار منذ {}",
+    "new_request_toast": "{} يحتاج موافقتك",
+    "decided_approved": "تمت الموافقة على طلبك",
+    "decided_rejected": "تم رفض طلبك",
+    "err_self": "لا يمكنك الموافقة على طلبك",
+    "err_limit": "هذا فوق حد الموافق",
+    "err_branch": "الموافق لا يغطي هذا الفرع",
+    "err_not_pending": "تم البت في هذا الطلب مسبقًا",
+    "err_reason": "أضف سببًا من 3 أحرف على الأقل",
+    "err_mode": "طريقة الموافقة هذه معطلة من الإعدادات",
+    "err_generic": "تعذر إتمام الموافقة",
+    "by_pin": "بالرقم السري",
+    "remote": "من جهاز آخر",
+    "reason_used": "تستخدم مرة واحدة"
+  },
+  "audit": {
+    "title": "سجل التغييرات",
+    "empty": "لا نشاط في هذه الفترة",
+    "loading": "جارٍ تحميل السجل",
+    "error": "تعذر تحميل السجل",
+    "offline_stale": "دون اتصال: عرض السجل المحفوظ",
+    "filter_who": "من",
+    "filter_what": "ماذا",
+    "filter_range": "التواريخ",
+    "filter_all": "الكل",
+    "group_roles": "الأدوار",
+    "group_approvals": "الموافقات",
+    "group_money": "المال",
+    "search": "بحث",
+    "role_created": "أنشأ دور {}",
+    "role_saved": "حفظ دور {}",
+    "role_copied": "نسخ دور {}",
+    "role_deleted": "حذف دور {}",
+    "member_role_reassigned": "نقل {} إلى دور آخر",
+    "approval_requested": "طلب الموافقة على {}",
+    "approval_decided": "{} الطلب",
+    "approval_expired": "انتهت صلاحية طلب",
+    "approval_pin_locked": "قُفل رقم موافق على جهاز",
+    "approval_policy_changed": "غيّر سياسة الموافقات",
+    "added": "أضيف",
+    "removed": "أزيل",
+    "limits_before": "قبل",
+    "limits_after": "بعد",
+    "details": "التفاصيل",
+    "load_more": "عرض المزيد",
+    "visibility_switch": "عرض سجل التغييرات"
+  },
+  "policy": {
+    "title": "سياسة الموافقات والحدود",
+    "save": "حفظ السياسة",
+    "saved": "تم حفظ السياسة",
+    "expiry": "متى ينتهي الطلب",
+    "expiry_hint": "عند تغيير اليوم أو بعد عدد من الساعات.",
+    "expiry_day_change": "عند تغيير اليوم",
+    "expiry_after_hours": "بعد {} ساعة",
+    "expiry_hours": "الساعات (من 1 إلى 72)",
+    "mode": "كيف تتم الموافقات",
+    "mode_hint": "بالرقم السري على هذا الجهاز أو من جهاز آخر أو كليهما.",
+    "mode_both": "رقم سري أو عن بعد",
+    "mode_pin_only": "رقم سري فقط",
+    "mode_remote_only": "عن بعد فقط",
+    "audit_visibility": "من يرى سجل التغييرات",
+    "audit_visibility_hint": "الأعضاء المسموح لهم أو المالك فقط.",
+    "audit_by_permission": "الأعضاء المسموح لهم",
+    "audit_owner_only": "المالك فقط",
+    "days_back_mode": "يُحسب \"عدد الأيام\"",
+    "days_back_hint": "أيام العمل تتخطى العطلة الأسبوعية.",
+    "days_working": "أيام العمل",
+    "days_calendar": "أيام التقويم",
+    "weekly_off": "العطلة الأسبوعية",
+    "weekly_off_hint": "اختر أيام إغلاق العيادة.",
+    "preset_egypt": "مصر (الجمعة)",
+    "preset_gulf": "الخليج (الجمعة + السبت)",
+    "discount_mode": "حد الخصم",
+    "discount_mode_hint": "نسبة أو مبلغ ثابت بعملة العيادة.",
+    "discount_percent": "نسبة",
+    "discount_amount": "مبلغ ثابت",
+    "amount_step_title": "حدد المبلغ لكل دور",
+    "new_role_defaults": "الحدود الابتدائية للأدوار الجديدة",
+    "new_role_defaults_hint": "تبدأ الأدوار الجديدة بهذه الحدود.",
+    "err_amount_missing": "حدد مبلغًا لكل دور لديه خصم",
+    "err_hours": "الساعات من 1 إلى 72",
+    "err_generic": "تعذر حفظ السياسة",
+    "loading": "جارٍ تحميل السياسة",
+    "error": "تعذر تحميل السياسة",
+    "offline_stale": "دون اتصال: عرض السياسة المحفوظة"
   }
 }

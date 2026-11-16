@@ -1,0 +1,117 @@
+/// The eight groups of the permission catalogue (specs/007 data-model §2).
+enum PermissionGroup {
+  patients,
+  appointmentsQueue,
+  visits,
+  billing,
+  cash,
+  clinicSetup,
+  staffDevices,
+  approvalsAudit,
+}
+
+/// One permission key with its group, the keys it needs and whether it is sensitive.
+class PermissionDef {
+  const PermissionDef(
+    this.key,
+    this.group, {
+    this.requires = const <String>[],
+    this.isSensitive = false,
+  });
+
+  final String key;
+  final PermissionGroup group;
+  final List<String> requires;
+  final bool isSensitive;
+}
+
+/// Why a set of keys cannot be saved.
+sealed class PermissionProblem {
+  const PermissionProblem();
+}
+
+class UnknownKey extends PermissionProblem {
+  const UnknownKey(this.key);
+  final String key;
+}
+
+class MissingDependency extends PermissionProblem {
+  const MissingDependency(this.key, this.needs);
+  final String key;
+  final String needs;
+}
+
+/// Mirrors `public.permission_catalogue()`; a test compares both with the shared fixture.
+abstract final class PermissionCatalogue {
+  static const List<PermissionDef> all = <PermissionDef>[
+    PermissionDef('patients.view', PermissionGroup.patients),
+    PermissionDef('patients.create', PermissionGroup.patients, requires: <String>['patients.view']),
+    PermissionDef('patients.edit', PermissionGroup.patients, requires: <String>['patients.view']),
+    PermissionDef(
+      'appointments.manage',
+      PermissionGroup.appointmentsQueue,
+      requires: <String>['patients.view'],
+    ),
+    PermissionDef(
+      'queue.manage',
+      PermissionGroup.appointmentsQueue,
+      requires: <String>['patients.view'],
+    ),
+    PermissionDef('visits.record', PermissionGroup.visits, requires: <String>['patients.view']),
+    PermissionDef('billing.collect', PermissionGroup.billing),
+    PermissionDef(
+      'billing.void',
+      PermissionGroup.billing,
+      requires: <String>['billing.collect'],
+      isSensitive: true,
+    ),
+    PermissionDef(
+      'billing.refund',
+      PermissionGroup.billing,
+      requires: <String>['billing.collect'],
+      isSensitive: true,
+    ),
+    PermissionDef('billing.review', PermissionGroup.billing, isSensitive: true),
+    PermissionDef('cash.manage', PermissionGroup.cash),
+    PermissionDef(
+      'cash.oversee',
+      PermissionGroup.cash,
+      requires: <String>['cash.manage'],
+      isSensitive: true,
+    ),
+    PermissionDef('settings.clinic', PermissionGroup.clinicSetup, isSensitive: true),
+    PermissionDef('catalog.manage', PermissionGroup.clinicSetup),
+    PermissionDef('doctors.manage', PermissionGroup.clinicSetup),
+    PermissionDef('staff.manage', PermissionGroup.staffDevices, isSensitive: true),
+    PermissionDef('devices.register', PermissionGroup.staffDevices, isSensitive: true),
+    PermissionDef('sync.discard', PermissionGroup.staffDevices, isSensitive: true),
+    PermissionDef(
+      'admin.approve_requests',
+      PermissionGroup.approvalsAudit,
+      requires: <String>['billing.collect'],
+      isSensitive: true,
+    ),
+    PermissionDef('admin.view_audit_log', PermissionGroup.approvalsAudit, isSensitive: true),
+  ];
+
+  static final Map<String, PermissionDef> byKey = <String, PermissionDef>{
+    for (final PermissionDef d in all) d.key: d,
+  };
+
+  /// The first problem in [keys], or null when the set can be saved.
+  static PermissionProblem? validate(Set<String> keys) {
+    for (final String k in keys) {
+      if (!byKey.containsKey(k)) {
+        return UnknownKey(k);
+      }
+    }
+    for (final String k in keys) {
+      for (final String need in byKey[k]!.requires) {
+        if (!keys.contains(need)) {
+          return MissingDependency(k, need);
+        }
+      }
+    }
+    return null;
+  }
+}

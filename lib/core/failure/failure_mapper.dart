@@ -64,6 +64,20 @@ abstract class FailureMapper {
         return const CurrencyLockedFailure();
       case 'last_owner':
         return const LastOwnerFailure();
+      case 'name_taken':
+        return const ValidationFailure(field: 'name', messageKey: 'roles.err_name_taken');
+      case 'limits_invalid':
+        return const ValidationFailure(field: 'limits', messageKey: 'roles.err_approve_limit');
+      case 'unknown_permission':
+      case 'missing_dependency':
+        return const ValidationFailure(field: 'permissions', messageKey: 'roles.err_generic');
+      case 'owner_role_locked':
+        return const Failure(
+          errorMessage: 'owner_role_locked',
+          messageKey: 'roles.err_owner_locked',
+        );
+      case 'role_in_use':
+        return const Failure(errorMessage: 'role_in_use', messageKey: 'roles.err_role_in_use');
       case 'sign_in_name_taken':
         return const SignInNameTakenFailure();
       case 'sign_in_name_invalid':

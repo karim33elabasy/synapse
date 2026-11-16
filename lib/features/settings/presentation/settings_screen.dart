@@ -2,10 +2,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
+import 'package:synapse/core/strings/policy_strings.dart';
+import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -20,6 +23,7 @@ class SettingsScreen extends StatelessWidget {
     this.canManageStaff = false,
     this.canEditClinic = false,
     this.canReview = false,
+    this.canViewAudit = false,
     super.key,
   });
 
@@ -27,6 +31,7 @@ class SettingsScreen extends StatelessWidget {
   final bool canManageStaff;
   final bool canEditClinic;
   final bool canReview;
+  final bool canViewAudit;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +77,22 @@ class SettingsScreen extends StatelessWidget {
                       trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                       onPressed: () => context.go(AppRoutes.staff),
                     ),
+                  if (canManageStaff)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_roles'),
+                      title: RolesStrings.rolesTitle.tr(),
+                      leading: const Icon(AppIcons.checkCircle, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.settingsRoles),
+                    ),
+                  if (canViewAudit)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_audit'),
+                      title: AuditStrings.auditTitle.tr(),
+                      leading: const Icon(AppIcons.calendar, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.settingsAudit),
+                    ),
                   if (canEditClinic)
                     AppListTile(
                       key: const ValueKey<String>('settings_clinic'),
@@ -95,6 +116,14 @@ class SettingsScreen extends StatelessWidget {
                       leading: const Icon(AppIcons.wallet, size: 20),
                       trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                       onPressed: () => context.go(AppRoutes.moneySettings),
+                    ),
+                  if (canEditClinic)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_policy'),
+                      title: PolicyStrings.policyTitle.tr(),
+                      leading: const Icon(AppIcons.checkCircle, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.settingsPolicy),
                     ),
                 ],
               ),

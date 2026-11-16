@@ -6,6 +6,7 @@
     },
     "back": "Back",
     "cancel": "Cancel",
+    "close": "Close",
     "reason": {
       "typed": "Or write your own reason"
     }
@@ -530,7 +531,11 @@
       "refused_by_server": "The clinic did not accept this change.",
       "could_not_send": "This could not be sent after many tries.",
       "not_allowed": "Your role does not allow this change. Ask the clinic owner.",
-      "invalid_value": "The clinic did not accept a value in this change."
+      "invalid_value": "The clinic did not accept a value in this change.",
+      "use_rpc": "This change cannot be sent as it is. Roles are changed from the roles screen.",
+      "bad_transition": "This approval was already decided or cannot change that way.",
+      "approval_not_allowed": "The person who decided this request is not allowed to decide it.",
+      "approval_mode": "The clinic's approval setting does not allow a decision made this way."
     },
     "sheet": {
       "title": "Change that was not accepted",
@@ -1418,6 +1423,7 @@
       "reversed": "Reversed",
       "rule": {
         "over_discount_limit": "Discount above the limit",
+        "approval_invalid": "The approval for this entry is not valid",
         "no_permission": "Done without permission",
         "member_disabled": "Done by a member who was turned off",
         "over_refund": "Refunds above what was paid",
@@ -1740,5 +1746,302 @@
     },
     "colleague": "Your colleague",
     "colleague_empty": "All done for now. I will tell you what is next."
+  },
+  "permissions": {
+    "patients": {
+      "view": {
+        "title": "See patients",
+        "hint": "Open the patient list and files."
+      },
+      "create": {
+        "title": "Add patients",
+        "hint": "Register a new patient."
+      },
+      "edit": {
+        "title": "Edit patients",
+        "hint": "Change a patient's details."
+      }
+    },
+    "appointments": {
+      "manage": {
+        "title": "Book and move appointments",
+        "hint": "Book, move and cancel appointments."
+      }
+    },
+    "queue": {
+      "manage": {
+        "title": "Run the queue",
+        "hint": "Check patients in and call them."
+      }
+    },
+    "visits": {
+      "record": {
+        "title": "Record visits",
+        "hint": "Write visits and treatments."
+      }
+    },
+    "billing": {
+      "collect": {
+        "title": "Collect payments",
+        "hint": "Take payments and give discounts within the limit."
+      },
+      "void": {
+        "title": "Cancel payments",
+        "hint": "Cancel a payment that was taken."
+      },
+      "refund": {
+        "title": "Give refunds",
+        "hint": "Give money back to a patient."
+      },
+      "review": {
+        "title": "Review money flags",
+        "hint": "See and close flagged money rows."
+      }
+    },
+    "cash": {
+      "manage": {
+        "title": "Open and close the cash day",
+        "hint": "Count the drawer and close the day."
+      },
+      "oversee": {
+        "title": "Oversee all cash days",
+        "hint": "See and reopen any cash day."
+      }
+    },
+    "settings": {
+      "clinic": {
+        "title": "Change clinic settings",
+        "hint": "Edit clinic details and rules."
+      }
+    },
+    "catalog": {
+      "manage": {
+        "title": "Manage the price list",
+        "hint": "Edit treatments and prices."
+      }
+    },
+    "doctors": {
+      "manage": {
+        "title": "Manage doctors",
+        "hint": "Add doctors and their schedules."
+      }
+    },
+    "staff": {
+      "manage": {
+        "title": "Manage staff and roles",
+        "hint": "Invite staff, change roles and limits."
+      }
+    },
+    "devices": {
+      "register": {
+        "title": "Register devices",
+        "hint": "Allow a new PC to join the clinic."
+      }
+    },
+    "sync": {
+      "discard": {
+        "title": "Discard sync problems",
+        "hint": "Throw away a change that could not sync."
+      }
+    },
+    "admin": {
+      "approve_requests": {
+        "title": "Approve requests",
+        "hint": "Approve discounts, refunds and late changes."
+      },
+      "view_audit_log": {
+        "title": "See the audit log",
+        "hint": "Read who changed what."
+      }
+    }
+  },
+  "permission_groups": {
+    "patients": "Patients",
+    "appointments": "Appointments and queue",
+    "visits": "Visits",
+    "billing": "Billing",
+    "cash": "Cash",
+    "clinic_setup": "Clinic setup",
+    "staff_devices": "Staff and devices",
+    "approvals_audit": "Approvals and audit"
+  },
+  "roles": {
+    "title": "Roles",
+    "new": "New role",
+    "copy": "Copy",
+    "edit": "Edit",
+    "delete": "Delete",
+    "rename": "Rename",
+    "save": "Save role",
+    "cancel": "Cancel",
+    "name": "Name",
+    "tab_permissions": "Permissions",
+    "tab_limits": "Limits",
+    "tab_branches": "Branches",
+    "members": "{} members",
+    "custom": "Custom",
+    "copied_from": "Copied from {}",
+    "owner_locked": "The Owner role always has full access",
+    "empty_title": "Make a role for your front desk",
+    "empty_action": "New role",
+    "group_all": "All",
+    "group_none": "None",
+    "group_count": "{} of {}",
+    "also_turned_on": "Also turned on {}, which this needs",
+    "also_turned_off": "Also turned off {}, which needs this",
+    "sensitive_hint": "Sensitive: handle with care",
+    "limit_discount": "Discount up to",
+    "limit_discount_amount": "Discount up to (amount)",
+    "limit_days_back": "Can edit",
+    "days_today": "today only",
+    "days_n": "{} days back",
+    "days_unlimited": "unlimited",
+    "limit_approve": "Can approve requests up to",
+    "branches_all": "All branches",
+    "branches_only": "Only these branches",
+    "summary_title": "Save changes to {}?",
+    "summary_members": "{} members will be affected",
+    "summary_added": "Added",
+    "summary_removed": "Removed",
+    "summary_sensitive": "Sensitive changes",
+    "delete_title": "Delete {}?",
+    "delete_move": "Move {} members to",
+    "err_name_taken": "That name is already used",
+    "err_name_invalid": "Name must be 1 to 40 characters",
+    "err_no_branch": "Pick at least one branch",
+    "err_approve_limit": "Approval limit cannot be above the discount limit",
+    "err_role_in_use": "Some members still have this role",
+    "err_last_owner": "The clinic needs at least one Owner",
+    "err_owner_locked": "The Owner role cannot be changed",
+    "err_offline": "Roles can be changed only while online",
+    "err_generic": "Could not save the role",
+    "saved": "Role saved",
+    "changed_banner": "Your access was updated by the clinic owner.",
+    "no_access": "You don't have access",
+    "back_today": "Back to Today",
+    "loading": "Loading roles",
+    "error": "Could not load roles",
+    "offline_stale": "Offline: showing saved roles",
+    "summary_limits": "Limits",
+    "limit_no_discount": "No discount",
+    "approves": "approves"
+  },
+  "approvals": {
+    "title": "Approvals",
+    "needs_manager": "This needs a manager",
+    "discount_over": "Discount {}% · your limit is {}%",
+    "refund_over": "Refund of {}",
+    "void_over": "Cancel a payment of {}",
+    "late_change": "Change older than your {} day limit",
+    "reason": "Reason",
+    "reason_hint": "At least 3 characters",
+    "approve_here": "Approve here",
+    "manager": "Manager",
+    "pin": "PIN",
+    "approve": "Approve",
+    "reject": "Reject",
+    "reject_reason": "Reason (optional)",
+    "send_request": "Send request",
+    "send_title": "Send to a manager",
+    "send_hint": "You can keep working; we'll tell you when it's decided.",
+    "wrong_pin": "Wrong PIN, {} tries left",
+    "pin_locked": "{}'s PIN is locked on this PC. Send the request instead.",
+    "waiting": "Waiting for approval",
+    "status_pending": "Waiting",
+    "status_approved": "Approved",
+    "status_rejected": "Rejected",
+    "status_expired": "Expired",
+    "status_no_longer_needed": "No longer needed",
+    "empty": "Nothing waiting for you",
+    "loading": "Loading requests",
+    "error": "Could not load requests",
+    "offline_stale": "Offline: showing saved requests",
+    "requested_by": "Asked by {}",
+    "waiting_since": "Waiting {}",
+    "new_request_toast": "{} needs your approval",
+    "decided_approved": "Your request was approved",
+    "decided_rejected": "Your request was rejected",
+    "err_self": "You can't approve your own request",
+    "err_limit": "This is above the approver's limit",
+    "err_branch": "The approver does not cover this branch",
+    "err_not_pending": "This request was already decided",
+    "err_reason": "Add a reason of at least 3 characters",
+    "err_mode": "This way of approving is turned off in settings",
+    "err_generic": "Could not complete the approval",
+    "by_pin": "by PIN",
+    "remote": "from another PC",
+    "reason_used": "Used once only"
+  },
+  "audit": {
+    "title": "Audit log",
+    "empty": "No activity in this range",
+    "loading": "Loading history",
+    "error": "Could not load the audit log",
+    "offline_stale": "Offline: showing saved history",
+    "filter_who": "Who",
+    "filter_what": "What",
+    "filter_range": "Dates",
+    "filter_all": "All",
+    "group_roles": "Roles",
+    "group_approvals": "Approvals",
+    "group_money": "Money",
+    "search": "Search",
+    "role_created": "Created role {}",
+    "role_saved": "Saved role {}",
+    "role_copied": "Copied role {}",
+    "role_deleted": "Deleted role {}",
+    "member_role_reassigned": "Moved {} to another role",
+    "approval_requested": "Asked to approve {}",
+    "approval_decided": "{} the request",
+    "approval_expired": "A request expired",
+    "approval_pin_locked": "Approver PIN locked on a PC",
+    "approval_policy_changed": "Changed the approvals policy",
+    "added": "Added",
+    "removed": "Removed",
+    "limits_before": "Before",
+    "limits_after": "After",
+    "details": "Details",
+    "load_more": "Show more",
+    "visibility_switch": "See the audit log"
+  },
+  "policy": {
+    "title": "Approvals and limits policy",
+    "save": "Save policy",
+    "saved": "Policy saved",
+    "expiry": "When a request expires",
+    "expiry_hint": "At the day change, or after a number of hours.",
+    "expiry_day_change": "At the day change",
+    "expiry_after_hours": "After {} hours",
+    "expiry_hours": "Hours (1 to 72)",
+    "mode": "How approvals are given",
+    "mode_hint": "With a PIN on this PC, from another PC, or both.",
+    "mode_both": "PIN or remote",
+    "mode_pin_only": "PIN only",
+    "mode_remote_only": "Remote only",
+    "audit_visibility": "Who sees the change history",
+    "audit_visibility_hint": "Members whose role allows it, or the Owner only.",
+    "audit_by_permission": "Members whose role allows it",
+    "audit_owner_only": "Owner only",
+    "days_back_mode": "\"Days back\" counts",
+    "days_back_hint": "Working days skip the weekly days off.",
+    "days_working": "Working days",
+    "days_calendar": "Calendar days",
+    "weekly_off": "Weekly days off",
+    "weekly_off_hint": "Pick the days the clinic is closed.",
+    "preset_egypt": "Egypt (Friday)",
+    "preset_gulf": "Gulf (Friday + Saturday)",
+    "discount_mode": "Discount limit is",
+    "discount_mode_hint": "A percent, or a fixed amount in the clinic currency.",
+    "discount_percent": "A percent",
+    "discount_amount": "A fixed amount",
+    "amount_step_title": "Set the amount for each role",
+    "new_role_defaults": "Starting limits for new roles",
+    "new_role_defaults_hint": "New roles start with these limits.",
+    "err_amount_missing": "Set an amount for every role with a discount",
+    "err_hours": "Hours must be between 1 and 72",
+    "err_generic": "Could not save the policy",
+    "loading": "Loading policy",
+    "error": "Could not load the policy",
+    "offline_stale": "Offline: showing the saved policy"
   }
 }

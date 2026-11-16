@@ -1322,3 +1322,222 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `settings.visit.book_by_doctor` | الدكتور بس | Doctor only |
 | `settings.visit.book_by_specialty` | التخصص الأول | Specialty first |
 | `settings.visit.save` | حفظ سير الزيارة | Save visit flow |
+| `permissions.patients.view.title` | تشوفي المرضى | See patients |
+| `permissions.patients.view.hint` | فتح قائمة المرضى وملفاتهم. | Open the patient list and files. |
+| `permissions.patients.create.title` | تضيفي مرضى جداد | Add patients |
+| `permissions.patients.create.hint` | تسجيل مريض جديد. | Register a new patient. |
+| `permissions.patients.edit.title` | تعدلي بيانات المرضى | Edit patients |
+| `permissions.patients.edit.hint` | تغيير بيانات المريض. | Change a patient's details. |
+| `permissions.appointments.manage.title` | تحجزي وتنقلي المواعيد | Book and move appointments |
+| `permissions.appointments.manage.hint` | حجز المواعيد ونقلها وإلغاؤها. | Book, move and cancel appointments. |
+| `permissions.queue.manage.title` | تديري الطابور | Run the queue |
+| `permissions.queue.manage.hint` | تسجيل وصول المرضى والنداء عليهم. | Check patients in and call them. |
+| `permissions.visits.record.title` | تسجلي الزيارات | Record visits |
+| `permissions.visits.record.hint` | كتابة الزيارات والعلاجات. | Write visits and treatments. |
+| `permissions.billing.collect.title` | تحصّلي الدفعات | Collect payments |
+| `permissions.billing.collect.hint` | استلام الدفعات ومنح الخصم ضمن الحد. | Take payments and give discounts within the limit. |
+| `permissions.billing.void.title` | تلغي الدفعات | Cancel payments |
+| `permissions.billing.void.hint` | إلغاء دفعة تم استلامها. | Cancel a payment that was taken. |
+| `permissions.billing.refund.title` | ترجّعي فلوس | Give refunds |
+| `permissions.billing.refund.hint` | إرجاع مبلغ للمريض. | Give money back to a patient. |
+| `permissions.billing.review.title` | تراجعي تنبيهات الفلوس | Review money flags |
+| `permissions.billing.review.hint` | عرض الصفوف المالية المعلّمة وإغلاقها. | See and close flagged money rows. |
+| `permissions.cash.manage.title` | تفتحي وتقفلي يوم الكاش | Open and close the cash day |
+| `permissions.cash.manage.hint` | عد الدرج وإقفال اليوم. | Count the drawer and close the day. |
+| `permissions.cash.oversee.title` | تتابعي كل أيام الكاش | Oversee all cash days |
+| `permissions.cash.oversee.hint` | عرض أي يوم صندوق وإعادة فتحه. | See and reopen any cash day. |
+| `permissions.settings.clinic.title` | تغيري إعدادات العيادة | Change clinic settings |
+| `permissions.settings.clinic.hint` | تعديل بيانات العيادة وقواعدها. | Edit clinic details and rules. |
+| `permissions.catalog.manage.title` | تديري قائمة الأسعار | Manage the price list |
+| `permissions.catalog.manage.hint` | تعديل العلاجات والأسعار. | Edit treatments and prices. |
+| `permissions.doctors.manage.title` | تديري الأطباء | Manage doctors |
+| `permissions.doctors.manage.hint` | إضافة الأطباء وجداولهم. | Add doctors and their schedules. |
+| `permissions.staff.manage.title` | تديري الفريق والأدوار | Manage staff and roles |
+| `permissions.staff.manage.hint` | دعوة الموظفين وتغيير الأدوار والحدود. | Invite staff, change roles and limits. |
+| `permissions.devices.register.title` | تسجلي الأجهزة | Register devices |
+| `permissions.devices.register.hint` | السماح لجهاز جديد بالانضمام للعيادة. | Allow a new PC to join the clinic. |
+| `permissions.sync.discard.title` | تتجاهلي مشاكل المزامنة | Discard sync problems |
+| `permissions.sync.discard.hint` | حذف تغيير تعذرت مزامنته. | Throw away a change that could not sync. |
+| `permissions.admin.approve_requests.title` | توافقي على الطلبات | Approve requests |
+| `permissions.admin.approve_requests.hint` | الموافقة على الخصومات والمرتجعات والتعديلات المتأخرة. | Approve discounts, refunds and late changes. |
+| `permissions.admin.view_audit_log.title` | تشوفي سجل التغييرات | See the audit log |
+| `permissions.admin.view_audit_log.hint` | قراءة من غيّر ماذا. | Read who changed what. |
+| `permission_groups.patients` | المرضى | Patients |
+| `permission_groups.appointments` | المواعيد والطابور | Appointments and queue |
+| `permission_groups.visits` | الزيارات | Visits |
+| `permission_groups.billing` | الحسابات | Billing |
+| `permission_groups.cash` | الكاش | Cash |
+| `permission_groups.clinic_setup` | إعداد العيادة | Clinic setup |
+| `permission_groups.staff_devices` | الفريق والأجهزة | Staff and devices |
+| `permission_groups.approvals_audit` | الموافقات والسجل | Approvals and audit |
+| `roles.title` | الأدوار | Roles |
+| `roles.new` | دور جديد | New role |
+| `roles.copy` | انسخي | Copy |
+| `roles.edit` | عدّلي | Edit |
+| `roles.delete` | احذفي | Delete |
+| `roles.rename` | غيري الاسم | Rename |
+| `roles.save` | احفظي الدور | Save role |
+| `roles.cancel` | إلغاء | Cancel |
+| `roles.name` | الاسم | Name |
+| `roles.tab_permissions` | الصلاحيات | Permissions |
+| `roles.tab_limits` | الحدود | Limits |
+| `roles.tab_branches` | الفروع | Branches |
+| `roles.members` | {} أعضاء | {} members |
+| `roles.custom` | مخصص | Custom |
+| `roles.copied_from` | منسوخ من {} | Copied from {} |
+| `roles.owner_locked` | دور المالك دايمًا معاه كل الصلاحيات | The Owner role always has full access |
+| `roles.empty_title` | اعملي دور للاستقبال | Make a role for your front desk |
+| `roles.empty_action` | دور جديد | New role |
+| `roles.group_all` | الكل | All |
+| `roles.group_none` | ولا واحد | None |
+| `roles.group_count` | {} من {} | {} of {} |
+| `roles.also_turned_on` | اتفعّل كمان {} لأنه لازم له | Also turned on {}, which this needs |
+| `roles.also_turned_off` | اتقفل كمان {} لأنه محتاج ده | Also turned off {}, which needs this |
+| `roles.sensitive_hint` | حساسة: خدي بالك | Sensitive: handle with care |
+| `roles.limit_discount` | الخصم لحد | Discount up to |
+| `roles.limit_discount_amount` | الخصم لحد (مبلغ) | Discount up to (amount) |
+| `roles.limit_days_back` | تعدلي | Can edit |
+| `roles.days_today` | النهارده بس | today only |
+| `roles.days_n` | آخر {} يوم | {} days back |
+| `roles.days_unlimited` | بدون حد | unlimited |
+| `roles.limit_approve` | توافقي على طلبات لحد | Can approve requests up to |
+| `roles.branches_all` | كل الفروع | All branches |
+| `roles.branches_only` | الفروع دي بس | Only these branches |
+| `roles.summary_title` | تحفظي التغييرات على {}؟ | Save changes to {}? |
+| `roles.summary_members` | {} أعضاء هيتأثروا | {} members will be affected |
+| `roles.summary_added` | اتضاف | Added |
+| `roles.summary_removed` | اتشال | Removed |
+| `roles.summary_sensitive` | تغييرات حساسة | Sensitive changes |
+| `roles.delete_title` | تحذفي {}؟ | Delete {}? |
+| `roles.delete_move` | انقلي {} أعضاء إلى | Move {} members to |
+| `roles.err_name_taken` | الاسم ده مستخدم | That name is already used |
+| `roles.err_name_invalid` | الاسم من حرف لـ 40 حرف | Name must be 1 to 40 characters |
+| `roles.err_no_branch` | اختاري فرع واحد على الأقل | Pick at least one branch |
+| `roles.err_approve_limit` | حد الموافقة مينفعش يعدّي حد الخصم | Approval limit cannot be above the discount limit |
+| `roles.err_role_in_use` | فيه أعضاء لسه على الدور ده | Some members still have this role |
+| `roles.err_last_owner` | العيادة لازم يكون فيها مالك واحد على الأقل | The clinic needs at least one Owner |
+| `roles.err_owner_locked` | دور المالك مينفعش يتغير | The Owner role cannot be changed |
+| `roles.err_offline` | الأدوار بتتغير وانتي أونلاين بس | Roles can be changed only while online |
+| `roles.err_generic` | معرفناش نحفظ الدور | Could not save the role |
+| `roles.saved` | اتحفظ الدور | Role saved |
+| `roles.changed_banner` | دورك اتغير. ممكن شوية إجراءات تحتاج موافقة. | Your role was changed. Some actions may now need approval. |
+| `roles.no_access` | مفيش عندك صلاحية | You don't have access |
+| `roles.back_today` | ارجعي لليوم | Back to Today |
+| `roles.loading` | بنحمّل الأدوار | Loading roles |
+| `roles.error` | معرفناش نحمّل الأدوار | Could not load roles |
+| `roles.offline_stale` | أوفلاين: بنعرض الأدوار المحفوظة | Offline: showing saved roles |
+| `roles.summary_limits` | الحدود | Limits |
+| `roles.limit_no_discount` | من غير خصم | No discount |
+| `roles.approves` | بتوافق | approves |
+| `approvals.title` | الموافقات | Approvals |
+| `approvals.needs_manager` | ده محتاج مدير | This needs a manager |
+| `approvals.discount_over` | خصم {}٪ · حدك {}٪ | Discount {}% · your limit is {}% |
+| `approvals.refund_over` | استرجاع {} | Refund of {} |
+| `approvals.void_over` | إلغاء دفعة {} | Cancel a payment of {} |
+| `approvals.late_change` | تعديل أقدم من حدك ({} يوم) | Change older than your {} day limit |
+| `approvals.reason` | السبب | Reason |
+| `approvals.reason_hint` | 3 حروف على الأقل | At least 3 characters |
+| `approvals.approve_here` | وافقي هنا | Approve here |
+| `approvals.manager` | المدير | Manager |
+| `approvals.pin` | الرقم السري | PIN |
+| `approvals.approve` | وافقي | Approve |
+| `approvals.reject` | ارفضي | Reject |
+| `approvals.reject_reason` | السبب (اختياري) | Reason (optional) |
+| `approvals.send_request` | ابعتي الطلب | Send request |
+| `approvals.send_title` | ابعتي لمدير | Send to a manager |
+| `approvals.send_hint` | تقدري تكملي شغل، وهنقولك لما يتقرر. | You can keep working; we'll tell you when it's decided. |
+| `approvals.wrong_pin` | الرقم غلط، فاضل {} محاولات | Wrong PIN, {} tries left |
+| `approvals.pin_locked` | الرقم السري لـ {} اتقفل على الجهاز ده. ابعتي الطلب بدل كده. | {}'s PIN is locked on this PC. Send the request instead. |
+| `approvals.waiting` | مستنية الموافقة | Waiting for approval |
+| `approvals.status_pending` | مستني | Waiting |
+| `approvals.status_approved` | اتوافق عليه | Approved |
+| `approvals.status_rejected` | اترفض | Rejected |
+| `approvals.status_expired` | انتهى | Expired |
+| `approvals.status_no_longer_needed` | مبقاش لازم | No longer needed |
+| `approvals.empty` | مفيش حاجة مستنياكي | Nothing waiting for you |
+| `approvals.loading` | بنحمّل الطلبات | Loading requests |
+| `approvals.error` | معرفناش نحمّل الطلبات | Could not load requests |
+| `approvals.offline_stale` | أوفلاين: بنعرض الطلبات المحفوظة | Offline: showing saved requests |
+| `approvals.requested_by` | طلب من {} | Asked by {} |
+| `approvals.waiting_since` | مستني من {} | Waiting {} |
+| `approvals.new_request_toast` | {} محتاج موافقتك | {} needs your approval |
+| `approvals.decided_approved` | طلبك اتوافق عليه | Your request was approved |
+| `approvals.decided_rejected` | طلبك اترفض | Your request was rejected |
+| `approvals.err_self` | مينفعش توافقي على طلبك | You can't approve your own request |
+| `approvals.err_limit` | ده أعلى من حد الموافق | This is above the approver's limit |
+| `approvals.err_branch` | الموافق مش مغطي الفرع ده | The approver does not cover this branch |
+| `approvals.err_not_pending` | الطلب ده اتقرر قبل كده | This request was already decided |
+| `approvals.err_reason` | اكتبي سبب 3 حروف على الأقل | Add a reason of at least 3 characters |
+| `approvals.err_mode` | طريقة الموافقة دي مقفولة من الإعدادات | This way of approving is turned off in settings |
+| `approvals.err_generic` | معرفناش نكمّل الموافقة | Could not complete the approval |
+| `approvals.by_pin` | بالرقم السري | by PIN |
+| `approvals.remote` | من جهاز تاني | from another PC |
+| `approvals.reason_used` | بتتستخدم مرة واحدة | Used once only |
+| `audit.title` | سجل التغييرات | Audit log |
+| `audit.empty` | مفيش نشاط في الفترة دي | No activity in this range |
+| `audit.loading` | بنحمّل السجل | Loading history |
+| `audit.error` | معرفناش نحمّل السجل | Could not load the audit log |
+| `audit.offline_stale` | أوفلاين: بنعرض السجل المحفوظ | Offline: showing saved history |
+| `audit.filter_who` | مين | Who |
+| `audit.filter_what` | إيه | What |
+| `audit.filter_range` | التواريخ | Dates |
+| `audit.filter_all` | الكل | All |
+| `audit.group_roles` | الأدوار | Roles |
+| `audit.group_approvals` | الموافقات | Approvals |
+| `audit.group_money` | الفلوس | Money |
+| `audit.search` | بحث | Search |
+| `audit.role_created` | عمل دور {} | Created role {} |
+| `audit.role_saved` | حفظ دور {} | Saved role {} |
+| `audit.role_copied` | نسخ دور {} | Copied role {} |
+| `audit.role_deleted` | حذف دور {} | Deleted role {} |
+| `audit.member_role_reassigned` | نقل {} لدور تاني | Moved {} to another role |
+| `audit.approval_requested` | طلب الموافقة على {} | Asked to approve {} |
+| `audit.approval_decided` | {} الطلب | {} the request |
+| `audit.approval_expired` | طلب انتهت صلاحيته | A request expired |
+| `audit.approval_pin_locked` | رقم موافق اتقفل على جهاز | Approver PIN locked on a PC |
+| `audit.approval_policy_changed` | غيّر سياسة الموافقات | Changed the approvals policy |
+| `audit.added` | اتضاف | Added |
+| `audit.removed` | اتشال | Removed |
+| `audit.limits_before` | قبل | Before |
+| `audit.limits_after` | بعد | After |
+| `audit.details` | التفاصيل | Details |
+| `audit.load_more` | اعرضي أكتر | Show more |
+| `audit.visibility_switch` | تشوفي سجل التغييرات | See the audit log |
+| `policy.title` | سياسة الموافقات والحدود | Approvals and limits policy |
+| `policy.save` | احفظي السياسة | Save policy |
+| `policy.saved` | اتحفظت السياسة | Policy saved |
+| `policy.expiry` | الطلب بينتهي إمتى | When a request expires |
+| `policy.expiry_hint` | عند تغيير اليوم أو بعد عدد ساعات. | At the day change, or after a number of hours. |
+| `policy.expiry_day_change` | عند تغيير اليوم | At the day change |
+| `policy.expiry_after_hours` | بعد {} ساعة | After {} hours |
+| `policy.expiry_hours` | الساعات (من 1 لـ 72) | Hours (1 to 72) |
+| `policy.mode` | الموافقات بتتم إزاي | How approvals are given |
+| `policy.mode_hint` | بالرقم السري على الجهاز ده، أو من جهاز تاني، أو الاتنين. | With a PIN on this PC, from another PC, or both. |
+| `policy.mode_both` | رقم سري أو عن بعد | PIN or remote |
+| `policy.mode_pin_only` | رقم سري بس | PIN only |
+| `policy.mode_remote_only` | عن بعد بس | Remote only |
+| `policy.audit_visibility` | مين يشوف سجل التغييرات | Who sees the change history |
+| `policy.audit_visibility_hint` | الأعضاء اللي دورهم يسمح، أو المالك بس. | Members whose role allows it, or the Owner only. |
+| `policy.audit_by_permission` | الأعضاء اللي دورهم يسمح | Members whose role allows it |
+| `policy.audit_owner_only` | المالك بس | Owner only |
+| `policy.days_back_mode` | "آخر كام يوم" بتتحسب | "Days back" counts |
+| `policy.days_back_hint` | أيام العمل بتتخطى الإجازة الأسبوعية. | Working days skip the weekly days off. |
+| `policy.days_working` | أيام العمل | Working days |
+| `policy.days_calendar` | أيام التقويم | Calendar days |
+| `policy.weekly_off` | الإجازة الأسبوعية | Weekly days off |
+| `policy.weekly_off_hint` | اختاري الأيام اللي العيادة بتقفل فيها. | Pick the days the clinic is closed. |
+| `policy.preset_egypt` | مصر (الجمعة) | Egypt (Friday) |
+| `policy.preset_gulf` | الخليج (الجمعة + السبت) | Gulf (Friday + Saturday) |
+| `policy.discount_mode` | حد الخصم | Discount limit is |
+| `policy.discount_mode_hint` | نسبة، أو مبلغ ثابت بعملة العيادة. | A percent, or a fixed amount in the clinic currency. |
+| `policy.discount_percent` | نسبة | A percent |
+| `policy.discount_amount` | مبلغ ثابت | A fixed amount |
+| `policy.amount_step_title` | حددي المبلغ لكل دور | Set the amount for each role |
+| `policy.new_role_defaults` | الحدود الابتدائية للأدوار الجديدة | Starting limits for new roles |
+| `policy.new_role_defaults_hint` | الأدوار الجديدة بتبدأ بالحدود دي. | New roles start with these limits. |
+| `policy.err_amount_missing` | حددي مبلغ لكل دور عنده خصم | Set an amount for every role with a discount |
+| `policy.err_hours` | الساعات لازم تكون من 1 لـ 72 | Hours must be between 1 and 72 |
+| `policy.err_generic` | معرفناش نحفظ السياسة | Could not save the policy |
+| `policy.loading` | بنحمّل السياسة | Loading policy |
+| `policy.error` | معرفناش نحمّل السياسة | Could not load the policy |
+| `policy.offline_stale` | أوفلاين: بنعرض السياسة المحفوظة | Offline: showing the saved policy |

@@ -46,6 +46,8 @@ void main() {
       Tables.cashDays,
       Tables.cashDayClosings,
       Tables.cashTransfers,
+      Tables.approvals,
+      Tables.approvalPinAttempts,
       Tables.guidedSteps,
     });
   });
@@ -75,11 +77,12 @@ void main() {
     expect(_t(Tables.priceChanges).insertOnly, isFalse, reason: 'history is synced both ways');
   });
 
-  test('tables the PC writes and uploads track metadata; audit_log is insert-only', () {
+  test('tables the PC writes and uploads track metadata; audit_log is readable since 007', () {
     expect(_t(Tables.contacts).trackMetadata, isTrue);
     expect(_t(Tables.events).trackMetadata, isTrue);
     expect(_t(Tables.auditLog).trackMetadata, isTrue);
-    expect(_t(Tables.auditLog).insertOnly, isTrue);
+    // A plain table so downloaded rows can be read; the connector still uploads inserts only.
+    expect(_t(Tables.auditLog).insertOnly, isFalse);
     expect(_t(Tables.contacts).insertOnly, isFalse);
   });
 
@@ -97,6 +100,7 @@ void main() {
       Tables.deviceRegistration,
       Tables.syncIssues,
       Tables.guidedSteps,
+      Tables.approvalPinAttempts,
     ]) {
       expect(_t(name).localOnly, isTrue, reason: name);
     }
@@ -109,5 +113,28 @@ void main() {
       containsAll(<String>['pin_hash', 'is_active', 'must_change_password', 'sign_in_name']),
     );
     expect(cols, isNot(contains('user_id')));
+  });
+
+  test('approvals syncs and tracks metadata; audit_log and roles gain what 007 reads', () {
+    final List<String> cols = _t(Tables.approvals).columns.map((Column c) => c.name).toList();
+    expect(
+      cols,
+      containsAll(<String>[
+        'kind',
+        'entity_id',
+        'status',
+        'requested_by',
+        'decided_by',
+        'expires_on',
+        'pct',
+      ]),
+    );
+    expect(_t(Tables.approvals).localOnly, isFalse);
+    expect(_t(Tables.approvals).trackMetadata, isTrue);
+    expect(Tables.withMetadata, contains(Tables.approvals));
+    expect(
+      _t(Tables.roles).columns.map((Column c) => c.name),
+      containsAll(<String>['copied_from', 'deleted_at']),
+    );
   });
 }

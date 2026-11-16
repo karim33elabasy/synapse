@@ -7,6 +7,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/single_child_widget.dart';
+import 'package:synapse/core/approvals/domain/entities/approval_policy.dart';
+import 'package:synapse/core/approvals/manager/approvals_inbox_cubit.dart';
+import 'package:synapse/core/approvals/presentation/approvals_inbox.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
@@ -16,6 +19,7 @@ import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
@@ -24,6 +28,8 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/audit/presentation/audit_screen.dart';
+import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
@@ -82,8 +88,13 @@ import 'package:synapse/features/queue/presentation/manager/queue_cubit.dart';
 import 'package:synapse/features/queue/presentation/manager/walk_in_cubit.dart';
 import 'package:synapse/features/queue/presentation/queue_factory.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
+import 'package:synapse/features/roles/presentation/cubit/roles_cubit.dart';
+import 'package:synapse/features/roles/presentation/role_editor_page.dart';
+import 'package:synapse/features/roles/presentation/roles_screen.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
+import 'package:synapse/features/settings/presentation/approval_policy_screen.dart';
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
+import 'package:synapse/features/settings/presentation/manager/approval_policy_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
@@ -276,6 +287,32 @@ abstract class AppRouter {
                   : AppRoutes.patients,
             ),
             GoRoute(
+              path: AppRoutes.approvals,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) {
+                    if (lock &&
+                        (!_can(c, Permission.adminApproveRequests) ||
+                            getIt<ClinicRulesWatcher>().current.approval.mode ==
+                                ApprovalMode.pinOnly)) {
+                      return const NotFoundScreen();
+                    }
+                    return BlocProvider<ApprovalsInboxCubit>(
+                      create: (_) => ApprovalsInboxCubit(
+                        watch: getIt(),
+                        approve: getIt(instanceName: 'approve'),
+                        reject: getIt(instanceName: 'reject'),
+                      ),
+                      child: ApprovalsInbox(
+                        myDiscountLimitPct: _currentMember(c)?.limits.canApproveUpToPct ?? 0,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            GoRoute(
               path: AppRoutes.cashDays,
               pageBuilder: (BuildContext c, GoRouterState s) =>
                   _page(s, CashDaysScreen(cash: _cashFactory(c, lock))),
@@ -363,6 +400,7 @@ abstract class AppRouter {
                       canManageStaff: staff,
                       canEditClinic: lock && _can(c, Permission.settingsClinic),
                       canReview: lock && _can(c, Permission.billingReview),
+                      canViewAudit: lock && _can(c, Permission.adminViewAuditLog),
                     );
                   },
                 ),
@@ -522,6 +560,80 @@ abstract class AppRouter {
                               ),
                           ],
                           child: const ClinicSettingsScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'roles',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.staffManage)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<RolesCubit>(
+                          create: (_) => RolesCubit(watch: getIt(), copy: getIt(), delete: getIt()),
+                          child: const RolesScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                  routes: <RouteBase>[
+                    GoRoute(
+                      path: ':id',
+                      pageBuilder: (_, GoRouterState s) => _page(
+                        s,
+                        Builder(
+                          builder: (BuildContext c) {
+                            if (lock && !_can(c, Permission.staffManage)) {
+                              return const NotFoundScreen();
+                            }
+                            return RoleEditorPage(
+                              key: ValueKey<String>(s.pathParameters['id']!),
+                              roleId: s.pathParameters['id']!,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                GoRoute(
+                  path: 'audit',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.adminViewAuditLog)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<AuditCubit>(
+                          create: (_) => AuditCubit(watch: getIt(), members: getIt())..start(),
+                          child: const AuditScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'policy',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.settingsClinic)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<ApprovalPolicyCubit>(
+                          create: (_) => ApprovalPolicyCubit(
+                            member: lock ? _currentMember(c) : null,
+                            watchRules: getIt(),
+                            saveRules: getIt(),
+                          ),
+                          child: const ApprovalPolicyScreen(),
                         );
                       },
                     ),

@@ -1,4 +1,5 @@
 import 'package:powersync/powersync.dart';
+import 'package:synapse/core/db/cols/approvals_cols.dart';
 import 'package:synapse/core/db/cols/audit_log_cols.dart';
 import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
@@ -35,7 +36,9 @@ const List<Column> _stamps = <Column>[
 /// - `contacts`, `events`: synced both ways; every write carries `_metadata`
 ///   (`{"m": member id, "t": device time}`, research R4) so each change is uploaded under
 ///   the session of the member who made it.
-/// - `audit_log`: insert-only, uploaded, never downloaded.
+/// - `audit_log`: written here insert-only (the connector refuses updates and deletes), uploaded;
+///   since slice 007 also downloaded for members who hold `admin.view_audit_log`. A plain table,
+///   because PowerSync's insert-only tables always read back empty.
 /// - `organizations`, `branches`, `roles`, `members`, `devices`: downloaded, never written here.
 /// - the rest never leave the PC.
 const Schema appSchema = Schema(<Table>[
@@ -89,7 +92,7 @@ const Schema appSchema = Schema(<Table>[
       ]),
     ],
   ),
-  Table.insertOnly(Tables.auditLog, <Column>[
+  Table(Tables.auditLog, <Column>[
     Column.text(AuditLogCols.actorMemberId),
     Column.text(AuditLogCols.entity),
     Column.text(AuditLogCols.entityId),
@@ -119,6 +122,8 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(RolesCols.isSystem),
     Column.text(RolesCols.permissions),
     Column.text(RolesCols.limits),
+    Column.text(RolesCols.copiedFrom),
+    Column.text(RolesCols.deletedAt),
   ]),
   Table(Tables.members, <Column>[
     Column.text(CommonCols.orgId),
@@ -135,6 +140,43 @@ const Schema appSchema = Schema(<Table>[
     Column.text(DevicesCols.branchId),
     Column.text(DevicesCols.name),
     Column.text(DevicesCols.code),
+  ]),
+  Table(
+    Tables.approvals,
+    <Column>[
+      Column.text(ApprovalsCols.branchId),
+      Column.text(ApprovalsCols.kind),
+      Column.text(ApprovalsCols.entity),
+      Column.text(ApprovalsCols.entityId),
+      Column.text(ApprovalsCols.requestedBy),
+      Column.integer(ApprovalsCols.amountMinor),
+      Column.real(ApprovalsCols.pct),
+      Column.text(ApprovalsCols.reason),
+      Column.text(ApprovalsCols.status),
+      Column.text(ApprovalsCols.decidedBy),
+      Column.text(ApprovalsCols.decidedAt),
+      Column.text(ApprovalsCols.decidedDeviceId),
+      Column.text(ApprovalsCols.rejectReason),
+      Column.text(ApprovalsCols.expiresOn),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('approvals_status', <IndexedColumn>[IndexedColumn(ApprovalsCols.status)]),
+      Index('approvals_entity', <IndexedColumn>[
+        IndexedColumn(ApprovalsCols.entity),
+        IndexedColumn(ApprovalsCols.entityId),
+      ]),
+    ],
+  ),
+  // Five wrong PINs lock the approver on this PC for 15 minutes (slice 007). Never synced.
+  Table.localOnly(Tables.approvalPinAttempts, <Column>[
+    Column.text(ApprovalPinAttemptsCols.memberId),
+    Column.integer(ApprovalPinAttemptsCols.failedCount),
+    Column.text(ApprovalPinAttemptsCols.lockedUntil),
+    Column.text(ApprovalPinAttemptsCols.updatedAt),
   ]),
   Table.localOnly(Tables.localCounters, <Column>[Column.integer(LocalCountersCols.value)]),
   Table.localOnly(Tables.deviceSettings, <Column>[Column.text(DeviceSettingsCols.value)]),
@@ -453,6 +495,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(InvoiceLinesCols.doctorId),
       Column.integer(InvoiceLinesCols.externalCostMinor),
       Column.integer(InvoiceLinesCols.sort),
+      Column.text(InvoiceLinesCols.approvalId),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
     ],
@@ -469,6 +512,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(InvoiceVoidsCols.reasonText),
       Column.text(InvoiceVoidsCols.voidedBy),
       Column.text(InvoiceVoidsCols.voidedAt),
+      Column.text(InvoiceVoidsCols.approvalId),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
     ],
@@ -496,6 +540,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(PaymentsCols.receivedBy),
       Column.text(PaymentsCols.paidAt),
       Column.text(PaymentsCols.cashDayId),
+      Column.text(PaymentsCols.approvalId),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
     ],

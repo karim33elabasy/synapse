@@ -1,0 +1,47 @@
+/// Keys for approval (`approvals.*`).
+abstract class ApprovalStrings {
+  static const String approvalsTitle = 'approvals.title';
+  static const String approvalsNeedsManager = 'approvals.needs_manager';
+  static const String approvalsDiscountOver = 'approvals.discount_over';
+  static const String approvalsRefundOver = 'approvals.refund_over';
+  static const String approvalsVoidOver = 'approvals.void_over';
+  static const String approvalsLateChange = 'approvals.late_change';
+  static const String approvalsReason = 'approvals.reason';
+  static const String approvalsReasonHint = 'approvals.reason_hint';
+  static const String approvalsApproveHere = 'approvals.approve_here';
+  static const String approvalsManager = 'approvals.manager';
+  static const String approvalsPin = 'approvals.pin';
+  static const String approvalsApprove = 'approvals.approve';
+  static const String approvalsReject = 'approvals.reject';
+  static const String approvalsRejectReason = 'approvals.reject_reason';
+  static const String approvalsSendRequest = 'approvals.send_request';
+  static const String approvalsSendTitle = 'approvals.send_title';
+  static const String approvalsSendHint = 'approvals.send_hint';
+  static const String approvalsWrongPin = 'approvals.wrong_pin';
+  static const String approvalsPinLocked = 'approvals.pin_locked';
+  static const String approvalsWaiting = 'approvals.waiting';
+  static const String approvalsStatusPending = 'approvals.status_pending';
+  static const String approvalsStatusApproved = 'approvals.status_approved';
+  static const String approvalsStatusRejected = 'approvals.status_rejected';
+  static const String approvalsStatusExpired = 'approvals.status_expired';
+  static const String approvalsStatusNoLongerNeeded = 'approvals.status_no_longer_needed';
+  static const String approvalsEmpty = 'approvals.empty';
+  static const String approvalsLoading = 'approvals.loading';
+  static const String approvalsError = 'approvals.error';
+  static const String approvalsOfflineStale = 'approvals.offline_stale';
+  static const String approvalsRequestedBy = 'approvals.requested_by';
+  static const String approvalsWaitingSince = 'approvals.waiting_since';
+  static const String approvalsNewRequestToast = 'approvals.new_request_toast';
+  static const String approvalsDecidedApproved = 'approvals.decided_approved';
+  static const String approvalsDecidedRejected = 'approvals.decided_rejected';
+  static const String approvalsErrSelf = 'approvals.err_self';
+  static const String approvalsErrLimit = 'approvals.err_limit';
+  static const String approvalsErrBranch = 'approvals.err_branch';
+  static const String approvalsErrNotPending = 'approvals.err_not_pending';
+  static const String approvalsErrReason = 'approvals.err_reason';
+  static const String approvalsErrMode = 'approvals.err_mode';
+  static const String approvalsErrGeneric = 'approvals.err_generic';
+  static const String approvalsByPin = 'approvals.by_pin';
+  static const String approvalsRemote = 'approvals.remote';
+  static const String approvalsReasonUsed = 'approvals.reason_used';
+}

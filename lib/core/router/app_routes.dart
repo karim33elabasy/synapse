@@ -32,6 +32,15 @@ abstract class AppRoutes {
   static const String today = '/today';
   static const String cashDays = '/settings/cash-days';
 
+  // Slice 007 (roles, limits and approvals).
+  static const String settingsRoles = '/settings/roles';
+  static const String settingsRoleEdit = '/settings/roles/:id';
+  static const String settingsAudit = '/settings/audit';
+  static const String settingsPolicy = '/settings/policy';
+  static const String approvals = '/approvals';
+
+  static String roleOf(String id) => '/settings/roles/$id';
+
   static String doctorOf(String id) => '/doctors/$id';
   static const String thisPc = '/settings/this-pc';
   static const String staff = '/settings/staff';

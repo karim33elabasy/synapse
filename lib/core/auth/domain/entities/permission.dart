@@ -17,7 +17,9 @@ enum Permission {
   billingRefund('billing.refund'),
   billingReview('billing.review'),
   cashManage('cash.manage'),
-  cashOversee('cash.oversee');
+  cashOversee('cash.oversee'),
+  adminApproveRequests('admin.approve_requests'),
+  adminViewAuditLog('admin.view_audit_log');
 
   const Permission(this.value);
 

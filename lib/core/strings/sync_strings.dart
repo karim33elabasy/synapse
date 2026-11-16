@@ -32,6 +32,10 @@ abstract class SyncStrings {
   static const String reasonCouldNotSend = 'sync.reason.could_not_send';
   static const String reasonNotAllowed = 'sync.reason.not_allowed';
   static const String reasonInvalidValue = 'sync.reason.invalid_value';
+  static const String reasonUseRpc = 'sync.reason.use_rpc';
+  static const String reasonBadTransition = 'sync.reason.bad_transition';
+  static const String reasonApprovalNotAllowed = 'sync.reason.approval_not_allowed';
+  static const String reasonApprovalMode = 'sync.reason.approval_mode';
   static const String sheetTitle = 'sync.sheet.title';
   static const String sheetWhat = 'sync.sheet.what';
   static const String sheetWho = 'sync.sheet.who';
@@ -65,6 +69,10 @@ abstract class SyncStrings {
     'refused_by_server' => reasonRefusedByServer,
     'not_allowed' => reasonNotAllowed,
     'invalid_value' => reasonInvalidValue,
+    'use_rpc' => reasonUseRpc,
+    'bad_transition' => reasonBadTransition,
+    'approval_not_allowed' => reasonApprovalNotAllowed,
+    'approval_mode' => reasonApprovalMode,
     _ => reasonCouldNotSend,
   };
 }

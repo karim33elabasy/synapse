@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/data/member_model.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/auth/domain/entities/role_limits.dart';
 import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
@@ -23,6 +24,7 @@ class SessionRow {
     required this.failedPinAttempts,
     required this.pinBlocked,
     required this.needsPasswordChange,
+    this.limits = const RoleLimits(),
   });
 
   final String memberId;
@@ -30,6 +32,7 @@ class SessionRow {
   final String signInName;
   final RoleKey roleKey;
   final Set<Permission> permissions;
+  final RoleLimits limits;
   final String? pinHash;
   final int failedPinAttempts;
   final bool pinBlocked;
@@ -52,6 +55,7 @@ class SessionRow {
     displayName: displayName,
     roleKey: roleKey,
     permissions: permissions,
+    limits: limits,
   );
 }
 
@@ -105,6 +109,7 @@ SELECT s.id AS member_id,
   s.sign_in_name AS sign_in_name,
   CASE WHEN r.id IS NOT NULL THEN r.key ELSE s.role_key END AS role_key,
   CASE WHEN r.id IS NOT NULL THEN r.permissions ELSE s.permissions END AS permissions,
+  r.limits AS limits,
   CASE WHEN m.id IS NOT NULL THEN m.pin_hash ELSE s.pin_hash END AS pin_hash,
   s.failed_pin_attempts AS failed_pin_attempts,
   s.pin_blocked AS pin_blocked,
@@ -124,6 +129,23 @@ LEFT JOIN roles r ON r.id = m.role_id
 (NOT EXISTS (SELECT 1 FROM device_registration)
  OR s.org_id = (SELECT org_id FROM device_registration LIMIT 1)
  OR (s.org_id IS NULL AND m.id IS NOT NULL))''';
+
+  static RoleLimits _limits(Object? raw) {
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        return RoleLimits.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      } on Object {
+        // unreadable limits are read as the strictest
+      }
+    }
+    return const RoleLimits();
+  }
+
+  /// Follows one member's role (permissions and limits) as it syncs; used to rebuild the
+  /// session when the role changes (spec 007 R10).
+  static Stream<CurrentMember?> watchCurrent(AppDatabase db, String memberId) => db
+      .watch('$_select WHERE s.id = ?', parameters: <Object?>[memberId])
+      .map((List<DbRow> rows) => rows.isEmpty ? null : _row(rows.first).toCurrent());
 
   static SessionRow _row(DbRow r) {
     final Set<Permission> permissions = <Permission>{};
@@ -146,6 +168,7 @@ LEFT JOIN roles r ON r.id = m.role_id
       signInName: (r['sign_in_name'] as String?) ?? '',
       roleKey: RoleKey.fromValue(r['role_key'] as String?),
       permissions: permissions,
+      limits: _limits(r['limits']),
       pinHash: r['pin_hash'] as String?,
       failedPinAttempts: (r['failed_pin_attempts'] as int?) ?? 0,
       pinBlocked: ((r['pin_blocked'] as int?) ?? 0) == 1,

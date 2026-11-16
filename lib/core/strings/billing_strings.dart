@@ -135,6 +135,7 @@ abstract class BillingStrings {
   static const String reviewAccepted = 'billing.review.accepted';
   static const String reviewReversed = 'billing.review.reversed';
   static const String ruleOverDiscount = 'billing.review.rule.over_discount_limit';
+  static const String ruleApprovalInvalid = 'billing.review.rule.approval_invalid';
   static const String ruleNoPermission = 'billing.review.rule.no_permission';
   static const String ruleMemberDisabled = 'billing.review.rule.member_disabled';
   static const String ruleOverRefund = 'billing.review.rule.over_refund';

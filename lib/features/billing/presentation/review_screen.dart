@@ -36,6 +36,7 @@ String reviewRuleLabel(ReviewRule r) => switch (r) {
   ReviewRule.lateEntry => CashStrings.ruleLate,
   ReviewRule.cashDifference => CashStrings.ruleDifference,
   ReviewRule.expectedMismatch => CashStrings.ruleExpectedMismatch,
+  ReviewRule.approvalInvalid => BillingStrings.ruleApprovalInvalid,
 }.tr();
 
 /// The owner's "To review" screen (specs/005 ui-contract): each money entry the server kept although it
