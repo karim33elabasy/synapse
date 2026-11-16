@@ -46,7 +46,9 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
       return db
           .watch(
             'SELECT m.id AS id, m.display_name AS display_name, m.sign_in_name AS sign_in_name, '
-            'r.key AS role_key, m.pin_hash AS pin_hash, '
+            'r.key AS role_key, m.role_id AS role_id, '
+            "CASE WHEN r.key IN ('owner', 'receptionist') THEN NULL ELSE r.name END AS role_name, "
+            'm.pin_hash AS pin_hash, '
             'm.must_change_password AS must_change, m.is_active AS is_active, m.gender AS gender '
             'FROM ${Tables.members} m LEFT JOIN ${Tables.roles} r ON r.id = m.role_id '
             'ORDER BY m.is_active DESC, m.display_name',
@@ -63,6 +65,8 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
                     hasPin: (r['pin_hash'] as String?)?.isNotEmpty ?? false,
                     mustChangePassword: ((r['must_change'] as int?) ?? 0) == 1,
                     gender: MemberGender.fromValue(r['gender'] as String?),
+                    roleId: r['role_id'] as String?,
+                    roleName: r['role_name'] as String?,
                   ),
                 )
                 .toList(),

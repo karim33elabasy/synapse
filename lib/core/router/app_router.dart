@@ -517,15 +517,25 @@ abstract class AppRouter {
                         if (lock && !_can(c, Permission.staffManage)) {
                           return const NotFoundScreen();
                         }
-                        return BlocProvider<StaffListCubit>(
-                          create: (_) => StaffListCubit(watchStaffUsecase: getIt())..watch(),
+                        return MultiBlocProvider(
+                          providers: <BlocProvider<dynamic>>[
+                            BlocProvider<StaffListCubit>(
+                              create: (_) => StaffListCubit(watchStaffUsecase: getIt())..watch(),
+                            ),
+                            BlocProvider<RolesCubit>(
+                              create: (_) =>
+                                  RolesCubit(watch: getIt(), copy: getIt(), delete: getIt()),
+                            ),
+                          ],
                           child: StaffScreen(
+                            withRoles: true,
                             createAction: () => StaffActionCubit(
                               createUsecase: getIt(),
                               resetUsecase: getIt(),
                               setActiveUsecase: getIt(),
                               setRoleUsecase: getIt(),
                               setGenderUsecase: getIt(),
+                              setMemberRoleUsecase: getIt(),
                             ),
                           ),
                         );

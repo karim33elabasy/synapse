@@ -5,6 +5,8 @@ import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/features/roles/domain/params/roles_params.dart';
+import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 
@@ -56,6 +58,7 @@ class StaffActionCubit extends Cubit<StaffActionState> {
     required this.setActiveUsecase,
     required this.setRoleUsecase,
     required this.setGenderUsecase,
+    this.setMemberRoleUsecase,
   }) : super(const StaffActionIdle());
 
   final CreateStaffMemberUsecase createUsecase;
@@ -63,6 +66,10 @@ class StaffActionCubit extends Cubit<StaffActionState> {
   final SetStaffActiveUsecase setActiveUsecase;
   final SetStaffRoleUsecase setRoleUsecase;
   final SetStaffGenderUsecase setGenderUsecase;
+
+  /// Slice 007: move a member to any role of the clinic (custom roles too). Null keeps the
+  /// fixed Owner / Receptionist path only.
+  final SetMemberRoleUsecase? setMemberRoleUsecase;
 
   Future<void> _run(Future<Either<Failure, Unit>> call, StaffDone done) async {
     emit(const StaffActionBusy());
@@ -81,6 +88,18 @@ class StaffActionCubit extends Cubit<StaffActionState> {
       _run(setActiveUsecase(params: p), p.isActive ? StaffDone.enabled : StaffDone.disabled);
 
   Future<void> setRole(SetRoleParams p) => _run(setRoleUsecase(params: p), StaffDone.roleChanged);
+
+  /// Moves a member to a role by id. A refusal (for example `last_owner`) stays in the sheet.
+  Future<void> setMemberRole(SetMemberRoleParams p) {
+    final SetMemberRoleUsecase? u = setMemberRoleUsecase;
+    if (u == null) {
+      return Future<void>.value();
+    }
+    return _run(
+      u(params: p).then((Either<Failure, void> r) => r.map((_) => unit)),
+      StaffDone.roleChanged,
+    );
+  }
 
   Future<void> setGender(SetGenderParams p) =>
       _run(setGenderUsecase(params: p), StaffDone.genderChanged);

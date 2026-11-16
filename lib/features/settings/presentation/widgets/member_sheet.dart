@@ -10,9 +10,12 @@ import 'package:synapse/core/strings/staff_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/roles/domain/entities/role.dart';
+import 'package:synapse/features/roles/domain/params/roles_params.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
 import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
@@ -25,6 +28,7 @@ Future<void> showMemberSheet(
   required MemberEntity member,
   required bool online,
   required StaffActionCubit Function() createCubit,
+  List<Role>? roles,
 }) {
   return showAppSideSheet<void>(
     context,
@@ -52,6 +56,7 @@ Future<void> showMemberSheet(
           builder: (BuildContext context, StaffActionState state) => _MemberBody(
             member: member,
             online: online,
+            roles: roles ?? const <Role>[],
             state: state,
             onClose: () => Navigator.of(sheet).pop(),
           ),
@@ -65,12 +70,16 @@ class _MemberBody extends StatefulWidget {
   const _MemberBody({
     required this.member,
     required this.online,
+    required this.roles,
     required this.state,
     required this.onClose,
   });
 
   final MemberEntity member;
   final bool online;
+
+  /// The clinic's roles (slice 007). Empty shows the fixed Owner / Receptionist choice.
+  final List<Role> roles;
   final StaffActionState state;
   final VoidCallback onClose;
 
@@ -84,6 +93,7 @@ class _MemberBodyState extends State<_MemberBody> {
   _Mode _mode = _Mode.menu;
   late RoleKey _role = widget.member.roleKey;
   late MemberGender? _gender = widget.member.gender;
+  late String? _roleId = widget.member.roleId;
 
   @override
   void dispose() {
@@ -101,6 +111,8 @@ class _MemberBodyState extends State<_MemberBody> {
         ? (widget.state as StaffActionIdle).failure
         : null;
     final StaffActionCubit cubit = context.read<StaffActionCubit>();
+    final bool useRoles =
+        widget.roles.isNotEmpty && m.roleId != null && cubit.setMemberRoleUsecase != null;
 
     final Widget body;
     Widget? footer;
@@ -111,7 +123,18 @@ class _MemberBodyState extends State<_MemberBody> {
           spacing: AppSizes.s16,
           children: <Widget>[
             FormNotice(failure: failure),
-            RolePicker(value: _role, onChanged: (RoleKey r) => setState(() => _role = r)),
+            if (useRoles)
+              AppSelect<Role>(
+                key: const ValueKey<String>('member_role_select'),
+                items: widget.roles,
+                labelOf: (Role r) => r.name,
+                value: widget.roles.where((Role r) => r.id == _roleId).firstOrNull,
+                label: StaffStrings.fieldRole.tr(),
+                placeholder: StaffStrings.fieldRole.tr(),
+                onChanged: (Role r) => setState(() => _roleId = r.id),
+              )
+            else
+              RolePicker(value: _role, onChanged: (RoleKey r) => setState(() => _role = r)),
             GenderPicker(
               value: _gender,
               onChanged: (MemberGender? g) => setState(() => _gender = g),
@@ -128,9 +151,17 @@ class _MemberBodyState extends State<_MemberBody> {
               key: const ValueKey<String>('member_role_save'),
               label: StaffStrings.roleSave.tr(),
               variant: AppButtonVariant.secondary,
-              onPressed: canAct && _role != m.roleKey
-                  ? () => cubit.setRole(SetRoleParams(memberId: m.id, roleKey: _role))
-                  : null,
+              onPressed: !canAct
+                  ? null
+                  : useRoles
+                  ? (_roleId != null && _roleId != m.roleId
+                        ? () => cubit.setMemberRole(
+                            SetMemberRoleParams(memberId: m.id, roleId: _roleId!),
+                          )
+                        : null)
+                  : (_role != m.roleKey
+                        ? () => cubit.setRole(SetRoleParams(memberId: m.id, roleKey: _role))
+                        : null),
             ),
             AppButton(
               key: const ValueKey<String>('member_reset'),

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
@@ -16,6 +17,9 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 
 String roleLabel(RoleKey r) =>
     (r == RoleKey.owner ? StaffStrings.roleOwner : StaffStrings.roleReceptionist).tr();
+
+/// The member's role as shown in lists: a custom role by its name, a fixed role translated.
+String memberRoleLabel(MemberEntity m) => m.roleName ?? roleLabel(m.roleKey);
 
 /// The role choice (Owner or Receptionist).
 class RolePicker extends StatelessWidget {

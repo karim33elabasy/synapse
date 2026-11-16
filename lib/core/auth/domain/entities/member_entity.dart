@@ -13,6 +13,8 @@ class MemberEntity extends Equatable {
     required this.hasPin,
     required this.mustChangePassword,
     this.gender,
+    this.roleId,
+    this.roleName,
   });
 
   final String id;
@@ -26,6 +28,12 @@ class MemberEntity extends Equatable {
   /// Null when not set. Chooses the Egyptian Arabic forms only.
   final MemberGender? gender;
 
+  /// The member's role row (slice 007). Null where the source does not read it.
+  final String? roleId;
+
+  /// The role's name, set only for a role other than Owner and Receptionist (custom roles).
+  final String? roleName;
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -36,5 +44,7 @@ class MemberEntity extends Equatable {
     hasPin,
     mustChangePassword,
     gender,
+    roleId,
+    roleName,
   ];
 }

@@ -19,6 +19,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/features/roles/presentation/cubit/roles_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
 import 'package:synapse/features/settings/presentation/widgets/add_member_sheet.dart';
 import 'package:synapse/features/settings/presentation/widgets/member_sheet.dart';
@@ -30,9 +31,13 @@ typedef StaffActionCubitFactory = StaffActionCubit Function();
 /// Settings > Staff: the clinic's members, with add, reset, turn off and role change. The list
 /// is readable offline; the actions need the internet.
 class StaffScreen extends StatelessWidget {
-  const StaffScreen({required this.createAction, super.key});
+  const StaffScreen({required this.createAction, this.withRoles = false, super.key});
 
   final StaffActionCubitFactory createAction;
+
+  /// When true (slice 007), a [RolesCubit] is provided above and the member sheet offers the
+  /// clinic's roles, custom ones included, instead of the fixed Owner / Receptionist choice.
+  final bool withRoles;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +108,7 @@ class StaffScreen extends StatelessWidget {
                               title: m.displayName,
                               leading: AppAvatar(name: m.displayName),
                               subtitle: Text(
-                                '${roleLabel(m.roleKey)} · ${m.signInName}',
+                                '${memberRoleLabel(m)} · ${m.signInName}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.type.caption.copyWith(color: c.textMuted),
@@ -114,6 +119,7 @@ class StaffScreen extends StatelessWidget {
                                 member: m,
                                 online: online,
                                 createCubit: createAction,
+                                roles: withRoles ? context.read<RolesCubit>().state.roles : null,
                               ),
                             );
                           },

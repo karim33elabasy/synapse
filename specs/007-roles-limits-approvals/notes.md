@@ -81,7 +81,6 @@ Not run by the agent (needs two real PCs). See Owner manual checks.
 
 ## Opus review queue
 Items that failed twice or need a closer look (per the owner: skip and log here).
-- T030 deferred.
 - Pre-existing 71 visit-flow and golden test failures, and `dart format` on 3 files (see Gate runs).
 
 ## Review fixes (Opus, 2026-11-16)
@@ -108,3 +107,8 @@ Deviation: the connector still uploads local `audit_log` rows (insert-only) as b
   - `ask` reuses an existing pending or approved request on the row even if the refund amount has since changed; the server flags it when the amount is over what was approved.
   - The task named `patient_money_cubit.dart`; the discount actually lives in `record_visit_cubit.dart` / `record_visit_sheet.dart`.
 - Tests: cubit (approval enables save, a bill change drops it and rotates the invoice id, save sends both ids; within the limit no approval is sent), datasource (over the limit throws without an approval, with one it saves and writes `approval_id` on the line).
+
+## T030 and T060 (2026-11-16)
+- T030: the staff list reads `role_id` and the role name (custom roles show their name; Owner and Receptionist stay translated). The member sheet on `/settings/staff` shows a select over the clinic's roles (`RolesCubit`, custom roles included) and saves through `SetMemberRoleUsecase`; `last_owner` and other refusals show inline in the sheet (`FormNotice`). The sheet falls back to the old Owner / Receptionist picker when no roles are loaded yet. Deviation: the add-member sheet still offers only Owner / Receptionist (`create_staff_member` takes a role key); move the new member afterwards.
+- T060: the counts went into `admin/index.html` (the page `tool/build_admin_site.py` packages), in the clinic panel's Billing tab: "Roles and approvals" (Roles, Pending, Flags 7d) and "Approvals (7 days)" plus the approval policy. Deviation: not list columns, because `admin_list_clinics` does not return them and `admin_roles_health` logs one admin-log row per call. The build ran and the inline script parses; not opened in a browser.
+- No tests written or run for these two (owner asked for implementation only). Still open: T062, T063, T065.

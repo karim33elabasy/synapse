@@ -431,7 +431,8 @@ async function loadClinics() {
 
 const RULES = { over_discount_limit: 'Discount above the limit', no_permission: 'Done without permission', member_disabled: 'Done by a turned-off member',
   over_refund: 'Refunds above what was paid', void_with_payments: 'Voided with payments on it', licence_expired: 'Taken after the licence ended', totals_mismatch: 'Invoice totals do not add up',
-  late_entry: 'Reached the clinic after the day was closed', cash_difference: 'Cash difference above the limit', expected_mismatch: 'Expected cash did not match the records' };
+  late_entry: 'Reached the clinic after the day was closed', cash_difference: 'Cash difference above the limit', expected_mismatch: 'Expected cash did not match the records',
+  approval_invalid: 'Used an approval that did not cover it' };
 
 // A dot for "billing in use" (money recorded in the last 7 days) and the count of open "To review" items.
 function billingCell(c) {
@@ -466,6 +467,28 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('dial
 $('pTabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; renderPanel(); }));
 $('pLicence').addEventListener('click', () => current && licenceDialog(current));
 $('pEdit').addEventListener('click', () => current && editDialog(current));
+
+// Roles and approvals (slice 007): counts only, one call per opened clinic (the server logs each view).
+function loadRolesHealth(id) {
+  rpc('admin_roles_health', { p_org: id }).then((r) => {
+    const box = $('rolesHealth');
+    if (!box || tab !== 'billing' || !current || current.clinic.id !== id) return;
+    const roles = r.roles || {}, a = r.approvals || {}, f = r.review_flags_7d || {}, p = r.policy || {};
+    const flags = Number(f.approval_invalid || 0) + Number(f.no_permission || 0) + Number(f.late_entry || 0);
+    const kv = (items) => `<div class="kv">${items.map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b>${esc(v == null ? 0 : v)}</b></div>`).join('')}</div>`;
+    box.innerHTML = `<h3>Roles and approvals</h3>
+      ${kv([['Roles', `${roles.total || 0} (${roles.custom || 0} custom)`], ['Pending', a.pending], ['Flags 7d', flags]])}
+      <h3>Approvals (7 days)</h3>
+      ${kv([['Approved', a.approved_7d], ['Rejected', a.rejected_7d], ['Expired', a.expired_7d],
+        ['Invalid approval used', f.approval_invalid], ['Done without permission', f.no_permission], ['Late entries', f.late_entry]])}
+      <p>Approval by: <b>${esc(p.mode === 'pin_only' ? 'PIN on this PC' : p.mode === 'remote_only' ? 'request to another PC' : 'PIN or request')}</b>
+        · Days back count: <b>${esc(p.days_back_mode === 'calendar' ? 'calendar days' : 'working days')}</b>
+        · Discount limit: <b>${esc(p.discount_limit_mode === 'amount' ? 'amount' : p.discount_limit_mode === 'both' ? 'percent and amount' : 'percent')}</b></p>`;
+  }).catch((e) => {
+    const box = $('rolesHealth');
+    if (box) box.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`;
+  });
+}
 
 function closePanel() { $('panel').classList.add('hidden'); current = null; }
 
@@ -558,7 +581,9 @@ function renderPanel() {
           · Last money entry: ${fmtWhen(h.last_money_at)} · Taken after the licence ended (30 days): ${esc(h.licence_flags_30d)}</p>
         <h3>Settings</h3>
         <p>Fee due: <b>${esc(h.settings.fee_due === 'on_arrival' ? 'on arrival' : 'when the visit is recorded')}</b> · Paper: <b>${esc(h.settings.paper)}</b> · Rounding step: <b>${esc(h.settings.round_minor)}</b></p>
-        <p>${(h.settings.methods || []).map((m) => `<span class="chip ${m.is_active ? 'active' : ''}">${esc(m.code)} · ${esc(m.kind)}</span>`).join(' ')}</p>`;
+        <p>${(h.settings.methods || []).map((m) => `<span class="chip ${m.is_active ? 'active' : ''}">${esc(m.code)} · ${esc(m.kind)}</span>`).join(' ')}</p>
+        <div id="rolesHealth"><div class="empty">Loading…</div></div>`;
+      loadRolesHealth(id);
     }).catch((e) => { body.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; });
   } else if (tab === 'activity') {
     body.innerHTML = `<table><thead><tr><th>When</th><th>Action</th><th>By</th><th class="hide-sm">Reason</th></tr></thead><tbody>${
