@@ -579,7 +579,7 @@ Each doctor (or specialty) follows one booking policy, chosen in setup:
 
 ### 7.6 Visit recording
 
-Doctors do not use the system yet, so the receptionist records the visit from the doctor's slip.
+Doctors may sign in for the room screen and their own day only (slice 010, permission `room.use`). Each clinic chooses the way of working (`work_mode`): **reception_all** (the default), where the receptionist records the visit from the doctor's slip, or **doctor_records**, where the doctor (or the assistant at the room PC) records services and presses "Ready for next". All other doctor data stays managed by the owner.
 
 - At check-in the app can print a **visit slip** (PDF): patient, doctor, and a tick list of that doctor's common services and diagnoses.
 - After the visit the receptionist records it on one sheet in four blocks: **diagnosis** (tags, the doctor's specialty first, with search, add in place, and the doctor's own words), **services** (prices from the list, editable), **payment** (all, part or later), and **follow-up and next visit** (the doctor's decision: none, free or paid within N days; then the book sheet opens with the patient, doctor and day filled in).

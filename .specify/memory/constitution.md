@@ -3,8 +3,9 @@
 SYNAPSE is a multi-tenant, offline-first management system for medical facilities (Phase 1), with a
 marketing journey engine on the same data (Phase 2) and mobile apps after that. First market: Egypt.
 
-Users: receptionist, accountant, branch manager, owner (custom roles per clinic) and platform admin.
-Doctors have profiles, schedules and accounts but do not sign in. Patients are not users.
+Users: receptionist, accountant, branch manager, doctor, owner (custom roles per clinic) and platform admin.
+Doctors may sign in for the room screen and their own day only; all other doctor data stays managed by
+the owner. Patients are not users.
 
 Source documents: `docs/Master Plan.md` (product, schema, modules), `docs/SYNAPSE — سجل القرارات
 والمتطلبات.md` (decision log), `docs/ARCHITECTURE.md` (code conventions) and
@@ -316,4 +317,4 @@ Releases 1B, 2A and 2B follow the slice list in Master Plan §12, cut the same w
 - `docs/ARCHITECTURE.md` is the day-to-day coding guide and `docs/DESIGN_SYSTEM.md` the day-to-day
   design guide. Both are subordinate to this file.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-11
+**Version**: 1.3.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-17
