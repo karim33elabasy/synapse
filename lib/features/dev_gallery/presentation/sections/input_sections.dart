@@ -1,15 +1,19 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
+import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/gallery_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
+import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_password_field.dart';
 import 'package:synapse/core/widgets/app_person_tile.dart';
 import 'package:synapse/core/widgets/app_pin_field.dart';
@@ -243,6 +247,38 @@ class _InputSectionsState extends State<InputSections> {
               AppSegment<String>(value: 'a', label: 'A'),
               AppSegment<String>(value: 'b', label: 'B'),
               AppSegment<String>(value: 'c', label: 'C'),
+            ],
+          ),
+        ),
+        // The info icon beside a setting: on its own, and after the label of a field and a tick box.
+        GallerySection(
+          title: CommonStrings.infoOpen.tr(),
+          child: Wrap(
+            spacing: AppSizes.s24,
+            runSpacing: AppSizes.s16,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              AppInfoTip(
+                title: SettingsStrings.idleTitle.tr(),
+                body: SettingsStrings.infoIdle.tr(),
+              ),
+              AppInfoLabel(
+                label: SettingsStrings.regionCurrency.tr(),
+                help: SettingsStrings.infoCurrency.tr(),
+              ),
+              AppCheckbox(
+                value: true,
+                label: SettingsStrings.visitAskNext.tr(),
+                help: SettingsStrings.infoAskNext.tr(),
+                onChanged: (_) {},
+              ),
+              SizedBox(
+                width: 280,
+                child: AppTextField(
+                  label: SettingsStrings.idleLabel.tr(),
+                  help: SettingsStrings.infoIdle.tr(),
+                ),
+              ),
             ],
           ),
         ),

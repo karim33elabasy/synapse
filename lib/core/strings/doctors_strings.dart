@@ -110,4 +110,20 @@ abstract class DoctorsStrings {
   static const String weekSyncedAt = 'doctors.week.synced_at';
   static const String weekDatedHere = 'doctors.week.dated_here';
   static const String branchPick = 'doctors.branch.pick';
+  static const String infoName = 'doctors.info.name';
+  static const String infoTitle = 'doctors.info.title';
+  static const String infoSpecialty = 'doctors.info.specialty';
+  static const String infoPhone = 'doctors.info.phone';
+  static const String infoNotes = 'doctors.info.notes';
+  static const String infoOffersAll = 'doctors.info.offers_all';
+  static const String infoOwnPrice = 'doctors.info.own_price';
+  static const String infoPeriodDay = 'doctors.info.period_day';
+  static const String infoPeriodStart = 'doctors.info.period_start';
+  static const String infoPeriodEnd = 'doctors.info.period_end';
+  static const String infoPeriodBranch = 'doctors.info.period_branch';
+  static const String infoPeriodRoom = 'doctors.info.period_room';
+  static const String infoPeriodLabel = 'doctors.info.period_label';
+  static const String infoScheduleFrom = 'doctors.info.schedule_from';
+  static const String infoScheduleTo = 'doctors.info.schedule_to';
+  static const String infoScheduleLabel = 'doctors.info.schedule_label';
 }

@@ -15,6 +15,7 @@ import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_money.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
@@ -83,8 +84,9 @@ class _DetailBodyState extends State<_DetailBody> {
               ),
               Row(
                 children: <Widget>[
-                  Text(
-                    CatalogStrings.detailPrice.tr(),
+                  AppInfoLabel(
+                    label: CatalogStrings.detailPrice.tr(),
+                    help: CatalogStrings.infoClinicPrice.tr(),
                     style: context.type.bodyStrong.copyWith(color: c.textPrimary),
                   ),
                   const SizedBox(width: AppSizes.s12),
@@ -262,9 +264,13 @@ class _BranchPrices extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s8,
       children: <Widget>[
-        Text(
-          CatalogStrings.branchPricesTitle.tr(),
-          style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppInfoLabel(
+            label: CatalogStrings.branchPricesTitle.tr(),
+            help: CatalogStrings.infoBranchPrices.tr(),
+            style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+          ),
         ),
         for (final DoctorBranchEntity b in branches)
           Row(
@@ -324,9 +330,13 @@ class _DoctorPrices extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s8,
       children: <Widget>[
-        Text(
-          CatalogStrings.doctorPricesTitle.tr(),
-          style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AppInfoLabel(
+            label: CatalogStrings.doctorPricesTitle.tr(),
+            help: CatalogStrings.infoDoctorPrices.tr(),
+            style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+          ),
         ),
         if (withPrice.isEmpty)
           Text(

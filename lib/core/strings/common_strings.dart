@@ -6,4 +6,6 @@ abstract class CommonStrings {
   static const String close = 'common.close';
   static const String reasonTyped = 'common.reason.typed';
   static const String save = 'common.save';
+  static const String infoAbout = 'common.info.about';
+  static const String infoOpen = 'common.info.open';
 }

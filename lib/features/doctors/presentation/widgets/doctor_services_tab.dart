@@ -105,6 +105,7 @@ class DoctorServicesTab extends StatelessWidget {
         AppCheckbox(
           value: doctor.offersAllOfSpecialty,
           label: DoctorsStrings.servicesOffersAll.tr(args: <String>[specialty]),
+          help: DoctorsStrings.infoOffersAll.tr(),
           onChanged: actions.canManageDoctors ? (bool v) => _offersAll(context, v) : null,
         ),
         const SizedBox(height: AppSizes.s16),
@@ -147,6 +148,7 @@ class DoctorServicesTab extends StatelessWidget {
                 currency: data.currency,
                 initial: own == null ? null : Money(own, data.currency),
                 label: DoctorsStrings.servicesOwnPrice.tr(),
+                help: DoctorsStrings.infoOwnPrice.tr(),
                 onSubmitted: (Money? m) => _ownPrice(context, s, m),
               ),
             ),

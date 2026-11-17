@@ -116,6 +116,7 @@ class _DiagnosesDialogState extends State<_DiagnosesDialog> {
                   child: AppTextField(
                     key: ValueKey<String>('diag_ar_$_fresh'),
                     label: CatalogStrings.diagNameAr.tr(),
+                    help: CatalogStrings.infoDiagName.tr(),
                     onChanged: (String v) => setState(() => _ar = v),
                   ),
                 ),
@@ -123,6 +124,7 @@ class _DiagnosesDialogState extends State<_DiagnosesDialog> {
                   child: AppTextField(
                     key: ValueKey<String>('diag_en_$_fresh'),
                     label: CatalogStrings.diagNameEn.tr(),
+                    help: CatalogStrings.infoDiagName.tr(),
                     onChanged: (String v) => setState(() => _en = v),
                   ),
                 ),
@@ -161,6 +163,7 @@ class _DiagnosesDialogState extends State<_DiagnosesDialog> {
                               key: ValueKey<String>('diag_active_${r.id}'),
                               value: r.isActive,
                               label: CatalogStrings.diagActive.tr(),
+                              help: CatalogStrings.infoDiagActive.tr(),
                               onChanged: _busy ? null : (bool v) => _toggle(r, v),
                             ),
                           ],

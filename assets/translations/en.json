@@ -10,7 +10,11 @@
     "reason": {
       "typed": "Or write your own reason"
     },
-    "save": "Save"
+    "save": "Save",
+    "info": {
+      "about": "About: {}",
+      "open": "Explanation"
+    }
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -660,6 +664,15 @@
       "role": "Role changed.",
       "gender": "Gender changed.",
       "doctor": "Linked doctor saved."
+    },
+    "info": {
+      "name": "The person's name as it appears in the staff list, on the lock screen and beside what they do in the app. 2 to 60 letters.",
+      "sign_in": "The short name this person types, with the password, to sign in. Latin letters, numbers, dots or dashes, and it starts with a letter. Example: mona.reception",
+      "password": "A password you give them for the first sign-in only. They are asked to choose their own password as soon as they sign in, so you never know it.",
+      "role": "Decides what this person may see and do. A receptionist does the daily desk work: patients, bookings, the queue and collecting. An owner can also change settings and staff. What each role may do is set in Settings, under Roles.",
+      "gender": "Only chooses how the app speaks to this person in Egyptian Arabic: feminine or masculine words. It changes nothing else.",
+      "doctor": "Link this account to a doctor when the doctor, or the doctor's assistant, signs in to use the room screen: the account then works with that doctor's day. Keep \"Not linked\" for reception staff.",
+      "reason": "Why the account is turned off. It is saved with the change so you can see it later. Example: \"Left the clinic\"."
     }
   },
   "settings": {
@@ -742,6 +755,33 @@
       "book_by_doctor": "Doctor only",
       "book_by_specialty": "Specialty first",
       "save": "Save visit flow"
+    },
+    "info": {
+      "idle": "The app locks by itself when nobody touches this PC for this many minutes, so nobody works under another person's name. Each person opens it again with their own PIN. Example: 10 minutes suits a busy reception desk.",
+      "country": "The country your clinic is in. Choosing it fills the time zone, the first day of the week and the currency for you. You can still change each of them.",
+      "timezone": "The clock of your city. Appointment times and the start of each working day follow it. Example: Africa/Cairo for a clinic in Egypt.",
+      "week_start": "The day the week starts with in the calendar and in the doctors' week view. Example: Saturday in Egypt, Sunday in Saudi Arabia.",
+      "clock": "How times look everywhere in the app: 5:00 pm or 17:00. It changes only how the time is written, not the appointments themselves.",
+      "currency": "The money that all prices, invoices and receipts use. Choose it before entering any price: once a price is saved the currency cannot be changed.",
+      "reasons_move": "The ready reasons the receptionist picks from when she moves an appointment, so she does not type every time. Untick a reason to hide it, or add your own. Example: \"The doctor is late\".",
+      "reasons_cancel": "The ready reasons offered when an appointment is cancelled. They show you later why patients cancel. Untick a reason to hide it, or add your own. Example: \"Patient asked\".",
+      "book_by": "What the booking window asks for first. \"Specialty first\" suits a clinic with several doctors in each specialty. \"Doctor only\" suits patients who ask for a doctor by name. \"Specialty or doctor\" shows both ways.",
+      "diagnosis": "Whether recording a visit asks for the diagnosis. \"Not asked\" hides it. \"Asked, can be skipped\" shows it but lets the visit be saved without it. \"Required\" does not save the visit until a diagnosis is chosen or written.",
+      "ask_next": "When on, right after a visit is recorded the app offers to book the patient's next visit. Turn it off if your patients usually book later by phone.",
+      "rules_country": "Fills the usual patient rules of that country: the name and the check of the ID number, and the adult age. You can still change each one below. Nothing is saved until you press Save.",
+      "id_check": "How strictly the ID number is checked when a patient is registered. Strict: a wrong number cannot be saved. Warn only: the receptionist sees a warning but can save. Off: any number is accepted.",
+      "id_label": "The name of the ID field as your staff see it on the patient file. Leave it empty to use the usual name of your country. Example: National ID, Iqama.",
+      "adult_age": "From this age a patient counts as an adult. A younger patient is a child, and the app reminds staff to add a guardian (the parent who brings them) to the file. Example: 18.",
+      "hijri": "When on, the Hijri date is shown under every date on the patient file. Useful where patients know their dates in the Hijri calendar, as in Saudi Arabia.",
+      "pregnancy": "A pregnancy alert on a patient file asks \"Is she still pregnant?\" after this many months, so an old alert does not stay forever. Example: 10 months.",
+      "payer_kinds": "The kinds of bodies that pay for patients at your clinic. Only the ticked kinds are offered when a new payer is added from a patient file. Example: tick \"Insurance\" if you deal with insurance companies.",
+      "heard_from": "The answers offered for \"Heard about us from\" when a patient is registered. Untick the ones you do not need. They show you later where your patients come from.",
+      "flags": "Coloured tags that staff can put on a patient file. They appear beside the patient so everyone notices. Example: \"VIP\" or \"Needs a wheelchair\". Drag to change the order.",
+      "flag_name": "The short word written on the tag, up to 30 letters. The Arabic and English names are optional: they are shown when the app is in that language.",
+      "flag_colour": "The colour of the tag. Use one colour for one meaning so staff learn it quickly. Example: red for \"Owes money\".",
+      "payers": "Insurance companies, employers and other bodies that pay for some patients. Add them here once, then the receptionist picks one on the patient file. A payer that is turned off is no longer offered.",
+      "payer_kind": "What kind of body this payer is. Example: \"Insurance\" for an insurance company, \"Company\" for an employer that pays for its staff.",
+      "payer_name": "The payer's name as staff will search for it, up to 80 letters. The Arabic and English names are optional. Example: \"Misr Insurance\"."
     }
   },
   "sync": {
@@ -1012,6 +1052,26 @@
       "save": "Save",
       "no_department": "Add a specialty first.",
       "name_invalid": "A name has 2 to 80 characters."
+    },
+    "info": {
+      "name": "The name staff see when they book and record a visit. 2 to 80 letters. Example: \"Consultation\" or \"Scaling\".",
+      "specialty": "The specialty this service belongs to. Doctors of that specialty offer it.",
+      "minutes": "How long the service usually takes. Booking it reserves this much of the doctor's time. From 5 to 480 minutes, in steps of 5. Example: 15 minutes for a consultation.",
+      "price": "What the patient pays for this service, in the clinic's currency. You can leave it empty and add it later: the service is then marked \"Needs a price\". A branch or a doctor can have its own price.",
+      "other_name": "The same name in the other language. It is shown when the app is used in that language. Optional.",
+      "type": "What kind of visit this service is. \"Consultation\" is the first visit and \"Follow-up\" is the return visit: the app uses these two to offer the right one when a patient comes back. Use Procedure, Session or Other for everything else.",
+      "code": "A short code of your own for this service, up to 12 characters. Optional. Example: CONS.",
+      "specialty_name": "The specialty's name as staff see it in booking and in the lists. 2 to 60 letters. Example: \"Dentistry\".",
+      "color": "The colour that marks this specialty, so it is easy to spot among the others.",
+      "clinic_price": "The price every branch and doctor uses unless they have their own. When you change it, the old price stays in the price history below.",
+      "branch_prices": "A different price for this service in one branch. Leave a branch empty and it uses the clinic price. Type the price, then press Enter.",
+      "doctor_prices": "Doctors who have their own price for this service. A doctor's price wins over the branch price and the clinic price. It is set on the doctor's page.",
+      "bulk_percent": "By how many percent the prices go up or down. Example: raising by 10 turns 200 into 220. Services without a price are left out.",
+      "bulk_rounding": "Rounds every new price to a tidy number, so you do not get prices like 221.5. \"Exact\" keeps the calculated price. The list below shows each new price before you apply.",
+      "bulk_note": "Why the prices are changing. It is kept in the price history of every changed service. Example: \"Yearly increase\".",
+      "diag_name": "A diagnosis the doctors of this specialty give often. It appears as a quick choice when a visit is recorded. Example: \"Tooth decay\".",
+      "diag_active": "Untick to stop offering this diagnosis without deleting it. Visits that already use it keep it.",
+      "show_off": "Also lists the services and specialties you turned off, so you can turn one back on."
     }
   },
   "money": {
@@ -1201,6 +1261,24 @@
     },
     "branch": {
       "pick": "Branch"
+    },
+    "info": {
+      "name": "The doctor's name as staff and patients know it, without the title. It appears wherever a doctor is chosen: booking, the queue and the Desk. 2 to 80 letters.",
+      "title": "The word written before the name, up to 20 letters. Example: Dr., Prof.",
+      "specialty": "The doctor's specialty. It decides which services the doctor offers, and under which specialty the doctor appears when a booking starts with the specialty.",
+      "phone": "The doctor's own number, so reception can reach them. Only staff see it. Optional.",
+      "notes": "Anything the team should know about this doctor. Only staff see it. Example: \"Does not see children under 2 years\".",
+      "offers_all": "When on, the doctor offers every service of the specialty, including services you add later. Turn it off to choose this doctor's services one by one in \"Services and prices\" on the doctor's page.",
+      "own_price": "A price only for this doctor. Leave it empty to use the clinic price. Example: a senior doctor's consultation at 400 when the clinic price is 300. Type the price, then press Enter.",
+      "period_day": "A period is one block of working time, like Sunday from 5 pm to 9 pm. Patients can be booked only inside the doctor's periods. This is the day of the week the period is on.",
+      "period_start": "When the doctor starts seeing patients in this period. Times go in 5-minute steps. Example: 17:00.",
+      "period_end": "When the period ends. A period is 15 minutes to 16 hours long and cannot overlap another period of the same day.",
+      "period_branch": "The branch where the doctor works in this period. Bookings for this period are made in that branch.",
+      "period_room": "The room the doctor uses in this period. It is shown beside the doctor on the Desk and in today's doctors, so reception knows where to send the patient. Example: Room 2.",
+      "period_label": "A short word that names the period so it is easy to tell apart. Optional. Example: \"Morning\" or \"Evening\".",
+      "schedule_from": "A dated schedule replaces the regular week between two dates, for example Ramadan hours or a summer timetable. This is the first day it applies.",
+      "schedule_to": "The last day of the dated schedule. From the next day the regular week is used again.",
+      "schedule_label": "A name for this schedule so you recognise it later. Optional. Example: \"Ramadan\"."
     }
   },
   "booking": {
@@ -1582,7 +1660,111 @@
     "banner_text": "Clinic setup: {} of {} steps done",
     "banner_continue": "Continue setup",
     "remind_again": "Remind me again",
-    "finished_note": "You marked the setup as finished. The steps stay here if you want to change anything."
+    "finished_note": "You marked the setup as finished. The steps stay here if you want to change anything.",
+    "wizard": {
+      "step_of": "Step {} of {}",
+      "next": "Next",
+      "back": "Back",
+      "why": "Why it matters: {}",
+      "recommended": "{} (recommended)",
+      "recommended_hint": "The recommended setting is already chosen. Press Next to keep it, or change it first.",
+      "use_recommended": "Use the recommended setting",
+      "skip_hint": "Not ready for this now? Press Next to skip it. The last step shows what is still missing.",
+      "opens_screen": "The button opens the right screen. A bar at the top of that screen brings you back to this guide.",
+      "optional_tag": "Optional",
+      "missing_tag": "Still missing"
+    },
+    "pages": {
+      "basics": {
+        "name": "Country and time",
+        "question": "Where is your clinic, and how do you write the time?",
+        "why": "Appointment times, the calendar and the currency of every price follow these.",
+        "info": "Choose the country first: it fills the time zone, the first day of the week and the currency. Check them, choose the 12 or 24 hour clock, then press Save. If everything is already right, just press Next. The currency cannot change after the first price is saved."
+      },
+      "specialties": {
+        "name": "Specialties and services",
+        "question": "What does your clinic offer?",
+        "why": "Bookings and invoices are built from your specialties and their services.",
+        "info": "Tick your specialties in the ready list and the app adds their common services, such as Consultation and Follow-up. Every specialty needs at least these two. You can rename, add or turn off anything later.",
+        "none": "No services yet.",
+        "count": "{} services added.",
+        "open": "Open Services and prices"
+      },
+      "doctors": {
+        "name": "Doctors and working hours",
+        "question": "Who are your doctors, and when do they work?",
+        "why": "A patient is booked with a doctor, and only inside that doctor's working hours.",
+        "info": "Add each doctor with a name and a specialty. Then open the doctor, go to Working hours and add a period for each day: a start, an end and, if you like, the room. Example: Sunday 17:00 to 21:00, Room 2.",
+        "none": "No doctors yet.",
+        "count": "{} doctors added.",
+        "hours_missing": "{} doctors have no working hours yet.",
+        "hours_done": "Every doctor has working hours.",
+        "open": "Open Doctors"
+      },
+      "prices": {
+        "name": "Prices",
+        "question": "How much does each service cost?",
+        "why": "The app writes the price on the invoice by itself, so reception never types an amount.",
+        "info": "Type the price of a service and press Enter to jump to the next one. Give at least Consultation and Follow-up their prices. A service without a price stays marked \"Needs a price\".",
+        "missing": "{} services still need a price.",
+        "done": "Every service has a price.",
+        "no_services": "Add your services first (step 2).",
+        "open": "Enter prices"
+      },
+      "work": {
+        "name": "How the clinic works",
+        "question": "How does your clinic work day to day?",
+        "why": "These four choices shape what reception sees and does with every patient.",
+        "info": "Each question has an \"i\" that explains it. The recommended answers suit most clinics and are already chosen, so you can simply press Next. Saving a change needs the internet.",
+        "who": "Who records the visit?",
+        "fee": "When does the patient owe the visit fee?",
+        "booking": "How do patients book?",
+        "follow_up": "How do follow-up visits work?",
+        "follow_up_info": "A follow-up is a return visit to the same doctor soon after a visit, usually free or cheaper. \"Automatic\": a return within the days below is a follow-up. \"The doctor decides\": only when the doctor gives one while the visit is recorded. \"No follow-ups\": every visit is a new visit. A specialty can have its own rule in Services and prices.",
+        "follow_up_days": "Days after the visit",
+        "follow_up_days_info": "How many days after a visit a return still counts as a follow-up. From 1 to 365. Example: 14 means a patient seen on the 1st can come back as a follow-up until the 15th.",
+        "follow_up_fee_info": "\"Free\": the follow-up costs nothing. \"Paid (the follow-up service price)\": the patient pays the price of the specialty's Follow-up service.",
+        "follow_up_save": "Save the follow-up rule",
+        "days_invalid": "Type a number of days from 1 to 365."
+      },
+      "money": {
+        "name": "Payments and cash",
+        "question": "How do patients pay, and who counts the drawer?",
+        "why": "Every payment is saved with its method, and the cash in the drawer is checked when the day is closed.",
+        "info": "A new clinic already has ready payment methods and cash day rules. Open Money and receipts to add your own method (for example a wallet), set the discount limits, the receipt text and how the drawer is counted. If the ready settings are enough, just press Next.",
+        "methods": "Payment methods offered now: {}",
+        "no_methods": "No payment method is offered yet.",
+        "day_required": "Cash drawer: the cash day must be opened, with a count, before cash is taken.",
+        "day_auto": "Cash drawer: a cash day opens by itself when the first cash comes in.",
+        "open": "Open Money and receipts"
+      },
+      "staff": {
+        "name": "Staff",
+        "question": "Who else will use the app?",
+        "why": "Each person signs in with their own name, so you always know who did what.",
+        "info": "Add your receptionist with a full name, a sign-in name and a temporary password, and choose her role. She chooses her own password and PIN the first time she signs in. Working alone? Skip this step.",
+        "count": "{} people can sign in.",
+        "only_you": "Only you can sign in so far.",
+        "open": "Open Staff"
+      },
+      "finish": {
+        "name": "Finish",
+        "ready": "Your clinic is ready",
+        "almost": "Almost there",
+        "missing": "{} steps still need you. Complete them now, or finish and come back later from Settings, \"Setup guide\".",
+        "summary": "What is done and what is missing",
+        "complete": "Complete it",
+        "change": "Change",
+        "next_title": "What to do next",
+        "desk": "Open the Desk",
+        "desk_body": "The reception screen for the working day: who is booked, who is waiting, who is with the doctor and what to do now.",
+        "book": "Book the first appointment",
+        "book_body": "Book one patient to see everything work together: the booking, the queue, the visit and the payment.",
+        "book_done": "The first appointment is booked."
+      }
+    },
+    "banner_next": "Next: {}",
+    "banner_missing": "Still missing: {}"
   },
   "billing": {
     "errors": {
@@ -1809,7 +1991,35 @@
     "save": "Save",
     "saved": "Saved",
     "needs_internet": "Needs the internet to save.",
-    "entry": "Money and receipts"
+    "entry": "Money and receipts",
+    "info": {
+      "fee_due": "When the patient starts to owe the visit fee. \"On arrival\": the fee is put on the patient as soon as she is checked in, so reception can collect before the doctor. \"When the visit is recorded\": nothing is owed until the visit and its services are written down after the doctor.",
+      "ask_collect": "When on, checking a patient in asks the receptionist whether to collect the fee now or leave it on the patient's account. Turn it off if your patients pay on the way out.",
+      "print_slip": "When on, checking a patient in prints the visit slip: the paper the patient takes in to the doctor. Turn it off if the doctor does not use a paper slip.",
+      "rounding": "A percent discount can leave an awkward amount. The app rounds what the patient pays down to this step, in the patient's favour. Example: 10% off 255 leaves 229.50; with a step of 5 the patient pays 225. Discounts typed as an amount are never rounded.",
+      "methods": "The ways a patient can pay at your desk: cash, card, wallet and so on. The receptionist sees them in this order when she collects, so drag the one you use most to the top.",
+      "method_name": "The name the receptionist sees when she collects and that is printed on the receipt. Write it in both languages. Example: \"Vodafone Cash\".",
+      "method_kind": "What kind of money this is. Only \"Cash\" goes into the drawer and is counted when the cash day is closed. Card, transfer and wallet are listed separately at closing so you can compare them with the machine or the bank.",
+      "needs_ref": "When on, a payment with this method cannot be saved without a reference number. Useful for transfers and wallets, so you can find the payment in the bank statement. Example: the last digits of the transfer number.",
+      "method_active": "When on, the receptionist can choose this method when she collects. Turn it off to stop using a method without losing its old payments.",
+      "roles": "What the owner and the receptionist may do with money, and the ready reasons they pick when they give a discount, cancel an invoice or give money back.",
+      "max_discount": "The biggest discount this role can give by itself, as a percent of the price. A bigger discount needs an approval. Leave it empty for no limit. Example: 10 lets the receptionist give up to 10% off.",
+      "perm_visits": "Lets this role write down a visit and its services after the patient sees the doctor. This is what creates the invoice.",
+      "perm_collect": "Lets this role take money from patients and give discounts up to the limit above.",
+      "perm_void": "Lets this role cancel an invoice that has no payments on it, for example one made by mistake. A reason is always asked and kept.",
+      "perm_refund": "Lets this role give money back to a patient. A reason is always asked and kept, and the refund shows in the cash day.",
+      "perm_review": "Lets this role open \"To review\" and decide the money entries the app flagged, such as a cash difference above the limit. The owner always keeps this.",
+      "reasons_discount": "The ready reasons picked when a discount is given. They show you later why discounts were given. Example: \"Relative of a doctor\".",
+      "reasons_void": "The ready reasons picked when an invoice is cancelled. Example: \"Entered by mistake\".",
+      "reasons_refund": "The ready reasons picked when money is given back to a patient. Example: \"Service not done\".",
+      "paper": "The paper size your printer uses for receipts. A5 is half a normal sheet and suits most clinics; A4 is the full sheet.",
+      "copies": "How many copies of each receipt are printed. Choose 2 if the clinic keeps a paper copy and gives one to the patient.",
+      "header": "A line printed at the top of every receipt, up to 200 letters. Example: the clinic's address and phone number.",
+      "footer": "A line printed at the bottom of every receipt, up to 200 letters. Example: \"We wish you good health\" or your working hours.",
+      "logo": "Your clinic's logo, printed on receipts and on the cash day closing report. Use a PNG or JPG picture of 512 KB or less.",
+      "show_balance": "When on, the receipt also prints what the patient still owes the clinic after this payment. Turn it off if you prefer not to print debts.",
+      "show_list_price": "When on and a service was charged at a price different from its list price, the receipt prints the list price too, so the patient sees the difference."
+    }
   },
   "visits": {
     "record": {
@@ -2008,6 +2218,20 @@
       "choose": "Choose the clinic logo",
       "too_big": "The logo must be a PNG or JPG of 512 KB or less.",
       "hint": "Printed on receipts and closing reports."
+    },
+    "info": {
+      "threshold": "When the cash day is closed, the counted cash is compared with what the app expects. A difference up to this amount is a small one; a bigger difference is marked as large and goes to \"To review\" for the owner. Example: 20.",
+      "require_day": "When on, cash cannot be taken on a PC until its cash day is opened with a count of the drawer. When off, a cash day opens by itself with an opening of zero when the first cash comes in.",
+      "day_hour": "The hour at night when a new working day starts. Work done after midnight but before this hour still belongs to the day before. Example: a clinic that works until 1 am chooses 3; a clinic that closes in the evening keeps 0.",
+      "float": "The change you want to stay in the drawer for the next day. When the day is closed and the drawer holds more, the app suggests moving the rest out. Leave it empty for no suggestion. Example: 200.",
+      "helper": "When on, the person counting types how many notes and coins of each value there are and the app adds them up. When off, she types the total only.",
+      "hidden": "Tick the notes and coins your clinic never sees, so the counting list is shorter. Example: hide the smallest coins.",
+      "print_closing": "The closing report is one page with the opening, the cash taken, the cash moved out and the difference. A \"Print the closing report\" button is always shown after closing. This choice is saved with your settings; it does not print by itself yet.",
+      "check_methods": "For the ticked kinds, closing the day shows a \"Matches the machine or bank\" box beside the total of that kind, so the person closing confirms she compared it. Example: tick \"Card\" to compare with the card machine's slip.",
+      "home": "Who should start on the Today screen. This choice is saved with your settings; the app does not use it yet, so nothing changes on screen today.",
+      "destinations": "The places cash goes when it leaves the drawer: the bank, the safe, the owner or a wallet. The person at the desk picks one in \"Move cash out of the drawer\". Untick \"In use\" to stop offering a place.",
+      "dest_kind": "What kind of place this is. It is shown beside the name so nobody confuses two places. Example: \"Bank\" for the clinic's bank account.",
+      "dest_name": "The name staff see when they move cash. Write at least one of the two languages. Example: \"CIB account\" or \"Dr Ahmed\"."
     }
   },
   "today": {
@@ -2270,7 +2494,14 @@
     "preset": {
       "doctor": "Doctor"
     },
-    "link_doctor": "Linked doctor"
+    "link_doctor": "Linked doctor",
+    "info": {
+      "name": "A name your team understands, up to 40 letters. Example: \"Front desk\" or \"Accountant\".",
+      "discount": "The biggest discount members with this role can give by themselves. A bigger discount needs an approval from someone allowed to approve. 0 means they cannot give any discount. Example: 10.",
+      "days_back": "How many days back members with this role can change records. 0 means today only; leave it empty for no limit. Example: 2 lets them correct entries of the last two days.",
+      "approve": "The biggest discount, in percent, that members with this role can approve when someone else asks. It cannot be higher than their own discount limit. Example: 30.",
+      "branches": "Where members with this role work. \"All branches\", or only the branches you tick: they can then approve requests and set booking policies only for those branches."
+    }
   },
   "approvals": {
     "title": "Approvals",
@@ -2389,7 +2620,16 @@
     "err_generic": "Could not save the policy",
     "loading": "Loading policy",
     "error": "Could not load the policy",
-    "offline_stale": "Offline: showing the saved policy"
+    "offline_stale": "Offline: showing the saved policy",
+    "info": {
+      "expiry": "A request waits for someone to approve it, for example a discount above the limit. This sets how long it waits before it ends by itself. \"At the day change\" ends it when the working day ends; \"After a number of hours\" ends it a number of hours after it was asked.",
+      "expiry_hours": "How many hours a request stays open, from 1 to 72. Example: 4 means a request asked at 10:00 ends at 14:00 if nobody decided it.",
+      "mode": "How a manager approves a request. \"PIN only\": the manager comes to the same PC and types their PIN. \"Remote only\": the manager approves from their own PC. \"PIN or remote\": both work, which suits most clinics.",
+      "discount_mode": "How each role's discount limit is written: as a percent of the price or as a fixed amount of money. Example: \"up to 10%\" or \"up to 50\". With a fixed amount you must then set the amount for each role in Roles.",
+      "days_back": "A role can be allowed to change records only a few days back. This says which days are counted. \"Working days\" skips the weekly days off; \"Calendar days\" counts every day. Example: with Friday off, 2 working days back from Sunday reaches Thursday.",
+      "weekly_off": "The days of the week your clinic is closed. They are skipped when \"days back\" counts working days. Example: Friday in Egypt, Friday and Saturday in the Gulf.",
+      "audit_visibility": "The change history lists who changed what and when. Choose whether every member whose role allows it can open it, or only the owner."
+    }
   },
   "licence": {
     "strip": {
@@ -2707,7 +2947,21 @@
       "apply": "Apply",
       "done": "Set in {} branches"
     },
-    "scoped_note": "You can set policies only for your branches and their doctors."
+    "scoped_note": "You can set policies only for your branches and their doctors.",
+    "info": {
+      "levels": "A booking rule can be set for the whole clinic, for one branch, for one department or for one doctor. The most specific one wins: a doctor's own value beats the department's, which beats the branch's, which beats the clinic's. The tag beside each rule says where its value comes from.",
+      "policy": "How patients are booked. \"Patients get a time\": every booking has a clock time, like 6:30. \"Times and walk-ins\": timed bookings, plus patients who come without booking. \"Patients come in a period, first come first served\": patients book a period, like the evening, and are seen in the order they arrive. \"Patients come by number\": patients book a period and get a number, and are seen in number order. \"Walk-in only\": nothing is booked ahead.",
+      "slot_minutes": "How long one appointment takes when the service has no length of its own. The free times offered in booking are cut in steps of this length. Example: 15 gives 6:00, 6:15, 6:30.",
+      "period_max": "The most patients one working period takes. When a period is full, booking it stops unless extra patients are allowed. \"No limit\" lets any number book. Example: 20 patients in the evening period.",
+      "allow_over": "When on, a full period can still take a few extra patients. A member whose role has \"Add extra patients\" adds them directly; anyone else needs an approval. When off, a full period takes nobody else.",
+      "over_max": "The most extra patients one period takes above its limit. Example: a limit of 20 with 3 extras means the period never has more than 23.",
+      "late_after_min": "A booked patient who arrives up to this many minutes after her time keeps her place in the queue. If she comes later, she waits by her arrival time like a walk-in. When a booked patient has not arrived this many minutes after her time, the Desk lists her under \"Do now\" so reception can call her. Example: 15.",
+      "follow_up_days": "How many days after a visit a return visit counts as a follow-up. This value is saved here, but today the app decides follow-ups from the clinic's follow-up rule and each specialty's own rule, which you set in Services and prices, on the specialty, under \"Follow-up rule\".",
+      "queue_rule": "The order of the waiting list when booked patients and walk-ins wait together. \"First due goes first\": everyone by their time, booked or arrived; a walk-in at 6:10 goes before a booking at 6:30. \"Booked patients first when due\": at 6:30 the 6:30 booking goes before walk-ins still waiting. \"Booked patients always first\": every booked patient who came on time goes before walk-ins.",
+      "walk_ins_between": "Whether walk-in patients may be seen between booked patients. This choice is saved here; the waiting list does not use it yet, so its order still follows \"Queue order\".",
+      "work_mode": "Who writes down what was done in the visit. \"Reception records everything\": the receptionist records the visit and its services from the doctor's slip; this suits most clinics. \"The doctor records services\": the doctor, or the assistant at the room PC, records the services and presses \"Ready for next\"; until then the Desk shows \"Waiting for doctor's services\" on that doctor.",
+      "wait_limit_min": "When a patient has been waiting longer than this, the Desk lists her under \"Do now\" so reception can call her in or explain the delay. Example: 30 minutes."
+    }
   },
   "conflict": {
     "title": "Conflicts",

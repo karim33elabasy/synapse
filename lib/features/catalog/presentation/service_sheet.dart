@@ -16,6 +16,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_select.dart';
@@ -282,12 +283,14 @@ class _ServiceFormState extends State<_ServiceForm> {
                 key: const ValueKey<String>('service_name'),
                 controller: _name,
                 label: CatalogStrings.fieldName.tr(),
+                help: CatalogStrings.infoName.tr(),
                 autofocus: true,
                 onSubmitted: (_) => unawaited(cubit.saveService(_params())),
               ),
               AppSelect<DepartmentEntity>(
                 key: const ValueKey<String>('service_specialty'),
                 label: CatalogStrings.fieldSpecialty.tr(),
+                help: CatalogStrings.infoSpecialty.tr(),
                 items: _departments,
                 labelOf: (DepartmentEntity d) => d.displayName(widget.languageCode),
                 value: _selectedDepartment(),
@@ -300,6 +303,13 @@ class _ServiceFormState extends State<_ServiceForm> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSizes.s8,
                 children: <Widget>[
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppInfoLabel(
+                      label: CatalogStrings.fieldMinutes.tr(),
+                      help: CatalogStrings.infoMinutes.tr(),
+                    ),
+                  ),
                   Wrap(
                     spacing: AppSizes.s8,
                     runSpacing: AppSizes.s8,
@@ -337,6 +347,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                   key: const ValueKey<String>('service_price'),
                   currency: widget.currency!,
                   label: CatalogStrings.priceOptional.tr(),
+                  help: CatalogStrings.infoPrice.tr(),
                   onChanged: (Money? m) => _price = m,
                 ),
               Align(
@@ -355,6 +366,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                   label: CatalogStrings.otherLanguageName.tr(
                     args: <String>[_otherCode.toUpperCase()],
                   ),
+                  help: CatalogStrings.infoOtherName.tr(),
                   ltr: _otherCode == 'en',
                 ),
                 Column(
@@ -362,7 +374,11 @@ class _ServiceFormState extends State<_ServiceForm> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: AppSizes.s8,
                   children: <Widget>[
-                    Text(CatalogStrings.fieldType.tr(), style: context.type.label),
+                    AppInfoLabel(
+                      label: CatalogStrings.fieldType.tr(),
+                      help: CatalogStrings.infoType.tr(),
+                      style: context.type.label,
+                    ),
                     Wrap(
                       spacing: AppSizes.s8,
                       runSpacing: AppSizes.s8,
@@ -388,6 +404,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                   key: const ValueKey<String>('service_code'),
                   controller: _code,
                   label: CatalogStrings.fieldCode.tr(),
+                  help: CatalogStrings.infoCode.tr(),
                   ltr: true,
                 ),
               ],
@@ -476,6 +493,7 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
                 key: const ValueKey<String>('specialty_name'),
                 controller: _name,
                 label: CatalogStrings.fieldName.tr(),
+                help: CatalogStrings.infoSpecialtyName.tr(),
                 autofocus: true,
                 onSubmitted: (_) => _save(cubit),
               ),
@@ -485,6 +503,7 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
                 label: CatalogStrings.otherLanguageName.tr(
                   args: <String>[_otherCode.toUpperCase()],
                 ),
+                help: CatalogStrings.infoOtherName.tr(),
                 ltr: _otherCode == 'en',
               ),
               _ColorPicker(
@@ -527,7 +546,11 @@ class _ColorPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSizes.s8,
       children: <Widget>[
-        Text(CatalogStrings.specialtyColor.tr(), style: context.type.label),
+        AppInfoLabel(
+          label: CatalogStrings.specialtyColor.tr(),
+          help: CatalogStrings.infoColor.tr(),
+          style: context.type.label,
+        ),
         Wrap(
           spacing: AppSizes.s8,
           runSpacing: AppSizes.s8,
