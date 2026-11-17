@@ -44,6 +44,28 @@ class WatchQueueUsecase extends StreamUsecase<List<TicketEntity>, BranchDay> {
       repo.watchQueue(params.branchId, params.day);
 }
 
+/// How many patients wait for each doctor now (doctor id → waiting or called), live.
+class WatchWaitingCountsUsecase extends StreamUsecase<Map<String, int>, BranchDay> {
+  const WatchWaitingCountsUsecase({required this.repo});
+
+  final QueueRepo repo;
+
+  @override
+  Stream<Either<Failure, Map<String, int>>> call({required BranchDay params}) => repo
+      .watchQueue(params.branchId, params.day)
+      .map(
+        (Either<Failure, List<TicketEntity>> r) => r.map((List<TicketEntity> l) {
+          final Map<String, int> out = <String, int>{};
+          for (final TicketEntity t in l) {
+            if (t.status == TicketStatus.waiting || t.status == TicketStatus.called) {
+              out[t.doctorId] = (out[t.doctorId] ?? 0) + 1;
+            }
+          }
+          return out;
+        }),
+      );
+}
+
 class WatchQueueMovesUsecase extends StreamUsecase<List<QueueMoveEntity>, BranchDay> {
   const WatchQueueMovesUsecase({required this.repo});
 

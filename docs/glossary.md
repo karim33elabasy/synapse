@@ -1997,3 +1997,28 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.spread.apply` | طبّق | Apply |
 | `booking_policy.spread.done` | اتظبط في {} فروع | Set in {} branches |
 | `booking_policy.scoped_note` | تقدر تظبط السياسات لفروعك ودكاترتها بس. | You can set policies only for your branches and their doctors. |
+| `booking.pick.today_doctors` | دكاترة النهارده | Today's doctors |
+| `booking.pick.first_free` | أول واحد فاضي | First free |
+| `booking.pick.search_doctor` | دوّري باسم الدكتور | Search by the doctor's name |
+| `booking.pick.works_today` | شغال النهارده | Works today |
+| `booking.pick.next_work_day` | مش النهارده. أقرب يوم: {} | Not today. Next day: {} |
+| `booking.pick.no_work_days` | ملوش أيام شغل لسه | No working days yet |
+| `booking.pick.free_today` | أقرب معاد فاضي: النهارده {} | First free time: today {} |
+| `booking.pick.free_on` | أقرب معاد فاضي: {} {} | First free time: {} {} |
+| `booking.pick.no_free_soon` | مفيش معاد فاضي في الأسبوعين الجايين | No free time in the next two weeks |
+| `booking.pick.waiting_now` | {} مستنيين دلوقتي | {} waiting now |
+| `booking.pick.choose_specialty` | اختاري التخصص، والبرنامج يختار أول دكتور فاضي. | Choose the specialty. The app picks the first free doctor. |
+| `booking.pick.no_doctor_today` | مفيش دكتور شغال النهارده. | No doctor works today. |
+| `booking.pick.no_doctor_named` | مفيش دكتور بالاسم ده. | No doctor with this name. |
+| `booking.pick.show_all` | اعرضي كل الدكاترة ({}) | Show all doctors ({}) |
+| `booking.pick.picked_by_app` | البرنامج اختار أول دكتور فاضي. دوسي على دكتور تاني لو عايزة تغيّري. | The app chose the first free doctor. Tap another doctor to change. |
+| `booking.pick.not_today` | مش شغال النهارده | Not working today |
+| `booking.pick.day_title` | {} يوم {}: {} محجوزين | {} on {}: {} booked |
+| `booking.pick.day_none` | {} معندوش حجوزات يوم {}. | {} has no bookings on {}. |
+| `booking.pick.day_show` | اعرضي الحجوزات | Show the bookings |
+| `booking.pick.day_hide` | اقفلي الحجوزات | Hide the bookings |
+| `booking.need.patient` | اختاري المريض الأول. | Choose the patient first. |
+| `booking.need.specialty` | اختاري التخصص أو الدكتور. | Choose the specialty or the doctor. |
+| `booking.need.doctor` | اختاري الدكتور. | Choose the doctor. |
+| `booking.need.time` | اختاري المعاد. | Choose a time. |
+| `booking.need.period` | اختاري الفترة. | Choose a period. |

@@ -271,6 +271,12 @@ abstract class AppRouter {
                       watchDoctorBusyUsecase: getIt(),
                       addWalkInUsecase: getIt(),
                       adviseVisitKindUsecase: getIt(),
+                      watchDayChoicesUsecase: getIt(),
+                      watchWaitingCountsUsecase: getIt(),
+                      watchDepartmentsUsecase: getIt.isRegistered<WatchDepartmentsUsecase>()
+                          ? getIt()
+                          : null,
+                      watchClinicRulesUsecase: getIt(),
                     ),
                   ),
                 ),
@@ -1250,6 +1256,8 @@ abstract class AppRouter {
     watchResolvedPolicyUsecase: getIt(),
     watchDoctorPeriodsUsecase: getIt(),
     bookPeriodUsecase: getIt(),
+    watchDoctorDayUsecase: getIt(),
+    watchWaitingCountsUsecase: getIt(),
     clock: getIt(),
     member: lock ? _currentMember(context) : null,
   );

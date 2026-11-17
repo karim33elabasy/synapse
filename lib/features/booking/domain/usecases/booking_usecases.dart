@@ -13,9 +13,12 @@ import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
 import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
+import 'package:synapse/features/booking/domain/rules/doctor_choice.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
+
+export 'package:synapse/features/booking/domain/rules/doctor_choice.dart' show DayChoice;
 
 bool _canBook(CurrentMember? m) => m != null && m.can(Permission.appointmentsManage);
 
@@ -354,6 +357,19 @@ class WatchDayCalendarUsecase
           );
 }
 
+/// One doctor's bookings on one day, live ("what does Dr X have today?" in the Book sheet).
+class WatchDoctorDayUsecase
+    extends StreamUsecase<List<AppointmentEntity>, ({String doctorId, DateTime day})> {
+  const WatchDoctorDayUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<AppointmentEntity>>> call({
+    required ({String doctorId, DateTime day}) params,
+  }) => repo.watchDoctorDay(params.doctorId, params.day);
+}
+
 class WatchDoctorWeekUsecase
     extends StreamUsecase<List<AppointmentEntity>, ({String doctorId, DateTime weekStart})> {
   const WatchDoctorWeekUsecase({required this.repo});
@@ -454,19 +470,6 @@ class WatchClashesUsecase extends StreamUsecase<List<Clash>, ({String branchId, 
   }
 }
 
-/// One day of the Book sheet's day picker.
-class DayChoice {
-  const DayChoice({required this.day, required this.works, required this.free});
-
-  final DateTime day;
-
-  /// The doctor has hours that day at the branch.
-  final bool works;
-
-  /// Free times left (0 when full or not working).
-  final int free;
-}
-
 class DayChoicesParams {
   const DayChoicesParams({
     required this.doctorId,
@@ -519,16 +522,21 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
                   final String key =
                       '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
                   final periods = hours.on(day, branchId: params.branchId);
-                  final int free = periods.isEmpty
-                      ? 0
+                  final List<FreeTime> free = periods.isEmpty
+                      ? const <FreeTime>[]
                       : FreeTimes.of(
                           periods: periods,
                           booked: all.where((AppointmentEntity a) => a.date == key).toList(),
                           minutes: minutes,
                           settings: bs,
                           notBeforeMin: i == 0 ? params.nowMin : null,
-                        ).length;
-                  return DayChoice(day: day, works: periods.isNotEmpty, free: free);
+                        );
+                  return DayChoice(
+                    day: day,
+                    works: periods.isNotEmpty,
+                    free: free.length,
+                    firstFreeMin: free.isEmpty ? null : free.first.startsMin,
+                  );
                 }(),
             ];
           }),
