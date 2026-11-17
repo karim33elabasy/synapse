@@ -201,10 +201,16 @@ class LocalQueueDatasource {
           throw const PeriodFullFailure();
         }
       }
+      // A walk-in pays when added, like a booked patient pays on arrival: the visit opens with the
+      // doctor's consultation (or follow-up) service, so the arrival step can bill it.
+      final String? itemId = p.freeFollowUp
+          ? null
+          : await _entryService(tx, p.doctorId, followUp: p.isFollowUp);
       final String id = await tx.insert(Tables.appointments, <String, Object?>{
         AppointmentsCols.branchId: p.branchId,
         AppointmentsCols.doctorId: p.doctorId,
         AppointmentsCols.contactId: p.contactId,
+        AppointmentsCols.itemId: itemId,
         AppointmentsCols.kind: AppointmentKind.walkIn.value,
         AppointmentsCols.source: AppointmentSource.desk.value,
         AppointmentsCols.date: ScheduleModel.formatDate(now.date),
@@ -239,8 +245,34 @@ class LocalQueueDatasource {
         date: ScheduleModel.formatDate(now.date),
         status: AppointmentStatus.arrived,
       );
-      return _insertTicket(tx, a: a, dueKey: now.minutes.toDouble(), onTime: false);
+      final TicketEntity t = await _insertTicket(
+        tx,
+        a: a,
+        dueKey: now.minutes.toDouble(),
+        onTime: false,
+      );
+      // The same step a booked arrival takes: the fee invoice when the clinic bills on arrival.
+      await hooks?.arrived(tx, id);
+      return t;
     });
+  }
+
+  /// The service a walk-in visit opens with: the follow-up service of the doctor's specialty for a
+  /// follow-up, else its consultation. Null when the clinic has none (billed at checkout instead).
+  Future<String?> _entryService(DbTransaction tx, String doctorId, {required bool followUp}) async {
+    for (final String type in <String>[if (followUp) 'follow_up', 'consultation']) {
+      final DbRow? row = await tx.getOptional(
+        'SELECT c.id AS id FROM ${Tables.catalogItems} c '
+        'JOIN ${Tables.doctors} d ON d.id = ? AND d.department_id = c.department_id '
+        "WHERE c.kind = 'service' AND c.service_type = ? AND c.is_active = 1 "
+        'AND c.deleted_at IS NULL ORDER BY c.created_at LIMIT 1',
+        <Object?>[doctorId, type],
+      );
+      if (row != null) {
+        return row['id'] as String?;
+      }
+    }
+    return null;
   }
 
   /// Appointments and walk-ins of the doctor in the period running now (or the next one today).

@@ -110,4 +110,56 @@ void main() {
     expect(await count('%patient_arrived%'), 1);
     expect(await count('%"status":"arrived"%'), 1);
   });
+
+  group('a walk-in opens with the fee service, so it pays when added', () {
+    Future<void> seed() => t.db.writeTransaction((DbTransaction tx) async {
+      await tx.insert('doctors', <String, Object?>{'id': 'd', 'department_id': 'dep'});
+      for (final (String id, String type) in <(String, String)>[
+        ('svc_consult', 'consultation'),
+        ('svc_follow', 'follow_up'),
+      ]) {
+        await tx.insert('catalog_items', <String, Object?>{
+          'id': id,
+          'kind': 'service',
+          'service_type': type,
+          'department_id': 'dep',
+          'is_active': 1,
+          'name': id,
+        });
+      }
+    });
+
+    Future<String?> itemOf(TicketEntity ticket) async =>
+        (await t.db.getOptional(
+              'SELECT a.item_id AS item_id FROM queue_tickets q JOIN appointments a '
+              'ON a.id = q.appointment_id WHERE q.id = ?',
+              <Object?>[ticket.id],
+            ))?['item_id']
+            as String?;
+
+    WalkInParams walkIn({bool followUp = false, bool free = false}) => WalkInParams(
+      member: member,
+      contactId: 'c1',
+      doctorId: 'd',
+      branchId: 'b',
+      settings: const BookingSettings(),
+      isFollowUp: followUp,
+      freeFollowUp: free,
+    );
+
+    test('a new visit gets the consultation of the doctor specialty', () async {
+      await seed();
+      expect(await itemOf(await queue.addWalkIn(walkIn())), 'svc_consult');
+    });
+
+    test('a paid follow-up gets the follow-up service; a free one gets none', () async {
+      await seed();
+      expect(await itemOf(await queue.addWalkIn(walkIn(followUp: true))), 'svc_follow');
+      expect(await itemOf(await queue.addWalkIn(walkIn(followUp: true, free: true))), isNull);
+    });
+
+    test('a clinic with no consultation service still adds the walk-in', () async {
+      expect(await itemOf(await queue.addWalkIn(walkIn())), isNull);
+    });
+  });
 }

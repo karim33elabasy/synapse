@@ -22,6 +22,7 @@ class WalkInParams {
     this.isFollowUp = false,
     this.followUpOf,
     this.kindSuggested,
+    this.freeFollowUp = false,
   });
 
   final CurrentMember? member;
@@ -33,6 +34,10 @@ class WalkInParams {
   /// Reception marked the walk-in as a follow-up of [followUpOf] (suggested by the clinic's rules).
   final bool isFollowUp;
   final String? followUpOf;
+
+  /// The follow-up costs nothing by the clinic's rule: no service is put on the visit, so no fee
+  /// is asked when the patient is added.
+  final bool freeFollowUp;
 
   /// What the system suggested; an audit row is kept when reception chose otherwise.
   final AppointmentKind? kindSuggested;

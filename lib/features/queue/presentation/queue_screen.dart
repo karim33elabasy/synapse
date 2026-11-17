@@ -96,6 +96,8 @@ class _QueueScreenState extends State<QueueScreen> {
     final TicketEntity? t = await openWalkInSheet(context, doctorId: s.doctorId);
     if (t != null && mounted) {
       _cubit.showArrival(t);
+      // A walk-in pays when added, the same way a booked patient pays on arrival.
+      await promptArrivalMoney(context, contactId: t.contactId, appointmentId: t.appointmentId);
     }
   }
 

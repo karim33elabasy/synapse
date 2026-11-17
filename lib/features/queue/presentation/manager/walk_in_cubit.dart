@@ -489,6 +489,7 @@ class WalkInCubit extends Cubit<WalkInState> {
         isFollowUp: state.followUp,
         followUpOf: state.followUp ? state.advice?.last?.visitId : null,
         kindSuggested: state.advice?.kind,
+        freeFollowUp: state.followUp && (state.advice?.free ?? false),
       ),
     );
     if (isClosed) {
