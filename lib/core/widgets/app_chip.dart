@@ -76,12 +76,22 @@ class AppStatusChip extends StatelessWidget {
 
 /// Selectable chip for filters and tags.
 class AppChip extends StatelessWidget {
-  const AppChip({required this.label, this.selected = false, this.onPressed, this.icon, super.key});
+  const AppChip({
+    required this.label,
+    this.selected = false,
+    this.onPressed,
+    this.icon,
+    this.dot,
+    super.key,
+  });
 
   final String label;
   final bool selected;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// A small coloured dot before the label (a specialty's colour). The word still carries the meaning.
+  final Color? dot;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +115,14 @@ class AppChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
+              if (dot != null) ...<Widget>[
+                Container(
+                  width: AppSizes.s8,
+                  height: AppSizes.s8,
+                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: AppSizes.s8),
+              ],
               if (icon != null) ...<Widget>[
                 Icon(icon, size: 16, color: fg),
                 const SizedBox(width: AppSizes.s4),

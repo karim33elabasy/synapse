@@ -1436,7 +1436,36 @@
       "other_text": "Write the reason"
     },
     "arrived_late": "Arrived late",
-    "tell_patient": "Tell the patient: {}"
+    "tell_patient": "Tell the patient: {}",
+    "pick": {
+      "today_doctors": "Today's doctors",
+      "first_free": "First free",
+      "search_doctor": "Search by the doctor's name",
+      "works_today": "Works today",
+      "next_work_day": "Not today. Next day: {}",
+      "no_work_days": "No working days yet",
+      "free_today": "First free time: today {}",
+      "free_on": "First free time: {} {}",
+      "no_free_soon": "No free time in the next two weeks",
+      "waiting_now": "{} waiting now",
+      "choose_specialty": "Choose the specialty. The app picks the first free doctor.",
+      "no_doctor_today": "No doctor works today.",
+      "no_doctor_named": "No doctor with this name.",
+      "show_all": "Show all doctors ({})",
+      "picked_by_app": "The app chose the first free doctor. Tap another doctor to change.",
+      "not_today": "Not working today",
+      "day_title": "{} on {}: {} booked",
+      "day_none": "{} has no bookings on {}.",
+      "day_show": "Show the bookings",
+      "day_hide": "Hide the bookings"
+    },
+    "need": {
+      "patient": "Choose the patient first.",
+      "specialty": "Choose the specialty or the doctor.",
+      "doctor": "Choose the doctor.",
+      "time": "Choose a time.",
+      "period": "Choose a period."
+    }
   },
   "queue": {
     "errors": {

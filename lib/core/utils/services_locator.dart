@@ -385,6 +385,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => RecordConfirmCallUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchDayCalendarUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchDoctorWeekUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorDayUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchConfirmListUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientAppointmentsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClashesUsecase(repo: getIt()));
@@ -410,6 +411,7 @@ void registerDependencies({
   getIt.registerLazySingleton<QueueRepo>(() => QueueRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton(() => WatchArrivalsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchQueueUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchWaitingCountsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchQueueMovesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ReconcileTicketsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ArriveUsecase(repo: getIt()));

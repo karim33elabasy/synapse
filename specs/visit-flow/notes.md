@@ -38,3 +38,27 @@ The owner asked to stop test runs. `flutter analyze`, the UI rules check and the
 suite was not run after Phase 1; the planned extra cases (booking offline, required diagnosis, pgTAP) are not written.
 `book_arrive_call_test.dart` (second case) hangs; it also hangs on the commit before this work (`156d019`), so it
 is not caused by the visit flow. The cause was not found.
+
+## Who will see the patient (specialty first)
+
+One picker, `DoctorPickerField`, is used by the Book sheet and the walk-in sheet. The rules are pure Dart in
+`lib/features/booking/domain/rules/doctor_choice.dart` (`DoctorPicker`, `DoctorOption`).
+
+| Situation at the desk | What reception does |
+| --- | --- |
+| The patient wants a specialty | Taps the specialty chip. The app chooses the first available doctor and marks the row "First free". |
+| The patient wants a certain doctor | Taps that doctor's row, or types the name in the search field (it searches every specialty). |
+| "Book him with today's doctor" | Taps "Today's doctors": only doctors working today, of every specialty; the day goes to today. |
+| "What does Dr X have today?" | The chosen doctor's bookings of the chosen day are listed in the sheet (closed when more than 4). |
+
+- First available, booking: the soonest free time from the day in view. When that doctor is full or off on that day,
+  the day moves to the first free day, unless reception or the caller chose the day.
+- First available, walk-in: on shift today, then the fewest waiting, then the soonest free time. Doctors off today
+  are last and marked; nobody is chosen when none of the specialty is on shift.
+- One specialty in the clinic: no chips, the doctor is chosen as the sheet opens.
+- `visit.book_by`: `specialty` lists no doctor until a specialty, the shortcut or a name is given; `both` lists every
+  doctor until then; `doctor` hides the chips and the app never chooses.
+- Once reception taps a doctor herself, the app stops choosing.
+- Save and Add stay enabled and say what is missing in one sentence.
+- Each doctor of the branch is watched for 14 days (`WatchDayChoicesUsecase`), plus one queue watch
+  (`WatchWaitingCountsUsecase`). Not measured on a branch with dozens of doctors.
