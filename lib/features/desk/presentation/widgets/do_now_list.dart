@@ -1,12 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
-import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_sizes.dart';
-import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
-import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
+import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 
 /// The most items shown before "Show all".
 const int kDoNowMax = 7;
@@ -29,7 +27,9 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.nextIn => DeskStrings.deskNextIn,
   DoNowAction.arrived => DeskStrings.deskArrived,
   DoNowAction.collect => DeskStrings.deskActCollect,
-  DoNowAction.call => DeskStrings.deskActCall,
+  DoNowAction.checkout => DeskStrings.deskActCheckout,
+  DoNowAction.call => DeskStrings.deskActPhone,
+  DoNowAction.seeQueue => DeskStrings.deskActSeeQueue,
   DoNowAction.completeProfile => DeskStrings.deskActComplete,
   DoNowAction.confirm => DeskStrings.deskActConfirm,
   DoNowAction.openConflict ||
@@ -38,13 +38,22 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.openCash => DeskStrings.deskActOpen,
 };
 
-/// What to do now: at most [kDoNowMax] rows, one primary action each.
+/// What to do now: at most [kDoNowMax] rows, each with how long it has waited and one action.
 class DoNowList extends StatefulWidget {
-  const DoNowList({required this.items, required this.now, required this.onAct, super.key});
+  const DoNowList({
+    required this.items,
+    required this.now,
+    required this.onAct,
+    this.fmt,
+    super.key,
+  });
 
   final List<DoNowItem> items;
   final DateTime now;
   final ValueChanged<DoNowItem> onAct;
+
+  /// Money in the clinic's currency; without it amounts are left out.
+  final String Function(num minor)? fmt;
 
   @override
   State<DoNowList> createState() => _DoNowListState();
@@ -53,49 +62,57 @@ class DoNowList extends StatefulWidget {
 class _DoNowListState extends State<DoNowList> {
   bool _all = false;
 
+  String? _money(DoNowItem i) =>
+      i.amount == null || widget.fmt == null ? null : widget.fmt!(i.amount!);
+
   String _text(DoNowItem i) {
-    final int minutes = widget.now.difference(i.since).inMinutes;
-    final List<String> args = switch (i.kind) {
-      DoNowKind.longWait => <String>[i.label ?? '', '$minutes'],
-      DoNowKind.toPay => <String>[i.label ?? '', ''],
-      _ => <String>[i.label ?? ''],
-    };
-    return doNowTextKey(i.kind).tr(args: args);
+    final String name = i.label ?? '';
+    switch (i.kind) {
+      case DoNowKind.toPay:
+        final String? money = _money(i);
+        return i.action == DoNowAction.collect && money != null
+            ? DeskStrings.deskDoNowCollect.tr(args: <String>[name, money])
+            : DeskStrings.deskDoNowCheckout.tr(args: <String>[name]);
+      case DoNowKind.longWait:
+        final int minutes = widget.now.difference(i.since).inMinutes;
+        return doNowTextKey(i.kind).tr(args: <String>[name, '$minutes']);
+      case DoNowKind.lateArrival:
+        return i.startsMin == null
+            ? doNowTextKey(i.kind).tr(args: <String>[name])
+            : DeskStrings.deskDoNowLate.tr(args: <String>[name, deskClock(i.startsMin!)]);
+      case DoNowKind.confirmTomorrow:
+        return i.label == null
+            ? doNowTextKey(i.kind).tr(args: <String>[''])
+            : DeskStrings.deskDoNowConfirmOne.tr(args: <String>[name]);
+      case DoNowKind.doctorReady ||
+          DoNowKind.roomEmpty ||
+          DoNowKind.completeOnArrival ||
+          DoNowKind.conflictOpen ||
+          DoNowKind.approvalPending ||
+          DoNowKind.syncIssue ||
+          DoNowKind.cashNotOpened:
+        return doNowTextKey(i.kind).tr(args: <String>[name]);
+    }
+  }
+
+  String _actionLabel(DoNowItem i) {
+    final String? money = _money(i);
+    return i.action == DoNowAction.collect && money != null
+        ? DeskStrings.deskActCollectAmount.tr(args: <String>[money])
+        : doNowActionKey(i.action).tr();
   }
 
   @override
   Widget build(BuildContext context) {
-    final AppColors c = context.colors;
     final List<DoNowItem> shown = _all ? widget.items : widget.items.take(kDoNowMax).toList();
-    return AppCard(
+    return DeskBlock(
       key: const ValueKey<String>('do_now_list'),
-      padding: const EdgeInsets.all(AppSizes.s16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSizes.s8,
-        children: <Widget>[
-          Text(
-            DeskStrings.deskDoNow.tr(),
-            style: context.type.label.copyWith(color: c.textPrimary),
-          ),
-          for (final DoNowItem i in shown)
-            Row(
-              key: ValueKey<String>('do_now_${i.id}'),
-              spacing: AppSizes.s8,
-              children: <Widget>[
-                Expanded(
-                  child: Text(_text(i), style: context.type.body.copyWith(color: c.textPrimary)),
-                ),
-                AppButton(
-                  key: ValueKey<String>('do_now_act_${i.id}'),
-                  label: doNowActionKey(i.action).tr(),
-                  variant: AppButtonVariant.soft,
-                  onPressed: () => widget.onAct(i),
-                ),
-              ],
-            ),
-          if (!_all && widget.items.length > kDoNowMax)
-            Align(
+      title: DeskStrings.deskDoNow.tr(),
+      emptyText: DeskStrings.deskDoNowEmpty.tr(),
+      emptyKey: const ValueKey<String>('do_now_empty'),
+      tone: AppTone.warning,
+      footer: !_all && widget.items.length > kDoNowMax
+          ? Align(
               alignment: AlignmentDirectional.centerStart,
               child: AppButton(
                 key: const ValueKey<String>('do_now_show_all'),
@@ -103,9 +120,24 @@ class _DoNowListState extends State<DoNowList> {
                 variant: AppButtonVariant.ghost,
                 onPressed: () => setState(() => _all = true),
               ),
+            )
+          : null,
+      children: <Widget>[
+        for (final DoNowItem i in shown)
+          DeskRow(
+            key: ValueKey<String>('do_now_${i.id}'),
+            title: _text(i),
+            // The long-wait line already says the minutes.
+            subtitle: i.kind == DoNowKind.longWait ? null : deskAge(widget.now, i.since),
+            trailing: AppButton(
+              key: ValueKey<String>('do_now_act_${i.id}'),
+              label: _actionLabel(i),
+              variant: AppButtonVariant.soft,
+              size: AppButtonSize.lg,
+              onPressed: () => widget.onAct(i),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

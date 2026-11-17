@@ -2002,3 +2002,57 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `sync.toast.change_set_aside` | فيه تغيير ما اتحفظش في العيادة. افتحي «محتاج انتباه» علشان تعرفي السبب. | A change was not saved to the clinic. Open "Needs attention" to see why. |
 | `booking.calendar.show_all` | اعرضي كل الأدوات | Show all controls |
 | `booking.calendar.show_less` | اعرضي أقل | Show less |
+| `desk.bar.walk_in` | حضور مباشر | Walk-in |
+| `desk.bar.phone` | حجز بالتليفون | Phone booking |
+| `desk.bar.find` | دوّري على مريض | Find patient |
+| `desk.do_now.late` | {} اتأخر — ميعاده {} | {} is late — booked at {} |
+| `desk.do_now.checkout` | {} خرج من الكشف — مستني الحساب | {} is out — waiting to pay |
+| `desk.do_now.collect` | {} عليه {} | {} has to pay {} |
+| `desk.do_now.confirm_one` | كلّمي {} لتأكيد ميعاد بكرة | Call {} to confirm tomorrow |
+| `desk.do_now.empty` | مفيش حاجة مطلوبة دلوقتي | Nothing to do now |
+| `desk.age_min` | {} دقيقة | {} min |
+| `desk.act.checkout` | الحساب | Checkout |
+| `desk.act.collect_amount` | حصّلي {} | Collect {} |
+| `desk.act.see_queue` | شوفي الدور | See queue |
+| `desk.act.record_here` | سجّليها هنا | Enter it here |
+| `desk.act.phone` | اتصلي | Call |
+| `desk.arriving_empty` | مفيش حد ميعاده في النص ساعة الجاية | No one is due in the next 30 minutes |
+| `desk.to_pay_empty` | مفيش حد عليه حساب دلوقتي | No one has to pay now |
+| `desk.late_chip` | متأخر | Late |
+| `desk.room_free` | الأوضة فاضية | Room is free |
+| `desk.card_today` | كشف النهارده | Today's list |
+| `desk.doctor_today` | {} النهارده | {} today |
+| `desk.day_empty` | مفيش مرضى للدكتور ده النهارده | No patients for this doctor today |
+| `desk.st.waiting` | منتظر | Waiting |
+| `desk.st.booked` | لسه ماجاش | Not here yet |
+| `desk.st.done` | خلص | Done |
+| `desk.st.no_show` | ماجاش | Did not come |
+| `desk.st.left` | مشي | Left |
+| `desk.turn` | دور {} | Turn {} |
+| `desk.waited_min` | منتظر بقاله {} دقيقة | waiting {} min |
+| `desk.moved_out` | خرج من الكشف — هتلاقيه في «للدفع» | Out of the room — now in To pay |
+| `desk.call.title` | اتصلي بـ {} | Call {} |
+| `desk.call.no_phone` | مفيش رقم تليفون متسجل | No phone number saved |
+| `desk.call.copy` | دوسي على الرقم عشان تنسخيه | Tap the number to copy it |
+| `desk.call.copied` | الرقم اتنسخ | Number copied |
+| `desk.call.dial` | اتصال | Dial |
+| `desk.call.today` | النهارده | Today |
+| `desk.call.tomorrow` | بكرة | Tomorrow |
+| `desk.call.coming` | جاي | Coming |
+| `desk.call.change_time` | غيّري الميعاد | Change time |
+| `desk.call.cancel` | إلغاء الحجز | Cancel booking |
+| `desk.call.no_answer` | مابيردش | No answer |
+| `desk.call.open_file` | افتحي ملف المريض | Open patient file |
+| `desk.call.cancel_why` | الحجز اتلغى ليه؟ | Why is the booking cancelled? |
+| `desk.call.confirmed` | الحجز اتأكد | Booking confirmed |
+| `desk.call.cancelled` | الحجز اتلغى | Booking cancelled |
+| `desk.action_failed` | ماقدرناش نعمل ده. جرّبي تاني | Could not do this. Try again |
+| `desk.change.save` | احفظي الميعاد الجديد | Save new time |
+| `desk.change.no_times` | مفيش مواعيد فاضية في اليوم ده | No free times on this day |
+| `desk.change.done` | الميعاد اتغيّر | Time changed |
+| `desk.walk_in.added` | {} اتضاف — دور {} | {} added — turn {} |
+| `desk.walk_in.fee_title` | تاخدي الكشف دلوقتي؟ | Take the fee now? |
+| `desk.walk_in.fee_body` | المريض اللي من غير حجز بيدفع أول ما يتسجل. الفلوس بتتحط في حسابه وبتتخصم وقت الحساب. | A walk-in pays when added. The money is kept on the patient's account and used at checkout. |
+| `desk.walk_in.fee_take` | خدي الفلوس | Take payment |
+| `desk.walk_in.fee_later` | بعدين | Later |
+| `desk.close` | قفل | Close |

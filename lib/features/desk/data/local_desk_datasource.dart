@@ -130,6 +130,10 @@ class LocalDeskDatasource {
         for (final AppointmentEntity a in appts)
           if (a.date == tomorrow && a.confirmState == ConfirmState.none) a.id,
       ],
+      tomorrowAppts: <AppointmentEntity>[
+        for (final AppointmentEntity a in appts)
+          if (a.date == tomorrow && a.confirmState == ConfirmState.none) a,
+      ],
       syncIssueIds: <String>[for (final DbRow i in r['issues']!) i['id']! as String],
     );
   }
@@ -147,23 +151,27 @@ class LocalDeskDatasource {
   }
 
   static UnpaidVisit? _unpaid(DbRow v) {
-    final bool hasInvoice = v['invoice_id'] != null;
+    final String? visitId = v['visit_id'] as String?;
+    final bool hasInvoice = ((v['invoice_count'] as num?) ?? 0) > 0;
     final num total = hasInvoice
         ? (v['invoice_total'] as num? ?? 0)
         : (v['items_total'] as num? ?? 0);
     final num paid = (v['paid'] as num?) ?? 0;
-    if (total <= 0 || (hasInvoice && total - paid <= 0)) {
+    // A recorded visit with nothing left to pay is settled. An unrecorded one always stays listed.
+    if (visitId != null && (total <= 0 || (hasInvoice && total - paid <= 0))) {
       return null;
     }
     return UnpaidVisit(
-      visitId: v['visit_id']! as String,
+      visitId: visitId ?? '',
+      appointmentId: v['appointment_id'] as String?,
+      recorded: visitId != null,
       contactId: v['contact_id']! as String,
       doctorId: (v['doctor_id'] as String?) ?? '',
       patientName: (v['patient_name'] as String?) ?? '',
       total: total,
       paid: paid,
       hasInvoice: hasInvoice,
-      endedAt: DateTime.tryParse((v['visited_at'] as String?) ?? ''),
+      endedAt: DateTime.tryParse(((v['done_at'] ?? v['visited_at']) as String?) ?? ''),
     );
   }
 

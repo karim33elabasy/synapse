@@ -76,3 +76,7 @@ NextInPlan planNextIn(
     clearRoomSignal: s.signalOf(doctorId) != null,
   );
 }
+
+/// The doctor's waiting line in the order "Next in" takes it: the card shows the same next patient.
+List<TicketEntity> planOrder(DeskSnapshot s, String doctorId, QueueRule rule) =>
+    QueueOrder.of(s.ticketsOf(doctorId, TicketStatus.waiting), rule, s.clinicMinute);

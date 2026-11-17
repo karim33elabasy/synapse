@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -15,24 +16,33 @@ import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
-import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/billing/presentation/billing_actions.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/conflicts/domain/booking_conflict.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
+import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
 import 'package:synapse/features/desk/guided/guide_cubit.dart';
+import 'package:synapse/features/desk/presentation/desk_money.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/widgets/arriving_now.dart';
+import 'package:synapse/features/desk/presentation/widgets/call_dialog.dart';
+import 'package:synapse/features/desk/presentation/widgets/change_time_sheet.dart';
 import 'package:synapse/features/desk/presentation/widgets/day_panel.dart';
 import 'package:synapse/features/desk/presentation/widgets/day_strip.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart';
 import 'package:synapse/features/desk/presentation/widgets/do_now_list.dart';
 import 'package:synapse/features/desk/presentation/widgets/doctor_card.dart';
+import 'package:synapse/features/desk/presentation/widgets/doctor_day_sheet.dart';
+import 'package:synapse/features/desk/presentation/widgets/to_pay_block.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 
@@ -56,8 +66,12 @@ class _UndoIntent extends Intent {
   const _UndoIntent();
 }
 
-/// The Desk: doctor cards, what to do now, who is arriving and what to collect.
-/// Works offline: it only reads local data, and the banner never blocks.
+/// The Desk: every daily action of reception on one screen, one or two clicks each.
+///
+/// Top: Walk-in, Phone booking, Find patient. Then one card per doctor (who is in, who is next,
+/// "Next in" / "Out"). Then what to do now and who is arriving, beside who has to pay and the day's
+/// money. Nothing here opens another screen: calls, check-in, checkout and collecting all happen in
+/// a dialog or a side sheet over the Desk. Works offline: it only reads local data.
 class DeskPage extends StatefulWidget {
   const DeskPage({
     required this.clock,
@@ -68,6 +82,10 @@ class DeskPage extends StatefulWidget {
     this.openConflict,
     this.createGuide,
     this.branchId,
+    this.onArrivalMoney = promptArrivalMoney,
+    this.onWalkInMoney = promptWalkInMoney,
+    this.onSettle = settleToPay,
+    this.cancelReasons,
     super.key,
   });
 
@@ -87,6 +105,18 @@ class DeskPage extends StatefulWidget {
   /// The colleague's guided steps (the old Today screen); off in tests that leave it out.
   final GuideCubit Function()? createGuide;
   final String? branchId;
+
+  /// After "Arrived": a phone booking pays when the patient reaches the clinic.
+  final DeskMoneyPrompt onArrivalMoney;
+
+  /// After a walk-in is added: a walk-in pays when added.
+  final DeskMoneyPrompt onWalkInMoney;
+
+  /// One click on a "To pay" row: checkout or collect, in place.
+  final DeskSettle onSettle;
+
+  /// The clinic's reasons for cancelling a booking (the cancel rule asks for one).
+  final List<Reason> Function()? cancelReasons;
 
   @override
   State<DeskPage> createState() => _DeskPageState();
@@ -118,17 +148,20 @@ class _DeskPageState extends State<DeskPage> {
 
   bool _currencyAsked = false;
 
-  String _fmt(int minor) => '${MoneyFormat.amount(Money(minor, _currency))} ${_currency.code}';
+  String _fmt(num minor) =>
+      '${MoneyFormat.amount(Money(minor.toInt(), _currency))} ${_currency.code}';
 
   void _onNotice(BuildContext context, DeskState s) {
     switch (s.notice) {
       case DeskNotice.none:
         return;
-      case DeskNotice.done:
+      case DeskNotice.done || DeskNotice.outDone:
         if (s.undoToken != null) {
           AppToast.show(
             context,
-            message: DeskStrings.deskNextIn.tr(),
+            message:
+                (s.notice == DeskNotice.outDone ? DeskStrings.deskMovedOut : DeskStrings.deskNextIn)
+                    .tr(),
             actionLabel: DeskStrings.deskUndo.tr(),
             onAction: _cubit.undo,
           );
@@ -140,32 +173,136 @@ class _DeskPageState extends State<DeskPage> {
     }
   }
 
-  Future<void> _arrived(AppointmentEntity a) async {
-    final ArrivedOutcome o = await _cubit.arrived(a.id);
-    if (o == ArrivedOutcome.needsProfile && mounted) {
-      await _completeThenArrive(a.contactId, a.id);
-    }
+  void _failed() {
+    final String? key = _cubit.state.failure?.messageKey;
+    AppToast.show(
+      context,
+      message: (key ?? DeskStrings.deskActionFailed).tr(),
+      tone: AppTone.danger,
+    );
   }
 
-  Future<void> _completeThenArrive(String contactId, String appointmentId) async {
-    final PatientEntity? p = await widget.loadPatient?.call(contactId);
-    if (p == null || !mounted) {
+  // ---- arrival: check in, then the money --------------------------------------------------
+
+  /// "Arrived" from any list of the Desk. A phone booking pays when the patient arrives, so the
+  /// money prompt follows a successful check-in at once.
+  Future<void> _arrived(AppointmentEntity a) async {
+    ArrivedOutcome o = await _cubit.arrived(a.id);
+    if (o == ArrivedOutcome.needsProfile && mounted) {
+      if (!await _completeProfile(a.contactId) || !mounted) {
+        return;
+      }
+      o = await _cubit.arrived(a.id);
+    }
+    if (!mounted) {
       return;
     }
-    final bool saved = await showCompleteOnArrival(context, patient: p, clock: widget.clock);
-    if (saved && mounted) {
-      await _cubit.arrived(appointmentId);
+    if (o == ArrivedOutcome.arrived) {
+      await widget.onArrivalMoney(context, contactId: a.contactId, appointmentId: a.id);
+    } else if (o == ArrivedOutcome.failed) {
+      _failed();
     }
   }
 
-  AppointmentEntity? _apptOf(String id) {
-    for (final AppointmentEntity a in _cubit.state.snapshot?.appts ?? const <AppointmentEntity>[]) {
+  /// The patient's details, completed in a sheet over the Desk. True when saved.
+  Future<bool> _completeProfile(String contactId) async {
+    final PatientEntity? p = await widget.loadPatient?.call(contactId);
+    if (p == null || !mounted) {
+      return false;
+    }
+    return showCompleteOnArrival(context, patient: p, clock: widget.clock);
+  }
+
+  Future<void> _walkIn() async {
+    final TicketEntity? t = await showDeskWalkIn(context, doctorId: _target);
+    if (t == null || !mounted) {
+      return;
+    }
+    AppToast.show(
+      context,
+      message: DeskStrings.deskWalkInAdded.tr(args: <String>[t.patientName ?? '', t.ticketNo]),
+      tone: AppTone.success,
+    );
+    await widget.onWalkInMoney(context, contactId: t.contactId, appointmentId: t.appointmentId);
+  }
+
+  Future<void> _phone() => showPhoneBooking(context, doctorId: _target);
+
+  // ---- the phone call ----------------------------------------------------------------------
+
+  /// Today's appointment with [id], or tomorrow's unconfirmed one (second value true).
+  (AppointmentEntity, bool)? _apptOf(String id) {
+    final DeskSnapshot? s = _cubit.state.snapshot;
+    for (final AppointmentEntity a in s?.appts ?? const <AppointmentEntity>[]) {
       if (a.id == id) {
-        return a;
+        return (a, false);
+      }
+    }
+    for (final AppointmentEntity a in s?.tomorrowAppts ?? const <AppointmentEntity>[]) {
+      if (a.id == id) {
+        return (a, true);
       }
     }
     return null;
   }
+
+  Future<void> _call(AppointmentEntity a, {required bool tomorrow}) async {
+    final CallOutcome? o = await showCallDialog(
+      context,
+      appointment: a,
+      tomorrow: tomorrow,
+      canChangeTime: _cubit.canChangeTime,
+      canCancel: _cubit.canCancel,
+    );
+    if (o == null || !mounted) {
+      return;
+    }
+    switch (o) {
+      case CallOutcome.coming:
+        // Tomorrow's booking is now confirmed; a late patient of today is simply on the way.
+        if (tomorrow) {
+          await _said(
+            _cubit.confirmCall(a, ConfirmOutcome.confirmed),
+            DeskStrings.deskCallConfirmed,
+          );
+        }
+      case CallOutcome.noAnswer:
+        if (tomorrow) {
+          await _cubit.confirmCall(a, ConfirmOutcome.noAnswer);
+        }
+      case CallOutcome.changeTime:
+        if (await showChangeTime(context, cubit: _cubit, appointment: a) && mounted) {
+          AppToast.show(context, message: DeskStrings.deskChangeDone.tr(), tone: AppTone.success);
+        }
+      case CallOutcome.cancel:
+        final PickedReason? r = await pickReason(
+          context,
+          title: DeskStrings.deskCallCancelWhy.tr(),
+          reasons: widget.cancelReasons?.call() ?? const <Reason>[],
+          list: 'cancel',
+        );
+        if (r != null && mounted) {
+          await _said(_cubit.cancel(a, r), DeskStrings.deskCallCancelled);
+        }
+      case CallOutcome.openFile:
+        await context.push(AppRoutes.patient(a.contactId));
+    }
+  }
+
+  /// Says [done] when [work] succeeded, or why it did not.
+  Future<void> _said(Future<bool> work, String done) async {
+    final bool ok = await work;
+    if (!mounted) {
+      return;
+    }
+    if (ok) {
+      AppToast.show(context, message: done.tr(), tone: AppTone.success);
+    } else {
+      _failed();
+    }
+  }
+
+  // ---- lists -------------------------------------------------------------------------------
 
   BookingConflict? _conflictOf(String id) {
     for (final BookingConflict c in _cubit.state.snapshot?.conflicts ?? const <BookingConflict>[]) {
@@ -189,27 +326,52 @@ class _DeskPageState extends State<DeskPage> {
     }
   }
 
+  Future<void> _settle(ToPayRow row) =>
+      widget.onSettle(context, row, widget.branchId ?? _cubit.branchId);
+
+  Future<void> _openDay(String doctorId) {
+    setState(() => _selectedDoctor = doctorId);
+    return showDoctorDay(
+      context,
+      cubit: _cubit,
+      doctorId: doctorId,
+      onArrived: (AppointmentEntity a) => unawaited(_arrived(a)),
+    );
+  }
+
+  /// The one action of a "Do now" row. Everything opens over the Desk; nothing navigates away
+  /// except the three rare items that live on their own screen (approvals, sync, calendar).
   Future<void> _act(DoNowItem item) async {
     final DoNowItem? open = await _cubit.act(item);
     if (open == null || !mounted) {
       return;
     }
     switch (open.action) {
-      case DoNowAction.nextIn || DoNowAction.arrived:
-        final AppointmentEntity? a = _apptOf(open.subjectId);
+      case DoNowAction.nextIn:
+        return;
+      case DoNowAction.arrived:
+        final AppointmentEntity? a = _apptOf(open.subjectId)?.$1;
         if (a != null) {
-          await _completeThenArrive(a.contactId, a.id);
+          await _arrived(a);
         }
       case DoNowAction.completeProfile:
-        final String id = _apptOf(open.subjectId)?.contactId ?? open.subjectId;
-        await context.push(AppRoutes.patient(id));
+        await _completeProfile(open.subjectId);
       case DoNowAction.call:
-        final AppointmentEntity? a = _apptOf(open.subjectId);
-        await context.push(AppRoutes.patient(a?.contactId ?? open.subjectId));
-      case DoNowAction.collect:
-        final String? contactId = _snapshotContactOfVisit(open.subjectId);
-        if (contactId != null) {
-          await context.push(AppRoutes.patient(contactId));
+        final (AppointmentEntity, bool)? found = _apptOf(open.subjectId);
+        if (found != null) {
+          await _call(found.$1, tomorrow: found.$2);
+        }
+      case DoNowAction.seeQueue:
+        final String? doctorId = open.doctorId;
+        if (doctorId != null) {
+          await _openDay(doctorId);
+        }
+      case DoNowAction.collect || DoNowAction.checkout:
+        for (final ToPayRow r in _cubit.state.toPay) {
+          if (r.key == open.subjectId) {
+            await _settle(r);
+            return;
+          }
         }
       case DoNowAction.openCash:
         await openCashDay(context);
@@ -229,18 +391,11 @@ class _DeskPageState extends State<DeskPage> {
     }
   }
 
-  String? _snapshotContactOfVisit(String visitId) {
-    final DeskSnapshot? s = context.read<DeskCubit>().state.snapshot;
-    for (final UnpaidVisit v in s?.unpaidVisits ?? const <UnpaidVisit>[]) {
-      if (v.visitId == visitId) {
-        return v.contactId;
-      }
-    }
-    return null;
+  /// The doctor F2, F3 and Enter act on: the last card touched, or the first one.
+  String? get _target {
+    final DeskSnapshot? s = _cubit.state.snapshot;
+    return _selectedDoctor ?? (s == null || s.doctors.isEmpty ? null : s.doctors.first.id);
   }
-
-  String? _targetDoctor(DeskSnapshot s) =>
-      _selectedDoctor ?? (s.doctors.isEmpty ? null : s.doctors.first.id);
 
   @override
   Widget build(BuildContext context) {
@@ -258,17 +413,13 @@ class _DeskPageState extends State<DeskPage> {
         actions: <Type, Action<Intent>>{
           _WalkInIntent: CallbackAction<_WalkInIntent>(
             onInvoke: (_) {
-              unawaited(
-                showDeskWalkIn(context, doctorId: _targetDoctor(_cubit.state.snapshot ?? _empty)),
-              );
+              unawaited(_walkIn());
               return null;
             },
           ),
           _PhoneIntent: CallbackAction<_PhoneIntent>(
             onInvoke: (_) {
-              unawaited(
-                showPhoneBooking(context, doctorId: _targetDoctor(_cubit.state.snapshot ?? _empty)),
-              );
+              unawaited(_phone());
               return null;
             },
           ),
@@ -277,7 +428,7 @@ class _DeskPageState extends State<DeskPage> {
           ),
           _NextInIntent: CallbackAction<_NextInIntent>(
             onInvoke: (_) {
-              final String? id = _targetDoctor(_cubit.state.snapshot ?? _empty);
+              final String? id = _target;
               return id == null ? null : _cubit.nextIn(id);
             },
           ),
@@ -295,11 +446,6 @@ class _DeskPageState extends State<DeskPage> {
     );
   }
 
-  static final DeskSnapshot _empty = DeskSnapshot(
-    now: DateTime.fromMillisecondsSinceEpoch(0),
-    clinicMinute: 0,
-  );
-
   Widget _build(BuildContext context, DeskState state) {
     final AppColors c = context.colors;
     final DeskSnapshot? s = state.snapshot;
@@ -312,8 +458,8 @@ class _DeskPageState extends State<DeskPage> {
             branchName: widget.branchName,
             date: widget.clock.now(),
             syncSlot: widget.syncSlot,
-            onWalkIn: () => showDeskWalkIn(context, doctorId: s == null ? null : _targetDoctor(s)),
-            onPhone: () => showPhoneBooking(context, doctorId: s == null ? null : _targetDoctor(s)),
+            onWalkIn: () => unawaited(_walkIn()),
+            onPhone: () => unawaited(_phone()),
             onSearch: () => context.go(AppRoutes.patients),
           ),
           if (widget.offline)
@@ -354,56 +500,108 @@ class _DeskPageState extends State<DeskPage> {
         title: DeskStrings.deskEmpty.tr(),
       );
     }
-    final List<AppointmentEntity> arriving = arrivingNow(s.appts, s.clinicMinute);
-    return ListView(
-      children: <Widget>[
-        Wrap(
-          spacing: AppSizes.s12,
-          runSpacing: AppSizes.s12,
-          children: <Widget>[
-            for (final DoctorLite d in s.doctors) SizedBox(width: 320, child: _card(s, state, d)),
-          ],
+    final Map<String, String> doctorNames = <String, String>{
+      for (final DoctorLite d in s.doctors) d.id: d.name,
+    };
+    final List<Widget> work = <Widget>[
+      DoNowList(items: state.doNow, now: s.now, onAct: _act, fmt: _fmt),
+      ArrivingNow(
+        items: arrivingNow(s.appts, s.clinicMinute),
+        clinicMinute: s.clinicMinute,
+        onArrived: _arrived,
+      ),
+    ];
+    final List<Widget> money = <Widget>[
+      ToPayBlock(
+        rows: state.toPay,
+        now: s.now,
+        fmt: _fmt,
+        onSettle: _settle,
+        doctorName: (String id) => doctorNames[id],
+      ),
+      DayStrip(appts: s.appts),
+      if (_cash != null || widget.createGuide != null)
+        DayPanel(
+          clock: widget.clock,
+          cash: _cash,
+          createGuide: widget.createGuide,
+          branchId: widget.branchId,
         ),
-        const SizedBox(height: AppSizes.s16),
-        DoNowList(items: state.doNow, now: s.now, onAct: _act),
-        const SizedBox(height: AppSizes.s16),
-        if (arriving.isNotEmpty) ...<Widget>[
-          ArrivingNow(items: arriving, onArrived: _arrived),
-          const SizedBox(height: AppSizes.s16),
-        ],
-        DayStrip(appts: s.appts),
-        const SizedBox(height: AppSizes.s16),
-        _ToPay(rows: state.toPay, fmt: _fmt),
-        if (_cash != null || widget.createGuide != null) ...<Widget>[
-          const SizedBox(height: AppSizes.s16),
-          DayPanel(
-            clock: widget.clock,
-            cash: _cash,
-            createGuide: widget.createGuide,
-            branchId: widget.branchId,
-          ),
-        ],
-      ],
+    ];
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        // Two columns on a PC and a tablet held wide; one column when it is held tall.
+        final bool wide = box.maxWidth >= _twoColumnsFrom;
+        // As many cards per row as fit at a readable width; one doctor fills a narrow screen.
+        final int perRow = (box.maxWidth / _cardMinWidth).floor().clamp(1, s.doctors.length);
+        final double cardWidth = (box.maxWidth - AppSizes.s12 * (perRow - 1)) / perRow;
+        return ListView(
+          children: <Widget>[
+            Wrap(
+              spacing: AppSizes.s12,
+              runSpacing: AppSizes.s12,
+              children: <Widget>[
+                for (final DoctorLite d in s.doctors)
+                  SizedBox(
+                    width: cardWidth.clamp(0, _cardMaxWidth).toDouble(),
+                    child: _card(s, state, d),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSizes.s16),
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSizes.s16,
+                children: <Widget>[
+                  Expanded(flex: 5, child: _column(work)),
+                  Expanded(flex: 4, child: _column(money)),
+                ],
+              )
+            else
+              // One column: money to take comes right after what to do now.
+              _column(<Widget>[work.first, money.first, ...work.skip(1), ...money.skip(1)]),
+          ],
+        );
+      },
     );
   }
 
+  static const double _twoColumnsFrom = 840;
+  static const double _cardMinWidth = 300;
+  static const double _cardMaxWidth = 440;
+
+  Widget _column(List<Widget> blocks) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    spacing: AppSizes.s16,
+    children: blocks,
+  );
+
   Widget _card(DeskSnapshot s, DeskState state, DoctorLite d) {
-    final List<TicketEntity> waiting = s.ticketsOf(d.id, TicketStatus.waiting);
+    final List<TicketEntity> waiting = planOrder(s, d.id, state.settingsOf(d.id).queueRule);
     final TicketEntity? inRoom = s.inRoomOf(d.id);
     return GestureDetector(
-      onTap: () => setState(() => _selectedDoctor = d.id),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => unawaited(_openDay(d.id)),
       child: DoctorCard(
         doctorId: d.id,
         name: d.name,
         room: d.room,
         inRoomName: inRoom == null ? null : (inRoom.patientName ?? inRoom.ticketNo),
         nextTicketNo: waiting.isEmpty ? null : waiting.first.ticketNo,
+        nextName: waiting.isEmpty ? null : waiting.first.patientName,
         waiting: waiting.length,
         ready: s.signalOf(d.id) != null,
         openConflicts: s.conflicts.where((c) => c.doctorId == d.id).length,
         onOpenConflict: () => _openConflictOf(d.id),
         waitingForServices:
-            d.workMode == 'doctor_records' && s.signalOf(d.id) == null && inRoom != null,
+            state.workModeOf(d.id) == kWorkModeDoctorRecords &&
+            s.signalOf(d.id) == null &&
+            inRoom != null,
+        selected: s.doctors.length > 1 && _target == d.id,
+        enterHint: _target == d.id,
+        onOpenDay: () => unawaited(_openDay(d.id)),
         onNextIn: () => _cubit.nextIn(d.id),
         onOut: () => _cubit.out(d.id),
       ),
@@ -411,6 +609,7 @@ class _DeskPageState extends State<DeskPage> {
   }
 }
 
+/// The three things reception starts most often, large and first, each with its key.
 class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.branchName,
@@ -430,78 +629,60 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
+    final AppColors c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSizes.s8,
-      runSpacing: AppSizes.s8,
-      crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
-        Text(
-          '${DeskStrings.deskTitle.tr()} · $branchName · ${DateFormat.yMMMEd(context.locale.toString()).format(date)}',
-          style: context.type.title,
+        Wrap(
+          spacing: AppSizes.s12,
+          runSpacing: AppSizes.s4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            Text(
+              '${DeskStrings.deskTitle.tr()} · $branchName',
+              style: context.type.title.copyWith(color: c.textPrimary),
+            ),
+            Text(
+              DateFormat.yMMMEd(context.locale.toString()).format(date),
+              style: context.type.body.copyWith(color: c.textSecondary),
+            ),
+            ?syncSlot,
+          ],
         ),
-        ?syncSlot,
-        AppButton(
-          key: const ValueKey<String>('desk_walk_in'),
-          label: DeskStrings.deskWalkIn.tr(),
-          onPressed: onWalkIn,
-        ),
-        AppButton(
-          key: const ValueKey<String>('desk_phone'),
-          label: DeskStrings.deskPhoneBooking.tr(),
-          variant: AppButtonVariant.secondary,
-          onPressed: onPhone,
-        ),
-        AppButton(
-          key: const ValueKey<String>('desk_search'),
-          label: DeskStrings.deskSearch.tr(),
-          variant: AppButtonVariant.ghost,
-          onPressed: onSearch,
+        Wrap(
+          spacing: AppSizes.s8,
+          runSpacing: AppSizes.s8,
+          children: <Widget>[
+            AppButton(
+              key: const ValueKey<String>('desk_walk_in'),
+              label: DeskStrings.deskBarWalkIn.tr(),
+              icon: AppIcons.add,
+              size: AppButtonSize.lg,
+              shortcutHint: 'F2',
+              onPressed: onWalkIn,
+            ),
+            AppButton(
+              key: const ValueKey<String>('desk_phone'),
+              label: DeskStrings.deskBarPhone.tr(),
+              icon: AppIcons.phone,
+              size: AppButtonSize.lg,
+              variant: AppButtonVariant.secondary,
+              shortcutHint: 'F3',
+              onPressed: onPhone,
+            ),
+            AppButton(
+              key: const ValueKey<String>('desk_search'),
+              label: DeskStrings.deskBarFind.tr(),
+              icon: AppIcons.search,
+              size: AppButtonSize.lg,
+              variant: AppButtonVariant.secondary,
+              shortcutHint: 'Ctrl+F',
+              onPressed: onSearch,
+            ),
+          ],
         ),
       ],
-    );
-  }
-}
-
-class _ToPay extends StatelessWidget {
-  const _ToPay({required this.rows, required this.fmt});
-
-  final List<ToPayRow> rows;
-  final String Function(int minor) fmt;
-
-  @override
-  Widget build(BuildContext context) {
-    if (rows.isEmpty) {
-      return const SizedBox.shrink(key: ValueKey<String>('desk_to_pay_empty'));
-    }
-    final AppColors c = context.colors;
-    return AppCard(
-      key: const ValueKey<String>('desk_to_pay'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(DeskStrings.deskToPay.tr(), style: context.type.label),
-          for (final ToPayRow r in rows)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSizes.s4),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      r.patientName,
-                      style: context.type.body.copyWith(color: c.textPrimary),
-                    ),
-                  ),
-                  Text(
-                    fmt(r.balance.toInt()),
-                    style: context.type
-                        .numeric(context.type.bodyStrong)
-                        .copyWith(color: c.textPrimary),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

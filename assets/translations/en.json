@@ -2496,7 +2496,12 @@
       "title": "Walk-in (F2)",
       "fee": "Fee",
       "doctor": "Doctor",
-      "create": "Add to queue"
+      "create": "Add to queue",
+      "added": "{} added — turn {}",
+      "fee_title": "Take the fee now?",
+      "fee_body": "A walk-in pays when added. The money is kept on the patient's account and used at checkout.",
+      "fee_take": "Take payment",
+      "fee_later": "Later"
     },
     "phone_booking": "Phone booking (F3)",
     "search": "Search patients (Ctrl+F)",
@@ -2521,7 +2526,12 @@
       "approval_pending": "Approval waiting: {}",
       "confirm_tomorrow": "Confirm tomorrow's {} bookings",
       "sync_issue": "{} items did not sync",
-      "cash_not_opened": "Open the cash drawer"
+      "cash_not_opened": "Open the cash drawer",
+      "late": "{} is late — booked at {}",
+      "checkout": "{} is out — waiting to pay",
+      "collect": "{} has to pay {}",
+      "confirm_one": "Call {} to confirm tomorrow",
+      "empty": "Nothing to do now"
     },
     "show_all": "Show all",
     "day_strip": "Today",
@@ -2546,8 +2556,60 @@
       "collect": "Collect",
       "call": "Call",
       "confirm": "Confirm",
-      "complete": "Complete"
-    }
+      "complete": "Complete",
+      "checkout": "Checkout",
+      "collect_amount": "Collect {}",
+      "see_queue": "See queue",
+      "record_here": "Enter it here",
+      "phone": "Call"
+    },
+    "bar": {
+      "walk_in": "Walk-in",
+      "phone": "Phone booking",
+      "find": "Find patient"
+    },
+    "age_min": "{} min",
+    "arriving_empty": "No one is due in the next 30 minutes",
+    "to_pay_empty": "No one has to pay now",
+    "late_chip": "Late",
+    "room_free": "Room is free",
+    "card_today": "Today's list",
+    "doctor_today": "{} today",
+    "day_empty": "No patients for this doctor today",
+    "st": {
+      "waiting": "Waiting",
+      "booked": "Not here yet",
+      "done": "Done",
+      "no_show": "Did not come",
+      "left": "Left"
+    },
+    "turn": "Turn {}",
+    "waited_min": "waiting {} min",
+    "moved_out": "Out of the room — now in To pay",
+    "call": {
+      "title": "Call {}",
+      "no_phone": "No phone number saved",
+      "copy": "Tap the number to copy it",
+      "copied": "Number copied",
+      "dial": "Dial",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "coming": "Coming",
+      "change_time": "Change time",
+      "cancel": "Cancel booking",
+      "no_answer": "No answer",
+      "open_file": "Open patient file",
+      "cancel_why": "Why is the booking cancelled?",
+      "confirmed": "Booking confirmed",
+      "cancelled": "Booking cancelled"
+    },
+    "action_failed": "Could not do this. Try again",
+    "change": {
+      "save": "Save new time",
+      "no_times": "No free times on this day",
+      "done": "Time changed"
+    },
+    "close": "Close"
   },
   "room": {
     "title": "Room",
