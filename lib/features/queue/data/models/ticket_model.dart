@@ -1,6 +1,7 @@
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
+import 'package:synapse/features/patients/data/models/patient_model.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 
@@ -29,6 +30,7 @@ abstract class TicketModel {
       inRoomAt: _at(r[QueueTicketsCols.inRoomAt]),
       doneAt: _at(r[QueueTicketsCols.doneAt]),
       patientName: r['patient_name'] as String?,
+      alertKinds: parseAlertKinds(r['alert_kinds']),
       bookedStartsMin: starts == null ? null : PeriodModel.parseClock(starts),
     );
   }

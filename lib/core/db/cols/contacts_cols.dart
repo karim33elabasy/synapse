@@ -14,4 +14,68 @@ abstract class ContactsCols {
   static const String lifecycle = 'lifecycle';
   static const String firstBranchId = 'first_branch_id';
   static const String searchText = 'search_text';
+  // Slice 009: the full patient profile.
+  static const String nationalId = 'national_id';
+  static const String email = 'email';
+  static const String familyRole = 'family_role';
+  static const String guardianContactId = 'guardian_contact_id';
+  static const String guardianName = 'guardian_name';
+  static const String guardianPhoneE164 = 'guardian_phone_e164';
+  static const String guardianRelation = 'guardian_relation';
+  static const String payerId = 'payer_id';
+  static const String payerMemberNo = 'payer_member_no';
+  static const String alertKinds = 'alert_kinds';
+  static const String mergedIntoId = 'merged_into_id';
+}
+
+abstract class ContactAlertsCols {
+  static const String contactId = 'contact_id';
+  static const String kind = 'kind';
+  static const String text = 'text';
+  static const String recordedAt = 'recorded_at';
+  static const String recheckOn = 'recheck_on';
+}
+
+abstract class PayersCols {
+  static const String kind = 'kind';
+  static const String name = 'name';
+  static const String nameI18n = 'name_i18n';
+  static const String isActive = 'is_active';
+}
+
+abstract class PatientFlagsCols {
+  static const String name = 'name';
+  static const String nameI18n = 'name_i18n';
+  static const String colorIndex = 'color_index';
+  static const String sort = 'sort';
+  static const String isActive = 'is_active';
+}
+
+abstract class ContactFlagsCols {
+  static const String contactId = 'contact_id';
+  static const String flagId = 'flag_id';
+}
+
+abstract class ChannelConsentsCols {
+  static const String channel = 'channel';
+  static const String address = 'address';
+  static const String status = 'status';
+  static const String source = 'source';
+  static const String changedAt = 'changed_at';
+}
+
+abstract class ConsentChangesCols {
+  static const String consentId = 'consent_id';
+  static const String contactId = 'contact_id';
+  static const String fromStatus = 'from_status';
+  static const String toStatus = 'to_status';
+  static const String source = 'source';
+}
+
+abstract class ContactMergesCols {
+  static const String survivorId = 'survivor_id';
+  static const String mergedId = 'merged_id';
+  static const String choices = 'choices';
+  static const String reason = 'reason';
+  static const String mergedAt = 'merged_at';
 }

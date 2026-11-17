@@ -1,12 +1,16 @@
 import 'dart:async';
 
 import 'package:dartz/dartz.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
 import 'package:synapse/core/auth/domain/params/pin_params.dart';
 import 'package:synapse/core/auth/domain/params/sign_in_params.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
+import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
+import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 
 /// A [SessionRepo] whose member list is pushed by the test; the other calls are scripted.
@@ -72,3 +76,10 @@ class FakeSessionRepo implements SessionRepo {
     return const Right<Failure, Unit>(unit);
   }
 }
+
+/// A locked [SessionBloc], for tests of routes that read the session to gate buttons.
+SingleChildWidget lockedSessionProvider() => BlocProvider<SessionBloc>(
+  create: (_) => SessionBloc(
+    watchSignedInMembersUsecase: WatchSignedInMembersUsecase(repo: FakeSessionRepo()),
+  ),
+);

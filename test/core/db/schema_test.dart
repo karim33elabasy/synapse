@@ -51,6 +51,13 @@ void main() {
       Tables.guidedSteps,
       Tables.subscriptions,
       Tables.platformSettings,
+      Tables.contactAlerts,
+      Tables.payers,
+      Tables.patientFlags,
+      Tables.contactFlags,
+      Tables.channelConsents,
+      Tables.consentChanges,
+      Tables.contactMerges,
     });
   });
 

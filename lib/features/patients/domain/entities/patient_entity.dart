@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/core/utils/age_util.dart';
+import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
+import 'package:synapse/features/patients/domain/entities/family_role.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 
 /// A person the clinic serves. Stored in the generic `contacts` table.
@@ -18,6 +20,17 @@ class PatientEntity extends Equatable {
     this.area,
     this.notes,
     this.familyId,
+    this.nationalId,
+    this.email,
+    this.familyRole,
+    this.guardianContactId,
+    this.guardianName,
+    this.guardianPhone,
+    this.guardianRelation,
+    this.payerId,
+    this.payerMemberNo,
+    this.alertKinds = const <AlertKind>[],
+    this.mergedIntoId,
   });
 
   final String id;
@@ -44,10 +57,38 @@ class PatientEntity extends Equatable {
 
   /// Shared by patients of one family.
   final String? familyId;
+
+  /// Normalised: digits and A to Z only, upper case.
+  final String? nationalId;
+  final String? email;
+  final FamilyRole? familyRole;
+
+  /// A patient who is the guardian, or the name and phone of one who is not.
+  final String? guardianContactId;
+  final String? guardianName;
+  final String? guardianPhone;
+  final String? guardianRelation;
+
+  /// Null means the patient pays for themself.
+  final String? payerId;
+  final String? payerMemberNo;
+
+  /// Which alert kinds exist. The text needs `patients.alerts.view`.
+  final List<AlertKind> alertKinds;
+
+  /// Set when this record was merged into another. Open that one instead.
+  final String? mergedIntoId;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   bool get hasFamily => familyId != null;
+
+  bool get isMerged => mergedIntoId != null;
+
+  bool get hasGuardian =>
+      guardianContactId != null ||
+      (guardianName ?? '').isNotEmpty ||
+      (guardianPhone ?? '').isNotEmpty;
 
   int? ageYears(DateTime now) => birthDate == null ? null : AgeUtil.ageFrom(birthDate!, now);
 
@@ -74,6 +115,17 @@ class PatientEntity extends Equatable {
     area,
     notes,
     familyId,
+    nationalId,
+    email,
+    familyRole,
+    guardianContactId,
+    guardianName,
+    guardianPhone,
+    guardianRelation,
+    payerId,
+    payerMemberNo,
+    alertKinds,
+    mergedIntoId,
     updatedAt,
   ];
 }

@@ -5,6 +5,7 @@ import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/national_id_check.dart';
 import 'package:synapse/core/utils/age_util.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -63,6 +64,13 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
   }
 
   @override
+  Stream<List<FamilyMemberModel>> watchFamilyBalances({required String patientId}) {
+    return db
+        .watch(PatientsSql.familyBalances, parameters: <Object?>[patientId])
+        .map((List<DbRow> r) => r.map(FamilyMemberModel.fromRow).toList(growable: false));
+  }
+
+  @override
   Stream<List<PatientHistoryEntryModel>> watchPatientHistory({required String patientId}) {
     return db
         .watch(PatientsSql.history, parameters: <Object?>[patientId])
@@ -75,6 +83,22 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
     String? exceptPatientId,
   }) async {
     final List<DbRow> rows = await db.getAll(PatientsSql.byPhone, <Object?>[phone.e164]);
+    return rows
+        .map(PatientSummaryModel.fromRow)
+        .where((PatientSummaryModel p) => p.id != exceptPatientId)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<List<PatientSummaryModel>> findByNationalId({
+    required String nationalId,
+    String? exceptPatientId,
+  }) async {
+    final String key = NationalIdCheck.normalise(nationalId);
+    if (key.isEmpty) {
+      return const <PatientSummaryModel>[];
+    }
+    final List<DbRow> rows = await db.getAll(PatientsSql.byNationalId, <Object?>[key]);
     return rows
         .map(PatientSummaryModel.fromRow)
         .where((PatientSummaryModel p) => p.id != exceptPatientId)
@@ -129,6 +153,8 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         ? AgeUtil.birthDateFromAge(params.ageYears!, clock.now())
         : params.birthDate;
     String? tidy(String? v) => (v ?? '').trim().isEmpty ? null : v!.trim();
+    final String normalisedId = NationalIdCheck.normalise(params.nationalId ?? '');
+    final String? nationalId = normalisedId.isEmpty ? null : normalisedId;
 
     return db.writeTransaction((DbTransaction tx) async {
       final DbRow? current = await tx.getOptional(PatientsSql.byId, <Object?>[params.id]);
@@ -151,6 +177,8 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         isBirthDateEstimate: fromAge,
         area: tidy(params.area),
         notes: tidy(params.notes),
+        nationalId: nationalId,
+        email: tidy(params.email),
       );
 
       final DbRow changes = <String, Object?>{};

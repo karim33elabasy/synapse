@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:phone_numbers_parser/phone_numbers_parser.dart' as pnp;
+import 'package:synapse/core/region/country_profile.dart';
+import 'package:synapse/core/region/country_profiles.g.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 
 /// A valid phone number. Built only by [PhoneUtil.parse], never from raw text.
@@ -38,6 +40,29 @@ abstract class PhoneUtil {
     } catch (_) {
       return null;
     }
+  }
+
+  /// The forms a receptionist may type for a stored E.164 number, longest first: trunk form
+  /// (`0100…`) then the bare national number (`100…`). The dial code comes from the country
+  /// profiles, longest match first. A number with no known dial code gives an empty list.
+  /// Same output as SQL `contact_search_text` (specs/009 SC §3).
+  static List<String> localForms(String? e164) {
+    final String v = (e164 ?? '').trim();
+    if (!v.startsWith('+')) {
+      return const <String>[];
+    }
+    final List<CountryProfile> known =
+        kCountryProfiles.values
+            .where((CountryProfile p) => p.code != 'XX' && p.dial.isNotEmpty)
+            .toList()
+          ..sort((CountryProfile a, CountryProfile b) => b.dial.length.compareTo(a.dial.length));
+    for (final CountryProfile p in known) {
+      if (v.startsWith(p.dial) && v.length > p.dial.length) {
+        final String national = v.substring(p.dial.length);
+        return <String>[if (p.trunkPrefix.isNotEmpty) '${p.trunkPrefix}$national', national];
+      }
+    }
+    return const <String>[];
   }
 
   /// Display form of a stored E.164 number. Falls back to the stored text.

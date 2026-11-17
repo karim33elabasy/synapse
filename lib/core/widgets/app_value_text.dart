@@ -46,19 +46,38 @@ class AppCodeText extends StatelessWidget {
 
 /// A date (or date and time) in the app's language.
 class AppDateText extends StatelessWidget {
-  const AppDateText(this.value, {this.withTime = false, this.style, super.key});
+  const AppDateText(this.value, {this.withTime = false, this.hijri = false, this.style, super.key});
 
   final DateTime value;
   final bool withTime;
+
+  /// Adds the Umm al-Qura date as a second line (clinic rule `PatientRules.hijri`).
+  final bool hijri;
   final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
     final String lang = Localizations.localeOf(context).languageCode;
-    return Text(
+    final TextStyle s = style ?? context.type.body.copyWith(color: context.colors.textSecondary);
+    final Text main = Text(
       withTime ? AppFormat.dateTime(value, lang) : AppFormat.date(value, lang),
       maxLines: 1,
-      style: style ?? context.type.body.copyWith(color: context.colors.textSecondary),
+      style: s,
+    );
+    if (!hijri) {
+      return main;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        main,
+        Text(
+          AppFormat.hijriDate(value, lang),
+          maxLines: 1,
+          style: s.copyWith(color: context.colors.textMuted),
+        ),
+      ],
     );
   }
 }

@@ -12,6 +12,8 @@ class UpdatePatientParams {
     this.area,
     this.notes,
     this.familyOfPatientId,
+    this.nationalId,
+    this.email,
   });
 
   final String id;
@@ -28,4 +30,8 @@ class UpdatePatientParams {
 
   /// Set when the phone changed to a shared one and "family member" was chosen.
   final String? familyOfPatientId;
+
+  /// As typed; stored normalised. Empty clears it.
+  final String? nationalId;
+  final String? email;
 }

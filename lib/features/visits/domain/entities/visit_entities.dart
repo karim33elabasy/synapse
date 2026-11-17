@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 
 enum VisitItemKind { service, diagnosis }
 
@@ -72,6 +73,7 @@ class VisitSlipEntity extends Equatable {
     required this.ticketNo,
     required this.services,
     required this.diagnoses,
+    this.alertKinds = const <AlertKind>[],
   });
 
   final String clinicName;
@@ -84,6 +86,9 @@ class VisitSlipEntity extends Equatable {
   final List<String> services;
   final List<String> diagnoses;
 
+  /// Kind words only: a printed slip can be left on a desk, so no alert text goes on it.
+  final List<AlertKind> alertKinds;
+
   @override
   List<Object?> get props => <Object?>[
     clinicName,
@@ -95,5 +100,6 @@ class VisitSlipEntity extends Equatable {
     ticketNo,
     services,
     diagnoses,
+    alertKinds,
   ];
 }

@@ -45,6 +45,14 @@ abstract class Tables {
   // Slice 008: the licence. Both are downloaded only. The PC never writes or uploads them.
   static const String subscriptions = 'subscriptions';
   static const String platformSettings = 'platform_settings';
+  // Slice 009: the full patient profile. Merges and consent changes are insert-only.
+  static const String contactAlerts = 'contact_alerts';
+  static const String payers = 'payers';
+  static const String patientFlags = 'patient_flags';
+  static const String contactFlags = 'contact_flags';
+  static const String channelConsents = 'channel_consents';
+  static const String consentChanges = 'consent_changes';
+  static const String contactMerges = 'contact_merges';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -56,6 +64,11 @@ abstract class Tables {
   /// Tables the PC writes and uploads. Each write carries `_metadata` naming its author.
   static const Set<String> withMetadata = <String>{
     contacts,
+    contactAlerts,
+    payers,
+    patientFlags,
+    contactFlags,
+    channelConsents,
     events,
     auditLog,
     departments,

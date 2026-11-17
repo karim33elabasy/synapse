@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 
 /// One booked patient or walk-in of today, as the Today screen lists them.
 class TodayAppointment extends Equatable {
@@ -11,6 +12,7 @@ class TodayAppointment extends Equatable {
     required this.starts,
     required this.status,
     required this.isWalkIn,
+    this.alertKinds = const <AlertKind>[],
   });
 
   final String id;
@@ -26,6 +28,9 @@ class TodayAppointment extends Equatable {
   final String status;
   final bool isWalkIn;
 
+  /// Kind words only; the text needs the profile.
+  final List<AlertKind> alertKinds;
+
   bool get notArrived => status == 'booked' || status == 'confirmed';
 
   @override
@@ -38,6 +43,7 @@ class TodayAppointment extends Equatable {
     starts,
     status,
     isWalkIn,
+    alertKinds,
   ];
 }
 

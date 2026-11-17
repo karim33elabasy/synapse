@@ -1,5 +1,6 @@
 import 'package:synapse/core/approvals/domain/entities/approval_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/patient_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
 import 'package:synapse/core/region/visit_settings.dart';
 
@@ -54,6 +55,7 @@ class ClinicRules {
     this.booking = const BookingSettings(),
     this.visit = const VisitSettings(),
     this.approval = const ApprovalPolicy(),
+    this.patients = const PatientRules(),
     this.dayChangeHour = 4,
     this.moveReasons = defaultMoveReasons,
     this.cancelReasons = defaultCancelReasons,
@@ -75,6 +77,7 @@ class ClinicRules {
     final Object? reasons = settings['reasons'];
     final Object? visit = settings['visit'];
     final Object? approval = settings['approval'];
+    final Object? patients = settings['patients'];
     final Object? cash = settings['cash'];
     final Object? dch = cash is Map ? cash['day_change_hour'] : null;
     return ClinicRules(
@@ -87,6 +90,10 @@ class ClinicRules {
       visit: VisitSettings.fromMap(visit is Map ? Map<String, dynamic>.from(visit) : null),
       approval: ApprovalPolicy.fromJson(
         approval is Map ? Map<String, dynamic>.from(approval) : null,
+      ),
+      patients: PatientRules.fromMap(
+        patients is Map ? Map<String, dynamic>.from(patients) : null,
+        country: country,
       ),
       dayChangeHour: dch is num ? dch.toInt().clamp(0, 6) : 4,
       moveReasons: _list(reasons, 'move') ?? defaultMoveReasons,
@@ -143,6 +150,7 @@ class ClinicRules {
   final BookingSettings booking;
   final VisitSettings visit;
   final ApprovalPolicy approval;
+  final PatientRules patients;
 
   /// Hour (clinic-local, 0-6) when the working day turns over; `settings.cash.day_change_hour`.
   final int dayChangeHour;

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 
 enum TicketStatus {
   waiting('waiting'),
@@ -35,6 +36,7 @@ class TicketEntity extends Equatable {
     this.inRoomAt,
     this.doneAt,
     this.patientName,
+    this.alertKinds = const <AlertKind>[],
     this.bookedStartsMin,
   });
 
@@ -59,6 +61,9 @@ class TicketEntity extends Equatable {
   final DateTime? inRoomAt;
   final DateTime? doneAt;
   final String? patientName;
+
+  /// Kind words of the patient's alerts (no text), for the queue card.
+  final List<AlertKind> alertKinds;
   final int? bookedStartsMin;
 
   TicketEntity copyWith({double? dueKey, bool? urgent, bool? pinned, TicketStatus? status}) =>
@@ -80,6 +85,7 @@ class TicketEntity extends Equatable {
         inRoomAt: inRoomAt,
         doneAt: doneAt,
         patientName: patientName,
+        alertKinds: alertKinds,
         bookedStartsMin: bookedStartsMin,
       );
 
@@ -102,6 +108,7 @@ class TicketEntity extends Equatable {
     inRoomAt,
     doneAt,
     patientName,
+    alertKinds,
     bookedStartsMin,
   ];
 }

@@ -11,6 +11,7 @@ import 'package:synapse/core/widgets/phone_country_button.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
 import 'package:synapse/features/patients/presentation/widgets/edit_patient_form.dart';
+import 'package:synapse/features/patients/presentation/widgets/guardian_section.dart';
 
 /// The fields of the edit sheet, in one column. [phoneMatches] is placed right under
 /// the phone field when the new number already belongs to someone.
@@ -21,6 +22,10 @@ class EditPatientFields extends StatelessWidget {
     required this.onChanged,
     required this.onPhoneChanged,
     this.phoneMatches,
+    this.nationalIdLabel,
+    this.nationalIdWarning,
+    this.nationalIdMatches,
+    this.onNationalIdChanged,
     super.key,
   });
 
@@ -33,6 +38,14 @@ class EditPatientFields extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onPhoneChanged;
   final Widget? phoneMatches;
+
+  /// The clinic's name for the national ID (e.g. Iqama); falls back to the default label.
+  final String? nationalIdLabel;
+
+  /// A soft warning under the ID field (loose mode, or an EG ID that does not add up).
+  final String? nationalIdWarning;
+  final Widget? nationalIdMatches;
+  final ValueChanged<String>? onNationalIdChanged;
 
   Widget _field(
     String field,
@@ -202,6 +215,34 @@ class EditPatientFields extends StatelessWidget {
           kind: AppTextFieldKind.multiline,
           maxLength: PatientValidators.notesMax,
         ),
+        gap,
+        _field(
+          PatientFields.nationalId,
+          form.nationalId,
+          label: nationalIdLabel ?? PatientsStrings.nationalId.tr(),
+          kind: AppTextFieldKind.phone,
+          maxLength: PatientValidators.nationalIdMax,
+          alsoOnChanged: onNationalIdChanged,
+        ),
+        if (nationalIdWarning != null)
+          Padding(
+            key: const ValueKey<String>('edit_national_id_warning'),
+            padding: const EdgeInsetsDirectional.only(top: AppSizes.s4),
+            child: Text(nationalIdWarning!, style: context.type.caption.copyWith(color: c.warning)),
+          ),
+        if (nationalIdMatches != null) ...<Widget>[
+          const SizedBox(height: AppSizes.s8),
+          nationalIdMatches!,
+        ],
+        gap,
+        _field(
+          PatientFields.email,
+          form.email,
+          label: PatientsStrings.emailLabel.tr(),
+          maxLength: PatientValidators.emailMax,
+        ),
+        gap,
+        GuardianSection(form: form, errors: errors, onChanged: onChanged),
       ],
     );
   }

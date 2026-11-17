@@ -39,6 +39,11 @@ abstract class AppRoutes {
   static const String settingsPolicy = '/settings/policy';
   static const String approvals = '/approvals';
 
+  // Slice 009 (full patient profile).
+  static const String patientRulesSettings = '/settings/patient-rules';
+  static const String payersSettings = '/settings/payers';
+  static const String flagsSettings = '/settings/flags';
+
   // Slice 008 (licence states).
   static const String readOnly = '/read-only';
   static const String settingsLicence = '/settings/licence';

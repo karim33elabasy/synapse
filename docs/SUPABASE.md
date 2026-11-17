@@ -607,6 +607,14 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 - Admin: `admin_list_clinics` adds `licence_state`, `licence_days_left`, `licence_ends_on`, `grace_until`, `pending_status`, `has_licence`; `admin_clinic_detail` adds `licence_state`; `admin_overview` adds `licence_counts` and `no_licence`. The old `licence` / `licences` keys stay for one release.
 - pgTAP: `supabase/tests/licence_states.test.sql`, plan 70 (run through `tool/pgtap_wrap.py`).
 
+### Slice 009 — full patient profile
+
+- 14 migration files `20261120100000` to `20261120101100` (12 features plus `alert_added_audit_fix` and `patient_profile_sync`): helpers, profile columns on `contacts`, `payers` and `patient_flags`, `contact_alerts`, `channel_consents` (append-only `consent_changes`), `contact_merges`, patient permissions, audit checks, and the extended `merge_contact` / `merge_contacts`.
+- 2 permissions: see `20261120100600_patient_permissions.sql` (profile edit and merge).
+- 4 new error codes raised by the patient functions (see the contracts folder of the spec).
+- Sync rule change: the PowerSync config gains `payers`, `patient_flags`, `contact_alerts`, `channel_consents`, `contact_merges` and the new `contacts` columns. The owner deploys it.
+- pgTAP `supabase/tests/patient_profile.test.sql`: 31 of 34 checks pass; 3 failing expectations (seeded flag count, update/delete on `consent_changes` under RLS) are test errors, listed in the slice notes for Opus.
+
 ## 9. Tips and known problems
 
 | Topic | Tip |
@@ -650,3 +658,4 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 | 2026-11-13 | admin | Admin control center: migration `create_platform_admin_console`, Edge Function `platform-admin` v1, page `admin/index.html` |
 | 2026-11-14 | 005 | Sixteen money migrations, `record_money`, money pgTAP, admin billing health; eight tables, `brand` and role `limits` added to the PowerSync config (owner deploys it) |
 | 2026-11-15 | 006 | Cash day: twelve migrations, `record_money` extended, `settings.cash`, `cash.manage` and `cash.oversee`, pgTAP `cash_security` 6/6, admin cash block; four tables added to the PowerSync config (owner deploys it) |
+| 2026-11-17 | 009 | Patient profile: 14 migrations, payers, flags, alerts, consents, merges, 2 permissions; sync config extended (owner deploys it) |

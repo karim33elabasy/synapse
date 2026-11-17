@@ -8,6 +8,7 @@ import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
@@ -132,6 +133,30 @@ class SettingsScreen extends StatelessWidget {
                       leading: const Icon(AppIcons.checkCircle, size: 20),
                       trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                       onPressed: () => context.go(AppRoutes.settingsPolicy),
+                    ),
+                  if (canEditClinic)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_patient_rules'),
+                      title: PatientsStrings.rulesEntry.tr(),
+                      leading: const Icon(AppIcons.patients, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.patientRulesSettings),
+                    ),
+                  if (canEditClinic)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_payers'),
+                      title: PatientsStrings.payersEntry.tr(),
+                      leading: const Icon(AppIcons.wallet, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.payersSettings),
+                    ),
+                  if (canEditClinic)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_flags'),
+                      title: PatientsStrings.flagsEntry.tr(),
+                      leading: const Icon(AppIcons.pulse, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.flagsSettings),
                     ),
                 ],
               ),

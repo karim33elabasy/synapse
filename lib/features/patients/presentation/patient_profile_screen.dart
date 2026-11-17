@@ -4,11 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
@@ -18,27 +20,77 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/presentation/widgets/patient_diagnoses_section.dart';
 import 'package:synapse/features/billing/presentation/widgets/patient_money_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
+import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_profile.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/entities/payer.dart';
+import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/timeline_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
+import 'package:synapse/features/patients/presentation/widgets/add_family_member_sheet.dart';
+import 'package:synapse/features/patients/presentation/widgets/alert_sheet.dart';
 import 'package:synapse/features/patients/presentation/widgets/edit_patient_sheet.dart';
+import 'package:synapse/features/patients/presentation/widgets/family_panel.dart';
+import 'package:synapse/features/patients/presentation/widgets/merge_patients_dialog.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_consent_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_details_section.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_flag_chips.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_header.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_payer_section.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_profile_strip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_side_sections.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_timeline.dart';
 
 /// A patient's file: who they are, their details, family and history. One primary
 /// action: Edit.
 class PatientProfileScreen extends StatefulWidget {
-  const PatientProfileScreen({required this.patientId, super.key});
+  const PatientProfileScreen({
+    required this.patientId,
+    this.canSeeAlerts = false,
+    this.canEditAlerts = false,
+    this.canMerge = false,
+    this.payerKinds = const <PayerKind>[],
+    this.canViewAudit = false,
+    this.recheckMonths = 10,
+    this.hijri = false,
+    this.idPolicy,
+    super.key,
+  });
 
   final String patientId;
+
+  /// May read alert text; without it the strip shows kind words only.
+  final bool canSeeAlerts;
+  final bool canEditAlerts;
+
+  /// May merge this file into another (permission `patients.merge`).
+  final bool canMerge;
+  final List<PayerKind> payerKinds;
+
+  /// May see audit rows in the timeline (permission `admin.view_audit_log`).
+  final bool canViewAudit;
+
+  /// Clinic setting `pregnancy_recheck_months`.
+  final int recheckMonths;
+
+  /// Clinic rule: show the Umm al-Qura date under Gregorian dates.
+  final bool hijri;
+
+  /// Clinic national-ID rule for the edit sheet.
+  final NationalIdPolicy? idPolicy;
 
   @override
   State<PatientProfileScreen> createState() => _PatientProfileScreenState();
 }
 
 class _PatientProfileScreenState extends State<PatientProfileScreen> {
+  /// The "Still pregnant?" prompt shows once per profile open.
+  bool _recheckAsked = false;
+
   @override
   void initState() {
     super.initState();
@@ -49,6 +101,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
   void didUpdateWidget(PatientProfileScreen old) {
     super.didUpdateWidget(old);
     if (old.patientId != widget.patientId) {
+      _recheckAsked = false;
       _watch();
     }
   }
@@ -56,7 +109,110 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
   void _watch() {
     context.read<WatchPatientCubit>().watch(widget.patientId);
     context.read<WatchFamilyCubit>().watch(widget.patientId);
+    context.read<WatchFamilyBalancesCubit>().watch(widget.patientId);
     context.read<WatchHistoryCubit>().watch(widget.patientId);
+    context.read<PatientProfileCubit>().watch(widget.patientId);
+    context.read<TimelineCubit>().load(patientId: widget.patientId, withAudit: widget.canViewAudit);
+  }
+
+  Future<void> _addFamily() async {
+    if (!LicenceWriteScope.canWrite(context)) {
+      return;
+    }
+    await showAddFamilyMemberSheet(
+      context,
+      factory: context.read<PatientsFactory>(),
+      patientId: widget.patientId,
+    );
+  }
+
+  Future<void> _openAlerts(PatientEntity patient) async {
+    await showAlertSheet(
+      context,
+      factory: context.read<PatientsFactory>(),
+      profileCubit: context.read<PatientProfileCubit>(),
+      clock: context.read<ClockService>(),
+      patient: patient,
+      canSeeDetails: widget.canSeeAlerts,
+      canEdit: widget.canEditAlerts,
+      recheckMonths: widget.recheckMonths,
+    );
+  }
+
+  /// Opens the alert sheet once when a pregnancy is due a re-check, so the desk asks.
+  void _askRecheck(PatientEntity p, List<PatientAlert> alerts) {
+    if (_recheckAsked || !widget.canEditAlerts || !widget.canSeeAlerts) {
+      return;
+    }
+    final DateTime today = ClinicTime.at(
+      context.read<ClockService>().now(),
+      ClinicTime.clinicZone,
+    ).date;
+    if (!alerts.any((PatientAlert a) => AlertRule.needsRecheck(a, today))) {
+      return;
+    }
+    _recheckAsked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && LicenceWriteScope.canWrite(context)) {
+        _openAlerts(p);
+      }
+    });
+  }
+
+  Widget _alertStrip(PatientEntity p) {
+    final StreamState<PatientProfile> ps = context.watch<PatientProfileCubit>().state;
+    final List<PatientAlert> alerts = ps is SuccessStreamState<PatientProfile>
+        ? ps.data.alerts
+        : const <PatientAlert>[];
+    _askRecheck(p, alerts);
+    final AlertStrip strip = AlertStrip.of(
+      alerts: alerts,
+      alertKinds: p.alertKinds,
+      canSeeDetails: widget.canSeeAlerts,
+    );
+    if (strip.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppSizes.s12),
+      child: PatientAlertStrip(strip: strip, onView: () => _openAlerts(p)),
+    );
+  }
+
+  Future<void> _merge() async {
+    if (!LicenceWriteScope.canWrite(context)) {
+      return;
+    }
+    final GoRouter router = GoRouter.of(context);
+    final bool? done = await showMergePatientsSheet(
+      context,
+      factory: context.read<PatientsFactory>(),
+      patientId: widget.patientId,
+    );
+    if (done == true && mounted) {
+      router.go(AppRoutes.patients);
+    }
+  }
+
+  Widget _mergedBanner(PatientEntity p) {
+    if (!p.isMerged) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppSizes.s12),
+      child: Row(
+        children: <Widget>[
+          Expanded(child: Text(PatientsStrings.mergedBanner.tr())),
+          const SizedBox(width: AppSizes.s8),
+          AppButton(
+            key: const ValueKey<String>('profile_open_survivor'),
+            label: PatientsStrings.mergeOpenSurvivor.tr(),
+            variant: AppButtonVariant.secondary,
+            onPressed: () => context.go(AppRoutes.patient(p.mergedIntoId!)),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _edit(PatientEntity patient) async {
@@ -66,6 +222,8 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
       factory: context.read<PatientsFactory>(),
       clock: context.read<ClockService>(),
       patient: patient,
+      idPolicy: widget.idPolicy,
+      canMerge: widget.canMerge,
     );
     if (!mounted || result == null) {
       return;
@@ -109,7 +267,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
         }
         final PatientEntity p = state.data;
         final bool wide = MediaQuery.sizeOf(context).width >= AppSizes.bpDesktop;
-        final Widget details = PatientDetailsSection(patient: p);
+        final Widget details = PatientDetailsSection(patient: p, hijri: widget.hijri);
         final Widget side = Column(
           children: <Widget>[
             PatientAppointmentsSection(
@@ -124,14 +282,31 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
             ),
             PatientDiagnosesSection(contactId: p.id),
             PatientMoneySection(contactId: p.id),
-            const PatientFamilySection(),
+            PatientPayerSection(
+              patientId: p.id,
+              memberNo: p.payerMemberNo,
+              payerKinds: widget.payerKinds,
+              canEdit: widget.canEditAlerts,
+            ),
+            PatientConsentSection(
+              patientId: p.id,
+              phones: <String>[p.phone, if (p.phone2 != null) p.phone2!],
+              email: p.email,
+              canEdit: widget.canEditAlerts,
+            ),
+            FamilyPanel(patientId: p.id, onAdd: _addFamily),
             const SizedBox(height: AppSizes.s16),
             const PatientHistorySection(),
+            const SizedBox(height: AppSizes.s16),
+            PatientTimeline(hijri: widget.hijri),
           ],
         );
         return CallbackShortcuts(
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.escape): () => context.go(AppRoutes.patients),
+            const SingleActivator(LogicalKeyboardKey.keyF, control: true, shift: true): _addFamily,
+            const SingleActivator(LogicalKeyboardKey.keyA, control: true, shift: true): () =>
+                _openAlerts(p),
           },
           child: SingleChildScrollView(
             padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s24),
@@ -139,6 +314,23 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 PatientHeader(patient: p, onEdit: () => _edit(p)),
+                PatientFlagChips(patientId: p.id, canEdit: widget.canEditAlerts),
+                _mergedBanner(p),
+                if (widget.canMerge && !p.isMerged && LicenceWriteScope.canWrite(context))
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: AppButton(
+                        key: const ValueKey<String>('profile_merge'),
+                        label: PatientsStrings.mergeAction.tr(),
+                        variant: AppButtonVariant.secondary,
+                        onPressed: _merge,
+                      ),
+                    ),
+                  ),
+                _alertStrip(p),
+                const PatientProfileStrip(),
                 const SizedBox(height: AppSizes.s16),
                 if (wide)
                   Row(

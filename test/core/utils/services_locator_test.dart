@@ -40,10 +40,16 @@ import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecase
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
+import 'package:synapse/features/patients/domain/repo/merge_repo.dart';
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
+import 'package:synapse/features/patients/domain/repo/profile_repo.dart';
+import 'package:synapse/features/patients/domain/usecases/family_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/find_patients_by_phone_usecase.dart';
+import 'package:synapse/features/patients/domain/usecases/merge_usecases.dart';
+import 'package:synapse/features/patients/domain/usecases/profile_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/register_patient_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/update_patient_usecase.dart';
+import 'package:synapse/features/patients/domain/usecases/watch_patient_profile_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
@@ -107,10 +113,33 @@ void main() {
       getIt<WatchPatientsUsecase>(),
       getIt<WatchPatientUsecase>(),
       getIt<WatchFamilyMembersUsecase>(),
+      getIt<WatchFamilyBalancesUsecase>(),
       getIt<WatchPatientHistoryUsecase>(),
       getIt<FindPatientsByPhoneUsecase>(),
       getIt<RegisterPatientUsecase>(),
       getIt<UpdatePatientUsecase>(),
+      // slice 009 patients
+      getIt<ProfileRepo>(),
+      getIt<MergeRepo>(),
+      getIt<PreviewMergeUsecase>(),
+      getIt<MergePatientsUsecase>(),
+      getIt<WatchPatientAlertsUsecase>(),
+      getIt<WatchPayerUsecase>(),
+      getIt<WatchPayersUsecase>(),
+      getIt<WatchFlagCatalogueUsecase>(),
+      getIt<WatchFlagsOfUsecase>(),
+      getIt<WatchConsentsUsecase>(),
+      getIt<AddAlertUsecase>(),
+      getIt<EditAlertUsecase>(),
+      getIt<RemoveAlertUsecase>(),
+      getIt<KeepPregnancyUsecase>(),
+      getIt<SetPayerUsecase>(),
+      getIt<ToggleFlagUsecase>(),
+      getIt<SetConsentUsecase>(),
+      getIt<WatchPatientProfileUsecase>(),
+      getIt<JoinFamilyUsecase>(),
+      getIt<LeaveFamilyUsecase>(),
+      getIt<SetGuardianUsecase>(),
     ];
     expect(built, everyElement(isNotNull));
   });

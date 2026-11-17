@@ -26,6 +26,18 @@ abstract class UploadRemote {
     required DateTime deviceTime,
   });
 
+  /// `merge_contacts` (slice 009): folds the patient [mergedId] into [survivorId]. [id] is the
+  /// ledger row id, so sending the same merge twice has no effect.
+  Future<void> mergeContacts({
+    required String memberId,
+    required String id,
+    required String survivorId,
+    required String mergedId,
+    required Map<String, dynamic> choices,
+    required String reason,
+    required DateTime deviceTime,
+  });
+
   /// Insert-only rows (`events`, `audit_log`): sending one twice has no effect.
   Future<void> insertIgnoringDuplicates({
     required String memberId,
@@ -102,6 +114,29 @@ class SupabaseUploadRemote implements UploadRemote {
       },
     );
     return result is String ? DateTime.tryParse(result) : null;
+  }
+
+  @override
+  Future<void> mergeContacts({
+    required String memberId,
+    required String id,
+    required String survivorId,
+    required String mergedId,
+    required Map<String, dynamic> choices,
+    required String reason,
+    required DateTime deviceTime,
+  }) async {
+    await _client(memberId).rpc(
+      'merge_contacts',
+      params: <String, dynamic>{
+        'p_id': id,
+        'p_a': survivorId,
+        'p_b': mergedId,
+        'p_choices': choices,
+        'p_reason': reason,
+        'p_device_ts': deviceTime.toUtc().toIso8601String(),
+      },
+    );
   }
 
   @override

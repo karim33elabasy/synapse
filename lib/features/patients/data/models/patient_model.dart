@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/utils/age_util.dart';
+import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
+import 'package:synapse/features/patients/domain/entities/family_member.dart';
+import 'package:synapse/features/patients/domain/entities/family_role.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
@@ -11,6 +16,26 @@ DateTime _time(Object? v) => DateTime.tryParse(v as String? ?? '')?.toUtc() ?? D
 String? _text(Object? v) {
   final String? s = v as String?;
   return s == null || s.isEmpty ? null : s;
+}
+
+/// `alert_kinds` is stored as a JSON array text (PowerSync has no array type).
+List<AlertKind> parseAlertKinds(Object? v) {
+  final String? s = v as String?;
+  if (s == null || s.isEmpty) {
+    return const <AlertKind>[];
+  }
+  try {
+    final Object? d = jsonDecode(s);
+    if (d is List) {
+      return <AlertKind>[
+        for (final Object? e in d)
+          if (AlertKind.fromValue(e as String?) case final AlertKind k) k,
+      ];
+    }
+  } on FormatException {
+    // fall through to the empty list
+  }
+  return const <AlertKind>[];
 }
 
 /// A patient row of `contacts`. Owns all row conversion.
@@ -29,6 +54,17 @@ class PatientModel extends PatientEntity {
     super.area,
     super.notes,
     super.familyId,
+    super.nationalId,
+    super.email,
+    super.familyRole,
+    super.guardianContactId,
+    super.guardianName,
+    super.guardianPhone,
+    super.guardianRelation,
+    super.payerId,
+    super.payerMemberNo,
+    super.alertKinds,
+    super.mergedIntoId,
   });
 
   //==========================================================================
@@ -48,6 +84,17 @@ class PatientModel extends PatientEntity {
       area: _text(row[ContactsCols.area]),
       notes: _text(row[ContactsCols.notes]),
       familyId: _text(row[ContactsCols.familyId]),
+      nationalId: _text(row[ContactsCols.nationalId]),
+      email: _text(row[ContactsCols.email]),
+      familyRole: FamilyRole.fromValue(row[ContactsCols.familyRole] as String?),
+      guardianContactId: _text(row[ContactsCols.guardianContactId]),
+      guardianName: _text(row[ContactsCols.guardianName]),
+      guardianPhone: _text(row[ContactsCols.guardianPhoneE164]),
+      guardianRelation: _text(row[ContactsCols.guardianRelation]),
+      payerId: _text(row[ContactsCols.payerId]),
+      payerMemberNo: _text(row[ContactsCols.payerMemberNo]),
+      alertKinds: parseAlertKinds(row[ContactsCols.alertKinds]),
+      mergedIntoId: _text(row[ContactsCols.mergedIntoId]),
       createdAt: _time(row[CommonCols.createdAt]),
       updatedAt: _time(row[CommonCols.updatedAt]),
     );
@@ -68,6 +115,8 @@ class PatientModel extends PatientEntity {
     required bool isBirthDateEstimate,
     required String? area,
     required String? notes,
+    String? nationalId,
+    String? email,
   }) {
     return <String, Object?>{
       ContactsCols.fullName: fullName,
@@ -78,6 +127,8 @@ class PatientModel extends PatientEntity {
       ContactsCols.birthDateIsEstimate: birthDate != null && isBirthDateEstimate ? 1 : 0,
       ContactsCols.area: area,
       ContactsCols.notes: notes,
+      ContactsCols.nationalId: nationalId,
+      ContactsCols.email: email,
     };
   }
 }
@@ -90,6 +141,7 @@ class PatientSummaryModel extends PatientSummaryEntity {
     required super.phone,
     required super.updatedAt,
     super.birthDate,
+    super.alertKinds,
   });
 
   factory PatientSummaryModel.fromRow(DbRow row) {
@@ -100,6 +152,21 @@ class PatientSummaryModel extends PatientSummaryEntity {
       phone: row[ContactsCols.phoneE164] as String? ?? '',
       birthDate: AgeUtil.parseDateText(row[ContactsCols.birthDate] as String?),
       updatedAt: _time(row[CommonCols.updatedAt]),
+      alertKinds: parseAlertKinds(row[ContactsCols.alertKinds]),
+    );
+  }
+}
+
+class FamilyMemberModel extends FamilyMember {
+  const FamilyMemberModel({required super.patient, super.role, super.balanceMinor});
+
+  factory FamilyMemberModel.fromRow(DbRow row) {
+    final Object? owed = row['owed'];
+    final int minor = owed is num ? owed.toInt() : 0;
+    return FamilyMemberModel(
+      patient: PatientSummaryModel.fromRow(row),
+      role: FamilyRole.fromValue(row[ContactsCols.familyRole] as String?),
+      balanceMinor: minor < 0 ? 0 : minor,
     );
   }
 }

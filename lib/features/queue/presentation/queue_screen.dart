@@ -33,6 +33,7 @@ import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
@@ -438,6 +439,7 @@ class _QueueScreenState extends State<QueueScreen> {
               children: <Widget>[
                 Text(t.patientName ?? '', style: context.type.bodyStrong),
                 Text(sub, style: context.type.caption),
+                if (t.alertKinds.isNotEmpty) PatientAlertBadge(kinds: t.alertKinds),
               ],
             ),
           ),

@@ -6,6 +6,7 @@ import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
+import 'package:synapse/features/patients/data/models/patient_model.dart';
 import 'package:synapse/features/today/domain/entities/today_entities.dart';
 
 /// What the Today screen shows, read live from this PC's database (specs/006 research R10).
@@ -22,7 +23,7 @@ class LocalTodayDatasource {
 
   static const String _appointments =
       "SELECT a.id, a.contact_id, a.doctor_id, a.kind, a.starts, a.status, c.full_name AS patient_name, "
-      'd.name AS doctor_name FROM appointments a LEFT JOIN contacts c ON c.id = a.contact_id '
+      'c.alert_kinds AS alert_kinds, d.name AS doctor_name FROM appointments a LEFT JOIN contacts c ON c.id = a.contact_id '
       'LEFT JOIN doctors d ON d.id = a.doctor_id '
       "WHERE a.branch_id = ? AND a.date = ? AND a.deleted_at IS NULL AND a.status <> 'cancelled' "
       'ORDER BY (a.starts IS NULL), a.starts, c.full_name';
@@ -139,6 +140,7 @@ class LocalTodayDatasource {
             starts: a['starts'] as String?,
             status: (a['status'] as String?) ?? 'booked',
             isWalkIn: a['kind'] == 'walk_in',
+            alertKinds: parseAlertKinds(a['alert_kinds']),
           ),
       ],
       queues: <TodayDoctorQueue>[

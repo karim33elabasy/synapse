@@ -9,9 +9,14 @@ abstract class MainPatientsDatasource {
   Stream<List<PatientSummaryModel>> watchPatients({required String query, required int limit});
   Stream<PatientModel> watchPatient({required String id});
   Stream<List<PatientSummaryModel>> watchFamilyMembers({required String patientId});
+  Stream<List<FamilyMemberModel>> watchFamilyBalances({required String patientId});
   Stream<List<PatientHistoryEntryModel>> watchPatientHistory({required String patientId});
   Future<List<PatientSummaryModel>> findByPhone({
     required PhoneNumber phone,
+    String? exceptPatientId,
+  });
+  Future<List<PatientSummaryModel>> findByNationalId({
+    required String nationalId,
     String? exceptPatientId,
   });
   Future<PatientModel> registerPatient({required RegisterPatientParams params});

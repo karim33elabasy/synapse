@@ -126,7 +126,8 @@
       "age_invalid": "Age must be between 0 and 120",
       "age_or_birth_date": "Enter the age or the birth date, not both",
       "too_long": "This text is too long",
-      "birth_date_format": "Enter the date as day/month/year"
+      "birth_date_format": "Enter the date as day/month/year",
+      "email_invalid": "This email does not look right"
     },
     "profile": {
       "edit": "Edit details",
@@ -138,7 +139,9 @@
       "not_set": "Not set",
       "copy_code": "Copy number",
       "code_copied": "Patient number copied",
-      "not_found": "We could not find this patient"
+      "not_found": "We could not find this patient",
+      "alerts": "Alerts ({count})",
+      "no_alerts": "No alerts"
     },
     "fields": {
       "phone2": "Second phone",
@@ -183,6 +186,244 @@
       "bh": "Bahrain",
       "om": "Oman",
       "jo": "Jordan"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "add": "Add alert",
+      "kind": {
+        "allergy": "Allergy",
+        "medical": "Medical condition",
+        "behaviour": "Behaviour",
+        "financial": "Financial",
+        "other": "Other",
+        "chronic": "Chronic condition",
+        "medication": "Medication",
+        "pregnancy": "Pregnancy"
+      },
+      "text": "What should staff know?",
+      "remove": "Remove alert",
+      "more": "+{count} more",
+      "view": "View alerts",
+      "hidden_note": "You can see the alert types only. Details are for staff with clinical access.",
+      "kind_label": "Type",
+      "recheck_on": "Check again by {}",
+      "added_on": "Added {}",
+      "recheck_due": "Check needed",
+      "empty_hint": "Nothing to flag. Add an allergy, condition or medication so every screen warns staff.",
+      "saved_toast": "Alert saved",
+      "removed_toast": "Alert removed"
+    },
+    "family": {
+      "no_guardian": "No guardian · Add",
+      "title": "Family",
+      "add": "Add family member",
+      "owes": "Family owes {}",
+      "empty": "No family members yet",
+      "role": {
+        "mother": "Mother",
+        "father": "Father",
+        "guardian": "Guardian",
+        "spouse": "Spouse",
+        "child": "Child",
+        "sibling": "Sibling",
+        "grandparent": "Grandparent",
+        "grandchild": "Grandchild",
+        "relative": "Relative",
+        "friend": "Friend",
+        "other": "Other"
+      }
+    },
+    "payer": {
+      "title": "Payer",
+      "none": "Self-pay",
+      "choose": "Choose payer",
+      "member_no": "Member number",
+      "name_bad": "Payer name must be 1 to 80 characters.",
+      "member_bad": "Member number can be at most 40 characters.",
+      "add_new": "Add a new payer",
+      "saved": "Payer saved",
+      "change": "Change",
+      "remove": "Remove payer",
+      "kind_label": "Type",
+      "kind": {
+        "insurance": "Insurance",
+        "company": "Company",
+        "syndicate": "Syndicate",
+        "government": "Government"
+      }
+    },
+    "flags": {
+      "title": "Flags",
+      "add": "Add flag"
+    },
+    "consent": {
+      "title": "Contact consent",
+      "channel": {
+        "sms": "SMS",
+        "whatsapp": "WhatsApp",
+        "call": "Phone call",
+        "email": "Email"
+      },
+      "value": {
+        "allowed": "Allowed",
+        "denied": "Not allowed",
+        "unknown": "Not asked"
+      },
+      "source": {
+        "verbal": "Said so in person",
+        "written": "Signed form",
+        "portal": "Online",
+        "import": "Imported"
+      }
+    },
+    "heard_from": {
+      "label": "Heard about us from",
+      "walk_in": "Walk-in",
+      "referral": "Referral",
+      "ad": "Ad",
+      "website": "Website",
+      "other": "Other"
+    },
+    "registered_at": "Registered at {}",
+    "pregnancy": {
+      "title": "Pregnancy",
+      "add": "Add pregnancy",
+      "still_pregnant": "Is she still pregnant?",
+      "yes": "Yes, still pregnant",
+      "no": "No, remove"
+    },
+    "national_id": {
+      "label": "National ID",
+      "label_sa": "National ID / Iqama",
+      "invalid": "This ID does not look right",
+      "warn": "Check this ID: {}",
+      "filled": "Birth date and sex filled from the ID",
+      "duplicate": "Another patient has this ID: {}",
+      "keep_both": "Keep both",
+      "open": "Open"
+    },
+    "timeline": {
+      "title": "Timeline",
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "earlier": "Earlier",
+      "empty": "Nothing here yet",
+      "more": "Show more",
+      "f_all": "All",
+      "f_visits": "Visits",
+      "f_money": "Money",
+      "f_appointments": "Appointments",
+      "f_changes": "Changes",
+      "t_visit": "Visit",
+      "t_invoice": "Invoice {}",
+      "t_payment": "Payment received {}",
+      "t_deposit": "Deposit received {}",
+      "t_refund": "Refund {}",
+      "t_void": "Invoice {} voided",
+      "t_booked": "Appointment booked",
+      "t_cancelled": "Appointment cancelled",
+      "t_no_show": "Did not show up",
+      "t_arrived": "Arrived at the clinic",
+      "t_edited": "File details changed",
+      "t_family": "Family link changed",
+      "t_consent": "Message consent changed",
+      "t_merged": "Another file merged in",
+      "t_other": "Activity",
+      "from_code": "from {}",
+      "start": "Start of record",
+      "error": "Could not load the history."
+    },
+    "merge": {
+      "title": "Merge patients",
+      "action": "Merge with another patient",
+      "pick": "Find the duplicate",
+      "keep": "Keep this record",
+      "compare": "Compare and choose",
+      "warning": "This cannot be undone.",
+      "confirm_word": "MERGE",
+      "confirm_hint": "Type {} to confirm",
+      "done": "Patients merged",
+      "merged_into": "This patient was merged into {}. Open {}.",
+      "chain_too_long": "This merge needs attention",
+      "ticket_open": "Finish or remove today's queue ticket first.",
+      "same": "Pick two different patients to merge.",
+      "step1": "1. Find",
+      "step2": "2. Compare",
+      "step3": "3. Confirm",
+      "next": "Next",
+      "back": "Back",
+      "confirm_action": "Merge now",
+      "keep_survivor": "Keep {}",
+      "keep_merged": "Use this",
+      "no_differences": "Both records match. Nothing to choose.",
+      "reason_label": "Reason (optional)",
+      "moves_title": "What moves across",
+      "visits": "Visits",
+      "invoices": "Invoices",
+      "payments": "Payments",
+      "appointments": "Appointments",
+      "already_merged": "One of these patients was already merged.",
+      "field_name": "Full name",
+      "field_phone": "Phone",
+      "field_email": "Email",
+      "kept_record": "Stays: {}",
+      "folded_record": "Folded in: {}",
+      "merged_banner": "This file was merged into another patient. It is read-only history now.",
+      "open_survivor": "Open the kept file"
+    },
+    "errors": {
+      "pregnancy_needs_female": "Pregnancy can only be added for a female patient.",
+      "invalid_rules": "These patient rules are not valid"
+    },
+    "settings": {
+      "rules_title": "Country & patient rules",
+      "country": "Country",
+      "id_check": "ID check",
+      "strict": "Strict",
+      "warn_only": "Warn only",
+      "off": "Off",
+      "id_label": "ID label",
+      "adult_age": "Adult age",
+      "hijri": "Hijri dates",
+      "hijri_help": "Show the Hijri date under every date",
+      "payer_kinds": "Payer kinds",
+      "pregnancy_after": "Pregnancy check after (months)",
+      "heard_list": "\"Heard from\" list",
+      "changed": "Changed: {}",
+      "undo": "Undo",
+      "example": "Example: {}",
+      "saved": "Rules saved",
+      "entry": "Country & patient rules",
+      "payers_title": "Payers",
+      "payers_entry": "Payers",
+      "payer_name": "Name",
+      "payer_name_ar": "Name (Arabic)",
+      "payer_name_en": "Name (English)",
+      "payer_add": "Add payer",
+      "payers_empty": "No payers yet",
+      "using": "{} patients",
+      "flags_title": "Patient flags",
+      "flags_entry": "Patient flags",
+      "flag_colour": "Colour",
+      "flags_empty": "No flags yet",
+      "on": "On",
+      "off_switch": "Off",
+      "list_empty": "Nothing to show"
+    },
+    "guardian": {
+      "title": "Guardian",
+      "help": "For a child, add who brings them. You can save without it.",
+      "name": "Guardian name",
+      "phone": "Guardian phone",
+      "relation": "Relation (e.g. mother)"
+    },
+    "email": {
+      "label": "Email"
+    },
+    "flag": {
+      "name_bad": "Flag name must be 1 to 30 characters, with a colour from the palette.",
+      "toggle_fail": "Could not change the flag. Try again."
     }
   },
   "gallery": {
@@ -537,7 +778,10 @@
       "bad_transition": "This approval was already decided or cannot change that way.",
       "approval_not_allowed": "The person who decided this request is not allowed to decide it.",
       "approval_mode": "The clinic's approval setting does not allow a decision made this way.",
-      "licence_ended": "The licence had ended"
+      "licence_ended": "The licence had ended",
+      "contact_merged": "This patient was merged into another record. Open the main record and make the change there.",
+      "pregnancy_needs_female": "Pregnancy can only be added for a female patient.",
+      "merge_ticket_open": "Finish or remove today's queue ticket first, then try again."
     },
     "sheet": {
       "title": "Change that was not accepted",
@@ -1530,7 +1774,8 @@
       "notes": "Tooth or notes",
       "doctor": "Doctor",
       "ticket": "Ticket",
-      "print": "Print slip"
+      "print": "Print slip",
+      "alerts": "Alert"
     },
     "profile": {
       "diagnoses": "Diagnoses"
@@ -1763,6 +2008,16 @@
       "edit": {
         "title": "Edit patients",
         "hint": "Change a patient's details."
+      },
+      "alerts": {
+        "view": {
+          "title": "See patient alerts",
+          "hint": "Allergies, chronic conditions, medications and pregnancy shown on the patient file."
+        }
+      },
+      "merge": {
+        "title": "Merge duplicate patients",
+        "hint": "Combine two files of the same person into one. This cannot be undone."
       }
     },
     "appointments": {
@@ -2159,5 +2414,21 @@
     },
     "print_off": "Printing is off while the account is suspended. You can still export.",
     "page_no_amount": "—"
+  },
+  "family_self": "A patient can't be their own relative.",
+  "family_conflict": "These two patients already belong to different families.",
+  "guardian_self": "A patient can't be their own guardian.",
+  "guardian_incomplete": "Enter the guardian's name, phone and relation together.",
+  "family": {
+    "add_title": "Add a family member",
+    "search_label": "Find a patient",
+    "search_hint": "Name, phone or code",
+    "no_results": "Nobody found. You can register them as a new patient.",
+    "register_new": "Register as new patient",
+    "role_label": "Relation",
+    "picked": "Adding {}",
+    "change": "Change",
+    "added": "Added to the family.",
+    "save_add": "Add to family"
   }
 }

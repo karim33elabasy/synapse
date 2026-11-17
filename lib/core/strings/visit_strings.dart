@@ -29,4 +29,5 @@ abstract class VisitStrings {
   static const String bookNext = 'visits.record.book_next';
   static const String saveVisit = 'visits.record.save_visit';
   static const String profileDiagnoses = 'visits.profile.diagnoses';
+  static const String slipAlerts = 'visits.slip.alerts';
 }

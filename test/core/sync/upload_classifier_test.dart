@@ -154,6 +154,34 @@ void main() {
       reason: 'invalid_value',
       serverCode: '23514',
     ),
+    const _Row(
+      'a patient merged into another record is parked as contact_merged',
+      PostgrestException(message: 'contact_merged', code: 'P0009'),
+      UploadAction.park,
+      reason: 'contact_merged',
+      serverCode: 'P0009',
+    ),
+    const _Row(
+      'a merge chain that is too long needs attention',
+      PostgrestException(message: 'merge_chain_too_long', code: 'P0010'),
+      UploadAction.park,
+      reason: 'refused_by_server',
+      serverCode: 'merge_chain_too_long',
+    ),
+    const _Row(
+      'pregnancy on a non-female patient is parked',
+      PostgrestException(message: 'pregnancy_needs_female', code: 'P0011'),
+      UploadAction.park,
+      reason: 'pregnancy_needs_female',
+      serverCode: 'P0011',
+    ),
+    const _Row(
+      'a merge with an open queue ticket is parked',
+      PostgrestException(message: 'merge_ticket_open', code: 'P0012'),
+      UploadAction.park,
+      reason: 'merge_ticket_open',
+      serverCode: 'P0012',
+    ),
   ];
 
   for (final _Row row in table) {

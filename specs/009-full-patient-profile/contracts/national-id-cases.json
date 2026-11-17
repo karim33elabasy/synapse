@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "note": "Run in full by test/core/region/national_id_cases_test.dart. The server checks shape only (pgTAP group 3: every badShape case is refused, every ok case is accepted after normalising). \"result\" is the NationalIdResult variant; mode (strict/loose/off) never changes the result, only whether the form blocks.",
+  "cases": [
+    {
+      "country": "EG",
+      "input": "29001010112357",
+      "note": "valid, Cairo, male",
+      "result": "ok",
+      "normalised": "29001010112357",
+      "derived": {
+        "birth_date": "1990-01-01",
+        "gender": "male",
+        "governorate": "01"
+      }
+    },
+    {
+      "country": "EG",
+      "input": "30305151401248",
+      "note": "valid, born 2003, Qalyubia, female",
+      "result": "ok",
+      "normalised": "30305151401248",
+      "derived": {
+        "birth_date": "2003-05-15",
+        "gender": "female",
+        "governorate": "14"
+      }
+    },
+    {
+      "country": "EG",
+      "input": "29505058801231",
+      "note": "valid, born abroad (88)",
+      "result": "ok",
+      "normalised": "29505058801231",
+      "derived": {
+        "birth_date": "1995-05-05",
+        "gender": "male",
+        "governorate": "88"
+      }
+    },
+    {
+      "country": "EG",
+      "input": "٢٩٠٠١٠١٠١١٢٣٥٧",
+      "note": "Arabic-Indic digits are normalised",
+      "result": "ok",
+      "normalised": "29001010112357",
+      "derived": {
+        "birth_date": "1990-01-01",
+        "gender": "male",
+        "governorate": "01"
+      }
+    },
+    {
+      "country": "EG",
+      "input": "2 900101 01 1235 7",
+      "note": "spaces are removed",
+      "result": "ok",
+      "normalised": "29001010112357",
+      "derived": {
+        "birth_date": "1990-01-01",
+        "gender": "male",
+        "governorate": "01"
+      }
+    },
+    {
+      "country": "EG",
+      "input": "29001010112350",
+      "note": "14th digit is not checked",
+      "result": "ok",
+      "normalised": "29001010112350",
+      "derived": {
+        "birth_date": "1990-01-01",
+        "gender": "male",
+        "governorate": "01"
+      }
+    },
+    {
+      "country": "EG",
+      "input": "2900101011235",
+      "note": "13 digits",
+      "result": "badShape"
+    },
+    {
+      "country": "EG",
+      "input": "19001010112357",
+      "note": "century digit 1",
+      "result": "badShape"
+    },
+    {
+      "country": "EG",
+      "input": "29013011234567",
+      "note": "month 13",
+      "result": "badDate"
+    },
+    {
+      "country": "EG",
+      "input": "29002300112357",
+      "note": "30 February",
+      "result": "badDate"
+    },
+    {
+      "country": "EG",
+      "input": "29001015012357",
+      "note": "governorate 50",
+      "result": "badPlace"
+    },
+    {
+      "country": "EG",
+      "input": "",
+      "note": "empty",
+      "result": "empty"
+    },
+    {
+      "country": "SA",
+      "input": "1087654321",
+      "note": "citizen, Luhn ok",
+      "result": "ok",
+      "normalised": "1087654321"
+    },
+    {
+      "country": "SA",
+      "input": "2345678904",
+      "note": "Iqama (resident), Luhn ok",
+      "result": "ok",
+      "normalised": "2345678904"
+    },
+    {
+      "country": "SA",
+      "input": "١٠٨٧٦٥٤٣٢١",
+      "note": "Arabic-Indic digits",
+      "result": "ok",
+      "normalised": "1087654321"
+    },
+    {
+      "country": "SA",
+      "input": "1087654320",
+      "note": "bad check digit",
+      "result": "badChecksum"
+    },
+    {
+      "country": "SA",
+      "input": "3087654321",
+      "note": "first digit must be 1 or 2",
+      "result": "badShape"
+    },
+    {
+      "country": "SA",
+      "input": "108765432",
+      "note": "9 digits",
+      "result": "badShape"
+    },
+    {
+      "country": "AE",
+      "input": "784199012345676",
+      "note": "valid",
+      "result": "ok",
+      "normalised": "784199012345676"
+    },
+    {
+      "country": "AE",
+      "input": "784-1990-1234567-6",
+      "note": "dashes as printed on the card",
+      "result": "ok",
+      "normalised": "784199012345676"
+    },
+    {
+      "country": "AE",
+      "input": "784199012345670",
+      "note": "bad check digit",
+      "result": "badChecksum"
+    },
+    {
+      "country": "AE",
+      "input": "123199012345676",
+      "note": "must start 784",
+      "result": "badShape"
+    },
+    {
+      "country": "KW",
+      "input": "299123109873",
+      "note": "valid, born 1999",
+      "result": "ok",
+      "normalised": "299123109873"
+    },
+    {
+      "country": "KW",
+      "input": "300010123455",
+      "note": "valid, born 2000",
+      "result": "ok",
+      "normalised": "300010123455"
+    },
+    {
+      "country": "KW",
+      "input": "299123109874",
+      "note": "bad check digit",
+      "result": "badChecksum"
+    },
+    {
+      "country": "KW",
+      "input": "285010112340",
+      "note": "check would be 10: no such ID",
+      "result": "badChecksum"
+    },
+    {
+      "country": "KW",
+      "input": "29912310987",
+      "note": "11 digits",
+      "result": "badShape"
+    },
+    {
+      "country": "JO",
+      "input": "9901012345",
+      "note": "valid (no check digit)",
+      "result": "ok",
+      "normalised": "9901012345"
+    },
+    {
+      "country": "JO",
+      "input": "990101234",
+      "note": "9 digits",
+      "result": "badShape"
+    },
+    {
+      "country": "XX",
+      "input": "a1234567",
+      "note": "upper-cased",
+      "result": "ok",
+      "normalised": "A1234567"
+    },
+    {
+      "country": "XX",
+      "input": "AB1",
+      "note": "too short",
+      "result": "badShape"
+    },
+    {
+      "country": "XX",
+      "input": "A1234567890123456789X",
+      "note": "21 chars",
+      "result": "badShape"
+    }
+  ]
+}

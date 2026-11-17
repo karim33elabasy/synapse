@@ -41,6 +41,15 @@ abstract class SyncReasons {
   /// The clinic's licence had ended when the change reached the server (slice 008). The change
   /// is kept; it can be sent again once the licence is renewed.
   static const String licenceEnded = 'licence_ended';
+
+  /// The patient was merged into another record (slice 009, P0009).
+  static const String contactMerged = 'contact_merged';
+
+  /// Pregnancy was set on a patient who is not female (slice 009, P0011).
+  static const String pregnancyNeedsFemale = 'pregnancy_needs_female';
+
+  /// A merge was refused because a queue ticket is still open (slice 009, P0012).
+  static const String mergeTicketOpen = 'merge_ticket_open';
 }
 
 /// The app itself refuses to send a change (a delete of a patient, an update of insert-only
@@ -170,6 +179,19 @@ abstract class UploadClassifier {
       if (reason.isNotEmpty) {
         return UploadDecision.park(reason, serverCode: e.message.trim());
       }
+    }
+    final String? merge = switch (code) {
+      'P0009' => SyncReasons.contactMerged,
+      'P0011' => SyncReasons.pregnancyNeedsFemale,
+      'P0012' => SyncReasons.mergeTicketOpen,
+      'P0010' => SyncReasons.refusedByServer,
+      _ => null,
+    };
+    if (merge != null) {
+      return UploadDecision.park(
+        merge,
+        serverCode: code == 'P0010' ? 'merge_chain_too_long' : code,
+      );
     }
     if (code == '23514') {
       return const UploadDecision.park(SyncReasons.invalidValue, serverCode: '23514');

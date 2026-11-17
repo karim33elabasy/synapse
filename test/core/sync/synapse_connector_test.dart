@@ -80,6 +80,26 @@ class _Remote implements UploadRemote {
   }
 
   @override
+  Future<void> mergeContacts({
+    required String memberId,
+    required String id,
+    required String survivorId,
+    required String mergedId,
+    required Map<String, dynamic> choices,
+    required String reason,
+    required DateTime deviceTime,
+  }) async {
+    final _Call c = _Call('MERGE', memberId, Tables.contactMerges, id, <String, dynamic>{
+      'survivor_id': survivorId,
+      'merged_id': mergedId,
+      'choices': choices,
+      'reason': reason,
+    }, deviceTime);
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
   Future<void> insertIgnoringDuplicates({
     required String memberId,
     required String table,
@@ -239,6 +259,49 @@ void main() {
     final List<DbRow> issues = await db.getAll('SELECT reason_code FROM ${Tables.syncIssues}');
     expect(issues.single['reason_code'], SyncReasons.refusedByServer);
   });
+
+  test(
+    'a payer goes to merge_row, a consent change is insert-only, a merge goes to merge_contacts',
+    () async {
+      identity.setMember(_member('hala'));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.payers, <String, Object?>{'kind': 'insurer', 'name': 'Acme Care'});
+      });
+      await connector.uploadTransaction((await next())!);
+      expect(remote.calls.single.table, Tables.payers);
+      expect(remote.calls.single.kind, 'PUT');
+      remote.calls.clear();
+
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.consentChanges, <String, Object?>{
+          'consent_id': 'c1',
+          'contact_id': 'p1',
+          'to_status': 'opted_out',
+          'source': 'reception',
+        });
+      });
+      await connector.uploadTransaction((await next())!);
+      expect(remote.calls.single.kind, 'INSERT');
+      expect(remote.calls.single.table, Tables.consentChanges);
+      remote.calls.clear();
+
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.contactMerges, <String, Object?>{
+          'survivor_id': 'p1',
+          'merged_id': 'p2',
+          'choices': '{"phone_e164":"merged"}',
+          'reason': 'same person',
+        });
+      });
+      await connector.uploadTransaction((await next())!);
+      final _Call merge = remote.calls.single;
+      expect(merge.kind, 'MERGE');
+      expect(merge.data['survivor_id'], 'p1');
+      expect(merge.data['merged_id'], 'p2');
+      expect(merge.data['choices'], <String, dynamic>{'phone_e164': 'merged'});
+      expect(merge.data['reason'], 'same person');
+    },
+  );
 
   test('a patient and its event go to the server as one transaction under the author', () async {
     await writePatient('mona', 'p1', 'Mona Test');

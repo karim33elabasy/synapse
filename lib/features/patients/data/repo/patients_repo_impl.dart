@@ -3,6 +3,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
+import 'package:synapse/features/patients/domain/entities/family_member.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_history_entry_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
@@ -29,6 +30,11 @@ class PatientsRepoImpl with RepoExecutor implements PatientsRepo {
   }
 
   @override
+  Stream<Either<Failure, List<FamilyMember>>> watchFamilyBalances({required String patientId}) {
+    return executeStream(() => datasource.watchFamilyBalances(patientId: patientId));
+  }
+
+  @override
   Stream<Either<Failure, List<PatientSummaryEntity>>> watchFamilyMembers({
     required String patientId,
   }) {
@@ -48,6 +54,16 @@ class PatientsRepoImpl with RepoExecutor implements PatientsRepo {
     String? exceptPatientId,
   }) {
     return execute(() => datasource.findByPhone(phone: phone, exceptPatientId: exceptPatientId));
+  }
+
+  @override
+  Future<Either<Failure, List<PatientSummaryEntity>>> findByNationalId({
+    required String nationalId,
+    String? exceptPatientId,
+  }) {
+    return execute(
+      () => datasource.findByNationalId(nationalId: nationalId, exceptPatientId: exceptPatientId),
+    );
   }
 
   @override

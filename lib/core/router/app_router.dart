@@ -26,8 +26,10 @@ import 'package:synapse/core/licence/domain/usecases/mark_reminded.dart';
 import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/licence/presentation/read_only_page.dart';
 import 'package:synapse/core/licence/presentation/widgets/grace_reminder_dialog.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
+import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
@@ -87,14 +89,24 @@ import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/entities/payer.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
+import 'package:synapse/features/patients/presentation/manager/join_family_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart';
+import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/set_guardian_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/timeline_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/patients/presentation/patient_profile_screen.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/patients_screen.dart';
+import 'package:synapse/features/patients/presentation/widgets/edit_patient_sheet.dart';
 import 'package:synapse/features/queue/presentation/manager/queue_cubit.dart';
 import 'package:synapse/features/queue/presentation/manager/walk_in_cubit.dart';
 import 'package:synapse/features/queue/presentation/queue_factory.dart';
@@ -105,16 +117,20 @@ import 'package:synapse/features/roles/presentation/roles_screen.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/approval_policy_screen.dart';
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
+import 'package:synapse/features/settings/presentation/flags_page.dart';
 import 'package:synapse/features/settings/presentation/licence_page.dart';
 import 'package:synapse/features/settings/presentation/manager/approval_policy_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/licence_page_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
+import 'package:synapse/features/settings/presentation/manager/patient_lists_cubits.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/sign_out_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
 import 'package:synapse/features/settings/presentation/money_settings_screen.dart';
+import 'package:synapse/features/settings/presentation/patient_rules_page.dart';
+import 'package:synapse/features/settings/presentation/payers_page.dart';
 import 'package:synapse/features/settings/presentation/settings_screen.dart';
 import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
@@ -144,6 +160,18 @@ import 'package:synapse/features/visits/presentation/documents/visit_slip_pdf.da
 
 /// All routes sit inside one shell (rail and top bar). This file is part of the
 /// composition root: it is the only place besides `app_providers.dart` that reads `getIt`.
+/// The clinic's national-ID rule, mode and label, read when a profile opens.
+NationalIdPolicy _nationalIdPolicy(BuildContext c) {
+  final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
+  final CountryProfile profile = CountryProfile.of(rules.country);
+  return NationalIdPolicy(
+    rule: profile.nationalId,
+    mode: rules.patients.nationalIdCheck,
+    label: rules.patients.labelFor(c.locale.languageCode, profile),
+    isEgypt: rules.country == 'EG',
+  );
+}
+
 abstract class AppRouter {
   /// [gate] says whether this PC belongs to a clinic. Without one (tests of single screens)
   /// there is no gating; the app passes the real one from the locator.
@@ -391,13 +419,38 @@ abstract class AppRouter {
                       BlocProvider<WatchFamilyCubit>(
                         create: (_) => WatchFamilyCubit(watchFamilyMembersUsecase: getIt()),
                       ),
+                      BlocProvider<WatchFamilyBalancesCubit>(
+                        create: (_) =>
+                            WatchFamilyBalancesCubit(watchFamilyBalancesUsecase: getIt()),
+                      ),
                       BlocProvider<WatchHistoryCubit>(
                         create: (_) => WatchHistoryCubit(watchPatientHistoryUsecase: getIt()),
                       ),
+                      BlocProvider<PatientProfileCubit>(
+                        create: (_) => PatientProfileCubit(watchPatientProfileUsecase: getIt()),
+                      ),
+                      BlocProvider<TimelineCubit>(
+                        create: (BuildContext c) => c.read<PatientsFactory>().createTimelineCubit(),
+                      ),
                     ],
-                    child: PatientProfileScreen(
-                      key: ValueKey<String>(s.pathParameters['id'] ?? ''),
-                      patientId: s.pathParameters['id'] ?? '',
+                    child: Builder(
+                      builder: (BuildContext c) => PatientProfileScreen(
+                        key: ValueKey<String>(s.pathParameters['id'] ?? ''),
+                        patientId: s.pathParameters['id'] ?? '',
+                        canSeeAlerts: _can(c, Permission.patientsAlertsView),
+                        canEditAlerts: _can(c, Permission.patientsEdit),
+                        canMerge: _can(c, Permission.patientsMerge),
+                        payerKinds: <PayerKind>[
+                          for (final String k
+                              in getIt<ClinicRulesWatcher>().current.patients.payerKinds)
+                            ?PayerKind.fromValue(k),
+                        ],
+                        canViewAudit: _can(c, Permission.adminViewAuditLog),
+                        recheckMonths:
+                            getIt<ClinicRulesWatcher>().current.patients.pregnancyRecheckMonths,
+                        hijri: getIt<ClinicRulesWatcher>().current.patients.hijri,
+                        idPolicy: _nationalIdPolicy(c),
+                      ),
                     ),
                   ),
                 );
@@ -664,6 +717,70 @@ abstract class AppRouter {
                             saveRules: getIt(),
                           ),
                           child: const ApprovalPolicyScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'patient-rules',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.settingsClinic)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<ClinicRulesCubit>(
+                          create: (_) => ClinicRulesCubit(
+                            member: lock ? _currentMember(c) : null,
+                            watchClinicRulesUsecase: getIt(),
+                            saveClinicRulesUsecase: getIt(),
+                            applyBookingDefaultsToAllUsecase: getIt(),
+                          )..start(),
+                          child: const PatientRulesPage(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'payers',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.settingsClinic)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<PayersAdminCubit>(
+                          create: (_) => PayersAdminCubit(
+                            watchAllPayersUsecase: getIt(),
+                            savePayerUsecase: getIt(),
+                            payerUseUsecase: getIt(),
+                          )..watch(),
+                          child: const PayersPage(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'flags',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.settingsClinic)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<FlagsAdminCubit>(
+                          create: (_) => FlagsAdminCubit(
+                            watchAllFlagsUsecase: getIt(),
+                            saveFlagUsecase: getIt(),
+                            flagUseUsecase: getIt(),
+                          )..watch(),
+                          child: const FlagsPage(),
                         );
                       },
                     ),
@@ -1245,6 +1362,29 @@ abstract class AppRouter {
           PatientCubit(registerPatientUsecase: getIt(), updatePatientUsecase: getIt()),
       createPhoneMatchesCubit: ({String? exceptPatientId}) =>
           PhoneMatchesCubit(findPatientsByPhoneUsecase: getIt(), exceptPatientId: exceptPatientId),
+      createNationalIdMatchesCubit: ({String? exceptPatientId}) => NationalIdMatchesCubit(
+        findPatientsByNationalIdUsecase: getIt(),
+        exceptPatientId: exceptPatientId,
+      ),
+      createJoinFamilyCubit: () => JoinFamilyCubit(joinFamilyUsecase: getIt()),
+      createSearchCubit: () => WatchPatientsCubit(watchPatientsUsecase: getIt(), limit: 6),
+      createSetGuardianCubit: () => SetGuardianCubit(setGuardianUsecase: getIt()),
+      createAlertsCubit: () => PatientAlertsCubit(
+        addAlertUsecase: getIt(),
+        editAlertUsecase: getIt(),
+        removeAlertUsecase: getIt(),
+        keepPregnancyUsecase: getIt(),
+      ),
+      createPayersCubit: () => WatchPayersCubit(watchPayersUsecase: getIt()),
+      createExtrasCubit: () => ProfileExtrasCubit(
+        setPayerUsecase: getIt(),
+        savePayerUsecase: getIt(),
+        toggleFlagUsecase: getIt(),
+        setConsentUsecase: getIt(),
+      ),
+      createMergePreviewCubit: () => MergePreviewCubit(previewMergeUsecase: getIt()),
+      createMergeCubit: () => MergeCubit(mergePatientsUsecase: getIt()),
+      createTimelineCubit: () => TimelineCubit(loadTimelinePageUsecase: getIt()),
     );
   }
 

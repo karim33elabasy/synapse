@@ -19,7 +19,7 @@ streams:
       - SELECT id, org_id, key, name, is_system, permissions, limits, copied_from, deleted_at FROM roles WHERE org_id IN my_org
       - SELECT id, org_id, role_id, display_name, sign_in_name, pin_hash, must_change_password, is_active, gender FROM members WHERE org_id IN my_org
       - SELECT id, org_id, branch_id, name, code FROM devices WHERE org_id IN my_org
-      - SELECT id, org_id, code, full_name, phone_e164, phone2, gender, birth_date, birth_date_is_estimate, area, notes, family_id, source, lifecycle, first_branch_id, search_text, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM contacts WHERE org_id IN my_org
+      - SELECT id, org_id, code, full_name, phone_e164, phone2, gender, birth_date, birth_date_is_estimate, area, notes, family_id, source, lifecycle, first_branch_id, search_text, national_id, email, family_role, guardian_contact_id, guardian_name, guardian_phone_e164, guardian_relation, payer_id, payer_member_no, alert_kinds, merged_into_id, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM contacts WHERE org_id IN my_org
       - SELECT id, org_id, contact_id, event_type_key, occurred_at, branch_id, actor_member_id, data, source, created_at, updated_at, created_by, updated_by, device_id, server_received_at FROM events WHERE org_id IN my_org
       - SELECT id, org_id, name, name_i18n, color_index, preset_key, is_active, follow_up, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM departments WHERE org_id IN my_org
       - SELECT id, org_id, department_id, kind, service_type, name, name_i18n, code, duration_min, default_price_minor, preset_key, search_text, is_active, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM catalog_items WHERE org_id IN my_org
@@ -46,6 +46,13 @@ streams:
       - SELECT id, org_id, cash_day_id, counted_minor, expected_minor, difference_minor, difference_reason, method_totals, count_details, closed_by, closed_at, closed_elsewhere, created_at, updated_at, created_by, updated_by, device_id, server_received_at FROM cash_day_closings WHERE org_id IN my_org
       - SELECT id, org_id, cash_day_id, from_account_id, to_account_id, amount_minor, note, reverses_transfer_id, reason, moved_by, moved_at, created_at, updated_at, created_by, updated_by, device_id, server_received_at FROM cash_transfers WHERE org_id IN my_org
       - SELECT id, org_id, branch_id, kind, entity, entity_id, requested_by, amount_minor, pct, reason, status, decided_by, decided_at, decided_device_id, reject_reason, expires_on, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM approvals WHERE org_id IN my_org
+      # Slice 009: the full patient profile. contact_alerts is not here: it has its own gated stream.
+      - SELECT id, org_id, kind, name, name_i18n, is_active, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM payers WHERE org_id IN my_org
+      - SELECT id, org_id, name, name_i18n, color_index, sort, is_active, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM patient_flags WHERE org_id IN my_org
+      - SELECT id, org_id, contact_id, flag_id, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM contact_flags WHERE org_id IN my_org
+      - SELECT id, org_id, channel, address, status, source, changed_at, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM channel_consents WHERE org_id IN my_org
+      - SELECT id, org_id, consent_id, contact_id, from_status, to_status, source, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM consent_changes WHERE org_id IN my_org
+      - SELECT id, org_id, survivor_id, merged_id, choices, reason, merged_at, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM contact_merges WHERE org_id IN my_org
       # Slice 008: the licence periods. Never notes or created_by (they stay on the server). Download only.
       - SELECT id, org_id, plan, period, status, starts_on, ends_on, amount_minor, currency, created_at FROM subscriptions WHERE org_id IN my_org
 
@@ -56,6 +63,14 @@ streams:
       audit_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'admin.view_audit_log' = 'true'
     queries:
       - SELECT id, org_id, actor_member_id, entity, entity_id, action, reason, diff, at FROM audit_log WHERE org_id IN audit_org
+
+  # Slice 009: alerts (allergies, pregnancy, ...) only for roles holding patients.alerts.view.
+  alerts:
+    auto_subscribe: true
+    with:
+      alerts_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'patients.alerts.view' = 'true'
+    queries:
+      - SELECT id, org_id, contact_id, kind, text, recorded_at, recheck_on, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM contact_alerts WHERE org_id IN alerts_org
 
   # Slice 008: the renewal contact. Global, the same for every signed-in PC. Download only.
   platform:

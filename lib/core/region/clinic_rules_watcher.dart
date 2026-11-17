@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/phone_util.dart';
@@ -28,7 +29,7 @@ class ClinicRulesWatcher {
 
   void apply(ClinicRules rules) {
     current = rules;
-    PhoneUtil.clinicRegion = rules.phoneRegion;
+    PhoneUtil.clinicRegion = CountryProfile.of(rules.country).code;
     TimeInput.use24h = rules.use24h;
     ClinicTime.clinicZone = rules.timezone;
   }

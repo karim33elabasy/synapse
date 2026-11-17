@@ -40,6 +40,8 @@ import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.da
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 
 /// Opens the Book sheet (specs/004 ui-contract "Book"). [patient] is preselected when given.
 Future<void> showBookSheet(
@@ -316,18 +318,26 @@ class _BookSheetState extends State<BookSheet> {
   Widget _patientField(BuildContext context, BookCubit cubit, BookState state) {
     final PatientSummaryEntity? p = state.patient;
     if (p != null) {
-      return AppListTile(
-        key: const ValueKey<String>('book_patient_chosen'),
-        title: p.fullName,
-        subtitle: Text(_codeAndPhone(p), style: context.type.caption),
-        trailing: AppButton(
-          label: BookingStrings.changePatient.tr(),
-          variant: AppButtonVariant.ghost,
-          onPressed: () {
-            cubit.choosePatient(null);
-            _search.clear();
-          },
-        ),
+      final AlertStrip strip = AlertStrip.of(alertKinds: p.alertKinds, canSeeDetails: false);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s8,
+        children: <Widget>[
+          AppListTile(
+            key: const ValueKey<String>('book_patient_chosen'),
+            title: p.fullName,
+            subtitle: Text(_codeAndPhone(p), style: context.type.caption),
+            trailing: AppButton(
+              label: BookingStrings.changePatient.tr(),
+              variant: AppButtonVariant.ghost,
+              onPressed: () {
+                cubit.choosePatient(null);
+                _search.clear();
+              },
+            ),
+          ),
+          if (!strip.isEmpty) PatientAlertStrip(strip: strip),
+        ],
       );
     }
     return Column(

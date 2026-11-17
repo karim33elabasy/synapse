@@ -21,7 +21,8 @@ ORDER BY a.starts, c.full_name
       '''
 SELECT t.id, t.appointment_id, t.branch_id, t.doctor_id, t.contact_id, t.date, t.ticket_no,
        t.due_key, t.urgent, t.booked_on_time, t.pinned, t.status, t.arrived_at, t.called_at,
-       t.in_room_at, t.done_at, c.full_name AS patient_name, a.starts AS booked_starts
+       t.in_room_at, t.done_at, c.full_name AS patient_name, c.alert_kinds AS alert_kinds,
+       a.starts AS booked_starts
 FROM ${Tables.queueTickets} t
 LEFT JOIN ${Tables.contacts} c ON c.id = t.contact_id
 LEFT JOIN ${Tables.appointments} a ON a.id = t.appointment_id

@@ -6,6 +6,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/visit_strings.dart';
+import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 
 /// A named alias so the screen-style rules do not read PDF styles as Flutter ones.
@@ -70,6 +72,11 @@ abstract class VisitSlipPdf {
             pw.SizedBox(height: 4),
             pw.Text(<String>[s.patientName, s.patientCode].join(' · ')),
             pw.Text(<String>[VisitStrings.slipDoctor.tr(), s.doctorName].join(': ')),
+            if (s.alertKinds.isNotEmpty)
+              pw.Text(
+                '${VisitStrings.slipAlerts.tr()}: ${AlertStrip.of(alertKinds: s.alertKinds, canSeeDetails: false).kinds.map(alertKindLabel).join(' · ')}',
+                style: const SlipStyle(fontWeight: pw.FontWeight.bold),
+              ),
             pw.Text(
               '${intl.DateFormat('yyyy-MM-dd HH:mm').format(s.at)}'
               '${s.ticketNo.isEmpty ? '' : ' · ${VisitStrings.slipTicket.tr()} ${s.ticketNo}'}',

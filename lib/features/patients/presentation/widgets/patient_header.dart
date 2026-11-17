@@ -17,17 +17,23 @@ import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
+import 'package:synapse/features/patients/domain/rules/family_rules.dart';
 
 class PatientHeader extends StatelessWidget {
-  const PatientHeader({super.key, required this.patient, required this.onEdit});
+  const PatientHeader({super.key, required this.patient, required this.onEdit, this.adultAge = 18});
 
   final PatientEntity patient;
   final VoidCallback onEdit;
 
+  /// Clinic rule: below this age a patient needs a guardian on file.
+  final int adultAge;
+
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final int? age = patient.ageYears(context.read<ClockService>().now());
+    final DateTime now = context.read<ClockService>().now();
+    final int? age = patient.ageYears(now);
+    final bool noGuardian = GuardianRule.missing(patient, now, adultAge: adultAge);
     return Row(
       children: <Widget>[
         AppIconButton(
@@ -67,6 +73,16 @@ class PatientHeader extends StatelessWidget {
                     Text(
                       PatientsStrings.ageYears.tr(args: <String>['$age']),
                       style: context.type.body.copyWith(color: c.textSecondary),
+                    ),
+                  if (noGuardian)
+                    InkWell(
+                      key: const ValueKey<String>('profile_no_guardian'),
+                      onTap: onEdit,
+                      borderRadius: BorderRadius.circular(AppSizes.r8),
+                      child: AppStatusChip(
+                        tone: AppTone.warning,
+                        label: PatientsStrings.noGuardian.tr(),
+                      ),
                     ),
                 ],
               ),

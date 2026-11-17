@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/phone_util.dart';
+import 'package:synapse/features/patients/domain/entities/family_member.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_history_entry_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
@@ -19,6 +20,8 @@ abstract class PatientsRepo {
   Stream<Either<Failure, PatientEntity>> watchPatient({required String id});
 
   /// Other members of the same family, without the patient itself.
+  Stream<Either<Failure, List<FamilyMember>>> watchFamilyBalances({required String patientId});
+
   Stream<Either<Failure, List<PatientSummaryEntity>>> watchFamilyMembers({
     required String patientId,
   });
@@ -31,6 +34,12 @@ abstract class PatientsRepo {
   /// Patients already registered on this number, excluding [exceptPatientId] when editing.
   Future<Either<Failure, List<PatientSummaryEntity>>> findByPhone({
     required PhoneNumber phone,
+    String? exceptPatientId,
+  });
+
+  /// Live patients that already carry this national ID (as typed; normalised inside).
+  Future<Either<Failure, List<PatientSummaryEntity>>> findByNationalId({
+    required String nationalId,
     String? exceptPatientId,
   });
 

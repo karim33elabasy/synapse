@@ -10,8 +10,10 @@ cash.oversee
 catalog.manage
 devices.register
 doctors.manage
+patients.alerts.view
 patients.create
 patients.edit
+patients.merge
 patients.view
 queue.manage
 settings.clinic

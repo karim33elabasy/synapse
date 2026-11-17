@@ -194,6 +194,11 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.visitItems:
       case Tables.cashAccounts:
       case Tables.approvals:
+      case Tables.payers:
+      case Tables.patientFlags:
+      case Tables.contactFlags:
+      case Tables.contactAlerts:
+      case Tables.channelConsents:
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -209,6 +214,32 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
         if (at != null) {
           await serverTime.raise(at);
         }
+      case Tables.contactMerges:
+        if (e.op != UpdateType.put) {
+          // A merge is a ledger entry: it is sent once and never changed.
+          throw const ChangeNotSendable('insert_only');
+        }
+        final Map<String, dynamic> row = <String, dynamic>{...?e.opData};
+        Map<String, dynamic> choices = <String, dynamic>{};
+        final Object? raw = row['choices'];
+        if (raw is String && raw.isNotEmpty) {
+          try {
+            final Object? decoded = jsonDecode(raw);
+            if (decoded is Map<String, dynamic>) choices = decoded;
+          } on FormatException {
+            // sent empty: the survivor keeps its own values
+          }
+        }
+        await remote.mergeContacts(
+          memberId: memberId,
+          id: e.id,
+          survivorId: row['survivor_id'] as String? ?? '',
+          mergedId: row['merged_id'] as String? ?? '',
+          choices: choices,
+          reason: row['reason'] as String? ?? '',
+          deviceTime: _deviceTime(e) ?? DateTime.now().toUtc(),
+        );
+      case Tables.consentChanges:
       case Tables.events:
       case Tables.auditLog:
       case Tables.priceChanges:

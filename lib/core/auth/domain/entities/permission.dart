@@ -3,6 +3,8 @@ enum Permission {
   patientsView('patients.view'),
   patientsCreate('patients.create'),
   patientsEdit('patients.edit'),
+  patientsAlertsView('patients.alerts.view'),
+  patientsMerge('patients.merge'),
   devicesRegister('devices.register'),
   staffManage('staff.manage'),
   settingsClinic('settings.clinic'),

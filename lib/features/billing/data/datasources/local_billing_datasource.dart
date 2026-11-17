@@ -20,6 +20,7 @@ import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/domain/rules/money_rules.dart';
+import 'package:synapse/features/patients/data/models/patient_model.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:uuid/uuid.dart';
 
@@ -264,7 +265,7 @@ class LocalBillingDatasource implements ArrivalHooks {
   Future<VisitSlipEntity> visitSlip(String appointmentId) async {
     final DbRow? a = await db.getOptional(
       'SELECT a.doctor_id, a.contact_id, a.date, a.starts, d.name AS doctor_name, d.department_id, '
-      'c.full_name, c.code, '
+      'c.full_name, c.code, c.alert_kinds, '
       '(SELECT ticket_no FROM ${Tables.queueTickets} t WHERE t.appointment_id = a.id AND t.deleted_at IS NULL '
       'ORDER BY t.arrived_at DESC LIMIT 1) AS ticket_no, '
       '(SELECT name FROM ${Tables.branches} WHERE id = a.branch_id) AS branch_name '
@@ -302,6 +303,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       ticketNo: (a['ticket_no'] as String?) ?? '',
       services: await top('service'),
       diagnoses: await top('diagnosis'),
+      alertKinds: parseAlertKinds(a['alert_kinds']),
     );
   }
 

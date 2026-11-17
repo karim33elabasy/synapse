@@ -1,11 +1,43 @@
+import 'package:synapse/features/patients/presentation/manager/join_family_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart';
+import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/set_guardian_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/timeline_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
+import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 
 /// Creates the cubits a patient sheet needs. Provided at the route (the composition
 /// root), so sheets and dialogs never read the service locator themselves.
 class PatientsFactory {
-  const PatientsFactory({required this.createPatientCubit, required this.createPhoneMatchesCubit});
+  const PatientsFactory({
+    required this.createPatientCubit,
+    required this.createPhoneMatchesCubit,
+    required this.createNationalIdMatchesCubit,
+    required this.createJoinFamilyCubit,
+    required this.createSearchCubit,
+    required this.createSetGuardianCubit,
+    required this.createAlertsCubit,
+    required this.createExtrasCubit,
+    required this.createPayersCubit,
+    required this.createMergePreviewCubit,
+    required this.createMergeCubit,
+    required this.createTimelineCubit,
+  });
 
   final PatientCubit Function() createPatientCubit;
   final PhoneMatchesCubit Function({String? exceptPatientId}) createPhoneMatchesCubit;
+  final NationalIdMatchesCubit Function({String? exceptPatientId}) createNationalIdMatchesCubit;
+  final JoinFamilyCubit Function() createJoinFamilyCubit;
+  final WatchPatientsCubit Function() createSearchCubit;
+  final SetGuardianCubit Function() createSetGuardianCubit;
+  final PatientAlertsCubit Function() createAlertsCubit;
+  final ProfileExtrasCubit Function() createExtrasCubit;
+  final WatchPayersCubit Function() createPayersCubit;
+  final MergePreviewCubit Function() createMergePreviewCubit;
+  final MergeCubit Function() createMergeCubit;
+  final TimelineCubit Function() createTimelineCubit;
 }

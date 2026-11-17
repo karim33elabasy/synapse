@@ -8,6 +8,7 @@ import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/params/update_patient_params.dart';
+import 'package:synapse/features/patients/domain/usecases/family_usecases.dart';
 import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
 
 enum BirthMode { date, age }
@@ -33,6 +34,13 @@ class EditPatientForm {
       ),
       area = TextEditingController(text: patient.area ?? ''),
       notes = TextEditingController(text: patient.notes ?? ''),
+      guardianName = TextEditingController(text: patient.guardianName ?? ''),
+      guardianPhone = TextEditingController(
+        text: patient.guardianPhone == null ? '' : PhoneUtil.display(patient.guardianPhone!),
+      ),
+      guardianRelation = TextEditingController(text: patient.guardianRelation ?? ''),
+      nationalId = TextEditingController(text: patient.nationalId ?? ''),
+      email = TextEditingController(text: patient.email ?? ''),
       gender = patient.gender,
       birthMode = patient.isBirthDateEstimate ? BirthMode.age : BirthMode.date {
     _initial = _snapshot();
@@ -46,6 +54,11 @@ class EditPatientForm {
   final TextEditingController age;
   final TextEditingController area;
   final TextEditingController notes;
+  final TextEditingController guardianName;
+  final TextEditingController guardianPhone;
+  final TextEditingController guardianRelation;
+  final TextEditingController nationalId;
+  final TextEditingController email;
   PatientGender? gender;
   BirthMode birthMode;
   late final String _initial;
@@ -59,6 +72,9 @@ class EditPatientForm {
       PatientFields.age,
       PatientFields.area,
       PatientFields.notes,
+      PatientFields.nationalId,
+      PatientFields.email,
+      guardianField,
     ])
       f: FocusNode(),
   };
@@ -71,7 +87,15 @@ class EditPatientForm {
     age,
     area,
     notes,
+    guardianName,
+    guardianPhone,
+    guardianRelation,
+    nationalId,
+    email,
   ];
+
+  /// Focus / error key of the guardian block.
+  static const String guardianField = 'guardian';
 
   String _snapshot() => <String>[
     ..._controllers.map((TextEditingController c) => c.text),
@@ -81,6 +105,25 @@ class EditPatientForm {
 
   /// Something was changed since the sheet opened.
   bool get isDirty => _snapshot() != _initial;
+
+  /// The guardian block differs from what is on file.
+  bool get guardianChanged =>
+      guardianName.text.trim() != (patient.guardianName ?? '') ||
+      (PhoneUtil.parse(guardianPhone.text)?.e164 ?? guardianPhone.text.trim()) !=
+          (patient.guardianPhone ?? '') ||
+      guardianRelation.text.trim() != (patient.guardianRelation ?? '');
+
+  /// What to save for the guardian. A linked contact stays linked unless the block
+  /// was changed (the typed name then replaces it).
+  SetGuardianParams guardianParams() {
+    final String phone = guardianPhone.text.trim();
+    return SetGuardianParams(
+      patientId: patient.id,
+      name: guardianName.text,
+      phoneE164: phone.isEmpty ? null : (PhoneUtil.parse(phone)?.e164 ?? phone),
+      relation: guardianRelation.text,
+    );
+  }
 
   bool get phoneChanged => PhoneUtil.parse(phone.text)?.e164 != patient.phone;
 
@@ -119,6 +162,8 @@ class EditPatientForm {
         ageYears: ageYears,
         area: area.text,
         notes: notes.text,
+        nationalId: nationalId.text,
+        email: email.text,
         familyOfPatientId: familyOfPatientId,
       ),
     );

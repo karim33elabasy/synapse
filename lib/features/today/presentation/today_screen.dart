@@ -32,6 +32,7 @@ import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 import 'package:synapse/features/cash/presentation/widgets/open_day_dialog.dart';
 import 'package:synapse/features/cash/presentation/widgets/transfer_dialog.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/widgets/global_search.dart';
@@ -377,7 +378,13 @@ class _Appointments extends StatelessWidget {
                   AppListTile(
                     key: ValueKey<String>('today_appt_${a.id}'),
                     title: '${a.starts ?? TodayStrings.walkInTag.tr()} · ${a.patientName}',
-                    subtitle: Text(a.doctorName, style: context.type.caption),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(a.doctorName, style: context.type.caption),
+                        if (a.alertKinds.isNotEmpty) PatientAlertBadge(kinds: a.alertKinds),
+                      ],
+                    ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       spacing: AppSizes.s8,

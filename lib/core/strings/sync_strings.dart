@@ -74,8 +74,14 @@ abstract class SyncStrings {
     'approval_not_allowed' => reasonApprovalNotAllowed,
     'approval_mode' => reasonApprovalMode,
     'licence_ended' => reasonLicenceEnded,
+    'contact_merged' => reasonContactMerged,
+    'pregnancy_needs_female' => reasonPregnancyNeedsFemale,
+    'merge_ticket_open' => reasonMergeTicketOpen,
     _ => reasonCouldNotSend,
   };
   static const String reasonLicenceEnded = 'sync.reason.licence_ended';
   static const String retryNeedsLicence = 'sync.sheet.retry_needs_licence';
+  static const String reasonContactMerged = 'sync.reason.contact_merged';
+  static const String reasonPregnancyNeedsFemale = 'sync.reason.pregnancy_needs_female';
+  static const String reasonMergeTicketOpen = 'sync.reason.merge_ticket_open';
 }

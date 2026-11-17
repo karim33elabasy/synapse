@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "note": "Single source for Dart (tool/gen_country_profiles.dart -> lib/core/region/country_profiles.g.dart) and SQL (public._country_profile). Change here, regenerate both, tests compare them.",
+  "profiles": {
+    "EG": {
+      "code": "EG",
+      "name": {"ar": "مصر", "en": "Egypt"},
+      "dial": "+20",
+      "trunk_prefix": "0",
+      "mobile_pattern": "^1[0125][0-9]{8}$",
+      "currency": "EGP",
+      "hijri_default": false,
+      "adult_age_default": 18,
+      "payer_kinds_default": ["insurance", "company", "syndicate"],
+      "national_id": {
+        "label": {"ar": "الرقم القومي", "en": "National ID"},
+        "length": 14,
+        "pattern": "^[23][0-9]{13}$",
+        "checksum": "none",
+        "derives": "eg",
+        "group_for_display": [1, 6, 2, 4, 1],
+        "example": "29001010112357"
+      }
+    },
+    "SA": {
+      "code": "SA",
+      "name": {"ar": "السعودية", "en": "Saudi Arabia"},
+      "dial": "+966",
+      "trunk_prefix": "0",
+      "mobile_pattern": "^5[0-9]{8}$",
+      "currency": "SAR",
+      "hijri_default": true,
+      "adult_age_default": 18,
+      "payer_kinds_default": ["insurance", "company", "government"],
+      "national_id": {
+        "label": {"ar": "الهوية / الإقامة", "en": "National ID / Iqama"},
+        "length": 10,
+        "pattern": "^[12][0-9]{9}$",
+        "checksum": "luhn",
+        "derives": "none",
+        "group_for_display": [10],
+        "example": "1087654321"
+      }
+    },
+    "AE": {
+      "code": "AE",
+      "name": {"ar": "الإمارات", "en": "United Arab Emirates"},
+      "dial": "+971",
+      "trunk_prefix": "0",
+      "mobile_pattern": "^5[024568][0-9]{7}$",
+      "currency": "AED",
+      "hijri_default": false,
+      "adult_age_default": 18,
+      "payer_kinds_default": ["insurance", "company", "government"],
+      "national_id": {
+        "label": {"ar": "الهوية الإماراتية", "en": "Emirates ID"},
+        "length": 15,
+        "pattern": "^784[0-9]{12}$",
+        "checksum": "luhn",
+        "derives": "none",
+        "group_for_display": [3, 4, 7, 1],
+        "example": "784199012345676"
+      }
+    },
+    "KW": {
+      "code": "KW",
+      "name": {"ar": "الكويت", "en": "Kuwait"},
+      "dial": "+965",
+      "trunk_prefix": "",
+      "mobile_pattern": "^[569][0-9]{7}$",
+      "currency": "KWD",
+      "hijri_default": false,
+      "adult_age_default": 18,
+      "payer_kinds_default": ["insurance", "company", "government"],
+      "national_id": {
+        "label": {"ar": "الرقم المدني", "en": "Civil ID"},
+        "length": 12,
+        "pattern": "^[23][0-9]{11}$",
+        "checksum": "kw_mod11",
+        "derives": "none",
+        "group_for_display": [12],
+        "example": "299123109873"
+      }
+    },
+    "JO": {
+      "code": "JO",
+      "name": {"ar": "الأردن", "en": "Jordan"},
+      "dial": "+962",
+      "trunk_prefix": "0",
+      "mobile_pattern": "^7[789][0-9]{7}$",
+      "currency": "JOD",
+      "hijri_default": false,
+      "adult_age_default": 18,
+      "payer_kinds_default": ["insurance", "company", "government"],
+      "national_id": {
+        "label": {"ar": "الرقم الوطني", "en": "National number"},
+        "length": 10,
+        "pattern": "^[0-9]{10}$",
+        "checksum": "none",
+        "derives": "none",
+        "group_for_display": [10],
+        "example": "9901012345"
+      }
+    },
+    "XX": {
+      "code": "XX",
+      "name": {"ar": "دولة أخرى", "en": "Other country"},
+      "dial": null,
+      "trunk_prefix": "0",
+      "mobile_pattern": null,
+      "currency": null,
+      "hijri_default": false,
+      "adult_age_default": 18,
+      "payer_kinds_default": ["insurance", "company"],
+      "national_id": {
+        "label": {"ar": "رقم الهوية", "en": "ID number"},
+        "length": null,
+        "pattern": "^[A-Z0-9]{4,20}$",
+        "checksum": "none",
+        "derives": "none",
+        "group_for_display": null,
+        "example": "A1234567"
+      }
+    }
+  },
+  "checksums": {
+    "none": "No check digit.",
+    "luhn": "Standard Luhn (mod 10) over every digit; the last digit is the check digit.",
+    "kw_mod11": "Weights 2,1,6,3,7,9,10,5,8,4,2 over digits 1-11; check = 11 - (sum mod 11); 11 -> 0; 10 -> no valid ID (badChecksum)."
+  },
+  "derives": {
+    "none": "Nothing is read from the ID.",
+    "eg": "Digit 1 century (2 = 1900s, 3 = 2000s); 2-7 YYMMDD; 8-9 governorate in 01-04, 11-19, 21-35, 88 (born abroad); 13 odd = male, even = female; 14 not checked."
+  },
+  "unknown_code": "Any other ISO code uses XX with dial taken from the phone library (Dart) or the small dial map in _country_profile (SQL)."
+}

@@ -1,4 +1,5 @@
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/utils/phone_util.dart';
 
 /// Field names used in [ValidationFailure.field].
@@ -10,6 +11,8 @@ abstract class PatientFields {
   static const String age = 'age';
   static const String area = 'area';
   static const String notes = 'notes';
+  static const String nationalId = 'national_id';
+  static const String email = 'email';
 }
 
 /// The patient rules of data-model.md "Validation rules". Each returns null when valid.
@@ -19,6 +22,8 @@ abstract class PatientValidators {
   static const int areaMax = 80;
   static const int notesMax = 2000;
   static const int ageMax = 120;
+  static const int emailMax = 120;
+  static const int nationalIdMax = 32;
 
   /// Trimmed, single spaces.
   static String tidyName(String input) => input.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -92,6 +97,19 @@ abstract class PatientValidators {
   static ValidationFailure? notes(String? input) {
     if (input != null && input.trim().length > notesMax) {
       return _f(PatientFields.notes, 'patients.validation.too_long');
+    }
+    return null;
+  }
+
+  static final RegExp _emailShape = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+
+  static ValidationFailure? email(String? input) {
+    final String v = (input ?? '').trim();
+    if (v.isEmpty) {
+      return null;
+    }
+    if (v.length > emailMax || !_emailShape.hasMatch(v)) {
+      return _f(PatientFields.email, PatientsStrings.vEmailInvalid);
     }
     return null;
   }

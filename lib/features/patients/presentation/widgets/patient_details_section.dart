@@ -14,9 +14,10 @@ import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 
 class PatientDetailsSection extends StatelessWidget {
-  const PatientDetailsSection({super.key, required this.patient});
+  const PatientDetailsSection({super.key, required this.patient, this.hijri = false});
 
   final PatientEntity patient;
+  final bool hijri;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +59,7 @@ class PatientDetailsSection extends StatelessWidget {
                   else
                     AppDateText(
                       p.birthDate!,
+                      hijri: hijri,
                       style: context.type.body.copyWith(color: c.textPrimary),
                     ),
                   if (p.isBirthDateEstimate) ...<Widget>[

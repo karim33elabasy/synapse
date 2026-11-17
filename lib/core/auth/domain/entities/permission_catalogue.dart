@@ -48,6 +48,17 @@ abstract final class PermissionCatalogue {
     PermissionDef('patients.create', PermissionGroup.patients, requires: <String>['patients.view']),
     PermissionDef('patients.edit', PermissionGroup.patients, requires: <String>['patients.view']),
     PermissionDef(
+      'patients.alerts.view',
+      PermissionGroup.patients,
+      requires: <String>['patients.view'],
+    ),
+    PermissionDef(
+      'patients.merge',
+      PermissionGroup.patients,
+      requires: <String>['patients.edit'],
+      isSensitive: true,
+    ),
+    PermissionDef(
       'appointments.manage',
       PermissionGroup.appointmentsQueue,
       requires: <String>['patients.view'],

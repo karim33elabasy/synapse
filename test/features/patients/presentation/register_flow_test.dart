@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 
 import '../../../helpers/fake_patients.dart';
+import '../../../helpers/fake_session_repo.dart';
 import '../../../helpers/pump_app.dart';
 
 const ValueKey<String> _name = ValueKey<String>('register_name');
@@ -26,7 +28,11 @@ void main() {
     await getIt.reset();
   });
 
-  Future<void> open(WidgetTester tester) => pumpApp(tester, router: AppRouter.create());
+  Future<void> open(WidgetTester tester) => pumpApp(
+    tester,
+    router: AppRouter.create(),
+    providers: <SingleChildWidget>[lockedSessionProvider()],
+  );
 
   testWidgets('F2, name, Enter, phone, Enter registers with the keyboard only', (
     WidgetTester tester,

@@ -1632,3 +1632,224 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `sync.sheet.retry_needs_licence` | جدّد الترخيص علشان تبعت التغيير ده تاني. | Renew the licence to send this change again. |
 | `licence.page_no_amount` | — | — |
 | `gallery.clinic_filled_money` | الفلوس: {} زيارة، {} فاتورة، {} دفعة، {} تشخيص، {} تحويل خزنة | Money: {} visits, {} invoices, {} payments, {} diagnoses, {} cash moves |
+| `patients.alerts.title` | تنبيهات | Alerts |
+| `patients.alerts.add` | إضافة تنبيه | Add alert |
+| `patients.alerts.kind.allergy` | حساسية | Allergy |
+| `patients.alerts.kind.medical` | حالة طبية | Medical condition |
+| `patients.alerts.kind.behaviour` | سلوك | Behaviour |
+| `patients.alerts.kind.financial` | مالي | Financial |
+| `patients.alerts.kind.other` | أخرى | Other |
+| `patients.alerts.text` | إيه اللي لازم الموظفين يعرفوه؟ | What should staff know? |
+| `patients.alerts.remove` | حذف التنبيه | Remove alert |
+| `patients.family.no_guardian` | لا يوجد ولي أمر · إضافة | No guardian · Add |
+| `patients.family.title` | الأسرة | Family |
+| `patients.family.add` | إضافة فرد من الأسرة | Add family member |
+| `patients.family.owes` | على الأسرة {} | Family owes {} |
+| `patients.family.empty` | لا يوجد أفراد أسرة بعد | No family members yet |
+| `patients.family.role.mother` | الأم | Mother |
+| `patients.family.role.father` | الأب | Father |
+| `patients.family.role.guardian` | ولي الأمر | Guardian |
+| `patients.family.role.spouse` | الزوج / الزوجة | Spouse |
+| `patients.family.role.child` | ابن / ابنة | Child |
+| `patients.family.role.sibling` | أخ / أخت | Sibling |
+| `patients.family.role.grandparent` | الجد / الجدة | Grandparent |
+| `patients.family.role.grandchild` | حفيد / حفيدة | Grandchild |
+| `patients.family.role.relative` | قريب | Relative |
+| `patients.family.role.friend` | صديق | Friend |
+| `patients.family.role.other` | أخرى | Other |
+| `patients.payer.title` | جهة الدفع | Payer |
+| `patients.payer.none` | دفع شخصي | Self-pay |
+| `patients.payer.choose` | اختاري جهة الدفع | Choose payer |
+| `patients.payer.member_no` | رقم العضوية | Member number |
+| `patients.payer.kind.insurance` | تأمين | Insurance |
+| `patients.payer.kind.company` | شركة | Company |
+| `patients.payer.kind.syndicate` | نقابة | Syndicate |
+| `patients.payer.kind.government` | جهة حكومية | Government |
+| `patients.flags.title` | علامات | Flags |
+| `patients.flags.add` | إضافة علامة | Add flag |
+| `patients.consent.title` | موافقة التواصل | Contact consent |
+| `patients.consent.channel.sms` | رسالة نصية | SMS |
+| `patients.consent.channel.whatsapp` | واتساب | WhatsApp |
+| `patients.consent.channel.call` | مكالمة | Phone call |
+| `patients.consent.channel.email` | بريد إلكتروني | Email |
+| `patients.consent.value.allowed` | موافق | Allowed |
+| `patients.consent.value.denied` | غير موافق | Not allowed |
+| `patients.consent.value.unknown` | لم يُسأل بعد | Not asked |
+| `patients.consent.source.verbal` | قال شفهيًا | Said so in person |
+| `patients.consent.source.written` | نموذج موقّع | Signed form |
+| `patients.consent.source.portal` | عبر الإنترنت | Online |
+| `patients.consent.source.import` | مستورد | Imported |
+| `patients.heard_from.label` | عرفنا عن طريق | Heard about us from |
+| `patients.heard_from.walk_in` | زيارة مباشرة | Walk-in |
+| `patients.heard_from.referral` | ترشيح | Referral |
+| `patients.heard_from.ad` | إعلان | Ad |
+| `patients.heard_from.website` | الموقع الإلكتروني | Website |
+| `patients.heard_from.other` | أخرى | Other |
+| `patients.registered_at` | سُجّل في {} | Registered at {} |
+| `patients.pregnancy.title` | الحمل | Pregnancy |
+| `patients.pregnancy.add` | إضافة حمل | Add pregnancy |
+| `patients.pregnancy.still_pregnant` | هل ما زالت حاملاً؟ | Is she still pregnant? |
+| `patients.pregnancy.yes` | نعم، ما زالت حاملاً | Yes, still pregnant |
+| `patients.pregnancy.no` | لا، إزالة | No, remove |
+| `patients.national_id.label` | الرقم القومي | National ID |
+| `patients.national_id.label_sa` | الرقم القومي | National ID / Iqama |
+| `patients.national_id.invalid` | الرقم ده شكله مش صح | This ID does not look right |
+| `patients.national_id.warn` | راجعي الرقم ده: {} | Check this ID: {} |
+| `patients.national_id.filled` | تم ملء تاريخ الميلاد والنوع من الرقم | Birth date and sex filled from the ID |
+| `patients.national_id.duplicate` | مريض تاني عنده نفس الرقم: {} | Another patient has this ID: {} |
+| `patients.timeline.title` | السجل الزمني | Timeline |
+| `patients.timeline.today` | اليوم | Today |
+| `patients.timeline.week` | هذا الأسبوع | This week |
+| `patients.timeline.month` | هذا الشهر | This month |
+| `patients.timeline.earlier` | أقدم | Earlier |
+| `patients.timeline.empty` | لا يوجد شيء بعد | Nothing here yet |
+| `patients.timeline.more` | عرض المزيد | Show more |
+| `patients.merge.title` | دمج المرضى | Merge patients |
+| `patients.merge.action` | دمج مع مريض آخر | Merge with another patient |
+| `patients.merge.pick` | ابحثي عن المريض المكرر | Find the duplicate |
+| `patients.merge.keep` | الاحتفاظ بهذا السجل | Keep this record |
+| `patients.merge.compare` | قارني واختاري | Compare and choose |
+| `patients.merge.warning` | لا يمكن التراجع عن الدمج. | This cannot be undone. |
+| `patients.merge.confirm_word` | دمج | MERGE |
+| `patients.merge.confirm_hint` | اكتبي {} للتأكيد | Type {} to confirm |
+| `patients.merge.done` | تم دمج المرضى | Patients merged |
+| `patients.merge.merged_into` | تم دمج هذا المريض في {}. افتحي {}. | This patient was merged into {}. Open {}. |
+| `patients.merge.chain_too_long` | هذا الدمج يحتاج مراجعة | This merge needs attention |
+| `patients.merge.ticket_open` | أنهي تذكرة الانتظار لليوم أو احذفيها أولاً. | Finish or remove today's queue ticket first. |
+| `patients.errors.pregnancy_needs_female` | الحمل يُضاف للمريضة الأنثى فقط. | Pregnancy can only be added for a female patient. |
+| `patients.errors.invalid_rules` | قواعد المرضى دي مش صحيحة | These patient rules are not valid |
+| `patients.settings.rules_title` | البلد وقواعد المرضى | Country & patient rules |
+| `patients.settings.country` | البلد | Country |
+| `patients.settings.id_check` | فحص الرقم القومي | ID check |
+| `patients.settings.strict` | صارم | Strict |
+| `patients.settings.warn_only` | تحذير فقط | Warn only |
+| `patients.settings.off` | متوقف | Off |
+| `patients.settings.id_label` | اسم الحقل | ID label |
+| `patients.settings.adult_age` | سن البلوغ | Adult age |
+| `patients.settings.hijri` | التاريخ الهجري | Hijri dates |
+| `patients.settings.hijri_help` | عرض التاريخ الهجري تحت كل تاريخ | Show the Hijri date under every date |
+| `patients.settings.payer_kinds` | أنواع جهات الدفع | Payer kinds |
+| `patients.settings.pregnancy_after` | مراجعة الحمل بعد (شهور) | Pregnancy check after (months) |
+| `patients.settings.heard_list` | قائمة "عرفنا عن طريق" | "Heard from" list |
+| `patients.settings.changed` | تم تغيير: {} | Changed: {} |
+| `patients.settings.undo` | تراجع | Undo |
+| `patients.settings.example` | مثال: {} | Example: {} |
+| `patients.settings.saved` | تم حفظ القواعد | Rules saved |
+| `patients.settings.entry` | البلد وقواعد المرضى | Country & patient rules |
+| `patients.settings.payers_title` | جهات الدفع | Payers |
+| `patients.settings.payers_entry` | جهات الدفع | Payers |
+| `patients.settings.payer_name` | الاسم | Name |
+| `patients.settings.payer_name_ar` | الاسم بالعربية | Name (Arabic) |
+| `patients.settings.payer_name_en` | الاسم بالإنجليزية | Name (English) |
+| `patients.settings.payer_add` | إضافة جهة دفع | Add payer |
+| `patients.settings.payers_empty` | لا توجد جهات دفع بعد | No payers yet |
+| `patients.settings.using` | {} مريض | {} patients |
+| `patients.settings.flags_title` | علامات المرضى | Patient flags |
+| `patients.settings.flags_entry` | علامات المرضى | Patient flags |
+| `patients.settings.flag_colour` | اللون | Colour |
+| `patients.settings.flags_empty` | لا توجد علامات بعد | No flags yet |
+| `patients.settings.on` | مفعّل | On |
+| `patients.settings.off_switch` | متوقف | Off |
+| `patients.settings.list_empty` | لا يوجد شيء للعرض | Nothing to show |
+| `permissions.patients.alerts.view.title` | تشوفي تنبيهات المريض | See patient alerts |
+| `permissions.patients.alerts.view.hint` | الحساسية والأمراض المزمنة والأدوية والحمل اللي بتظهر في ملف المريض. | Allergies, chronic conditions, medications and pregnancy shown on the patient file. |
+| `permissions.patients.merge.title` | دمج ملفات المرضى المكررة | Merge duplicate patients |
+| `permissions.patients.merge.hint` | دمج ملفين لنفس الشخص في ملف واحد. مش ممكن التراجع عنه. | Combine two files of the same person into one. This cannot be undone. |
+| `sync.reason.contact_merged` | المريض ده اتدمج في ملف تاني. افتحي الملف الأساسي وعدّلي هناك. | This patient was merged into another record. Open the main record and make the change there. |
+| `sync.reason.pregnancy_needs_female` | الحمل بيتسجل لمريضة أنثى بس. | Pregnancy can only be added for a female patient. |
+| `sync.reason.merge_ticket_open` | خلّصي أو شيلي تذكرة الطابور بتاعة النهارده الأول، وبعدين جرّبي تاني. | Finish or remove today's queue ticket first, then try again. |
+| `patients.profile.alerts` | التنبيهات ({count}) | Alerts ({count}) |
+| `patients.profile.no_alerts` | مفيش تنبيهات | No alerts |
+| `family_self` | المريض مينفعش يبقى قريب نفسه. | A patient can't be their own relative. |
+| `family_conflict` | المريضين دول كل واحد في عيلة مختلفة. | These two patients already belong to different families. |
+| `guardian_self` | المريض مينفعش يبقى ولي أمر نفسه. | A patient can't be their own guardian. |
+| `guardian_incomplete` | اكتبي اسم ولي الأمر ورقمه وصلته مع بعض. | Enter the guardian's name, phone and relation together. |
+| `family.add_title` | ضيفي فرد من العيلة | Add a family member |
+| `family.search_label` | دوري على مريض | Find a patient |
+| `family.search_hint` | الاسم أو التليفون أو الكود | Name, phone or code |
+| `family.no_results` | مفيش حد بالاسم ده. تقدري تسجليه كمريض جديد. | Nobody found. You can register them as a new patient. |
+| `family.register_new` | سجليه كمريض جديد | Register as new patient |
+| `family.role_label` | صلة القرابة | Relation |
+| `family.picked` | بتضيفي {} | Adding {} |
+| `family.change` | غيّري | Change |
+| `family.added` | اتضاف للعيلة. | Added to the family. |
+| `family.save_add` | ضيفيه للعيلة | Add to family |
+| `patients.guardian.title` | ولي الأمر | Guardian |
+| `patients.guardian.help` | لو المريض طفل، سجّلي مين اللي بييجي بيه. تقدري تحفظي من غيره. | For a child, add who brings them. You can save without it. |
+| `patients.guardian.name` | اسم ولي الأمر | Guardian name |
+| `patients.guardian.phone` | تليفون ولي الأمر | Guardian phone |
+| `patients.guardian.relation` | صلة القرابة (مثلاً الأم) | Relation (e.g. mother) |
+| `patients.alerts.kind.chronic` | مرض مزمن | Chronic condition |
+| `patients.alerts.kind.medication` | أدوية | Medication |
+| `patients.alerts.kind.pregnancy` | حمل | Pregnancy |
+| `patients.alerts.more` | +{count} أخرى | +{count} more |
+| `patients.alerts.view` | شوفي التنبيهات | View alerts |
+| `patients.alerts.hidden_note` | تقدري تشوفي أنواع التنبيهات بس. التفاصيل للموظفين اللي معاهم صلاحية طبية. | You can see the alert types only. Details are for staff with clinical access. |
+| `patients.alerts.kind_label` | النوع | Type |
+| `patients.alerts.recheck_on` | راجعي بتاريخ {} | Check again by {} |
+| `patients.alerts.added_on` | اتضاف {} | Added {} |
+| `patients.alerts.recheck_due` | محتاج مراجعة | Check needed |
+| `patients.alerts.empty_hint` | مفيش حاجة للتنبيه. ضيفي حساسية أو مرض أو دوا عشان كل الشاشات تنبّه الفريق. | Nothing to flag. Add an allergy, condition or medication so every screen warns staff. |
+| `patients.alerts.saved_toast` | اتحفظ التنبيه | Alert saved |
+| `patients.alerts.removed_toast` | اتشال التنبيه | Alert removed |
+| `visits.slip.alerts` | تنبيه | Alert |
+| `patients.merge.same` | اختاري مريضين مختلفين للدمج. | Pick two different patients to merge. |
+| `patients.merge.step1` | ١. دوّري | 1. Find |
+| `patients.merge.step2` | ٢. قارني | 2. Compare |
+| `patients.merge.step3` | ٣. أكّدي | 3. Confirm |
+| `patients.merge.next` | التالي | Next |
+| `patients.merge.back` | رجوع | Back |
+| `patients.merge.confirm_action` | ادمجي دلوقتي | Merge now |
+| `patients.merge.keep_survivor` | احتفظي بـ {} | Keep {} |
+| `patients.merge.keep_merged` | استخدمي ده | Use this |
+| `patients.merge.no_differences` | السجلّين متطابقين. مفيش حاجة تختاريها. | Both records match. Nothing to choose. |
+| `patients.merge.reason_label` | السبب (اختياري) | Reason (optional) |
+| `patients.merge.moves_title` | اللي هيتنقل | What moves across |
+| `patients.merge.visits` | الزيارات | Visits |
+| `patients.merge.invoices` | الفواتير | Invoices |
+| `patients.merge.payments` | المدفوعات | Payments |
+| `patients.merge.appointments` | المواعيد | Appointments |
+| `patients.merge.already_merged` | واحد من المريضين اتدمج قبل كده. | One of these patients was already merged. |
+| `patients.merge.field_name` | الاسم بالكامل | Full name |
+| `patients.merge.field_phone` | التليفون | Phone |
+| `patients.merge.field_email` | الإيميل | Email |
+| `patients.merge.kept_record` | هيفضل: {} | Stays: {} |
+| `patients.merge.folded_record` | هيتدمج: {} | Folded in: {} |
+| `patients.merge.merged_banner` | الملف ده اتدمج في مريض تاني. بقى سجل للقراءة بس. | This file was merged into another patient. It is read-only history now. |
+| `patients.merge.open_survivor` | افتحي الملف الأساسي | Open the kept file |
+| `patients.timeline.f_all` | الكل | All |
+| `patients.timeline.f_visits` | الزيارات | Visits |
+| `patients.timeline.f_money` | الفلوس | Money |
+| `patients.timeline.f_appointments` | المواعيد | Appointments |
+| `patients.timeline.f_changes` | التعديلات | Changes |
+| `patients.timeline.t_visit` | زيارة | Visit |
+| `patients.timeline.t_invoice` | فاتورة {} | Invoice {} |
+| `patients.timeline.t_payment` | دفعة مستلمة {} | Payment received {} |
+| `patients.timeline.t_deposit` | عربون مستلم {} | Deposit received {} |
+| `patients.timeline.t_refund` | استرداد {} | Refund {} |
+| `patients.timeline.t_void` | فاتورة {} اتلغت | Invoice {} voided |
+| `patients.timeline.t_booked` | تم حجز موعد | Appointment booked |
+| `patients.timeline.t_cancelled` | اتلغى موعد | Appointment cancelled |
+| `patients.timeline.t_no_show` | ماجاش للموعد | Did not show up |
+| `patients.timeline.t_arrived` | وصل العيادة | Arrived at the clinic |
+| `patients.timeline.t_edited` | بيانات الملف اتعدلت | File details changed |
+| `patients.timeline.t_family` | رابط العيلة اتغير | Family link changed |
+| `patients.timeline.t_consent` | موافقة الرسايل اتغيرت | Message consent changed |
+| `patients.timeline.t_merged` | ملف تاني اتدمج | Another file merged in |
+| `patients.timeline.t_other` | نشاط | Activity |
+| `patients.timeline.from_code` | من {} | from {} |
+| `patients.timeline.start` | بداية الملف | Start of record |
+| `patients.timeline.error` | مقدرناش نحمّل السجل. | Could not load the history. |
+| `patients.email.label` | الإيميل | Email |
+| `patients.validation.email_invalid` | الإيميل ده شكله مش مظبوط | This email does not look right |
+| `patients.national_id.keep_both` | سيبهم الاتنين | Keep both |
+| `patients.national_id.open` | افتح | Open |
+| `patients.payer.name_bad` | اسم الجهة لازم يكون من ١ لـ ٨٠ حرف. | Payer name must be 1 to 80 characters. |
+| `patients.flag.name_bad` | اسم العلامة لازم يكون من ١ لـ ٣٠ حرف، ولون من القائمة. | Flag name must be 1 to 30 characters, with a colour from the palette. |
+| `patients.payer.member_bad` | رقم العضوية مينفعش يزيد عن ٤٠ حرف. | Member number can be at most 40 characters. |
+| `patients.payer.add_new` | ضيفي جهة جديدة | Add a new payer |
+| `patients.payer.kind` | النوع | Type |
+| `patients.payer.saved` | اتحفظت الجهة | Payer saved |
+| `patients.payer.change` | تغيير | Change |
+| `patients.payer.remove` | شيلي الجهة | Remove payer |
+| `patients.flag.toggle_fail` | معرفناش نغيّر العلامة. جرّبي تاني. | Could not change the flag. Try again. |

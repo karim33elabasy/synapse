@@ -1,4 +1,5 @@
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 
 /// The booking queries (specs/004 T029).
 abstract class BookingSql {
@@ -30,7 +31,7 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
 
   /// One patient's appointments, newest first.
   static const String patient =
-      '$_select WHERE a.contact_id = ? AND a.deleted_at IS NULL ORDER BY a.date DESC, a.starts DESC';
+      '$_select WHERE a.contact_id IN (${ContactRoot.ids}) AND a.deleted_at IS NULL ORDER BY a.date DESC, a.starts DESC';
 
   /// A branch's appointments from a day on (the confirm list and its next working day).
   static const String branchFrom =

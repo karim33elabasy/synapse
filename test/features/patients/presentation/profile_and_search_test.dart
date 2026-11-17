@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
 
 import '../../../helpers/fake_patients.dart';
+import '../../../helpers/fake_session_repo.dart';
 import '../../../helpers/pump_app.dart';
 
 Finder _in(String key) =>
@@ -33,7 +35,11 @@ void main() {
   testWidgets('search field filters as you type and shows a register action when empty', (
     WidgetTester tester,
   ) async {
-    await pumpApp(tester, router: AppRouter.create());
+    await pumpApp(
+      tester,
+      router: AppRouter.create(),
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+    );
     expect(find.text('Mona Ali'), findsOneWidget);
     await tester.enterText(_in('patients_search'), 'احمد');
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
@@ -50,7 +56,11 @@ void main() {
   });
 
   testWidgets('a typed number carries over as the phone', (WidgetTester tester) async {
-    await pumpApp(tester, router: AppRouter.create());
+    await pumpApp(
+      tester,
+      router: AppRouter.create(),
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+    );
     await tester.enterText(_in('patients_search'), '01199999999');
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const ValueKey<String>('register_typed')));
@@ -61,7 +71,11 @@ void main() {
   testWidgets('Ctrl+K opens the overlay; arrow keys and Enter open a patient', (
     WidgetTester tester,
   ) async {
-    await pumpApp(tester, router: AppRouter.create());
+    await pumpApp(
+      tester,
+      router: AppRouter.create(),
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+    );
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -78,7 +92,11 @@ void main() {
   });
 
   testWidgets('overlay: nothing found offers to register; Esc closes', (WidgetTester tester) async {
-    await pumpApp(tester, router: AppRouter.create());
+    await pumpApp(
+      tester,
+      router: AppRouter.create(),
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+    );
     await tester.tap(find.byKey(const ValueKey<String>('global_search_trigger')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey<String>('overlay_search_field')), 'Nobody');
@@ -94,7 +112,11 @@ void main() {
     WidgetTester tester,
   ) async {
     final String id = repo.patients.last.id;
-    await pumpApp(tester, router: AppRouter.create(initialLocation: '/patients/$id'));
+    await pumpApp(
+      tester,
+      router: AppRouter.create(initialLocation: '/patients/$id'),
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+    );
     expect(find.text('Details'), findsOneWidget);
     expect(find.text('Mona Ali'), findsWidgets);
     expect(find.text('LOC-A-000002'), findsWidgets);
@@ -137,7 +159,11 @@ void main() {
     WidgetTester tester,
   ) async {
     final String id = repo.patients.first.id;
-    await pumpApp(tester, router: AppRouter.create(initialLocation: '/patients/$id'));
+    await pumpApp(
+      tester,
+      router: AppRouter.create(initialLocation: '/patients/$id'),
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+    );
     await tester.tap(find.byKey(const ValueKey<String>('profile_edit')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('segment_BirthMode.age')));
@@ -161,7 +187,11 @@ void main() {
         familyOfPatientId: monaId,
       ),
     );
-    await pumpApp(tester, router: AppRouter.create(initialLocation: '/patients/$monaId'));
+    await pumpApp(
+      tester,
+      router: AppRouter.create(initialLocation: '/patients/$monaId'),
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+    );
     expect(find.text('Family'), findsOneWidget);
     expect(find.text('Omar Ali'), findsOneWidget);
     await tester.tap(find.text('Omar Ali'));
@@ -171,7 +201,11 @@ void main() {
   });
 
   testWidgets('unknown patient id shows not found with a way back', (WidgetTester tester) async {
-    await pumpApp(tester, router: AppRouter.create(initialLocation: '/patients/nope'));
+    await pumpApp(
+      tester,
+      router: AppRouter.create(initialLocation: '/patients/nope'),
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+    );
     expect(find.text('We could not find this patient'), findsOneWidget);
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
@@ -181,7 +215,11 @@ void main() {
   testWidgets('keyboard only: F2, register, open from the table with arrows and Enter', (
     WidgetTester tester,
   ) async {
-    await pumpApp(tester, router: AppRouter.create());
+    await pumpApp(
+      tester,
+      router: AppRouter.create(),
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+    );
     await tester.sendKeyEvent(LogicalKeyboardKey.f2);
     await tester.pumpAndSettle();
     tester.testTextInput.enterText('Keyboard User');
