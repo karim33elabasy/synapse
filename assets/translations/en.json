@@ -1344,7 +1344,9 @@
       "reschedule_save": "Save the new time",
       "changed": "Saved",
       "week_doctor": "Doctor",
-      "clash_hint": "Two PCs booked the same doctor at the same time. Open the calendar to move one of them."
+      "clash_hint": "Two PCs booked the same doctor at the same time. Open the calendar to move one of them.",
+      "show_all": "Show all controls",
+      "show_less": "Show less"
     },
     "confirm": {
       "heading": "Bookings for {}",

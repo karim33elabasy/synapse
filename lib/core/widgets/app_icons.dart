@@ -49,6 +49,7 @@ abstract class AppIcons {
   static const IconData backspace = LucideIcons.delete;
   static const IconData userSwitch = LucideIcons.userRoundCog;
   static const IconData chevronDown = LucideIcons.chevronDown;
+  static const IconData chevronUp = LucideIcons.chevronUp;
   static const IconData eye = LucideIcons.eye;
   static const IconData eyeOff = LucideIcons.eyeOff;
   static const IconData branch = LucideIcons.building2;

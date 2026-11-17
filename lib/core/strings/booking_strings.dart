@@ -190,4 +190,6 @@ abstract class BookingStrings {
   static const String conflictKeepBoth = 'conflict.keep_both';
   static const String conflictSuggested = 'conflict.suggested';
   static const String conflictBookedBy = 'conflict.booked_by';
+  static const String calendarShowAll = 'booking.calendar.show_all';
+  static const String calendarShowLess = 'booking.calendar.show_less';
 }

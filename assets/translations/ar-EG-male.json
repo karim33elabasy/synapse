@@ -346,7 +346,9 @@
       },
       "reschedule_title": "غيّر المعاد",
       "reschedule_save": "احفظ المعاد الجديد",
-      "mark_no_shows": "سجّل {} مجوش"
+      "mark_no_shows": "سجّل {} مجوش",
+      "show_all": "اعرض كل الأدوات",
+      "show_less": "اعرض أقل"
     },
     "settings": {
       "save": "احفظ",

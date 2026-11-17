@@ -4,12 +4,14 @@ import 'dart:ui' as ui;
 import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
+import 'package:synapse/core/theme/app_motion.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -21,6 +23,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
+import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_states.dart';
@@ -60,7 +63,135 @@ class CalendarScreen extends StatefulWidget {
 class _CalendarScreenState extends State<CalendarScreen> {
   CalendarTab _tab = CalendarTab.day;
 
+  /// Scrolls whichever view is open (the day grid, the week or the confirm list). The header
+  /// follows it: it folds to one row when the user scrolls down and opens again at the top.
+  final ScrollController _scroll = ScrollController();
+
+  /// The page's own focus, so its keys work as soon as it opens (the shell holds the focus first).
+  final FocusNode _focus = FocusNode(debugLabel: 'calendar');
+  bool _collapsed = false;
+
+  /// A window too short for the full header: it starts folded and only the user opens it.
+  bool? _short;
+
+  /// Where the last scroll down started from (0 at the top, or where the user opened the header).
+  double _anchor = 0;
+
+  static const double _shortHeight = 700;
+  static const double _collapseAfter = 24;
+  static const double _pageStep = 0.8;
+  static const double _narrowBar = 600;
+  static const double _weekMinWidth = 980;
+
   CalendarCubit get _cubit => context.read<CalendarCubit>();
+
+  double get _offset => _scroll.hasClients ? _scroll.positions.last.pixels : 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _focus.requestFocus();
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool short = MediaQuery.sizeOf(context).height < _shortHeight;
+    if (short != _short) {
+      _short = short;
+      if (short) {
+        _collapsed = true;
+      } else if (_offset <= 0) {
+        _collapsed = false;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scroll.hasClients) {
+      return;
+    }
+    final ScrollPosition p = _scroll.positions.last;
+    final double px = p.pixels;
+    if (px < _anchor) {
+      _anchor = px < 0 ? 0 : px;
+    }
+    if (!_collapsed && px > _anchor + _collapseAfter) {
+      _setCollapsed(true);
+    } else if (_collapsed && px <= 0 && p.maxScrollExtent > 0 && _short != true) {
+      // Back at the top. Not when nothing is left to scroll: folding made everything fit, and
+      // opening again would only start the same fold on the next touch.
+      _setCollapsed(false);
+    }
+  }
+
+  void _setCollapsed(bool value) {
+    if (_collapsed == value) {
+      return;
+    }
+    _collapsed = value;
+    // A focused control of the form that leaves must not take the page's keys with it.
+    if (_focus.hasFocus) {
+      _focus.requestFocus();
+    }
+    // A scroll position can change while the frame is being laid out; rebuild after it.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {});
+        }
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
+  /// The user opens or folds the header. Opened in the middle of the day it stays open until the
+  /// next scroll down.
+  void _toggle(bool collapsed) {
+    _anchor = _offset < 0 ? 0 : _offset;
+    _setCollapsed(collapsed);
+  }
+
+  /// Scrolls the open view by a share of what is visible (Page Up, Page Down, Home, End).
+  void _scrollBy(double pages) {
+    if (!_scroll.hasClients) {
+      return;
+    }
+    final ScrollPosition p = _scroll.positions.last;
+    final double target = (p.pixels + pages * p.viewportDimension).clamp(
+      p.minScrollExtent,
+      p.maxScrollExtent,
+    );
+    unawaited(
+      p.animateTo(
+        target,
+        duration: AppMotion.of(context, AppMotion.quick),
+        curve: AppMotion.easeOut,
+      ),
+    );
+  }
+
+  void _showTab(CalendarTab t) {
+    setState(() {
+      _tab = t;
+      // The new view starts at its top.
+      _anchor = 0;
+      _collapsed = _short ?? false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,41 +210,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
             const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
                 _cubit.moveDay(rtl ? -1 : 1),
             const SingleActivator(LogicalKeyboardKey.keyT): _cubit.goToday,
+            // The open view scrolls from the keyboard wherever the focus is on the page.
+            const SingleActivator(LogicalKeyboardKey.pageDown): () => _scrollBy(_pageStep),
+            const SingleActivator(LogicalKeyboardKey.pageUp): () => _scrollBy(-_pageStep),
+            const SingleActivator(LogicalKeyboardKey.home): () =>
+                _scrollBy(double.negativeInfinity),
+            const SingleActivator(LogicalKeyboardKey.end): () => _scrollBy(double.infinity),
           },
           child: Focus(
+            focusNode: _focus,
             autofocus: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                AppPageHeader(
-                  title: BookingStrings.calendarTitle.tr(),
-                  primaryAction: widget.canManage
-                      ? AppButton(
-                          key: const ValueKey<String>('calendar_book'),
-                          label: BookingStrings.book.tr(),
-                          icon: AppIcons.add,
-                          shortcutHint: 'Ctrl+B',
-                          onPressed: () => unawaited(openBookSheet(context)),
-                        )
-                      : null,
-                ),
-                AppTabs<CalendarTab>(
-                  value: _tab,
-                  onChanged: (CalendarTab t) => setState(() => _tab = t),
-                  tabs: <AppTab<CalendarTab>>[
-                    AppTab<CalendarTab>(value: CalendarTab.day, label: BookingStrings.tabDay.tr()),
-                    AppTab<CalendarTab>(
-                      value: CalendarTab.week,
-                      label: BookingStrings.tabWeek.tr(),
-                    ),
-                    AppTab<CalendarTab>(
-                      value: CalendarTab.confirm,
-                      label: BookingStrings.tabConfirm.tr(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSizes.s16),
-                if (_tab != CalendarTab.confirm) _dayBar(context, s),
+                _header(context, s),
                 Expanded(
                   child: !s.loaded
                       ? const AppSkeleton(rows: 4)
@@ -131,38 +241,272 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
-  Widget _dayBar(BuildContext context, CalendarState s) {
-    final String lang = context.locale.languageCode;
-    final DateTime? d = s.day;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
-      child: Row(
-        spacing: AppSizes.s8,
-        children: <Widget>[
-          AppIconButton(
-            key: const ValueKey<String>('calendar_prev'),
-            icon: AppIcons.back(context),
-            tooltip: BookingStrings.previous.tr(),
-            onPressed: () => _cubit.moveDay(-1),
-          ),
-          AppButton(
-            key: const ValueKey<String>('calendar_today'),
-            label: BookingStrings.goToday.tr(),
-            variant: AppButtonVariant.secondary,
-            shortcutHint: 'T',
-            onPressed: _cubit.goToday,
-          ),
-          AppIconButton(
-            key: const ValueKey<String>('calendar_next'),
-            icon: AppIcons.next(context),
-            tooltip: BookingStrings.next.tr(),
-            onPressed: () => _cubit.moveDay(1),
-          ),
-          if (d != null) Text(DateFormat('EEEE d MMMM', lang).format(d), style: context.type.title),
-        ],
+  // Header -----------------------------------------------------------------------------------
+
+  /// Everything above the view. Full: title, tabs, day, doctor, legend and the late strip. Folded:
+  /// one row with the day, what is shown and "Book". The height change is animated; the two forms
+  /// cross-fade.
+  Widget _header(BuildContext context, CalendarState s) {
+    return AnimatedSize(
+      key: const ValueKey<String>('calendar_header'),
+      duration: AppMotion.of(context, AppMotion.gentle),
+      curve: AppMotion.emphasized,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: AppMotion.of(context, AppMotion.quick),
+        switchInCurve: AppMotion.easeOut,
+        switchOutCurve: AppMotion.easeOut,
+        // The form that leaves does not hold the height: it fades out over the new one.
+        layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            for (final Widget w in previous)
+              PositionedDirectional(top: 0, start: 0, end: 0, child: IgnorePointer(child: w)),
+            ?current,
+          ],
+        ),
+        child: _collapsed
+            ? KeyedSubtree(
+                key: const ValueKey<String>('calendar_header_compact'),
+                child: _compactBar(context, s),
+              )
+            : KeyedSubtree(
+                key: const ValueKey<String>('calendar_header_full'),
+                child: _fullHeader(context, s),
+              ),
       ),
     );
   }
+
+  Widget? _bookButton(BuildContext context, {bool hint = true}) => widget.canManage
+      ? AppButton(
+          key: const ValueKey<String>('calendar_book'),
+          label: BookingStrings.book.tr(),
+          icon: AppIcons.add,
+          shortcutHint: hint ? 'Ctrl+B' : null,
+          onPressed: () => unawaited(openBookSheet(context)),
+        )
+      : null;
+
+  DoctorEntity? _weekDoctor(CalendarState s) =>
+      s.doctors.where((DoctorEntity d) => d.id == s.weekDoctorId).firstOrNull;
+
+  Widget _fullHeader(BuildContext context, CalendarState s) {
+    final List<AppointmentEntity> late = s.lateToClose;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        AppPageHeader(
+          title: BookingStrings.calendarTitle.tr(),
+          primaryAction: _bookButton(context),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              // Tabs and the day share a row when the width allows, and wrap when it does not.
+              child: Wrap(
+                spacing: AppSizes.s24,
+                runSpacing: AppSizes.s8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  AppTabs<CalendarTab>(
+                    value: _tab,
+                    onChanged: _showTab,
+                    tabs: <AppTab<CalendarTab>>[
+                      AppTab<CalendarTab>(
+                        value: CalendarTab.day,
+                        label: BookingStrings.tabDay.tr(),
+                      ),
+                      AppTab<CalendarTab>(
+                        value: CalendarTab.week,
+                        label: BookingStrings.tabWeek.tr(),
+                      ),
+                      AppTab<CalendarTab>(
+                        value: CalendarTab.confirm,
+                        label: BookingStrings.tabConfirm.tr(),
+                      ),
+                    ],
+                  ),
+                  if (_tab != CalendarTab.confirm)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: AppSizes.s8,
+                      children: <Widget>[
+                        ..._dayButtons(context),
+                        if (s.day != null)
+                          Flexible(
+                            child: Text(
+                              DateFormat('EEEE d MMMM', context.locale.languageCode).format(s.day!),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.type.title,
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            AppIconButton(
+              key: const ValueKey<String>('calendar_collapse'),
+              icon: AppIcons.chevronUp,
+              tooltip: BookingStrings.calendarShowLess.tr(),
+              onPressed: () => _toggle(true),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSizes.s12),
+        if (_tab == CalendarTab.week)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: AppSelect<DoctorEntity>(
+                  key: const ValueKey<String>('week_doctor'),
+                  label: BookingStrings.weekDoctor.tr(),
+                  items: s.doctors,
+                  labelOf: (DoctorEntity d) => d.displayName,
+                  value: _weekDoctor(s),
+                  placeholder: BookingStrings.weekDoctor.tr(),
+                  onChanged: (DoctorEntity d) => _cubit.chooseWeekDoctor(d.id),
+                ),
+              ),
+            ),
+          ),
+        if (_tab == CalendarTab.day)
+          // The legend is one line that scrolls sideways; it never stacks rows above the grid.
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+            child: SingleChildScrollView(
+              key: const ValueKey<String>('calendar_legend'),
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: AppSizes.s8,
+                children: <Widget>[
+                  for (final AppointmentStatus st in AppointmentStatus.values)
+                    AppStatusChip(
+                      label: appointmentStatusLabel(st),
+                      tone: appointmentStatusTone(st),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        if (_tab == CalendarTab.day && widget.canManage && late.isNotEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+            child: AppCard(
+              child: Row(
+                children: <Widget>[
+                  Expanded(child: Text(BookingStrings.late.tr(), style: context.type.bodyStrong)),
+                  AppButton(
+                    key: const ValueKey<String>('mark_no_shows'),
+                    label: BookingStrings.markNoShows.tr(args: <String>['${late.length}']),
+                    variant: AppButtonVariant.secondary,
+                    onPressed: () => unawaited(_cubit.noShow(late)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// One row: the day with previous, today and next; what is shown as a chip; "Book". A tap on
+  /// the day, the chip or the arrow opens the full header.
+  Widget _compactBar(BuildContext context, CalendarState s) {
+    final String lang = context.locale.languageCode;
+    final int late = _tab == CalendarTab.day && widget.canManage ? s.lateToClose.length : 0;
+    final String title = _tab == CalendarTab.confirm
+        ? BookingStrings.tabConfirm.tr()
+        : (s.day == null ? '' : DateFormat('EEE d MMM', lang).format(s.day!));
+    final String chip = switch (_tab) {
+      CalendarTab.day => BookingStrings.tabDay.tr(),
+      CalendarTab.week => _weekDoctor(s)?.displayName ?? BookingStrings.tabWeek.tr(),
+      CalendarTab.confirm => '',
+    };
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) {
+          final bool narrow = box.maxWidth < _narrowBar;
+          final Widget? book = _bookButton(context, hint: !narrow);
+          return Row(
+            spacing: AppSizes.s8,
+            children: <Widget>[
+              if (_tab != CalendarTab.confirm) ..._dayButtons(context, hint: !narrow),
+              Expanded(
+                child: AppPressable(
+                  key: const ValueKey<String>('calendar_compact_date'),
+                  semanticLabel: title,
+                  onPressed: () => _toggle(false),
+                  builder: (BuildContext context, PressState _) => Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(vertical: AppSizes.s8),
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.type.title,
+                    ),
+                  ),
+                ),
+              ),
+              if (late > 0)
+                AppStatusChip(
+                  label: '$late · ${BookingStrings.late.tr()}',
+                  tone: AppTone.warning,
+                  icon: AppIcons.warning,
+                ),
+              if (chip.isNotEmpty && !narrow)
+                Flexible(
+                  child: AppChip(
+                    key: const ValueKey<String>('calendar_compact_chip'),
+                    label: chip,
+                    icon: _tab == CalendarTab.week ? AppIcons.doctors : AppIcons.calendar,
+                    selected: true,
+                    onPressed: () => _toggle(false),
+                  ),
+                ),
+              ?book,
+              AppIconButton(
+                key: const ValueKey<String>('calendar_expand'),
+                icon: AppIcons.chevronDown,
+                tooltip: BookingStrings.calendarShowAll.tr(),
+                onPressed: () => _toggle(false),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  List<Widget> _dayButtons(BuildContext context, {bool hint = true}) => <Widget>[
+    AppIconButton(
+      key: const ValueKey<String>('calendar_prev'),
+      icon: AppIcons.back(context),
+      tooltip: BookingStrings.previous.tr(),
+      onPressed: () => _cubit.moveDay(-1),
+    ),
+    AppButton(
+      key: const ValueKey<String>('calendar_today'),
+      label: BookingStrings.goToday.tr(),
+      variant: AppButtonVariant.secondary,
+      shortcutHint: hint ? 'T' : null,
+      onPressed: _cubit.goToday,
+    ),
+    AppIconButton(
+      key: const ValueKey<String>('calendar_next'),
+      icon: AppIcons.next(context),
+      tooltip: BookingStrings.next.tr(),
+      onPressed: () => _cubit.moveDay(1),
+    ),
+  ];
 
   // Day --------------------------------------------------------------------------------------
 
@@ -186,68 +530,36 @@ class _CalendarScreenState extends State<CalendarScreen> {
           isActive: false,
         ),
     ];
-    final List<AppointmentEntity> late = s.lateToClose;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Wrap(
-          spacing: AppSizes.s8,
-          runSpacing: AppSizes.s8,
-          children: <Widget>[
-            for (final AppointmentStatus st in AppointmentStatus.values)
-              AppStatusChip(label: appointmentStatusLabel(st), tone: appointmentStatusTone(st)),
-          ],
-        ),
-        const SizedBox(height: AppSizes.s12),
-        if (widget.canManage && late.isNotEmpty)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
-            child: AppCard(
-              child: Row(
-                children: <Widget>[
-                  Expanded(child: Text(BookingStrings.late.tr(), style: context.type.bodyStrong)),
-                  AppButton(
-                    key: const ValueKey<String>('mark_no_shows'),
-                    label: BookingStrings.markNoShows.tr(args: <String>['${late.length}']),
-                    variant: AppButtonVariant.secondary,
-                    onPressed: () => unawaited(_cubit.noShow(late)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        Expanded(
-          child: all.isEmpty && doctors.isEmpty
-              ? AppEmptyState(icon: AppIcons.calendar, title: BookingStrings.noBookingsDay.tr())
-              : DayGrid(
-                  day: s.day ?? s.today ?? DateTime.now(),
-                  doctors: doctors,
-                  appointments: all,
-                  hours: s.hours,
-                  clashIds: s.calendar.clashIds,
-                  isLate: s.isLate,
-                  onOpen: (AppointmentEntity a) async {
-                    if (s.calendar.clashIds.contains(a.id) && widget.openConflictOf != null) {
-                      if (await widget.openConflictOf!(context, a.id)) {
-                        return;
-                      }
-                    }
-                    if (context.mounted) {
-                      await _details(context, a);
-                    }
-                  },
-                  canMove: widget.canManage,
-                  onDrop: (AppointmentEntity a, String doctorId, int startsMin) async {
-                    await _cubit.reschedule(
-                      a,
-                      s.day ?? DateTime.parse(a.date),
-                      startsMin,
-                      doctorId: doctorId == a.doctorId ? null : doctorId,
-                    );
-                  },
-                ),
-        ),
-      ],
+    if (all.isEmpty && doctors.isEmpty) {
+      return AppEmptyState(icon: AppIcons.calendar, title: BookingStrings.noBookingsDay.tr());
+    }
+    return DayGrid(
+      day: s.day ?? s.today ?? DateTime.now(),
+      doctors: doctors,
+      appointments: all,
+      hours: s.hours,
+      clashIds: s.calendar.clashIds,
+      isLate: s.isLate,
+      verticalController: _scroll,
+      onOpen: (AppointmentEntity a) async {
+        if (s.calendar.clashIds.contains(a.id) && widget.openConflictOf != null) {
+          if (await widget.openConflictOf!(context, a.id)) {
+            return;
+          }
+        }
+        if (context.mounted) {
+          await _details(context, a);
+        }
+      },
+      canMove: widget.canManage,
+      onDrop: (AppointmentEntity a, String doctorId, int startsMin) async {
+        await _cubit.reschedule(
+          a,
+          s.day ?? DateTime.parse(a.date),
+          startsMin,
+          doctorId: doctorId == a.doctorId ? null : doctorId,
+        );
+      },
     );
   }
 
@@ -349,48 +661,51 @@ class _CalendarScreenState extends State<CalendarScreen> {
   // Week -------------------------------------------------------------------------------------
 
   Widget _weekView(BuildContext context, CalendarState s) {
-    final DoctorEntity? doctor = s.doctors
-        .where((DoctorEntity d) => d.id == s.weekDoctorId)
-        .firstOrNull;
+    final DoctorEntity? doctor = _weekDoctor(s);
     final DateTime base = s.day ?? s.today ?? DateTime.now();
     final DateTime start = s.weekStartOf(base);
-    return ListView(
-      children: <Widget>[
-        AppSelect<DoctorEntity>(
-          key: const ValueKey<String>('week_doctor'),
-          label: BookingStrings.weekDoctor.tr(),
-          items: s.doctors,
-          labelOf: (DoctorEntity d) => d.displayName,
-          value: doctor,
-          placeholder: BookingStrings.weekDoctor.tr(),
-          onChanged: (DoctorEntity d) => _cubit.chooseWeekDoctor(d.id),
-        ),
-        const SizedBox(height: AppSizes.s12),
-        if (doctor != null)
-          AppWeekGrid<DoctorEntity>(
-            rows: <DoctorEntity>[doctor],
-            rowLabel: (DoctorEntity d) => d.displayName,
-            weekStart: s.rules.weekStart,
-            today: s.today ?? base,
-            blocksFor: (DoctorEntity d, int weekday) {
-              final DateTime day = DateTime(
-                start.year,
-                start.month,
-                start.day + (weekday - s.rules.weekStart + 7) % 7,
-              );
-              final String key = _dayKey(day);
-              return <Widget>[
-                for (final AppointmentEntity a in s.week.where(
-                  (AppointmentEntity x) => x.date == key && x.status.isLive,
-                ))
-                  AppStatusChip(
-                    label: '${_time(a)} ${a.patientName ?? ''}',
-                    tone: appointmentStatusTone(a.status),
-                  ),
-              ];
-            },
-          ),
-      ],
+    if (doctor == null) {
+      return const SizedBox.shrink();
+    }
+    final Widget grid = AppWeekGrid<DoctorEntity>(
+      rows: <DoctorEntity>[doctor],
+      rowLabel: (DoctorEntity d) => d.displayName,
+      weekStart: s.rules.weekStart,
+      today: s.today ?? base,
+      blocksFor: (DoctorEntity d, int weekday) {
+        final DateTime day = DateTime(
+          start.year,
+          start.month,
+          start.day + (weekday - s.rules.weekStart + 7) % 7,
+        );
+        final String key = _dayKey(day);
+        return <Widget>[
+          for (final AppointmentEntity a in s.week.where(
+            (AppointmentEntity x) => x.date == key && x.status.isLive,
+          ))
+            AppStatusChip(
+              label: '${_time(a)} ${a.patientName ?? ''}',
+              tone: appointmentStatusTone(a.status),
+            ),
+        ];
+      },
+    );
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) => ListView(
+        key: const ValueKey<String>('week_list'),
+        controller: _scroll,
+        children: <Widget>[
+          // Seven readable days: on a narrow window the week scrolls sideways instead of
+          // squeezing each day.
+          if (box.maxWidth >= _weekMinWidth)
+            grid
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(width: _weekMinWidth, child: grid),
+            ),
+        ],
+      ),
     );
   }
 
@@ -408,6 +723,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       ConfirmState.noAnswer => BookingStrings.confirmStateNoAnswer,
     }.tr();
     return ListView(
+      controller: _scroll,
       children: <Widget>[
         Text(
           BookingStrings.confirmHeading.tr(
