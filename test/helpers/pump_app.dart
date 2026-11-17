@@ -31,8 +31,13 @@ class FileAssetLoader extends AssetLoader {
 
   @override
   Future<Map<String, dynamic>?> load(String path, Locale locale) async {
-    return jsonDecode(File('$path/${locale.languageCode}.json').readAsStringSync())
-        as Map<String, dynamic>;
+    // Same file naming as the app: ar-EG.json for Locale('ar', 'EG'), ar.json for Locale('ar').
+    final String tag = locale.countryCode == null
+        ? locale.languageCode
+        : '${locale.languageCode}-${locale.countryCode}';
+    final File file = File('$path/$tag.json');
+    final File chosen = file.existsSync() ? file : File('$path/${locale.languageCode}.json');
+    return jsonDecode(chosen.readAsStringSync()) as Map<String, dynamic>;
   }
 }
 

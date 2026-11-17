@@ -298,7 +298,7 @@ void main() {
   });
 
   testWidgets('the whole flow works in Arabic, mirrored', (WidgetTester tester) async {
-    await open(tester, locale: const Locale('ar'));
+    await open(tester, locale: const Locale('ar', 'EG'));
     expect(find.text('سجّلي دخول على سيناپس'), findsOneWidget);
     expect(find.text('اكتبي اسم الدخول'), findsOneWidget);
     await signIn(tester);

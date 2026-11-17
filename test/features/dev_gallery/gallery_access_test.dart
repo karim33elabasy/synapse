@@ -57,7 +57,8 @@ void main() {
     expect(find.byKey(const ValueKey<String>('rail_gallery')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('language_switch')));
     // Let the menu finish opening before choosing from it.
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.byKey(const ValueKey<String>('language_egyptian')));
     // The menu closes first, then the words load in real time and the page rebuilds.
     await tester.pump(const Duration(milliseconds: 300));

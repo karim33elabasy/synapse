@@ -427,7 +427,7 @@ void main() {
     await open(tester, <SignedInMemberEntity>[
       _person('mona', 'منى علي'),
       _person('hala', 'هالة سمير'),
-    ], locale: const Locale('ar'));
+    ], locale: const Locale('ar', 'EG'));
     expect(find.text('مين اللي شغّال؟'), findsOneWidget);
     expect(Directionality.of(tester.element(find.text('مين اللي شغّال؟'))), TextDirection.rtl);
     await tester.tap(find.byKey(const ValueKey<String>('person_mona')));

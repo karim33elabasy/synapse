@@ -103,7 +103,7 @@ void main() {
   });
 
   testWidgets('in Arabic the same states read in Arabic', (WidgetTester tester) async {
-    await pump(tester, locale: const Locale('ar'));
+    await pump(tester, locale: const Locale('ar', 'EG'));
     await emit(tester, const SyncStatusEntity(state: SyncState.offline));
     expect(find.text('شغّالين من غير نت'), findsOneWidget);
   });

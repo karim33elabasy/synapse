@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
@@ -15,6 +16,7 @@ import 'package:synapse/features/patients/domain/params/update_patient_params.da
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
 
 import '../helpers/fake_patients.dart';
+import '../helpers/fake_session_repo.dart';
 import '../helpers/pump_app.dart';
 
 /// Whole-screen pictures. They are the visual record of each story and guard the layout.
@@ -32,6 +34,7 @@ void main() {
     testWidgets('shell empty patients ${combo.name}', (WidgetTester tester) async {
       await pumpApp(
         tester,
+        providers: <SingleChildWidget>[lockedSessionProvider()],
         router: AppRouter.create(),
         locale: combo.locale,
         mode: combo.dark ? ThemeModeSetting.dark : ThemeModeSetting.light,
@@ -46,6 +49,7 @@ void main() {
   testWidgets('shell at tablet width ar', (WidgetTester tester) async {
     await pumpApp(
       tester,
+      providers: <SingleChildWidget>[lockedSessionProvider()],
       router: AppRouter.create(),
       locale: const Locale('ar'),
       size: const Size(800, 768),
@@ -74,6 +78,7 @@ void main() {
       await seed(getIt<PatientsRepo>() as FakePatientsRepo);
       await pumpApp(
         tester,
+        providers: <SingleChildWidget>[lockedSessionProvider()],
         router: AppRouter.create(),
         locale: combo.locale,
         mode: combo.dark ? ThemeModeSetting.dark : ThemeModeSetting.light,
@@ -88,6 +93,7 @@ void main() {
       await seed(getIt<PatientsRepo>() as FakePatientsRepo);
       await pumpApp(
         tester,
+        providers: <SingleChildWidget>[lockedSessionProvider()],
         router: AppRouter.create(initialLocation: '/patients/new?phone=01555555555'),
         locale: combo.locale,
         mode: combo.dark ? ThemeModeSetting.dark : ThemeModeSetting.light,
@@ -103,6 +109,7 @@ void main() {
   testWidgets('register sheet with errors ar', (WidgetTester tester) async {
     await pumpApp(
       tester,
+      providers: <SingleChildWidget>[lockedSessionProvider()],
       router: AppRouter.create(initialLocation: '/patients/new'),
       locale: const Locale('ar'),
     );
@@ -113,7 +120,11 @@ void main() {
 
   testWidgets('search with no result en', (WidgetTester tester) async {
     await seed(getIt<PatientsRepo>() as FakePatientsRepo);
-    await pumpApp(tester, router: AppRouter.create());
+    await pumpApp(
+      tester,
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+      router: AppRouter.create(),
+    );
     await tester.enterText(
       find.descendant(
         of: find.byKey(const ValueKey<String>('patients_search')),
@@ -156,6 +167,7 @@ void main() {
       );
       await pumpApp(
         tester,
+        providers: <SingleChildWidget>[lockedSessionProvider()],
         router: AppRouter.create(initialLocation: '/patients/$id'),
         locale: combo.locale,
         mode: combo.dark ? ThemeModeSetting.dark : ThemeModeSetting.light,
@@ -174,6 +186,7 @@ void main() {
     );
     await pumpApp(
       tester,
+      providers: <SingleChildWidget>[lockedSessionProvider()],
       router: AppRouter.create(initialLocation: '/patients/${repo.patients.first.id}'),
     );
     await tester.tap(find.byKey(const ValueKey<String>('profile_edit')));
@@ -183,7 +196,12 @@ void main() {
 
   testWidgets('global search overlay ar', (WidgetTester tester) async {
     await seed(getIt<PatientsRepo>() as FakePatientsRepo);
-    await pumpApp(tester, router: AppRouter.create(), locale: const Locale('ar'));
+    await pumpApp(
+      tester,
+      providers: <SingleChildWidget>[lockedSessionProvider()],
+      router: AppRouter.create(),
+      locale: const Locale('ar'),
+    );
     await tester.tap(find.byKey(const ValueKey<String>('global_search_trigger')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey<String>('overlay_search_field')), 'علي');
@@ -202,6 +220,7 @@ void main() {
       );
     await pumpApp(
       tester,
+      providers: <SingleChildWidget>[lockedSessionProvider()],
       router: AppRouter.create(initialLocation: '/dev/gallery'),
       size: const Size(1366, 1400),
       settle: false,

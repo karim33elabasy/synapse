@@ -189,7 +189,7 @@ void main() {
   });
 
   testWidgets('in Arabic the item reads in Arabic', (WidgetTester tester) async {
-    await pump(tester, locale: const Locale('ar'));
+    await pump(tester, locale: const Locale('ar', 'EG'));
     expect(find.textContaining('مريض جديد'), findsOneWidget);
     expect(find.textContaining('الحساب اتقفل'), findsOneWidget);
   });

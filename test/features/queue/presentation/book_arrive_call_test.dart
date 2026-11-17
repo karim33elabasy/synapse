@@ -277,6 +277,7 @@ void main() {
     expect(cubit.state.liveCount('d1'), 1);
     expect(cubit.state.liveCount('d2'), 1);
 
-    await cubit.close();
+    // Stream cancels finish on real async work, which fake async never runs.
+    await tester.runAsync(() => cubit.close().timeout(const Duration(seconds: 5)));
   });
 }

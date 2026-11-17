@@ -6,6 +6,7 @@ import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
+import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/age_util.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -46,6 +47,7 @@ import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase
 import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
 
 import 'fake_clock.dart';
+import 'in_memory_secure_store.dart';
 
 /// In-memory patients for widget tests (widget tests cannot wait on real file IO).
 /// The real data source is tested separately against a real database.
@@ -367,6 +369,9 @@ FakePatientsRepo registerFakeLocator([FakePatientsRepo? repo]) {
   getIt.registerLazySingleton(() => ToggleFlagUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetConsentUsecase(repo: getIt()));
   getIt.registerSingleton<ClinicRulesWatcher>(ClinicRulesWatcher(watchClinicRules: _NoRules()));
+  getIt.registerLazySingleton<ClinicClosedNotice>(
+    () => ClinicClosedNotice(store: InMemorySecureStore()),
+  );
   return r;
 }
 
