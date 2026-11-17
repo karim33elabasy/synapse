@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/data/licence_local_datasource.dart';
@@ -14,6 +16,14 @@ class LicenceRepositoryImpl implements LicenceRepository {
   static Failure _fail(Object e, StackTrace s) =>
       StorageFailure(errorMessage: e.runtimeType.toString(), errorTrace: '$s');
 
+  /// A read error becomes a [Left] value on the stream. (`handleError` would drop it: its
+  /// return value is ignored, so listeners never heard about the failure.)
+  static StreamTransformer<Either<Failure, T>, Either<Failure, T>> _asLeft<T>() =>
+      StreamTransformer<Either<Failure, T>, Either<Failure, T>>.fromHandlers(
+        handleError: (Object e, StackTrace s, EventSink<Either<Failure, T>> sink) =>
+            sink.add(Left<Failure, T>(_fail(e, s))),
+      );
+
   @override
   LicenceClockStore get clockStore => local;
 
@@ -22,7 +32,7 @@ class LicenceRepositoryImpl implements LicenceRepository {
     return local
         .watchPeriods()
         .map<Either<Failure, List<LicencePeriod>>>(Right.new)
-        .handleError((Object e, StackTrace s) => Left<Failure, List<LicencePeriod>>(_fail(e, s)));
+        .transform(_asLeft<List<LicencePeriod>>());
   }
 
   @override
@@ -30,7 +40,7 @@ class LicenceRepositoryImpl implements LicenceRepository {
     return local
         .watchContact()
         .map<Either<Failure, LicenceContact>>(Right.new)
-        .handleError((Object e, StackTrace s) => Left<Failure, LicenceContact>(_fail(e, s)));
+        .transform(_asLeft<LicenceContact>());
   }
 
   Future<Either<Failure, T>> _run<T>(Future<T> Function() body) async {

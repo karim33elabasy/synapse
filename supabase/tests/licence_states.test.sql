@@ -2,7 +2,7 @@
 -- 1-2 generated from contracts/licence-cases.json; 12 RLS; 15 cross-org.
 -- Checks 3-11 and 14 are T052; 13 is T062.
 begin;
-select plan(70);
+select plan(72);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -390,6 +390,12 @@ select throws_ok($$ insert into public.price_changes (id, org_id, item_id, scope
 select throws_ok($$ insert into public.queue_moves (id, org_id, ticket_id, appointment_id, action, from_key, to_key, reason_code, moved_by, at)
   values (gen_random_uuid(), (select v from fx where k = 'orgA'), gen_random_uuid(), gen_random_uuid(), 'move', 1, 2, 'r',
           (select v from fx where k = 'ownerA'), now()) $$, '42501', null, '5b. a queue move is refused in Expired');
+select public._t_lic('grace');
+select is(public._licence_can_write((select v from fx where k = 'orgA'), now()), true,
+  '5c. the insert-policy helper is callable by a member and says yes in Grace');
+select is(public._licence_can_write(gen_random_uuid(), now()), false,
+  '5d. and says no for a clinic the caller is not a member of');
+select public._t_lic('expired');
 
 -- 6. record_money keeps the row and flags it, in Expired and in Suspended.
 select public.record_money('invoices', public._t_inv2((select v from fx where k = 'i6'), 'AA-A-I000901'));

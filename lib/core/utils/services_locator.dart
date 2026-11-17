@@ -455,7 +455,9 @@ void registerDependencies({
   getIt.registerSingleton<LicenceWriteGuard>(guard);
   getIt.registerLazySingleton(() => DocumentPrinter(canPrint: () => guard.view.canPrint));
   getIt.registerSingleton<LicenceRecheck>(LicenceRecheck());
-  getIt.registerLazySingleton(() => LicenceLocalDatasource(db: getIt()));
+  getIt.registerLazySingleton(
+    () => LicenceLocalDatasource(db: getIt(), orgId: () => getIt<CurrentIdentity>().orgId),
+  );
   getIt.registerLazySingleton<LicenceRepository>(
     () => LicenceRepositoryImpl(local: getIt<LicenceLocalDatasource>()),
   );

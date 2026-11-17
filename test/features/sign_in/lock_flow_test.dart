@@ -281,6 +281,29 @@ void main() {
     expect(find.text('Who is working?'), findsOneWidget);
   });
 
+  testWidgets('one person: Back leaves the PIN for the list, so someone else can sign in', (
+    WidgetTester tester,
+  ) async {
+    await open(tester, <SignedInMemberEntity>[_person('mona', 'Mona Ali')]);
+    expect(find.text('Type your PIN to continue.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('lock_back')));
+    await tester.pumpAndSettle();
+    expect(find.text('Who is working?'), findsOneWidget, reason: 'no loop back to the PIN');
+    expect(find.byKey(const ValueKey<String>('lock_sign_in_new')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('person_mona')));
+    await tester.pumpAndSettle();
+    expect(find.text('Type your PIN to continue.'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Who is working?'), findsOneWidget);
+    // The system Back (Android) also steps back and never reaches the hidden app.
+    await tester.tap(find.byKey(const ValueKey<String>('person_mona')));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Who is working?'), findsOneWidget);
+  });
+
   testWidgets('a blocked person shows "Sign in again" instead of a PIN field', (
     WidgetTester tester,
   ) async {

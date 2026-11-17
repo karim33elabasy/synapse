@@ -95,6 +95,9 @@ class WatchLicence extends StreamUsecase<LicenceView, NoParams> {
           repo.watchPeriods().listen((Either<Failure, List<LicencePeriod>> r) {
             r.fold(
               (Failure f) {
+                if (closed) {
+                  return;
+                }
                 out
                   ..add(Left<Failure, LicenceView>(f))
                   ..add(Right<Failure, LicenceView>(last));

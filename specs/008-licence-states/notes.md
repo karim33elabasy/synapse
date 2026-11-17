@@ -7,13 +7,13 @@
 - Run mode: owner asked to implement everything, run the gate and tests ONCE at the end, and leave twice-failed tasks for Opus.
 
 ## Applied migrations
-All seven are applied on dev (`cusbnavrvygblecvqlcj`): `licence_state`, `platform_settings`, `licence_sync`, `record_money_licence`, `licence_write_guards`, `admin_licence_state`, `revoke_licence_helper` (files `20261119100000`–`…100600`). The seventh revokes the `_licence_can_write` helper from API roles.
+All eight are applied on dev (`cusbnavrvygblecvqlcj`): `licence_state`, `platform_settings`, `licence_sync`, `record_money_licence`, `licence_write_guards`, `admin_licence_state`, `revoke_licence_helper`, `licence_can_write_members_only` (files `20261119100000`–`…100700`). The seventh revoked the `_licence_can_write` helper from API roles. That broke the `price_changes` / `queue_moves` insert policies, which call the helper as the signed-in user (42501 on every insert). The eighth gives execute back to `authenticated` and makes the helper answer false for any clinic the caller is not a member of, so it reveals nothing about other clinics.
 
 ## Advisors
 Security: nothing new from 008. The helper exposure is gone after the seventh migration. Leaked-password protection is still off (owner toggle in the Auth dashboard). Performance: 161 INFO items for unindexed foreign keys, nearly all on tables from earlier slices.
 
 ## pgTAP
-`licence_states.test.sql` ran on dev through the MCP in one rolled-back transaction: plan 1..70, ok 1–70, no `not ok`. Two script fixes: the authenticated claim line before `_t_case`, and check 12d now uses a `_t_upd()` helper because a data-modifying CTE cannot sit in a subquery (0A000). Both are in the repo file now.
+`licence_states.test.sql` ran on dev through the MCP in one rolled-back transaction: plan 1..70, ok 1–70, no `not ok`. Now plan 72: checks 5c/5d cover the helper as a member and as a non-member. Two script fixes: the authenticated claim line before `_t_case`, and check 12d now uses a `_t_upd()` helper because a data-modifying CTE cannot sit in a subquery (0A000). Both are in the repo file now.
 
 ## Gate runs
 Before the final run: `dart run tool/gen_licence_cases.dart --check`, `check_no_stubs.sh` and the `DateTime.now()` grep passed (T066, T067). A full `flutter test` showed about 67 failures that look pre-existing and are NOT confirmed against a clean baseline: GetIt `WatchPatientDiagnosesUsecase` not registered (`patient_profile_screen.dart:149`), GetIt `ClinicClosedNotice` not registered in sign-in, "Bad state: No element", and golden diffs near 1.25%. Test runs overwrite `test/goldens/failures/*`; restore with `git checkout test/goldens/failures && git clean -fdq test/goldens/failures`.
@@ -67,3 +67,22 @@ T007, T008, T014, T024, T025, T041, T050, T051, T053, T061. None failed twice; t
 
 ## Baseline check of the failing tests
 A clean worktree at `HEAD` (`2904c1b`) ran the full `flutter test`: 665 passed, 71 failed. The slice 008 tree: 771 passed, 72 failed. The one extra failure, `search_speed_test` (300 ms budget), passed on its own (worst search 32 ms), so it was a timing flake under load. The other 71 failures exist without slice 008: missing GetIt registrations in tests (`WatchPatientDiagnosesUsecase`, `ClinicClosedNotice`), golden pixel drift and "No element". The slice adds 106 passing tests and no new failures.
+
+## Review pass (Opus)
+Fixed:
+1. Insert policies on `price_changes` / `queue_moves` failed for everyone after the helper was revoked (migration `…100700`, pgTAP 5c/5d).
+2. `LicenceWriteGuard` refused `audit_log`, `events` and local-only tables while read-only. That broke Discard in the sync issue sheet and the device bookkeeping. Those tables are now exempt (test covers the full set).
+3. `watchPeriods` read every downloaded clinic's rows. A person in two clinics could see the other clinic's licence. It is now scoped to `CurrentIdentity.orgId`.
+4. `LicenceRepositoryImpl` used `handleError` with a return value. That drops the error instead of emitting a `Left`, and it is now a `StreamTransformer`. Test: `licence_repository_impl_test.dart`.
+5. `WatchLicence` could add to a closed controller after a read failure. It now checks `closed` before adding, and the cubit's timer and lifecycle callback skip work once closed. (`close()` still does not await the cancel: awaiting it hung the widget tests under fake time.)
+6. The tie-break on equal `created_at` compares lowercase ids, matching Postgres uuid order.
+
+Kept as designed:
+- Unknown status counts as Active (documented in `LicenceState.fromValue`, and the server check constraint prevents it).
+- The device timestamp is trusted for up to 14 days (`trustWindow`). This matches the offline limit, so a PC that was offline when a save was made is judged at the save time. A clock set back more than 14 days falls back to arrival time.
+- 42501 from the server is shown as read-only only for `price_changes` / `queue_moves`. Other tables keep the generic permission message.
+- `_licence_can_write` is `stable` and runs per inserted row. The cost is one indexed lookup per row on two low-volume tables.
+
+## Passcode lock and test clinic (Opus)
+- Passcode "can't go back": the lock that appears when the app opens now lets the person leave it (back / switch user) instead of trapping them. Covered in `lock_flow_test.dart`.
+- "Fill a test clinic" (dev gallery) now also makes cash/card/wallet methods, diagnoses, and visits for every doctor: paid, part-paid then collected, unpaid, voided, paid from a deposit, line and invoice discounts, two refunds (cash and to credit), and today's cash moves (owner, safe, bank, one reversed). Test: `test_clinic_test.dart`.

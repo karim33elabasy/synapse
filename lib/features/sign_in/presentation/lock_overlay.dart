@@ -44,14 +44,10 @@ class LockOverlay extends StatelessWidget {
     return BlocBuilder<LockCubit, LockScreenState>(
       builder: (BuildContext context, LockScreenState state) {
         final LockCubit cubit = context.read<LockCubit>();
-        // Esc goes back to the list of people.
+        // Esc goes back one step (to the list of people, also with one person signed in).
         return CallbackShortcuts(
           bindings: <ShortcutActivator, VoidCallback>{
-            const SingleActivator(LogicalKeyboardKey.escape): () {
-              if (state.step != LockStep.people && people.isNotEmpty) {
-                cubit.showPeople(people);
-              }
-            },
+            const SingleActivator(LogicalKeyboardKey.escape): () => cubit.back(people),
           },
           child: FocusScope(
             autofocus: true,
@@ -111,7 +107,7 @@ class LockOverlay extends StatelessWidget {
           topEnd: const LanguageSwitchButton(),
           child: child,
         );
-    Widget back() => people.isEmpty
+    Widget back() => people.isEmpty && state.step != LockStep.choosePin
         ? const SizedBox.shrink()
         : Padding(
             padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
@@ -121,7 +117,7 @@ class LockOverlay extends StatelessWidget {
               icon: AppIcons.back(context),
               variant: AppButtonVariant.ghost,
               expand: true,
-              onPressed: () => cubit.showPeople(people),
+              onPressed: state.busy ? null : () => cubit.back(people),
             ),
           );
 

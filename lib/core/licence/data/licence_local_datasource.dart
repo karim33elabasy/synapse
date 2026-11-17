@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/platform_settings_cols.dart';
 import 'package:synapse/core/db/cols/subscriptions_cols.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -11,9 +12,13 @@ import 'package:synapse/core/licence/domain/trusted_clock.dart';
 /// Local reads and device-only notes for the licence. Rows come from sync; the notes live in
 /// `device_settings` and never leave this PC.
 class LicenceLocalDatasource implements LicenceClockStore {
-  const LicenceLocalDatasource({required this.db});
+  const LicenceLocalDatasource({required this.db, required this.orgId});
 
   final AppDatabase db;
+
+  /// The signed-in clinic. A person who belongs to two clinics receives both clinics' rows, so
+  /// every read is scoped to the one in use.
+  final String Function() orgId;
 
   static const String contactKey = 'licence_contact';
   static const String keyServerSeenAt = 'licence.server_seen_at';
@@ -30,7 +35,8 @@ class LicenceLocalDatasource implements LicenceClockStore {
           '${SubscriptionsCols.status}, ${SubscriptionsCols.startsOn}, '
           '${SubscriptionsCols.endsOn}, ${SubscriptionsCols.amountMinor}, '
           '${SubscriptionsCols.currency}, ${SubscriptionsCols.createdAt} '
-          'FROM ${Tables.subscriptions}',
+          'FROM ${Tables.subscriptions} WHERE ${CommonCols.orgId} = ?',
+          parameters: <Object?>[orgId()],
         )
         .map(_periods);
   }

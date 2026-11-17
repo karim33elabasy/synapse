@@ -19,9 +19,18 @@ import 'package:synapse/features/sign_in/presentation/switch_user.dart';
 /// opaque lock screen hides it (privacy: hidden, not blurred). The lock screen is its own focus
 /// scope, so the keyboard stays inside it and the app's shortcuts do not fire behind it.
 class LockLayer extends StatefulWidget {
-  const LockLayer({required this.child, this.navigatorContext, super.key});
+  const LockLayer({
+    required this.child,
+    this.navigatorContext,
+    this.backButtonDispatcher,
+    super.key,
+  });
 
   final Widget child;
+
+  /// The router's back button dispatcher. While locked, the system Back (Android) steps back on
+  /// the lock screen and never reaches the hidden app underneath.
+  final BackButtonDispatcher? backButtonDispatcher;
 
   /// A context inside the app's navigator (for dialogs and navigation), from the router.
   final BuildContext? Function()? navigatorContext;
@@ -34,10 +43,15 @@ class _LockLayerState extends State<LockLayer> {
   late final ActivityMonitor _monitor;
   final DraftRegistry _drafts = DraftRegistry();
   LockCubit? _lock;
+  ChildBackButtonDispatcher? _back;
 
   @override
   void initState() {
     super.initState();
+    final BackButtonDispatcher? root = widget.backButtonDispatcher;
+    if (root != null) {
+      _back = ChildBackButtonDispatcher(root)..addCallback(_onSystemBack);
+    }
     _monitor = ActivityMonitor(
       onIdle: () {
         if (mounted) {
@@ -57,11 +71,43 @@ class _LockLayerState extends State<LockLayer> {
     _previous ??= s;
     if (s is SessionUnlocked) {
       _monitor.start();
+    } else {
+      _takeBack();
     }
+  }
+
+  /// Puts the lock screen first in line for the system Back. Waits for the frame: the router
+  /// (built below this layer) must have registered with the root dispatcher first.
+  void _takeBack() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final BackButtonDispatcher? root = widget.backButtonDispatcher;
+      if (mounted && _back != null && root != null && root.hasCallbacks) {
+        _back!.takePriority();
+      }
+    });
+  }
+
+  /// System Back while locked: one step back on the lock screen, and always handled here so the
+  /// hidden screen underneath is never popped (and the app is not closed by accident).
+  Future<bool> _onSystemBack() async {
+    if (!mounted) {
+      return false;
+    }
+    final SessionState s = context.read<SessionBloc>().state;
+    if (s is SessionUnlocked) {
+      return false;
+    }
+    _lock?.back(s is SessionLocked ? s.members : const []);
+    return true;
   }
 
   @override
   void dispose() {
+    final ChildBackButtonDispatcher? back = _back;
+    if (back != null) {
+      back.removeCallback(_onSystemBack);
+      widget.backButtonDispatcher?.forget(back);
+    }
     _monitor.dispose();
     _lock?.close();
     super.dispose();
@@ -72,6 +118,8 @@ class _LockLayerState extends State<LockLayer> {
       _monitor.start();
     } else {
       _monitor.stop();
+      // Another back listener may have taken priority while the app was in use.
+      _takeBack();
       if (state is SessionLocked) {
         if (previous is SessionLocked) {
           // Already on the lock screen: the member list only changed (a wrong PIN counts an

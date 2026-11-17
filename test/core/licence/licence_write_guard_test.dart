@@ -29,6 +29,10 @@ void main() {
       ),
     );
     expect(() => g.check('patients'), throwsA(isA<LicenceReadOnlyException>()));
+    // The history trail and local bookkeeping still save, so Discard and sign-in keep working.
+    for (final String t in LicenceWriteGuard.exempt) {
+      expect(() => g.check(t), returnsNormally, reason: t);
+    }
     expect(
       FailureMapper.map(const LicenceReadOnlyException(), StackTrace.empty),
       isA<LicenceReadOnlyFailure>(),

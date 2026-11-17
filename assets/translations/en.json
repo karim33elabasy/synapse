@@ -230,7 +230,8 @@
     "add_new": "Add a new one",
     "fill_clinic": "Fill a test clinic",
     "fill_clinic_hint": "Adds specialties and services with prices, four doctors with hours, patients, a week of bookings and today's queue. Run it again to book more.",
-    "clinic_filled": "Test clinic ready: {} services, {} doctors, {} patients, {} bookings, {} in the queue"
+    "clinic_filled": "Test clinic ready: {} services, {} doctors, {} patients, {} bookings, {} in the queue",
+    "clinic_filled_money": "Money: {} visits, {} invoices, {} payments, {} diagnoses, {} cash moves"
   },
   "auth": {
     "errors": {

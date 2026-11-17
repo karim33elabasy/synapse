@@ -1631,3 +1631,4 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `sync.reason.licence_ended` | الترخيص كان منتهي | The licence had ended |
 | `sync.sheet.retry_needs_licence` | جدّد الترخيص علشان تبعت التغيير ده تاني. | Renew the licence to send this change again. |
 | `licence.page_no_amount` | — | — |
+| `gallery.clinic_filled_money` | الفلوس: {} زيارة، {} فاتورة، {} دفعة، {} تشخيص، {} تحويل خزنة | Money: {} visits, {} invoices, {} payments, {} diagnoses, {} cash moves |

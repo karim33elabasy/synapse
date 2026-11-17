@@ -110,7 +110,8 @@ abstract class LicenceRule {
 
   static bool _later(LicencePeriod a, LicencePeriod b) {
     final int c = a.createdAt.compareTo(b.createdAt);
-    return c != 0 ? c > 0 : a.id.compareTo(b.id) > 0;
+    // Postgres orders uuids by their bytes, which is the order of the lowercase hex text.
+    return c != 0 ? c > 0 : a.id.toLowerCase().compareTo(b.id.toLowerCase()) > 0;
   }
 
   /// The instant a server write is judged at (twin of `_licence_judged_at`): the device time when

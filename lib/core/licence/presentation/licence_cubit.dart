@@ -40,16 +40,17 @@ class LicenceCubit extends Cubit<LicenceView> with WidgetsBindingObserver {
         }
       });
     });
-    _timer ??= Timer.periodic(
-      persistEvery,
-      (Timer _) => unawaited(_tick(params: const NoParams())),
-    );
+    _timer ??= Timer.periodic(persistEvery, (Timer _) {
+      if (!isClosed) {
+        unawaited(_tick(params: const NoParams()));
+      }
+    });
   }
 
   /// The window is hidden, paused or closing: save the clock now (T042).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) {
+    if (state != AppLifecycleState.resumed && !isClosed) {
       unawaited(saveClock());
     }
   }

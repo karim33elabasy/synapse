@@ -69,6 +69,7 @@ class _SynapseAppState extends State<SynapseApp> {
             child: widget.lockEnabled
                 ? LockLayer(
                     navigatorContext: () => _router.routerDelegate.navigatorKey.currentContext,
+                    backButtonDispatcher: _router.backButtonDispatcher,
                     child: child ?? const SizedBox.shrink(),
                   )
                 : (child ?? const SizedBox.shrink()),

@@ -183,19 +183,19 @@ class SurfaceSections extends StatelessWidget {
                   tone: AppTone.info,
                 );
               } else if (s is FilledClinicState) {
-                AppToast.show(
-                  context,
-                  message: GalleryStrings.clinicFilled.tr(
-                    args: <String>[
-                      '${s.result.services}',
-                      '${s.result.doctors}',
-                      '${s.result.patients}',
-                      '${s.result.bookings}',
-                      '${s.result.tickets}',
-                    ],
-                  ),
-                  tone: AppTone.success,
+                final String made = GalleryStrings.clinicFilled.tr(
+                  args: <String>[
+                    '${s.result.services}',
+                    '${s.result.doctors}',
+                    '${s.result.patients}',
+                    '${s.result.bookings}',
+                    '${s.result.tickets}',
+                  ],
                 );
+                final String money = s.result.visits == 0
+                    ? ''
+                    : '\n${GalleryStrings.clinicFilledMoney.tr(args: <String>['${s.result.visits}', '${s.result.invoices}', '${s.result.payments}', '${s.result.diagnoses}', '${s.result.transfers}'])}';
+                AppToast.show(context, message: '$made$money', tone: AppTone.success);
               } else if (s is FailureSampleDataState) {
                 AppToast.show(context, message: s.failure.messageKey.tr(), tone: AppTone.danger);
               }

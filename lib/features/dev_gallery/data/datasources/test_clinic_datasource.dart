@@ -12,6 +12,7 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
+import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
@@ -329,100 +330,245 @@ class TestClinicDatasource {
       }
     }
 
-    // 6. Money: visits paid in full, in part and not at all, a deposit, a void and a refund.
+    // 6. Money, in every shape the screens show: visits for every doctor with diagnoses, paid in full,
+    // in part (then the rest later by card), not at all, with a line and an invoice discount, by card,
+    // by wallet and from the patient's credit; a void, a refund in cash and one back to credit.
     int invoices = 0;
+    int visits = 0;
+    int payments = 0;
+    int diagnoses = 0;
     final LocalBillingDatasource? money = billing;
-    if (money != null && patientIds.length >= 5 && doctorIds.isNotEmpty) {
-      DbRow? cash = await db.getOptional(
-        "SELECT id FROM ${Tables.paymentMethods} WHERE code = 'cash' AND deleted_at IS NULL",
+    if (money != null && patientIds.length >= 8 && doctorIds.isNotEmpty) {
+      final String cashMethod = await _method('cash', 'نقدي', 'Cash', needsReference: false);
+      final String cardMethod = await _method('card', 'بطاقة', 'Card', needsReference: true);
+      final String walletMethod = await _method(
+        'wallet',
+        'محفظة إلكترونية',
+        'Mobile wallet',
+        needsReference: false,
       );
-      if (cash == null) {
-        final String id = await db.writeTransaction(
-          (DbTransaction tx) => tx.insert(Tables.paymentMethods, <String, Object?>{
-            'code': 'cash',
-            'kind': 'cash',
-            'name_i18n': '{}',
-            'needs_reference': 0,
-            'sort': 0,
-            'is_active': 1,
-          }),
-        );
-        cash = <String, Object?>{'id': id};
-      }
-      final String methodId = cash['id']! as String;
+      final List<String> diagnosisIds = await _diagnoses();
+      diagnoses = diagnosisIds.length;
       final List<DbRow> priced = await db.getAll(
         'SELECT id, name, default_price_minor FROM ${Tables.catalogItems} '
         "WHERE kind = 'service' AND default_price_minor IS NOT NULL AND deleted_at IS NULL "
         'ORDER BY name LIMIT 6',
       );
       if (priced.length >= 2) {
-        VisitLineParams line(DbRow r) => VisitLineParams(
-          itemId: r['id']! as String,
-          description: r['name']! as String,
+        int price(int i) => priced[i]['default_price_minor']! as int;
+        VisitLineParams line(int i, {DiscountSpec? discount, String? reason}) => VisitLineParams(
+          itemId: priced[i]['id']! as String,
+          description: priced[i]['name']! as String,
           qty: 1,
-          unitPriceMinor: r['default_price_minor']! as int,
-          listPriceMinor: r['default_price_minor']! as int,
+          unitPriceMinor: price(i),
+          listPriceMinor: price(i),
+          discount: discount,
+          discountReasonCode: reason,
         );
+        // Each visit goes to the next doctor in turn, so every doctor has some.
         // [grant]: the doctor gave a free follow-up within 14 days (specs/visit-flow).
-        Future<RecordVisitResult> visit(int n, List<DbRow> rows, int? pay, {bool grant = false}) =>
-            money.recordVisit(
+        Future<RecordVisitResult?> visit(
+          int n,
+          List<VisitLineParams> lines, {
+          CollectPart? pay,
+          bool grant = false,
+          DiscountSpec? invoiceDiscount,
+          String? invoiceReason,
+        }) async {
+          try {
+            final RecordVisitResult r = await money.recordVisit(
               RecordVisitParams(
                 contactId: patientIds[n],
-                doctorId: doctorIds.first,
+                doctorId: doctorIds[n % doctorIds.length],
                 branchId: branch,
                 roundMinor: 100,
-                lines: <VisitLineParams>[for (final DbRow r in rows) line(r)],
-                collect: pay == null ? null : CollectPart(amountMinor: pay, methodId: methodId),
+                lines: lines,
+                diagnosisItemIds: diagnosisIds.isEmpty
+                    ? const <String>[]
+                    : <String>[diagnosisIds[n % diagnosisIds.length]],
+                invoiceDiscount: invoiceDiscount,
+                invoiceDiscountReasonCode: invoiceReason,
+                collect: pay,
                 followUpDays: grant ? 14 : null,
                 followUpFee: grant ? 'free' : null,
               ),
             );
-        final int full =
-            (priced[0]['default_price_minor']! as int) + (priced[1]['default_price_minor']! as int);
-        final RecordVisitResult paid = await visit(0, priced.take(2).toList(), full, grant: true);
-        final RecordVisitResult part = await visit(1, priced.take(2).toList(), full ~/ 2);
-        await visit(2, <DbRow>[priced[0]], null);
-        final RecordVisitResult toVoid = await visit(3, <DbRow>[priced[1]], null);
-        await money.voidInvoice(
-          VoidInvoiceParams(
-            invoiceId: toVoid.invoiceIds.first,
-            reasonCode: 'wrong_service',
-            reasonText: 'wrong_service',
+            visits++;
+            invoices += r.invoiceIds.length;
+            if (r.paidMinor > 0) {
+              payments++;
+            }
+            return r;
+          } on Failure {
+            return null; // one refused visit does not stop the rest
+          }
+        }
+
+        Future<void> step(Future<Object?> Function() run) async {
+          try {
+            await run();
+            payments++;
+          } on Failure {
+            // refused by a business rule: the rest of the data is still useful
+          }
+        }
+
+        final int both = price(0) + price(1);
+        // Paid in full in cash, with a free follow-up.
+        await visit(
+          0,
+          <VisitLineParams>[line(0), line(1)],
+          pay: CollectPart(amountMinor: both, methodId: cashMethod),
+          grant: true,
+        );
+        // Half now in cash, the rest later by card.
+        final RecordVisitResult? part = await visit(1, <VisitLineParams>[
+          line(0),
+          line(1),
+        ], pay: CollectPart(amountMinor: both ~/ 2, methodId: cashMethod));
+        // Not paid at all.
+        await visit(2, <VisitLineParams>[line(0)]);
+        // Entered by mistake, then voided.
+        final RecordVisitResult? toVoid = await visit(3, <VisitLineParams>[line(1)]);
+        // A deposit first, then a visit paid from that credit.
+        await step(
+          () => money.deposit(
+            DepositParams(contactId: patientIds[4], amountMinor: 100000, methodId: cashMethod),
           ),
         );
-        await money.deposit(
-          DepositParams(contactId: patientIds[4], amountMinor: 100000, methodId: methodId),
+        await visit(
+          4,
+          <VisitLineParams>[line(0)],
+          pay: CollectPart(
+            amountMinor: 0,
+            methodId: cashMethod,
+            useCreditMinor: min(price(0), 100000),
+          ),
         );
-        final DbRow? payment = await db.getOptional(
-          "SELECT id FROM ${Tables.payments} WHERE kind = 'payment' AND contact_id = ? LIMIT 1",
-          <Object?>[patientIds[0]],
+        // A 10% line discount for a loyal patient, paid by card.
+        final RecordVisitResult? byCard = await visit(
+          5,
+          <VisitLineParams>[line(1, discount: const DiscountSpec.percent(1000), reason: 'loyal')],
+          pay: CollectPart(
+            amountMinor: price(1) - price(1) ~/ 10,
+            methodId: cardMethod,
+            reference: 'TST-4242',
+          ),
         );
-        if (payment != null) {
-          await money.refund(
-            RefundParams(
-              paymentId: payment['id']! as String,
-              amountMinor: 5000,
-              reasonCode: 'overcharged',
-              reasonText: 'overcharged',
+        // A family discount on the whole invoice, paid by wallet.
+        final int familyOff = min(5000, both ~/ 2);
+        await visit(
+          6,
+          <VisitLineParams>[line(0), line(1)],
+          invoiceDiscount: DiscountSpec.amount(familyOff),
+          invoiceReason: 'family',
+          pay: CollectPart(amountMinor: both - familyOff, methodId: walletMethod),
+        );
+        // One more for each remaining doctor, so every doctor has a visit on the money screens.
+        for (int n = 7; n < min(patientIds.length, 7 + doctorIds.length); n++) {
+          final int i = n % priced.length;
+          await visit(n, <VisitLineParams>[
+            line(i),
+          ], pay: CollectPart(amountMinor: price(i), methodId: cashMethod));
+        }
+
+        if (part != null) {
+          await step(
+            () => money.collect(
+              CollectParams(
+                contactId: patientIds[1],
+                amountMinor: both - both ~/ 2,
+                methodId: cardMethod,
+                invoiceId: part.invoiceIds.first,
+                reference: 'TST-1001',
+              ),
             ),
           );
         }
-        invoices = <RecordVisitResult>[paid, part].length + 3;
+        if (toVoid != null) {
+          try {
+            await money.voidInvoice(
+              VoidInvoiceParams(
+                invoiceId: toVoid.invoiceIds.first,
+                reasonCode: 'wrong_service',
+                reasonText: 'wrong_service',
+              ),
+            );
+          } on Failure {
+            // already voided or refused
+          }
+        }
+        Future<String?> firstPayment(int n) async =>
+            (await db.getOptional(
+                  "SELECT id FROM ${Tables.payments} WHERE kind = 'payment' AND contact_id = ? "
+                  'AND amount_minor > 0 ORDER BY created_at LIMIT 1',
+                  <Object?>[patientIds[n]],
+                ))?['id']
+                as String?;
+        final String? cashPaid = await firstPayment(0);
+        if (cashPaid != null) {
+          await step(
+            () => money.refund(
+              RefundParams(
+                paymentId: cashPaid,
+                amountMinor: 5000,
+                reasonCode: 'overcharged',
+                reasonText: 'overcharged',
+              ),
+            ),
+          );
+        }
+        final String? cardPaid = byCard == null ? null : await firstPayment(5);
+        if (cardPaid != null) {
+          await step(
+            () => money.refund(
+              RefundParams(
+                paymentId: cardPaid,
+                amountMinor: 2000,
+                reasonCode: 'patient_returned',
+                reasonText: 'patient_returned',
+                toCredit: true,
+              ),
+            ),
+          );
+        }
       }
     }
 
+    // 7. Cash movements on the test day only (a real open day is never touched): money to the owner,
+    // the safe and the bank, and the bank one reversed.
+    int transfers = 0;
     if (drawer != null && testDayId != null) {
-      try {
-        final DbRow? owner = await db.getOptional(
-          "SELECT id FROM ${Tables.cashAccounts} WHERE kind = 'owner' AND deleted_at IS NULL LIMIT 1",
-        );
-        if (owner != null) {
-          await drawer.transfer(
-            TransferParams(toAccountId: owner['id']! as String, amountMinor: 10000),
+      Future<String?> move(String kind, String ar, String en, int amount) async {
+        try {
+          final String to = await _account(drawer, kind, ar, en);
+          final String id = await drawer.transfer(
+            TransferParams(
+              toAccountId: to,
+              amountMinor: amount,
+              note: 'test clinic',
+              confirmedOverExpected: true,
+            ),
           );
+          transfers++;
+          return id;
+        } on Failure {
+          return null;
         }
-      } on Object {
-        // no open day: nothing to move
+      }
+
+      await move('owner', 'المالك', 'Owner', 10000);
+      await move('safe', 'الخزنة', 'Safe', 20000);
+      final String? toBank = await move('bank', 'البنك', 'Bank', 15000);
+      if (toBank != null) {
+        try {
+          await drawer.reverseTransfer(
+            ReverseTransferParams(transferId: toBank, reason: 'test clinic: wrong account'),
+          );
+          transfers++;
+        } on Failure {
+          // already reversed
+        }
       }
     }
 
@@ -433,6 +579,81 @@ class TestClinicDatasource {
       patients: patientIds.length,
       bookings: bookings,
       tickets: tickets,
+      visits: visits,
+      payments: payments,
+      diagnoses: diagnoses,
+      transfers: transfers,
     );
+  }
+
+  /// The clinic's active method of [kind], or a new one. Cash is made directly because the clinic
+  /// always has it and its built-in code is `cash`.
+  Future<String> _method(String kind, String ar, String en, {required bool needsReference}) async {
+    final DbRow? found = await db.getOptional(
+      'SELECT id FROM ${Tables.paymentMethods} WHERE kind = ? AND is_active = 1 AND deleted_at IS NULL '
+      'ORDER BY sort LIMIT 1',
+      <Object?>[kind],
+    );
+    if (found != null) {
+      return found['id']! as String;
+    }
+    if (kind == 'cash') {
+      return db.writeTransaction(
+        (DbTransaction tx) => tx.insert(Tables.paymentMethods, <String, Object?>{
+          'code': 'cash',
+          'kind': 'cash',
+          'name_i18n': '{}',
+          'needs_reference': 0,
+          'sort': 0,
+          'is_active': 1,
+        }),
+      );
+    }
+    return billing!.savePaymentMethod(
+      SaveMethodParams(
+        kind: kind,
+        nameAr: ar,
+        nameEn: en,
+        needsReference: needsReference,
+        isActive: true,
+      ),
+    );
+  }
+
+  /// Up to three active diagnoses; when the clinic has fewer than two, three common ones are added.
+  Future<List<String>> _diagnoses() async {
+    Future<List<DbRow>> read() => db.getAll(
+      "SELECT id FROM ${Tables.catalogItems} WHERE kind = 'diagnosis' AND is_active = 1 "
+      'AND deleted_at IS NULL ORDER BY name LIMIT 3',
+    );
+    List<DbRow> found = await read();
+    if (found.length < 2) {
+      for (final (String ar, String en) in const <(String, String)>[
+        ('تسوس الأسنان', 'Dental caries'),
+        ('التهاب اللثة', 'Gingivitis'),
+        ('التهاب عصب السن', 'Pulpitis'),
+      ]) {
+        try {
+          await billing!.saveDiagnosis(SaveDiagnosisParams(nameAr: ar, nameEn: en));
+        } on Failure {
+          // no department yet, or the name is taken
+        }
+      }
+      found = await read();
+    }
+    return <String>[for (final DbRow r in found) r['id']! as String];
+  }
+
+  /// This branch's active cash account of [kind], or a new one.
+  Future<String> _account(LocalCashDatasource drawer, String kind, String ar, String en) async {
+    final DbRow? found = await db.getOptional(
+      'SELECT id FROM ${Tables.cashAccounts} WHERE kind = ? AND branch_id = ? AND is_active = 1 '
+      'AND deleted_at IS NULL LIMIT 1',
+      <Object?>[kind, identity.branchId],
+    );
+    if (found != null) {
+      return found['id']! as String;
+    }
+    return drawer.saveAccount(SaveAccountParams(kind: kind, nameAr: ar, nameEn: en));
   }
 }

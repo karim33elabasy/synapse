@@ -114,8 +114,9 @@ class LockCubit extends Cubit<LockScreenState> {
   /// Removes a person from this PC's quick sign-in (the x beside their name). Null hides the x.
   final SignOutOfThisPcUsecase? signOutUsecase;
 
-  /// Back to the people list, or straight to the PIN when one person is signed in.
-  void showPeople(List<SignedInMemberEntity> people, {String? preselect}) {
+  /// Back to the people list, or straight to the PIN when one person is signed in (only when
+  /// [autoChoose]; a person pressing Back stays on the list so they can sign in as someone else).
+  void showPeople(List<SignedInMemberEntity> people, {String? preselect, bool autoChoose = true}) {
     if (people.isEmpty) {
       emit(
         state.copyWith(step: LockStep.signIn, clearMember: true, clearFailure: true, forgot: false),
@@ -125,9 +126,25 @@ class LockCubit extends Cubit<LockScreenState> {
     emit(
       state.copyWith(step: LockStep.people, clearMember: true, clearFailure: true, forgot: false),
     );
-    if (people.length == 1) {
+    if (autoChoose && people.length == 1) {
       choose(people.first);
     }
+  }
+
+  /// One step back on the lock screen (the Back button, Esc, the system back gesture). Returns
+  /// false when there is nowhere to go back to (the first step, or a forced password change).
+  bool back(List<SignedInMemberEntity> people) {
+    if (state.busy || state.step == LockStep.changePassword) {
+      return false;
+    }
+    if (state.step == LockStep.people) {
+      return false;
+    }
+    if (people.isEmpty && state.step == LockStep.signIn) {
+      return false;
+    }
+    showPeople(people, autoChoose: false);
+    return true;
   }
 
   /// The people signed in on this PC changed while the lock screen is already open (for
