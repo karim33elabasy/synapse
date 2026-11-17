@@ -61,6 +61,67 @@ void main() {
     expect(kinds(snap(unpaid: [v(inv: true, paid: 100)])), isEmpty);
   });
 
+  test('to_pay: out with nothing recorded is a checkout; billed is a collect with the amount', () {
+    const UnpaidVisit out = UnpaidVisit(
+      visitId: '',
+      appointmentId: 'a1',
+      recorded: false,
+      contactId: 'c1',
+      doctorId: 'd1',
+      patientName: 'X',
+      total: 0,
+    );
+    final DoNowItem checkout = doNow(snap(unpaid: [out]), st).single;
+    expect(checkout.action, DoNowAction.checkout);
+    expect(checkout.subjectId, 'a1');
+    // The doctor enters the services: reception has nothing to do yet.
+    expect(doNow(snap(unpaid: [out]), st, workModeOf: (_) => 'doctor_records'), isEmpty);
+
+    const UnpaidVisit billed = UnpaidVisit(
+      visitId: 'v1',
+      contactId: 'c1',
+      doctorId: 'd1',
+      patientName: 'X',
+      total: 100,
+      paid: 40,
+      hasInvoice: true,
+    );
+    final DoNowItem collect = doNow(snap(unpaid: [billed]), st).single;
+    expect(collect.action, DoNowAction.collect);
+    expect(collect.amount, 60);
+  });
+
+  test('a late booking is a phone call; a long wait shows the queue', () {
+    final DoNowItem late = doNow(snap(minute: 616, appts: [appt('a1', start: 600)]), st).single;
+    expect(late.action, DoNowAction.call);
+    expect(late.startsMin, 600);
+    final DoNowItem wait = doNow(
+      snap(
+        tickets: [
+          ticket('t1', status: TicketStatus.inRoom),
+          ticket('t2'),
+        ],
+      ),
+      st,
+    ).single;
+    expect(wait.kind, DoNowKind.longWait);
+    expect(wait.action, DoNowAction.seeQueue);
+    expect(wait.doctorId, 'd1');
+  });
+
+  test('confirm_tomorrow with the booking at hand is a phone call from the Desk', () {
+    final DoNowItem i = doNow(
+      snap(
+        minute: 720,
+        tomorrow: ['a9'],
+        tomorrowAppts: [appt('a9', start: 600, date: '2026-11-18', name: 'Mona')],
+      ),
+      st,
+    ).single;
+    expect(i.action, DoNowAction.call);
+    expect(i.label, 'Mona');
+  });
+
   test('long_wait beyond wait_limit_min', () {
     // now = t0 + 60 min; arrived at t0 → 60 min waiting.
     final List<DoNowKind> k = kinds(

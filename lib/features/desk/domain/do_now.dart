@@ -24,8 +24,18 @@ enum DoNowKind {
 /// The one thing the receptionist taps for an item.
 enum DoNowAction {
   nextIn,
+
+  /// Take the money of a visit that is already billed.
   collect,
+
+  /// Enter the visit (diagnosis, services) and take the money in one sheet.
+  checkout,
+
+  /// Phone the patient (late for today, or tomorrow's booking to confirm).
   call,
+
+  /// Show the doctor's queue: someone has waited too long.
+  seeQueue,
   arrived,
   completeProfile,
   openConflict,
@@ -42,6 +52,9 @@ class DoNowItem {
     required this.action,
     required this.since,
     this.label,
+    this.amount,
+    this.doctorId,
+    this.startsMin,
   });
 
   final DoNowKind kind;
@@ -50,12 +63,25 @@ class DoNowItem {
   final DateTime since;
   final String? label;
 
+  /// Money owed, in minor units (to-pay items that are already billed).
+  final num? amount;
+
+  /// The doctor the item belongs to, when it has one.
+  final String? doctorId;
+
+  /// The booked time (late arrivals), minutes since midnight.
+  final int? startsMin;
+
   /// Stable: the same cause keeps the same id, so the list does not flicker.
   String get id => '${kind.value}:$subjectId';
 }
 
 /// What to do now, derived from the snapshot (research R11). An item vanishes with its cause.
-List<DoNowItem> doNow(DeskSnapshot s, BookingSettings settings) {
+List<DoNowItem> doNow(
+  DeskSnapshot s,
+  BookingSettings settings, {
+  String Function(String doctorId)? workModeOf,
+}) {
   final List<DoNowItem> out = <DoNowItem>[];
   final Set<String> readyDoctors = <String>{};
 
@@ -93,13 +119,20 @@ List<DoNowItem> doNow(DeskSnapshot s, BookingSettings settings) {
     }
   }
   for (final UnpaidVisit v in toPayVisits(s)) {
+    final bool billed = v.recorded && v.hasInvoice;
+    if (!v.recorded && workModeOf?.call(v.doctorId) == 'doctor_records') {
+      // The doctor enters the services first: nothing for reception to do yet.
+      continue;
+    }
     out.add(
       DoNowItem(
         kind: DoNowKind.toPay,
-        subjectId: v.visitId,
-        action: DoNowAction.collect,
+        subjectId: v.key,
+        action: billed ? DoNowAction.collect : DoNowAction.checkout,
         since: v.endedAt ?? s.now,
         label: v.patientName,
+        amount: billed ? v.balance : null,
+        doctorId: v.doctorId,
       ),
     );
   }
@@ -112,9 +145,10 @@ List<DoNowItem> doNow(DeskSnapshot s, BookingSettings settings) {
         DoNowItem(
           kind: DoNowKind.longWait,
           subjectId: t.id,
-          action: DoNowAction.call,
+          action: DoNowAction.seeQueue,
           since: t.arrivedAt!,
           label: t.patientName,
+          doctorId: t.doctorId,
         ),
       );
     }
@@ -131,6 +165,8 @@ List<DoNowItem> doNow(DeskSnapshot s, BookingSettings settings) {
           action: DoNowAction.call,
           since: s.now.subtract(Duration(minutes: s.clinicMinute - start)),
           label: a.patientName,
+          doctorId: a.doctorId,
+          startsMin: start,
         ),
       );
     }
@@ -172,12 +208,22 @@ List<DoNowItem> doNow(DeskSnapshot s, BookingSettings settings) {
   // After 12:00 clinic time the unconfirmed bookings of tomorrow are worth a call.
   if (s.clinicMinute >= 12 * 60) {
     for (final String id in s.unconfirmedTomorrow) {
+      AppointmentEntity? a;
+      for (final AppointmentEntity x in s.tomorrowAppts) {
+        if (x.id == id) {
+          a = x;
+        }
+      }
       out.add(
         DoNowItem(
           kind: DoNowKind.confirmTomorrow,
           subjectId: id,
-          action: DoNowAction.confirm,
+          // With the row at hand the receptionist phones from the Desk; without it, the calendar.
+          action: a == null ? DoNowAction.confirm : DoNowAction.call,
           since: s.now,
+          label: a?.patientName,
+          doctorId: a?.doctorId,
+          startsMin: a?.startsMin,
         ),
       );
     }
@@ -221,7 +267,8 @@ DateTime? _earliestArrival(List<TicketEntity> l) {
   return best;
 }
 
-/// Visits that still owe money: items with no invoice, or an invoice with a balance.
+/// Patients to settle: the visit is not recorded yet, or it has services with no invoice, or an
+/// invoice with a balance.
 List<UnpaidVisit> toPayVisits(DeskSnapshot s) => s.unpaidVisits
-    .where((UnpaidVisit v) => v.total > 0 && (!v.hasInvoice || v.balance > 0))
+    .where((UnpaidVisit v) => !v.recorded || (v.total > 0 && (!v.hasInvoice || v.balance > 0)))
     .toList();

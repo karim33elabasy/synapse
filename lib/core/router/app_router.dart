@@ -388,12 +388,17 @@ abstract class AppRouter {
                         repo: getIt(),
                         policy: getIt(),
                         arriveUsecase: getIt(),
+                        cancelUsecase: getIt(),
+                        confirmCallUsecase: getIt(),
+                        rescheduleUsecase: getIt(),
+                        watchFreeTimesUsecase: getIt(),
                       )..start(),
                       child: DeskPage(
                         clock: getIt(),
                         branchName: getIt<CurrentIdentity>().branchCode,
                         syncSlot: const SyncStatusSlot(compact: true),
                         branchId: getIt<CurrentIdentity>().branchId,
+                        cancelReasons: () => getIt<ClinicRulesWatcher>().current.cancelReasons,
                         createGuide: () => GuideCubit(
                           watchToday: getIt(),
                           watchSteps: getIt(),

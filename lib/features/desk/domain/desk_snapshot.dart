@@ -19,7 +19,8 @@ class DoctorLite {
   final String workMode;
 }
 
-/// A finished visit with services whose invoice is missing or has a balance.
+/// A patient who left the room today and still has something to settle at the desk: the visit is not
+/// recorded yet, or its invoice is missing or has a balance.
 class UnpaidVisit {
   const UnpaidVisit({
     required this.visitId,
@@ -30,8 +31,11 @@ class UnpaidVisit {
     this.paid = 0,
     this.hasInvoice = false,
     this.endedAt,
+    this.appointmentId,
+    this.recorded = true,
   });
 
+  /// The visit row; empty while nothing was recorded for the appointment yet.
   final String visitId;
   final String contactId;
   final String doctorId;
@@ -39,9 +43,18 @@ class UnpaidVisit {
   final num total;
   final num paid;
   final bool hasInvoice;
+
+  /// When the patient left the room (or when the visit was recorded).
   final DateTime? endedAt;
+  final String? appointmentId;
+
+  /// False while the visit (diagnosis, services, prices) still has to be entered.
+  final bool recorded;
 
   num get balance => total - paid;
+
+  /// Stable id of the row: the visit, or the appointment while there is no visit.
+  String get key => visitId.isNotEmpty ? visitId : (appointmentId ?? contactId);
 }
 
 /// The doctor's "ready for the next patient" signal.
@@ -78,6 +91,7 @@ class DeskSnapshot {
     this.approvals = const <ApprovalLite>[],
     this.needsCompletion = const <String>{},
     this.unconfirmedTomorrow = const <String>[],
+    this.tomorrowAppts = const <AppointmentEntity>[],
     this.syncIssueIds = const <String>[],
     this.cashNotOpened = false,
     this.feeDue = false,
@@ -100,6 +114,9 @@ class DeskSnapshot {
 
   /// Appointment ids of tomorrow that nobody confirmed.
   final List<String> unconfirmedTomorrow;
+
+  /// The rows behind [unconfirmedTomorrow] (name, phone, time) for the call dialog.
+  final List<AppointmentEntity> tomorrowAppts;
   final List<String> syncIssueIds;
   final bool cashNotOpened;
 

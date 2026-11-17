@@ -5,10 +5,11 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
-import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 
 /// One doctor at the desk: who is in, who is next, and the two buttons that move the room.
+/// Neither button waits for paperwork: "Out" sends the patient to "To pay" and frees the room.
 class DoctorCard extends StatelessWidget {
   const DoctorCard({
     required this.doctorId,
@@ -24,6 +25,10 @@ class DoctorCard extends StatelessWidget {
     this.openConflicts = 0,
     this.onOpenConflict,
     this.waitingForServices = false,
+    this.nextName,
+    this.onOpenDay,
+    this.selected = false,
+    this.enterHint = false,
     super.key,
   });
 
@@ -45,65 +50,105 @@ class DoctorCard extends StatelessWidget {
   final VoidCallback onNextIn;
   final VoidCallback onOut;
 
+  /// The next patient's name, shown beside the ticket number.
+  final String? nextName;
+
+  /// Opens "Dr X today" (the list button; the page also opens it on a tap of the card).
+  final VoidCallback? onOpenDay;
+
+  /// The doctor F2, F3 and Enter act on.
+  final bool selected;
+
+  /// Shows that Enter presses "Next in" on this card.
+  final bool enterHint;
+
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
     final bool full = periodLoad != null && periodLoad!.$1 >= periodLoad!.$2;
-    return AppCard(
+    final String roomLabel = '· ${room ?? ''}';
+    final String next = <String>[?nextTicketNo, ?nextName].join(' · ');
+    return Container(
       key: ValueKey<String>('doctor_card_$doctorId'),
       padding: const EdgeInsets.all(AppSizes.s16),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(AppSizes.r12),
+        border: Border.all(color: selected ? c.primary : c.border, width: selected ? 2 : 1),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSizes.s8,
         children: <Widget>[
-          Wrap(
-            spacing: AppSizes.s8,
-            runSpacing: AppSizes.s4,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(name, style: context.type.label.copyWith(color: c.textPrimary)),
-              if (room != null && room!.isNotEmpty)
-                Text('· $room', style: context.type.caption.copyWith(color: c.textSecondary)),
-              if (ready)
-                AppStatusChip(
-                  key: ValueKey<String>('doctor_ready_$doctorId'),
-                  label: DeskStrings.deskReady.tr(),
-                  tone: AppTone.success,
+              Expanded(
+                child: Wrap(
+                  spacing: AppSizes.s8,
+                  runSpacing: AppSizes.s4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text(name, style: context.type.subtitle.copyWith(color: c.textPrimary)),
+                    if (room != null && room!.isNotEmpty)
+                      Text(roomLabel, style: context.type.caption.copyWith(color: c.textSecondary)),
+                    if (ready)
+                      AppStatusChip(
+                        key: ValueKey<String>('doctor_ready_$doctorId'),
+                        label: DeskStrings.deskReady.tr(),
+                        tone: AppTone.success,
+                      ),
+                    if (periodLoad != null)
+                      AppStatusChip(
+                        key: ValueKey<String>('doctor_load_$doctorId'),
+                        label: DeskStrings.deskPeriodLoad.tr(
+                          args: <String>['${periodLoad!.$1}', '${periodLoad!.$2}'],
+                        ),
+                        tone: full ? AppTone.warning : AppTone.neutral,
+                      ),
+                    if (openConflicts > 0)
+                      GestureDetector(
+                        onTap: onOpenConflict,
+                        child: AppStatusChip(
+                          key: ValueKey<String>('doctor_conflict_$doctorId'),
+                          label: '$openConflicts',
+                          tone: AppTone.danger,
+                        ),
+                      ),
+                  ],
                 ),
-              if (periodLoad != null)
-                AppStatusChip(
-                  key: ValueKey<String>('doctor_load_$doctorId'),
-                  label: DeskStrings.deskPeriodLoad.tr(
-                    args: <String>['${periodLoad!.$1}', '${periodLoad!.$2}'],
-                  ),
-                  tone: full ? AppTone.warning : AppTone.neutral,
-                ),
-              if (openConflicts > 0)
-                GestureDetector(
-                  onTap: onOpenConflict,
-                  child: AppStatusChip(
-                    key: ValueKey<String>('doctor_conflict_$doctorId'),
-                    label: '$openConflicts',
-                    tone: AppTone.danger,
-                  ),
+              ),
+              if (onOpenDay != null)
+                AppButton(
+                  key: ValueKey<String>('doctor_day_$doctorId'),
+                  label: DeskStrings.deskCardToday.tr(),
+                  icon: AppIcons.queue,
+                  variant: AppButtonVariant.ghost,
+                  onPressed: onOpenDay,
                 ),
             ],
           ),
           Text(
-            inRoomName == null ? '' : '${DeskStrings.deskInRoom.tr()}: $inRoomName',
-            style: context.type.body.copyWith(color: c.textPrimary),
+            inRoomName == null
+                ? DeskStrings.deskRoomFree.tr()
+                : '${DeskStrings.deskInRoom.tr()}: $inRoomName',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: inRoomName == null
+                ? context.type.body.copyWith(color: c.textSecondary)
+                : context.type.bodyStrong.copyWith(color: c.textPrimary),
           ),
           Wrap(
             spacing: AppSizes.s12,
             children: <Widget>[
-              if (nextTicketNo != null)
+              if (next.isNotEmpty)
                 Text(
-                  DeskStrings.deskNext.tr(args: <String>[nextTicketNo!]),
-                  style: context.type.caption,
+                  DeskStrings.deskNext.tr(args: <String>[next]),
+                  style: context.type.caption.copyWith(color: c.textPrimary),
                 ),
               Text(
                 DeskStrings.deskWaiting.tr(args: <String>['$waiting']),
-                style: context.type.caption,
+                style: context.type.caption.copyWith(color: c.textSecondary),
               ),
             ],
           ),
@@ -116,15 +161,21 @@ class DoctorCard extends StatelessWidget {
           Row(
             spacing: AppSizes.s8,
             children: <Widget>[
-              AppButton(
-                key: ValueKey<String>('next_in_$doctorId'),
-                label: DeskStrings.deskNextIn.tr(),
-                onPressed: onNextIn,
+              Expanded(
+                child: AppButton(
+                  key: ValueKey<String>('next_in_$doctorId'),
+                  label: DeskStrings.deskNextIn.tr(),
+                  size: AppButtonSize.lg,
+                  expand: true,
+                  shortcutHint: enterHint ? 'Enter' : null,
+                  onPressed: onNextIn,
+                ),
               ),
               AppButton(
                 key: ValueKey<String>('out_$doctorId'),
                 label: DeskStrings.deskOut.tr(),
                 variant: AppButtonVariant.secondary,
+                size: AppButtonSize.lg,
                 onPressed: inRoomName == null ? null : onOut,
               ),
             ],

@@ -100,6 +100,65 @@ void main() {
     expect(await statusOf(out), 'done');
   });
 
+  test('a patient who is out with nothing recorded is listed to pay at once', () async {
+    final String out = await ticketOf('1', 'in_room', 1);
+    expect((await snap()).unpaidVisits, isEmpty);
+    await repo.out('d', out);
+    final List<UnpaidVisit> rows = (await snap()).unpaidVisits;
+    expect(rows, hasLength(1));
+    expect(rows.single.recorded, isFalse);
+    expect(rows.single.contactId, 'c1');
+    expect(rows.single.appointmentId, isNotNull);
+    expect(rows.single.key, rows.single.appointmentId);
+  });
+
+  test('a recorded visit shows its balance and leaves the list once paid', () async {
+    final String out = await ticketOf('1', 'in_room', 1);
+    await repo.out('d', out);
+    final String appt = (await snap()).unpaidVisits.single.appointmentId!;
+    late String invoice;
+    await t.db.writeTransaction((DbTransaction tx) async {
+      final String visit = await tx.insert('visits', <String, Object?>{
+        'contact_id': 'c1',
+        'branch_id': 'b',
+        'doctor_id': 'd',
+        'appointment_id': appt,
+        'visited_at': t.clock.now().toIso8601String(),
+      });
+      invoice = await tx.insert('invoices', <String, Object?>{
+        'contact_id': 'c1',
+        'branch_id': 'b',
+        'visit_id': visit,
+        'appointment_id': appt,
+        'number': 'INV-1',
+        'total_minor': 30000,
+        'issued_at': t.clock.now().toIso8601String(),
+      });
+      await tx.insert('payments', <String, Object?>{
+        'contact_id': 'c1',
+        'invoice_id': invoice,
+        'amount_minor': 10000,
+        'receipt_no': 'R-1',
+        'paid_at': t.clock.now().toIso8601String(),
+      });
+    });
+    final UnpaidVisit row = (await snap()).unpaidVisits.single;
+    expect(row.recorded, isTrue);
+    expect(row.hasInvoice, isTrue);
+    expect(row.balance, 20000);
+
+    await t.db.writeTransaction((DbTransaction tx) async {
+      await tx.insert('payments', <String, Object?>{
+        'contact_id': 'c1',
+        'invoice_id': invoice,
+        'amount_minor': 20000,
+        'receipt_no': 'R-2',
+        'paid_at': t.clock.now().toIso8601String(),
+      });
+    });
+    expect((await snap()).unpaidVisits, isEmpty);
+  });
+
   test('snapshot lists a doctor with tickets today', () async {
     await ticketOf('1', 'waiting', 1);
     final DeskSnapshot s = await snap();
