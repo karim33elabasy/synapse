@@ -74,4 +74,6 @@ abstract class AuthStrings {
   static const String lockRemoveBody = 'auth.lock.remove_body';
   static const String lockRemoveConfirm = 'auth.lock.remove_confirm';
   static const String lockRemoveMe = 'auth.lock.remove_me';
+  static const String sessionEnded = 'auth.errors.session_ended';
+  static const String lockSessionEndedBody = 'auth.lock.session_ended_body';
 }

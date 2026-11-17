@@ -483,7 +483,8 @@
       "wrong_pin": "Wrong PIN. {} tries left.",
       "pin_blocked": "Too many wrong PINs. Sign in again to unlock.",
       "waiting_changes": "{} changes are still waiting to be sent. Sign out once this PC has been online.",
-      "pin_not_set": "Choose a PIN first. This needs the internet."
+      "pin_not_set": "Choose a PIN first. This needs the internet.",
+      "session_ended": "Your sign-in on this computer has ended. Sign in with your password to continue."
     },
     "validation": {
       "sign_in_name_invalid": "Use 3 to 32 English letters, digits, dots or hyphens, starting with a letter.",
@@ -535,7 +536,8 @@
       "remove_title": "Remove {} from this PC?",
       "remove_body": "Their name leaves this list. Next time they sign in here with their password. Nothing in the clinic is deleted.",
       "remove_confirm": "Remove",
-      "remove_me": "Remove {} from this PC"
+      "remove_me": "Remove {} from this PC",
+      "session_ended_body": "Your password was changed or your sign-in ended, so this computer can no longer save your work to the clinic. Sign in once with your password, then carry on with your PIN."
     },
     "pin": {
       "label": "Your PIN",
@@ -819,6 +821,9 @@
     },
     "validation": {
       "reason_required": "Write why you are setting this aside."
+    },
+    "toast": {
+      "change_set_aside": "A change was not saved to the clinic. Open \"Needs attention\" to see why."
     }
   },
   "catalog": {

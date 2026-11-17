@@ -146,7 +146,9 @@ class LockOverlay extends StatelessWidget {
                   key: ValueKey<String>('person_${p.memberId}'),
                   name: p.displayName,
                   roleLabel: _role(p.roleKey).tr(),
-                  blockedLabel: p.pinBlocked ? AuthStrings.lockSignInAgain.tr() : null,
+                  blockedLabel: p.pinBlocked || p.sessionEnded
+                      ? AuthStrings.lockSignInAgain.tr()
+                      : null,
                   autofocus: p.memberId == preselected,
                   onPressed: () => cubit.choose(p),
                   onRemove: cubit.signOutUsecase == null || state.busy
@@ -229,10 +231,13 @@ class LockOverlay extends StatelessWidget {
           ),
         );
       case LockStep.signIn:
-        final bool blocked = state.failure is PinBlockedFailure;
+        final bool ended = state.failure is SessionEndedFailure;
+        final bool blocked = state.failure is PinBlockedFailure || ended;
         return frame(
           title: AuthStrings.signIn.tr(),
-          intro: blocked ? AuthStrings.lockBlockedBody.tr() : AuthStrings.lockSignInIntro.tr(),
+          intro: ended
+              ? AuthStrings.lockSessionEndedBody.tr()
+              : (blocked ? AuthStrings.lockBlockedBody.tr() : AuthStrings.lockSignInIntro.tr()),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[

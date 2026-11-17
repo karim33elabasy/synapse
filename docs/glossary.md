@@ -1997,3 +1997,6 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.spread.apply` | طبّق | Apply |
 | `booking_policy.spread.done` | اتظبط في {} فروع | Set in {} branches |
 | `booking_policy.scoped_note` | تقدر تظبط السياسات لفروعك ودكاترتها بس. | You can set policies only for your branches and their doctors. |
+| `auth.errors.session_ended` | تسجيل دخولك على الجهاز ده انتهى. سجّلي دخول بكلمة السر علشان تكمّلي. | Your sign-in on this computer has ended. Sign in with your password to continue. |
+| `auth.lock.session_ended_body` | كلمة السر اتغيّرت أو تسجيل دخولك انتهى، فالجهاز ده مش هيقدر يحفظ شغلك في العيادة. سجّلي دخول مرة واحدة بكلمة السر، وبعدها كمّلي بالرقم السري. | Your password was changed or your sign-in ended, so this computer can no longer save your work to the clinic. Sign in once with your password, then carry on with your PIN. |
+| `sync.toast.change_set_aside` | فيه تغيير ما اتحفظش في العيادة. افتحي «محتاج انتباه» علشان تعرفي السبب. | A change was not saved to the clinic. Open "Needs attention" to see why. |

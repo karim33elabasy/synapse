@@ -1,4 +1,5 @@
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
+import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/failure/failure.dart';
 
@@ -145,6 +146,20 @@ class SupabaseUploadRemote implements UploadRemote {
     required String table,
     required Map<String, dynamic> row,
   }) async {
+    if (table == Tables.auditLog) {
+      // Members cannot read the audit log, and Postgres checks the read rule of a table for an
+      // insert that names a conflict column, so "insert or ignore" was refused for every audit row
+      // (42501) and the whole change was set aside. A plain insert needs only the insert rule; a
+      // row that is already there answers "duplicate", which means it was sent before.
+      try {
+        await _client(memberId).from(table).insert(row);
+      } on PostgrestException catch (e) {
+        if (e.code != '23505') {
+          rethrow;
+        }
+      }
+      return;
+    }
     await _client(memberId).from(table).upsert(row, onConflict: 'id', ignoreDuplicates: true);
   }
 

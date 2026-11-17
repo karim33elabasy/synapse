@@ -169,13 +169,26 @@ class LockCubit extends Cubit<LockScreenState> {
       }
       return;
     }
-    if (me.pinBlocked && state.step == LockStep.pin && !state.busy) {
+    if (me.sessionEnded && state.step == LockStep.pin && !state.busy) {
+      emit(state.copyWith(step: LockStep.signIn, failure: const SessionEndedFailure()));
+    } else if (me.pinBlocked && state.step == LockStep.pin && !state.busy) {
       emit(state.copyWith(step: LockStep.signIn, failure: const PinBlockedFailure()));
     }
   }
 
   /// Somebody tapped their name.
   void choose(SignedInMemberEntity person) {
+    if (person.sessionEnded) {
+      emit(
+        state.copyWith(
+          step: LockStep.signIn,
+          memberId: person.memberId,
+          failure: const SessionEndedFailure(),
+          forgot: false,
+        ),
+      );
+      return;
+    }
     if (person.pinBlocked) {
       emit(
         state.copyWith(
@@ -244,7 +257,7 @@ class LockCubit extends Cubit<LockScreenState> {
     }
     r.fold(
       (Failure f) {
-        if (f is PinBlockedFailure) {
+        if (f is PinBlockedFailure || f is SessionEndedFailure) {
           emit(
             state.copyWith(
               busy: false,

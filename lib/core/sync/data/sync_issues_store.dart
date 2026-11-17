@@ -4,6 +4,7 @@ import 'package:powersync/powersync.dart' show CrudEntry, UpdateType;
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/sync/data/upload_classifier.dart';
 
 /// Parks changes the server refused, as rows of the local-only `sync_issues` table
 /// ("Needs attention", specs/002 research R6, R7). The row holds the whole change, so
@@ -110,6 +111,13 @@ class SyncIssuesStore {
       '$_select${openOnly ? "WHERE i.status = '$statusOpen' " : ''}ORDER BY i.made_at, i.id',
     );
   }
+
+  /// Open items of [memberId] that were set aside only because they had no working sign-in.
+  Future<List<DbRow>> openForMemberSession(String memberId) => db.getAll(
+    "$_select WHERE i.status = '$statusOpen' AND i.member_id = ? "
+    'AND i.reason_code IN (?, ?) ORDER BY i.made_at, i.id',
+    <Object?>[memberId, SyncReasons.memberSessionMissing, SyncReasons.memberSessionEnded],
+  );
 
   Future<DbRow?> read(String id) => db.getOptional('$_select WHERE i.id = ?', <Object?>[id]);
 

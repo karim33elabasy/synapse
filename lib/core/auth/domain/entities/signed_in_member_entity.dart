@@ -11,6 +11,7 @@ class SignedInMemberEntity extends Equatable {
     required this.needsPasswordChange,
     this.hasPin = true,
     this.roleKey = RoleKey.receptionist,
+    this.sessionEnded = false,
   });
 
   final String memberId;
@@ -23,6 +24,11 @@ class SignedInMemberEntity extends Equatable {
   final bool hasPin;
   final RoleKey roleKey;
 
+  /// The server ended this member's saved sign-in on this PC (their password was changed or
+  /// reset). They sign in with their password once; until then their work could not be saved to
+  /// the clinic, so the PIN alone does not open the app.
+  final bool sessionEnded;
+
   @override
   List<Object?> get props => <Object?>[
     memberId,
@@ -32,5 +38,6 @@ class SignedInMemberEntity extends Equatable {
     needsPasswordChange,
     hasPin,
     roleKey,
+    sessionEnded,
   ];
 }

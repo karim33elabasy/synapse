@@ -79,6 +79,13 @@ class PinBlockedFailure extends Failure {
     : super(errorMessage: 'pin_blocked', messageKey: 'auth.errors.pin_blocked');
 }
 
+/// The server ended the member's saved sign-in on this PC (password changed or reset). The PIN is
+/// not enough: they sign in with their password once, so their work can reach the clinic again.
+class SessionEndedFailure extends Failure {
+  const SessionEndedFailure()
+    : super(errorMessage: 'session_ended', messageKey: 'auth.errors.session_ended');
+}
+
 /// The permission is missing on the PC, or the server said `not_allowed`.
 class NotAllowedFailure extends Failure {
   const NotAllowedFailure() : super(errorMessage: 'not_allowed', messageKey: 'errors.not_allowed');

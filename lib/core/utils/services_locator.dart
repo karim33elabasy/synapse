@@ -209,6 +209,7 @@ Future<void> setupLocator() async {
   await getIt<TrustedClock>().load();
   if (AppEnv.isConfigured) {
     await getIt<MemberSessionPool>().restoreAll();
+    await _watchEndedSignIns();
   }
   await getIt<ClinicClosedNotice>().load();
   await getIt<RegistrationGate>().start();
@@ -304,7 +305,19 @@ void registerDependencies({
   getIt.registerLazySingleton<DeviceRepo>(
     () => DeviceRepoImpl(local: getIt(), remote: getIt(), clock: getIt()),
   );
-  getIt.registerLazySingleton<SessionRepo>(() => SessionRepoImpl(local: getIt(), remote: getIt()));
+  getIt.registerLazySingleton<SessionRepo>(
+    () => SessionRepoImpl(
+      local: getIt(),
+      remote: getIt(),
+      // Their saved sign-in is fresh again: send what was set aside while they had none.
+      afterSignIn: (String memberId) async {
+        final SyncRepo sync = getIt<SyncRepo>();
+        if (sync is SyncRepoImpl) {
+          await sync.resendAfterSignIn(memberId);
+        }
+      },
+    ),
+  );
   getIt.registerLazySingleton<IdleLockRepo>(() => IdleLockRepoImpl(db: getIt()));
   getIt.registerSingleton<IssueReplayerRef>(IssueReplayerRef());
   getIt.registerLazySingleton<SyncRepo>(
@@ -806,6 +819,33 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchPatientProfileUsecase(repo: getIt()));
 }
 
+/// A member whose saved sign-in the server ended (password changed or reset) must not go on working
+/// with the PIN alone: nothing they do could reach the clinic, and the next download would undo it
+/// on screen. Marks them at start-up and whenever a session is lost; the lock screen then asks for
+/// the password once.
+Future<void> _watchEndedSignIns() async {
+  final MemberSessionPool pool = getIt<MemberSessionPool>();
+  final MainSessionDatasource sessions = getIt<MainSessionDatasource>();
+  Future<void> mark(String memberId) async {
+    try {
+      await sessions.markSessionEnded(memberId);
+    } on Object {
+      AppLogger.error('marking an ended sign-in failed');
+    }
+  }
+
+  pool.sessionLost.listen((String id) => unawaited(mark(id)));
+  try {
+    for (final String id in await sessions.savedMemberIds()) {
+      if (pool.clientFor(id) == null) {
+        await mark(id);
+      }
+    }
+  } on Object {
+    AppLogger.error('checking saved sign-ins failed');
+  }
+}
+
 /// Builds and starts the sync pieces. Only in a build that knows the sync service URL
 /// ([AppEnv.isSyncConfigured]); without it the app runs fully local, as before.
 Future<void> startSync() async {
@@ -846,6 +886,7 @@ Future<void> startSync() async {
     issues: SyncIssuesStore(db: db),
     serverTime: serverTime,
     hasSession: (String id) => pool.clientFor(id) != null,
+    onSessionMissing: (String id) => unawaited(getIt<MainSessionDatasource>().markSessionEnded(id)),
     canWrite: () => getIt<LicenceWriteGuard>().view.canWrite,
   );
   final SyncController controller = SyncController(
