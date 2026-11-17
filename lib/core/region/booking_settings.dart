@@ -1,3 +1,5 @@
+import 'package:synapse/core/region/booking_policy.dart';
+
 /// How a doctor takes patients (specs/004 data-model §2). The clinic-wide defaults use the same type.
 enum BookingMode {
   fixedTime('fixed_time'),
@@ -36,9 +38,15 @@ class BookingSettings {
     this.followUpMode,
     this.followUpFee = 'free',
     this.followUpMaxFree = 1,
+    this.policy = BookingPolicy.fixedTime,
+    this.overMax = 3,
+    this.walkInsBetween = true,
+    this.workMode = 'reception_all',
+    this.waitLimitMin = 30,
+    this.from = const <PolicyKey, String>{},
   });
 
-  /// Reads a `settings.booking` object or a `doctor_booking_settings` row; missing or bad values
+  /// Reads a `settings.booking` object; missing or bad values
   /// fall back to [fallback].
   factory BookingSettings.fromMap(
     Map<String, dynamic>? m, {
@@ -82,6 +90,27 @@ class BookingSettings {
   final BookingMode mode;
   final QueueRule queueRule;
   final int defaultMinutes;
+
+  /// The booking policy in effect (slice 010). [mode] is the older three-way view of it.
+  final BookingPolicy policy;
+
+  /// Extra bookings one period can take above its maximum.
+  final int overMax;
+
+  /// Whether walk-ins are served between booked patients.
+  final bool walkInsBetween;
+
+  /// `reception_all` or `doctor_records`.
+  final String workMode;
+
+  /// Minutes a patient waits before the desk is warned.
+  final int waitLimitMin;
+
+  /// Where each key came from: `doctor|department|branch|institution|default`. Empty when not resolved.
+  final Map<PolicyKey, String> from;
+
+  int get slotMinutes => defaultMinutes;
+  int? get periodMax => maxPerPeriod;
 
   /// Null means no maximum.
   final int? maxPerPeriod;
@@ -130,7 +159,19 @@ class BookingSettings {
     String? Function()? followUpMode,
     String? followUpFee,
     int? Function()? followUpMaxFree,
+    BookingPolicy? policy,
+    int? overMax,
+    bool? walkInsBetween,
+    String? workMode,
+    int? waitLimitMin,
+    Map<PolicyKey, String>? from,
   }) => BookingSettings(
+    policy: policy ?? this.policy,
+    overMax: overMax ?? this.overMax,
+    walkInsBetween: walkInsBetween ?? this.walkInsBetween,
+    workMode: workMode ?? this.workMode,
+    waitLimitMin: waitLimitMin ?? this.waitLimitMin,
+    from: from ?? this.from,
     mode: mode ?? this.mode,
     queueRule: queueRule ?? this.queueRule,
     defaultMinutes: defaultMinutes ?? this.defaultMinutes,

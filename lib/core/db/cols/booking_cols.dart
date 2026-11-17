@@ -1,21 +1,5 @@
 // Column names of the booking and queue tables (slice 004). Keep in step with the server migrations.
 
-abstract class DoctorBookingSettingsCols {
-  static const String doctorId = 'doctor_id';
-  static const String mode = 'mode';
-  static const String queueRule = 'queue_rule';
-  static const String defaultMinutes = 'default_minutes';
-  static const String maxPerPeriod = 'max_per_period';
-  static const String allowOver = 'allow_over';
-  static const String lateAfterMin = 'late_after_min';
-  static const String followUpDays = 'follow_up_days';
-
-  /// Null = the doctor follows the specialty's (or the clinic's) follow-up policy.
-  static const String followUpMode = 'follow_up_mode';
-  static const String followUpFee = 'follow_up_fee';
-  static const String followUpMaxFree = 'follow_up_max_free';
-}
-
 abstract class AppointmentsCols {
   static const String branchId = 'branch_id';
   static const String doctorId = 'doctor_id';
@@ -39,6 +23,18 @@ abstract class AppointmentsCols {
 
   /// The type the system suggested when it was booked (reception may have chosen another).
   static const String kindSuggested = 'kind_suggested';
+
+  // Slice 010: booking policy, numbering and overbooking.
+  static const String bookingMode = 'booking_mode';
+  static const String periodId = 'period_id';
+  static const String bookingNo = 'booking_no';
+  static const String policySnapshot = 'policy_snapshot';
+  static const String isExtra = 'is_extra';
+  static const String extraReasonCode = 'extra_reason_code';
+  static const String extraReasonText = 'extra_reason_text';
+  static const String extraBy = 'extra_by';
+  static const String extraApprovedBy = 'extra_approved_by';
+  static const String extraApprovalId = 'extra_approval_id';
 }
 
 abstract class QueueTicketsCols {
@@ -57,6 +53,12 @@ abstract class QueueTicketsCols {
   static const String calledAt = 'called_at';
   static const String inRoomAt = 'in_room_at';
   static const String doneAt = 'done_at';
+  static const String lateReason = 'late_reason';
+  static const String bookingNo = 'booking_no';
+
+  /// Upload-only marker (not a server column; merge_row reads it from the patch): this change
+  /// undoes the move out of done/left, so the server accepts it. Slice 010 Undo.
+  static const String undoOf = 'undo_of';
 }
 
 abstract class QueueMovesCols {

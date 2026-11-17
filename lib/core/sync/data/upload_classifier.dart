@@ -50,6 +50,16 @@ abstract class SyncReasons {
 
   /// A merge was refused because a queue ticket is still open (slice 009, P0012).
   static const String mergeTicketOpen = 'merge_ticket_open';
+
+  /// Slice 010 booking rules refused by `merge_row`.
+  static const String notYourRoom = 'not_your_room';
+  static const String bookingForbidden = 'booking_forbidden';
+  static const String overbookForbidden = 'overbook_forbidden';
+  static const String overbookOff = 'overbook_off';
+  static const String immutableField = 'immutable_field';
+
+  /// The row had already moved on (for example a ticket already done): shown as "Already changed".
+  static const String staleTransition = 'stale_transition';
 }
 
 /// The app itself refuses to send a change (a delete of a patient, an update of insert-only
@@ -174,6 +184,12 @@ abstract class UploadClassifier {
         'bad_transition' => SyncReasons.badTransition,
         'approval_not_allowed' => SyncReasons.approvalNotAllowed,
         'approval_mode' => SyncReasons.approvalMode,
+        'not_your_room' => SyncReasons.notYourRoom,
+        'forbidden' => SyncReasons.bookingForbidden,
+        'overbook_forbidden' => SyncReasons.overbookForbidden,
+        'overbook_off' => SyncReasons.overbookOff,
+        'immutable_field' => SyncReasons.immutableField,
+        'stale_transition' => SyncReasons.staleTransition,
         _ => '',
       };
       if (reason.isNotEmpty) {

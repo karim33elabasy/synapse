@@ -30,7 +30,9 @@ void main() {
       Tables.doctorServices,
       Tables.doctorSchedules,
       Tables.doctorPeriods,
-      Tables.doctorBookingSettings,
+      Tables.bookingPolicySettings,
+      Tables.roomSignals,
+      Tables.bookingConflicts,
       Tables.appointments,
       Tables.queueTickets,
       Tables.queueMoves,
@@ -71,7 +73,6 @@ void main() {
       Tables.doctorServices,
       Tables.doctorSchedules,
       Tables.doctorPeriods,
-      Tables.doctorBookingSettings,
       Tables.appointments,
       Tables.queueTickets,
       Tables.queueMoves,
@@ -145,5 +146,34 @@ void main() {
       _t(Tables.roles).columns.map((Column c) => c.name),
       containsAll(<String>['copied_from', 'deleted_at']),
     );
+  });
+
+  test('slice 010 tables and columns are present; doctor_booking_settings is gone', () {
+    final Set<String> names = appSchema.tables.map((Table t) => t.name).toSet();
+    expect(names, isNot(contains('doctor_booking_settings')));
+    expect(
+      names,
+      containsAll(<String>['booking_policy_settings', 'room_signals', 'booking_conflicts']),
+    );
+    expect(_t(Tables.roomSignals).trackMetadata, isTrue);
+    expect(Tables.withMetadata, contains(Tables.roomSignals));
+    expect(Tables.withMetadata, isNot(contains(Tables.bookingConflicts)));
+    expect(Tables.withMetadata, isNot(contains(Tables.bookingPolicySettings)));
+    expect(
+      _t(Tables.appointments).columns.map((Column c) => c.name),
+      containsAll(<String>[
+        'booking_mode',
+        'period_id',
+        'booking_no',
+        'policy_snapshot',
+        'is_extra',
+      ]),
+    );
+    expect(
+      _t(Tables.queueTickets).columns.map((Column c) => c.name),
+      containsAll(<String>['late_reason', 'booking_no']),
+    );
+    expect(_t(Tables.members).columns.map((Column c) => c.name), contains('doctor_id'));
+    expect(_t(Tables.contacts).columns.map((Column c) => c.name), contains('needs_completion'));
   });
 }

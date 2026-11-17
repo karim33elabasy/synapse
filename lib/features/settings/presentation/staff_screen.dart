@@ -11,6 +11,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -19,12 +20,24 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/roles/presentation/cubit/roles_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
 import 'package:synapse/features/settings/presentation/widgets/add_member_sheet.dart';
 import 'package:synapse/features/settings/presentation/widgets/member_sheet.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
+
+/// The clinic's doctors, once (for the "Linked doctor" picker). Empty when the app has none.
+Future<List<DoctorEntity>> _doctors() async {
+  try {
+    final r = await getIt<WatchDoctorsUsecase>()(params: const WatchDoctorsParams()).first;
+    return r.fold((_) => const <DoctorEntity>[], (List<DoctorEntity> d) => d);
+  } catch (_) {
+    return const <DoctorEntity>[];
+  }
+}
 
 typedef StaffActionCubitFactory = StaffActionCubit Function();
 
@@ -114,13 +127,24 @@ class StaffScreen extends StatelessWidget {
                                 style: context.type.caption.copyWith(color: c.textMuted),
                               ),
                               trailing: _status(m),
-                              onPressed: () => showMemberSheet(
-                                context,
-                                member: m,
-                                online: online,
-                                createCubit: createAction,
-                                roles: withRoles ? context.read<RolesCubit>().state.roles : null,
-                              ),
+                              onPressed: () async {
+                                final List<DoctorEntity> doctors = await _doctors();
+                                if (!context.mounted) {
+                                  return;
+                                }
+                                await showMemberSheet(
+                                  context,
+                                  member: m,
+                                  online: online,
+                                  createCubit: createAction,
+                                  roles: withRoles ? context.read<RolesCubit>().state.roles : null,
+                                  doctors: doctors,
+                                  takenDoctorIds: <String>{
+                                    for (final MemberEntity o in state.data)
+                                      if (o.id != m.id && o.doctorId != null) o.doctorId!,
+                                  },
+                                );
+                              },
                             );
                           },
                         ),

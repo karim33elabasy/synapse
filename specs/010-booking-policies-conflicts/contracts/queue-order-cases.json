@@ -1,0 +1,41 @@
+{
+  "description": "Expected queue order (ticket ids, head first) for one doctor. Times HH:MM same day. Shared by Dart queue_rules tests and desk widget tests.",
+  "cases": [
+    {
+      "name": "booking_order: by number, not arrival",
+      "mode": "booking_order", "in_room_no": null, "done_nos": [],
+      "tickets": [ { "id": "t3", "no": 3, "arrived": "18:05" }, { "id": "t1", "no": 1, "arrived": "18:10" }, { "id": "t2", "no": 2, "arrived": "18:01" } ],
+      "expect": [ "t1", "t2", "t3" ], "late": []
+    },
+    {
+      "name": "booking_order: latecomer goes right after the current patient",
+      "mode": "booking_order", "in_room_no": 6, "done_nos": [1, 2, 3, 5],
+      "tickets": [ { "id": "t7", "no": 7, "arrived": "18:30" }, { "id": "t8", "no": 8, "arrived": "18:31" }, { "id": "t4", "no": 4, "arrived": "18:40" } ],
+      "expect": [ "t4", "t7", "t8" ], "late": [ "t4" ]
+    },
+    {
+      "name": "booking_order: two latecomers keep number order between them",
+      "mode": "booking_order", "in_room_no": 10, "done_nos": [],
+      "tickets": [ { "id": "t11", "no": 11, "arrived": "19:00" }, { "id": "t4", "no": 4, "arrived": "19:05" }, { "id": "t2", "no": 2, "arrived": "19:06" } ],
+      "expect": [ "t2", "t4", "t11" ], "late": [ "t2", "t4" ]
+    },
+    {
+      "name": "period: arrival order",
+      "mode": "period", "in_room_no": null, "done_nos": [],
+      "tickets": [ { "id": "a", "arrived": "17:10" }, { "id": "b", "arrived": "17:02" }, { "id": "c", "arrived": "17:20" } ],
+      "expect": [ "b", "a", "c" ], "late": []
+    },
+    {
+      "name": "urgent always first (slice 004 unchanged)",
+      "mode": "booking_order", "in_room_no": null, "done_nos": [],
+      "tickets": [ { "id": "t1", "no": 1, "arrived": "18:00" }, { "id": "u", "no": 9, "arrived": "18:20", "urgent": true } ],
+      "expect": [ "u", "t1" ], "late": []
+    },
+    {
+      "name": "fixed_time first_due: booked on time by slot, walk-in by arrival",
+      "mode": "fixed_time", "queue_rule": "first_due", "now": "10:00",
+      "tickets": [ { "id": "w", "walk_in": true, "arrived": "09:40" }, { "id": "b", "starts": "09:30", "arrived": "09:25" } ],
+      "expect": [ "b", "w" ], "late": []
+    }
+  ]
+}

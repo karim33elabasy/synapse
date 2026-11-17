@@ -164,6 +164,18 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
     });
   }
 
+  @override
+  Future<Either<Failure, Unit>> setDoctor({required SetMemberDoctorParams params}) {
+    return execute<Unit>(() async {
+      await _act(<String, Object?>{
+        'action': 'set_doctor',
+        'member_id': params.memberId,
+        'doctor_id': params.doctorId,
+      });
+      return unit;
+    });
+  }
+
   Future<String> _signInNameOf(String memberId) async {
     final DbRow? row = await db.getOptional(
       'SELECT sign_in_name FROM ${Tables.members} WHERE id = ?',

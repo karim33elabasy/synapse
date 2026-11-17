@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
@@ -33,10 +34,10 @@ class RailDestination {
 List<RailDestination> railDestinations() {
   return <RailDestination>[
     const RailDestination(
-      id: 'today',
-      labelKey: ShellStrings.navToday,
+      id: 'desk',
+      labelKey: DeskStrings.deskTitle,
       icon: AppIcons.today,
-      route: AppRoutes.today,
+      route: AppRoutes.desk,
       isLive: true,
     ),
     const RailDestination(
@@ -103,8 +104,12 @@ class AppRail extends StatelessWidget {
     required this.currentLocation,
     required this.onSelect,
     required this.expanded,
+    this.badges = const <String, int>{},
     super.key,
   });
+
+  /// A count shown on a destination (by id), e.g. open conflicts on the desk.
+  final Map<String, int> badges;
 
   final String currentLocation;
   final ValueChanged<RailDestination> onSelect;
@@ -183,6 +188,7 @@ class AppRail extends StatelessWidget {
                     child: _RailItem(
                       destination: d,
                       active: _isActive(d),
+                      badge: badges[d.id] ?? 0,
                       expanded: expanded,
                       onTap: () => onSelect(d),
                     ),
@@ -202,9 +208,11 @@ class _RailItem extends StatelessWidget {
     required this.active,
     required this.expanded,
     required this.onTap,
+    this.badge = 0,
   });
 
   final RailDestination destination;
+  final int badge;
   final bool active;
   final bool expanded;
   final VoidCallback onTap;
@@ -233,6 +241,11 @@ class _RailItem extends StatelessWidget {
             mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
             children: <Widget>[
               Icon(destination.icon, size: 22, color: fg),
+              if (badge > 0 && !expanded)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: AppSizes.s4),
+                  child: _Badge(count: badge, colors: c),
+                ),
               if (expanded) ...<Widget>[
                 const SizedBox(width: AppSizes.s12),
                 Expanded(
@@ -243,6 +256,7 @@ class _RailItem extends StatelessWidget {
                     style: context.type.label.copyWith(color: fg),
                   ),
                 ),
+                if (badge > 0) _Badge(count: badge, colors: c),
                 if (!destination.isLive)
                   Container(
                     padding: const EdgeInsetsDirectional.symmetric(
@@ -270,6 +284,26 @@ class _RailItem extends StatelessWidget {
     return Tooltip(
       message: destination.isLive ? label : '$label · ${ShellStrings.soonTag.tr()}',
       child: item,
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.count, required this.colors});
+
+  final int count;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey<String>('rail_desk_badge'),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(color: colors.danger, borderRadius: BorderRadius.circular(8)),
+      child: Text(
+        '$count',
+        style: context.type.caption.copyWith(color: colors.onPrimary, fontSize: 10),
+      ),
     );
   }
 }

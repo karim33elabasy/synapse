@@ -101,6 +101,7 @@ abstract class CashModels {
   }) => CashDayView(
     day: day(r),
     deviceName: (r['device_name'] as String?) ?? (r['device_code'] as String?) ?? '',
+    openedByName: (r['opened_by_name'] as String?) ?? '',
     cashInMinor: _i(r['cash_in']),
     cashOutMinor: _i(r['cash_out']),
     transfersMinor: _i(r['transfers']),

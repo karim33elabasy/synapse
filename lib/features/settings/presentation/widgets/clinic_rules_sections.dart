@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
 import 'package:synapse/core/region/visit_settings.dart';
@@ -23,7 +22,6 @@ import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
-import 'package:synapse/features/booking/presentation/widgets/booking_settings_form.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 
@@ -48,19 +46,12 @@ class ClinicRulesSections extends StatelessWidget {
     }
     return BlocConsumer<ClinicRulesCubit, ClinicRulesState>(
       listenWhen: (ClinicRulesState a, ClinicRulesState b) =>
-          a.saved != b.saved ||
-          a.applied != b.applied ||
-          (b.failure != null && a.failure != b.failure),
+          a.saved != b.saved || (b.failure != null && a.failure != b.failure),
       listener: (BuildContext context, ClinicRulesState s) {
         if (s.failure != null) {
           AppToast.show(context, message: s.failure!.messageKey.tr(), tone: AppTone.danger);
         } else {
-          AppToast.show(
-            context,
-            message: (s.applied > 0 ? SettingsStrings.bookingApplied : SettingsStrings.regionSaved)
-                .tr(),
-            tone: AppTone.success,
-          );
+          AppToast.show(context, message: SettingsStrings.regionSaved.tr(), tone: AppTone.success);
         }
       },
       builder: (BuildContext context, ClinicRulesState s) {
@@ -341,49 +332,6 @@ class _BookingSection extends StatelessWidget {
         spacing: AppSizes.s16,
         children: <Widget>[
           Text(SettingsStrings.bookingIntro.tr(), style: context.type.caption),
-          BookingSettingsForm(
-            key: ValueKey<String>(rules.booking.toMap().toString()),
-            initial: rules.booking,
-            readOnly: false,
-            actions: (BookingSettings? Function() current) => <Widget>[
-              AppButton(
-                key: const ValueKey<String>('booking_apply_all'),
-                label: SettingsStrings.bookingApplyAll.tr(),
-                variant: AppButtonVariant.secondary,
-                onPressed: busy
-                    ? null
-                    : () async {
-                        final BookingSettings? v = current();
-                        if (v == null) {
-                          return;
-                        }
-                        final bool yes = await showAppConfirm(
-                          context,
-                          title: SettingsStrings.bookingApplyAllTitle.tr(),
-                          body: SettingsStrings.bookingApplyAllBody.tr(),
-                          confirmLabel: SettingsStrings.bookingApplyAll.tr(),
-                          cancelLabel: CommonStrings.back.tr(),
-                        );
-                        if (yes) {
-                          await cubit.applyToAll(v);
-                        }
-                      },
-              ),
-              AppButton(
-                key: const ValueKey<String>('booking_save_defaults'),
-                label: SettingsStrings.bookingSaveDefaults.tr(),
-                isLoading: busy,
-                onPressed: busy
-                    ? null
-                    : () {
-                        final BookingSettings? v = current();
-                        if (v != null) {
-                          unawaited(cubit.save(<String, dynamic>{'booking': v.toMap()}));
-                        }
-                      },
-              ),
-            ],
-          ),
           ReasonListEditor(
             key: ValueKey<String>(
               'move_${rules.moveReasons.map((Reason r) => r.toMap()).toList()}',

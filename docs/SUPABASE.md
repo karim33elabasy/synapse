@@ -659,3 +659,17 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 | 2026-11-14 | 005 | Sixteen money migrations, `record_money`, money pgTAP, admin billing health; eight tables, `brand` and role `limits` added to the PowerSync config (owner deploys it) |
 | 2026-11-15 | 006 | Cash day: twelve migrations, `record_money` extended, `settings.cash`, `cash.manage` and `cash.oversee`, pgTAP `cash_security` 6/6, admin cash block; four tables added to the PowerSync config (owner deploys it) |
 | 2026-11-17 | 009 | Patient profile: 14 migrations, payers, flags, alerts, consents, merges, 2 permissions; sync config extended (owner deploys it) |
+
+## Slice 010 — booking policies and conflicts
+
+- Tables: `booking_policy_settings` (scope: doctor, department, branch, institution), `booking_conflicts`, `room_signals`. Appointments gain period, extra and approval columns; members gain `doctor_id`.
+- Policy is resolved by `resolve_booking_policy(org, branch, doctor)`: doctor > department > branch > institution > default. It needs a signed-in member.
+- `set_booking_policy` writes a policy (validation fixed in `20261121101100`).
+- `detect_booking_conflicts(org, doctor, branch, date)` runs from statement-level triggers on appointments (insert and update, dates from yesterday on). It opens, reopens and closes `booking_conflicts` rows. Kinds: time clash, same number, over limit, patient twice, period gone.
+- Cron: `close_past_booking_conflicts()` closes conflicts for past days (`day_passed`) at 00:30 clinic time.
+- Approvals: overbook requests go through `approvals`. Permissions added: overbook, booking policy, `room.use`.
+- Staff: `staff_set_doctor` (service role only), called by the `staff-admin` edge function (`set_doctor`). Redeploy the function after changes.
+- Sync: the new tables are in the publication and in `powersync/sync-config.yaml` (the owner deploys it in the dashboard).
+- Error keys: `not_your_room` (a room-only member writing for another doctor), `doctor_already_linked`, `forbidden`, `invalid_input`, `member_not_found`.
+- Merge: `merge_row_booking` carries the new columns across a patient merge.
+| 2026-11-17 | 010 | Booking policies, conflicts, room: 14 migrations, 3 tables, staff_set_doctor; sync config extended (owner deploys it) |

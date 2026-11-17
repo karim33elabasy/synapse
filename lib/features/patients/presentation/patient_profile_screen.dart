@@ -60,10 +60,14 @@ class PatientProfileScreen extends StatefulWidget {
     this.recheckMonths = 10,
     this.hijri = false,
     this.idPolicy,
+    this.mergedFromCode,
     super.key,
   });
 
   final String patientId;
+
+  /// Set when the user opened a merged file and was sent here, its root (query `from`).
+  final String? mergedFromCode;
 
   /// May read alert text; without it the strip shows kind words only.
   final bool canSeeAlerts;
@@ -98,6 +102,9 @@ class PatientProfileScreen extends StatefulWidget {
 class _PatientProfileScreenState extends State<PatientProfileScreen> {
   /// The "Still pregnant?" prompt shows once per profile open.
   bool _recheckAsked = false;
+
+  /// A merged id redirects once to its root.
+  bool _redirected = false;
 
   @override
   void initState() {
@@ -203,7 +210,29 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     }
   }
 
+  /// Opening a merged id opens the root, which names the code the user opened.
+  void _redirectIfMerged(PatientEntity p) {
+    if (_redirected || !p.isMerged || p.mergedIntoId == null) {
+      return;
+    }
+    _redirected = true;
+    final GoRouter router = GoRouter.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        router.go(AppRoutes.patientFromMerged(p.mergedIntoId!, p.code));
+      }
+    });
+  }
+
   Widget _mergedBanner(PatientEntity p) {
+    final String? from = widget.mergedFromCode;
+    if (!p.isMerged && from != null && from.isNotEmpty) {
+      return Padding(
+        key: const ValueKey<String>('profile_redirected_from'),
+        padding: const EdgeInsetsDirectional.only(top: AppSizes.s12),
+        child: Text(PatientsStrings.mergeRedirectedFrom.tr(args: <String>[from])),
+      );
+    }
     if (!p.isMerged) {
       return const SizedBox.shrink();
     }
@@ -275,6 +304,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
           return const AppSkeleton(rows: 4);
         }
         final PatientEntity p = state.data;
+        _redirectIfMerged(p);
         final bool wide = MediaQuery.sizeOf(context).width >= AppSizes.bpDesktop;
         final Widget details = PatientDetailsSection(patient: p, hijri: widget.hijri);
         final Widget side = Column(

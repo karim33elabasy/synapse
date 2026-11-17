@@ -7,13 +7,18 @@ abstract class BookingSql {
       '''
 SELECT a.id, a.branch_id, a.doctor_id, a.contact_id, a.item_id, a.kind, a.source, a.date, a.starts,
        a.ends, a.status, a.cancel_reason_code, a.cancel_reason_text, a.confirm_state, a.notes,
-       a.device_id, c.full_name AS patient_name, c.phone_e164 AS patient_phone,
+       a.device_id, a.booking_mode, a.period_id, a.booking_no, a.policy_snapshot, a.is_extra,
+       a.extra_reason_code, a.extra_reason_text, a.extra_by, a.extra_approved_by, a.extra_approval_id,
+       c.full_name AS patient_name, c.phone_e164 AS patient_phone,
        d.name AS doctor_name, i.name AS service_name
 FROM ${Tables.appointments} a
 LEFT JOIN ${Tables.contacts} c ON c.id = a.contact_id
 LEFT JOIN ${Tables.doctors} d ON d.id = a.doctor_id
 LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
 ''';
+
+  /// Bookings by id; [marks] is `?,?,…`.
+  static String byIds(String marks) => '$_select WHERE a.id IN ($marks)';
 
   /// One branch's day, by doctor and time.
   static const String day =
@@ -38,11 +43,22 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
       '$_select WHERE a.branch_id = ? AND a.date > ? AND a.date <= ? AND a.deleted_at IS NULL '
       'ORDER BY a.date, a.starts';
 
-  static const String settings =
-      'SELECT id, doctor_id, mode, queue_rule, default_minutes, max_per_period, allow_over, '
-      'late_after_min, follow_up_days, follow_up_mode, follow_up_fee, follow_up_max_free, deleted_at '
-      'FROM ${Tables.doctorBookingSettings} '
-      'WHERE doctor_id = ? LIMIT 1';
+  /// Every live policy row; the resolver picks per doctor, so the stream reacts to any change.
+  static const String policyRows =
+      'SELECT level, branch_id, department_id, doctor_id, key, value, deleted_at '
+      'FROM ${Tables.bookingPolicySettings} WHERE deleted_at IS NULL';
+
+  static const String doctorDepartment = 'SELECT department_id FROM ${Tables.doctors} WHERE id = ?';
+
+  /// One period's bookings of one doctor on one day (the partial index columns lead the filter).
+  static const String periodAppts =
+      '$_select WHERE a.doctor_id = ? AND a.branch_id = ? AND a.date = ? AND a.period_id = ? '
+      'AND a.deleted_at IS NULL ORDER BY a.booking_no, a.starts';
+
+  /// One doctor's bookings in a branch on one day, with or without a period (the load of every period).
+  static const String doctorBranchDay =
+      '$_select WHERE a.doctor_id = ? AND a.branch_id = ? AND a.date = ? AND a.deleted_at IS NULL '
+      'ORDER BY a.booking_no, a.starts';
 
   static const String schedules =
       'SELECT id, doctor_id, kind, valid_from, valid_to, label FROM ${Tables.doctorSchedules} '
@@ -72,11 +88,10 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
       "AND status NOT IN ('cancelled', 'no_show') "
       'AND deleted_at IS NULL AND date >= ?';
 
-  /// The three follow-up policy levels for a doctor: own settings row, specialty, clinic.
+  /// The follow-up levels for a doctor: specialty and clinic (the doctor's own row is gone in slice 010).
   static const String followUpLevels =
-      'SELECT s.follow_up_mode AS mode, s.follow_up_days AS days, s.follow_up_fee AS fee, '
-      's.follow_up_max_free AS max_free, s.deleted_at AS gone, dep.follow_up AS specialty, '
+      'SELECT dep.follow_up AS specialty, '
       '(SELECT settings FROM ${Tables.organizations} LIMIT 1) AS clinic '
-      'FROM ${Tables.doctors} d LEFT JOIN ${Tables.doctorBookingSettings} s ON s.doctor_id = d.id '
+      'FROM ${Tables.doctors} d '
       'LEFT JOIN ${Tables.departments} dep ON dep.id = d.department_id WHERE d.id = ?';
 }

@@ -1,6 +1,8 @@
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 
 class BookParams {
   const BookParams({
@@ -19,6 +21,16 @@ class BookParams {
     this.sameDayConfirmed = false,
     this.kindSuggested,
     this.followUpOf,
+    this.bookingMode = AppointmentBookingMode.fixedTime,
+    this.periodId,
+    this.bookingNo,
+    this.policySnapshot,
+    this.isExtra = false,
+    this.extraReasonCode,
+    this.extraReasonText,
+    this.extraApprovedBy,
+    this.extraApprovalId,
+    this.id,
   });
 
   final CurrentMember? member;
@@ -45,6 +57,20 @@ class BookParams {
   final AppointmentKind kind;
   final AppointmentSource source;
   final String? notes;
+
+  // Slice 010: how the booking takes its place, and the policy frozen at booking time.
+  final AppointmentBookingMode bookingMode;
+  final String? periodId;
+  final int? bookingNo;
+  final Map<String, Object?>? policySnapshot;
+  final bool isExtra;
+  final String? extraReasonCode;
+  final String? extraReasonText;
+  final String? extraApprovedBy;
+  final String? extraApprovalId;
+
+  /// Pre-made appointment id (an approval's subject is this id before the row exists).
+  final String? id;
 
   /// The receptionist confirmed a second booking of the patient with the doctor that day.
   final bool sameDayConfirmed;
@@ -100,16 +126,63 @@ class ConfirmCallParams {
   final String? reasonText;
 }
 
-class SaveBookingSettingsParams {
-  const SaveBookingSettingsParams({
+/// Books into a period (slice 010). The usecase resolves the policy, freezes it and checks the load.
+class BookPeriodParams {
+  const BookPeriodParams({
     required this.member,
+    required this.contactId,
     required this.doctorId,
-    required this.settings,
+    required this.branchId,
+    required this.date,
+    required this.period,
+    this.mode = AppointmentBookingMode.period,
+    this.itemId,
+    this.kind = AppointmentKind.newVisit,
+    this.source = AppointmentSource.desk,
+    this.notes,
+    this.kindSuggested,
+    this.followUpOf,
+    this.sameDayConfirmed = false,
+    this.overbook = false,
+    this.extraReasonCode,
+    this.extraReasonText,
+    this.extraApprovalId,
+    this.appointmentId,
   });
 
   final CurrentMember? member;
+  final String contactId;
   final String doctorId;
+  final String branchId;
+  final DateTime date;
+  final PeriodEntity period;
 
-  /// Null resets the doctor to the clinic defaults.
-  final BookingSettings? settings;
+  /// Pre-made id so an overbook approval can name the appointment before it exists.
+  final String? appointmentId;
+
+  /// `period` or `booking_order`.
+  final AppointmentBookingMode mode;
+  final String? itemId;
+  final AppointmentKind kind;
+  final AppointmentSource source;
+  final String? notes;
+  final AppointmentKind? kindSuggested;
+  final String? followUpOf;
+  final bool sameDayConfirmed;
+
+  /// The receptionist chose to book above the limit (after a `full_*` decision).
+  final bool overbook;
+  final String? extraReasonCode;
+  final String? extraReasonText;
+  final String? extraApprovalId;
+}
+
+/// What `BookPeriod` did: [id] when it booked, otherwise the [decision] the screen must handle.
+class BookPeriodOutcome {
+  const BookPeriodOutcome({required this.decision, this.id});
+
+  final BookDecision decision;
+  final String? id;
+
+  bool get booked => id != null;
 }

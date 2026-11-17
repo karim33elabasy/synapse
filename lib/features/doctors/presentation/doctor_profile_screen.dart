@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
-import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -22,7 +21,6 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
-import 'package:synapse/features/booking/presentation/widgets/doctor_booking_tab.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
@@ -32,7 +30,7 @@ import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart
 import 'package:synapse/features/doctors/presentation/widgets/doctor_services_tab.dart';
 import 'package:synapse/features/doctors/presentation/widgets/working_hours_tab.dart';
 
-enum _ProfileTab { details, services, hours, booking }
+enum _ProfileTab { details, services, hours }
 
 /// One doctor (specs/003 T093): header, then Details · Services and prices · Working hours.
 class DoctorProfileScreen extends StatefulWidget {
@@ -101,11 +99,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               value: _ProfileTab.hours,
               label: DoctorsStrings.profileTabHours.tr(),
             ),
-            if (DoctorBookingTab.available(context))
-              AppTab<_ProfileTab>(
-                value: _ProfileTab.booking,
-                label: BookingStrings.settingsTab.tr(),
-              ),
           ],
           value: _tab,
           onChanged: (_ProfileTab v) => setState(() => _tab = v),
@@ -121,10 +114,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 actions: widget.actions,
               ),
               _ProfileTab.hours => WorkingHoursTab(doctor: doctor, actions: widget.actions),
-              _ProfileTab.booking => DoctorBookingTab(
-                doctorId: doctor.id,
-                canEdit: widget.actions.canManageDoctors,
-              ),
             },
           ),
         ),

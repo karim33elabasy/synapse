@@ -94,7 +94,8 @@ abstract class PatientTimelineSql {
       );
       add(
         "SELECT merged_at AS at, id, 'changes' AS grp, 'merged' AS type, NULL AS branch_id, "
-        'created_by AS actor_id, json_object(\'merged_id\', merged_id) AS args '
+        'created_by AS actor_id, json_object(\'merged_id\', merged_id, \'from_code\', '
+        '(SELECT c.code FROM ${Tables.contacts} c WHERE c.id = ${Tables.contactMerges}.merged_id)) AS args '
         'FROM ${Tables.contactMerges} WHERE deleted_at IS NULL AND survivor_id IN ($_ids)',
       );
     }

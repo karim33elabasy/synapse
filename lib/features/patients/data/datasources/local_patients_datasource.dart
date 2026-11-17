@@ -205,6 +205,10 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         }
       }
 
+      // Saving the details of a patient booked by phone completes the profile (slice 010).
+      if ((current[ContactsCols.needsCompletion] as int? ?? 0) == 1) {
+        changes[ContactsCols.needsCompletion] = 0;
+      }
       if (changes.isEmpty) {
         return before;
       }

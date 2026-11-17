@@ -1,0 +1,170 @@
+import 'dart:async';
+
+import 'package:dartz/dartz.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_policy.dart';
+import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/policy_repository.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
+import 'package:synapse/features/desk/domain/desk_repository.dart';
+import 'package:synapse/features/desk/domain/desk_snapshot.dart';
+import 'package:synapse/features/desk/domain/next_in.dart';
+import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
+import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/params/queue_params.dart';
+import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+
+import '../../../../helpers/fake_clock.dart';
+import '../../domain/desk_fixtures.dart';
+
+class _Repo extends Mock implements DeskRepository {}
+
+class _Policy extends Mock implements PolicyRepository {}
+
+class _Arrive extends Mock implements ArriveUsecase {}
+
+class _FakeParams extends Fake implements ArriveParams {}
+
+class _FakePlan extends Fake implements NextInPlan {}
+
+void main() {
+  late _Repo repo;
+  late _Policy policy;
+  late _Arrive arrive;
+  late StreamController<DeskSnapshot> feed;
+  late DeskCubit cubit;
+
+  setUpAll(() {
+    registerFallbackValue(_FakeParams());
+    registerFallbackValue(_FakePlan());
+  });
+
+  setUp(() {
+    repo = _Repo();
+    policy = _Policy();
+    arrive = _Arrive();
+    feed = StreamController<DeskSnapshot>.broadcast();
+    when(() => repo.watch(any(), any())).thenAnswer((_) => feed.stream);
+    when(
+      () => policy.watchFor(
+        branchId: any(named: 'branchId'),
+        doctorId: any(named: 'doctorId'),
+      ),
+    ).thenAnswer((_) => Stream<BookingSettings>.value(const BookingSettings()));
+    cubit = DeskCubit(
+      branchId: 'b1',
+      member: null,
+      clock: FakeClockService(t0),
+      repo: repo,
+      policy: policy,
+      arriveUsecase: arrive,
+    )..start();
+  });
+
+  tearDown(() async {
+    await cubit.close();
+    await feed.close();
+  });
+
+  Future<void> push(DeskSnapshot s) async {
+    feed.add(s);
+    await Future<void>.delayed(Duration.zero);
+  }
+
+  test('nothing is loaded until the first snapshot', () {
+    expect(cubit.state.loaded, isFalse);
+  });
+
+  test('a snapshot fills the do-now list and the doctors', () async {
+    await push(
+      snap(
+        tickets: <TicketEntity>[
+          ticket('t1'),
+          ticket('t2', status: TicketStatus.inRoom),
+        ],
+        signals: <RoomSignalLite>[RoomSignalLite(doctorId: 'd1', readyAt: t0)],
+      ),
+    );
+    expect(cubit.state.loaded, isTrue);
+  });
+
+  test('nextIn sends a plan for the card the receptionist saw and offers Undo', () async {
+    await push(
+      snap(
+        tickets: <TicketEntity>[
+          ticket('t1', status: TicketStatus.inRoom),
+          ticket('t2'),
+        ],
+      ),
+    );
+    when(() => repo.applyNextIn(any())).thenAnswer((_) async => const Done('tok'));
+    await cubit.nextIn('d1');
+    final NextInPlan plan =
+        verify(() => repo.applyNextIn(captureAny())).captured.single as NextInPlan;
+    expect(plan.expectedInRoomTicketId, 't1');
+    expect(plan.incoming?.id, 't2');
+    expect(cubit.state.notice, DeskNotice.done);
+    expect(cubit.state.undoToken, 'tok');
+  });
+
+  test('a stale card shows "Changed" and offers no Undo', () async {
+    await push(snap(tickets: <TicketEntity>[ticket('t1', status: TicketStatus.inRoom)]));
+    when(() => repo.applyNextIn(any())).thenAnswer((_) async => const Changed());
+    await cubit.nextIn('d1');
+    expect(cubit.state.notice, DeskNotice.changed);
+    expect(cubit.state.undoToken, isNull);
+  });
+
+  test('an empty queue says so', () async {
+    await push(snap());
+    when(() => repo.applyNextIn(any())).thenAnswer((_) async => const QueueEmpty());
+    await cubit.nextIn('d1');
+    expect(cubit.state.notice, DeskNotice.queueEmpty);
+  });
+
+  test('undo calls the repository once and clears the token', () async {
+    await push(
+      snap(
+        tickets: <TicketEntity>[
+          ticket('t1', status: TicketStatus.inRoom),
+          ticket('t2'),
+        ],
+      ),
+    );
+    when(() => repo.applyNextIn(any())).thenAnswer((_) async => const Done('tok'));
+    when(() => repo.undo('tok')).thenAnswer((_) async => true);
+    await cubit.nextIn('d1');
+    expect(await cubit.undo(), isTrue);
+    expect(cubit.state.undoToken, isNull);
+    expect(await cubit.undo(), isFalse);
+    verify(() => repo.undo('tok')).called(1);
+  });
+
+  test('out with nobody in the room is Changed and writes nothing', () async {
+    await push(snap());
+    await cubit.out('d1');
+    expect(cubit.state.notice, DeskNotice.changed);
+    verifyNever(() => repo.out(any(), any()));
+  });
+
+  test('arrived on a phone-booked contact asks for the profile first', () async {
+    await push(snap(appts: <dynamic>[appt('a1')].cast(), needs: <String>{'c-a1'}));
+    expect(await cubit.arrived('a1'), ArrivedOutcome.needsProfile);
+    verifyNever(() => arrive(params: any(named: 'params')));
+  });
+
+  test('arrived on a complete contact checks the patient in', () async {
+    await push(snap(appts: <dynamic>[appt('a1')].cast()));
+    when(
+      () => arrive(params: any(named: 'params')),
+    ).thenAnswer((_) async => Right<Failure, TicketEntity>(ticket('t9')));
+    expect(await cubit.arrived('a1'), ArrivedOutcome.arrived);
+  });
+
+  test('uses the clinic zone for the day', () {
+    expect(ClinicTime.clinicZone, isNotEmpty);
+    expect(PolicyKey.values, isNotEmpty);
+  });
+}

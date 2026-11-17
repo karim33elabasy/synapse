@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/booking/domain/rules/booking_numbers.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 
 enum AppointmentKind {
   newVisit('new'),
@@ -51,6 +53,22 @@ enum AppointmentStatus {
   );
 }
 
+/// How one appointment took its place (slice 010). Named apart from the doctor-level `BookingMode`.
+enum AppointmentBookingMode {
+  fixedTime('fixed_time'),
+  period('period'),
+  bookingOrder('booking_order'),
+  walkIn('walk_in');
+
+  const AppointmentBookingMode(this.value);
+  final String value;
+
+  static AppointmentBookingMode fromValue(Object? v) => AppointmentBookingMode.values.firstWhere(
+    (AppointmentBookingMode m) => m.value == v,
+    orElse: () => fixedTime,
+  );
+}
+
 enum ConfirmState {
   none('none'),
   confirmed('confirmed'),
@@ -87,6 +105,16 @@ class AppointmentEntity extends Equatable {
     this.patientPhone,
     this.doctorName,
     this.serviceName,
+    this.bookingMode = AppointmentBookingMode.fixedTime,
+    this.periodId,
+    this.bookingNo,
+    this.policySnapshot,
+    this.isExtra = false,
+    this.extraReasonCode,
+    this.extraReasonText,
+    this.extraBy,
+    this.extraApprovedBy,
+    this.extraApprovalId,
   });
 
   final String id;
@@ -111,6 +139,32 @@ class AppointmentEntity extends Equatable {
   final String? patientPhone;
   final String? doctorName;
   final String? serviceName;
+  final AppointmentBookingMode bookingMode;
+  final String? periodId;
+  final int? bookingNo;
+
+  /// The policy values in force when the booking was made (frozen).
+  final Map<String, Object?>? policySnapshot;
+  final bool isExtra;
+  final String? extraReasonCode;
+  final String? extraReasonText;
+  final String? extraBy;
+  final String? extraApprovedBy;
+  final String? extraApprovalId;
+
+  /// The light view the numbering and capacity rules read.
+  ApptLite toLite() => ApptLite(
+    id: id,
+    doctorId: doctorId,
+    branchId: branchId,
+    date: date,
+    status: status.value,
+    periodId: periodId,
+    bookingMode: bookingMode.value,
+    bookingNo: bookingNo,
+    contactId: contactId,
+    isExtra: isExtra,
+  );
 
   /// True when [startsMin, endsMin) overlaps [from, to).
   bool overlaps(int from, int to) =>
@@ -138,5 +192,30 @@ class AppointmentEntity extends Equatable {
     patientPhone,
     doctorName,
     serviceName,
+    bookingMode,
+    periodId,
+    bookingNo,
+    policySnapshot,
+    isExtra,
+    extraReasonCode,
+    extraReasonText,
+    extraBy,
+    extraApprovedBy,
+    extraApprovalId,
   ];
+}
+
+/// One period of a doctor's day with the bookings placed in it.
+class PeriodDay extends Equatable {
+  const PeriodDay({required this.period, required this.appointments});
+
+  final PeriodEntity period;
+  final List<AppointmentEntity> appointments;
+
+  List<ApptLite> get lites => <ApptLite>[
+    for (final AppointmentEntity a in appointments) a.toLite(),
+  ];
+
+  @override
+  List<Object?> get props => <Object?>[period, appointments];
 }

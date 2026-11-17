@@ -69,6 +69,18 @@ abstract final class PermissionCatalogue {
       requires: <String>['patients.view'],
     ),
     PermissionDef('visits.record', PermissionGroup.visits, requires: <String>['patients.view']),
+    PermissionDef(
+      'appointments.overbook',
+      PermissionGroup.appointmentsQueue,
+      requires: <String>['appointments.manage'],
+      isSensitive: true,
+    ),
+    PermissionDef(
+      'booking.settings',
+      PermissionGroup.appointmentsQueue,
+      requires: <String>['appointments.manage'],
+    ),
+    PermissionDef('room.use', PermissionGroup.visits, requires: <String>['visits.record']),
     PermissionDef('billing.collect', PermissionGroup.billing),
     PermissionDef(
       'billing.void',

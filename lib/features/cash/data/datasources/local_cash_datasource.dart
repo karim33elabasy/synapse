@@ -208,6 +208,7 @@ class LocalCashDatasource implements OpenCashDay {
       return null;
     }
     // The clinic lets cash in without an open day: one opens by itself (opening 0) and is flagged "auto".
+    // Only the first of the date: after a receptionist closes, the next one opens their vault on purpose.
     final String date = WorkingDate.of(clock.now().toLocal(), s.dayChangeHour);
     final DbRow? same = await tx.getOptional(
       'SELECT id FROM cash_days WHERE device_id = ? AND business_date = ?',
@@ -254,13 +255,7 @@ class LocalCashDatasource implements OpenCashDay {
         case DayGuardResult.ok:
           break;
       }
-      final DbRow? same = await tx.getOptional(
-        'SELECT id FROM cash_days WHERE device_id = ? AND business_date = ?',
-        <Object?>[identity.deviceId, p.businessDate],
-      );
-      if (same != null) {
-        throw const DayAlreadyClosedFailure();
-      }
+      // Many vaults a day: each receptionist opens their own after the last one was closed (one open at a time).
       final DbRow? last = await tx.getOptional(CashSql.lastClosingOfDevice, <Object?>[
         identity.deviceId,
       ]);

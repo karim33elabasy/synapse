@@ -87,7 +87,9 @@ class _CashDaysScreenState extends State<CashDaysScreen> {
                       for (final CashDayView v in days)
                         AppListTile(
                           key: ValueKey<String>('cash_day_${v.day.id}'),
-                          title: '${v.day.businessDate} · ${v.deviceName}',
+                          title:
+                              '${v.day.businessDate} · ${v.deviceName}'
+                              '${v.openedByName.isEmpty ? '' : ' · ${v.openedByName}'}',
                           subtitle: Text(
                             '${CashStrings.daysOpening.tr()} ${_fmt(v.day.openingMinor)} · '
                             '${CashStrings.reviewExpected.tr()} ${_fmt(v.day.closing?.expectedMinor ?? v.expectedMinor)}'

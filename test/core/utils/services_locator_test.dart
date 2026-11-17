@@ -19,6 +19,7 @@ import 'package:synapse/core/licence/domain/usecases/tick_trusted_clock.dart';
 import 'package:synapse/core/licence/domain/usecases/watch_licence.dart';
 import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -35,6 +36,9 @@ import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/resolve_price_usecase.dart';
 import 'package:synapse/features/catalog/domain/usecases/set_branch_price_usecase.dart';
+import 'package:synapse/features/conflicts/domain/conflicts_repository.dart';
+import 'package:synapse/features/desk/domain/desk_repository.dart';
+import 'package:synapse/features/desk/guided/today_usecases.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
@@ -55,7 +59,6 @@ import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
-import 'package:synapse/features/today/domain/usecases/today_usecases.dart';
 
 import '../../helpers/in_memory_secure_store.dart';
 import '../../helpers/test_database.dart';
@@ -204,9 +207,6 @@ void main() {
       getIt<WatchClinicRulesUsecase>(),
       getIt<SaveClinicRulesUsecase>(),
       getIt<WatchBookingSettingsUsecase>(),
-      getIt<WatchHasOwnBookingSettingsUsecase>(),
-      getIt<SaveBookingSettingsUsecase>(),
-      getIt<ApplyBookingDefaultsToAllUsecase>(),
       getIt<WatchFreeTimesUsecase>(),
       getIt<WatchDoctorHoursUsecase>(),
       getIt<AdviseVisitKindUsecase>(),
@@ -236,6 +236,10 @@ void main() {
       getIt<WatchDayChoicesUsecase>(),
       getIt<WatchSetupStatusUsecase>(),
       getIt<SetSetupDismissedUsecase>(),
+      // slice 010 booking
+      getIt<PolicyRepository>(),
+      getIt<DeskRepository>(),
+      getIt<ConflictsRepository>(),
       // slice 004 use cases
       getIt<WatchPaymentMethodsUsecase>(),
       getIt<WatchPatientBalanceUsecase>(),

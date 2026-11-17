@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/country_profile.dart';
+import 'package:synapse/core/region/patient_rules.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/patient_rules_page.dart';
@@ -45,5 +47,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('rules_undo')));
     await tester.pumpAndSettle();
     expect(_hijri(tester), isFalse);
+  });
+
+  test('country SA defaults name the ID "Iqama"; Egypt does not', () {
+    expect(
+      PatientRules.defaultsFor('SA').labelFor('en', CountryProfile.of('SA')),
+      contains('Iqama'),
+    );
+    expect(
+      PatientRules.defaultsFor('EG').labelFor('en', CountryProfile.of('EG')),
+      isNot(contains('Iqama')),
+    );
   });
 }

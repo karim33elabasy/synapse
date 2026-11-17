@@ -421,7 +421,7 @@ class _QueueScreenState extends State<QueueScreen> {
 
   Widget _row(BuildContext context, TicketEntity t, int? place, List<Widget> actions) {
     final String sub = <String>[
-      if (place != null) '#$place',
+      if (t.bookingNo != null) '#${t.bookingNo}' else if (place != null) '#$place',
       QueueStrings.dueAt.tr(args: <String>[clockText(t.dueKey.floor())]),
     ].join(' · ');
     return Padding(
@@ -444,6 +444,8 @@ class _QueueScreenState extends State<QueueScreen> {
             ),
           ),
           if (t.urgent) AppStatusChip(label: QueueStrings.urgentMark.tr(), tone: AppTone.danger),
+          if (t.lateReason == 'arrived_late')
+            AppStatusChip(label: BookingStrings.bookingArrivedLate.tr(), tone: AppTone.warning),
           Wrap(spacing: AppSizes.s4, children: actions),
         ],
       ),

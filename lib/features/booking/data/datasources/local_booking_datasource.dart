@@ -7,9 +7,10 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/policy_resolver.dart';
+import 'package:synapse/core/region/policy_sql.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/utils/clock_service.dart';
-import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/features/booking/data/datasources/booking_sql.dart';
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
@@ -20,6 +21,7 @@ import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/doctors/domain/rules/schedule_resolver.dart';
 
 /// Appointments on this PC (specs/004 T030). Every write is one transaction with its event and
 /// audit rows, so either everything is saved or nothing is.
@@ -40,6 +42,42 @@ class LocalBookingDatasource {
   Stream<List<AppointmentEntity>> watchDoctorDay(String doctorId, DateTime day) =>
       _list(BookingSql.doctorDay, <Object?>[doctorId, AppointmentModel.day(day)]);
 
+  /// The bookings of one period (numbered, in booking order).
+  Stream<List<AppointmentEntity>> watchPeriodAppts(
+    String doctorId,
+    String branchId,
+    DateTime date,
+    String periodId,
+  ) => _list(BookingSql.periodAppts, <Object?>[
+    doctorId,
+    branchId,
+    AppointmentModel.day(date),
+    periodId,
+  ]);
+
+  /// The doctor's periods of [date] in a branch (the schedule in force that day) with that day's bookings,
+  /// so the book sheet can show each period's load.
+  Stream<List<PeriodDay>> watchDoctorPeriods(String doctorId, String branchId, DateTime date) =>
+      combineLatest2(
+        watchDoctorHours(doctorId),
+        _list(BookingSql.doctorBranchDay, <Object?>[
+          doctorId,
+          branchId,
+          AppointmentModel.day(date),
+        ]),
+        (DoctorHours h, List<AppointmentEntity> appts) => <PeriodDay>[
+          for (final PeriodEntity p in ScheduleResolver.periodsOn(h.schedules, h.periods, date))
+            if (p.branchId == branchId)
+              PeriodDay(
+                period: p,
+                appointments: <AppointmentEntity>[
+                  for (final AppointmentEntity a in appts)
+                    if (a.periodId == p.id) a,
+                ],
+              ),
+        ],
+      );
+
   Stream<List<AppointmentEntity>> watchDoctorRange(String doctorId, DateTime from, DateTime to) =>
       _list(BookingSql.doctorRange, <Object?>[
         doctorId,
@@ -58,14 +96,18 @@ class LocalBookingDatasource {
         AppointmentModel.day(DateTime(today.year, today.month, today.day + 14)),
       ]);
 
-  /// The doctor's own settings row, or null when the doctor follows the clinic defaults.
+  /// The settings in force for the doctor: the policy rows resolved doctor > department > branch > clinic.
   Stream<BookingSettings?> watchDoctorSettings(String doctorId, BookingSettings fallback) {
-    return db.watch(BookingSql.settings, parameters: <Object?>[doctorId]).map((List<DbRow> rows) {
-      if (rows.isEmpty || rows.first[CommonCols.deletedAt] != null) {
-        return null;
-      }
-      return BookingSettingsModel.fromRow(rows.first, fallback);
-    });
+    return combineLatest2(
+      db.watch(BookingSql.policyRows),
+      db.watch(BookingSql.doctorDepartment, parameters: <Object?>[doctorId]),
+      (List<DbRow> rows, List<DbRow> dep) => const PolicyResolver().resolve(
+        rows: rows.map(PolicySql.row).toList(),
+        branchId: identity.branchId,
+        doctorId: doctorId,
+        departmentId: dep.isEmpty ? null : dep.first['department_id'] as String?,
+      ),
+    );
   }
 
   Stream<DoctorHours> watchDoctorHours(String doctorId) => combineLatest2(
@@ -125,16 +167,8 @@ class LocalBookingDatasource {
           fallbackDays: clinicDays,
         ) ??
         FollowUpPolicy(days: clinicDays ?? 14);
-    final FollowUpPolicy? doctor = r == null || r['gone'] != null
-        ? null
-        : FollowUpPolicy.fromMap(<String, dynamic>{
-            'mode': r['mode'],
-            'days': r['days'],
-            'fee': r['fee'],
-            'max_free': r['max_free'],
-          });
     return FollowUpPolicy.resolve(
-      doctor: doctor,
+      doctor: null,
       specialty: FollowUpPolicy.fromMap(json(r?['specialty']), fallbackDays: clinic.days),
       clinic: clinic,
     );
@@ -209,6 +243,20 @@ class LocalBookingDatasource {
     }
   }
 
+  /// The next number of a booking-order period: 1 + the highest used, deleted rows included so a
+  /// number is never reused. Null for the other modes, which carry no number.
+  Future<int?> _nextBookingNo(DbTransaction tx, BookParams p) async {
+    if (p.bookingMode != AppointmentBookingMode.bookingOrder || p.periodId == null) {
+      return null;
+    }
+    final DbRow? row = await tx.getOptional(
+      'SELECT MAX(booking_no) AS n FROM ${Tables.appointments} '
+      'WHERE doctor_id = ? AND branch_id = ? AND date = ? AND period_id = ?',
+      <Object?>[p.doctorId, p.branchId, AppointmentModel.day(p.date), p.periodId],
+    );
+    return ((row?['n'] as num?)?.toInt() ?? 0) + 1;
+  }
+
   /// Books a fixed time; returns the appointment id.
   Future<String> book(BookParams p) {
     return db.writeTransaction((DbTransaction tx) async {
@@ -233,7 +281,17 @@ class LocalBookingDatasource {
           throw const SameDayBookingWarning();
         }
       }
+      final int? bookingNo = p.bookingNo ?? await _nextBookingNo(tx, p);
+      String? approvedBy = p.extraApprovedBy;
+      if (approvedBy == null && p.extraApprovalId != null) {
+        final DbRow? ap = await tx.getOptional(
+          'SELECT decided_by FROM ${Tables.approvals} WHERE id = ?',
+          <Object?>[p.extraApprovalId],
+        );
+        approvedBy = ap?['decided_by'] as String?;
+      }
       final String id = await tx.insert(Tables.appointments, <String, Object?>{
+        if (p.id != null) CommonCols.id: p.id,
         AppointmentsCols.branchId: p.branchId,
         AppointmentsCols.doctorId: p.doctorId,
         AppointmentsCols.contactId: p.contactId,
@@ -248,6 +306,18 @@ class LocalBookingDatasource {
         AppointmentsCols.notes: (p.notes ?? '').trim().isEmpty ? null : p.notes!.trim(),
         AppointmentsCols.followUpOf: p.kind == AppointmentKind.followUp ? p.followUpOf : null,
         AppointmentsCols.kindSuggested: p.kindSuggested?.value,
+        AppointmentsCols.bookingMode: p.bookingMode.value,
+        AppointmentsCols.periodId: p.periodId,
+        AppointmentsCols.bookingNo: bookingNo,
+        AppointmentsCols.policySnapshot: p.policySnapshot == null
+            ? null
+            : jsonEncode(p.policySnapshot),
+        AppointmentsCols.isExtra: p.isExtra ? 1 : 0,
+        AppointmentsCols.extraReasonCode: p.extraReasonCode,
+        AppointmentsCols.extraReasonText: p.extraReasonText,
+        AppointmentsCols.extraBy: p.isExtra ? identity.memberId : null,
+        AppointmentsCols.extraApprovedBy: approvedBy,
+        AppointmentsCols.extraApprovalId: p.extraApprovalId,
       });
       // Reception chose another type than the one suggested: kept for the owner, no reason asked.
       if (p.kindSuggested != null && p.kindSuggested != p.kind) {
@@ -387,58 +457,6 @@ class LocalBookingDatasource {
         typeKey: 'appointment_confirm_call',
         data: <String, Object?>{'appointment_id': a.id, 'outcome': p.outcome.name},
       );
-    });
-  }
-
-  /// Saves the doctor's own booking settings, or (null) returns the doctor to the clinic defaults.
-  Future<void> saveBookingSettings(String doctorId, BookingSettings? s) {
-    return db.writeTransaction((DbTransaction tx) => _saveSettings(tx, doctorId, s));
-  }
-
-  /// Gives every active doctor the same settings (`Apply to all doctors`).
-  Future<void> applyToAll(BookingSettings s) {
-    return db.writeTransaction((DbTransaction tx) async {
-      final List<DbRow> doctors = await tx.getAll(
-        'SELECT id FROM ${Tables.doctors} WHERE deleted_at IS NULL',
-      );
-      for (final DbRow d in doctors) {
-        // Each doctor keeps following the specialty's or the clinic's follow-up rule.
-        await _saveSettings(tx, d['id']! as String, s.copyWith(followUpMode: () => null));
-      }
-    });
-  }
-
-  Future<void> _saveSettings(DbTransaction tx, String doctorId, BookingSettings? s) async {
-    final String id = DeterministicId.of(identity.orgId, 'booking:$doctorId');
-    final DbRow? existing = await tx.getOptional(
-      'SELECT id FROM ${Tables.doctorBookingSettings} WHERE id = ?',
-      <Object?>[id],
-    );
-    final String now = clock.now().toUtc().toIso8601String();
-    if (s == null) {
-      if (existing != null) {
-        await tx.update(Tables.doctorBookingSettings, id, <String, Object?>{
-          CommonCols.deletedAt: now,
-        });
-      }
-    } else if (existing == null) {
-      await tx.insert(Tables.doctorBookingSettings, <String, Object?>{
-        CommonCols.id: id,
-        ...BookingSettingsModel.toRow(doctorId, s),
-      });
-    } else {
-      await tx.update(Tables.doctorBookingSettings, id, <String, Object?>{
-        ...BookingSettingsModel.toRow(doctorId, s),
-        CommonCols.deletedAt: null,
-      });
-    }
-    await tx.insert(Tables.auditLog, <String, Object?>{
-      'actor_member_id': identity.memberId,
-      'entity': 'doctor_booking_settings',
-      'entity_id': id,
-      'action': 'booking_settings_changed',
-      'diff': jsonEncode(<String, Object?>{'doctor_id': doctorId, 'settings': s?.toMap()}),
-      'at': now,
     });
   }
 

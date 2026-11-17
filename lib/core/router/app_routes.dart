@@ -28,8 +28,11 @@ abstract class AppRoutes {
   static const String review = '/settings/review';
   static const String moneySettings = '/settings/money';
 
-  // Slice 006 (cash day and Today screen).
-  static const String today = '/today';
+  // Slice 010 (the Desk).
+  static const String desk = '/desk';
+  static const String room = '/room';
+
+  // Slice 006 (cash day).
   static const String cashDays = '/settings/cash-days';
 
   // Slice 007 (roles, limits and approvals).
@@ -37,6 +40,7 @@ abstract class AppRoutes {
   static const String settingsRoleEdit = '/settings/roles/:id';
   static const String settingsAudit = '/settings/audit';
   static const String settingsPolicy = '/settings/policy';
+  static const String settingsBooking = '/settings/booking';
   static const String approvals = '/approvals';
 
   // Slice 009 (full patient profile).
@@ -57,6 +61,12 @@ abstract class AppRoutes {
   static const String syncAttention = '/sync/attention';
 
   static String patient(String id) => '/patients/$id';
+
+  /// The root of a merged file, remembering the code the user opened.
+  static String patientFromMerged(String rootId, String fromCode) => Uri(
+    path: '/patients/$rootId',
+    queryParameters: <String, String>{'from': fromCode},
+  ).toString();
   static String soon(String section) => '/coming-soon/$section';
 
   static const List<String> soonSections = <String>['money', 'reports'];

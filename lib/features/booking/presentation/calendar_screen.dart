@@ -45,10 +45,13 @@ String _time(AppointmentEntity a) =>
 
 /// The calendar (specs/004 ui-contract "Calendar").
 class CalendarScreen extends StatefulWidget {
-  const CalendarScreen({this.canManage = true, super.key});
+  const CalendarScreen({this.canManage = true, this.openConflictOf, super.key});
 
   /// The member may book, change and cancel (`appointments.manage`).
   final bool canManage;
+
+  /// Opens the conflict sheet of a clashing booking; true when it opened one.
+  final Future<bool> Function(BuildContext context, String appointmentId)? openConflictOf;
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
@@ -223,7 +226,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   hours: s.hours,
                   clashIds: s.calendar.clashIds,
                   isLate: s.isLate,
-                  onOpen: (AppointmentEntity a) => _details(context, a),
+                  onOpen: (AppointmentEntity a) async {
+                    if (s.calendar.clashIds.contains(a.id) && widget.openConflictOf != null) {
+                      if (await widget.openConflictOf!(context, a.id)) {
+                        return;
+                      }
+                    }
+                    if (context.mounted) {
+                      await _details(context, a);
+                    }
+                  },
                   canMove: widget.canManage,
                   onDrop: (AppointmentEntity a, String doctorId, int startsMin) async {
                     await _cubit.reschedule(

@@ -1,0 +1,14 @@
+{
+  "description": "nextBookingNo over all bookings for one (doctor, branch, date, period). Status and deleted do not matter: numbers are never reused.",
+  "cases": [
+    { "name": "empty period", "existing": [], "expect": 1 },
+    { "name": "simple", "existing": [ { "no": 1, "status": "booked" }, { "no": 2, "status": "arrived" } ], "expect": 3 },
+    { "name": "cancelled last number not reused", "existing": [ { "no": 1, "status": "booked" }, { "no": 2, "status": "cancelled" } ], "expect": 3 },
+    { "name": "deleted number not reused", "existing": [ { "no": 1, "status": "booked" }, { "no": 4, "status": "booked", "deleted": true } ], "expect": 5 },
+    { "name": "gap is not filled", "existing": [ { "no": 1, "status": "booked" }, { "no": 3, "status": "booked" } ], "expect": 4 },
+    { "name": "offline duplicate kept, next is max+1", "existing": [ { "no": 5, "status": "booked" }, { "no": 5, "status": "booked" } ], "expect": 6 },
+    { "name": "no_show counts", "existing": [ { "no": 7, "status": "no_show" } ], "expect": 8 },
+    { "name": "extra booking counts", "existing": [ { "no": 25, "status": "booked" }, { "no": 26, "status": "booked", "extra": true } ], "expect": 27 },
+    { "name": "other period ignored", "existing": [ { "no": 9, "status": "booked", "other_period": true } ], "expect": 1 }
+  ]
+}

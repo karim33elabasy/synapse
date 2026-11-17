@@ -31,6 +31,7 @@ class PatientEntity extends Equatable {
     this.payerMemberNo,
     this.alertKinds = const <AlertKind>[],
     this.mergedIntoId,
+    this.needsCompletion = false,
   });
 
   final String id;
@@ -78,6 +79,9 @@ class PatientEntity extends Equatable {
 
   /// Set when this record was merged into another. Open that one instead.
   final String? mergedIntoId;
+
+  /// Walk-in registered with the minimum details; the profile still needs completing (slice 010).
+  final bool needsCompletion;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -126,6 +130,7 @@ class PatientEntity extends Equatable {
     payerMemberNo,
     alertKinds,
     mergedIntoId,
+    needsCompletion,
     updatedAt,
   ];
 }

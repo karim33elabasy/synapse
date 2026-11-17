@@ -28,7 +28,6 @@
   },
   "shell": {
     "nav": {
-      "today": "Today",
       "patients": "Patients",
       "calendar": "Calendar",
       "queue": "Queue",
@@ -271,10 +270,10 @@
         "unknown": "Not asked"
       },
       "source": {
-        "verbal": "Said so in person",
-        "written": "Signed form",
-        "portal": "Online",
-        "import": "Imported"
+        "desk": "At the desk",
+        "phone_call": "On a phone call",
+        "paper_form": "Paper form",
+        "patient_request": "Patient asked"
       }
     },
     "heard_from": {
@@ -372,6 +371,7 @@
       "folded_record": "Folded in: {}",
       "merged_banner": "This file was merged into another patient. It is read-only history now.",
       "open_survivor": "Open the kept file",
+      "redirected_from": "You opened {}. It was merged into this file.",
       "valueEmpty": "Not set"
     },
     "errors": {
@@ -607,7 +607,8 @@
   "staff": {
     "errors": {
       "last_owner": "The clinic must keep at least one active owner.",
-      "name_taken": "This sign-in name is already used. Choose another."
+      "name_taken": "This sign-in name is already used. Choose another.",
+      "doctor_linked": "This doctor is already linked to another team member."
     },
     "validation": {
       "name_length": "The name must be 2 to 60 characters."
@@ -644,7 +645,10 @@
       "action_disable": "Turn account off",
       "role_save": "Change role",
       "gender_save": "Change gender",
-      "back": "Back"
+      "back": "Back",
+      "doctor_field": "Linked doctor",
+      "doctor_none": "Not linked",
+      "doctor_save": "Save linked doctor"
     },
     "done": {
       "added": "Member added.",
@@ -652,7 +656,8 @@
       "disabled": "Account turned off.",
       "enabled": "Account turned on.",
       "role": "Role changed.",
-      "gender": "Gender changed."
+      "gender": "Gender changed.",
+      "doctor": "Linked doctor saved."
     }
   },
   "settings": {
@@ -783,7 +788,13 @@
       "licence_ended": "The licence had ended",
       "contact_merged": "This patient was merged into another record. Open the main record and make the change there.",
       "pregnancy_needs_female": "Pregnancy can only be added for a female patient.",
-      "merge_ticket_open": "Finish or remove today's queue ticket first, then try again."
+      "merge_ticket_open": "Finish or remove today's queue ticket first, then try again.",
+      "not_your_room": "This room belongs to another doctor.",
+      "booking_forbidden": "Your role cannot change bookings.",
+      "overbook_forbidden": "Adding an extra booking needs permission or an approval.",
+      "overbook_off": "Extra bookings are turned off for this doctor.",
+      "immutable_field": "The booking type cannot be changed after it is made.",
+      "stale_transition": "Already changed — refreshed."
     },
     "sheet": {
       "title": "Change that was not accepted",
@@ -1399,7 +1410,26 @@
       "paid": "Paid follow-up",
       "new": "New visit",
       "changed": "You chose another type than the suggestion. It is noted for the owner."
-    }
+    },
+    "period": "Period",
+    "period_load": "{}/{} booked",
+    "no": "#{}",
+    "full_add_extra": "Full — Add extra",
+    "full_ask_approval": "Full — Ask approval",
+    "full_off": "Full — extras are off",
+    "over_max_reached": "Most extras reached",
+    "extra": "Extra",
+    "extra_reason": {
+      "label": "Why extra?",
+      "vip": "VIP",
+      "emergency": "Emergency",
+      "doctor_asked": "Doctor asked",
+      "follow_up": "Follow-up",
+      "other": "Other",
+      "other_text": "Write the reason"
+    },
+    "arrived_late": "Arrived late",
+    "tell_patient": "Tell the patient: {}"
   },
   "queue": {
     "errors": {
@@ -2026,6 +2056,10 @@
       "manage": {
         "title": "Book and move appointments",
         "hint": "Book, move and cancel appointments."
+      },
+      "overbook": {
+        "title": "Add extra patients",
+        "hint": "Add a patient beyond the period limit without asking for approval."
       }
     },
     "queue": {
@@ -2113,6 +2147,18 @@
         "title": "See the audit log",
         "hint": "Read who changed what."
       }
+    },
+    "booking": {
+      "settings": {
+        "title": "Change booking policies",
+        "hint": "Set how booking works for the clinic, a branch, a department or a doctor."
+      }
+    },
+    "room": {
+      "use": {
+        "title": "Use the room screen",
+        "hint": "Open the doctor room screen to call the next patient."
+      }
     }
   },
   "permission_groups": {
@@ -2184,7 +2230,11 @@
     "offline_stale": "Offline: showing saved roles",
     "summary_limits": "Limits",
     "limit_no_discount": "No discount",
-    "approves": "approves"
+    "approves": "approves",
+    "preset": {
+      "doctor": "Doctor"
+    },
+    "link_doctor": "Linked doctor"
   },
   "approvals": {
     "title": "Approvals",
@@ -2432,5 +2482,169 @@
     "change": "Change",
     "added": "Added to the family.",
     "save_add": "Add to family"
+  },
+  "desk": {
+    "title": "Reception",
+    "walk_in": {
+      "title": "Walk-in (F2)",
+      "fee": "Fee",
+      "doctor": "Doctor",
+      "create": "Add to queue"
+    },
+    "phone_booking": "Phone booking (F3)",
+    "search": "Search patients (Ctrl+F)",
+    "next_in": "Next in",
+    "out": "Out",
+    "in_room": "In room",
+    "next": "Next: {}",
+    "waiting": "waiting {}",
+    "ready": "Ready",
+    "period_load": "{}/{}",
+    "arriving_now": "Arriving now",
+    "arrived": "Arrived",
+    "do_now": {
+      "title": "Do now",
+      "doctor_ready": "Dr {} is ready — send the next patient",
+      "room_empty": "Dr {}'s room is empty",
+      "to_pay": "{} has to pay {}",
+      "long_wait": "{} has waited {} min",
+      "late_arrival": "{} arrived late",
+      "complete_on_arrival": "Complete {}'s file",
+      "conflict_open": "Booking conflict: {}",
+      "approval_pending": "Approval waiting: {}",
+      "confirm_tomorrow": "Confirm tomorrow's {} bookings",
+      "sync_issue": "{} items did not sync",
+      "cash_not_opened": "Open the cash drawer"
+    },
+    "show_all": "Show all",
+    "day_strip": "Today",
+    "empty": "No doctors working now — open schedules",
+    "already_changed": "Already changed — refreshed",
+    "undo": "Undo",
+    "queue_empty": "No one is waiting",
+    "to_pay": "To pay",
+    "waiting_doctor_services": "Waiting for doctor's services",
+    "phone": {
+      "name": "Name",
+      "phone": "Phone",
+      "day": "Day",
+      "next_no": "Next number #{}"
+    },
+    "complete": {
+      "title": "Complete patient file"
+    },
+    "offline_policy": "Policies can be changed only online",
+    "act": {
+      "open": "Open",
+      "collect": "Collect",
+      "call": "Call",
+      "confirm": "Confirm",
+      "complete": "Complete"
+    }
+  },
+  "room": {
+    "title": "Room",
+    "current": "Now",
+    "next": "Next",
+    "ready_for_next": "Ready for next",
+    "ready_sent": "Reception was told",
+    "no_patient": "No patient in the room",
+    "age": "{} years",
+    "alerts": "Alerts",
+    "record_services": "Record services",
+    "not_linked": "Your account is not linked to a doctor. Ask the owner."
+  },
+  "booking_policy": {
+    "title": "Booking policies",
+    "level": {
+      "institution": "Institution",
+      "branch": "Branch",
+      "department": "Department",
+      "doctor": "Doctor"
+    },
+    "from": "from {}",
+    "from_default": "default",
+    "apply_down": {
+      "title": "Apply to lower levels?",
+      "none": "Keep theirs",
+      "all": "Apply to all",
+      "choose": "Choose…"
+    },
+    "follow": "Go back to following",
+    "saved": "Saved",
+    "key": {
+      "policy": "How patients book",
+      "slot_minutes": "Minutes per patient",
+      "period_max": "Most patients in a period",
+      "allow_over": "Allow extra patients",
+      "over_max": "Most extra patients",
+      "late_after_min": "Late after (minutes)",
+      "follow_up_days": "Follow-up days",
+      "queue_rule": "Queue order",
+      "walk_ins_between": "Walk-ins between bookings",
+      "work_mode": "Who records services",
+      "wait_limit_min": "Long wait after (minutes)"
+    },
+    "policy": {
+      "fixed_time": "Patients get a time",
+      "mixed": "Times and walk-ins",
+      "period": "Patients come in a period, first come first served",
+      "booking_order": "Patients come by number",
+      "walk_in": "Walk-in only"
+    },
+    "no_limit": "No limit",
+    "queue_rule": {
+      "first_due": "First due goes first",
+      "booked_when_due": "Booked patients first when due",
+      "booked_always": "Booked patients always first"
+    },
+    "work_mode": {
+      "reception_all": "Reception records everything",
+      "doctor_records": "The doctor records services"
+    },
+    "spread": {
+      "action": "Apply to other branches",
+      "title": "Apply {} to branches",
+      "body": "Each chosen branch gets the same value. Branches you leave out keep theirs.",
+      "apply": "Apply",
+      "done": "Set in {} branches"
+    },
+    "scoped_note": "You can set policies only for your branches and their doctors."
+  },
+  "conflict": {
+    "title": "Conflicts",
+    "kind": {
+      "time_clash": "Same time",
+      "same_number": "Same number #{}",
+      "over_limit": "Period over limit {}/{}",
+      "patient_twice": "Patient booked twice",
+      "period_gone": "Period no longer exists"
+    },
+    "move": "Move",
+    "next_number": "Give next number",
+    "cancel": "Cancel",
+    "keep_both": "Keep both",
+    "suggested": "Suggested",
+    "booked_by": "Booked by {} on {} at {}"
+  },
+  "error": {
+    "overbook_forbidden": "You need \"Overbook\" or an approval to add an extra patient.",
+    "overbook_off": "Extra patients are off for this doctor.",
+    "immutable_field": "This booking's type can't be changed. Move it instead.",
+    "stale_transition": "Already changed — refreshed",
+    "not_your_room": "This is not your room.",
+    "forbidden": "You don't have permission for this.",
+    "bad_key": "This setting can't be set at this level.",
+    "bad_value": "This value is not allowed.",
+    "bad_scope": "This branch, department or doctor is not in your clinic.",
+    "out_of_scope": "This is outside your branches."
+  },
+  "approval": {
+    "kind": {
+      "overbook": "Extra patient"
+    },
+    "overbook": {
+      "subject": "Extra for Dr {} on {}"
+    }
   }
 }

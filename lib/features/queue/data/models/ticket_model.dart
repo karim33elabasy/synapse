@@ -32,6 +32,8 @@ abstract class TicketModel {
       patientName: r['patient_name'] as String?,
       alertKinds: parseAlertKinds(r['alert_kinds']),
       bookedStartsMin: starts == null ? null : PeriodModel.parseClock(starts),
+      lateReason: r[QueueTicketsCols.lateReason] as String?,
+      bookingNo: (r[QueueTicketsCols.bookingNo] as num?)?.toInt(),
     );
   }
 

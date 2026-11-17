@@ -17,22 +17,25 @@ abstract class CashSql {
   static const String dayRows =
       'SELECT d.id, d.branch_id, d.cash_account_id, d.device_id, d.business_date, d.opening_minor, '
       'd.previous_closing_minor, d.opening_difference_reason, d.opened_by, d.opened_at, d.auto_opened, '
-      'dev.name AS device_name, dev.code AS device_code, '
+      'dev.name AS device_name, dev.code AS device_code, mo.display_name AS opened_by_name, '
       'c.id AS closing_id, c.counted_minor, c.expected_minor AS closing_expected, c.difference_minor, '
       'c.difference_reason, c.method_totals, c.closed_by, c.closed_at, c.closed_elsewhere, '
       '$_cashIn AS cash_in, $_cashOut AS cash_out, $_transfers AS transfers, $_late AS late_count '
       'FROM cash_days d LEFT JOIN devices dev ON dev.id = d.device_id '
+      'LEFT JOIN members mo ON mo.id = d.opened_by '
       'LEFT JOIN cash_day_closings c ON c.cash_day_id = d.id';
 
   static const String openDayOfDevice =
-      '$dayRows WHERE d.device_id = ? AND c.id IS NULL ORDER BY d.business_date DESC LIMIT 1';
+      '$dayRows WHERE d.device_id = ? AND c.id IS NULL '
+      'ORDER BY d.business_date DESC, d.opened_at DESC LIMIT 1';
 
   static const String dayById = '$dayRows WHERE d.id = ?';
 
   static const String recentDays =
       '$dayRows ORDER BY d.business_date DESC, d.opened_at DESC LIMIT ?';
 
-  static const String openDays = '$dayRows WHERE c.id IS NULL ORDER BY d.business_date DESC';
+  static const String openDays =
+      '$dayRows WHERE c.id IS NULL ORDER BY d.business_date DESC, d.opened_at DESC';
 
   static const String methodsOfDay =
       'SELECT m.id AS method_id, m.kind AS kind, COUNT(*) AS n, SUM(p.amount_minor) AS total '

@@ -77,8 +77,20 @@ abstract class SyncStrings {
     'contact_merged' => reasonContactMerged,
     'pregnancy_needs_female' => reasonPregnancyNeedsFemale,
     'merge_ticket_open' => reasonMergeTicketOpen,
+    'not_your_room' => reasonNotYourRoom,
+    'booking_forbidden' => reasonBookingForbidden,
+    'overbook_forbidden' => reasonOverbookForbidden,
+    'overbook_off' => reasonOverbookOff,
+    'immutable_field' => reasonImmutableField,
+    'stale_transition' => reasonStaleTransition,
     _ => reasonCouldNotSend,
   };
+  static const String reasonNotYourRoom = 'sync.reason.not_your_room';
+  static const String reasonBookingForbidden = 'sync.reason.booking_forbidden';
+  static const String reasonOverbookForbidden = 'sync.reason.overbook_forbidden';
+  static const String reasonOverbookOff = 'sync.reason.overbook_off';
+  static const String reasonImmutableField = 'sync.reason.immutable_field';
+  static const String reasonStaleTransition = 'sync.reason.stale_transition';
   static const String reasonLicenceEnded = 'sync.reason.licence_ended';
   static const String retryNeedsLicence = 'sync.sheet.retry_needs_licence';
   static const String reasonContactMerged = 'sync.reason.contact_merged';

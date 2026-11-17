@@ -146,10 +146,10 @@ abstract class PatientsStrings {
   static const String consentAllowed = 'patients.consent.value.allowed';
   static const String consentDenied = 'patients.consent.value.denied';
   static const String consentUnknown = 'patients.consent.value.unknown';
-  static const String consentSrcVerbal = 'patients.consent.source.verbal';
-  static const String consentSrcWritten = 'patients.consent.source.written';
-  static const String consentSrcPortal = 'patients.consent.source.portal';
-  static const String consentSrcImport = 'patients.consent.source.import';
+  static const String consentSrcDesk = 'patients.consent.source.desk';
+  static const String consentSrcPhoneCall = 'patients.consent.source.phone_call';
+  static const String consentSrcPaperForm = 'patients.consent.source.paper_form';
+  static const String consentSrcPatientRequest = 'patients.consent.source.patient_request';
   static const String heardFrom = 'patients.heard_from.label';
   static const String heardWalkIn = 'patients.heard_from.walk_in';
   static const String heardReferral = 'patients.heard_from.referral';
@@ -280,6 +280,7 @@ abstract class PatientsStrings {
   static const String mergeFoldedRecord = 'patients.merge.folded_record';
   static const String mergedBanner = 'patients.merge.merged_banner';
   static const String mergeOpenSurvivor = 'patients.merge.open_survivor';
+  static const String mergeRedirectedFrom = 'patients.merge.redirected_from';
   static const String tlAll = 'patients.timeline.f_all';
   static const String tlVisits = 'patients.timeline.f_visits';
   static const String tlMoney = 'patients.timeline.f_money';

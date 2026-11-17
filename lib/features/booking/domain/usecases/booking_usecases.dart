@@ -5,6 +5,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
+import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
@@ -14,9 +15,39 @@ import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
 import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
 
 bool _canBook(CurrentMember? m) => m != null && m.can(Permission.appointmentsManage);
-bool _canSetUp(CurrentMember? m) => m != null && m.can(Permission.doctorsManage);
+
+/// The booking policy in force for a doctor at a branch (doctor > department > branch > institution).
+class WatchResolvedPolicyUsecase
+    extends StreamUsecase<BookingSettings, ({String doctorId, String? branchId})> {
+  const WatchResolvedPolicyUsecase({required this.policies});
+
+  final PolicyRepository policies;
+
+  @override
+  Stream<Either<Failure, BookingSettings>> call({
+    required ({String doctorId, String? branchId}) params,
+  }) {
+    return policies
+        .watchFor(branchId: params.branchId, doctorId: params.doctorId)
+        .map<Either<Failure, BookingSettings>>(Right<Failure, BookingSettings>.new);
+  }
+}
+
+/// The doctor's periods of a day with their bookings (the load, "18/25").
+class WatchDoctorPeriodsUsecase
+    extends StreamUsecase<List<PeriodDay>, ({String doctorId, String branchId, DateTime date})> {
+  const WatchDoctorPeriodsUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<PeriodDay>>> call({
+    required ({String doctorId, String branchId, DateTime date}) params,
+  }) => repo.watchDoctorPeriods(params.doctorId, params.branchId, params.date);
+}
 
 /// The doctor's booking settings in force: the doctor's row over the clinic defaults.
 class WatchBookingSettingsUsecase extends StreamUsecase<BookingSettings, String> {
@@ -39,72 +70,6 @@ class WatchBookingSettingsUsecase extends StreamUsecase<BookingSettings, String>
             ),
       );
     });
-  }
-}
-
-/// Whether the doctor has a row of their own (false: "Use clinic defaults" is in effect).
-class WatchHasOwnBookingSettingsUsecase extends StreamUsecase<bool, String> {
-  const WatchHasOwnBookingSettingsUsecase({required this.repo});
-
-  final BookingRepo repo;
-
-  @override
-  Stream<Either<Failure, bool>> call({required String params}) => repo
-      .watchDoctorSettings(params, const BookingSettings())
-      .map((Either<Failure, BookingSettings?> s) => s.map((BookingSettings? v) => v != null));
-}
-
-class SaveBookingSettingsUsecase extends MainUsecase<Unit, SaveBookingSettingsParams> {
-  const SaveBookingSettingsUsecase({required this.repo});
-
-  final BookingRepo repo;
-
-  static Failure? validate(BookingSettings s) {
-    final bool ok =
-        s.defaultMinutes >= 5 &&
-        s.defaultMinutes <= 480 &&
-        s.defaultMinutes % 5 == 0 &&
-        (s.maxPerPeriod == null || (s.maxPerPeriod! >= 1 && s.maxPerPeriod! <= 500)) &&
-        s.lateAfterMin >= 0 &&
-        s.lateAfterMin <= 240 &&
-        s.followUpDays >= 0 &&
-        s.followUpDays <= 365;
-    return ok
-        ? null
-        : const ValidationFailure(field: 'booking', messageKey: 'booking.settings.invalid');
-  }
-
-  @override
-  Future<Either<Failure, Unit>> call({required SaveBookingSettingsParams params}) async {
-    if (!_canSetUp(params.member)) {
-      return const Left<Failure, Unit>(NotAllowedFailure());
-    }
-    final Failure? bad = params.settings == null ? null : validate(params.settings!);
-    if (bad != null) {
-      return Left<Failure, Unit>(bad);
-    }
-    return repo.saveBookingSettings(params.doctorId, params.settings);
-  }
-}
-
-class ApplyBookingDefaultsToAllUsecase
-    extends MainUsecase<Unit, ({CurrentMember? member, BookingSettings settings})> {
-  const ApplyBookingDefaultsToAllUsecase({required this.repo});
-
-  final BookingRepo repo;
-
-  @override
-  Future<Either<Failure, Unit>> call({
-    required ({CurrentMember? member, BookingSettings settings}) params,
-  }) async {
-    if (!_canSetUp(params.member)) {
-      return const Left<Failure, Unit>(NotAllowedFailure());
-    }
-    final Failure? bad = SaveBookingSettingsUsecase.validate(params.settings);
-    if (bad != null) {
-      return Left<Failure, Unit>(bad);
-    }
-    return repo.applyToAll(params.settings);
   }
 }
 
@@ -212,6 +177,89 @@ class BookAppointmentUsecase extends MainUsecase<String, BookParams> {
       return const Left<Failure, String>(OutsideHoursFailure());
     }
     return repo.book(params);
+  }
+}
+
+/// Books a patient into a period, or into the doctor's booking order (slice 010).
+/// Freezes the policy on the booking; a full period returns the decision instead of booking.
+class BookPeriodUsecase extends MainUsecase<BookPeriodOutcome, BookPeriodParams> {
+  const BookPeriodUsecase({required this.repo, required this.policies});
+
+  final BookingRepo repo;
+  final PolicyRepository policies;
+
+  @override
+  Future<Either<Failure, BookPeriodOutcome>> call({required BookPeriodParams params}) async {
+    final CurrentMember? m = params.member;
+    if (!_canBook(m)) {
+      return const Left<Failure, BookPeriodOutcome>(NotAllowedFailure());
+    }
+    if (params.mode != AppointmentBookingMode.period &&
+        params.mode != AppointmentBookingMode.bookingOrder) {
+      return const Left<Failure, BookPeriodOutcome>(
+        ValidationFailure(field: 'mode', messageKey: 'errors.required'),
+      );
+    }
+    final BookingSettings s = await policies
+        .watchFor(branchId: params.branchId, doctorId: params.doctorId)
+        .first;
+    final Either<Failure, List<AppointmentEntity>> existing = await repo
+        .watchPeriodAppts(params.doctorId, params.branchId, params.date, params.period.id)
+        .first;
+    return existing.fold(Left<Failure, BookPeriodOutcome>.new, (
+      List<AppointmentEntity> list,
+    ) async {
+      final PeriodLoad l = load(
+        list.map((AppointmentEntity a) => a.toLite()),
+        params.period.id,
+        s.periodMax,
+      );
+      final BookDecision d = decide(l, s, hasOverbook: m!.can(Permission.appointmentsOverbook));
+      final bool extra = d != BookDecision.ok;
+      if (extra &&
+          (!params.overbook ||
+              d == BookDecision.overMaxReached ||
+              d == BookDecision.fullOverbookOff)) {
+        return Right<Failure, BookPeriodOutcome>(BookPeriodOutcome(decision: d));
+      }
+      if (extra && d == BookDecision.fullNeedsApproval && params.extraApprovalId == null) {
+        return Right<Failure, BookPeriodOutcome>(BookPeriodOutcome(decision: d));
+      }
+      final Either<Failure, String> r = await repo.book(
+        BookParams(
+          member: m,
+          contactId: params.contactId,
+          doctorId: params.doctorId,
+          branchId: params.branchId,
+          date: params.date,
+          startsMin: params.period.startsMin,
+          minutes: s.slotMinutes,
+          settings: s,
+          itemId: params.itemId,
+          kind: params.kind,
+          source: params.source,
+          notes: params.notes,
+          kindSuggested: params.kindSuggested,
+          followUpOf: params.followUpOf,
+          sameDayConfirmed: params.sameDayConfirmed,
+          bookingMode: params.mode,
+          periodId: params.period.id,
+          policySnapshot: <String, Object?>{
+            'policy': s.policy.wire,
+            'slot_minutes': s.slotMinutes,
+            'period_max': s.periodMax,
+            'late_after_min': s.lateAfterMin,
+            'queue_rule': s.queueRule.value,
+          },
+          isExtra: extra,
+          extraReasonCode: params.extraReasonCode,
+          extraReasonText: params.extraReasonText,
+          extraApprovalId: params.extraApprovalId,
+          id: params.appointmentId,
+        ),
+      );
+      return r.map((String id) => BookPeriodOutcome(decision: d, id: id));
+    });
   }
 }
 

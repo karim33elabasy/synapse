@@ -1,10 +1,12 @@
 admin.approve_requests
 admin.view_audit_log
 appointments.manage
+appointments.overbook
 billing.collect
 billing.refund
 billing.review
 billing.void
+booking.settings
 cash.manage
 cash.oversee
 catalog.manage
@@ -16,6 +18,7 @@ patients.edit
 patients.merge
 patients.view
 queue.manage
+room.use
 settings.clinic
 staff.manage
 sync.discard

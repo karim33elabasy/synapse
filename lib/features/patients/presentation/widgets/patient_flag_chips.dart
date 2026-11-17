@@ -20,9 +20,6 @@ import 'package:synapse/features/patients/presentation/manager/patient_profile_c
 import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 
-/// The flag's colour slot (0 to 7) as one of the theme tones, so light and dark both work.
-AppTone flagTone(int colorIndex) => AppTone.values[colorIndex.abs() % AppTone.values.length];
-
 /// The patient's flags as coloured chips, with a button to change them.
 class PatientFlagChips extends StatelessWidget {
   const PatientFlagChips({required this.patientId, required this.canEdit, super.key});
@@ -52,7 +49,7 @@ class PatientFlagChips extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               for (final PatientFlag f in profile.flags)
-                AppStatusChip(label: f.nameFor(lang), tone: flagTone(f.colorIndex)),
+                AppStatusChip(label: f.nameFor(lang), tagIndex: f.colorIndex),
               if (writable && anyFlag)
                 AppButton(
                   key: const ValueKey<String>('profile_flags_edit'),

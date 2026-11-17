@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException, FunctionException, PostgrestException;
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/failure_mapper.dart';
+import 'package:synapse/core/strings/error_strings.dart';
 
 Failure _map(Object e) => FailureMapper.map(e, StackTrace.empty);
 
@@ -67,6 +68,17 @@ void main() {
           ).runtimeType,
           type,
         );
+      });
+    });
+
+    test('booking policy codes keep their own message', () {
+      const Map<String, String> keys = <String, String>{
+        'out_of_scope': ErrorStrings.errorOutOfScope,
+        'bad_scope': ErrorStrings.errorBadScope,
+        'overbook_forbidden': ErrorStrings.errorOverbookForbidden,
+      };
+      keys.forEach((String code, String key) {
+        expect(_map(PostgrestException(message: code, code: 'P0001')).messageKey, key);
       });
     });
 

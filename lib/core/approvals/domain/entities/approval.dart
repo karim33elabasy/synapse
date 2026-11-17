@@ -2,7 +2,8 @@ enum ApprovalKind {
   discount('discount'),
   refund('refund'),
   voidBill('void'),
-  lateChange('late_change');
+  lateChange('late_change'),
+  overbook('overbook');
 
   const ApprovalKind(this.value);
   final String value;

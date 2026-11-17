@@ -38,6 +38,8 @@ class TicketEntity extends Equatable {
     this.patientName,
     this.alertKinds = const <AlertKind>[],
     this.bookedStartsMin,
+    this.lateReason,
+    this.bookingNo,
   });
 
   final String id;
@@ -66,6 +68,12 @@ class TicketEntity extends Equatable {
   final List<AlertKind> alertKinds;
   final int? bookedStartsMin;
 
+  /// Why the patient arrived late (slice 010); null when on time.
+  final String? lateReason;
+
+  /// The booking number the patient holds, shown on the Desk and in the room.
+  final int? bookingNo;
+
   TicketEntity copyWith({double? dueKey, bool? urgent, bool? pinned, TicketStatus? status}) =>
       TicketEntity(
         id: id,
@@ -87,6 +95,8 @@ class TicketEntity extends Equatable {
         patientName: patientName,
         alertKinds: alertKinds,
         bookedStartsMin: bookedStartsMin,
+        lateReason: lateReason,
+        bookingNo: bookingNo,
       );
 
   @override
@@ -110,5 +120,7 @@ class TicketEntity extends Equatable {
     patientName,
     alertKinds,
     bookedStartsMin,
+    lateReason,
+    bookingNo,
   ];
 }

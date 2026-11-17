@@ -12,6 +12,7 @@ class CurrentMember extends Equatable {
     required this.roleKey,
     required this.permissions,
     this.limits = const RoleLimits(),
+    this.doctorId,
   });
 
   final String memberId;
@@ -20,8 +21,21 @@ class CurrentMember extends Equatable {
   final Set<Permission> permissions;
   final RoleLimits limits;
 
+  /// The doctor this member is, when linked (slice 010).
+  final String? doctorId;
+
   bool can(Permission p) => permissions.contains(p);
 
+  /// A Doctor sign-in: sees the room screen only.
+  bool get isRoomOnly => can(Permission.roomUse) && !can(Permission.appointmentsManage);
+
   @override
-  List<Object?> get props => <Object?>[memberId, displayName, roleKey, permissions, limits];
+  List<Object?> get props => <Object?>[
+    memberId,
+    displayName,
+    roleKey,
+    permissions,
+    limits,
+    doctorId,
+  ];
 }

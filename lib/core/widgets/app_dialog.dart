@@ -73,20 +73,25 @@ class AppDialog extends StatelessWidget {
                   Text(title, style: context.type.title.copyWith(color: c.textPrimary)),
                   if (body != null) ...<Widget>[
                     const SizedBox(height: AppSizes.s8),
-                    DefaultTextStyle.merge(
-                      style: context.type.body.copyWith(color: c.textSecondary),
-                      child: body!,
+                    // A tall body (e.g. the cash count) scrolls instead of overflowing on a short window.
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: DefaultTextStyle.merge(
+                          style: context.type.body.copyWith(color: c.textSecondary),
+                          child: body!,
+                        ),
+                      ),
                     ),
                   ],
                   const SizedBox(height: AppSizes.s24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: <Widget>[
-                      for (int i = 0; i < actions.length; i++) ...<Widget>[
-                        if (i > 0) const SizedBox(width: AppSizes.s8),
-                        actions[i],
-                      ],
-                    ],
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: AppSizes.s8,
+                      runSpacing: AppSizes.s8,
+                      children: actions,
+                    ),
                   ),
                 ],
               ),

@@ -2,7 +2,7 @@
 -- (specs/004 T014, contracts/server-contract.md "pgTAP tests"). Check 9 (set_clinic_rules) is
 -- in check 9 below.
 begin;
-select plan(15);
+select plan(16);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -67,7 +67,7 @@ select gen_random_uuid(), (select v from fx where k = 'orgA'), (select v from fx
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"b0000000-0000-4000-8000-00000000000b","role":"authenticated"}';
 select is((select count(*) from public.appointments)::int + (select count(*) from public.queue_tickets)::int
-  + (select count(*) from public.queue_moves)::int + (select count(*) from public.doctor_booking_settings)::int, 0,
+  + (select count(*) from public.queue_moves)::int + (select count(*) from public.booking_policy_settings)::int, 0,
   '1: clinic B sees none of clinic A booking rows');
 
 -- 2. queue.manage alone cannot book.
@@ -87,14 +87,17 @@ select throws_ok($$ select public.merge_row('appointments', (select v from fx wh
   'P0001', 'not_allowed', '3: queue.manage cannot change the time');
 
 -- 4. A receptionist cannot change booking settings.
-select throws_ok($$ select public.merge_row('doctor_booking_settings', gen_random_uuid(), 'PUT',
-  jsonb_build_object('org_id', (select v from fx where k = 'orgA'), 'doctor_id', (select v from fx where k = 'docA'),
-    'mode', 'fixed', 'queue_rule', 'first_due'), now()) $$,
-  'P0001', 'not_allowed', '4: no doctors.manage, no booking settings');
+select throws_ok($$ select public.merge_row('booking_policy_settings', gen_random_uuid(), 'PUT',
+  jsonb_build_object('org_id', (select v from fx where k = 'orgA'), 'level', 'institution',
+    'key', 'policy', 'value', '{"v":"fixed_time"}'::jsonb), now()) $$,
+  'P0001', 'invalid_op', '4: booking settings never sync through merge_row');
+select throws_ok($$ select public.set_booking_policy((select v from fx where k = 'orgA'), 'institution', null, null, null,
+  'allow_over', 'true'::jsonb) $$,
+  'P0001', 'forbidden', '4: no booking.settings, no policy change');
 
 -- 5. queue_moves: no update or delete; another member's moved_by refused.
-select is_empty($$ update public.queue_moves set reason_code = 'x' returning 1 $$, '5: moves cannot be updated');
-select is_empty($$ delete from public.queue_moves returning 1 $$, '5: moves cannot be deleted');
+select throws_ok($$ update public.queue_moves set reason_code = 'x' $$, '42501', null, '5: moves cannot be updated');
+select throws_ok($$ delete from public.queue_moves $$, '42501', null, '5: moves cannot be deleted');
 select throws_ok($$ insert into public.queue_moves (id, org_id, ticket_id, appointment_id, action, from_key, to_key, reason_code, moved_by, at)
   select gen_random_uuid(), (select v from fx where k = 'orgA'), (select v from fx where k = 'tickA'), (select v from fx where k = 'apptA'),
          'move', 1, 2, 'r1', (select v from fx where k = 'ownerA'), now() $$,

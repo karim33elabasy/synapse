@@ -62,14 +62,19 @@ Baseline failures not caused by slice 009:
 - T022 expectations 26, 30, 31 (see above).
 
 Slice 009 gaps:
-- T053: no "from P-…" tag on the root; merged id shows a banner with an Open button instead of redirecting.
-- Timeline filter is not persisted in `device_settings`.
-- Merged-row "from {code}" chip needs a `from_code` arg; SQL emits only `merged_id`.
-- `ConsentSource` enum vs `consentSrc*` strings mismatch.
-- No `tagPalette`; `flagTone` is used.
-- T068 test does not assert the Iqama label text (Hijri on/off and Undo are covered).
 - T070 done by code review only (no theme-token violations found by grep); not visually checked at 1366/1024/800 px.
-- T072: Q1–Q14 not walked on dev (needs a running app); full gate run once at the end (see Gate runs).
+- T072: Q1–Q14 not walked on dev (needs a running app); left for the owner (Claude-in-Chrome prompt given 2026-11-17).
+
+Closed 2026-11-17 (second pass):
+- T053: opening a merged id now redirects to the root (`AppRoutes.patientFromMerged`, query `from`) and the root shows "You opened {code}. It was merged into this file." (`patients.merge.redirected_from`, 4 locales). The merged file's own banner and Open button stay as a fallback. The timeline "from P-…" chip was already there.
+- Timeline filter saved in `device_settings` (key `timeline_filter`; empty = all groups) through `TimelineCubit.readSavedFilter`/`saveFilter`; skipped when no `AppDatabase` is registered (tests). Codec test: `test/features/patients/manager/timeline_filter_codec_test.dart`.
+- `AppColors.tagPalette` (8 fg/bg pairs, light and dark) replaces `flagTone`; `AppStatusChip(tagIndex:)` uses it for flag chips and the flags settings picker.
+- Gate: `flutter analyze` clean; `flutter test` 1221 pass + 3 new, 0 fail.
+
+Fixed 2026-11-17:
+- Merged-row chip: `patient_timeline_sql.dart` now emits `from_code` (the merged contact's code) with `merged_id`.
+- Consent source strings now match the server check and `ConsentSource` (desk, phone_call, paper_form, patient_request) in all four locales; the consent row shows the source under the address.
+- T068: the Iqama label is asserted as a unit test of `PatientRules.labelFor` (SA says Iqama, EG does not); the widget test cannot render translated text under `pumpComponent`.
 
 ## Gate runs (T072)
 - Static gate (format, analyze, UI rules, no-stubs, country profiles): all pass.

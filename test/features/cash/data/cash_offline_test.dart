@@ -120,4 +120,36 @@ void main() {
       throwsA(isA<Failure>()),
     );
   });
+
+  test(
+    'a second receptionist opens a new vault on the same date after the first is closed',
+    () async {
+      await cash.openDay(const OpenDayParams(businessDate: '2026-11-14', countedMinor: 50000));
+      await deposit(cashId, 30000);
+      final CashDayView first = (await cash.watchOpenDay().first)!;
+      await cash.closeDay(CloseDayParams(dayId: first.day.id, countedMinor: first.expectedMinor));
+
+      await cash.openDay(const OpenDayParams(businessDate: '2026-11-14', countedMinor: 80000));
+      final CashDayView second = (await cash.watchOpenDay().first)!;
+      expect(second.day.id, isNot(first.day.id));
+      expect(second.day.businessDate, '2026-11-14');
+      expect(second.day.previousClosingMinor, 80000);
+      expect(second.expectedMinor, 80000);
+      final List<Map<String, Object?>> rows = await t.db.getAll(
+        "SELECT id FROM cash_days WHERE business_date = '2026-11-14'",
+      );
+      expect(rows, hasLength(2));
+      // Cash now goes to the second vault.
+      await deposit(cashId, 10000);
+      expect((await cash.watchOpenDay().first)!.expectedMinor, 90000);
+    },
+  );
+
+  test('a second vault cannot open while the first is still open', () async {
+    await cash.openDay(const OpenDayParams(businessDate: '2026-11-14', countedMinor: 50000));
+    await expectLater(
+      cash.openDay(const OpenDayParams(businessDate: '2026-11-14', countedMinor: 50000)),
+      throwsA(isA<Failure>()),
+    );
+  });
 }

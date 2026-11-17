@@ -43,7 +43,7 @@ class SupabaseSessionRemote implements SessionRemote {
               .from('members')
               .select(
                 'id, org_id, role_id, display_name, sign_in_name, pin_hash, must_change_password, '
-                'is_active, gender',
+                'is_active, gender, doctor_id',
               )
               .eq('sign_in_name', name)
               .maybeSingle();

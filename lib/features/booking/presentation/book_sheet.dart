@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/approvals/domain/entities/approval.dart';
+import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
@@ -31,8 +34,11 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
+import 'package:synapse/features/booking/presentation/widgets/extra_reason_picker.dart';
+import 'package:synapse/features/booking/presentation/widgets/period_list.dart';
 import 'package:synapse/features/booking/presentation/widgets/visit_advice_card.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
@@ -42,6 +48,7 @@ import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
+import 'package:uuid/uuid.dart';
 
 /// Opens the Book sheet (specs/004 ui-contract "Book"). [patient] is preselected when given.
 Future<void> showBookSheet(
@@ -52,13 +59,18 @@ Future<void> showBookSheet(
   String? doctorId,
   DateTime? day,
   AppointmentKind? kind,
+  ApprovalAsker? approvals,
 }) {
   return showAppSideSheet<void>(
     context,
     builder: (BuildContext sheet) => BlocProvider<BookCubit>(
       create: (_) =>
           createCubit()..start(patient: patient, doctorId: doctorId, day: day, kind: kind),
-      child: BookSheet(onClose: () => Navigator.of(sheet).pop(), onNewPatient: onNewPatient),
+      child: BookSheet(
+        onClose: () => Navigator.of(sheet).pop(),
+        onNewPatient: onNewPatient,
+        approvals: approvals,
+      ),
     ),
   );
 }
@@ -135,9 +147,10 @@ class _DayCard extends StatelessWidget {
 }
 
 class BookSheet extends StatefulWidget {
-  const BookSheet({required this.onClose, this.onNewPatient, super.key});
+  const BookSheet({required this.onClose, this.onNewPatient, this.approvals, super.key});
 
   final VoidCallback onClose;
+  final ApprovalAsker? approvals;
   final Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient;
 
   @override
@@ -161,10 +174,70 @@ class _BookSheetState extends State<BookSheet> {
     BookMissing.patient => BookingStrings.fieldPatient,
     BookMissing.doctor => BookingStrings.fieldDoctor,
     BookMissing.time => BookingStrings.fieldTime,
+    BookMissing.period => BookingStrings.bookingPeriod,
   }.tr();
 
-  void _save(BookCubit cubit, {bool confirmed = false}) =>
+  /// Period policies save the chosen period; fixed time (and mixed with a time chosen) saves the time.
+  void _save(BookCubit cubit, {bool confirmed = false, bool overbook = false}) {
+    final BookState s = cubit.state;
+    final bool byPeriod = s.showsPeriods && (!s.showsTimes || s.time == null) && s.period != null;
+    if (byPeriod || (s.showsPeriods && !s.showsTimes)) {
+      unawaited(
+        cubit.savePeriod(notes: _notes.text, sameDayConfirmed: confirmed, overbook: overbook),
+      );
+    } else {
       unawaited(cubit.save(notes: _notes.text, sameDayConfirmed: confirmed));
+    }
+  }
+
+  String? _extraId;
+
+  /// "Add extra": a reason first; when the clinic needs approval, the request goes out before booking.
+  Future<void> _addExtra(BookCubit cubit) async {
+    final BookState s = cubit.state;
+    final ExtraReason? reason = await showExtraReasonDialog(context);
+    if (reason == null || !mounted) {
+      return;
+    }
+    if (s.decision != BookDecision.fullNeedsApproval) {
+      await cubit.savePeriod(
+        notes: _notes.text,
+        overbook: true,
+        extraReasonCode: reason.code,
+        extraReasonText: reason.text,
+      );
+      return;
+    }
+    final ApprovalAsker? asker = widget.approvals;
+    final String? branchId = s.branchId;
+    if (asker == null || branchId == null || s.day == null) {
+      return;
+    }
+    // Kept so a second tap after a manager approved elsewhere finds that approval again.
+    final String id = _extraId ??= const Uuid().v4();
+    final String? approvalId = await asker.ask(
+      context,
+      kind: ApprovalKind.overbook,
+      entity: 'appointments',
+      entityId: id,
+      branchId: branchId,
+      summary: ApprovalStrings.approvalOverbookSubject.tr(
+        args: <String>[s.doctor?.displayName ?? '', _dayText(s.day!, context.locale.languageCode)],
+      ),
+      reason: reason.text ?? extraReasonLabelKey(reason.code).tr(),
+    );
+    if (approvalId == null || !mounted) {
+      return;
+    }
+    await cubit.savePeriod(
+      notes: _notes.text,
+      overbook: true,
+      extraReasonCode: reason.code,
+      extraReasonText: reason.text,
+      extraApprovalId: approvalId,
+      appointmentId: id,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +256,7 @@ class _BookSheetState extends State<BookSheet> {
               args: <String>[
                 state.patient?.fullName ?? '',
                 _dayText(state.day!, lang),
-                clockText(state.time!.startsMin),
+                clockText(state.time?.startsMin ?? state.period?.startsMin ?? 0),
                 state.doctor?.displayName ?? '',
               ],
             ),
@@ -232,7 +305,7 @@ class _BookSheetState extends State<BookSheet> {
                   label: BookingStrings.save.tr(),
                   isLoading: state.busy,
                   shortcutHint: 'Ctrl+Enter',
-                  onPressed: state.busy || !LicenceWriteScope.canWrite(context)
+                  onPressed: state.busy || state.walkInOnly || !LicenceWriteScope.canWrite(context)
                       ? null
                       : () => _save(cubit),
                 ),
@@ -267,7 +340,22 @@ class _BookSheetState extends State<BookSheet> {
                   ),
                 _doctorField(cubit, state),
                 _dayField(context, cubit, state, lang),
-                _timeField(cubit, state),
+                if (state.walkInOnly && state.doctor != null)
+                  AppStatusChip(
+                    key: const ValueKey<String>('book_walk_in_only'),
+                    label: BookingStrings.walkInNoTime.tr(),
+                  ),
+                if (state.showsTimes) _timeField(cubit, state),
+                if (state.showsPeriods && state.doctor != null && state.day != null)
+                  PeriodList(
+                    periods: state.periods,
+                    max: state.settings.periodMax,
+                    selectedId: state.period?.id,
+                    decision: state.decision,
+                    clock: clockText,
+                    onChoose: cubit.choosePeriod,
+                    onAddExtra: () => unawaited(_addExtra(cubit)),
+                  ),
                 AppSegmented<AppointmentKind>(
                   key: const ValueKey<String>('book_kind'),
                   label: BookingStrings.fieldKind.tr(),

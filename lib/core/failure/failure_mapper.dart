@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException, FunctionException, PostgrestException;
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/safe_code.dart';
 
@@ -69,6 +70,11 @@ abstract class FailureMapper {
         return const CurrencyLockedFailure();
       case 'last_owner':
         return const LastOwnerFailure();
+      case 'doctor_already_linked':
+        return const Failure(
+          errorMessage: 'doctor_already_linked',
+          messageKey: 'staff.errors.doctor_linked',
+        );
       case 'name_taken':
         return const ValidationFailure(field: 'name', messageKey: 'roles.err_name_taken');
       case 'limits_invalid':
@@ -107,6 +113,44 @@ abstract class FailureMapper {
         return const ValidationFailure(
           field: 'minutes',
           messageKey: 'settings.validation.idle_minutes_range',
+        );
+      case 'forbidden':
+        return const Failure(errorMessage: 'forbidden', messageKey: ErrorStrings.errorForbidden);
+      case 'out_of_scope':
+        return const Failure(
+          errorMessage: 'out_of_scope',
+          messageKey: ErrorStrings.errorOutOfScope,
+        );
+      case 'bad_key':
+        return const Failure(errorMessage: 'bad_key', messageKey: ErrorStrings.errorBadKey);
+      case 'bad_value':
+        return const Failure(errorMessage: 'bad_value', messageKey: ErrorStrings.errorBadValue);
+      case 'bad_scope':
+        return const Failure(errorMessage: 'bad_scope', messageKey: ErrorStrings.errorBadScope);
+      case 'overbook_forbidden':
+        return const Failure(
+          errorMessage: 'overbook_forbidden',
+          messageKey: ErrorStrings.errorOverbookForbidden,
+        );
+      case 'overbook_off':
+        return const Failure(
+          errorMessage: 'overbook_off',
+          messageKey: ErrorStrings.errorOverbookOff,
+        );
+      case 'immutable_field':
+        return const Failure(
+          errorMessage: 'immutable_field',
+          messageKey: ErrorStrings.errorImmutableField,
+        );
+      case 'stale_transition':
+        return const Failure(
+          errorMessage: 'stale_transition',
+          messageKey: ErrorStrings.errorStaleTransition,
+        );
+      case 'not_your_room':
+        return const Failure(
+          errorMessage: 'not_your_room',
+          messageKey: ErrorStrings.errorNotYourRoom,
         );
       case 'branch_not_found':
       case 'member_not_found':

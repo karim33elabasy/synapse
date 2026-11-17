@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,9 +43,20 @@ class LoadedTimelineState extends TimelineState {
 
 /// Pages through a patient's history, newest first. Changing the filter restarts it.
 class TimelineCubit extends Cubit<TimelineState> {
-  TimelineCubit({required this.loadTimelinePageUsecase}) : super(const LoadingTimelineState());
+  TimelineCubit({required this.loadTimelinePageUsecase, this.readSavedFilter, this.saveFilter})
+    : super(const LoadingTimelineState());
 
   final LoadTimelinePageUsecase loadTimelinePageUsecase;
+
+  /// Reads the filter this PC last used (device_settings), as comma-separated group values.
+  final Future<String?> Function()? readSavedFilter;
+
+  /// Remembers the filter on this PC; an empty string means "all".
+  final Future<void> Function(String value)? saveFilter;
+
+  static const String settingsKey = 'timeline_filter';
+
+  bool _restored = false;
 
   String? _patientId;
   bool _withAudit = false;
@@ -55,13 +68,45 @@ class TimelineCubit extends Cubit<TimelineState> {
     required String patientId,
     bool withAudit = false,
     Set<TimelineGroup>? groups,
-  }) {
+  }) async {
     _patientId = patientId;
     _withAudit = withAudit;
-    _groups = groups ?? _groups;
+    if (groups != null) {
+      _groups = groups;
+    } else if (!_restored) {
+      _groups = decodeGroups(await _readSaved());
+    }
+    _restored = true;
     _cursor = null;
     return _fetch(append: const <TimelineEntry>[]);
   }
+
+  Future<String?> _readSaved() async {
+    final Future<String?> Function()? read = readSavedFilter;
+    if (read == null) {
+      return null;
+    }
+    try {
+      return await read();
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Comma-separated group values; empty or unknown means every group.
+  static Set<TimelineGroup> decodeGroups(String? raw) {
+    final Set<TimelineGroup> out = <TimelineGroup>{
+      for (final String v in (raw ?? '').split(','))
+        for (final TimelineGroup g in TimelineGroup.values)
+          if (g.value == v.trim()) g,
+    };
+    return out.isEmpty ? TimelineGroup.values.toSet() : out;
+  }
+
+  static String encodeGroups(Set<TimelineGroup> groups) =>
+      groups.length == TimelineGroup.values.length
+      ? ''
+      : (groups.map((TimelineGroup g) => g.value).toList()..sort()).join(',');
 
   /// Show only [groups]; an empty set shows everything.
   Future<void> filter(Set<TimelineGroup> groups) {
@@ -71,6 +116,10 @@ class TimelineCubit extends Cubit<TimelineState> {
     }
     _groups = groups.isEmpty ? TimelineGroup.values.toSet() : groups;
     _cursor = null;
+    final Future<void> Function(String value)? save = saveFilter;
+    if (save != null) {
+      unawaited(save(encodeGroups(_groups)).catchError((Object _) {}));
+    }
     return _fetch(append: const <TimelineEntry>[]);
   }
 

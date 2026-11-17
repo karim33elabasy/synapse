@@ -26,15 +26,27 @@ enum AppTone { neutral, info, primary, success, warning, danger }
 /// Status chip: takes a meaning, never a colour, and always shows an icon or a word
 /// so meaning is not carried by colour alone.
 class AppStatusChip extends StatelessWidget {
-  const AppStatusChip({required this.label, this.tone = AppTone.neutral, this.icon, super.key});
+  const AppStatusChip({
+    required this.label,
+    this.tone = AppTone.neutral,
+    this.icon,
+    this.tagIndex,
+    super.key,
+  });
 
   final String label;
   final AppTone tone;
   final IconData? icon;
 
+  /// When set, the chip takes `AppColors.tagPalette[tagIndex]` instead of [tone] (patient flags).
+  final int? tagIndex;
+
   @override
   Widget build(BuildContext context) {
-    final ({Color fg, Color bg}) tc = toneColors(context.colors, tone);
+    final int? tag = tagIndex;
+    final ({Color fg, Color bg}) tc = tag == null
+        ? toneColors(context.colors, tone)
+        : context.colors.tag(tag);
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppSizes.s8,

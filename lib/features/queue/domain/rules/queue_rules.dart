@@ -1,3 +1,4 @@
+import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
@@ -18,6 +19,15 @@ abstract class DueKey {
     required ClinicNow arrival,
     required int lateAfterMin,
   }) {
+    // Period and walk-in bookings have no clock time: they queue by arrival. Booking order
+    // queues by the number the patient holds (a late arrival is re-placed in US2).
+    if (a.bookingMode == AppointmentBookingMode.bookingOrder && a.bookingNo != null) {
+      return (key: a.bookingNo!.toDouble(), onTime: true);
+    }
+    if (a.bookingMode == AppointmentBookingMode.period ||
+        a.bookingMode == AppointmentBookingMode.walkIn) {
+      return (key: arrival.minutes.toDouble(), onTime: false);
+    }
     final int? start = a.startsMin;
     if (start != null &&
         a.kind != AppointmentKind.walkIn &&
@@ -127,4 +137,108 @@ class DoctorBusy {
         .length;
     return DoctorBusy(waiting: waiting, stillBooked: still, nextFreeMin: nextFreeMin);
   }
+}
+
+/// One waiting patient, reduced to what the order rules need.
+class QueueInput {
+  const QueueInput({
+    required this.id,
+    required this.arrivedMin,
+    this.bookingNo,
+    this.startsMin,
+    this.urgent = false,
+    this.walkIn = false,
+  });
+
+  final String id;
+  final int arrivedMin;
+  final int? bookingNo;
+  final int? startsMin;
+  final bool urgent;
+  final bool walkIn;
+}
+
+/// The doctor's day as the order rules see it.
+class QueueContext {
+  const QueueContext({
+    required this.policy,
+    this.inRoomNo,
+    this.doneNos = const <int>[],
+    this.queueRule = QueueRule.firstDue,
+    this.nowMin = 0,
+    this.lateAfterMin = 15,
+  });
+
+  final BookingPolicy policy;
+  final int? inRoomNo;
+  final List<int> doneNos;
+  final QueueRule queueRule;
+  final int nowMin;
+  final int lateAfterMin;
+
+  /// The number being seen now; when nobody is in the room, the highest number already done.
+  int get currentNo {
+    if (inRoomNo != null) {
+      return inRoomNo!;
+    }
+    int top = 0;
+    for (final int n in doneNos) {
+      if (n > top) {
+        top = n;
+      }
+    }
+    return top;
+  }
+}
+
+/// The order key of [t] for the doctor's policy (smaller is earlier). Urgent is handled apart,
+/// by [orderQueue].
+double dueKeyFor(QueueInput t, QueueContext ctx) {
+  switch (ctx.policy) {
+    case BookingPolicy.bookingOrder:
+      final int no = t.bookingNo ?? 100000;
+      return isArrivedLate(t, ctx) ? no - 100000.0 : no.toDouble();
+    case BookingPolicy.period:
+    case BookingPolicy.walkIn:
+      return t.arrivedMin.toDouble();
+    case BookingPolicy.fixedTime:
+    case BookingPolicy.mixed:
+      final int? start = t.startsMin;
+      final bool onTime = start != null && !t.walkIn && t.arrivedMin <= start + ctx.lateAfterMin;
+      final double key = onTime ? start.toDouble() : t.arrivedMin.toDouble();
+      final bool first = switch (ctx.queueRule) {
+        QueueRule.firstDue => false,
+        QueueRule.bookedWhenDue => onTime && key <= ctx.nowMin,
+        QueueRule.bookedAlways => onTime,
+      };
+      return first ? key - 10000 : key;
+  }
+}
+
+/// Booking order: the patient's number is already behind the one being seen (or done), so they
+/// arrived late and go right after the current patient.
+bool isArrivedLate(QueueInput t, QueueContext ctx) {
+  final int? no = t.bookingNo;
+  if (ctx.policy != BookingPolicy.bookingOrder || no == null) {
+    return false;
+  }
+  return no < ctx.currentNo && !ctx.doneNos.contains(no);
+}
+
+/// The waiting list in order: urgent first, then by [dueKeyFor]; ties by booking number, then id.
+List<QueueInput> orderQueue(List<QueueInput> waiting, QueueContext ctx) {
+  int by(QueueInput a, QueueInput b) {
+    final int u = (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0);
+    if (u != 0) {
+      return u;
+    }
+    final int k = dueKeyFor(a, ctx).compareTo(dueKeyFor(b, ctx));
+    if (k != 0) {
+      return k;
+    }
+    final int n = (a.bookingNo ?? 0).compareTo(b.bookingNo ?? 0);
+    return n != 0 ? n : a.id.compareTo(b.id);
+  }
+
+  return <QueueInput>[...waiting]..sort(by);
 }

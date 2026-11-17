@@ -1,5 +1,4 @@
 abstract class ShellStrings {
-  static const String navToday = 'shell.nav.today';
   static const String navPatients = 'shell.nav.patients';
   static const String navCalendar = 'shell.nav.calendar';
   static const String navDoctors = 'shell.nav.doctors';

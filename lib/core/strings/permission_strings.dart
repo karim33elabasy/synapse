@@ -54,4 +54,12 @@ abstract class PermissionStrings {
   static const String permissionsPatientsAlertsViewHint = 'permissions.patients.alerts.view.hint';
   static const String permissionsPatientsMergeTitle = 'permissions.patients.merge.title';
   static const String permissionsPatientsMergeHint = 'permissions.patients.merge.hint';
+  static const String permissionsAppointmentsOverbookTitle =
+      'permissions.appointments.overbook.title';
+  static const String permissionsAppointmentsOverbookHint =
+      'permissions.appointments.overbook.hint';
+  static const String permissionsBookingSettingsTitle = 'permissions.booking.settings.title';
+  static const String permissionsBookingSettingsHint = 'permissions.booking.settings.hint';
+  static const String permissionsRoomUseTitle = 'permissions.room.use.title';
+  static const String permissionsRoomUseHint = 'permissions.room.use.hint';
 }

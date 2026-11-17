@@ -34,6 +34,13 @@ String consentStatusLabel(ConsentStatus s) => switch (s) {
   ConsentStatus.unknown => PatientsStrings.consentUnknown,
 }.tr();
 
+String consentSourceLabel(ConsentSource s) => switch (s) {
+  ConsentSource.desk => PatientsStrings.consentSrcDesk,
+  ConsentSource.phoneCall => PatientsStrings.consentSrcPhoneCall,
+  ConsentSource.paperForm => PatientsStrings.consentSrcPaperForm,
+  ConsentSource.patientRequest => PatientsStrings.consentSrcPatientRequest,
+}.tr();
+
 /// May the clinic reach this patient on each phone and email? One row per address and channel.
 class PatientConsentSection extends StatelessWidget {
   const PatientConsentSection({
@@ -114,12 +121,10 @@ class PatientConsentSection extends StatelessWidget {
     String address,
     bool writable,
   ) {
-    final ConsentStatus current =
-        consents
-            .where((ChannelConsent c) => c.channel == channel && c.address == address)
-            .map((ChannelConsent c) => c.status)
-            .firstOrNull ??
-        ConsentStatus.unknown;
+    final ChannelConsent? record = consents
+        .where((ChannelConsent c) => c.channel == channel && c.address == address)
+        .firstOrNull;
+    final ConsentStatus current = record?.status ?? ConsentStatus.unknown;
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
       child: Row(
@@ -134,6 +139,11 @@ class PatientConsentSection extends StatelessWidget {
                   style: context.type.caption.copyWith(color: context.colors.textMuted),
                   textDirection: ui.TextDirection.ltr,
                 ),
+                if (record != null && current != ConsentStatus.unknown)
+                  Text(
+                    consentSourceLabel(record.source),
+                    style: context.type.caption.copyWith(color: context.colors.textMuted),
+                  ),
               ],
             ),
           ),

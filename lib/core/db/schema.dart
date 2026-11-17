@@ -3,6 +3,8 @@ import 'package:synapse/core/db/cols/approvals_cols.dart';
 import 'package:synapse/core/db/cols/audit_log_cols.dart';
 import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
+import 'package:synapse/core/db/cols/booking_conflicts_cols.dart';
+import 'package:synapse/core/db/cols/booking_policy_cols.dart';
 import 'package:synapse/core/db/cols/branches_cols.dart';
 import 'package:synapse/core/db/cols/cash_cols.dart';
 import 'package:synapse/core/db/cols/catalog_cols.dart';
@@ -19,6 +21,7 @@ import 'package:synapse/core/db/cols/members_cols.dart';
 import 'package:synapse/core/db/cols/organizations_cols.dart';
 import 'package:synapse/core/db/cols/platform_settings_cols.dart';
 import 'package:synapse/core/db/cols/roles_cols.dart';
+import 'package:synapse/core/db/cols/room_signals_cols.dart';
 import 'package:synapse/core/db/cols/subscriptions_cols.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
@@ -72,6 +75,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(ContactsCols.payerMemberNo),
       Column.text(ContactsCols.alertKinds),
       Column.text(ContactsCols.mergedIntoId),
+      Column.integer(ContactsCols.needsCompletion),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -165,6 +169,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(MembersCols.mustChangePassword),
     Column.integer(MembersCols.isActive),
     Column.text(MembersCols.gender),
+    Column.text(MembersCols.doctorId),
   ]),
   Table(Tables.devices, <Column>[
     Column.text(CommonCols.orgId),
@@ -354,22 +359,77 @@ const Schema appSchema = Schema(<Table>[
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
   ], trackMetadata: true),
-  Table(Tables.doctorBookingSettings, <Column>[
-    Column.text(DoctorBookingSettingsCols.doctorId),
-    Column.text(DoctorBookingSettingsCols.mode),
-    Column.text(DoctorBookingSettingsCols.queueRule),
-    Column.integer(DoctorBookingSettingsCols.defaultMinutes),
-    Column.integer(DoctorBookingSettingsCols.maxPerPeriod),
-    Column.integer(DoctorBookingSettingsCols.allowOver),
-    Column.integer(DoctorBookingSettingsCols.lateAfterMin),
-    Column.integer(DoctorBookingSettingsCols.followUpDays),
-    Column.text(DoctorBookingSettingsCols.followUpMode),
-    Column.text(DoctorBookingSettingsCols.followUpFee),
-    Column.integer(DoctorBookingSettingsCols.followUpMaxFree),
-    Column.text(CommonCols.deletedAt),
-    Column.text(CommonCols.serverReceivedAt),
-    ..._stamps,
-  ], trackMetadata: true),
+  // Slice 010: booking policy values (downloaded; written only through set_booking_policy), the doctor's
+  // room-ready signal (written here) and booking conflicts (server-written; downloaded).
+  Table(
+    Tables.bookingPolicySettings,
+    <Column>[
+      Column.text(BookingPolicySettingsCols.level),
+      Column.text(BookingPolicySettingsCols.branchId),
+      Column.text(BookingPolicySettingsCols.departmentId),
+      Column.text(BookingPolicySettingsCols.doctorId),
+      Column.text(BookingPolicySettingsCols.key),
+      Column.text(BookingPolicySettingsCols.value),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    indexes: <Index>[
+      Index('booking_policy_key', <IndexedColumn>[
+        IndexedColumn(BookingPolicySettingsCols.key),
+        IndexedColumn(BookingPolicySettingsCols.level),
+      ]),
+    ],
+  ),
+  Table(
+    Tables.roomSignals,
+    <Column>[
+      Column.text(RoomSignalsCols.branchId),
+      Column.text(RoomSignalsCols.doctorId),
+      Column.text(RoomSignalsCols.date),
+      Column.text(RoomSignalsCols.readyAt),
+      Column.text(RoomSignalsCols.readyBy),
+      Column.text(RoomSignalsCols.clearedAt),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('room_signals_day', <IndexedColumn>[
+        IndexedColumn(RoomSignalsCols.doctorId),
+        IndexedColumn(RoomSignalsCols.date),
+      ]),
+    ],
+  ),
+  Table(
+    Tables.bookingConflicts,
+    <Column>[
+      Column.text(BookingConflictsCols.kind),
+      Column.text(BookingConflictsCols.branchId),
+      Column.text(BookingConflictsCols.doctorId),
+      Column.text(BookingConflictsCols.date),
+      Column.text(BookingConflictsCols.periodId),
+      Column.text(BookingConflictsCols.appointmentIds),
+      Column.text(BookingConflictsCols.detail),
+      Column.text(BookingConflictsCols.status),
+      Column.text(BookingConflictsCols.openedAt),
+      Column.text(BookingConflictsCols.closedAt),
+      Column.text(BookingConflictsCols.closedReason),
+      Column.text(BookingConflictsCols.resolvedBy),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    indexes: <Index>[
+      Index('booking_conflicts_status', <IndexedColumn>[
+        IndexedColumn(CommonCols.orgId),
+        IndexedColumn(BookingConflictsCols.branchId),
+        IndexedColumn(BookingConflictsCols.status),
+        IndexedColumn(BookingConflictsCols.date),
+      ]),
+    ],
+  ),
   Table(
     Tables.appointments,
     <Column>[
@@ -391,6 +451,16 @@ const Schema appSchema = Schema(<Table>[
       Column.text(AppointmentsCols.notes),
       Column.text(AppointmentsCols.followUpOf),
       Column.text(AppointmentsCols.kindSuggested),
+      Column.text(AppointmentsCols.bookingMode),
+      Column.text(AppointmentsCols.periodId),
+      Column.integer(AppointmentsCols.bookingNo),
+      Column.text(AppointmentsCols.policySnapshot),
+      Column.integer(AppointmentsCols.isExtra),
+      Column.text(AppointmentsCols.extraReasonCode),
+      Column.text(AppointmentsCols.extraReasonText),
+      Column.text(AppointmentsCols.extraBy),
+      Column.text(AppointmentsCols.extraApprovedBy),
+      Column.text(AppointmentsCols.extraApprovalId),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -399,6 +469,18 @@ const Schema appSchema = Schema(<Table>[
     indexes: <Index>[
       Index('appointments_contact', <IndexedColumn>[
         IndexedColumn(AppointmentsCols.contactId),
+        IndexedColumn(AppointmentsCols.starts),
+      ]),
+      Index('appointments_period_no', <IndexedColumn>[
+        IndexedColumn(AppointmentsCols.doctorId),
+        IndexedColumn(AppointmentsCols.branchId),
+        IndexedColumn(AppointmentsCols.date),
+        IndexedColumn(AppointmentsCols.periodId),
+        IndexedColumn(AppointmentsCols.bookingNo),
+      ]),
+      Index('appointments_day', <IndexedColumn>[
+        IndexedColumn(AppointmentsCols.doctorId),
+        IndexedColumn(AppointmentsCols.date),
         IndexedColumn(AppointmentsCols.starts),
       ]),
     ],
@@ -421,6 +503,9 @@ const Schema appSchema = Schema(<Table>[
       Column.text(QueueTicketsCols.calledAt),
       Column.text(QueueTicketsCols.inRoomAt),
       Column.text(QueueTicketsCols.doneAt),
+      Column.text(QueueTicketsCols.lateReason),
+      Column.integer(QueueTicketsCols.bookingNo),
+      Column.text(QueueTicketsCols.undoOf),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,

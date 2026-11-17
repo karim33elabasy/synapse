@@ -57,6 +57,18 @@ class SetGenderParams extends Equatable {
   List<Object?> get props => <Object?>[memberId, gender];
 }
 
+class SetMemberDoctorParams extends Equatable {
+  const SetMemberDoctorParams({required this.memberId, required this.doctorId});
+
+  final String memberId;
+
+  /// Null unlinks.
+  final String? doctorId;
+
+  @override
+  List<Object?> get props => <Object?>[memberId, doctorId];
+}
+
 class SetRoleParams extends Equatable {
   const SetRoleParams({required this.memberId, required this.roleKey});
 

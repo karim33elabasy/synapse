@@ -94,7 +94,8 @@ class DayGrid extends StatelessWidget {
               children: <Widget>[
                 for (final AppointmentEntity a in walkIns)
                   AppStatusChip(
-                    label: '${BookingStrings.walkInNoTime.tr()} · ${a.patientName ?? ''}',
+                    label:
+                        '${a.bookingNo != null ? '#${a.bookingNo} · ' : ''}${BookingStrings.walkInNoTime.tr()} · ${a.patientName ?? ''}',
                     tone: appointmentStatusTone(a.status),
                   ),
               ],

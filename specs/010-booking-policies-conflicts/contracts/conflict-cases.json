@@ -1,0 +1,21 @@
+{
+  "description": "Shared by SQL detect_booking_conflicts() and Dart ConflictDetector. Same doctor d1, branch b1, date 2026-12-01 unless stated. Only active bookings count (not cancelled/no_show, not deleted). Expected conflicts list kind and sorted appointment ids; ids are computed by both sides with the same uuid_v5 and compared to each other.",
+  "periods": [ { "id": "p1", "starts": "17:00", "ends": "21:00", "max": 3 } ],
+  "cases": [
+    { "name": "no clash", "appts": [ { "id": "a1", "mode": "fixed_time", "starts": "10:00", "ends": "10:30" }, { "id": "a2", "mode": "fixed_time", "starts": "10:30", "ends": "11:00" } ], "expect": [] },
+    { "name": "time clash", "appts": [ { "id": "a1", "mode": "fixed_time", "starts": "10:00", "ends": "10:30" }, { "id": "a2", "mode": "fixed_time", "starts": "10:15", "ends": "10:45" } ], "expect": [ { "kind": "time_clash", "ids": [ "a1", "a2" ] } ] },
+    { "name": "cancelled does not clash", "appts": [ { "id": "a1", "mode": "fixed_time", "starts": "10:00", "ends": "10:30" }, { "id": "a2", "mode": "fixed_time", "starts": "10:00", "ends": "10:30", "status": "cancelled" } ], "expect": [] },
+    { "name": "extra booking does not count as clash", "appts": [ { "id": "a1", "mode": "fixed_time", "starts": "10:00", "ends": "10:30" }, { "id": "a2", "mode": "fixed_time", "starts": "10:00", "ends": "10:30", "extra": true } ], "expect": [] },
+    { "name": "same number from two offline PCs", "appts": [ { "id": "a1", "mode": "booking_order", "period": "p1", "no": 5 }, { "id": "a2", "mode": "booking_order", "period": "p1", "no": 5 } ], "expect": [ { "kind": "same_number", "ids": [ "a1", "a2" ], "detail": { "booking_no": 5 } } ] },
+    { "name": "over limit", "appts": [ { "id": "a1", "mode": "period", "period": "p1" }, { "id": "a2", "mode": "period", "period": "p1" }, { "id": "a3", "mode": "period", "period": "p1" }, { "id": "a4", "mode": "period", "period": "p1" } ], "expect": [ { "kind": "over_limit", "ids": [ "a1", "a2", "a3", "a4" ], "detail": { "count": 4, "max": 3 } } ] },
+    { "name": "approved extras do not count toward limit", "appts": [ { "id": "a1", "mode": "period", "period": "p1" }, { "id": "a2", "mode": "period", "period": "p1" }, { "id": "a3", "mode": "period", "period": "p1" }, { "id": "a4", "mode": "period", "period": "p1", "extra": true } ], "expect": [] },
+    { "name": "patient twice same doctor same day", "appts": [ { "id": "a1", "mode": "fixed_time", "starts": "10:00", "ends": "10:30", "contact": "c1" }, { "id": "a2", "mode": "period", "period": "p1", "contact": "c1" } ], "expect": [ { "kind": "patient_twice", "ids": [ "a1", "a2" ] } ] },
+    { "name": "period removed", "appts": [ { "id": "a1", "mode": "period", "period": "p9" } ], "expect": [ { "kind": "period_gone", "ids": [ "a1" ] } ] },
+    { "name": "three-way clash is one conflict", "appts": [ { "id": "a3", "mode": "fixed_time", "starts": "10:00", "ends": "10:30" }, { "id": "a1", "mode": "fixed_time", "starts": "10:10", "ends": "10:40" }, { "id": "a2", "mode": "fixed_time", "starts": "10:20", "ends": "10:50" } ], "expect": [ { "kind": "time_clash", "ids": [ "a1", "a2", "a3" ] } ] }
+  ],
+  "lifecycle": [
+    { "name": "resolve by cancelling", "steps": [ "case:time clash", "cancel:a2" ], "expect_status": { "time_clash[a1,a2]": "closed/resolved" } },
+    { "name": "re-open same set gives same id", "steps": [ "case:time clash", "cancel:a2", "uncancel:a2" ], "expect_status": { "time_clash[a1,a2]": "open" }, "expect_alerts": 1 },
+    { "name": "past day closed by cron", "steps": [ "case:time clash", "advance_day" ], "expect_status": { "time_clash[a1,a2]": "closed/day_passed" } }
+  ]
+}

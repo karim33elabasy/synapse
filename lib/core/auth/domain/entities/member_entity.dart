@@ -15,6 +15,7 @@ class MemberEntity extends Equatable {
     this.gender,
     this.roleId,
     this.roleName,
+    this.doctorId,
   });
 
   final String id;
@@ -34,6 +35,9 @@ class MemberEntity extends Equatable {
   /// The role's name, set only for a role other than Owner and Receptionist (custom roles).
   final String? roleName;
 
+  /// The doctor this member is (slice 010): a Doctor sign-in sees only that doctor's room.
+  final String? doctorId;
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -46,5 +50,6 @@ class MemberEntity extends Equatable {
     gender,
     roleId,
     roleName,
+    doctorId,
   ];
 }

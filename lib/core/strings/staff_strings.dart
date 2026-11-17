@@ -37,6 +37,11 @@ abstract class StaffStrings {
   static const String disabledDone = 'staff.done.disabled';
   static const String enabledDone = 'staff.done.enabled';
   static const String roleDone = 'staff.done.role';
+  static const String doctorField = 'staff.sheet.doctor_field';
+  static const String doctorNone = 'staff.sheet.doctor_none';
+  static const String doctorSave = 'staff.sheet.doctor_save';
+  static const String doctorDone = 'staff.done.doctor';
+  static const String doctorLinked = 'staff.errors.doctor_linked';
   static const String genderDone = 'staff.done.gender';
   static const String roleOwner = 'auth.roles.owner';
   static const String roleReceptionist = 'auth.roles.receptionist';

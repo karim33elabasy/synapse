@@ -235,10 +235,14 @@ class CashDayView extends Equatable {
     required this.methods,
     required this.transfers,
     required this.lateCount,
+    this.openedByName = '',
   });
 
   final CashDay day;
   final String deviceName;
+
+  /// Who opened this vault (many receptionists may each open one on the same day).
+  final String openedByName;
   final int cashInMinor;
   final int cashOutMinor;
   final int transfersMinor;
@@ -256,6 +260,7 @@ class CashDayView extends Equatable {
   List<Object?> get props => <Object?>[
     day,
     deviceName,
+    openedByName,
     cashInMinor,
     cashOutMinor,
     transfersMinor,

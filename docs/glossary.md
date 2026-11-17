@@ -1855,3 +1855,145 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `patients.flag.toggle_fail` | معرفناش نغيّر العلامة. جرّبي تاني. | Could not change the flag. Try again. |
 | `patients.merge.valueEmpty` | مش متسجّل | Not set |
 | `common.save` | حفظ | Save |
+| `desk.title` | الاستقبال | Reception |
+| `desk.walk_in.title` | حضور مباشر (F2) | Walk-in (F2) |
+| `desk.phone_booking` | حجز بالتليفون (F3) | Phone booking (F3) |
+| `desk.search` | ابحثي عن مريض (Ctrl+F) | Search patients (Ctrl+F) |
+| `desk.next_in` | دخّلي اللي بعده | Next in |
+| `desk.out` | خرج | Out |
+| `desk.in_room` | في الكشف | In room |
+| `desk.next` | التالي: {} | Next: {} |
+| `desk.waiting` | منتظر {} | waiting {} |
+| `desk.ready` | جاهز | Ready |
+| `desk.period_load` | {}/{} | {}/{} |
+| `desk.arriving_now` | جايين دلوقتي | Arriving now |
+| `desk.arrived` | وصل | Arrived |
+| `desk.do_now.title` | اعملي دلوقتي | Do now |
+| `desk.show_all` | اعرضي الكل | Show all |
+| `desk.day_strip` | اليوم | Today |
+| `desk.empty` | مفيش دكاترة شغالين دلوقتي — افتحي المواعيد | No doctors working now — open schedules |
+| `desk.already_changed` | اتغيرت قبل كده — اتحدّثت | Already changed — refreshed |
+| `desk.undo` | تراجع | Undo |
+| `desk.queue_empty` | مفيش حد منتظر | No one is waiting |
+| `desk.to_pay` | للدفع | To pay |
+| `desk.waiting_doctor_services` | في انتظار خدمات الدكتور | Waiting for doctor's services |
+| `desk.do_now.doctor_ready` | د. {} جاهز — دخّلي اللي بعده | Dr {} is ready — send the next patient |
+| `desk.do_now.room_empty` | أوضة د. {} فاضية | Dr {}'s room is empty |
+| `desk.do_now.to_pay` | {} عليه {} | {} has to pay {} |
+| `desk.do_now.long_wait` | {} منتظر بقاله {} دقيقة | {} has waited {} min |
+| `desk.do_now.late_arrival` | {} وصل متأخر | {} arrived late |
+| `desk.do_now.complete_on_arrival` | كمّلي ملف {} | Complete {}'s file |
+| `desk.do_now.conflict_open` | تعارض حجز: {} | Booking conflict: {} |
+| `desk.do_now.approval_pending` | موافقة منتظرة: {} | Approval waiting: {} |
+| `desk.do_now.confirm_tomorrow` | أكّدي حجوزات بكرة ({}) | Confirm tomorrow's {} bookings |
+| `desk.do_now.sync_issue` | {} عناصر ماتزامنتش | {} items did not sync |
+| `desk.do_now.cash_not_opened` | افتحي الخزنة | Open the cash drawer |
+| `desk.walk_in.fee` | الرسوم | Fee |
+| `desk.walk_in.doctor` | الدكتور | Doctor |
+| `desk.walk_in.create` | ضيفيه للدور | Add to queue |
+| `desk.phone.name` | الاسم | Name |
+| `desk.phone.phone` | التليفون | Phone |
+| `desk.phone.day` | اليوم | Day |
+| `desk.phone.next_no` | الرقم الجاي #{} | Next number #{} |
+| `desk.complete.title` | كمّلي ملف المريض | Complete patient file |
+| `desk.offline_policy` | تغيير السياسات محتاج إنترنت | Policies can be changed only online |
+| `room.title` | أوضة الكشف | Room |
+| `room.current` | دلوقتي | Now |
+| `room.next` | اللي بعده | Next |
+| `room.ready_for_next` | جاهز للي بعده | Ready for next |
+| `room.ready_sent` | الاستقبال اتبلغ | Reception was told |
+| `room.no_patient` | مفيش مريض في الأوضة | No patient in the room |
+| `room.age` | {} سنة | {} years |
+| `room.alerts` | تنبيهات | Alerts |
+| `room.record_services` | سجّل الخدمات | Record services |
+| `room.not_linked` | حسابك مش مربوط بدكتور. اسأل المالك. | Your account is not linked to a doctor. Ask the owner. |
+| `booking_policy.title` | سياسات الحجز | Booking policies |
+| `booking_policy.level.institution` | المؤسسة | Institution |
+| `booking_policy.level.branch` | الفرع | Branch |
+| `booking_policy.level.department` | القسم | Department |
+| `booking_policy.level.doctor` | الدكتور | Doctor |
+| `booking_policy.from` | من {} | from {} |
+| `booking_policy.from_default` | الافتراضي | default |
+| `booking_policy.apply_down.title` | تطبّقيها على المستويات الأقل؟ | Apply to lower levels? |
+| `booking_policy.apply_down.none` | سيبي إعداداتهم | Keep theirs |
+| `booking_policy.apply_down.all` | طبّقي على الكل | Apply to all |
+| `booking_policy.apply_down.choose` | اختاري… | Choose… |
+| `booking_policy.follow` | ارجعي للمتابعة | Go back to following |
+| `booking_policy.saved` | اتحفظت | Saved |
+| `booking_policy.key.policy` | طريقة الحجز | How patients book |
+| `booking_policy.policy.fixed_time` | المريض ياخد ميعاد | Patients get a time |
+| `booking_policy.policy.mixed` | مواعيد وحضور مباشر | Times and walk-ins |
+| `booking_policy.policy.period` | المريض ييجي في فترة، الأسبق أولاً | Patients come in a period, first come first served |
+| `booking_policy.policy.booking_order` | المريض ييجي بالرقم | Patients come by number |
+| `booking_policy.policy.walk_in` | حضور مباشر بس | Walk-in only |
+| `booking_policy.key.slot_minutes` | دقايق لكل مريض | Minutes per patient |
+| `booking_policy.key.period_max` | أقصى عدد في الفترة | Most patients in a period |
+| `booking_policy.no_limit` | من غير حد | No limit |
+| `booking_policy.key.allow_over` | السماح بحالات زيادة | Allow extra patients |
+| `booking_policy.key.over_max` | أقصى عدد حالات زيادة | Most extra patients |
+| `booking_policy.key.late_after_min` | متأخر بعد (دقيقة) | Late after (minutes) |
+| `booking_policy.key.follow_up_days` | أيام المتابعة | Follow-up days |
+| `booking_policy.key.queue_rule` | ترتيب الدور | Queue order |
+| `booking_policy.queue_rule.first_due` | الأقرب ميعاده يدخل الأول | First due goes first |
+| `booking_policy.queue_rule.booked_when_due` | المحجوز يدخل الأول لما ييجي ميعاده | Booked patients first when due |
+| `booking_policy.queue_rule.booked_always` | المحجوز دايماً الأول | Booked patients always first |
+| `booking_policy.key.walk_ins_between` | حضور مباشر بين الحجوزات | Walk-ins between bookings |
+| `booking_policy.key.work_mode` | مين يسجّل الخدمات | Who records services |
+| `booking_policy.work_mode.reception_all` | الاستقبال يسجّل كل حاجة | Reception records everything |
+| `booking_policy.work_mode.doctor_records` | الدكتور يسجّل الخدمات | The doctor records services |
+| `booking_policy.key.wait_limit_min` | انتظار طويل بعد (دقيقة) | Long wait after (minutes) |
+| `booking.period` | الفترة | Period |
+| `booking.period_load` | {}/{} محجوز | {}/{} booked |
+| `booking.no` | #{} | #{} |
+| `booking.full_add_extra` | مكتمل — ضيفي زيادة | Full — Add extra |
+| `booking.full_ask_approval` | مكتمل — اطلبي موافقة | Full — Ask approval |
+| `booking.full_off` | مكتمل — الزيادة مقفولة | Full — extras are off |
+| `booking.over_max_reached` | وصل لأقصى زيادة | Most extras reached |
+| `booking.extra` | زيادة | Extra |
+| `booking.extra_reason.label` | ليه زيادة؟ | Why extra? |
+| `booking.extra_reason.vip` | شخصية مهمة | VIP |
+| `booking.extra_reason.emergency` | طوارئ | Emergency |
+| `booking.extra_reason.doctor_asked` | الدكتور طلب | Doctor asked |
+| `booking.extra_reason.follow_up` | متابعة | Follow-up |
+| `booking.extra_reason.other` | سبب تاني | Other |
+| `booking.extra_reason.other_text` | اكتبي السبب | Write the reason |
+| `booking.arrived_late` | وصل متأخر | Arrived late |
+| `booking.tell_patient` | بلّغي المريض: {} | Tell the patient: {} |
+| `conflict.title` | التعارضات | Conflicts |
+| `conflict.kind.time_clash` | نفس الميعاد | Same time |
+| `conflict.kind.same_number` | نفس الرقم #{} | Same number #{} |
+| `conflict.kind.over_limit` | الفترة زادت {}/{} | Period over limit {}/{} |
+| `conflict.kind.patient_twice` | المريض محجوز مرتين | Patient booked twice |
+| `conflict.kind.period_gone` | الفترة اتلغت | Period no longer exists |
+| `conflict.move` | انقلي | Move |
+| `conflict.next_number` | اديه الرقم الجاي | Give next number |
+| `conflict.cancel` | الغي | Cancel |
+| `conflict.keep_both` | سيبي الاتنين | Keep both |
+| `conflict.suggested` | مقترح | Suggested |
+| `conflict.booked_by` | حجزه {} من {} الساعة {} | Booked by {} on {} at {} |
+| `error.overbook_forbidden` | محتاجة صلاحية "حالات زيادة" أو موافقة عشان تضيفي زيادة. | You need "Overbook" or an approval to add an extra patient. |
+| `error.overbook_off` | الزيادة مقفولة للدكتور ده. | Extra patients are off for this doctor. |
+| `error.immutable_field` | نوع الحجز ده مايتغيرش. انقليه بدل كده. | This booking's type can't be changed. Move it instead. |
+| `error.stale_transition` | اتغيرت قبل كده — اتحدّثت | Already changed — refreshed |
+| `error.not_your_room` | دي مش أوضتك. | This is not your room. |
+| `error.forbidden` | معندكيش صلاحية للحاجة دي. | You don't have permission for this. |
+| `error.bad_key` | الإعداد ده مايتعملش على المستوى ده. | This setting can't be set at this level. |
+| `error.bad_value` | القيمة دي مش مسموحة. | This value is not allowed. |
+| `error.bad_scope` | الفرع أو القسم أو الدكتور ده مش في عيادتك. | This branch, department or doctor is not in your clinic. |
+| `approval.kind.overbook` | حالة زيادة | Extra patient |
+| `approval.overbook.subject` | زيادة لـ د. {} يوم {} | Extra for Dr {} on {} |
+| `roles.preset.doctor` | دكتور | Doctor |
+| `roles.link_doctor` | الدكتور المربوط | Linked doctor |
+| `permissions.appointments.overbook.title` | إضافة حالات زيادة | Add extra patients |
+| `permissions.appointments.overbook.hint` | إضافة مريض فوق حد الفترة من غير طلب موافقة. | Add a patient beyond the period limit without asking for approval. |
+| `permissions.booking.settings.title` | تغيير سياسات الحجز | Change booking policies |
+| `permissions.booking.settings.hint` | ضبط طريقة الحجز للعيادة أو الفرع أو القسم أو الدكتور. | Set how booking works for the clinic, a branch, a department or a doctor. |
+| `permissions.room.use.title` | استخدام شاشة الأوضة | Use the room screen |
+| `permissions.room.use.hint` | فتح شاشة أوضة الدكتور لنداء المريض اللي بعده. | Open the doctor room screen to call the next patient. |
+| `error.out_of_scope` | ده برّه الفروع بتاعتك. | This is outside your branches. |
+| `booking_policy.spread.action` | طبّق على فروع تانية | Apply to other branches |
+| `booking_policy.spread.title` | طبّق {} على الفروع | Apply {} to branches |
+| `booking_policy.spread.body` | كل فرع تختاره هياخد نفس القيمة. الفروع اللي مش هتختارها هتفضل زي ما هي. | Each chosen branch gets the same value. Branches you leave out keep theirs. |
+| `booking_policy.spread.apply` | طبّق | Apply |
+| `booking_policy.spread.done` | اتظبط في {} فروع | Set in {} branches |
+| `booking_policy.scoped_note` | تقدر تظبط السياسات لفروعك ودكاترتها بس. | You can set policies only for your branches and their doctors. |

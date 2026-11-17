@@ -57,6 +57,12 @@ class FakeStaffRepo implements StaffRepo {
   }
 
   @override
+  Future<Either<Failure, Unit>> setDoctor({required SetMemberDoctorParams params}) async {
+    calls.add('doctor:${params.memberId}:${params.doctorId}');
+    return _result();
+  }
+
+  @override
   Future<Either<Failure, Unit>> setActive({required SetActiveParams params}) async {
     if (!params.isActive && (params.reason ?? '').trim().isEmpty) {
       return const Left<Failure, Unit>(

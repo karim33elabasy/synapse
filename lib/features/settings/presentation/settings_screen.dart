@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/booking_policy_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
@@ -26,6 +27,7 @@ class SettingsScreen extends StatelessWidget {
     this.canEditClinic = false,
     this.canReview = false,
     this.canViewAudit = false,
+    this.canBookingSettings = false,
     super.key,
   });
 
@@ -34,6 +36,7 @@ class SettingsScreen extends StatelessWidget {
   final bool canEditClinic;
   final bool canReview;
   final bool canViewAudit;
+  final bool canBookingSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +128,14 @@ class SettingsScreen extends StatelessWidget {
                       leading: const Icon(AppIcons.wallet, size: 20),
                       trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                       onPressed: () => context.go(AppRoutes.moneySettings),
+                    ),
+                  if (canBookingSettings)
+                    AppListTile(
+                      key: const ValueKey<String>('settings_booking'),
+                      title: BookingPolicyStrings.bpTitle.tr(),
+                      leading: const Icon(AppIcons.calendar, size: 20),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                      onPressed: () => context.go(AppRoutes.settingsBooking),
                     ),
                   if (canEditClinic)
                     AppListTile(

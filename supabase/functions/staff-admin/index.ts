@@ -1,7 +1,7 @@
 // staff-admin: the only place that holds the Auth admin key (constitution IV, research R19).
 // It verifies the caller's token, resolves who they are, then calls one SQL function with the
 // service role. Errors are returned as { "code": "<code>" } only, never a stack trace or message.
-// Actions: create_clinic, create_member, reset_password, set_active, set_role, set_gender.
+// Actions: create_clinic, create_member, reset_password, set_active, set_role, set_gender, set_doctor.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Internal address for sign-in names (research R2). Change here and in
@@ -55,6 +55,7 @@ Deno.serve(async (req: Request) => {
       case "set_active":
       case "set_role":
       case "set_gender":
+      case "set_doctor":
         return await memberAction(String(body.action), userData.user.id, admin, body);
       default:
         return fail(400, "invalid_input");
@@ -131,6 +132,8 @@ const KNOWN_CODES = new Set([
   "last_owner",
   "member_not_found",
   "role_not_found",
+  "doctor_already_linked",
+  "invalid_input",
 ]);
 
 function sqlError(message: string | undefined): Response {
@@ -258,6 +261,20 @@ async function memberAction(
       p_gender: gender,
     });
     if (changed.error) return sqlError(changed.error.message);
+    return json(200, {});
+  }
+
+  if (action === "set_doctor") {
+    // Null unlinks. The doctor must belong to this clinic and to no other member.
+    const doctorId = body.doctor_id === null || body.doctor_id === undefined ? null : String(body.doctor_id);
+    if (doctorId !== null && !UUID.test(doctorId)) return fail(400, "invalid_input");
+    const linked = await admin.rpc("staff_set_doctor", {
+      p_org_id: orgId,
+      p_caller_member_id: callerMemberId,
+      p_member_id: memberId,
+      p_doctor_id: doctorId,
+    });
+    if (linked.error) return sqlError(linked.error.message);
     return json(200, {});
   }
 

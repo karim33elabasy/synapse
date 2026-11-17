@@ -23,6 +23,21 @@ class BookingRepoImpl with RepoExecutor implements BookingRepo {
       executeStream(() => datasource.watchDoctorDay(doctorId, day));
 
   @override
+  Stream<Either<Failure, List<PeriodDay>>> watchDoctorPeriods(
+    String doctorId,
+    String branchId,
+    DateTime date,
+  ) => executeStream(() => datasource.watchDoctorPeriods(doctorId, branchId, date));
+
+  @override
+  Stream<Either<Failure, List<AppointmentEntity>>> watchPeriodAppts(
+    String doctorId,
+    String branchId,
+    DateTime date,
+    String periodId,
+  ) => executeStream(() => datasource.watchPeriodAppts(doctorId, branchId, date, periodId));
+
+  @override
   Stream<Either<Failure, List<AppointmentEntity>>> watchDoctorRange(
     String doctorId,
     DateTime from,
@@ -84,19 +99,6 @@ class BookingRepoImpl with RepoExecutor implements BookingRepo {
   @override
   Future<Either<Failure, Unit>> recordConfirmCall(ConfirmCallParams params) => execute(() async {
     await datasource.recordConfirmCall(params);
-    return unit;
-  });
-
-  @override
-  Future<Either<Failure, Unit>> saveBookingSettings(String doctorId, BookingSettings? settings) =>
-      execute(() async {
-        await datasource.saveBookingSettings(doctorId, settings);
-        return unit;
-      });
-
-  @override
-  Future<Either<Failure, Unit>> applyToAll(BookingSettings settings) => execute(() async {
-    await datasource.applyToAll(settings);
     return unit;
   });
 }

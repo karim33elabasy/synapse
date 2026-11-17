@@ -19,6 +19,7 @@ class MemberModel extends MemberEntity {
     this.pinHash,
     this.orgId,
     super.gender,
+    super.doctorId,
   });
 
   /// [member] is a `members` row, [role] the member's `roles` row.
@@ -47,6 +48,7 @@ class MemberModel extends MemberEntity {
           : null,
       orgId: member['org_id'] as String?,
       gender: MemberGender.fromValue(member['gender'] as String?),
+      doctorId: member['doctor_id'] as String?,
     );
   }
 
@@ -63,5 +65,6 @@ class MemberModel extends MemberEntity {
     displayName: displayName,
     roleKey: roleKey,
     permissions: permissions,
+    doctorId: doctorId,
   );
 }

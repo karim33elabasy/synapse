@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+/// One tag colour: text and icon colour on a soft fill.
+typedef TagColors = ({Color fg, Color bg});
+
 /// Every colour token of docs/DESIGN_SYSTEM.md section 2, for light and dark.
 /// Screens read them as `context.colors.<token>`; raw colours are forbidden there.
 @immutable
@@ -34,6 +37,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.infoSoft,
     required this.scrim,
     required this.shadow,
+    required this.tagPalette,
   });
 
   final Color canvas;
@@ -70,6 +74,12 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color scrim;
   final Color shadow;
 
+  /// Eight fixed tag colours (patient flags' `color_index` 0 to 7), each a text colour on a soft fill.
+  final List<TagColors> tagPalette;
+
+  /// The tag colour for [index]; out-of-range indexes wrap.
+  TagColors tag(int index) => tagPalette[index.abs() % tagPalette.length];
+
   static const AppColors light = AppColors(
     canvas: Color(0xFFF5F6F8),
     surface: Color(0xFFFFFFFF),
@@ -100,6 +110,16 @@ class AppColors extends ThemeExtension<AppColors> {
     infoSoft: Color(0xFFE8F2FB),
     scrim: Color(0x66101828),
     shadow: Color(0xFF101828),
+    tagPalette: <TagColors>[
+      (fg: Color(0xFF2448C0), bg: Color(0xFFEAF0FF)),
+      (fg: Color(0xFF0A7F75), bg: Color(0xFFE3F7F5)),
+      (fg: Color(0xFF5B3FC4), bg: Color(0xFFF0EBFD)),
+      (fg: Color(0xFFA35A12), bg: Color(0xFFFDF0E3)),
+      (fg: Color(0xFFA3304F), bg: Color(0xFFFBEAF0)),
+      (fg: Color(0xFF2F6F32), bg: Color(0xFFE9F4EA)),
+      (fg: Color(0xFF475867), bg: Color(0xFFEDF1F4)),
+      (fg: Color(0xFF7F6300), bg: Color(0xFFFBF4DC)),
+    ],
   );
 
   static const AppColors dark = AppColors(
@@ -132,6 +152,16 @@ class AppColors extends ThemeExtension<AppColors> {
     infoSoft: Color(0xFF12243A),
     scrim: Color(0x99000000),
     shadow: Color(0xFF000000),
+    tagPalette: <TagColors>[
+      (fg: Color(0xFF8FA8FF), bg: Color(0xFF1B2647)),
+      (fg: Color(0xFF4FD8C8), bg: Color(0xFF0F2A28)),
+      (fg: Color(0xFFB7A3FF), bg: Color(0xFF241C40)),
+      (fg: Color(0xFFF2B36F), bg: Color(0xFF2E2114)),
+      (fg: Color(0xFFF08AA8), bg: Color(0xFF331A23)),
+      (fg: Color(0xFF7FCB83), bg: Color(0xFF16291A)),
+      (fg: Color(0xFFAEBBC8), bg: Color(0xFF1E252E)),
+      (fg: Color(0xFFE5C85A), bg: Color(0xFF2C2610)),
+    ],
   );
 
   /// Fully transparent, for states that show no fill or border.

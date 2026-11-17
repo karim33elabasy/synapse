@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
@@ -17,6 +18,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
@@ -24,6 +26,7 @@ import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/rules/offered_services.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
@@ -31,7 +34,7 @@ import 'package:synapse/features/patients/domain/entities/patient_summary_entity
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 
 /// What the sheet still needs before it can save.
-enum BookMissing { patient, doctor, time }
+enum BookMissing { patient, doctor, time, period }
 
 class BookState extends Equatable {
   const BookState({
@@ -55,6 +58,9 @@ class BookState extends Equatable {
     this.kind = AppointmentKind.newVisit,
     this.source = AppointmentSource.desk,
     this.settings = const BookingSettings(),
+    this.periods = const <PeriodDay>[],
+    this.period,
+    this.decision,
     this.failure,
     this.missing,
     this.busy = false,
@@ -94,6 +100,15 @@ class BookState extends Equatable {
   final AppointmentKind kind;
   final AppointmentSource source;
   final BookingSettings settings;
+
+  /// The doctor's periods of the chosen day, each with its load (period / mixed / booking-order policies).
+  final List<PeriodDay> periods;
+
+  /// The period chosen for the booking.
+  final PeriodEntity? period;
+
+  /// What the last period booking attempt decided (full, needs approval, ...); null when it booked or none was tried.
+  final BookDecision? decision;
   final Failure? failure;
   final BookMissing? missing;
   final bool busy;
@@ -101,6 +116,19 @@ class BookState extends Equatable {
   final String? savedId;
   final bool servicesLoaded;
   final bool doctorsLoaded;
+
+  /// The times grid applies (fixed_time, or mixed alongside periods).
+  bool get showsTimes =>
+      settings.policy == BookingPolicy.fixedTime || settings.policy == BookingPolicy.mixed;
+
+  /// The periods list applies (period, booking_order, or mixed alongside times).
+  bool get showsPeriods =>
+      settings.policy == BookingPolicy.period ||
+      settings.policy == BookingPolicy.bookingOrder ||
+      settings.policy == BookingPolicy.mixed;
+
+  /// Walk-in-only doctors take no future booking: reception points to the Walk-in action.
+  bool get walkInOnly => settings.policy == BookingPolicy.walkIn;
 
   /// Services and doctors have arrived at least once (so an empty list means "none yet").
   bool get loadedLists => servicesLoaded && doctorsLoaded;
@@ -183,6 +211,9 @@ class BookState extends Equatable {
     AppointmentKind? kind,
     AppointmentSource? source,
     BookingSettings? settings,
+    List<PeriodDay>? periods,
+    PeriodEntity? Function()? period,
+    BookDecision? Function()? decision,
     Failure? Function()? failure,
     BookMissing? Function()? missing,
     bool? busy,
@@ -211,6 +242,9 @@ class BookState extends Equatable {
     kind: kind ?? this.kind,
     source: source ?? this.source,
     settings: settings ?? this.settings,
+    periods: periods ?? this.periods,
+    period: period != null ? period() : this.period,
+    decision: decision != null ? decision() : this.decision,
     failure: failure != null ? failure() : this.failure,
     missing: missing != null ? missing() : this.missing,
     busy: busy ?? this.busy,
@@ -242,6 +276,9 @@ class BookState extends Equatable {
     kind,
     source,
     settings,
+    periods,
+    period,
+    decision,
     failure,
     missing,
     busy,
@@ -267,6 +304,9 @@ class BookCubit extends Cubit<BookState> {
     required this.adviseVisitKindUsecase,
     this.watchDepartmentsUsecase,
     required this.bookAppointmentUsecase,
+    this.watchResolvedPolicyUsecase,
+    this.watchDoctorPeriodsUsecase,
+    this.bookPeriodUsecase,
     required this.clock,
     required this.member,
   }) : super(const BookState());
@@ -283,6 +323,9 @@ class BookCubit extends Cubit<BookState> {
   final AdviseVisitKindUsecase adviseVisitKindUsecase;
   final WatchDepartmentsUsecase? watchDepartmentsUsecase;
   final BookAppointmentUsecase bookAppointmentUsecase;
+  final WatchResolvedPolicyUsecase? watchResolvedPolicyUsecase;
+  final WatchDoctorPeriodsUsecase? watchDoctorPeriodsUsecase;
+  final BookPeriodUsecase? bookPeriodUsecase;
   final ClockService clock;
   final CurrentMember? member;
 
@@ -291,6 +334,7 @@ class BookCubit extends Cubit<BookState> {
   StreamSubscription<dynamic>? _settings;
   StreamSubscription<dynamic>? _free;
   StreamSubscription<dynamic>? _days;
+  StreamSubscription<dynamic>? _periods;
   final List<StreamSubscription<dynamic>> _nextFreeSubs = <StreamSubscription<dynamic>>[];
   String? _daysKey;
   ClinicRules _clinic = const ClinicRules();
@@ -455,9 +499,11 @@ class BookCubit extends Cubit<BookState> {
   void chooseDoctor(DoctorEntity d) {
     emit(state.copyWith(doctor: () => d, missing: () => null, time: () => null));
     unawaited(_settings?.cancel());
-    _settings = watchBookingSettingsUsecase(params: d.id).listen((
-      Either<Failure, BookingSettings> r,
-    ) {
+    final WatchResolvedPolicyUsecase? resolved = watchResolvedPolicyUsecase;
+    final Stream<Either<Failure, BookingSettings>> settings = resolved != null
+        ? resolved(params: (doctorId: d.id, branchId: state.branchId))
+        : watchBookingSettingsUsecase(params: d.id);
+    _settings = settings.listen((Either<Failure, BookingSettings> r) {
       if (!isClosed) {
         r.fold((_) {}, (BookingSettings s) {
           emit(state.copyWith(settings: s));
@@ -469,15 +515,30 @@ class BookCubit extends Cubit<BookState> {
   }
 
   void chooseBranch(String id) {
-    emit(state.copyWith(branchId: () => id, time: () => null));
+    emit(state.copyWith(branchId: () => id, time: () => null, period: () => null));
+    final DoctorEntity? d = state.doctor;
+    if (d != null && watchResolvedPolicyUsecase != null) {
+      chooseDoctor(d);
+      return;
+    }
     _watchFree();
   }
 
   void chooseDay(DateTime d) {
-    emit(state.copyWith(day: () => DateTime(d.year, d.month, d.day), time: () => null));
+    emit(
+      state.copyWith(
+        day: () => DateTime(d.year, d.month, d.day),
+        time: () => null,
+        period: () => null,
+        decision: () => null,
+      ),
+    );
     _watchFree();
     unawaited(_advise());
   }
+
+  void choosePeriod(PeriodEntity p) =>
+      emit(state.copyWith(period: () => p, decision: () => null, missing: () => null));
 
   void chooseTime(FreeTime t) => emit(state.copyWith(time: () => t, missing: () => null));
 
@@ -504,11 +565,19 @@ class BookCubit extends Cubit<BookState> {
     final DateTime? day = state.day;
     final String? branch = state.branchId;
     if (d == null || day == null || branch == null) {
-      emit(state.copyWith(freeTimes: const <FreeTime>[], dayChoices: const <DayChoice>[]));
+      emit(
+        state.copyWith(
+          freeTimes: const <FreeTime>[],
+          dayChoices: const <DayChoice>[],
+          periods: const <PeriodDay>[],
+        ),
+      );
       _daysKey = null;
+      unawaited(_periods?.cancel());
       return;
     }
     _watchDays(d.id, branch);
+    _watchPeriods(d.id, branch, day);
     final bool isToday = day == state.today;
     _free =
         watchFreeTimesUsecase(
@@ -528,6 +597,26 @@ class BookCubit extends Cubit<BookState> {
             emit(state.copyWith(freeTimes: l, time: () => kept));
           });
         });
+  }
+
+  /// The doctor's periods of the chosen day with their load.
+  void _watchPeriods(String doctorId, String branchId, DateTime day) {
+    unawaited(_periods?.cancel());
+    final WatchDoctorPeriodsUsecase? u = watchDoctorPeriodsUsecase;
+    if (u == null) {
+      return;
+    }
+    _periods = u(params: (doctorId: doctorId, branchId: branchId, date: day)).listen((
+      Either<Failure, List<PeriodDay>> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (List<PeriodDay> l) {
+          final String? chosen = state.period?.id;
+          final bool kept = chosen != null && l.any((PeriodDay x) => x.period.id == chosen);
+          emit(state.copyWith(periods: l, period: kept ? null : () => null));
+        });
+      }
+    });
   }
 
   /// The day picker's counts: re-watched when the doctor, branch or service length changes.
@@ -630,10 +719,77 @@ class BookCubit extends Cubit<BookState> {
     );
   }
 
+  /// Books the chosen period (period / booking-order policies). A full period reports its decision
+  /// in [BookState.decision] and books nothing until [overbook] (extra) is confirmed.
+  Future<void> savePeriod({
+    String? notes,
+    bool sameDayConfirmed = false,
+    bool overbook = false,
+    String? extraReasonCode,
+    String? extraReasonText,
+    String? extraApprovalId,
+    String? appointmentId,
+  }) async {
+    final BookPeriodUsecase? u = bookPeriodUsecase;
+    final BookMissing? missing = state.patient == null
+        ? BookMissing.patient
+        : state.doctor == null
+        ? BookMissing.doctor
+        : (state.period == null || state.day == null || state.branchId == null)
+        ? BookMissing.period
+        : null;
+    if (u == null || missing != null) {
+      emit(state.copyWith(missing: () => missing));
+      return;
+    }
+    emit(
+      state.copyWith(busy: true, failure: () => null, sameDayAsked: false, decision: () => null),
+    );
+    final Either<Failure, BookPeriodOutcome> r = await u(
+      params: BookPeriodParams(
+        member: member,
+        contactId: state.patient!.id,
+        doctorId: state.doctor!.id,
+        branchId: state.branchId!,
+        date: state.day!,
+        period: state.period!,
+        mode: state.settings.policy == BookingPolicy.bookingOrder
+            ? AppointmentBookingMode.bookingOrder
+            : AppointmentBookingMode.period,
+        itemId: state.kind == AppointmentKind.followUp && (state.advice?.free ?? false)
+            ? null
+            : state.entryService?.id,
+        kind: state.kind,
+        source: state.source,
+        notes: notes,
+        kindSuggested: state.advice?.kind,
+        followUpOf: state.advice?.last?.visitId,
+        sameDayConfirmed: sameDayConfirmed,
+        overbook: overbook,
+        extraReasonCode: extraReasonCode,
+        extraReasonText: extraReasonText,
+        extraApprovalId: extraApprovalId,
+        appointmentId: appointmentId,
+      ),
+    );
+    if (isClosed) {
+      return;
+    }
+    r.fold(
+      (Failure f) => f is SameDayBookingWarning
+          ? emit(state.copyWith(busy: false, sameDayAsked: true))
+          : emit(state.copyWith(busy: false, failure: () => f)),
+      (BookPeriodOutcome o) => o.booked
+          ? emit(state.copyWith(busy: false, savedId: o.id))
+          : emit(state.copyWith(busy: false, decision: () => o.decision)),
+    );
+  }
+
   @override
   Future<void> close() async {
     await Future.wait(<Future<void>>[
       for (final StreamSubscription<dynamic> s in _subs) s.cancel(),
+      ?_periods?.cancel(),
       ?_patients?.cancel(),
       ?_settings?.cancel(),
       ?_free?.cancel(),

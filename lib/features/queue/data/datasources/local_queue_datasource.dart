@@ -6,6 +6,7 @@ import 'package:synapse/core/db/arrival_hooks.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -69,6 +70,8 @@ class LocalQueueDatasource {
     required AppointmentEntity a,
     required double dueKey,
     required bool onTime,
+    int? bookingNo,
+    String? lateReason,
   }) async {
     final String date = _today;
     final int serial = await numbering.nextTicketSerial(tx, date);
@@ -87,6 +90,8 @@ class LocalQueueDatasource {
       QueueTicketsCols.pinned: 0,
       QueueTicketsCols.status: TicketStatus.waiting.value,
       QueueTicketsCols.arrivedAt: at,
+      QueueTicketsCols.bookingNo: bookingNo,
+      QueueTicketsCols.lateReason: lateReason,
     });
     await tx.insertEvent(
       contactId: a.contactId,
@@ -107,7 +112,43 @@ class LocalQueueDatasource {
       arrivedAt: DateTime.parse(at),
       patientName: a.patientName,
       bookedStartsMin: a.startsMin,
+      bookingNo: bookingNo,
+      lateReason: lateReason,
     );
+  }
+
+  /// For a booking-order patient: the number held, and `arrived_late` when the queue has already
+  /// passed it (the number is below the one in the room, or the last one done, and was not served).
+  Future<({int? no, String? late})> _orderArrival(
+    DbTransaction tx,
+    AppointmentEntity a,
+    int nowMin,
+  ) async {
+    final int? no = a.bookingNo;
+    if (a.bookingMode != AppointmentBookingMode.bookingOrder || no == null) {
+      return (no: no, late: null);
+    }
+    final List<DbRow> rows = await tx.getAll(
+      'SELECT booking_no, status FROM ${Tables.queueTickets} '
+      'WHERE doctor_id = ? AND branch_id = ? AND date = ? AND booking_no IS NOT NULL '
+      "AND deleted_at IS NULL AND status IN ('in_room', 'called', 'done')",
+      <Object?>[a.doctorId, a.branchId, _today],
+    );
+    int? inRoom;
+    final List<int> done = <int>[];
+    for (final DbRow r in rows) {
+      final int n = (r['booking_no'] as num).toInt();
+      if (r['status'] == TicketStatus.done.value) {
+        done.add(n);
+      } else {
+        inRoom = n;
+      }
+    }
+    final bool late = isArrivedLate(
+      QueueInput(id: a.id, arrivedMin: nowMin, bookingNo: no),
+      QueueContext(policy: BookingPolicy.bookingOrder, inRoomNo: inRoom, doneNos: done),
+    );
+    return (no: no, late: late ? 'arrived_late' : null);
   }
 
   /// "Arrived": a ticket for a booked patient.
@@ -132,7 +173,15 @@ class LocalQueueDatasource {
         arrival: _now,
         lateAfterMin: p.settings.lateAfterMin,
       );
-      final TicketEntity t = await _insertTicket(tx, a: a, dueKey: due.key, onTime: due.onTime);
+      final ({int? no, String? late}) order = await _orderArrival(tx, a, _now.minutes);
+      final TicketEntity t = await _insertTicket(
+        tx,
+        a: a,
+        dueKey: due.key,
+        onTime: due.onTime,
+        bookingNo: order.no,
+        lateReason: order.late,
+      );
       await tx.update(Tables.appointments, a.id, <String, Object?>{
         AppointmentsCols.status: AppointmentStatus.arrived.value,
       });

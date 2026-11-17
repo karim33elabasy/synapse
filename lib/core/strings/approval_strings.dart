@@ -45,4 +45,6 @@ abstract class ApprovalStrings {
   static const String approvalsByPin = 'approvals.by_pin';
   static const String approvalsRemote = 'approvals.remote';
   static const String approvalsReasonUsed = 'approvals.reason_used';
+  static const String approvalKindOverbook = 'approval.kind.overbook';
+  static const String approvalOverbookSubject = 'approval.overbook.subject';
 }

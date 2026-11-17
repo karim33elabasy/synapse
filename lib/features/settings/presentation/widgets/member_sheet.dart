@@ -14,6 +14,7 @@ import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/roles/domain/entities/role.dart';
 import 'package:synapse/features/roles/domain/params/roles_params.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
@@ -29,6 +30,8 @@ Future<void> showMemberSheet(
   required bool online,
   required StaffActionCubit Function() createCubit,
   List<Role>? roles,
+  List<DoctorEntity> doctors = const <DoctorEntity>[],
+  Set<String> takenDoctorIds = const <String>{},
 }) {
   return showAppSideSheet<void>(
     context,
@@ -48,6 +51,7 @@ Future<void> showMemberSheet(
                   StaffDone.enabled => StaffStrings.enabledDone,
                   StaffDone.roleChanged => StaffStrings.roleDone,
                   StaffDone.genderChanged => StaffStrings.genderDone,
+                  StaffDone.doctorChanged => StaffStrings.doctorDone,
                 }.tr(),
                 tone: AppTone.success,
               );
@@ -57,6 +61,8 @@ Future<void> showMemberSheet(
             member: member,
             online: online,
             roles: roles ?? const <Role>[],
+            doctors: doctors,
+            takenDoctorIds: takenDoctorIds,
             state: state,
             onClose: () => Navigator.of(sheet).pop(),
           ),
@@ -71,6 +77,8 @@ class _MemberBody extends StatefulWidget {
     required this.member,
     required this.online,
     required this.roles,
+    required this.doctors,
+    required this.takenDoctorIds,
     required this.state,
     required this.onClose,
   });
@@ -80,6 +88,10 @@ class _MemberBody extends StatefulWidget {
 
   /// The clinic's roles (slice 007). Empty shows the fixed Owner / Receptionist choice.
   final List<Role> roles;
+
+  /// Doctors this member may be linked to, and those already linked to someone else.
+  final List<DoctorEntity> doctors;
+  final Set<String> takenDoctorIds;
   final StaffActionState state;
   final VoidCallback onClose;
 
@@ -94,6 +106,7 @@ class _MemberBodyState extends State<_MemberBody> {
   late RoleKey _role = widget.member.roleKey;
   late MemberGender? _gender = widget.member.gender;
   late String? _roleId = widget.member.roleId;
+  late String? _doctorId = widget.member.doctorId;
 
   @override
   void dispose() {
@@ -147,6 +160,31 @@ class _MemberBodyState extends State<_MemberBody> {
                   ? () => cubit.setGender(SetGenderParams(memberId: m.id, gender: _gender))
                   : null,
             ),
+            if (cubit.setDoctorUsecase != null) ...<Widget>[
+              AppSelect<DoctorEntity?>(
+                key: const ValueKey<String>('member_doctor_select'),
+                items: <DoctorEntity?>[
+                  null,
+                  for (final DoctorEntity d in widget.doctors)
+                    if (!widget.takenDoctorIds.contains(d.id)) d,
+                ],
+                labelOf: (DoctorEntity? d) => d?.displayName ?? StaffStrings.doctorNone.tr(),
+                value: widget.doctors.where((DoctorEntity d) => d.id == _doctorId).firstOrNull,
+                label: StaffStrings.doctorField.tr(),
+                placeholder: StaffStrings.doctorNone.tr(),
+                onChanged: (DoctorEntity? d) => setState(() => _doctorId = d?.id),
+              ),
+              AppButton(
+                key: const ValueKey<String>('member_doctor_save'),
+                label: StaffStrings.doctorSave.tr(),
+                variant: AppButtonVariant.secondary,
+                onPressed: canAct && _doctorId != m.doctorId
+                    ? () => cubit.setDoctor(
+                        SetMemberDoctorParams(memberId: m.id, doctorId: _doctorId),
+                      )
+                    : null,
+              ),
+            ],
             AppButton(
               key: const ValueKey<String>('member_role_save'),
               label: StaffStrings.roleSave.tr(),

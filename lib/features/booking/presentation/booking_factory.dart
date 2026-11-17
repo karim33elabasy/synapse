@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
-import 'package:synapse/features/booking/presentation/manager/booking_settings_cubit.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
@@ -14,16 +14,18 @@ class BookingFactory {
   const BookingFactory({
     required this.createBookCubit,
     this.createPatientAppointmentsCubit,
-    this.createDoctorBookingCubit,
     this.canBook = true,
+    this.approvals,
   });
 
   final BookCubit Function() createBookCubit;
   final PatientAppointmentsCubit Function()? createPatientAppointmentsCubit;
-  final DoctorBookingCubit Function(String doctorId)? createDoctorBookingCubit;
 
   /// The member may book (`appointments.manage`).
   final bool canBook;
+
+  /// Asks a manager to approve an extra booking; null when the route has no approvals.
+  final ApprovalAsker? approvals;
 }
 
 /// Opens the Book sheet with the factories the shell provides. Does nothing without them.
@@ -41,6 +43,7 @@ Future<void> openBookSheet(
   await showBookSheet(
     context,
     createCubit: f.createBookCubit,
+    approvals: f.approvals,
     patient: patient,
     onNewPatient: newPatientCallback(context),
     doctorId: doctorId,

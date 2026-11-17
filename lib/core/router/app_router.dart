@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +17,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
+import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/domain/clinic_day.dart';
@@ -30,7 +31,9 @@ import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/region/country_profile.dart';
+import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
@@ -58,7 +61,6 @@ import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/calendar_screen.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
-import 'package:synapse/features/booking/presentation/manager/booking_settings_cubit.dart';
 import 'package:synapse/features/booking/presentation/manager/calendar_cubit.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
@@ -80,6 +82,14 @@ import 'package:synapse/features/catalog/presentation/manager/what_price_cubit.d
 import 'package:synapse/features/catalog/presentation/price_entry_screen.dart';
 import 'package:synapse/features/catalog/presentation/service_sheet.dart';
 import 'package:synapse/features/catalog/presentation/what_price_dialog.dart';
+import 'package:synapse/features/conflicts/domain/booking_conflict.dart';
+import 'package:synapse/features/conflicts/domain/conflicts_repository.dart';
+import 'package:synapse/features/conflicts/presentation/conflict_sheet.dart';
+import 'package:synapse/features/conflicts/presentation/manager/conflict_cubit.dart';
+import 'package:synapse/features/desk/data/open_conflicts_count.dart';
+import 'package:synapse/features/desk/guided/guide_cubit.dart';
+import 'package:synapse/features/desk/presentation/desk_page.dart';
+import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
@@ -114,8 +124,12 @@ import 'package:synapse/features/queue/presentation/queue_screen.dart';
 import 'package:synapse/features/roles/presentation/cubit/roles_cubit.dart';
 import 'package:synapse/features/roles/presentation/role_editor_page.dart';
 import 'package:synapse/features/roles/presentation/roles_screen.dart';
+import 'package:synapse/features/room/presentation/manager/room_cubit.dart';
+import 'package:synapse/features/room/presentation/room_page.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/approval_policy_screen.dart';
+import 'package:synapse/features/settings/presentation/booking_policies/booking_policies_screen.dart';
+import 'package:synapse/features/settings/presentation/booking_policies/manager/booking_policies_cubit.dart';
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/flags_page.dart';
 import 'package:synapse/features/settings/presentation/licence_page.dart';
@@ -141,6 +155,7 @@ import 'package:synapse/features/setup/presentation/setup_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/coming_soon_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+import 'package:synapse/features/shell/presentation/widgets/sync_status_slot.dart';
 import 'package:synapse/features/sign_in/presentation/change_pin_sheet.dart';
 import 'package:synapse/features/sign_in/presentation/manager/change_pin_cubit.dart';
 import 'package:synapse/features/sign_in/presentation/manager/register_pc_cubit.dart';
@@ -153,8 +168,6 @@ import 'package:synapse/features/sign_in/presentation/switch_user.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/issue_action_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/sync_issues_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/needs_attention_screen.dart';
-import 'package:synapse/features/today/presentation/manager/today_cubit.dart';
-import 'package:synapse/features/today/presentation/today_screen.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:synapse/features/visits/presentation/documents/visit_slip_pdf.dart';
 
@@ -186,6 +199,12 @@ abstract class AppRouter {
       initialLocation: initialLocation,
       refreshListenable: registration,
       redirect: (BuildContext context, GoRouterState state) {
+        if (lock) {
+          final String? toRoom = roomOnlyRedirect(_sessionMember(context), state.uri.path);
+          if (toRoom != null) {
+            return toRoom;
+          }
+        }
         if (registration == null || !registration.isKnown) {
           return null;
         }
@@ -259,18 +278,12 @@ abstract class AppRouter {
                   value: BookingFactory(
                     canBook: lock && _can(context, Permission.appointmentsManage),
                     createBookCubit: () => _bookCubit(context, lock),
+                    approvals: lock && getIt.isRegistered<ApprovalAsker>()
+                        ? getIt<ApprovalAsker>()
+                        : null,
                     createPatientAppointmentsCubit:
                         getIt.isRegistered<WatchPatientAppointmentsUsecase>()
                         ? () => PatientAppointmentsCubit(watchPatientAppointmentsUsecase: getIt())
-                        : null,
-                    createDoctorBookingCubit: getIt.isRegistered<SaveBookingSettingsUsecase>()
-                        ? (String doctorId) => DoctorBookingCubit(
-                            doctorId: doctorId,
-                            member: lock ? _currentMember(context) : null,
-                            watchBookingSettingsUsecase: getIt(),
-                            watchHasOwnBookingSettingsUsecase: getIt(),
-                            saveBookingSettingsUsecase: getIt(),
-                          )
                         : null,
                   ),
                 ),
@@ -294,6 +307,7 @@ abstract class AppRouter {
                   child: AppScaffoldShell(
                     location: state.uri.path,
                     registration: registration,
+                    openConflicts: lock ? _openConflicts() : null,
                     userName: lock ? _userName(context) : null,
                     onLock: lock
                         ? () => context.read<SessionBloc>().add(const LockRequested())
@@ -331,8 +345,76 @@ abstract class AppRouter {
               path: AppRoutes.root,
               redirect: (BuildContext c, _) =>
                   lock && _currentMember(c)?.roleKey == RoleKey.receptionist
-                  ? AppRoutes.today
+                  ? AppRoutes.desk
                   : AppRoutes.patients,
+            ),
+            GoRoute(
+              path: AppRoutes.room,
+              pageBuilder: (BuildContext c, GoRouterState s) {
+                final String? doctorId = _currentMember(c)?.doctorId;
+                return _page(
+                  s,
+                  doctorId == null
+                      ? const RoomPage(linked: false)
+                      : BlocProvider<RoomCubit>(
+                          create: (_) => RoomCubit(
+                            doctorId: doctorId,
+                            branchId: getIt<CurrentIdentity>().branchId,
+                            clock: getIt(),
+                            repo: getIt(),
+                          )..start(),
+                          child: const RoomPage(),
+                        ),
+                );
+              },
+            ),
+            GoRoute(
+              path: AppRoutes.desk,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) {
+                    if (lock &&
+                        !_can(c, Permission.appointmentsManage) &&
+                        !_can(c, Permission.queueManage)) {
+                      return const NotFoundScreen();
+                    }
+                    final PatientsFactory? pf = readOptional<PatientsFactory>(c);
+                    return BlocProvider<DeskCubit>(
+                      create: (_) => DeskCubit(
+                        branchId: getIt<CurrentIdentity>().branchId,
+                        member: lock ? _currentMember(c) : null,
+                        clock: getIt(),
+                        repo: getIt(),
+                        policy: getIt(),
+                        arriveUsecase: getIt(),
+                      )..start(),
+                      child: DeskPage(
+                        clock: getIt(),
+                        branchName: getIt<CurrentIdentity>().branchCode,
+                        syncSlot: const SyncStatusSlot(compact: true),
+                        branchId: getIt<CurrentIdentity>().branchId,
+                        createGuide: () => GuideCubit(
+                          watchToday: getIt(),
+                          watchSteps: getIt(),
+                          tickUsecase: getIt(),
+                        ),
+                        openConflict: (BuildContext ctx, BookingConflict conflict) =>
+                            _openConflict(ctx, conflict, lock),
+                        loadPatient: pf == null
+                            ? null
+                            : (String id) async {
+                                await for (final Either<Failure, PatientEntity> r
+                                    in getIt<WatchPatientUsecase>()(params: id)) {
+                                  return r.fold((_) => null, (PatientEntity p) => p);
+                                }
+                                return null;
+                              },
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
             GoRoute(
               path: AppRoutes.approvals,
@@ -364,21 +446,6 @@ abstract class AppRouter {
               path: AppRoutes.cashDays,
               pageBuilder: (BuildContext c, GoRouterState s) =>
                   _page(s, CashDaysScreen(cash: _cashFactory(c, lock))),
-            ),
-            GoRoute(
-              path: AppRoutes.today,
-              pageBuilder: (BuildContext c, GoRouterState s) => _page(
-                s,
-                TodayScreen(
-                  cash: _cashFactory(c, lock),
-                  branchId: getIt<CurrentIdentity>().branchId,
-                  createTodayCubit: () => TodayScreenCubit(
-                    watchToday: getIt(),
-                    watchSteps: getIt(),
-                    tickUsecase: getIt(),
-                  ),
-                ),
-              ),
             ),
             GoRoute(
               path: AppRoutes.patientsNew,
@@ -452,6 +519,7 @@ abstract class AppRouter {
                             getIt<ClinicRulesWatcher>().current.patients.pregnancyRecheckMonths,
                         hijri: getIt<ClinicRulesWatcher>().current.patients.hijri,
                         idPolicy: _nationalIdPolicy(c),
+                        mergedFromCode: s.uri.queryParameters['from'],
                       ),
                     ),
                   ),
@@ -476,6 +544,7 @@ abstract class AppRouter {
                       canEditClinic: lock && _can(c, Permission.settingsClinic),
                       canReview: lock && _can(c, Permission.billingReview),
                       canViewAudit: lock && _can(c, Permission.adminViewAuditLog),
+                      canBookingSettings: lock && _can(c, Permission.bookingSettings),
                     );
                   },
                 ),
@@ -610,6 +679,7 @@ abstract class AppRouter {
                               setRoleUsecase: getIt(),
                               setGenderUsecase: getIt(),
                               setMemberRoleUsecase: getIt(),
+                              setDoctorUsecase: getIt(),
                             ),
                           ),
                         );
@@ -640,7 +710,6 @@ abstract class AppRouter {
                                   member: lock ? _currentMember(c) : null,
                                   watchClinicRulesUsecase: getIt(),
                                   saveClinicRulesUsecase: getIt(),
-                                  applyBookingDefaultsToAllUsecase: getIt(),
                                 )..start(),
                               ),
                           ],
@@ -704,6 +773,27 @@ abstract class AppRouter {
                   ),
                 ),
                 GoRoute(
+                  path: 'booking',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.bookingSettings)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<BookingPoliciesCubit>(
+                          create: (_) => BookingPoliciesCubit(
+                            repo: getIt<PolicyRepository>(),
+                            db: getIt(),
+                            branchScope: _currentMember(c)?.limits.branches.ids,
+                          ),
+                          child: const BookingPoliciesScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
                   path: 'policy',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
@@ -738,7 +828,6 @@ abstract class AppRouter {
                             member: lock ? _currentMember(c) : null,
                             watchClinicRulesUsecase: getIt(),
                             saveClinicRulesUsecase: getIt(),
-                            applyBookingDefaultsToAllUsecase: getIt(),
                           )..start(),
                           child: const PatientRulesPage(),
                         );
@@ -990,7 +1079,11 @@ abstract class AppRouter {
                 s,
                 BlocProvider<CalendarCubit>(
                   create: (_) => _calendarCubit(c, lock)..start(),
-                  child: CalendarScreen(canManage: lock && _can(c, Permission.appointmentsManage)),
+                  child: CalendarScreen(
+                    canManage: lock && _can(c, Permission.appointmentsManage),
+                    openConflictOf: (BuildContext ctx, String id) =>
+                        _openConflictOfAppointment(ctx, id, lock),
+                  ),
                 ),
               ),
             ),
@@ -1030,6 +1123,18 @@ abstract class AppRouter {
     );
   }
 
+  static OpenConflictsCount? _conflicts;
+
+  static ValueListenable<int>? _openConflicts() {
+    if (!getIt.isRegistered<AppDatabase>()) {
+      return null;
+    }
+    return _conflicts ??= OpenConflictsCount(
+      getIt<AppDatabase>(),
+      getIt<CurrentIdentity>().branchId,
+    );
+  }
+
   /// The once-a-day "licence is ending" reminder, after a member unlocks (needs a session).
   static Widget _graceReminder({required bool lock, required Widget child}) {
     if (!lock || !getIt.isRegistered<CheckReminder>()) {
@@ -1050,6 +1155,45 @@ abstract class AppRouter {
   static String? _userName(BuildContext context) {
     final SessionState s = context.watch<SessionBloc>().state;
     return s is SessionUnlocked ? s.member.displayName : null;
+  }
+
+  /// Opens the conflict sheet for [conflict] (specs/010 US6).
+  static Future<void> _openConflict(BuildContext ctx, BookingConflict conflict, bool lock) async {
+    final List<Reason> reasons = (await getIt<WatchClinicRulesUsecase>()(
+      params: const NoParams(),
+    ).first).fold((_) => const <Reason>[], (ClinicRules r) => r.cancelReasons);
+    if (!ctx.mounted) {
+      return;
+    }
+    final ConflictCubit cubit = ConflictCubit(
+      conflict: conflict,
+      member: lock ? _currentMember(ctx) : null,
+      repo: getIt(),
+      cancelUsecase: getIt(),
+    );
+    await cubit.load();
+    if (!ctx.mounted) {
+      await cubit.close();
+      return;
+    }
+    await showConflictSheet(ctx, cubit: cubit, cancelReasons: reasons);
+    await cubit.close();
+  }
+
+  /// The open conflict of one appointment, if any, opened in the sheet.
+  static Future<bool> _openConflictOfAppointment(
+    BuildContext ctx,
+    String appointmentId,
+    bool lock,
+  ) async {
+    final List<BookingConflict> list = await getIt<ConflictsRepository>()
+        .watchForAppointment(appointmentId)
+        .first;
+    if (list.isEmpty || !ctx.mounted) {
+      return false;
+    }
+    await _openConflict(ctx, list.first, lock);
+    return true;
   }
 
   static CalendarCubit _calendarCubit(BuildContext context, bool lock) => CalendarCubit(
@@ -1103,6 +1247,9 @@ abstract class AppRouter {
     adviseVisitKindUsecase: getIt(),
     watchDepartmentsUsecase: getIt.isRegistered<WatchDepartmentsUsecase>() ? getIt() : null,
     bookAppointmentUsecase: getIt(),
+    watchResolvedPolicyUsecase: getIt(),
+    watchDoctorPeriodsUsecase: getIt(),
+    bookPeriodUsecase: getIt(),
     clock: getIt(),
     member: lock ? _currentMember(context) : null,
   );
@@ -1292,6 +1439,24 @@ abstract class AppRouter {
     );
   }
 
+  /// The unlocked member, or `null` when there is no session in scope yet.
+  static CurrentMember? _sessionMember(BuildContext context) {
+    try {
+      final SessionState s = context.read<SessionBloc>().state;
+      return s is SessionUnlocked ? s.member : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Where a room-only member must go instead of [path]; `null` when [path] is fine.
+  static String? roomOnlyRedirect(CurrentMember? member, String path) {
+    if (member == null || !member.isRoomOnly || path == AppRoutes.room) {
+      return null;
+    }
+    return AppRoutes.room;
+  }
+
   static CurrentMember? _currentMember(BuildContext context) {
     final SessionState s = context.read<SessionBloc>().state;
     return s is SessionUnlocked ? s.member : null;
@@ -1386,7 +1551,20 @@ abstract class AppRouter {
       ),
       createMergePreviewCubit: () => MergePreviewCubit(previewMergeUsecase: getIt()),
       createMergeCubit: () => MergeCubit(mergePatientsUsecase: getIt()),
-      createTimelineCubit: () => TimelineCubit(loadTimelinePageUsecase: getIt()),
+      // The saved filter is a convenience: without a local database (tests) it is skipped.
+      createTimelineCubit: () => TimelineCubit(
+        loadTimelinePageUsecase: getIt(),
+        readSavedFilter: () async => getIt.isRegistered<AppDatabase>()
+            ? LocalDeviceSettingsDatasource(db: getIt()).readValue(TimelineCubit.settingsKey)
+            : null,
+        saveFilter: (String v) async {
+          if (getIt.isRegistered<AppDatabase>()) {
+            await LocalDeviceSettingsDatasource(
+              db: getIt(),
+            ).writeValue(TimelineCubit.settingsKey, v);
+          }
+        },
+      ),
     );
   }
 

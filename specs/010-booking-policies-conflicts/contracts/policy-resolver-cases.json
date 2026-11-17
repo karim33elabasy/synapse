@@ -1,0 +1,91 @@
+{
+  "description": "Shared by SQL resolve_booking_policy() and Dart PolicyResolver. Rows with deleted=true are ignored. 'expect' lists only the keys checked; 'from' null = built-in default.",
+  "defaults": {
+    "policy": "fixed_time", "slot_minutes": 30, "period_max": null, "allow_over": false, "over_max": 3,
+    "late_after_min": 15, "follow_up_days": 14, "queue_rule": "first_due", "walk_ins_between": true,
+    "work_mode": "reception_all", "wait_limit_min": 30
+  },
+  "cases": [
+    {
+      "name": "no rows gives defaults",
+      "branch": "b1", "department": "d1", "doctor": "doc1",
+      "rows": [],
+      "expect": { "policy": { "v": "fixed_time", "from": null }, "slot_minutes": { "v": 30, "from": null } }
+    },
+    {
+      "name": "institution sets policy, all follow",
+      "branch": "b1", "department": "d1", "doctor": "doc1",
+      "rows": [ { "level": "institution", "key": "policy", "v": "period" } ],
+      "expect": { "policy": { "v": "period", "from": "institution" } }
+    },
+    {
+      "name": "doctor beats department beats branch beats institution",
+      "branch": "b1", "department": "d1", "doctor": "doc1",
+      "rows": [
+        { "level": "institution", "key": "policy", "v": "fixed_time" },
+        { "level": "branch", "scope": "b1", "key": "policy", "v": "mixed" },
+        { "level": "department", "scope": "d1", "key": "policy", "v": "period" },
+        { "level": "doctor", "scope": "doc1", "key": "policy", "v": "booking_order" }
+      ],
+      "expect": { "policy": { "v": "booking_order", "from": "doctor" } }
+    },
+    {
+      "name": "each key follows on its own",
+      "branch": "b1", "department": "d1", "doctor": "doc1",
+      "rows": [
+        { "level": "branch", "scope": "b1", "key": "policy", "v": "period" },
+        { "level": "doctor", "scope": "doc1", "key": "period_max", "v": 25 }
+      ],
+      "expect": { "policy": { "v": "period", "from": "branch" }, "period_max": { "v": 25, "from": "doctor" } }
+    },
+    {
+      "name": "other branch rows do not apply",
+      "branch": "b1", "department": "d1", "doctor": "doc1",
+      "rows": [ { "level": "branch", "scope": "b2", "key": "policy", "v": "walk_in" } ],
+      "expect": { "policy": { "v": "fixed_time", "from": null } }
+    },
+    {
+      "name": "deleted doctor row means follow (go back to following)",
+      "branch": "b1", "department": "d1", "doctor": "doc1",
+      "rows": [
+        { "level": "branch", "scope": "b1", "key": "late_after_min", "v": 20 },
+        { "level": "doctor", "scope": "doc1", "key": "late_after_min", "v": 5, "deleted": true }
+      ],
+      "expect": { "late_after_min": { "v": 20, "from": "branch" } }
+    },
+    {
+      "name": "explicit null period_max means no limit, not follow",
+      "branch": "b1", "department": "d1", "doctor": "doc1",
+      "rows": [
+        { "level": "institution", "key": "period_max", "v": 30 },
+        { "level": "doctor", "scope": "doc1", "key": "period_max", "v": null }
+      ],
+      "expect": { "period_max": { "v": null, "from": "doctor" } }
+    },
+    {
+      "name": "doctor without department skips department level",
+      "branch": "b1", "department": null, "doctor": "doc1",
+      "rows": [
+        { "level": "department", "scope": "d1", "key": "slot_minutes", "v": 15 },
+        { "level": "branch", "scope": "b1", "key": "slot_minutes", "v": 20 }
+      ],
+      "expect": { "slot_minutes": { "v": 20, "from": "branch" } }
+    },
+    {
+      "name": "work_mode at doctor level",
+      "branch": "b1", "department": "d1", "doctor": "doc1",
+      "rows": [
+        { "level": "institution", "key": "work_mode", "v": "reception_all" },
+        { "level": "doctor", "scope": "doc1", "key": "work_mode", "v": "doctor_records" }
+      ],
+      "expect": { "work_mode": { "v": "doctor_records", "from": "doctor" } }
+    }
+  ],
+  "invalid": [
+    { "level": "department", "key": "work_mode", "v": "doctor_records", "error": "bad_key" },
+    { "level": "doctor", "key": "wait_limit_min", "v": 20, "error": "bad_key" },
+    { "level": "institution", "key": "slot_minutes", "v": 7, "error": "bad_value" },
+    { "level": "institution", "key": "policy", "v": "random", "error": "bad_value" },
+    { "level": "institution", "key": "over_max", "v": 0, "error": "bad_value" }
+  ]
+}

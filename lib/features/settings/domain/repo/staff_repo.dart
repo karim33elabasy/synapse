@@ -14,4 +14,6 @@ abstract class StaffRepo {
   Future<Either<Failure, Unit>> setActive({required SetActiveParams params});
   Future<Either<Failure, Unit>> setRole({required SetRoleParams params});
   Future<Either<Failure, Unit>> setGender({required SetGenderParams params});
+
+  Future<Either<Failure, Unit>> setDoctor({required SetMemberDoctorParams params});
 }

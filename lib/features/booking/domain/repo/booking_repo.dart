@@ -11,6 +11,21 @@ abstract class BookingRepo {
 
   Stream<Either<Failure, List<AppointmentEntity>>> watchDoctorDay(String doctorId, DateTime day);
 
+  /// The doctor's periods of [date] in a branch, each with its bookings (the load).
+  Stream<Either<Failure, List<PeriodDay>>> watchDoctorPeriods(
+    String doctorId,
+    String branchId,
+    DateTime date,
+  );
+
+  /// One period's bookings, in booking order.
+  Stream<Either<Failure, List<AppointmentEntity>>> watchPeriodAppts(
+    String doctorId,
+    String branchId,
+    DateTime date,
+    String periodId,
+  );
+
   Stream<Either<Failure, List<AppointmentEntity>>> watchDoctorRange(
     String doctorId,
     DateTime from,
@@ -48,8 +63,4 @@ abstract class BookingRepo {
   Future<Either<Failure, Unit>> markNoShow(List<AppointmentEntity> appointments);
 
   Future<Either<Failure, Unit>> recordConfirmCall(ConfirmCallParams params);
-
-  Future<Either<Failure, Unit>> saveBookingSettings(String doctorId, BookingSettings? settings);
-
-  Future<Either<Failure, Unit>> applyToAll(BookingSettings settings);
 }

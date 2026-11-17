@@ -15,6 +15,8 @@ import 'package:synapse/features/shell/presentation/widgets/app_rail.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_top_bar.dart';
 import 'package:synapse/features/shell/presentation/widgets/global_search.dart';
 
+final ValueNotifier<int> _none = ValueNotifier<int>(0);
+
 /// The application frame: rail, top bar and the current page on the canvas.
 class AppScaffoldShell extends StatelessWidget {
   const AppScaffoldShell({
@@ -25,6 +27,7 @@ class AppScaffoldShell extends StatelessWidget {
     this.onLock,
     this.onSwitchUser,
     this.onChangePin,
+    this.openConflicts,
     super.key,
   });
 
@@ -38,6 +41,9 @@ class AppScaffoldShell extends StatelessWidget {
   final VoidCallback? onLock;
   final VoidCallback? onSwitchUser;
   final VoidCallback? onChangePin;
+
+  /// Open booking conflicts, shown as a badge on the Desk item.
+  final ValueListenable<int>? openConflicts;
   final Widget child;
 
   @override
@@ -75,10 +81,14 @@ class AppScaffoldShell extends StatelessWidget {
       child: SafeArea(
         child: Row(
           children: <Widget>[
-            AppRail(
-              currentLocation: location,
-              expanded: wide,
-              onSelect: (RailDestination d) => context.go(d.route),
+            ValueListenableBuilder<int>(
+              valueListenable: openConflicts ?? _none,
+              builder: (BuildContext context, int n, Widget? _) => AppRail(
+                currentLocation: location,
+                expanded: wide,
+                badges: <String, int>{'desk': n},
+                onSelect: (RailDestination d) => context.go(d.route),
+              ),
             ),
             Expanded(
               child: Column(

@@ -1,6 +1,7 @@
+import 'dart:convert';
+
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
-import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 
@@ -29,38 +30,32 @@ abstract class AppointmentModel {
       patientPhone: r['patient_phone'] as String?,
       doctorName: r['doctor_name'] as String?,
       serviceName: r['service_name'] as String?,
+      bookingMode: AppointmentBookingMode.fromValue(r[AppointmentsCols.bookingMode]),
+      periodId: r[AppointmentsCols.periodId] as String?,
+      bookingNo: (r[AppointmentsCols.bookingNo] as num?)?.toInt(),
+      policySnapshot: _snapshot(r[AppointmentsCols.policySnapshot]),
+      isExtra: _flag(r[AppointmentsCols.isExtra]),
+      extraReasonCode: r[AppointmentsCols.extraReasonCode] as String?,
+      extraReasonText: r[AppointmentsCols.extraReasonText] as String?,
+      extraBy: r[AppointmentsCols.extraBy] as String?,
+      extraApprovedBy: r[AppointmentsCols.extraApprovedBy] as String?,
+      extraApprovalId: r[AppointmentsCols.extraApprovalId] as String?,
     );
   }
 
+  static bool _flag(Object? v) => v == 1 || v == true;
+
+  static Map<String, Object?>? _snapshot(Object? v) {
+    if (v is! String || v.isEmpty) {
+      return null;
+    }
+    try {
+      final Object? decoded = jsonDecode(v);
+      return decoded is Map ? decoded.cast<String, Object?>() : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
   static String day(DateTime d) => ScheduleModel.formatDate(d);
-}
-
-abstract class BookingSettingsModel {
-  static BookingSettings fromRow(DbRow r, BookingSettings fallback) =>
-      BookingSettings.fromMap(<String, dynamic>{
-        DoctorBookingSettingsCols.mode: r[DoctorBookingSettingsCols.mode],
-        DoctorBookingSettingsCols.queueRule: r[DoctorBookingSettingsCols.queueRule],
-        DoctorBookingSettingsCols.defaultMinutes: r[DoctorBookingSettingsCols.defaultMinutes],
-        DoctorBookingSettingsCols.maxPerPeriod: r[DoctorBookingSettingsCols.maxPerPeriod],
-        DoctorBookingSettingsCols.allowOver: r[DoctorBookingSettingsCols.allowOver],
-        DoctorBookingSettingsCols.lateAfterMin: r[DoctorBookingSettingsCols.lateAfterMin],
-        DoctorBookingSettingsCols.followUpDays: r[DoctorBookingSettingsCols.followUpDays],
-        DoctorBookingSettingsCols.followUpMode: r[DoctorBookingSettingsCols.followUpMode],
-        DoctorBookingSettingsCols.followUpFee: r[DoctorBookingSettingsCols.followUpFee],
-        DoctorBookingSettingsCols.followUpMaxFree: r[DoctorBookingSettingsCols.followUpMaxFree],
-      }, fallback: fallback);
-
-  static DbRow toRow(String doctorId, BookingSettings s) => <String, Object?>{
-    DoctorBookingSettingsCols.doctorId: doctorId,
-    DoctorBookingSettingsCols.mode: s.mode.value,
-    DoctorBookingSettingsCols.queueRule: s.queueRule.value,
-    DoctorBookingSettingsCols.defaultMinutes: s.defaultMinutes,
-    DoctorBookingSettingsCols.maxPerPeriod: s.maxPerPeriod,
-    DoctorBookingSettingsCols.allowOver: s.allowOver ? 1 : 0,
-    DoctorBookingSettingsCols.lateAfterMin: s.lateAfterMin,
-    DoctorBookingSettingsCols.followUpDays: s.followUpDays,
-    DoctorBookingSettingsCols.followUpMode: s.followUpMode,
-    DoctorBookingSettingsCols.followUpFee: s.followUpMode == null ? null : s.followUpFee,
-    DoctorBookingSettingsCols.followUpMaxFree: s.followUpMode == null ? null : s.followUpMaxFree,
-  };
 }

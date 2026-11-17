@@ -59,6 +59,8 @@ import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/region/country_profile.dart';
+import 'package:synapse/core/region/policy_repository.dart';
+import 'package:synapse/core/region/policy_repository_impl.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/settings/data/device_settings_repo_impl.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
@@ -106,6 +108,16 @@ import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/resolve_price_usecase.dart';
 import 'package:synapse/features/catalog/domain/usecases/set_branch_price_usecase.dart';
+import 'package:synapse/features/conflicts/data/conflicts_repository_impl.dart';
+import 'package:synapse/features/conflicts/data/local_conflicts_datasource.dart';
+import 'package:synapse/features/conflicts/domain/conflicts_repository.dart';
+import 'package:synapse/features/desk/data/desk_repository_impl.dart';
+import 'package:synapse/features/desk/data/local_desk_datasource.dart';
+import 'package:synapse/features/desk/domain/desk_repository.dart';
+import 'package:synapse/features/desk/guided/local_today_datasource.dart';
+import 'package:synapse/features/desk/guided/today_repo.dart';
+import 'package:synapse/features/desk/guided/today_repo_impl.dart';
+import 'package:synapse/features/desk/guided/today_usecases.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/sample_data_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/test_clinic_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
@@ -153,6 +165,8 @@ import 'package:synapse/features/roles/data/repo/roles_repo_impl.dart';
 import 'package:synapse/features/roles/data/roles_remote.dart';
 import 'package:synapse/features/roles/domain/repo/roles_repo.dart';
 import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
+import 'package:synapse/features/room/data/room_repository_impl.dart';
+import 'package:synapse/features/room/domain/room_repository.dart';
 import 'package:synapse/features/settings/data/clinic_settings_repo_impl.dart';
 import 'package:synapse/features/settings/data/settings_remote.dart';
 import 'package:synapse/features/settings/data/staff_repo_impl.dart';
@@ -163,10 +177,6 @@ import 'package:synapse/features/setup/data/setup_datasource.dart';
 import 'package:synapse/features/setup/data/setup_repo_impl.dart';
 import 'package:synapse/features/setup/domain/setup_repo.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
-import 'package:synapse/features/today/data/datasources/local_today_datasource.dart';
-import 'package:synapse/features/today/data/repo/today_repo_impl.dart';
-import 'package:synapse/features/today/domain/repo/today_repo.dart';
-import 'package:synapse/features/today/domain/usecases/today_usecases.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -319,20 +329,43 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchClinicRulesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveClinicRulesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ClinicRulesWatcher(watchClinicRules: getIt()));
+  // slice 010 booking
+  getIt.registerLazySingleton(() => LocalDeskDatasource(db: getIt(), clock: getIt()));
+  getIt.registerLazySingleton<DeskRepository>(() => DeskRepositoryImpl(getIt()));
+  getIt.registerLazySingleton<RoomRepository>(
+    () => RoomRepositoryImpl(db: getIt(), desk: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton(
+    () => LocalConflictsDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      settings: (String branchId) =>
+          getIt<PolicyRepository>().watchFor(branchId: branchId, doctorId: ''),
+    ),
+  );
+  getIt.registerLazySingleton<ConflictsRepository>(() => ConflictsRepositoryImpl(getIt()));
+  getIt.registerLazySingleton<PolicyRepository>(
+    () => PolicyRepositoryImpl(
+      db: getIt(),
+      remote: SupabasePolicyRemote(pool: getIt<MemberSessionPool>()),
+      identity: getIt(),
+    ),
+  );
   // Booking (slice 004)
   getIt.registerLazySingleton(
     () => LocalBookingDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
   getIt.registerLazySingleton<BookingRepo>(() => BookingRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton(() => WatchBookingSettingsUsecase(repo: getIt(), rules: getIt()));
-  getIt.registerLazySingleton(() => WatchHasOwnBookingSettingsUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => SaveBookingSettingsUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => ApplyBookingDefaultsToAllUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchFreeTimesUsecase(repo: getIt(), settings: getIt()));
   getIt.registerLazySingleton(() => WatchDoctorHoursUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => AdviseVisitKindUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadCheckoutFollowUpUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => BookAppointmentUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => BookPeriodUsecase(repo: getIt(), policies: getIt()));
+  getIt.registerLazySingleton(() => WatchResolvedPolicyUsecase(policies: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorPeriodsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RescheduleAppointmentUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => CancelAppointmentUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MarkNoShowUsecase(repo: getIt()));
@@ -711,6 +744,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetStaffActiveUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffRoleUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffGenderUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetStaffDoctorUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClinicUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetIdleLockMinutesUsecase(repo: getIt()));
   // Settings

@@ -65,6 +65,7 @@ class PatientModel extends PatientEntity {
     super.payerMemberNo,
     super.alertKinds,
     super.mergedIntoId,
+    super.needsCompletion,
   });
 
   //==========================================================================
@@ -95,6 +96,7 @@ class PatientModel extends PatientEntity {
       payerMemberNo: _text(row[ContactsCols.payerMemberNo]),
       alertKinds: parseAlertKinds(row[ContactsCols.alertKinds]),
       mergedIntoId: _text(row[ContactsCols.mergedIntoId]),
+      needsCompletion: (row[ContactsCols.needsCompletion] as int? ?? 0) == 1,
       createdAt: _time(row[CommonCols.createdAt]),
       updatedAt: _time(row[CommonCols.updatedAt]),
     );

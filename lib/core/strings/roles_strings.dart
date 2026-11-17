@@ -59,4 +59,6 @@ abstract class RolesStrings {
   static const String rolesSummaryLimits = 'roles.summary_limits';
   static const String rolesLimitNoDiscount = 'roles.limit_no_discount';
   static const String rolesApproves = 'roles.approves';
+  static const String roleDoctor = 'roles.preset.doctor';
+  static const String roleLinkDoctor = 'roles.link_doctor';
 }

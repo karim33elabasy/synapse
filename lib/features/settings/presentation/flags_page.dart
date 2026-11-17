@@ -18,7 +18,6 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/patients/domain/entities/patient_flag.dart';
 import 'package:synapse/features/patients/domain/usecases/profile_usecases.dart';
-import 'package:synapse/features/patients/presentation/widgets/patient_flag_chips.dart';
 import 'package:synapse/features/settings/presentation/manager/patient_lists_cubits.dart';
 import 'package:synapse/features/settings/presentation/widgets/settings_list_scaffold.dart';
 
@@ -80,7 +79,7 @@ class FlagsPage extends StatelessWidget {
                               ),
                             ),
                           ),
-                        AppStatusChip(label: f.nameFor(lang), tone: flagTone(f.colorIndex)),
+                        AppStatusChip(label: f.nameFor(lang), tagIndex: f.colorIndex),
                         Expanded(
                           child: UseCount(id: f.id, load: cubit.use),
                         ),
@@ -252,7 +251,7 @@ class _FlagEditDialogState extends State<_FlagEditDialog> {
                       ),
                       child: AppStatusChip(
                         label: _name.text.trim().isEmpty ? '${i + 1}' : _name.text.trim(),
-                        tone: flagTone(i),
+                        tagIndex: i,
                       ),
                     ),
                   ),

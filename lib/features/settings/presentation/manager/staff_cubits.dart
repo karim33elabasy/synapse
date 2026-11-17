@@ -19,7 +19,7 @@ class StaffListCubit extends StreamCubit<List<MemberEntity>> {
   void watch() => listenTo(watchStaffUsecase(params: const NoParams()));
 }
 
-enum StaffDone { added, reset, disabled, enabled, roleChanged, genderChanged }
+enum StaffDone { added, reset, disabled, enabled, roleChanged, genderChanged, doctorChanged }
 
 sealed class StaffActionState extends Equatable {
   const StaffActionState();
@@ -59,6 +59,7 @@ class StaffActionCubit extends Cubit<StaffActionState> {
     required this.setRoleUsecase,
     required this.setGenderUsecase,
     this.setMemberRoleUsecase,
+    this.setDoctorUsecase,
   }) : super(const StaffActionIdle());
 
   final CreateStaffMemberUsecase createUsecase;
@@ -70,6 +71,9 @@ class StaffActionCubit extends Cubit<StaffActionState> {
   /// Slice 007: move a member to any role of the clinic (custom roles too). Null keeps the
   /// fixed Owner / Receptionist path only.
   final SetMemberRoleUsecase? setMemberRoleUsecase;
+
+  /// Links a member to a doctor (slice 010). Null hides the picker.
+  final SetStaffDoctorUsecase? setDoctorUsecase;
 
   Future<void> _run(Future<Either<Failure, Unit>> call, StaffDone done) async {
     emit(const StaffActionBusy());
@@ -103,4 +107,12 @@ class StaffActionCubit extends Cubit<StaffActionState> {
 
   Future<void> setGender(SetGenderParams p) =>
       _run(setGenderUsecase(params: p), StaffDone.genderChanged);
+
+  Future<void> setDoctor(SetMemberDoctorParams p) {
+    final SetStaffDoctorUsecase? u = setDoctorUsecase;
+    if (u == null) {
+      return Future<void>.value();
+    }
+    return _run(u(params: p), StaffDone.doctorChanged);
+  }
 }

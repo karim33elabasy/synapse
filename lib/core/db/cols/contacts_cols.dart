@@ -26,6 +26,9 @@ abstract class ContactsCols {
   static const String payerMemberNo = 'payer_member_no';
   static const String alertKinds = 'alert_kinds';
   static const String mergedIntoId = 'merged_into_id';
+
+  /// Walk-in registered with the minimum details; the profile still needs completing (slice 010).
+  static const String needsCompletion = 'needs_completion';
 }
 
 abstract class ContactAlertsCols {
