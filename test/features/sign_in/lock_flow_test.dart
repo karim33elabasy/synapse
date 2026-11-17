@@ -443,4 +443,12 @@ void main() {
     );
     expect(pinRow.textDirection, TextDirection.ltr, reason: 'digits stay left-to-right');
   });
+
+  testWidgets('the language menu opens on the lock screen', (WidgetTester tester) async {
+    await open(tester, <SignedInMemberEntity>[_person('mona', 'Mona Ali')]);
+    await tester.tap(find.byKey(const ValueKey<String>('language_switch')).hitTestable());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey<String>('language_egyptian')), findsOneWidget);
+  });
 }

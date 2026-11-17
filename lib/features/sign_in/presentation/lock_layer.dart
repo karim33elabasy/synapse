@@ -186,11 +186,15 @@ class _LockLayerState extends State<LockLayer> {
                         child: BlocProvider<LockCubit>.value(
                           value: _lock!,
                           // The app's navigator (and its overlay) is below this layer, so the
-                          // lock screen brings its own overlay for tooltips and text selection.
-                          child: Overlay(
-                            initialEntries: <OverlayEntry>[
-                              OverlayEntry(builder: (BuildContext _) => const LockOverlay()),
-                            ],
+                          // lock screen brings its own navigator, and with it an overlay, for
+                          // menus (the language picker), tooltips and text selection.
+                          child: Navigator(
+                            onGenerateRoute: (RouteSettings settings) => PageRouteBuilder<void>(
+                              settings: settings,
+                              transitionDuration: Duration.zero,
+                              reverseTransitionDuration: Duration.zero,
+                              pageBuilder: (_, _, _) => const LockOverlay(),
+                            ),
                           ),
                         ),
                       ),
