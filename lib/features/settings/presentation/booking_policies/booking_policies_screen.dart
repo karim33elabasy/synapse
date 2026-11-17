@@ -9,6 +9,7 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -101,6 +102,7 @@ class BookingPoliciesScreen extends StatelessWidget {
                 onPressed: () => context.go(AppRoutes.settings),
               ),
               title: BookingPolicyStrings.bpTitle.tr(),
+              help: BookingPolicyStrings.bpInfoLevels.tr(),
             ),
             Expanded(child: _body(context, s)),
           ],
@@ -159,11 +161,15 @@ class BookingPoliciesScreen extends StatelessWidget {
               ),
             if (s.scoped)
               Padding(
-                padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s12, AppSizes.s16, 0),
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppSizes.s16,
+                  top: AppSizes.s12,
+                  end: AppSizes.s16,
+                ),
                 child: Text(
                   BookingPolicyStrings.bpScopedNote.tr(),
                   key: const ValueKey<String>('policy_scoped_note'),
-                  style: TextStyle(color: context.colors.textMuted),
+                  style: context.type.body.copyWith(color: context.colors.textMuted),
                 ),
               ),
             if (s.failure != null)
@@ -171,7 +177,7 @@ class BookingPoliciesScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSizes.s16),
                 child: Text(
                   s.failure!.messageKey.tr(),
-                  style: TextStyle(color: context.colors.danger),
+                  style: context.type.body.copyWith(color: context.colors.danger),
                 ),
               ),
             Expanded(

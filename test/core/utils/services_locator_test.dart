@@ -236,6 +236,8 @@ void main() {
       getIt<WatchDayChoicesUsecase>(),
       getIt<WatchSetupStatusUsecase>(),
       getIt<SetSetupDismissedUsecase>(),
+      getIt<SetSetupPageUsecase>(),
+      getIt<ConfirmSetupStepUsecase>(),
       // slice 010 booking
       getIt<PolicyRepository>(),
       getIt<DeskRepository>(),

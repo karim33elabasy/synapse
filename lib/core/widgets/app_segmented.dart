@@ -4,6 +4,7 @@ import 'package:synapse/core/theme/app_motion.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 
 class AppSegment<T> {
@@ -20,6 +21,7 @@ class AppSegmented<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.label,
+    this.help,
     super.key,
   });
 
@@ -27,6 +29,9 @@ class AppSegmented<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
   final String? label;
+
+  /// The explanation behind the info icon beside the label.
+  final String? help;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +43,7 @@ class AppSegmented<T> extends StatelessWidget {
         if (label != null)
           Padding(
             padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4 + 2),
-            child: Text(label!, style: context.type.label.copyWith(color: c.textSecondary)),
+            child: AppInfoLabel(label: label!, help: help),
           ),
         // Scrolls sideways when the segments are wider than the space (never overflows).
         SingleChildScrollView(

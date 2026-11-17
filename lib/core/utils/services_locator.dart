@@ -322,6 +322,8 @@ void registerDependencies({
   getIt.registerLazySingleton<SetupRepo>(() => SetupRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton(() => WatchSetupStatusUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetSetupDismissedUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetSetupPageUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ConfirmSetupStepUsecase(repo: getIt()));
   // Clinic rules (slice 004)
   getIt.registerLazySingleton<ClinicRulesRepo>(
     () => ClinicRulesRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),

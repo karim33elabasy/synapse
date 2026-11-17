@@ -229,7 +229,7 @@ Screens never use raw `Scaffold`, `ElevatedButton`, `TextFormField`, `DataTable`
 | `AppSkeleton` | row, card, table | Shown only when a load takes more than 200 ms |
 | `AppErrorState` | with retry | Plain sentence, never a technical message |
 | `AppStepCard` | guided step: todo, active, done | Used in the colleague panel; one button per step and a "Done" tick |
-| `AppHint` | "What is this?" popover | Opens on click and on focus + F1 |
+| `AppInfoTip`, `AppInfoLabel`, `AppHint` | the circled "i" beside a setting | A card anchored to the icon with the setting's name and one to three short sentences (what it does, which choice suits which clinic, an example). Opens on click, hover and keyboard focus (Enter, Space or F1 pins it); Esc or a click outside closes it; 48 dp target on touch. Every field takes it through `help:` (`AppTextField`, `AppMoneyField`, `AppSelect`, `AppSegmented`, `AppCheckbox`, `AppSection`, `AppPageHeader`). Every setting has one |
 | `AppMoney`, `AppDateText`, `AppPhoneText` | | The only way amounts, dates and phones are rendered |
 | `AppShortcut` | | Renders a key hint and registers the shortcut |
 | `AppQueueTicket`, `AppAppointmentBlock` | | Calendar and queue building blocks, coloured by status |

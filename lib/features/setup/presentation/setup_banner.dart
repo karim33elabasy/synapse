@@ -15,15 +15,19 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/setup/presentation/setup_texts.dart';
 
 /// While the owner has not pressed "I finished the setup", a slim bar above every screen shows how far the
-/// clinic's setup has come and brings them back to the guide. Leaving a step's screen never loses the guide.
+/// clinic's setup has come, names what is still missing, and brings them back to the guide with one
+/// button. Leaving a step's screen never loses the guide: it opens on the page they left, or on the
+/// next one when that page is now done.
 class SetupBanner extends StatefulWidget {
   const SetupBanner({
     required this.location,
     required this.child,
     this.watchUsecase,
     this.finishUsecase,
+    this.access = const SetupAccess(),
     super.key,
   });
 
@@ -33,6 +37,9 @@ class SetupBanner extends StatefulWidget {
   /// Null when the member may not set up the clinic: the bar never shows.
   final WatchSetupStatusUsecase? watchUsecase;
   final SetSetupDismissedUsecase? finishUsecase;
+
+  /// What the member may set up: only those pages are counted.
+  final SetupAccess access;
   final Widget child;
 
   @override
@@ -71,6 +78,20 @@ class _SetupBannerState extends State<SetupBanner> {
       return widget.child;
     }
     final AppColors c = context.colors;
+    final List<SetupPage> pages = <SetupPage>[
+      for (final SetupPage p in widget.access.pages)
+        if (p != SetupPage.finish) p,
+    ];
+    final List<SetupPage> missing = s.missing(pages);
+    final int done = pages.where(s.isPageDone).length;
+    final SetupPage next = s.resume(widget.access.pages);
+    final String detail = missing.isEmpty
+        ? SetupStrings.allDone.tr()
+        : SetupStrings.bannerMissing.tr(
+            args: <String>[
+              missing.map((SetupPage p) => SetupPageTexts.of(p).name.tr()).join(' · '),
+            ],
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -97,11 +118,22 @@ class _SetupBannerState extends State<SetupBanner> {
                 spacing: AppSizes.s8,
                 children: <Widget>[
                   Icon(AppIcons.checkCircle, size: 18, color: c.primary),
-                  Text(
-                    SetupStrings.bannerText.tr(
-                      args: <String>['${s.doneCount}', '${SetupStep.values.length}'],
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          SetupStrings.bannerText.tr(args: <String>['$done', '${pages.length}']),
+                          style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+                        ),
+                        Text(
+                          detail,
+                          key: const ValueKey<String>('setup_banner_missing'),
+                          style: context.type.caption.copyWith(color: c.textSecondary),
+                        ),
+                      ],
                     ),
-                    style: context.type.bodyStrong.copyWith(color: c.textPrimary),
                   ),
                 ],
               ),
@@ -118,7 +150,11 @@ class _SetupBannerState extends State<SetupBanner> {
                     ),
                   AppButton(
                     key: const ValueKey<String>('setup_banner_continue'),
-                    label: SetupStrings.bannerContinue.tr(),
+                    label: next == SetupPage.finish
+                        ? SetupStrings.bannerContinue.tr()
+                        : SetupStrings.bannerNext.tr(
+                            args: <String>[SetupPageTexts.of(next).name.tr()],
+                          ),
                     onPressed: () => context.go(AppRoutes.setup),
                   ),
                 ],

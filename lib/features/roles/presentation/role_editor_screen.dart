@@ -108,6 +108,7 @@ class _RoleEditorScreenState extends State<RoleEditorScreen> {
                     key: const ValueKey<String>('role_name'),
                     controller: _name,
                     label: RolesStrings.rolesName.tr(),
+                    help: RolesStrings.rolesInfoName.tr(),
                     enabled: !locked,
                     maxLength: 40,
                     errorText:

@@ -18,4 +18,16 @@ class SetupRepoImpl with RepoExecutor implements SetupRepo {
     await datasource.setDismissed(dismissed);
     return unit;
   });
+
+  @override
+  Future<Either<Failure, Unit>> setPage(SetupPage page) => execute(() async {
+    await datasource.setPage(page);
+    return unit;
+  });
+
+  @override
+  Future<Either<Failure, Unit>> confirm(SetupStep step) => execute(() async {
+    await datasource.confirm(step);
+    return unit;
+  });
 }

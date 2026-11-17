@@ -41,4 +41,16 @@ abstract class BookingPolicyStrings {
   static const String bpSpreadApply = 'booking_policy.spread.apply';
   static const String bpSpreadDone = 'booking_policy.spread.done';
   static const String bpScopedNote = 'booking_policy.scoped_note';
+  static const String bpInfoLevels = 'booking_policy.info.levels';
+  static const String bpInfoPolicy = 'booking_policy.info.policy';
+  static const String bpInfoSlot = 'booking_policy.info.slot_minutes';
+  static const String bpInfoPeriodMax = 'booking_policy.info.period_max';
+  static const String bpInfoAllowOver = 'booking_policy.info.allow_over';
+  static const String bpInfoOverMax = 'booking_policy.info.over_max';
+  static const String bpInfoLate = 'booking_policy.info.late_after_min';
+  static const String bpInfoFollowUp = 'booking_policy.info.follow_up_days';
+  static const String bpInfoQueueRule = 'booking_policy.info.queue_rule';
+  static const String bpInfoWalkIns = 'booking_policy.info.walk_ins_between';
+  static const String bpInfoWorkMode = 'booking_policy.info.work_mode';
+  static const String bpInfoWaitLimit = 'booking_policy.info.wait_limit_min';
 }

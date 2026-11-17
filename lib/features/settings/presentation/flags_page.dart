@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
+import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -13,6 +14,7 @@ import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
@@ -43,6 +45,7 @@ class FlagsPage extends StatelessWidget {
           itemsBuilder: (BuildContext context, List<PatientFlag> items, bool writable) {
             return AppSection(
               title: PatientsStrings.flagsSettingsTitle.tr(),
+              help: SettingsStrings.infoFlags.tr(),
               icon: AppIcons.pulse,
               child: ReorderableListView.builder(
                 shrinkWrap: true,
@@ -220,6 +223,7 @@ class _FlagEditDialogState extends State<_FlagEditDialog> {
             AppTextField(
               controller: _name,
               label: PatientsStrings.payersName.tr(),
+              help: SettingsStrings.infoFlagName.tr(),
               maxLength: 30,
               autofocus: true,
             ),
@@ -230,7 +234,11 @@ class _FlagEditDialogState extends State<_FlagEditDialog> {
               maxLength: 30,
               ltr: true,
             ),
-            Text(PatientsStrings.flagsColour.tr(), style: context.type.bodyStrong),
+            AppInfoLabel(
+              label: PatientsStrings.flagsColour.tr(),
+              help: SettingsStrings.infoFlagColour.tr(),
+              style: context.type.bodyStrong,
+            ),
             Wrap(
               spacing: AppSizes.s8,
               runSpacing: AppSizes.s8,

@@ -38,4 +38,11 @@ abstract class PolicyStrings {
   static const String policyLoading = 'policy.loading';
   static const String policyError = 'policy.error';
   static const String policyOfflineStale = 'policy.offline_stale';
+  static const String infoExpiry = 'policy.info.expiry';
+  static const String infoExpiryHours = 'policy.info.expiry_hours';
+  static const String infoMode = 'policy.info.mode';
+  static const String infoDiscountMode = 'policy.info.discount_mode';
+  static const String infoDaysBack = 'policy.info.days_back';
+  static const String infoWeeklyOff = 'policy.info.weekly_off';
+  static const String infoAuditVisibility = 'policy.info.audit_visibility';
 }

@@ -148,6 +148,7 @@ import 'package:synapse/features/settings/presentation/payers_page.dart';
 import 'package:synapse/features/settings/presentation/settings_screen.dart';
 import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
+import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 import 'package:synapse/features/setup/presentation/setup_auto_open.dart';
 import 'package:synapse/features/setup/presentation/setup_banner.dart';
@@ -333,6 +334,7 @@ abstract class AppRouter {
                       finishUsecase: getIt.isRegistered<SetSetupDismissedUsecase>()
                           ? getIt()
                           : null,
+                      access: _setupAccess(context, lock),
                       child: child,
                     ),
                   ),
@@ -1066,10 +1068,58 @@ abstract class AppRouter {
               path: AppRoutes.setup,
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
-                BlocProvider<SetupCubit>(
-                  create: (_) =>
-                      SetupCubit(watchUsecase: getIt(), dismissUsecase: getIt())..watch(),
-                  child: const SetupScreen(),
+                Builder(
+                  builder: (BuildContext c) {
+                    final SetupAccess access = _setupAccess(c, lock);
+                    return MultiBlocProvider(
+                      providers: <SingleChildWidget>[
+                        BlocProvider<SetupCubit>(
+                          create: (_) => SetupCubit(
+                            watchUsecase: getIt(),
+                            dismissUsecase: getIt(),
+                            setPageUsecase: getIt(),
+                            confirmUsecase: getIt(),
+                          )..watch(),
+                        ),
+                        // The guide's own pages save through the same cubits as the settings screens.
+                        if (access.clinic && getIt.isRegistered<SaveClinicRulesUsecase>())
+                          BlocProvider<ClinicRulesCubit>(
+                            create: (_) => ClinicRulesCubit(
+                              member: lock ? _currentMember(c) : null,
+                              watchClinicRulesUsecase: getIt(),
+                              saveClinicRulesUsecase: getIt(),
+                            )..start(),
+                          ),
+                        if (access.clinic && getIt.isRegistered<SaveClinicRulesUsecase>())
+                          BlocProvider<MoneySettingsCubit>(
+                            create: (_) => MoneySettingsCubit(
+                              member: lock ? _currentMember(c) : null,
+                              watchMoney: getIt(),
+                              watchRules: getIt(),
+                              watchMethods: getIt(),
+                              watchRoles: getIt(),
+                              saveRules: getIt(),
+                              saveMethod: getIt(),
+                              reorderMethods: getIt(),
+                              saveRole: getIt(),
+                              watchCash: getIt(),
+                              watchAccounts: getIt(),
+                              saveAccount: getIt(),
+                              uploadLogoUsecase: getIt(),
+                            ),
+                          ),
+                        if (access.booking && getIt.isRegistered<PolicyRepository>())
+                          BlocProvider<BookingPoliciesCubit>(
+                            create: (_) => BookingPoliciesCubit(
+                              repo: getIt<PolicyRepository>(),
+                              db: getIt(),
+                              branchScope: _currentMember(c)?.limits.branches.ids,
+                            ),
+                          ),
+                      ],
+                      child: SetupScreen(access: access),
+                    );
+                  },
                 ),
               ),
             ),
@@ -1496,6 +1546,21 @@ abstract class AppRouter {
     watchBranchWeekUsecase: getIt(),
     watchSyncStatusUsecase: getIt(),
   );
+
+  /// What the member working now may set up; the setup guide leaves the other pages out.
+  static SetupAccess _setupAccess(BuildContext context, bool lock) {
+    if (!lock) {
+      return const SetupAccess();
+    }
+    return SetupAccess(
+      clinic: _can(context, Permission.settingsClinic),
+      catalog: _can(context, Permission.catalogManage),
+      doctors: _can(context, Permission.doctorsManage),
+      booking: _can(context, Permission.bookingSettings),
+      staff: _can(context, Permission.staffManage),
+      book: _can(context, Permission.appointmentsManage),
+    );
+  }
 
   static bool _can(BuildContext context, Permission p) {
     final SessionState s = context.read<SessionBloc>().state;

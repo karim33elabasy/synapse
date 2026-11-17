@@ -69,7 +69,7 @@ class _ApplyDownDialogState extends State<_ApplyDownDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 for (final PolicyNode n in widget.below)
-                  Text('${policyLevelKey(n.level).tr()} · ${n.name}'),
+                  Text(<String>[policyLevelKey(n.level).tr(), n.name].join(' · ')),
               ],
             ),
       actions: <Widget>[

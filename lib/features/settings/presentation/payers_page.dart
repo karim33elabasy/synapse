@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
+import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -45,6 +46,7 @@ class PayersPage extends StatelessWidget {
           itemsBuilder: (BuildContext context, List<Payer> items, bool writable) {
             return AppSection(
               title: PatientsStrings.payersTitle.tr(),
+              help: SettingsStrings.infoPayers.tr(),
               icon: AppIcons.wallet,
               child: Column(
                 children: <Widget>[
@@ -195,6 +197,7 @@ class _PayerEditDialogState extends State<_PayerEditDialog> {
           children: <Widget>[
             AppSelect<PayerKind>(
               label: PatientsStrings.payerKindLabel.tr(),
+              help: SettingsStrings.infoPayerKind.tr(),
               placeholder: PatientsStrings.payerKindLabel.tr(),
               items: PayerKind.values,
               labelOf: payerKindLabel,
@@ -204,6 +207,7 @@ class _PayerEditDialogState extends State<_PayerEditDialog> {
             AppTextField(
               controller: _name,
               label: PatientsStrings.payersName.tr(),
+              help: SettingsStrings.infoPayerName.tr(),
               maxLength: 80,
               autofocus: true,
             ),

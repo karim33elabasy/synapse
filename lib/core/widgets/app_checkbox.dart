@@ -3,21 +3,31 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 
 /// A checkbox with its label. Space or a click toggles it; disabled when [onChanged] is null.
 class AppCheckbox extends StatelessWidget {
-  const AppCheckbox({required this.value, required this.label, this.onChanged, super.key});
+  const AppCheckbox({
+    required this.value,
+    required this.label,
+    this.onChanged,
+    this.help,
+    super.key,
+  });
 
   final bool value;
   final String label;
   final ValueChanged<bool>? onChanged;
 
+  /// The explanation behind the info icon after the label.
+  final String? help;
+
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
     final bool enabled = onChanged != null;
-    return AppPressable(
+    final Widget box = AppPressable(
       onPressed: enabled ? () => onChanged!(!value) : null,
       semanticLabel: label,
       builder: (BuildContext context, PressState s) {
@@ -46,6 +56,19 @@ class AppCheckbox extends StatelessWidget {
           ],
         );
       },
+    );
+    final String? help = this.help;
+    if (help == null) {
+      return box;
+    }
+    // The icon sits outside the checkbox, so opening the explanation never ticks the box.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Flexible(child: box),
+        const SizedBox(width: AppSizes.s4),
+        AppInfoTip(title: label, body: help),
+      ],
     );
   }
 }
