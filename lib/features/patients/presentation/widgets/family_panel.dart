@@ -37,12 +37,13 @@ String familyRoleKey(FamilyRole role) => switch (role) {
 };
 
 /// Everyone in the patient's family with role and balance, and what the family owes together.
-/// `[+ Add]` opens [onAdd]; it hides while the licence is read-only.
+/// `[+ Add]` opens [onAdd]; it hides while the licence is read-only or when [onAdd] is null
+/// (no `patients.edit`).
 class FamilyPanel extends StatelessWidget {
-  const FamilyPanel({required this.patientId, required this.onAdd, super.key});
+  const FamilyPanel({required this.patientId, this.onAdd, super.key});
 
   final String patientId;
-  final VoidCallback onAdd;
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +53,7 @@ class FamilyPanel extends StatelessWidget {
     return AppSection(
       title: PatientsStrings.familyTitle.tr(),
       icon: AppIcons.family,
-      action: canWrite
+      action: canWrite && onAdd != null
           ? AppButton(
               key: const ValueKey<String>('family_add'),
               label: PatientsStrings.familyAdd.tr(),
@@ -113,13 +114,10 @@ class _Total extends StatelessWidget {
     if (f == null) {
       return const SizedBox.shrink();
     }
-    return FutureBuilder<String>(
-      future: f.loadCurrency(),
-      builder: (BuildContext context, AsyncSnapshot<String> snap) {
-        if (!snap.hasData) {
-          return const SizedBox.shrink();
-        }
-        final String amount = MoneyFormat.amount(Money(owedMinor, CurrencyCode.of(snap.data!)));
+    return _WithCurrency(
+      billing: f,
+      builder: (String currency) {
+        final String amount = MoneyFormat.amount(Money(owedMinor, CurrencyCode.of(currency)));
         return Text(
           PatientsStrings.familyOwes.tr(args: <String>[amount]),
           key: const ValueKey<String>('family_total'),
@@ -151,22 +149,43 @@ class _MemberRow extends StatelessWidget {
         children: <Widget>[
           if (role != null) AppChip(label: familyRoleKey(role).tr()),
           if (member.balanceMinor > 0 && f != null)
-            FutureBuilder<String>(
-              future: f.loadCurrency(),
-              builder: (BuildContext context, AsyncSnapshot<String> snap) {
-                if (!snap.hasData) {
-                  return const SizedBox.shrink();
-                }
-                return AppMoney(
-                  Money(member.balanceMinor, CurrencyCode.of(snap.data!)),
-                  style: context.type.caption.copyWith(color: c.danger),
-                );
-              },
+            _WithCurrency(
+              billing: f,
+              builder: (String currency) => AppMoney(
+                Money(member.balanceMinor, CurrencyCode.of(currency)),
+                style: context.type.caption.copyWith(color: c.danger),
+              ),
             ),
         ],
       ),
       trailing: Icon(AppIcons.chevronEnd(context), size: 18, color: c.textMuted),
       onPressed: () => context.go(AppRoutes.patient(member.patient.id)),
+    );
+  }
+}
+
+/// Reads the clinic currency once per widget, not on every rebuild of the family list.
+class _WithCurrency extends StatefulWidget {
+  const _WithCurrency({required this.billing, required this.builder});
+
+  final BillingFactory billing;
+  final Widget Function(String currency) builder;
+
+  @override
+  State<_WithCurrency> createState() => _WithCurrencyState();
+}
+
+class _WithCurrencyState extends State<_WithCurrency> {
+  late final Future<String> _currency = widget.billing.loadCurrency();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: _currency,
+      builder: (BuildContext context, AsyncSnapshot<String> snap) {
+        final String? cur = snap.data;
+        return cur == null ? const SizedBox.shrink() : widget.builder(cur);
+      },
     );
   }
 }

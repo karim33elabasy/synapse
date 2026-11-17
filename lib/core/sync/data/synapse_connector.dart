@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:powersync/powersync.dart';
+import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/sync/data/issue_replayer.dart';
 import 'package:synapse/core/sync/data/server_time_service.dart';
@@ -59,6 +61,28 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     await uploadTransaction(tx);
   }
 
+  /// The entries that go to the server. A merge writes the ledger row and both patient rows in
+  /// one local transaction; the server's `merge_contacts` does both patient updates itself, so
+  /// the local patient writes of that merge are not sent (sending them would race the server
+  /// merge and the merged row would be refused as already merged).
+  @visibleForTesting
+  static List<CrudEntry> sendable(List<CrudEntry> entries) {
+    final Set<String> folded = <String>{
+      for (final CrudEntry e in entries)
+        if (e.table == Tables.contactMerges && e.op == UpdateType.put) ...<String>{
+          if (e.opData?[ContactMergesCols.survivorId] case final String id) id,
+          if (e.opData?[ContactMergesCols.mergedId] case final String id) id,
+        },
+    };
+    if (folded.isEmpty) {
+      return entries;
+    }
+    return <CrudEntry>[
+      for (final CrudEntry e in entries)
+        if (!(e.table == Tables.contacts && e.op == UpdateType.patch && folded.contains(e.id))) e,
+    ];
+  }
+
   /// One local transaction: send, then complete or park. Throws only to retry.
   Future<void> uploadTransaction(CrudTransaction tx) async {
     final List<CrudEntry> entries = tx.crud;
@@ -88,7 +112,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
 
     String? failedTable;
     try {
-      for (final CrudEntry e in entries) {
+      for (final CrudEntry e in sendable(entries)) {
         failedTable = e.table;
         await _send(memberId, e);
       }
@@ -128,7 +152,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     }
     String? failedTable;
     try {
-      for (final CrudEntry e in entries) {
+      for (final CrudEntry e in sendable(entries)) {
         failedTable = e.table;
         await _send(author.memberId!, e);
       }

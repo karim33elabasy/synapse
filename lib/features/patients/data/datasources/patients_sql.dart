@@ -65,7 +65,8 @@ abstract class PatientsSql {
   /// Other members of the family of patient ?1.
   static const String familyMembers =
       'SELECT $_summaryCols FROM ${Tables.contacts} '
-      'WHERE $_alive AND ${CommonCols.id} != ? AND ${ContactsCols.familyId} IS NOT NULL '
+      'WHERE $_alive AND ${ContactsCols.mergedIntoId} IS NULL AND ${CommonCols.id} != ? '
+      'AND ${ContactsCols.familyId} IS NOT NULL '
       'AND ${ContactsCols.familyId} = '
       '(SELECT ${ContactsCols.familyId} FROM ${Tables.contacts} WHERE ${CommonCols.id} = ?) '
       'ORDER BY ${CommonCols.createdAt}';
@@ -78,7 +79,8 @@ abstract class PatientsSql {
       '- (SELECT COALESCE(SUM(p.amount_minor), 0) FROM ${Tables.payments} p WHERE p.contact_id = ${Tables.contacts}.${CommonCols.id}) '
       'AS owed '
       'FROM ${Tables.contacts} '
-      'WHERE $_alive AND ${ContactsCols.familyId} IS NOT NULL AND ${ContactsCols.familyId} = '
+      'WHERE $_alive AND ${ContactsCols.mergedIntoId} IS NULL '
+      'AND ${ContactsCols.familyId} IS NOT NULL AND ${ContactsCols.familyId} = '
       '(SELECT ${ContactsCols.familyId} FROM ${Tables.contacts} WHERE ${CommonCols.id} = ?) '
       'ORDER BY ${CommonCols.createdAt}';
 

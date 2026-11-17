@@ -244,7 +244,7 @@ class LocalProfileDatasource implements MainProfileDatasource {
   Future<void> toggleFlag({required String contactId, required String flagId, required bool on}) {
     final String id = DeterministicId.of(identity.orgId, '$contactId|$flagId');
     return db.writeTransaction((DbTransaction tx) async {
-      final DbRow? link = await tx.getOptional(ProfileSql.flagLink, <Object?>[id]);
+      final DbRow? link = await tx.getOptional(ProfileSql.flagLink, <Object?>[contactId, flagId]);
       if (link == null) {
         if (on) {
           await tx.insert(Tables.contactFlags, <String, Object?>{
@@ -257,7 +257,7 @@ class LocalProfileDatasource implements MainProfileDatasource {
       }
       final bool isOn = link[CommonCols.deletedAt] == null;
       if (isOn != on) {
-        await tx.update(Tables.contactFlags, id, <String, Object?>{
+        await tx.update(Tables.contactFlags, link[CommonCols.id]! as String, <String, Object?>{
           CommonCols.deletedAt: on ? null : _now,
         });
       }
@@ -392,6 +392,9 @@ class LocalProfileDatasource implements MainProfileDatasource {
       final String? link = _nonEmpty(guardianContactId);
       if (link == patientId) {
         throw const ValidationFailure(field: 'guardian', messageKey: PatientsStrings.guardianSelf);
+      }
+      if (link != null && await tx.getOptional(ProfileSql.liveContact, <Object?>[link]) == null) {
+        throw const NotFoundFailure();
       }
       final String? n = _nonEmpty(name?.trim());
       final String? ph = _nonEmpty(phoneE164?.trim());

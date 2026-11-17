@@ -5,4 +5,5 @@ abstract class CommonStrings {
   static const String cancel = 'common.cancel';
   static const String close = 'common.close';
   static const String reasonTyped = 'common.reason.typed';
+  static const String save = 'common.save';
 }

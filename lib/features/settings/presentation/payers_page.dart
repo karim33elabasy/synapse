@@ -67,7 +67,7 @@ class PayersPage extends StatelessWidget {
                                           color: context.colors.textMuted,
                                         ),
                                 ),
-                                UseCount(future: cubit.use(p.id)),
+                                UseCount(id: p.id, load: cubit.use),
                               ],
                             ),
                           ),
@@ -184,50 +184,53 @@ class _PayerEditDialogState extends State<_PayerEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AppDialog(
-      title: PatientsStrings.payersTitle.tr(),
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSizes.s12,
-        children: <Widget>[
-          AppSelect<PayerKind>(
-            label: PatientsStrings.payerKindLabel.tr(),
-            placeholder: PatientsStrings.payerKindLabel.tr(),
-            items: PayerKind.values,
-            labelOf: payerKindLabel,
-            value: _kind,
-            onChanged: (PayerKind k) => setState(() => _kind = k),
+    return PopScope(
+      canPop: !_saving,
+      child: AppDialog(
+        title: PatientsStrings.payersTitle.tr(),
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSizes.s12,
+          children: <Widget>[
+            AppSelect<PayerKind>(
+              label: PatientsStrings.payerKindLabel.tr(),
+              placeholder: PatientsStrings.payerKindLabel.tr(),
+              items: PayerKind.values,
+              labelOf: payerKindLabel,
+              value: _kind,
+              onChanged: (PayerKind k) => setState(() => _kind = k),
+            ),
+            AppTextField(
+              controller: _name,
+              label: PatientsStrings.payersName.tr(),
+              maxLength: 80,
+              autofocus: true,
+            ),
+            AppTextField(controller: _ar, label: PatientsStrings.payersNameAr.tr(), maxLength: 80),
+            AppTextField(
+              controller: _en,
+              label: PatientsStrings.payersNameEn.tr(),
+              maxLength: 80,
+              ltr: true,
+            ),
+            if (_error != null)
+              Text(_error!, style: context.type.body.copyWith(color: context.colors.danger)),
+          ],
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: CommonStrings.cancel.tr(),
+            variant: AppButtonVariant.ghost,
+            onPressed: _saving ? null : () => Navigator.of(context).pop(),
           ),
-          AppTextField(
-            controller: _name,
-            label: PatientsStrings.payersName.tr(),
-            maxLength: 80,
-            autofocus: true,
+          AppButton(
+            label: CommonStrings.save.tr(),
+            isLoading: _saving,
+            onPressed: _saving ? null : _save,
           ),
-          AppTextField(controller: _ar, label: PatientsStrings.payersNameAr.tr(), maxLength: 80),
-          AppTextField(
-            controller: _en,
-            label: PatientsStrings.payersNameEn.tr(),
-            maxLength: 80,
-            ltr: true,
-          ),
-          if (_error != null)
-            Text(_error!, style: context.type.body.copyWith(color: context.colors.danger)),
         ],
       ),
-      actions: <Widget>[
-        AppButton(
-          label: CommonStrings.cancel.tr(),
-          variant: AppButtonVariant.ghost,
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
-        ),
-        AppButton(
-          label: PatientsStrings.payerSaved.tr(),
-          isLoading: _saving,
-          onPressed: _saving ? null : _save,
-        ),
-      ],
     );
   }
 }

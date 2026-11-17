@@ -76,3 +76,17 @@ Slice 009 gaps:
 - Patient + translations tests: 106 pass.
 - Full `flutter test`: remaining failures are the baseline ones listed above (goldens, ClinicClosedNotice locator, queue/sync timing); not caused by slice 009.
 - Q1–Q14 dev walkthrough: not done (needs a running app); left for the owner.
+
+## Opus review (2026-11-17)
+Security hardening (applied to the hosted project through MCP):
+- `20261120101200_patient_security_hardening`: `_contact_root` only follows contacts in the caller's clinics; `consent_changes_insert` checks `created_by`/`updated_by` are the caller; `merge_contacts` clears a self-guardian.
+- `20261120101300_append_only_and_search_text`: history and ledger tables (`consent_changes`, `contact_merges`, `events`, `audit_log`, `price_changes`, `queue_moves`) and `channel_consents` lose UPDATE/DELETE/TRUNCATE for clients; anon loses all writes on them; `contacts.search_text` is kept by a BEFORE trigger on every write path, and stale rows were backfilled.
+- Kept by design: `clinic_exists` callable by anon (pre-sign-in check); deny-all RLS on platform tables; authenticated SECURITY DEFINER RPC warnings.
+- Owner action: enable leaked-password protection (Dashboard → Auth).
+- Backlog: about 165 foreign keys without a covering index (performance advisor); cross-device merge race (two PCs merging the same pair offline).
+
+Test notes:
+- pgTAP test 6 expects 2 starter flags (spec), not 3; the test was wrong, not the seed.
+- plan.md lists "Prefers Arabic" as a starter flag; spec.md does not. spec.md wins.
+- pgTAP: patient_profile 37/37, contacts_events_isolation 17/17, patient_merge 25/25, merge_contact 33/33.
+- Full `flutter test`: only baseline failures remain (goldens, ClinicClosedNotice locator, book_arrive_call timing). search_speed failed once under full-suite load (383 ms) and passes alone (worst 41 ms).

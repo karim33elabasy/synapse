@@ -53,6 +53,8 @@ class PatientProfileScreen extends StatefulWidget {
     this.canSeeAlerts = false,
     this.canEditAlerts = false,
     this.canMerge = false,
+    this.canCreate = false,
+    this.canManagePayers = false,
     this.payerKinds = const <PayerKind>[],
     this.canViewAudit = false,
     this.recheckMonths = 10,
@@ -69,6 +71,12 @@ class PatientProfileScreen extends StatefulWidget {
 
   /// May merge this file into another (permission `patients.merge`).
   final bool canMerge;
+
+  /// May register a new patient from the family sheet (permission `patients.create`).
+  final bool canCreate;
+
+  /// May add a payer to the clinic list (`settings.clinic`).
+  final bool canManagePayers;
   final List<PayerKind> payerKinds;
 
   /// May see audit rows in the timeline (permission `admin.view_audit_log`).
@@ -116,13 +124,14 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
   }
 
   Future<void> _addFamily() async {
-    if (!LicenceWriteScope.canWrite(context)) {
+    if (!widget.canEditAlerts || !LicenceWriteScope.canWriteNow(context)) {
       return;
     }
     await showAddFamilyMemberSheet(
       context,
       factory: context.read<PatientsFactory>(),
       patientId: widget.patientId,
+      canCreate: widget.canCreate,
     );
   }
 
@@ -153,7 +162,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     }
     _recheckAsked = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && LicenceWriteScope.canWrite(context)) {
+      if (mounted && LicenceWriteScope.canWriteNow(context)) {
         _openAlerts(p);
       }
     });
@@ -180,17 +189,17 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
   }
 
   Future<void> _merge() async {
-    if (!LicenceWriteScope.canWrite(context)) {
+    if (!LicenceWriteScope.canWriteNow(context)) {
       return;
     }
     final GoRouter router = GoRouter.of(context);
-    final bool? done = await showMergePatientsSheet(
+    final String? survivor = await showMergePatientsSheet(
       context,
       factory: context.read<PatientsFactory>(),
       patientId: widget.patientId,
     );
-    if (done == true && mounted) {
-      router.go(AppRoutes.patients);
+    if (survivor != null && mounted) {
+      router.go(AppRoutes.patient(survivor));
     }
   }
 
@@ -287,6 +296,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
               memberNo: p.payerMemberNo,
               payerKinds: widget.payerKinds,
               canEdit: widget.canEditAlerts,
+              canAddPayer: widget.canManagePayers,
             ),
             PatientConsentSection(
               patientId: p.id,
@@ -294,7 +304,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
               email: p.email,
               canEdit: widget.canEditAlerts,
             ),
-            FamilyPanel(patientId: p.id, onAdd: _addFamily),
+            FamilyPanel(patientId: p.id, onAdd: widget.canEditAlerts ? _addFamily : null),
             const SizedBox(height: AppSizes.s16),
             const PatientHistorySection(),
             const SizedBox(height: AppSizes.s16),

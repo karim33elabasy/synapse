@@ -1853,3 +1853,5 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `patients.payer.change` | تغيير | Change |
 | `patients.payer.remove` | شيلي الجهة | Remove payer |
 | `patients.flag.toggle_fail` | معرفناش نغيّر العلامة. جرّبي تاني. | Could not change the flag. Try again. |
+| `patients.merge.valueEmpty` | مش متسجّل | Not set |
+| `common.save` | حفظ | Save |

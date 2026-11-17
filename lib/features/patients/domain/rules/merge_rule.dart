@@ -32,8 +32,8 @@ class MergeField extends Equatable {
 
 /// Pure rules for folding a duplicate patient into the older record (spec 009 DC §2).
 abstract class MergeRule {
-  /// Ticket statuses that no longer block a merge.
-  static const Set<String> finishedTicket = <String>{'done', 'left', 'undone'};
+  /// Ticket statuses that block a merge (the same set the server checks).
+  static const Set<String> openTicket = <String>{'waiting', 'called', 'in_room'};
 
   static const String oldPhoneNote = 'Old phone: ';
 
@@ -58,7 +58,7 @@ abstract class MergeRule {
     return c != 0 ? c < 0 : a.id.compareTo(b.id) <= 0;
   }
 
-  /// [openTickets] maps a patient id to the status of its latest ticket, if any.
+  /// [openTickets] maps a patient id to the status of one of its tickets, if any.
   static List<MergeBlocker> blockers(
     PatientEntity a,
     PatientEntity b,
@@ -71,7 +71,7 @@ abstract class MergeRule {
       if (a.isMerged) MergeBlocker(MergeBlockerKind.alreadyMerged, patientId: a.id),
       if (b.isMerged) MergeBlocker(MergeBlockerKind.alreadyMerged, patientId: b.id),
       for (final PatientEntity p in <PatientEntity>[a, b])
-        if (openTickets[p.id] case final String s when !finishedTicket.contains(s))
+        if (openTickets[p.id] case final String s when openTicket.contains(s))
           MergeBlocker(MergeBlockerKind.openTicket, patientId: p.id),
     ];
   }
@@ -104,8 +104,12 @@ abstract class MergeRule {
     ];
   }
 
-  /// The column values the survivor ends with. A phone that is dropped moves to `phone2`
-  /// when that is empty, otherwise into the notes as "Old phone: ...".
+  /// Longest notes the server keeps (`merge_contacts` cuts to the same length).
+  static const int maxNotes = 2000;
+
+  /// The column values the survivor ends with, the same as the server's `merge_contacts`
+  /// computes them. The primary phone that loses is never lost: it moves to `phone2` when that
+  /// is empty, otherwise into the notes as "Old phone: ...".
   static Map<String, Object?> apply(
     PatientEntity survivor,
     PatientEntity merged,
@@ -123,29 +127,24 @@ abstract class MergeRule {
     final Map<String, Object?> out = <String, Object?>{
       for (final String f in fieldNames) f: pick(f),
     };
-    final String? phone = out[ContactsCols.phoneE164] as String?;
+    final String? kept = out[ContactsCols.phoneE164] as String?;
     String? phone2 = out[ContactsCols.phone2] as String?;
     String? notes = out[ContactsCols.notes] as String?;
-    final Set<String> seen = <String>{?phone, ?phone2};
-    for (final String? p in <String?>[
-      survivor.phone,
-      survivor.phone2,
-      merged.phone,
-      merged.phone2,
-    ]) {
-      final String? v = _clean(p);
-      if (v == null || seen.contains(v)) {
-        continue;
-      }
-      seen.add(v);
+    final String? dropped = _clean(
+      choices[ContactsCols.phoneE164] == MergeSide.merged ? survivor.phone : merged.phone,
+    );
+    if (dropped != null && dropped != kept && dropped != phone2) {
       if (phone2 == null) {
-        phone2 = v;
+        phone2 = dropped;
       } else {
-        notes = notes == null ? '$oldPhoneNote$v' : '$notes\n$oldPhoneNote$v';
+        final String joined = '${notes ?? ''}\n$oldPhoneNote$dropped'.trim();
+        notes = joined.length > maxNotes ? joined.substring(0, maxNotes) : joined;
       }
     }
     out[ContactsCols.phone2] = phone2;
     out[ContactsCols.notes] = notes;
+    // A family survives the merge: the survivor keeps its own, else takes the merged one's.
+    out[ContactsCols.familyId] = survivor.familyId ?? merged.familyId;
     return out;
   }
 

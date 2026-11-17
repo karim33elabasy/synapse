@@ -127,7 +127,7 @@ class _AlertSheetState extends State<AlertSheet> {
   });
 
   void _save() {
-    if (!LicenceWriteScope.canWrite(context)) {
+    if (!LicenceWriteScope.canWriteNow(context)) {
       return;
     }
     final PatientAlertsCubit cubit = context.read<PatientAlertsCubit>();

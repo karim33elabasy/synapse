@@ -18,4 +18,14 @@ class LicenceWriteScope {
       return true;
     }
   }
+
+  /// The same answer, read once: for tap handlers and other callbacks outside `build`, where
+  /// `canWrite` (a `select`) is not allowed.
+  static bool canWriteNow(BuildContext context) {
+    try {
+      return context.read<LicenceCubit>().state.canWrite;
+    } on ProviderNotFoundException {
+      return true;
+    }
+  }
 }

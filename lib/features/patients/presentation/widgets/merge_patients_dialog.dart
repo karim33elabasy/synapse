@@ -18,6 +18,7 @@ import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/app_value_text.dart';
 import 'package:synapse/core/widgets/draft_scope.dart';
 import 'package:synapse/features/patients/domain/entities/merge_preview.dart';
 import 'package:synapse/features/patients/domain/entities/merge_request.dart';
@@ -28,13 +29,13 @@ import 'package:synapse/features/patients/presentation/manager/watch_patients_cu
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 
 /// Opens the three-step merge: pick the other record, compare, confirm.
-/// Resolves true when the merge went through.
-Future<bool?> showMergePatientsSheet(
+/// Resolves to the kept (survivor) patient's id when the merge went through.
+Future<String?> showMergePatientsSheet(
   BuildContext context, {
   required PatientsFactory factory,
   required String patientId,
 }) {
-  return showAppSideSheet<bool>(
+  return showAppSideSheet<String>(
     context,
     builder: (_) => MultiBlocProvider(
       providers: <BlocProvider<dynamic>>[
@@ -96,6 +97,10 @@ class _MergePatientsSheetState extends State<MergePatientsSheet> {
       PatientsStrings.mergeConfirmWord.tr().trim().toLowerCase();
 
   Future<void> _close() async {
+    // Never leave mid-save: the write would finish with nobody to report it.
+    if (context.read<MergeCubit>().state is SavingMergeState) {
+      return;
+    }
     if (_other != null || _reason.text.isNotEmpty) {
       final bool discard = await showAppConfirm(
         context,
@@ -138,7 +143,13 @@ class _MergePatientsSheetState extends State<MergePatientsSheet> {
 
   void _submit() {
     final PatientSummaryEntity? other = _other;
-    if (other == null || !_confirmed || !LicenceWriteScope.canWrite(context)) {
+    final MergePreviewState ps = context.read<MergePreviewCubit>().state;
+    if (other == null ||
+        !_confirmed ||
+        ps is! LoadedMergePreviewState ||
+        !ps.preview.canMerge ||
+        context.read<MergeCubit>().state is SavingMergeState ||
+        !LicenceWriteScope.canWriteNow(context)) {
       return;
     }
     context.read<MergeCubit>().merge(
@@ -153,7 +164,8 @@ class _MergePatientsSheetState extends State<MergePatientsSheet> {
   void _onState(BuildContext context, MergeState state) {
     if (state is DoneMergeState) {
       AppToast.show(context, message: PatientsStrings.mergeDone.tr(), tone: AppTone.success);
-      Navigator.of(context).pop(true);
+      final MergePreviewState ps = context.read<MergePreviewCubit>().state;
+      Navigator.of(context).pop(ps is LoadedMergePreviewState ? ps.preview.survivor.id : null);
     } else if (state is FailureMergeState) {
       AppToast.show(context, message: state.failure.messageKey.tr(), tone: AppTone.danger);
     }
@@ -282,7 +294,7 @@ class _MergePatientsSheetState extends State<MergePatientsSheet> {
                   AppListTile(
                     key: ValueKey<String>('merge_pick_${p.id}'),
                     title: p.fullName,
-                    subtitle: Text(p.phone),
+                    subtitle: AppPhoneText(p.phone),
                     onPressed: () => _pick(p),
                   ),
               ],
@@ -309,7 +321,7 @@ class _MergePatientsSheetState extends State<MergePatientsSheet> {
     _ => PatientsStrings.fieldNotes,
   }.tr();
 
-  String _value(String? v) => v == null || v.isEmpty ? PatientsStrings.payerNone.tr() : v;
+  String _value(String? v) => v == null || v.isEmpty ? PatientsStrings.mergeValueEmpty.tr() : v;
 
   Widget _compareStep(BuildContext context, MergePreviewState ps) {
     final AppColors c = context.colors;

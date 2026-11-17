@@ -440,6 +440,8 @@ abstract class AppRouter {
                         canSeeAlerts: _can(c, Permission.patientsAlertsView),
                         canEditAlerts: _can(c, Permission.patientsEdit),
                         canMerge: _can(c, Permission.patientsMerge),
+                        canCreate: _can(c, Permission.patientsCreate),
+                        canManagePayers: _can(c, Permission.settingsClinic),
                         payerKinds: <PayerKind>[
                           for (final String k
                               in getIt<ClinicRulesWatcher>().current.patients.payerKinds)

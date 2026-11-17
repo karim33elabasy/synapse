@@ -81,7 +81,9 @@ class FlagsPage extends StatelessWidget {
                             ),
                           ),
                         AppStatusChip(label: f.nameFor(lang), tone: flagTone(f.colorIndex)),
-                        Expanded(child: UseCount(future: cubit.use(f.id))),
+                        Expanded(
+                          child: UseCount(id: f.id, load: cubit.use),
+                        ),
                         if (writable) ...<Widget>[
                           AppSegmented<bool>(
                             key: ValueKey<String>('flag_active_${f.id}'),
@@ -207,69 +209,72 @@ class _FlagEditDialogState extends State<_FlagEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AppDialog(
-      title: PatientsStrings.flagsSettingsTitle.tr(),
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSizes.s12,
-        children: <Widget>[
-          AppTextField(
-            controller: _name,
-            label: PatientsStrings.payersName.tr(),
-            maxLength: 30,
-            autofocus: true,
-          ),
-          AppTextField(controller: _ar, label: PatientsStrings.payersNameAr.tr(), maxLength: 30),
-          AppTextField(
-            controller: _en,
-            label: PatientsStrings.payersNameEn.tr(),
-            maxLength: 30,
-            ltr: true,
-          ),
-          Text(PatientsStrings.flagsColour.tr(), style: context.type.bodyStrong),
-          Wrap(
-            spacing: AppSizes.s8,
-            runSpacing: AppSizes.s8,
-            children: <Widget>[
-              for (int i = 0; i < 8; i++)
-                InkWell(
-                  key: ValueKey<String>('flag_colour_$i'),
-                  borderRadius: BorderRadius.circular(AppSizes.s8),
-                  onTap: () => setState(() => _colour = i),
-                  child: Container(
-                    padding: const EdgeInsets.all(AppSizes.s4),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppSizes.s8),
-                      border: Border.all(
-                        color: _colour == i ? context.colors.primary : context.colors.border,
-                        width: 2,
+    return PopScope(
+      canPop: !_saving,
+      child: AppDialog(
+        title: PatientsStrings.flagsSettingsTitle.tr(),
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSizes.s12,
+          children: <Widget>[
+            AppTextField(
+              controller: _name,
+              label: PatientsStrings.payersName.tr(),
+              maxLength: 30,
+              autofocus: true,
+            ),
+            AppTextField(controller: _ar, label: PatientsStrings.payersNameAr.tr(), maxLength: 30),
+            AppTextField(
+              controller: _en,
+              label: PatientsStrings.payersNameEn.tr(),
+              maxLength: 30,
+              ltr: true,
+            ),
+            Text(PatientsStrings.flagsColour.tr(), style: context.type.bodyStrong),
+            Wrap(
+              spacing: AppSizes.s8,
+              runSpacing: AppSizes.s8,
+              children: <Widget>[
+                for (int i = 0; i < 8; i++)
+                  InkWell(
+                    key: ValueKey<String>('flag_colour_$i'),
+                    borderRadius: BorderRadius.circular(AppSizes.s8),
+                    onTap: () => setState(() => _colour = i),
+                    child: Container(
+                      padding: const EdgeInsets.all(AppSizes.s4),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppSizes.s8),
+                        border: Border.all(
+                          color: _colour == i ? context.colors.primary : context.colors.border,
+                          width: 2,
+                        ),
+                      ),
+                      child: AppStatusChip(
+                        label: _name.text.trim().isEmpty ? '${i + 1}' : _name.text.trim(),
+                        tone: flagTone(i),
                       ),
                     ),
-                    child: AppStatusChip(
-                      label: _name.text.trim().isEmpty ? '${i + 1}' : _name.text.trim(),
-                      tone: flagTone(i),
-                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
+            if (_error != null)
+              Text(_error!, style: context.type.body.copyWith(color: context.colors.danger)),
+          ],
+        ),
+        actions: <Widget>[
+          AppButton(
+            label: CommonStrings.cancel.tr(),
+            variant: AppButtonVariant.ghost,
+            onPressed: _saving ? null : () => Navigator.of(context).pop(),
           ),
-          if (_error != null)
-            Text(_error!, style: context.type.body.copyWith(color: context.colors.danger)),
+          AppButton(
+            label: CommonStrings.save.tr(),
+            isLoading: _saving,
+            onPressed: _saving ? null : _save,
+          ),
         ],
       ),
-      actions: <Widget>[
-        AppButton(
-          label: CommonStrings.cancel.tr(),
-          variant: AppButtonVariant.ghost,
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
-        ),
-        AppButton(
-          label: PatientsStrings.payerSaved.tr(),
-          isLoading: _saving,
-          onPressed: _saving ? null : _save,
-        ),
-      ],
     );
   }
 }

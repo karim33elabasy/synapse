@@ -16,6 +16,7 @@ import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/app_value_text.dart';
 import 'package:synapse/core/widgets/draft_scope.dart';
 import 'package:synapse/features/patients/domain/entities/family_role.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
@@ -30,6 +31,7 @@ Future<bool?> showAddFamilyMemberSheet(
   BuildContext context, {
   required PatientsFactory factory,
   required String patientId,
+  bool canCreate = false,
 }) {
   return showAppSideSheet<bool>(
     context,
@@ -38,14 +40,22 @@ Future<bool?> showAddFamilyMemberSheet(
         BlocProvider<JoinFamilyCubit>(create: (_) => factory.createJoinFamilyCubit()),
         BlocProvider<WatchPatientsCubit>(create: (_) => factory.createSearchCubit()..watch()),
       ],
-      child: AddFamilyMemberSheet(patientId: patientId, factory: factory),
+      child: AddFamilyMemberSheet(patientId: patientId, factory: factory, canCreate: canCreate),
     ),
   );
 }
 
 /// Pick an existing patient (or register a new one), choose the relation, save.
 class AddFamilyMemberSheet extends StatefulWidget {
-  const AddFamilyMemberSheet({required this.patientId, required this.factory, super.key});
+  const AddFamilyMemberSheet({
+    required this.patientId,
+    required this.factory,
+    this.canCreate = false,
+    super.key,
+  });
+
+  /// May register a brand-new patient from here (permission `patients.create`).
+  final bool canCreate;
 
   final String patientId;
   final PatientsFactory factory;
@@ -85,6 +95,9 @@ class _AddFamilyMemberSheetState extends State<AddFamilyMemberSheet> {
   }
 
   Future<void> _close() async {
+    if (context.read<JoinFamilyCubit>().state is SavingJoinFamilyState) {
+      return;
+    }
     if (_picked != null) {
       final bool discard = await showAppConfirm(
         context,
@@ -102,6 +115,9 @@ class _AddFamilyMemberSheetState extends State<AddFamilyMemberSheet> {
   }
 
   Future<void> _registerNew() async {
+    if (!widget.canCreate || !LicenceWriteScope.canWriteNow(context)) {
+      return;
+    }
     final RegisterSheetResult? result = await showRegisterPatientSheet(
       context,
       factory: widget.factory,
@@ -133,16 +149,16 @@ class _AddFamilyMemberSheetState extends State<AddFamilyMemberSheet> {
   }
 
   void _save() {
+    final JoinFamilyCubit cubit = context.read<JoinFamilyCubit>();
+    if (cubit.state is SavingJoinFamilyState || !LicenceWriteScope.canWriteNow(context)) {
+      return;
+    }
     final PatientSummaryEntity? p = _picked;
     if (p == null) {
       _searchFocus.requestFocus();
       return;
     }
-    context.read<JoinFamilyCubit>().join(
-      patientId: widget.patientId,
-      relativeId: p.id,
-      role: _role.value,
-    );
+    cubit.join(patientId: widget.patientId, relativeId: p.id, role: _role.value);
   }
 
   void _onState(BuildContext context, JoinFamilyState state) {
@@ -245,7 +261,7 @@ class _AddFamilyMemberSheetState extends State<AddFamilyMemberSheet> {
                 AppListTile(
                   key: ValueKey<String>('family_result_${p.id}'),
                   title: p.fullName,
-                  subtitle: Text(p.phone),
+                  subtitle: AppPhoneText(p.phone),
                   onPressed: () => setState(() => _picked = p),
                 ),
             ],
@@ -253,7 +269,7 @@ class _AddFamilyMemberSheetState extends State<AddFamilyMemberSheet> {
         },
       ),
       const SizedBox(height: AppSizes.s12),
-      if (LicenceWriteScope.canWrite(context))
+      if (widget.canCreate && LicenceWriteScope.canWrite(context))
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: AppButton(

@@ -32,10 +32,12 @@ class LocalMergeDatasource implements MainMergeDatasource {
       'SELECT * FROM ${Tables.contacts} WHERE ${CommonCols.id} = ? '
       'AND ${CommonCols.deletedAt} IS NULL';
 
-  /// The latest ticket of a patient; the rule only blocks on one that is still open.
-  static const String _latestTicket =
+  /// Any ticket of the patient that is still open. Not just the latest: an older ticket left
+  /// waiting still blocks, the same as on the server (P0012).
+  static final String _openTicket =
       'SELECT status FROM ${Tables.queueTickets} WHERE contact_id = ? '
-      'AND ${CommonCols.deletedAt} IS NULL ORDER BY ${CommonCols.createdAt} DESC LIMIT 1';
+      'AND ${CommonCols.deletedAt} IS NULL '
+      "AND status IN (${MergeRule.openTicket.map((String s) => "'$s'").join(', ')}) LIMIT 1";
 
   static String _count(String table) =>
       'SELECT COUNT(*) AS n FROM $table WHERE contact_id = ? AND ${CommonCols.deletedAt} IS NULL';
@@ -70,7 +72,7 @@ class LocalMergeDatasource implements MainMergeDatasource {
     final PatientEntity pb = await _patient(get, b);
     final Map<String, String> tickets = <String, String>{};
     for (final PatientEntity p in <PatientEntity>[pa, pb]) {
-      final DbRow? t = await get(_latestTicket, <Object?>[p.id]);
+      final DbRow? t = await get(_openTicket, <Object?>[p.id]);
       final String? status = t?['status'] as String?;
       if (status != null) {
         tickets[p.id] = status;
@@ -114,6 +116,7 @@ class LocalMergeDatasource implements MainMergeDatasource {
       await tx.update(Tables.contacts, p.survivor.id, values);
       await tx.update(Tables.contacts, p.merged.id, <String, Object?>{
         ContactsCols.mergedIntoId: p.survivor.id,
+        ContactsCols.lifecycle: 'merged',
       });
     });
   }

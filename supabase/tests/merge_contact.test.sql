@@ -119,7 +119,7 @@ select throws_ok(
 select throws_ok($$ select public.merge_contact('c0000000-0000-4000-8000-000000000001', 'DELETE', '{}'::jsonb, now()) $$, 'P0001', 'invalid_op', 'an unknown operation is refused');
 
 -- Search text is computed on the server from the merged state (same rules as the app).
-select is((select search_text from public.contacts where id = 'c0000000-0000-4000-8000-000000000001'), 'renamed later 201012345678 01012345678 201112223334 01112223334 aa-a-000001', 'search text follows the merged name and phones');
+select is((select search_text from public.contacts where id = 'c0000000-0000-4000-8000-000000000001'), 'renamed later 201012345678 01012345678 1012345678 201112223334 01112223334 1112223334 aa-a-000001', 'search text follows the merged name and phones');
 select is(public.search_normalize('أَحْمَد إبراهيم ٠١٢ ۰۱۲ ة ى ؤ ئ'), 'احمد ابراهيم 012 012 ه ي و ي', 'search_normalize: diacritics, letters and digits');
 select is(public.search_normalize('  Mona   ALI '), 'mona ali', 'search_normalize: lower case and single spaces');
 

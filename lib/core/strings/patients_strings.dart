@@ -316,4 +316,5 @@ abstract class PatientsStrings {
   static const String payerChange = 'patients.payer.change';
   static const String payerRemove = 'patients.payer.remove';
   static const String flagToggleFail = 'patients.flag.toggle_fail';
+  static const String mergeValueEmpty = 'patients.merge.valueEmpty';
 }

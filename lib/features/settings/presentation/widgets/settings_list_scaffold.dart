@@ -115,14 +115,31 @@ class SettingsListScaffold<T> extends StatelessWidget {
 }
 
 /// "{n} patients" next to a row; hidden while the count loads.
-class UseCount extends StatelessWidget {
-  const UseCount({required this.future, super.key});
-  final Future<int> future;
+/// How many patients use a row. The count is read once per row, not on every rebuild.
+class UseCount extends StatefulWidget {
+  const UseCount({required this.id, required this.load, super.key});
+  final String id;
+  final Future<int> Function(String id) load;
+
+  @override
+  State<UseCount> createState() => _UseCountState();
+}
+
+class _UseCountState extends State<UseCount> {
+  late Future<int> _future = widget.load(widget.id);
+
+  @override
+  void didUpdateWidget(UseCount old) {
+    super.didUpdateWidget(old);
+    if (old.id != widget.id) {
+      _future = widget.load(widget.id);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<int>(
-      future: future,
+      future: _future,
       builder: (BuildContext context, AsyncSnapshot<int> snap) {
         if (!snap.hasData) return const SizedBox.shrink();
         return Text(

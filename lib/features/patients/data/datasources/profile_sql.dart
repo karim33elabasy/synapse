@@ -67,7 +67,16 @@ abstract class ProfileSql {
       'SELECT * FROM ${Tables.contactFlags} '
       'WHERE $_alive AND ${ContactFlagsCols.contactId} = ?';
 
-  static const String flagLink = 'SELECT * FROM ${Tables.contactFlags} WHERE ${CommonCols.id} = ?';
+  /// The link of flag ?2 on patient ?1, live one first. Looked up by the pair, not the id: a
+  /// merge moves links to the survivor with their old ids.
+  static const String flagLink =
+      'SELECT * FROM ${Tables.contactFlags} WHERE ${ContactFlagsCols.contactId} = ? '
+      'AND ${ContactFlagsCols.flagId} = ? ORDER BY ${CommonCols.deletedAt} IS NULL DESC LIMIT 1';
+
+  /// A live, unmerged patient (a guardian link must point at one).
+  static const String liveContact =
+      'SELECT ${CommonCols.id} FROM ${Tables.contacts} WHERE ${CommonCols.id} = ? '
+      'AND ${CommonCols.deletedAt} IS NULL AND ${ContactsCols.mergedIntoId} IS NULL';
 
   /// Consents are per address, shared by everyone on that number. Live consents on the
   /// phones and email of contact ?1.

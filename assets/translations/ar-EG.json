@@ -9,7 +9,8 @@
     "close": "إغلاق",
     "reason": {
       "typed": "أو اكتبي سبب تاني"
-    }
+    },
+    "save": "حفظ"
   },
   "errors": {
     "generic": "حصلت مشكلة. جرّب تاني.",
@@ -370,7 +371,8 @@
       "kept_record": "هيفضل: {}",
       "folded_record": "هيتدمج: {}",
       "merged_banner": "الملف ده اتدمج في مريض تاني. بقى سجل للقراءة بس.",
-      "open_survivor": "افتحي الملف الأساسي"
+      "open_survivor": "افتحي الملف الأساسي",
+      "valueEmpty": "مش متسجّل"
     },
     "errors": {
       "pregnancy_needs_female": "الحمل يُضاف للمريضة الأنثى فقط.",
