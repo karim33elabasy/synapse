@@ -22,7 +22,10 @@ typedef DayGridDrop =
 /// The calendar's day: one column per doctor on a time ruler, the doctor's working hours as a
 /// light band, and each booking as a block at its time. A block is dragged to another time or
 /// another doctor to move it; the move is checked like any change of time.
-class DayGrid extends StatelessWidget {
+///
+/// The grid scrolls down through the hours and sideways through the doctors. The doctors' names
+/// stay at the top and the time ruler stays at the start, so a booking can always be read.
+class DayGrid extends StatefulWidget {
   const DayGrid({
     required this.day,
     required this.doctors,
@@ -33,6 +36,7 @@ class DayGrid extends StatelessWidget {
     required this.onOpen,
     required this.canMove,
     required this.onDrop,
+    this.verticalController,
     super.key,
   });
 
@@ -46,10 +50,59 @@ class DayGrid extends StatelessWidget {
   final bool canMove;
   final DayGridDrop onDrop;
 
+  /// Scrolls the hours. The screen passes its own to follow the scroll (the collapsing header).
+  final ScrollController? verticalController;
+
   static const int slotMin = 15;
   static const double slotHeight = 22;
   static const double columnWidth = 220;
   static const double rulerWidth = 64;
+
+  /// The part that scrolls: its height is what the user sees of the day.
+  static const ValueKey<String> viewportKey = ValueKey<String>('day_grid_viewport');
+
+  @override
+  State<DayGrid> createState() => _DayGridState();
+}
+
+class _DayGridState extends State<DayGrid> {
+  /// The columns' sideways scroll, and the row of names that follows it.
+  final ScrollController _columns = ScrollController();
+  final ScrollController _names = ScrollController();
+
+  DateTime get day => widget.day;
+  List<DoctorEntity> get doctors => widget.doctors;
+  List<AppointmentEntity> get appointments => widget.appointments;
+  Map<String, DoctorHours> get hours => widget.hours;
+  Set<String> get clashIds => widget.clashIds;
+  bool Function(AppointmentEntity a) get isLate => widget.isLate;
+  void Function(AppointmentEntity a) get onOpen => widget.onOpen;
+  bool get canMove => widget.canMove;
+  DayGridDrop get onDrop => widget.onDrop;
+
+  static const int slotMin = DayGrid.slotMin;
+  static const double slotHeight = DayGrid.slotHeight;
+  static const double columnWidth = DayGrid.columnWidth;
+  static const double rulerWidth = DayGrid.rulerWidth;
+
+  @override
+  void initState() {
+    super.initState();
+    _columns.addListener(_followColumns);
+  }
+
+  void _followColumns() {
+    if (_names.hasClients && _names.offset != _columns.offset) {
+      _names.jumpTo(_columns.offset);
+    }
+  }
+
+  @override
+  void dispose() {
+    _columns.dispose();
+    _names.dispose();
+    super.dispose();
+  }
 
   double _y(int minute, int start) => (minute - start) / slotMin * slotHeight;
 
@@ -86,32 +139,72 @@ class DayGrid extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (walkIns.isNotEmpty)
+          // One line that scrolls sideways: many walk-ins never push the grid down.
           Padding(
             padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
-            child: Wrap(
-              spacing: AppSizes.s8,
-              runSpacing: AppSizes.s8,
-              children: <Widget>[
-                for (final AppointmentEntity a in walkIns)
-                  AppStatusChip(
-                    label:
-                        '${a.bookingNo != null ? '#${a.bookingNo} · ' : ''}${BookingStrings.walkInNoTime.tr()} · ${a.patientName ?? ''}',
-                    tone: appointmentStatusTone(a.status),
-                  ),
-              ],
-            ),
-          ),
-        Expanded(
-          child: SingleChildScrollView(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSizes.s8,
                 children: <Widget>[
-                  _ruler(context, start, end, height),
-                  for (final DoctorEntity d in doctors) _column(context, d, start, end, height),
+                  for (final AppointmentEntity a in walkIns)
+                    AppStatusChip(
+                      label:
+                          '${a.bookingNo != null ? '#${a.bookingNo} · ' : ''}${BookingStrings.walkInNoTime.tr()} · ${a.patientName ?? ''}',
+                      tone: appointmentStatusTone(a.status),
+                    ),
                 ],
               ),
+            ),
+          ),
+        // The doctors' names: they follow the columns sideways and never scroll away.
+        Row(
+          children: <Widget>[
+            const SizedBox(width: rulerWidth),
+            Expanded(
+              child: IgnorePointer(
+                child: SingleChildScrollView(
+                  controller: _names,
+                  scrollDirection: Axis.horizontal,
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: Row(
+                    children: <Widget>[
+                      for (final DoctorEntity d in doctors)
+                        Container(
+                          width: columnWidth,
+                          margin: const EdgeInsetsDirectional.only(end: AppSizes.s8),
+                          child: _header(context, d.displayName),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            key: DayGrid.viewportKey,
+            controller: widget.verticalController,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                // The ruler is outside the sideways scroll, so the time is always in view.
+                _ruler(context, start, end, height),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _columns,
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        for (final DoctorEntity d in doctors)
+                          _column(context, d, start, end, height),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -136,27 +229,20 @@ class DayGrid extends StatelessWidget {
     final AppColors c = context.colors;
     return SizedBox(
       width: rulerWidth,
-      child: Column(
+      height: height,
+      child: Stack(
         children: <Widget>[
-          _header(context, ''),
-          SizedBox(
-            height: height,
-            child: Stack(
-              children: <Widget>[
-                for (int m = start; m < end; m += 60)
-                  PositionedDirectional(
-                    top: _y(m, start),
-                    start: 0,
-                    end: AppSizes.s8,
-                    child: Text(
-                      clockText(m),
-                      textAlign: TextAlign.end,
-                      style: context.type.caption.copyWith(color: c.textMuted),
-                    ),
-                  ),
-              ],
+          for (int m = start; m < end; m += 60)
+            PositionedDirectional(
+              top: _y(m, start),
+              start: 0,
+              end: AppSizes.s8,
+              child: Text(
+                clockText(m),
+                textAlign: TextAlign.end,
+                style: context.type.caption.copyWith(color: c.textMuted),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -173,7 +259,6 @@ class DayGrid extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _header(context, d.displayName),
           _DropColumn(
             enabled: canMove,
             doctorId: d.id,

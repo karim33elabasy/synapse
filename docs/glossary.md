@@ -1997,3 +1997,5 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.spread.apply` | طبّق | Apply |
 | `booking_policy.spread.done` | اتظبط في {} فروع | Set in {} branches |
 | `booking_policy.scoped_note` | تقدر تظبط السياسات لفروعك ودكاترتها بس. | You can set policies only for your branches and their doctors. |
+| `booking.calendar.show_all` | اعرضي كل الأدوات | Show all controls |
+| `booking.calendar.show_less` | اعرضي أقل | Show less |
