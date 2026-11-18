@@ -431,6 +431,7 @@ abstract class AppRouter {
                         recordCallTryUsecase: getIt(),
                         watchMoneyTasksUsecase: getIt(),
                         finishMoneyTaskUsecase: getIt(),
+                        closePastDaysUsecase: getIt(),
                       )..start(),
                       child: DeskPage(
                         clock: getIt(),

@@ -16,6 +16,9 @@ abstract class QueueRepo {
 
   Future<Either<Failure, Unit>> reconcile();
 
+  /// Closes tickets left open on past days; how many were closed.
+  Future<Either<Failure, int>> closePastDays();
+
   Future<Either<Failure, TicketEntity>> arrive(ArriveParams params);
 
   Future<Either<Failure, TicketEntity>> addWalkIn(WalkInParams params);

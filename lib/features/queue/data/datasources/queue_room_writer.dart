@@ -112,6 +112,38 @@ class QueueRoomWriter {
     });
   }
 
+  /// Closes tickets left open on past days (before [today], `yyyy-MM-dd`): someone in the room or
+  /// called but never confirmed is taken as seen (done), someone still waiting as did not come
+  /// (left). Each is a logged step like any other. Returns how many were closed.
+  Future<int> closePastDays(String today) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final List<DbRow> open = await tx.getAll(
+        'SELECT id FROM ${Tables.queueTickets} '
+        "WHERE date < ? AND status IN ('waiting', 'called', 'in_room') AND deleted_at IS NULL",
+        <Object?>[today],
+      );
+      final String at = _stamp;
+      int closed = 0;
+      for (final DbRow o in open) {
+        final DbRow? row = await tx.getOptional(ticketById, <Object?>[o['id']]);
+        if (row == null) {
+          continue;
+        }
+        final TicketStatus s = TicketStatus.fromValue(row['status']);
+        if (s == TicketStatus.waiting) {
+          await markLeft(tx, row, at);
+          await _logged(tx, row, QueueMoveAction.left, TicketStatus.left, at);
+        } else {
+          final String? since = (row['in_room_at'] as String?) ?? (row['called_at'] as String?);
+          await _finish(tx, row, at, inRoomAt: s == TicketStatus.called ? (since ?? at) : null);
+          await _logged(tx, row, QueueMoveAction.done, TicketStatus.done, at);
+        }
+        closed++;
+      }
+      return closed;
+    });
+  }
+
   /// "Left": the patient went home before going in; the booking counts as "did not come".
   Future<NextInResult> left(String ticketId) {
     return db.writeTransaction((DbTransaction tx) async {

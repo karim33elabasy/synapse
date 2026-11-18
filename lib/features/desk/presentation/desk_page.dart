@@ -199,6 +199,12 @@ class _DeskPageState extends State<DeskPage> {
         AppToast.show(context, message: DeskStrings.deskAlreadyChanged.tr(), tone: AppTone.warning);
       case DeskNotice.queueEmpty:
         AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
+      case DeskNotice.pastClosed:
+        AppToast.show(
+          context,
+          message: DeskStrings.deskPastClosed.tr(args: <String>[s.noticeSubject ?? '']),
+          tone: AppTone.info,
+        );
     }
   }
 

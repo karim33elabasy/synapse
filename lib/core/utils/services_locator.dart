@@ -515,6 +515,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchWaitingCountsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchQueueMovesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ReconcileTicketsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ClosePastDaysUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ArriveUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => AddWalkInUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => UndoArrivalUsecase(repo: getIt()));

@@ -87,6 +87,16 @@ class ReconcileTicketsUsecase extends MainUsecase<Unit, NoParams> {
   Future<Either<Failure, Unit>> call({required NoParams params}) => repo.reconcile();
 }
 
+/// Closes tickets left open on past days (start of the Desk); how many were closed.
+class ClosePastDaysUsecase extends MainUsecase<int, NoParams> {
+  const ClosePastDaysUsecase({required this.repo});
+
+  final QueueRepo repo;
+
+  @override
+  Future<Either<Failure, int>> call({required NoParams params}) => repo.closePastDays();
+}
+
 class ArriveUsecase extends MainUsecase<TicketEntity, ArriveParams> {
   const ArriveUsecase({required this.repo});
 

@@ -36,6 +36,9 @@ class QueueRepoImpl with RepoExecutor implements QueueRepo {
   Future<Either<Failure, Unit>> reconcile() => _unit(datasource.reconcile);
 
   @override
+  Future<Either<Failure, int>> closePastDays() => execute(datasource.closePastDays);
+
+  @override
   Future<Either<Failure, TicketEntity>> arrive(ArriveParams params) =>
       execute(() => datasource.arrive(params));
 

@@ -73,6 +73,9 @@ class LocalQueueDatasource {
   /// Raises today's ticket counter (start of the queue screen).
   Future<void> reconcile() => numbering.reconcileTickets(_today);
 
+  /// Closes tickets left open on past days; how many were closed.
+  Future<int> closePastDays() => room.closePastDays(_today);
+
   Future<TicketEntity> _insertTicket(
     DbTransaction tx, {
     required AppointmentEntity a,

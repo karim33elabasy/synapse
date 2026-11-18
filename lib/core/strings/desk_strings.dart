@@ -139,4 +139,5 @@ abstract class DeskStrings {
   static const String deskBackInRoom = 'desk.undo_last.back.in_room';
   static const String deskBackDone = 'desk.undo_last.back.done';
   static const String deskBackLeft = 'desk.undo_last.back.left';
+  static const String deskPastClosed = 'desk.past_closed';
 }

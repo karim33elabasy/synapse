@@ -3496,7 +3496,8 @@
         "done": "done",
         "left": "left"
       }
-    }
+    },
+    "past_closed": "{} patients left open from past days were closed (in or called: seen; waiting: did not come)."
   },
   "room": {
     "title": "Room",

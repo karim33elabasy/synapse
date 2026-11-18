@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/policy_repository.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
@@ -36,7 +37,7 @@ import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
 
 /// What the page should tell the receptionist after an action.
-enum DeskNotice { none, done, outDone, changed, queueEmpty, called, wentIn }
+enum DeskNotice { none, done, outDone, changed, queueEmpty, called, wentIn, pastClosed }
 
 /// Result of pressing [Arrived].
 enum ArrivedOutcome { arrived, needsProfile, failed }
@@ -178,6 +179,7 @@ class DeskCubit extends Cubit<DeskState> {
     this.recordCallTryUsecase,
     this.watchMoneyTasksUsecase,
     this.finishMoneyTaskUsecase,
+    this.closePastDaysUsecase,
   }) : super(const DeskState());
 
   final String branchId;
@@ -219,6 +221,9 @@ class DeskCubit extends Cubit<DeskState> {
   final WatchBranchMoneyTasksUsecase? watchMoneyTasksUsecase;
   final FinishMoneyTaskUsecase? finishMoneyTaskUsecase;
 
+  /// Closes tickets left open on past days when the Desk opens. Null: not done.
+  final ClosePastDaysUsecase? closePastDaysUsecase;
+
   StreamSubscription<DeskSnapshot>? _snap;
   StreamSubscription<Either<Failure, List<MoneyTask>>>? _money;
   StreamSubscription<Either<Failure, DeskDuties>>? _duties;
@@ -232,6 +237,7 @@ class DeskCubit extends Cubit<DeskState> {
 
   void start() {
     final DateTime day = ClinicTime.at(clock.now(), ClinicTime.clinicZone).date;
+    unawaited(_closePastDays());
     _settings = policy.watchFor(branchId: branchId, doctorId: '').listen((BookingSettings s) {
       if (!isClosed) {
         emit(state.copyWith(branchSettings: s));
@@ -444,6 +450,19 @@ class DeskCubit extends Cubit<DeskState> {
         params: RecordCallTryParams(item: c, outcome: outcome, note: note),
       ),
     );
+  }
+
+  /// Tickets left open on past days are closed (seen / did not come) and reception is told.
+  Future<void> _closePastDays() async {
+    final ClosePastDaysUsecase? close = closePastDaysUsecase;
+    if (close == null) {
+      return;
+    }
+    final Either<Failure, int> r = await close(params: const NoParams());
+    final int n = r.getOrElse(() => 0);
+    if (n > 0 && !isClosed) {
+      _notice(DeskNotice.pastClosed, subject: '$n');
+    }
   }
 
   void _notice(DeskNotice n, {String? undo, String? subject}) {
