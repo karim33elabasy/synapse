@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -112,16 +113,39 @@ void main() {
       gender: SpokenGender.female,
     );
 
-    test('the default Arabic sentence, male and female', () {
-      expect(AnnouncementText.arabic(male), 'المريض شريف فرج، اتفضل لدكتور أحمد، غرفة رقم 3');
-      expect(AnnouncementText.arabic(female), 'المريضة منة محمود، اتفضلي لدكتور هالة، غرفة رقم ٢');
+    test('the default Arabic sentence: name first, then doctor and room, by gender', () {
+      expect(AnnouncementText.arabic(male), 'الأستاذ شريف فرج. اتفضل عند دكتور أحمد، أوضة رقم 3');
+      expect(
+        AnnouncementText.arabic(female.copyWith(doctorGender: SpokenGender.female)),
+        'الأستاذة منة محمود. اتفضلي عند دكتورة هالة، أوضة رقم ٢',
+      );
+      // An unknown doctor's gender says "دكتور".
+      expect(AnnouncementText.arabic(female), contains('عند دكتور هالة'));
     });
 
-    test('a clause with only empty fields is dropped', () {
+    test('the previous wording is kept for comparisons', () {
+      expect(
+        AnnouncementText.arabic(male, template: AnnouncementText.previousArabic),
+        'المريض شريف فرج، اتفضل لدكتور أحمد، غرفة رقم 3',
+      );
+    });
+
+    test('a clause with only empty fields is dropped, at a comma or a full stop', () {
       const CallFacts noRoom = CallFacts(name: 'شريف', doctor: 'أحمد', gender: SpokenGender.male);
-      expect(AnnouncementText.arabic(noRoom), 'المريض شريف، اتفضل لدكتور أحمد');
+      expect(AnnouncementText.arabic(noRoom), 'الأستاذ شريف. اتفضل عند دكتور أحمد');
       const CallFacts noDoctor = CallFacts(name: 'شريف', room: '4');
-      expect(AnnouncementText.arabic(noDoctor), 'المريض شريف، غرفة رقم 4');
+      expect(AnnouncementText.arabic(noDoctor), 'الأستاذ شريف. أوضة رقم 4');
+      const CallFacts noName = CallFacts(name: '', doctor: 'أحمد', room: '4');
+      expect(AnnouncementText.arabic(noName), 'اتفضل عند دكتور أحمد، أوضة رقم 4');
+    });
+
+    test('Arabic and English together: a full stop between the languages', () {
+      expect(
+        AnnouncementText.call(male, english: true),
+        'الأستاذ شريف فرج. اتفضل عند دكتور أحمد، أوضة رقم 3. '
+        'Mr. شريف فرج. please go to doctor أحمد, room number 3',
+      );
+      expect(AnnouncementText.call(male), AnnouncementText.arabic(male));
     });
 
     test('a room that is not a number is said as written', () {
@@ -132,27 +156,38 @@ void main() {
     test("staff's own template", () {
       expect(
         AnnouncementText.arabic(female, template: '{name} - {please} - {room}'),
-        'منة محمود - اتفضلي - غرفة رقم ٢',
+        'منة محمود - اتفضلي - أوضة رقم ٢',
       );
     });
 
     test('English sentence and the doctor title', () {
       expect(
-        AnnouncementText.english(const CallFacts(name: 'Mona Ali', doctor: 'Dr. Hala', room: '2')),
-        'Patient Mona Ali, please go to doctor Hala, room number 2',
+        AnnouncementText.english(
+          const CallFacts(
+            name: 'Mona Ali',
+            doctor: 'Dr. Hala',
+            room: '2',
+            gender: SpokenGender.female,
+          ),
+        ),
+        'Ms. Mona Ali. please go to doctor Hala, room number 2',
+      );
+      expect(
+        AnnouncementText.english(const CallFacts(name: 'Mona Ali', room: '2')),
+        'Mona Ali. room number 2',
       );
       expect(AnnouncementText.doctorName('الدكتورة هالة'), 'هالة');
       expect(AnnouncementText.doctorName('دكتور أحمد'), 'أحمد');
     });
 
-    test('there are at least 15 Arabic and 3 English samples', () {
+    test('there are at least 20 Arabic and 5 English samples', () {
       expect(
         AnnouncementSamples.all.where(((String, String) s) => s.$1.startsWith('ar')).length,
-        greaterThanOrEqualTo(15),
+        greaterThanOrEqualTo(20),
       );
       expect(
         AnnouncementSamples.all.where(((String, String) s) => s.$1.startsWith('en')).length,
-        greaterThanOrEqualTo(3),
+        greaterThanOrEqualTo(5),
       );
     });
   });
@@ -181,8 +216,33 @@ void main() {
         TtsLang.ar,
         TtsLang.ar,
       ]);
-      expect(ph[2].spoken, contains('ثَلَاثَة'));
+      expect(ph[2].spoken, contains('تَلَاتَة'));
       expect(ph.every((SpeechPhrase x) => x.phonemes.endsWith('.')), isTrue);
+    });
+
+    test('punctuation sets the pause after each phrase; languages inside one join', () async {
+      final List<SpeechPhrase> ph = await p.plan('رقم 5... شريف، Patient شريف. اتفضل');
+      expect(ph.map((SpeechPhrase x) => x.pause).toList(), <PhrasePause>[
+        PhrasePause.long,
+        PhrasePause.comma,
+        PhrasePause.none,
+        PhrasePause.stop,
+        PhrasePause.comma,
+      ]);
+      expect(PhrasePause.long.duration, greaterThan(PhrasePause.stop.duration));
+      expect(PhrasePause.stop.duration, greaterThan(PhrasePause.comma.duration));
+      expect(PhrasePause.comma.duration, greaterThan(PhrasePause.none.duration));
+    });
+
+    test('"د." and "Dr." are titles, not the end of a sentence', () async {
+      final List<SpeechPhrase> ph = await p.plan('اتفضل لـ د. هالة');
+      expect(ph, hasLength(1));
+      expect(ph.single.spoken, contains('هَالَة'));
+      final List<SpeechPhrase> en = await p.plan('Ms. Mona. Dr. Hala');
+      expect(en.map((SpeechPhrase x) => x.spoken).toList(), <String>['Miss Mona', 'Doctor Hala']);
+      expect(SpeechPipeline.pauseOf('،'), PhrasePause.comma);
+      expect(SpeechPipeline.pauseOf('.'), PhrasePause.stop);
+      expect(SpeechPipeline.pauseOf('…'), PhrasePause.long);
     });
 
     test('a failing diacritizer falls back to the text as typed', () async {
@@ -209,6 +269,58 @@ void main() {
       final Pcm chimed = AudioMix.announcement(phrases: <Pcm>[speech], chime: true, repeat: 2);
       expect(twice.duration - once.duration, greaterThan(const Duration(milliseconds: 2000)));
       expect(chimed.duration - twice.duration, greaterThan(const Duration(milliseconds: 1000)));
+    });
+
+    test('the pauses are put in as silence, phrase by phrase', () {
+      final Pcm tone = Pcm(
+        Float32List.fromList(<double>[for (int i = 0; i < 2205; i++) 0.5 * math.sin(i / 3)]),
+        22050,
+      );
+      final Pcm short = AudioMix.announcement(
+        phrases: <Pcm>[tone, tone, tone],
+        pauses: const <Duration>[Duration(milliseconds: 100), Duration(milliseconds: 100)],
+        chime: false,
+      );
+      final Pcm long = AudioMix.announcement(
+        phrases: <Pcm>[tone, tone, tone],
+        pauses: const <Duration>[Duration(milliseconds: 600), Duration(milliseconds: 900)],
+        chime: false,
+      );
+      final int gap = long.samples.length - short.samples.length;
+      expect(gap, closeTo(22050 * 1.3, 2));
+    });
+
+    test('the clarity chain levels every voice and never clips', () {
+      Pcm voice(double level) => Pcm(
+        Float32List.fromList(<double>[
+          for (int i = 0; i < 22050; i++)
+            level * (math.sin(i * 0.05) + 0.6 * math.sin(i * 0.9)) * (i % 4000 < 3000 ? 1 : 0),
+        ]),
+        22050,
+      );
+      double rms(Pcm p) {
+        double s = 0;
+        int n = 0;
+        for (final double v in p.samples) {
+          if (v.abs() > 0.01) {
+            s += v * v;
+            n++;
+          }
+        }
+        return math.sqrt(s / n);
+      }
+
+      final Pcm quiet = AudioMix.clarity(voice(0.05));
+      final Pcm loud = AudioMix.clarity(voice(0.6));
+      expect(rms(quiet), closeTo(rms(loud), rms(loud) * 0.05));
+      for (final Pcm p in <Pcm>[quiet, loud]) {
+        expect(p.samples.every((double v) => v.abs() <= AudioMix.peak + 1e-6), isTrue);
+      }
+      final Float32List peaks = AudioMix.limit(
+        Float32List.fromList(<double>[0.1, 3, -2, 0.1]),
+        22050,
+      );
+      expect(peaks.every((double v) => v.abs() <= AudioMix.peak + 1e-6), isTrue);
     });
 
     test('normalised to the same peak', () {

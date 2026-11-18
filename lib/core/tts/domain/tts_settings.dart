@@ -78,7 +78,9 @@ class TtsSettings extends Equatable {
   final String arabicVoice;
   final String englishVoice;
 
-  /// Egyptian "g" for ج (جمال → Gamal). Off by default: today's Arabic voices blur it.
+  /// Egyptian "g" for ج (جمال → Gamal) with the Piper voices, which read the app's phonemes
+  /// (Supertonic reads text and says ج its own way). Off by default: the Piper Arabic voices
+  /// blur it.
   final bool egyptianJeem;
 
   /// Staff's own sentence; empty uses the app's.

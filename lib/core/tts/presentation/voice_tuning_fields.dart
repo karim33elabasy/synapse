@@ -8,8 +8,9 @@ import 'package:synapse/core/tts/domain/tts_voice.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 
-/// The announcer's sound settings as fields: voices, speed, volume, repeats, chime, English and
-/// the Egyptian ج. Shared by the calling settings and the gallery's speech test page.
+/// The announcer's sound settings as fields: the voice (female / male, the same in Arabic and
+/// English), the voice of each language, speed, volume, repeats, chime, English and the Egyptian
+/// ج. Shared by the calling settings and the gallery's speech test page.
 class VoiceTuningFields extends StatelessWidget {
   const VoiceTuningFields({
     required this.value,
@@ -38,8 +39,21 @@ class VoiceTuningFields extends StatelessWidget {
     final String where = installed.contains(v.id)
         ? TtsStrings.installed.tr()
         : TtsStrings.notInstalled.tr();
-    return '${v.name} · $size · $where';
+    final String licence = v.commercialUse ? '' : ' · ${TtsStrings.nonCommercial.tr()}';
+    return '${v.name} · $size · $where$licence';
   }
+
+  static String genderLabel(VoiceGender? g) => switch (g) {
+    VoiceGender.female => TtsStrings.genderFemale.tr(),
+    VoiceGender.male => TtsStrings.genderMale.tr(),
+    null => TtsStrings.genderMixed.tr(),
+  };
+
+  /// [s] with the recommended pair of [g]: the same gender in Arabic and English.
+  static TtsSettings withGender(TtsSettings s, VoiceGender g) => s.copyWith(
+    arabicVoice: TtsVoices.recommended(TtsLang.ar, g).id,
+    englishVoice: TtsVoices.recommended(TtsLang.en, g).id,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -63,10 +77,24 @@ class VoiceTuningFields extends StatelessWidget {
       onChanged: onPick,
     );
 
+    final VoiceGender? gender = TtsVoices.pairGender(s.arabicVoice, s.englishVoice);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s12,
       children: <Widget>[
+        pick<VoiceGender?>(
+          key: 'tts_voice_gender',
+          label: TtsStrings.voiceGender.tr(),
+          help: TtsStrings.voiceGenderInfo.tr(),
+          items: VoiceGender.values,
+          current: gender,
+          labelOf: genderLabel,
+          onPick: (VoiceGender? g) {
+            if (g != null) {
+              onChanged(withGender(s, g));
+            }
+          },
+        ),
         pick<TtsVoice>(
           key: 'tts_voice_ar',
           label: TtsStrings.voiceAr.tr(),

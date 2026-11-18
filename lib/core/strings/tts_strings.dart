@@ -74,4 +74,12 @@ abstract class TtsStrings {
   static const String errorLoad = 'tts.errors.load';
   static const String errorSpeak = 'tts.errors.speak';
   static const String errorUnsupported = 'tts.errors.unsupported';
+  static const String voiceGender = 'tts.voice_gender';
+  static const String voiceGenderInfo = 'tts.voice_gender_info';
+  static const String genderFemale = 'tts.gender_female';
+  static const String genderMale = 'tts.gender_male';
+  static const String genderMixed = 'tts.gender_mixed';
+  static const String nonCommercial = 'tts.non_commercial';
+  static const String testPlayAs = 'tts.test_page.play_as';
+
 }

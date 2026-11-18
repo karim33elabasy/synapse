@@ -8,10 +8,10 @@ choices are in `docs/tts-research.md`.
 
 | What | Where |
 | --- | --- |
-| Engine (voices + libtashkeel in one background isolate) | `lib/core/tts/data/engine/sherpa_tts_engine.dart`, `ort_tashkeel.dart`; web stub `tts_engine_web.dart` |
+| Engine (voices + libtashkeel in one background isolate; Piper voices read phonemes, Supertonic reads text) | `lib/core/tts/data/engine/sherpa_tts_engine.dart`, `ort_tashkeel.dart`; web stub `tts_engine_web.dart` |
 | Text → phonemes (pure Dart, unit-tested) | `lib/core/tts/domain/rules/` (`speech_pipeline.dart`, `arabic_g2p.dart`, `english_g2p.dart`, `arabic_numbers.dart`, `names_dictionary.dart`, `language_segmenter.dart`, `announcement_text.dart`, `audio_mix.dart`) |
 | Queue + speaker | `lib/core/tts/data/announcer.dart`, `audio_out.dart` (SoLoud) |
-| Voice files | `lib/core/tts/data/model_store.dart`, catalog `lib/core/tts/domain/tts_voice.dart` |
+| Voice files | `lib/core/tts/data/model_store.dart`, catalog `lib/core/tts/domain/tts_voice.dart` (`TtsVoicePacks`: downloads; `TtsVoices`: the voices, gender, speaker, tuning) |
 | Settings / corrections (this PC) | `device_settings` rows `tts_settings`, `tts_name_corrections` (`tts_local_datasource.dart`) |
 | Use cases, repo, cubit | `tts_usecases.dart`, `tts_repo.dart`, `data/tts_repo_impl.dart`, `manager/tts_cubit.dart` (app-wide in `app_providers.dart`) |
 | Hook into calls | `CallBarCubit._say` (`lib/features/queue/presentation/manager/call_bar_cubit.dart`): every `announce` and "Call again" |
@@ -23,33 +23,55 @@ choices are in `docs/tts-research.md`.
 
 Flow: Desk / Queue / Room → `announceCall` → `CallBarCubit.announce` → `AnnounceCallUsecase` →
 `TtsRepoImpl.announceCall` → sentence from the template → `SpeechPipeline.plan` → engine
-`synthesize` per phrase → `AudioMix.announcement` (chime, pauses, repeats, loudness) →
+`synthesize` per phrase → `AudioMix.render` / `announcement` (chime, the pause after each phrase,
+repeats, the clarity chain) →
 `Announcer` (one at a time) → speaker. If the voices are missing or failed, the chime alone plays
 and the call bar still shows the sentence.
 
 ## 2. Installing the voices on a PC
 
 1. Settings › Clinic › Calling patients › *Calling aloud on this PC* shows the state.
-2. **Download the voices (43 MB)** fetches the chosen Arabic and English voices once from the
-   sherpa-onnx GitHub release, checks SHA-256, keeps only `model.onnx` + `tokens.txt` in
-   `<app support folder>/tts/<voice id>/` and loads them. From then on it works offline.
-3. A PC without internet: download the archive(s) on another computer, copy them, and use
+2. **Voice: Female / Male** picks a matched pair: the same gender in Arabic and English
+   (Supertonic F1 or M5, one model for both languages). Female is the default. The Arabic and
+   English pickers below it can still mix voices (the *Voice* field then says "Mixed").
+3. **Download the voices** fetches the package(s) of the chosen voices once from the sherpa-onnx
+   GitHub release (Supertonic: 129 MB, once for both genders and both languages), checks
+   SHA-256, keeps only the files the package lists in `<app support folder>/tts/<package id>/`
+   and loads them. From then on it works offline.
+4. A PC without internet: download the archive(s) on another computer, copy them, and use
    **Install from a file**. Archives (name → SHA-256 in `tts_voice.dart`):
-   - `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ar_JO-SA_miro_V2-high-int8.tar.bz2` (21.9 MB, default Arabic)
-   - `…/vits-piper-ar_JO-kareem-low.tar.bz2` (67.1 MB)
-   - `…/vits-piper-ar_JO-SA_dii-high-int8.tar.bz2` (22.0 MB)
-   - `…/vits-piper-en_US-lessac-medium-int8.tar.bz2` (21.0 MB, default English)
-   - `…/vits-piper-en_US-hfc_female-medium-int8.tar.bz2` (21.0 MB)
-4. Press **Test the voice**. Keep the PC volume high and tune *Volume* here.
+   - `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2` (128.8 MB, **default**, female
+     and male, Arabic and English; OpenRAIL-M)
+   - `…/vits-piper-ar_JO-kareem-medium-int8.tar.bz2` (21.0 MB, light male Arabic voice for slow
+     PCs; licence unclear, see below)
+   - Kept for PCs that already use them, **licences do not allow commercial use**:
+     `…/vits-piper-ar_JO-SA_miro_V2-high-int8.tar.bz2` (21.9 MB, male),
+     `…/vits-piper-ar_JO-kareem-low.tar.bz2` (67.1 MB, male),
+     `…/vits-piper-ar_JO-SA_dii-high-int8.tar.bz2` (22.0 MB, female),
+     `…/vits-piper-en_US-lessac-medium-int8.tar.bz2` (21.0 MB, female),
+     `…/vits-piper-en_US-hfc_female-medium-int8.tar.bz2` (21.0 MB, female).
+5. Press **Test the voice**. Keep the PC volume high and tune *Volume* here.
 
 Recommended for a noisy waiting room: speed 0.9, said 2 times, chime on, volume 100 % with the
 PC/speaker loud. Turn *Say calls aloud* off on PCs that are not next to the waiting room.
+
+**Licences.** Supertonic's weights are under BigScience OpenRAIL-M: commercial use is allowed,
+with use restrictions (Attachment A of the licence) that must be passed on to users; the code is
+MIT. The Piper voices above were trained on data that is non-commercial (Miro, Dii: CC BY-NC-SA;
+HFC: CC BY-NC-SA data; Lessac: research-only data) or whose licence is not stated and fine-tuned
+from Lessac (Kareem). The picker marks those "licence not for commercial use" and they are never
+the default (`TtsVoicePack.commercialUse`). Existing PCs keep their saved voice.
+
+**Speed and memory.** Supertonic takes about 2 s per call on 2 CPU threads (the next call is
+prepared while one plays) and about 270 MB of memory; Kareem medium about 1 s.
 
 ## 3. Adding or fixing names
 
 - **On one PC, by staff**: Settings › Calling patients › *Name pronunciation*: type the name as it
   is written, *Listen*, correct the spelling in "How it is said" with tashkeel (or write it as it
   sounds), *Listen to the fix*, *Save*. Kept in `tts_name_corrections`, wins over the list.
+  Supertonic reads letters only (the tashkeel is dropped before it, it reads better that way), so
+  for it write the name as it sounds (هبه، عمر); the Piper voices follow tashkeel too.
 - **For every clinic (in the app)**: edit `assets/tts/egyptian_names.json`. Groups: `male`,
   `female` (also used to guess المريض/المريضة when the file has no gender), `family`, `words`
   (call words). Key = the name as typed (any hamza form), value = the spoken spelling with full
@@ -62,24 +84,36 @@ PC/speaker loud. Turn *Say calls aloud* off on PCs that are not next to the wait
 ## 4. Changing the sentence
 
 Settings › Calling patients › *Spoken sentence in Arabic / English* (per PC). Placeholders:
-`{patient}` المريض/المريضة ("Patient"), `{name}` (first / two / full name as the clinic's
-*Name to call* setting), `{please}` اتفضل/اتفضلي ("please go to"), `{doctor}` (without "د." /
-"Dr"), `{room}` "غرفة رقم ٣" / "room number 3" (a room that is not a number is said as written),
-`{ticket}`. Commas make pauses; a part between commas whose fields are empty is skipped.
-Default: `{patient} {name}، {please} لدكتور {doctor}، {room}`. Turn on *Also say it in English*
-for the English sentence after the Arabic one (Arabic names inside it stay in the Arabic voice).
+`{title}` الأستاذ/الأستاذة ("Mr"/"Ms"), `{patient}` المريض/المريضة ("Patient"), `{name}`
+(first / two / full name as the clinic's *Name to call* setting), `{please}` اتفضل/اتفضلي ("please
+go to"), `{dr}` دكتور/دكتورة by the doctor's first name ("doctor"), `{doctor}` (without "د." /
+"Dr"), `{room}` "أوضة رقم ٣" / "room number 3" (a room that is not a number is said as written),
+`{ticket}`. A comma makes a 450 ms pause, a full stop 650 ms, "…" 900 ms (inserted as silence, so
+every voice pauses the same); a part between two marks whose fields are empty is skipped.
+Numbers are said the Egyptian way (تلاتة، اتنين، حداشر، خمسة وعشرين).
+
+Default (chosen by measurement, `docs/tts-research.md` §11):
+`{title} {name}. {please} عند {dr} {doctor}، {room}` → "الأستاذ شريف فرج. اتفضل عند دكتور أحمد،
+أوضة رقم تلاتة". English: `{title} {name}. {please} doctor {doctor}, {room}`. Turn on *Also say it
+in English* for the English sentence after the Arabic one (a full stop between them; Arabic names
+inside it stay in the Arabic voice). Keep "رقم" before the room number: without it the number
+runs into "أوضة" and is lost more often.
 
 ## 5. Swapping or adding a voice (and an Egyptian voice later)
 
-Any Piper VITS voice that sherpa-onnx can load works, as long as its phonemes are espeak-style
-IPA (all Piper voices are).
+Two kinds of sherpa-onnx voices are wired in (`VoiceKind`): **Piper VITS** (the app's own
+phonemes, espeak-style IPA) and **Supertonic** (reads text, many speakers in one model).
 
-1. Add a `TtsVoice` to `TtsVoices.all` in `lib/core/tts/domain/tts_voice.dart`: id, language,
-   name, archive file name, size, SHA-256 (`sha256sum file.tar.bz2`), the paths of the `.onnx`
-   and `tokens.txt` inside the archive. If it is not on the sherpa-onnx release, host the
-   `.tar.bz2` and change `TtsVoice.url` for it (add a `url` field).
-2. Make it the default with `TtsVoices.defaultArabic` (existing PCs keep their choice).
-3. Regenerate the samples (§7) and compare with Whisper or by ear.
+1. Add a `TtsVoicePack` to `TtsVoicePacks` (archive file name, size, SHA-256 from
+   `sha256sum file.tar.bz2`, the files to keep: local name → path inside the archive, licence,
+   `commercialUse`) and one `TtsVoice` per speaker and language to `TtsVoices.all` (id, language,
+   name, gender, speaker id, `VoiceTuning`). If it is not on the sherpa-onnx release, host the
+   `.tar.bz2` and give the pack its own URL.
+2. `TtsVoices.recommended(lang, gender)` is the first commercial-use voice of that language and
+   gender in the list: put the new voice first to make it the pair for that gender. The defaults
+   are `TtsVoices.defaultArabic` / `defaultEnglish` (existing PCs keep their choice).
+3. Tune it: `VoiceTuning` (VITS noise / length scales, Supertonic steps, a speed factor).
+4. Regenerate the samples (§7) and compare with Whisper or by ear.
 
 **Egyptian-accent voice from NileTTS** (the real fix for Egyptian ج, ق and vowels):
 
@@ -116,6 +150,17 @@ Checked by playing the 19 samples through Whisper large-v3-turbo and reading the
 | "Karim" said as "cream" in English | CMU dictionary entry | Egyptian Latin-name list before the dictionary |
 | Case endings (شَرِيفٌ) | libtashkeel adds MSA endings | endings removed from model words (not from dictionary words) |
 
+Round 2 (Supertonic, new wording, clarity chain; `docs/tts-research.md` §10–14):
+
+| Heard | Cause | Fix |
+| --- | --- | --- |
+| "اتفاضل", "ميناء الله" (stretched) | Supertonic reads tashkeel badly (it learnt plain text) | the engine gives Supertonic the plain letters of the spoken text |
+| Room number lost ("أوضتتنين", "أو ذاترات") | "أوضة ٣": the ة is said "t" and runs into the number | "أوضة رقم ٣" in the default |
+| First name clipped or merged with what follows | phrase started on the name, short pause | "الأستاذ / الأستاذة" before the name, a full stop (650 ms) after it |
+| Calls drowned by chatter | peak-normalised voice with a high crest factor and little energy above 2 kHz | high-pass, +7 dB presence shelf, speech at −14 dBFS RMS with a limiter |
+| "Dr." read "drive" in English | CMU entry for "dr" | "Dr." / "د." turned into "Doctor" / "دكتور" before the sentence is split |
+| "دكتور هالة" for a woman | no doctor gender | `{dr}` → دكتورة from the doctor's first name |
+
 Still imperfect (by design or until an Egyptian voice exists):
 
 - The accent is Levantine/Gulf MSA, not Egyptian: ج is "dʒ", ق is "q", ث is "θ".
@@ -132,10 +177,12 @@ Still imperfect (by design or until an Egyptian voice exists):
 ## 7. Samples and tests
 
 ```bash
-# voices unpacked under <dir>/<archive name without .tar.bz2>/
+# archives unpacked under <dir>/ (each makes its own folder); --ar / --en take TtsVoices ids
 dart run tool/tts_samples.dart --models <dir> --out docs/tts-samples \
     --ort ~/.pub-cache/hosted/pub.dev/sherpa_onnx_linux-2.0.1/linux/x64/libonnxruntime.so
 dart run tool/tts_samples.dart --models <dir> --only-text   # text + phonemes, no audio
+dart run tool/tts_samples.dart --models <dir> --ar ar-supertonic-male --en en-supertonic-male
+# before / after: --ar ar-miro-v2 --en en-lessac --previous --standard-numbers --plain
 flutter test test/core/tts
 ```
 

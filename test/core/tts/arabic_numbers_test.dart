@@ -37,6 +37,15 @@ void main() {
   });
 
   group('spellOut', () {
+    test('Egyptian counting below a thousand', () {
+      expect(ArabicNumbers.spellOut('أوضة رقم 3', egyptian: true), 'أوضة رقم تَلَاتَة');
+      expect(ArabicNumbers.words(2, egyptian: true), 'اِتْنِين');
+      expect(ArabicNumbers.words(11, egyptian: true), 'حِدَاشَر');
+      expect(ArabicNumbers.words(25, egyptian: true), 'خَمْسَة وِعِشْرِين');
+      expect(ArabicNumbers.words(150, egyptian: true), 'مِيَّة وِخَمْسِين');
+      expect(ArabicNumbers.words(2000, egyptian: true), ArabicNumbers.words(2000));
+    });
+
     test('western and Arabic-Indic digits become words', () {
       expect(ArabicNumbers.spellOut('غرفة رقم 3'), 'غرفة رقم ثَلَاثَة');
       expect(ArabicNumbers.spellOut('غرفة رقم ٣'), 'غرفة رقم ثَلَاثَة');

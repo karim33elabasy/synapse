@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
 import 'package:synapse/core/tts/domain/tts_lang.dart';
+import 'package:synapse/core/tts/domain/tts_voice.dart';
 
 /// Mono audio, samples in [-1, 1].
 class Pcm {
@@ -15,15 +16,39 @@ class Pcm {
       : Duration(microseconds: samples.length * 1000000 ~/ sampleRate);
 }
 
-/// Where one installed voice lives on disk.
+/// One installed voice as the engine loads it: the package's files on disk, the kind of model,
+/// the speaker and its tuning.
 class VoiceFiles extends Equatable {
-  const VoiceFiles({required this.model, required this.tokens});
+  const VoiceFiles({
+    required this.files,
+    this.kind = VoiceKind.piper,
+    this.speaker = 0,
+    this.tuning = const VoiceTuning(),
+  });
 
-  final String model;
-  final String tokens;
+  /// A Piper voice from its model and token list (the samples tool, tests).
+  VoiceFiles.piper({
+    required String model,
+    required String tokens,
+    VoiceTuning tuning = const VoiceTuning(),
+  }) : this(files: <String, String>{'model.onnx': model, 'tokens.txt': tokens}, tuning: tuning);
+
+  /// Local file name (as in [TtsVoicePack.files]) → path.
+  final Map<String, String> files;
+  final VoiceKind kind;
+  final int speaker;
+  final VoiceTuning tuning;
+
+  /// Same model files and model settings: one loaded model serves both languages.
+  String get modelKey {
+    final String scales = kind == VoiceKind.piper
+        ? '${tuning.noiseScale},${tuning.noiseScaleW},${tuning.lengthScale}'
+        : '';
+    return '${kind.name}|${files.values.join('|')}|$scales';
+  }
 
   @override
-  List<Object?> get props => <Object?>[model, tokens];
+  List<Object?> get props => <Object?>[files, kind, speaker, tuning];
 }
 
 /// What the engine should load: a voice per language and the diacritizer, each optional.
@@ -57,8 +82,14 @@ abstract class TtsEngine {
   /// diacritizer is loaded.
   Future<String> diacritize(String text);
 
-  /// Says [phonemes] (one string per sentence) with the voice of [lang].
-  Future<Pcm> synthesize(TtsLang lang, List<String> phonemes, {double speed = 1});
+  /// Says one phrase with the voice of [lang]: Piper voices read [phonemes], Supertonic reads
+  /// [text] (the spoken, diacritized text).
+  Future<Pcm> synthesize(
+    TtsLang lang, {
+    required String phonemes,
+    required String text,
+    double speed = 1,
+  });
 
   Future<void> dispose();
 }

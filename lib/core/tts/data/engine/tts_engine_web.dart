@@ -17,8 +17,12 @@ class UnsupportedTtsEngine implements TtsEngine {
   Future<String> diacritize(String text) async => text;
 
   @override
-  Future<Pcm> synthesize(TtsLang lang, List<String> phonemes, {double speed = 1}) =>
-      Future<Pcm>.error(StateError('speech is not available in this build'));
+  Future<Pcm> synthesize(
+    TtsLang lang, {
+    required String phonemes,
+    required String text,
+    double speed = 1,
+  }) => Future<Pcm>.error(StateError('speech is not available in this build'));
 
   @override
   Future<void> dispose() async {}

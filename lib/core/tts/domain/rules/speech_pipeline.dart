@@ -20,28 +20,55 @@ class NoDiacritizer implements Diacritizer {
   Future<String> diacritize(String text) async => text;
 }
 
-/// One phrase ready for a voice: the text as it will be said (diacritized for Arabic) and its
-/// phonemes.
+/// How long the announcer stays silent after a phrase (inserted as silence in the sound, not
+/// left to the voice's reading of punctuation, which varies from voice to voice).
+enum PhrasePause {
+  /// Between two languages inside one phrase.
+  none(Duration(milliseconds: 80)),
+
+  /// After "،" / "," (and ؛ ; :).
+  comma(Duration(milliseconds: 450)),
+
+  /// After "." / "!" / "?" / a new line.
+  stop(Duration(milliseconds: 650)),
+
+  /// After "..." / "…": a deliberate wait (before the name, say).
+  long(Duration(milliseconds: 900));
+
+  const PhrasePause(this.duration);
+  final Duration duration;
+}
+
+/// One phrase ready for a voice: the text as it will be said (diacritized for Arabic), its
+/// phonemes, and the pause that follows it.
 class SpeechPhrase extends Equatable {
-  const SpeechPhrase({required this.lang, required this.spoken, required this.phonemes});
+  const SpeechPhrase({
+    required this.lang,
+    required this.spoken,
+    required this.phonemes,
+    this.pause = PhrasePause.comma,
+  });
 
   final TtsLang lang;
   final String spoken;
   final String phonemes;
+  final PhrasePause pause;
 
   @override
-  List<Object?> get props => <Object?>[lang, spoken, phonemes];
+  List<Object?> get props => <Object?>[lang, spoken, phonemes, pause];
 }
 
 /// Text → phrases for the voices: language runs, numbers as words, the names dictionary, the
 /// diacritizer for the rest, case endings dropped (the way Egyptians speak), then phonemes.
-/// Commas split a sentence into phrases, so the caller can put a clear pause between them.
+/// Punctuation splits a sentence into phrases, each synthesized on its own, and sets the silence
+/// after each one ([PhrasePause]).
 class SpeechPipeline {
   SpeechPipeline({
     required this.dictionary,
     required this.diacritizer,
     required this.english,
     this.arabic = const ArabicG2p(),
+    this.egyptianNumbers = true,
   });
 
   final NamesDictionary dictionary;
@@ -49,27 +76,94 @@ class SpeechPipeline {
   final EnglishG2p english;
   final ArabicG2p arabic;
 
-  static final RegExp _phraseBreak = RegExp(r'[،,؛;:\n]+|[.!?؟]+|\s[–—-]\s');
+  /// Numbers the Egyptian way (أوضة تَلَاتَة، رقم خَمْسَة وِعِشْرِين) instead of standard Arabic.
+  final bool egyptianNumbers;
 
-  Future<List<SpeechPhrase>> plan(String text) async {
+  static final RegExp _phraseBreak = RegExp(r'\.{2,}|…|[،,؛;:]+|[.!?؟\n]+|\s[–—-]\s');
+
+  /// The pause a separator asks for (the strongest mark in it wins).
+  static PhrasePause pauseOf(String separator) {
+    if (separator.contains('..') || separator.contains('…')) {
+      return PhrasePause.long;
+    }
+    if (RegExp(r'[.!?؟\n]').hasMatch(separator)) {
+      return PhrasePause.stop;
+    }
+    return PhrasePause.comma;
+  }
+
+  Future<List<SpeechPhrase>> plan(String raw) async {
+    // Titles with a dot are words, not the end of a sentence.
+    final String text = raw
+        .replaceAllMapped(RegExp(r'(^|\s)د\s*[./]\s*'), (Match m) => '${m[1]}دكتور ')
+        .replaceAll(RegExp(r'\bDr\b\.?\s*', caseSensitive: false), 'Doctor ')
+        // Said as words by every voice (Supertonic reads "Ms" letter by letter).
+        .replaceAllMapped(
+          RegExp(r'\b(Mr|Mrs|Ms)\b\.?\s*', caseSensitive: false),
+          (Match m) => switch (m[1]!.toLowerCase()) {
+            'mr' => 'Mister ',
+            'mrs' => 'Missus ',
+            _ => 'Miss ',
+          },
+        );
     final List<SpeechPhrase> out = <SpeechPhrase>[];
-    for (final String phrase in text.split(_phraseBreak)) {
+    int start = 0;
+    final List<(String, PhrasePause)> phrases = <(String, PhrasePause)>[];
+    for (final RegExpMatch m in _phraseBreak.allMatches(text)) {
+      phrases.add((text.substring(start, m.start), pauseOf(m[0]!)));
+      start = m.end;
+    }
+    phrases.add((text.substring(start), PhrasePause.comma));
+    for (final (String phrase, PhrasePause after) in phrases) {
       if (phrase.trim().isEmpty) {
+        // "،..." or a separator at the start: keep the stronger pause on the phrase before.
+        if (out.isNotEmpty && after.index > out.last.pause.index) {
+          final SpeechPhrase last = out.removeLast();
+          out.add(
+            SpeechPhrase(
+              lang: last.lang,
+              spoken: last.spoken,
+              phonemes: last.phonemes,
+              pause: after,
+            ),
+          );
+        }
         continue;
       }
+      final int first = out.length;
       for (final SpeechSegment seg in LanguageSegmenter.split(phrase)) {
         if (seg.lang == TtsLang.ar) {
           final String spoken = await diacritizeArabic(seg.text);
           final String ph = arabic.sentence(spoken);
           if (ph.isNotEmpty) {
-            out.add(SpeechPhrase(lang: TtsLang.ar, spoken: spoken, phonemes: _joinElided(ph)));
+            out.add(
+              SpeechPhrase(
+                lang: TtsLang.ar,
+                spoken: spoken,
+                phonemes: _joinElided(ph),
+                pause: PhrasePause.none,
+              ),
+            );
           }
         } else {
           final String ph = english.sentence(seg.text);
           if (ph.isNotEmpty) {
-            out.add(SpeechPhrase(lang: TtsLang.en, spoken: seg.text, phonemes: ph));
+            out.add(
+              SpeechPhrase(
+                lang: TtsLang.en,
+                spoken: seg.text,
+                phonemes: ph,
+                pause: PhrasePause.none,
+              ),
+            );
           }
         }
+      }
+      if (out.length > first) {
+        final SpeechPhrase last = out.removeLast();
+        out.add(
+          SpeechPhrase(lang: last.lang, spoken: last.spoken, phonemes: last.phonemes, pause: after),
+        );
       }
     }
     return out;
@@ -78,7 +172,7 @@ class SpeechPipeline {
   /// Arabic text as it will be said: numbers in words, dictionary spellings, model tashkeel,
   /// and no case endings on the model's words.
   Future<String> diacritizeArabic(String text) async {
-    final String normal = normalizeArabic(text);
+    final String normal = normalizeArabic(text, egyptianNumbers: egyptianNumbers);
     final List<DictPiece> pieces = dictionary.apply(normal);
     // The model sees the dictionary spellings as hints, so it diacritizes the words around them
     // in context.
@@ -114,11 +208,11 @@ class SpeechPipeline {
   }
 
   /// Digits to words, "د." / "د/" to "دكتور", no tatweel, one space between words.
-  static String normalizeArabic(String text) {
+  static String normalizeArabic(String text, {bool egyptianNumbers = false}) {
     String s = ArabicText.westernDigits(text).replaceAll(ArabicText.tatweel, '');
     s = s.replaceAllMapped(RegExp(r'(^|\s)د\s*[./]\s*'), (Match m) => '${m[1]}دكتور ');
     s = s.replaceAll(RegExp(r'[/_]'), ' ');
-    s = ArabicNumbers.spellOut(s);
+    s = ArabicNumbers.spellOut(s, egyptian: egyptianNumbers);
     return s.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 

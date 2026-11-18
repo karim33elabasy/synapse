@@ -110,10 +110,17 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
     return r;
   }
 
-  Future<Set<String>> _installed() async => <String>{
-    for (final TtsVoice v in TtsVoices.all)
-      if (await store.isInstalled(v)) v.id,
-  };
+  /// Ids of the voices whose package is on this PC.
+  Future<Set<String>> _installed() async {
+    final Set<String> packs = <String>{
+      for (final TtsVoicePack p in TtsVoicePacks.all)
+        if (await store.isInstalled(p)) p.id,
+    };
+    return <String>{
+      for (final TtsVoice v in TtsVoices.all)
+        if (packs.contains(v.pack.id)) v.id,
+    };
+  }
 
   /// The chosen voice of [lang] when installed, else any installed voice of that language.
   Future<VoiceFiles?> _voiceFiles(TtsLang lang, String chosen, Set<String> installed) async {
@@ -176,16 +183,16 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       return const Left<Failure, void>(TtsFailure(TtsErrorKeys.unsupported));
     }
     final TtsSettings s = await local.readSettings();
-    final List<TtsVoice> wanted = <TtsVoice>[
-      for (final String id in <String>[s.arabicVoice, s.englishVoice])
-        if (TtsVoices.byId(id) case final TtsVoice v) v,
-    ];
+    // The packages of the chosen voices, once each (Supertonic serves both languages).
     final Set<String> installed = await _installed();
-    final List<TtsVoice> missing = wanted.where((TtsVoice v) => !installed.contains(v.id)).toList();
-    final int total = missing.fold<int>(0, (int a, TtsVoice v) => a + v.archiveBytes);
+    final List<TtsVoicePack> missing = TtsVoices.missingPacks(<String>[
+      s.arabicVoice,
+      s.englishVoice,
+    ], installed);
+    final int total = missing.fold<int>(0, (int a, TtsVoicePack v) => a + v.archiveBytes);
     int done = 0;
     try {
-      for (final TtsVoice v in missing) {
+      for (final TtsVoicePack v in missing) {
         _emit(
           _status.copyWith(
             phase: TtsPhase.downloading,
@@ -232,7 +239,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
     }
     try {
       _emit(_status.copyWith(phase: TtsPhase.installing, clearMessage: true));
-      final TtsVoice? v = await store.identify(path);
+      final TtsVoicePack? v = await store.identify(path);
       if (v == null) {
         _emit(_status.copyWith(phase: TtsPhase.failed, messageKey: TtsErrorKeys.unknownFile));
         return const Left<Failure, void>(TtsFailure(TtsErrorKeys.unknownFile));
@@ -273,15 +280,14 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
     required bool chime,
     required int repeat,
   }) async {
-    final List<Pcm> pcm = <Pcm>[];
-    for (final SpeechPhrase p in phrases) {
-      try {
-        pcm.add(await engine.synthesize(p.lang, <String>[p.phonemes], speed: s.speed));
-      } on StateError {
-        // No voice for this language (English not installed): skip the phrase.
-      }
-    }
-    if (pcm.isEmpty) {
+    final Pcm? mixed = await AudioMix.render(
+      engine,
+      phrases,
+      speed: s.speed,
+      chime: chime,
+      repeat: repeat,
+    );
+    if (mixed == null) {
       return chime
           ? AudioMix.wav(
               AudioMix.announcement(phrases: const <Pcm>[], chime: true),
@@ -289,10 +295,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
             )
           : null;
     }
-    return AudioMix.wav(
-      AudioMix.announcement(phrases: pcm, chime: chime, repeat: repeat),
-      volume: s.volume,
-    );
+    return AudioMix.wav(mixed, volume: s.volume);
   }
 
   @override
@@ -317,19 +320,19 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
         return const Left<Failure, void>(TtsFailure(TtsErrorKeys.noVoice));
       }
       final SpeechPipeline pipeline = await _pipeline(s);
-      final CallFacts f = facts.gender == SpokenGender.unknown
-          ? CallFacts(
-              name: facts.name,
-              doctor: facts.doctor,
-              room: facts.room,
-              ticket: facts.ticket,
-              gender: _dictionary!.genderOf(facts.name),
-            )
-          : facts;
-      final String text = <String>[
-        AnnouncementText.arabic(f, template: s.arabicTemplate),
-        if (s.english) AnnouncementText.english(f, template: s.englishTemplate),
-      ].join('، ');
+      // Genders the file does not give are guessed from the first names (الأستاذة, دكتورة).
+      final CallFacts f = facts.copyWith(
+        gender: facts.gender == SpokenGender.unknown ? _dictionary!.genderOf(facts.name) : null,
+        doctorGender: facts.doctorGender == SpokenGender.unknown
+            ? _dictionary!.genderOf(AnnouncementText.doctorName(facts.doctor))
+            : null,
+      );
+      final String text = AnnouncementText.call(
+        f,
+        arabicTemplate: s.arabicTemplate,
+        englishTemplate: s.englishTemplate,
+        english: s.english,
+      );
       unawaited(
         announcer
             .enqueue(

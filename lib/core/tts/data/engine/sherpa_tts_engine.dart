@@ -6,18 +6,21 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 import 'package:synapse/core/tts/data/engine/ort_tashkeel.dart';
 import 'package:synapse/core/tts/domain/tts_engine.dart';
 import 'package:synapse/core/tts/domain/tts_lang.dart';
-import 'package:synapse/core/utils/app_logger.dart';
+import 'package:synapse/core/tts/domain/tts_voice.dart';
 
-/// [TtsEngine] on sherpa-onnx Piper voices and libtashkeel, in one background isolate that keeps
+/// [TtsEngine] on sherpa-onnx voices (Piper, Supertonic) and libtashkeel, in one background isolate that keeps
 /// the models loaded. Every call is a message to that isolate, so synthesis never blocks the UI.
 class SherpaTtsEngine implements TtsEngine {
-  SherpaTtsEngine({this.threads = 2, this.ortLibrary});
+  SherpaTtsEngine({this.threads = 2, this.ortLibrary, this.warn});
 
   /// CPU threads per voice.
   final int threads;
 
   /// The onnxruntime library to open for libtashkeel; null finds the one the app ships.
   final String? ortLibrary;
+
+  /// Where a non-fatal problem is reported (the app's logger; the samples tool prints it).
+  final void Function(String message)? warn;
 
   Isolate? _isolate;
   SendPort? _port;
@@ -54,10 +57,8 @@ class SherpaTtsEngine implements TtsEngine {
   Future<void> load(EngineFiles files) async {
     final Object? r = await _call(<String, Object?>{
       'op': 'load',
-      'arModel': files.arabic?.model,
-      'arTokens': files.arabic?.tokens,
-      'enModel': files.english?.model,
-      'enTokens': files.english?.tokens,
+      'ar': _voiceMessage(files.arabic),
+      'en': _voiceMessage(files.english),
       'tashkeel': files.tashkeelModel == null
           ? null
           : TransferableTypedData.fromList(<Uint8List>[files.tashkeelModel!]),
@@ -66,7 +67,7 @@ class SherpaTtsEngine implements TtsEngine {
       'ort': ortLibrary,
     });
     if (r is Map && r['tashkeel'] == false) {
-      AppLogger.warn('tts: automatic tashkeel is off on this device (${r['tashkeelError']})');
+      warn?.call('tts: automatic tashkeel is off on this device (${r['tashkeelError']})');
     }
   }
 
@@ -76,12 +77,32 @@ class SherpaTtsEngine implements TtsEngine {
     return (r as Map)['text'] as String;
   }
 
+  static Map<String, Object?>? _voiceMessage(VoiceFiles? v) => v == null
+      ? null
+      : <String, Object?>{
+          'key': v.modelKey,
+          'kind': v.kind.name,
+          'files': v.files,
+          'speaker': v.speaker,
+          'noiseScale': v.tuning.noiseScale,
+          'noiseScaleW': v.tuning.noiseScaleW,
+          'lengthScale': v.tuning.lengthScale,
+          'steps': v.tuning.steps,
+          'speed': v.tuning.speed,
+        };
+
   @override
-  Future<Pcm> synthesize(TtsLang lang, List<String> phonemes, {double speed = 1}) async {
+  Future<Pcm> synthesize(
+    TtsLang lang, {
+    required String phonemes,
+    required String text,
+    double speed = 1,
+  }) async {
     final Object? r = await _call(<String, Object?>{
       'op': 'synth',
       'lang': lang.value,
       'phonemes': phonemes,
+      'text': text,
       'speed': speed,
     });
     final Map<dynamic, dynamic> m = r! as Map<dynamic, dynamic>;
@@ -122,9 +143,22 @@ void _main(SendPort ready) {
   });
 }
 
+/// A loaded voice of one language: the model (shared when both languages use the same package)
+/// and how to call it.
+class _Voice {
+  _Voice(this.tts, this.kind, this.speaker, this.steps, this.speed);
+
+  final sherpa.OfflineTts tts;
+  final String kind;
+  final int speaker;
+  final int steps;
+  final double speed;
+}
+
 class _Worker {
   bool _bound = false;
-  final Map<String, sherpa.OfflineTts> _voices = <String, sherpa.OfflineTts>{};
+  final Map<String, sherpa.OfflineTts> _models = <String, sherpa.OfflineTts>{};
+  final Map<String, _Voice> _voices = <String, _Voice>{};
   OrtTashkeel? _tashkeel;
 
   Object? handle(Map<dynamic, dynamic> m) {
@@ -135,21 +169,44 @@ class _Worker {
         final String text = m['text'] as String;
         return <String, Object?>{'text': _tashkeel?.diacritize(text) ?? text};
       case 'synth':
-        final sherpa.OfflineTts? tts = _voices[m['lang']];
-        if (tts == null) {
-          throw StateError('no voice for ${m['lang']}');
+        final String lang = m['lang'] as String;
+        final _Voice? v = _voices[lang];
+        if (v == null) {
+          throw StateError('no voice for $lang');
         }
-        final List<String> ph = (m['phonemes'] as List<dynamic>).cast<String>();
-        final sherpa.GeneratedAudio a = tts.generateWithConfig(
-          text: '',
-          config: sherpa.OfflineTtsGenerationConfig(
-            speed: (m['speed'] as num).toDouble(),
-            phonemeCodepoints: <List<int>>[
-              for (final String p in ph)
-                if (p.isNotEmpty) p.runes.toList(),
-            ],
-          ),
-        );
+        final double speed = (m['speed'] as num).toDouble() * v.speed;
+        final sherpa.GeneratedAudio a;
+        if (v.kind == VoiceKind.supertonic.name) {
+          // Supertonic learnt Arabic from plain text: with tashkeel it stretches shadda and
+          // long vowels ("اتفاضل"); the plain letters of the spoken text (dictionary spellings
+          // included) are clearer (docs/tts-research.md §10).
+          final String text = (m['text'] as String).replaceAll(RegExp('[ً-ْٰـ]'), '').trim();
+          if (text.isEmpty) {
+            throw StateError('nothing to say');
+          }
+          a = v.tts.generateWithConfig(
+            text: text,
+            config: sherpa.OfflineTtsGenerationConfig(
+              speed: speed,
+              sid: v.speaker,
+              numSteps: v.steps,
+              extra: <String, Object>{'lang': lang},
+            ),
+          );
+        } else {
+          final String ph = m['phonemes'] as String;
+          if (ph.isEmpty) {
+            throw StateError('nothing to say');
+          }
+          a = v.tts.generateWithConfig(
+            text: '',
+            config: sherpa.OfflineTtsGenerationConfig(
+              speed: speed,
+              sid: v.speaker,
+              phonemeCodepoints: <List<int>>[ph.runes.toList()],
+            ),
+          );
+        }
         return <String, Object?>{
           'samples': TransferableTypedData.fromList(<Float32List>[a.samples]),
           'rate': a.sampleRate,
@@ -161,6 +218,35 @@ class _Worker {
     throw StateError('unknown op ${m['op']}');
   }
 
+  sherpa.OfflineTts _open(Map<dynamic, dynamic> v, int threads) {
+    final Map<dynamic, dynamic> f = v['files'] as Map<dynamic, dynamic>;
+    String file(String name) => (f[name] as String?) ?? '';
+    final sherpa.OfflineTtsModelConfig model = v['kind'] == VoiceKind.supertonic.name
+        ? sherpa.OfflineTtsModelConfig(
+            supertonic: sherpa.OfflineTtsSupertonicModelConfig(
+              durationPredictor: file('duration_predictor.onnx'),
+              textEncoder: file('text_encoder.onnx'),
+              vectorEstimator: file('vector_estimator.onnx'),
+              vocoder: file('vocoder.onnx'),
+              ttsJson: file('tts.json'),
+              unicodeIndexer: file('unicode_indexer.bin'),
+              voiceStyle: file('voice.bin'),
+            ),
+            numThreads: threads,
+          )
+        : sherpa.OfflineTtsModelConfig(
+            vits: sherpa.OfflineTtsVitsModelConfig(
+              model: file('model.onnx'),
+              tokens: file('tokens.txt'),
+              noiseScale: (v['noiseScale'] as num).toDouble(),
+              noiseScaleW: (v['noiseScaleW'] as num).toDouble(),
+              lengthScale: (v['lengthScale'] as num).toDouble(),
+            ),
+            numThreads: threads,
+          );
+    return sherpa.OfflineTts(sherpa.OfflineTtsConfig(model: model));
+  }
+
   Map<String, Object?> _load(Map<dynamic, dynamic> m) {
     if (!_bound) {
       sherpa.initBindings();
@@ -169,24 +255,27 @@ class _Worker {
     _free();
     final int threads = m['threads'] as int;
     for (final String lang in <String>['ar', 'en']) {
-      final String? model = m['${lang}Model'] as String?;
-      final String? tokens = m['${lang}Tokens'] as String?;
-      if (model == null || tokens == null) {
+      final Map<dynamic, dynamic>? v = m[lang] as Map<dynamic, dynamic>?;
+      if (v == null) {
         continue;
       }
-      final sherpa.OfflineTts tts = sherpa.OfflineTts(
-        sherpa.OfflineTtsConfig(
-          model: sherpa.OfflineTtsModelConfig(
-            vits: sherpa.OfflineTtsVitsModelConfig(model: model, tokens: tokens),
-            numThreads: threads,
-          ),
-        ),
-      );
-      if (tts.sampleRate <= 0) {
-        tts.free();
-        throw StateError('cannot open the $lang voice');
+      final String key = v['key'] as String;
+      sherpa.OfflineTts? tts = _models[key];
+      if (tts == null) {
+        tts = _open(v, threads);
+        if (tts.sampleRate <= 0) {
+          tts.free();
+          throw StateError('cannot open the $lang voice');
+        }
+        _models[key] = tts;
       }
-      _voices[lang] = tts;
+      _voices[lang] = _Voice(
+        tts,
+        v['kind'] as String,
+        v['speaker'] as int,
+        v['steps'] as int,
+        (v['speed'] as num).toDouble(),
+      );
     }
     final TransferableTypedData? t = m['tashkeel'] as TransferableTypedData?;
     final String? maps = m['maps'] as String?;
@@ -209,9 +298,10 @@ class _Worker {
   }
 
   void _free() {
-    for (final sherpa.OfflineTts v in _voices.values) {
+    for (final sherpa.OfflineTts v in _models.values) {
       v.free();
     }
+    _models.clear();
     _voices.clear();
     _tashkeel?.dispose();
     _tashkeel = null;

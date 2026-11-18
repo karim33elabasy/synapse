@@ -13,6 +13,7 @@ import 'package:synapse/core/tts/domain/rules/announcement_text.dart';
 import 'package:synapse/core/tts/domain/tts_repo.dart';
 import 'package:synapse/core/tts/domain/tts_settings.dart';
 import 'package:synapse/core/tts/domain/tts_status.dart';
+import 'package:synapse/core/tts/domain/tts_voice.dart';
 import 'package:synapse/core/tts/manager/tts_cubit.dart';
 import 'package:synapse/core/tts/presentation/voice_status_bar.dart';
 import 'package:synapse/core/tts/presentation/voice_tuning_fields.dart';
@@ -23,7 +24,8 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 
 /// Gallery › Test tools › Speech test: type any text or name, choose voice, speed, volume, repeats
-/// and chime, play or stop, and see the diacritized text and phonemes that went to the voice.
+/// and chime, play or stop (or play the same text with the female and the male voice), and see
+/// the diacritized text and phonemes that went to the voice.
 /// Quick buttons play the sample calls; the voices' state and download are at the top.
 class SpeechTestScreen extends StatefulWidget {
   const SpeechTestScreen({super.key});
@@ -124,6 +126,21 @@ class _SpeechTestScreenState extends State<SpeechTestScreen> {
                           variant: AppButtonVariant.secondary,
                           onPressed: () => unawaited(_cubit.stop()),
                         ),
+                        for (final VoiceGender g in VoiceGender.values)
+                          AppButton(
+                            key: ValueKey<String>('speech_play_${g.value}'),
+                            label: TtsStrings.testPlayAs.tr(
+                              args: <String>[VoiceTuningFields.genderLabel(g)],
+                            ),
+                            variant: AppButtonVariant.secondary,
+                            onPressed: ready
+                                ? () {
+                                    final TtsSettings v = VoiceTuningFields.withGender(s, g);
+                                    setState(() => _draft = v);
+                                    unawaited(_play(v, _text.text));
+                                  }
+                                : null,
+                          ),
                         AppButton(
                           key: const ValueKey<String>('speech_preview'),
                           label: TtsStrings.testPreview.tr(),

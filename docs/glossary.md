@@ -2932,7 +2932,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tts.enabled` | قول النداء بالصوت | Say calls aloud |
 | `tts.enabled_info` | لو مقفول: النداء بيظهر في شريط النداء بس من غير صوت. اقفليه في الأجهزة البعيدة عن الانتظار. | Off: calls only show on the call bar, with no sound. Turn it off on PCs far from the waiting room. |
 | `tts.voice_ar` | الصوت العربي | Arabic voice |
-| `tts.voice_ar_info` | ميرو V2 واضح وحجمه صغير (22 ميجا) وهو الأساسي. كريم أبطأ وأهدى بس أكبر (67 ميجا). دي صوت تاني بنفس حجم ميرو. | Miro V2 is clear and small (22 MB) and is the default. Kareem speaks slower and calmer but is bigger (67 MB). Dii is a second voice of the same size as Miro. |
+| `tts.voice_ar_info` | سوبرتونيك (ست أو راجل) أوضح صوت في التجارب ومسموح في العيادة. كريم صوت راجل أخف (21 ميجا) للأجهزة البطيئة. ميرو وكريم (low) ودي متسابين للأجهزة اللي عليها هم أصلًا، وترخيصهم مش بيسمح بالاستخدام التجاري. | Supertonic (female or male) is the clearest in tests and is allowed in a clinic. Kareem is a lighter male voice (21 MB) for slow PCs. Miro, Kareem (low) and Dii are kept for PCs that already have them; their licences do not allow commercial use. |
 | `tts.voice_en` | الصوت الإنجليزي | English voice |
 | `tts.speed` | السرعة | Speed |
 | `tts.speed_info` | 1 هي سرعة الصوت العادية. أبطأ شوية بيبقى أوضح في انتظار زحمة: ننصح بـ 0.9. | 1 is the voice's own pace. A little slower is clearer in a noisy waiting room: 0.9 is recommended. |
@@ -2948,11 +2948,11 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tts.english` | قوله كمان بالإنجليزي | Also say it in English |
 | `tts.english_info` | بعد الجملة العربي بتتقال الإنجليزي كمان (والاسم بيفضل بالصوت العربي). للعيادات اللي فيها مرضى أجانب. | After the Arabic sentence, the English one is said too (the name stays in the Arabic voice). For clinics with foreign patients. |
 | `tts.egyptian_jeem` | الجيم المصري (جرّبيه) | Egyptian G for ج (try it) |
-| `tts.egyptian_jeem_info` | بيقول جمال زي ما بنقولها في مصر. الأصوات العربي الحالية متعلمة لهجة تانية والجيم المصري بيطلع منها مش واضح، علشان كده هو مقفول؛ جرّبيه على أسامي مرضاكي الأول. | Says جمال as Gamal. Today's Arabic voices learnt another accent and blur the G, so it is off; try it with your patients' names before keeping it. |
+| `tts.egyptian_jeem_info` | بيقول جمال بالجيم المصري مع كريم والأصوات القديمة (سوبرتونيك بيقول الجيم بطريقته). الأصوات دي اتعلمت لهجة تانية وبتبوّظ الجيم، علشان كده مقفول؛ جربيه بأسامي المرضى قبل ما تسيبيه. | Says جمال as Gamal with Kareem and the older voices (Supertonic says ج its own way). Those voices learnt another accent and blur the G, so it is off; try it with your patients' names before keeping it. |
 | `tts.template_ar` | الجملة اللي تتقال بالعربي | Spoken sentence in Arabic |
 | `tts.template_en` | الجملة اللي تتقال بالإنجليزي | Spoken sentence in English |
-| `tts.template_hint` | سيبيها فاضية عشان تستخدمي جملة البرنامج. تقدري تستخدمي {patient} {name} {please} {doctor} {room} {ticket}. | Leave it empty for the app's sentence. You can use {patient} {name} {please} {doctor} {room} {ticket}. |
-| `tts.template_info` | اللي السماعة بتقوله. {patient} هي المريض أو المريضة، و{please} هي اتفضل أو اتفضلي حسب المريض، و{room} هي «غرفة رقم ٣». الجزء اللي بين فصلتين لو كل خاناته فاضية مابيتقالش. مثال: المريض شريف فرج، اتفضل لدكتور أحمد، غرفة رقم ٣. | What the speaker says. {patient} is المريض or المريضة, {please} is اتفضل or اتفضلي by the patient's gender, {room} is "room number 3". A part between commas whose fields are all empty is left out. Example: المريض شريف فرج، اتفضل لدكتور أحمد، غرفة رقم ٣. |
+| `tts.template_hint` | سيبيها فاضية لجملة البرنامج. تقدري تستخدمي {title} {patient} {name} {please} {dr} {doctor} {room} {ticket}. | Leave it empty for the app's sentence. You can use {title} {patient} {name} {please} {dr} {doctor} {room} {ticket}. |
+| `tts.template_info` | اللي بيتقال في السماعة. {title} هي الأستاذ أو الأستاذة و{please} هي اتفضل أو اتفضلي حسب نوع المريض، {dr} هي دكتور أو دكتورة حسب اسم الدكتور، {room} هي "أوضة رقم 3". النقطة بتعمل وقفة أطول من الفاصلة، والجزء اللي كل خاناته فاضية بيتشال. مثال: الأستاذ شريف فرج. اتفضل عند دكتور أحمد، أوضة رقم ٣. | What the speaker says. {title} is الأستاذ or الأستاذة and {please} is اتفضل or اتفضلي by the patient's gender, {dr} is دكتور or دكتورة by the doctor's first name, {room} is "أوضة رقم 3". A full stop makes a longer pause than a comma; a part whose fields are all empty is left out. Example: الأستاذ شريف فرج. اتفضل عند دكتور أحمد، أوضة رقم ٣. |
 | `tts.test` | جرّبي الصوت | Test the voice |
 | `tts.stop` | إيقاف | Stop |
 | `tts.save` | احفظي إعدادات الصوت | Save voice settings |
@@ -2964,7 +2964,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tts.pron.name` | الاسم زي ما هو مكتوب | Name as written |
 | `tts.pron.listen` | اسمعي | Listen |
 | `tts.pron.spoken` | بيتقال إزاي (بالتشكيل) | How it is said (with tashkeel) |
-| `tts.pron.spoken_info` | زوّدي التشكيل علشان تصلّحي القراية (مِنَّة، فَاطْمَة)، أو اكتبي الاسم زي ما بيتنطق. وبعدين اسمعيه تاني واحفظي. | Add tashkeel to fix the reading (مِنَّة، فَاطْمَة), or write the name the way it sounds. Then listen again and save. |
+| `tts.pron.spoken_info` | سوبرتونيك بيقرا الحروف بس: اكتبي الاسم زي ما بيتنطق (هبة → هبه، عمرو → عمر). كريم والأصوات القديمة كمان بيمشوا على التشكيل (مِنَّة، فَاطْمَة). وبعدين اسمعيه تاني واحفظي. | Supertonic reads the letters only: write the name the way it sounds (هبة → هبه, عمرو → عمر). Kareem and the older voices also follow tashkeel (مِنَّة، فَاطْمَة). Then listen again and save. |
 | `tts.pron.listen_fix` | اسمعي التصليح | Listen to the fix |
 | `tts.pron.save` | احفظي النطق ده | Save this pronunciation |
 | `tts.pron.saved_toast` | اتحفظ. النداء على الجهاز ده هيقوله كده. | Saved. Calls on this PC will say it this way. |
@@ -3007,3 +3007,10 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.day.money.step_refused` | المدير رفض. ما اتحركتش فلوس. | A manager said no. No money was moved. |
 | `doctors.day.money.finish_now` | تنفيذ دلوقتي | Finish now |
 | `doctors.day.money.leave_it` | قفل الطلب | Close it |
+| `tts.voice_gender` | الصوت | Voice |
+| `tts.voice_gender_info` | صوت ست أو صوت راجل، ونفس النوع في العربي والإنجليزي: الصوت الإنجليزي المناسب بيتختار معاه. الاتنين في تحميل واحد (حوالي 129 ميجا) ومسموح استخدامهم في العيادة. وتقدري برضه تختاري صوت كل لغة تحت. | A woman's or a man's voice, the same in Arabic and English: the matching English voice is chosen with it. Both come in one download (about 129 MB) and are free for use in a clinic. You can still pick each language's voice below. |
+| `tts.gender_female` | صوت ست | Female |
+| `tts.gender_male` | صوت راجل | Male |
+| `tts.gender_mixed` | مختلط (متختار تحت) | Mixed (chosen below) |
+| `tts.non_commercial` | الترخيص مش للاستخدام التجاري | licence not for commercial use |
+| `tts.test_page.play_as` | شغّلي: {} | Play: {} |

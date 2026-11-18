@@ -3718,7 +3718,7 @@
     "enabled": "Say calls aloud",
     "enabled_info": "Off: calls only show on the call bar, with no sound. Turn it off on PCs far from the waiting room.",
     "voice_ar": "Arabic voice",
-    "voice_ar_info": "Miro V2 is clear and small (22 MB) and is the default. Kareem speaks slower and calmer but is bigger (67 MB). Dii is a second voice of the same size as Miro.",
+    "voice_ar_info": "Supertonic (female or male) is the clearest in tests and is allowed in a clinic. Kareem is a lighter male voice (21 MB) for slow PCs. Miro, Kareem (low) and Dii are kept for PCs that already have them; their licences do not allow commercial use.",
     "voice_en": "English voice",
     "speed": "Speed",
     "speed_info": "1 is the voice's own pace. A little slower is clearer in a noisy waiting room: 0.9 is recommended.",
@@ -3734,11 +3734,11 @@
     "english": "Also say it in English",
     "english_info": "After the Arabic sentence, the English one is said too (the name stays in the Arabic voice). For clinics with foreign patients.",
     "egyptian_jeem": "Egyptian G for ج (try it)",
-    "egyptian_jeem_info": "Says جمال as Gamal. Today's Arabic voices learnt another accent and blur the G, so it is off; try it with your patients' names before keeping it.",
+    "egyptian_jeem_info": "Says جمال as Gamal with Kareem and the older voices (Supertonic says ج its own way). Those voices learnt another accent and blur the G, so it is off; try it with your patients' names before keeping it.",
     "template_ar": "Spoken sentence in Arabic",
     "template_en": "Spoken sentence in English",
-    "template_hint": "Leave it empty for the app's sentence. You can use {patient} {name} {please} {doctor} {room} {ticket}.",
-    "template_info": "What the speaker says. {patient} is المريض or المريضة, {please} is اتفضل or اتفضلي by the patient's gender, {room} is \"room number 3\". A part between commas whose fields are all empty is left out. Example: المريض شريف فرج، اتفضل لدكتور أحمد، غرفة رقم ٣.",
+    "template_hint": "Leave it empty for the app's sentence. You can use {title} {patient} {name} {please} {dr} {doctor} {room} {ticket}.",
+    "template_info": "What the speaker says. {title} is الأستاذ or الأستاذة and {please} is اتفضل or اتفضلي by the patient's gender, {dr} is دكتور or دكتورة by the doctor's first name, {room} is \"أوضة رقم 3\". A full stop makes a longer pause than a comma; a part whose fields are all empty is left out. Example: الأستاذ شريف فرج. اتفضل عند دكتور أحمد، أوضة رقم ٣.",
     "test": "Test the voice",
     "stop": "Stop",
     "save": "Save voice settings",
@@ -3751,7 +3751,7 @@
       "name": "Name as written",
       "listen": "Listen",
       "spoken": "How it is said (with tashkeel)",
-      "spoken_info": "Add tashkeel to fix the reading (مِنَّة، فَاطْمَة), or write the name the way it sounds. Then listen again and save.",
+      "spoken_info": "Supertonic reads the letters only: write the name the way it sounds (هبة → هبه, عمرو → عمر). Kareem and the older voices also follow tashkeel (مِنَّة، فَاطْمَة). Then listen again and save.",
       "listen_fix": "Listen to the fix",
       "save": "Save this pronunciation",
       "saved_toast": "Saved. Calls on this PC will say it this way.",
@@ -3768,7 +3768,8 @@
       "phonemes": "Phonemes",
       "samples": "Sample calls",
       "voices": "Voices on this PC",
-      "preview": "Show tashkeel only"
+      "preview": "Show tashkeel only",
+      "play_as": "Play: {}"
     },
     "installed": "On this PC",
     "not_installed": "Not downloaded",
@@ -3781,6 +3782,12 @@
       "load": "The voices could not be started on this PC.",
       "speak": "Could not say this text.",
       "unsupported": "Speaking is not available in this version of the app."
-    }
+    },
+    "voice_gender": "Voice",
+    "voice_gender_info": "A woman's or a man's voice, the same in Arabic and English: the matching English voice is chosen with it. Both come in one download (about 129 MB) and are free for use in a clinic. You can still pick each language's voice below.",
+    "gender_female": "Female",
+    "gender_male": "Male",
+    "gender_mixed": "Mixed (chosen below)",
+    "non_commercial": "licence not for commercial use"
   }
 }

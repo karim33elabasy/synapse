@@ -101,14 +101,17 @@ class _FormState extends State<_Form> {
     final TtsSettings s = _current;
     const CallFacts sample = CallFacts(
       name: 'شريف فرج',
-      doctor: 'أحمد',
+      doctor: 'هالة',
       room: '3',
       gender: SpokenGender.male,
+      doctorGender: SpokenGender.female,
     );
-    final String text = <String>[
-      AnnouncementText.arabic(sample, template: s.arabicTemplate),
-      if (s.english) AnnouncementText.english(sample, template: s.englishTemplate),
-    ].join('، ');
+    final String text = AnnouncementText.call(
+      sample,
+      arabicTemplate: s.arabicTemplate,
+      englishTemplate: s.englishTemplate,
+      english: s.english,
+    );
     unawaited(
       widget.cubit.speak(
         text,

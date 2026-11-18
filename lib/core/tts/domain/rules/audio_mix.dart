@@ -1,16 +1,30 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:synapse/core/tts/domain/rules/speech_pipeline.dart';
 import 'package:synapse/core/tts/domain/tts_engine.dart';
 
 /// Builds the sound of one announcement from synthesized phrases (pure Dart): the chime, the
-/// phrases with pauses between them, every repeat, at one loudness.
+/// phrases with silence between them, every repeat, then the clarity chain for a noisy waiting
+/// room: a high-pass (no boom on small speakers), a presence lift (consonants over the chatter),
+/// loudness raised to a common level and a peak limiter, so every voice is equally loud and as
+/// loud as the speaker allows without clipping.
 abstract class AudioMix {
   /// Output rate of the announcement (the Piper voices speak at 22.05 kHz).
   static const int rate = 22050;
 
   /// Peak level after normalising: loud but clear of clipping on cheap speakers.
   static const double peak = 0.92;
+
+  /// Speech level after the clarity chain (RMS of the voiced part, dBFS).
+  static const double speechRmsDb = -14;
+
+  /// Presence lift above [shelfHz] (dB).
+  static const double shelfDb = 7;
+  static const double shelfHz = 2500;
+
+  /// Below this the speech is cut (Hz).
+  static const double highPassHz = 110;
 
   /// A soft two-tone "ding-dong" (E5 then C5) with a bell-like decay, about 1.1 s.
   static Pcm chime({int sampleRate = rate}) {
@@ -92,24 +106,57 @@ abstract class AudioMix {
     return Pcm(out, sampleRate);
   }
 
-  /// The whole announcement: chime, then the spoken phrases with [phrasePause] between them,
-  /// all of it [repeat] times with [repeatPause] between.
+  /// Synthesizes [phrases] one by one with [engine] (a phrase whose language has no voice is
+  /// skipped) and mixes the announcement with each phrase's own pause. Null when nothing could
+  /// be said.
+  static Future<Pcm?> render(
+    TtsEngine engine,
+    List<SpeechPhrase> phrases, {
+    required double speed,
+    required bool chime,
+    int repeat = 1,
+  }) async {
+    final List<Pcm> pcm = <Pcm>[];
+    final List<Duration> pauses = <Duration>[];
+    for (final SpeechPhrase p in phrases) {
+      try {
+        pcm.add(
+          await engine.synthesize(p.lang, phonemes: p.phonemes, text: p.spoken, speed: speed),
+        );
+        pauses.add(p.pause.duration);
+      } on StateError {
+        // No voice for this language (English not installed): skip the phrase.
+      }
+    }
+    if (pcm.isEmpty) {
+      return null;
+    }
+    return announcement(phrases: pcm, pauses: pauses, chime: chime, repeat: repeat);
+  }
+
+  /// The whole announcement: chime, then the spoken phrases with silence between them
+  /// ([pauses]\[i] after phrase i, else [phrasePause]), all of it [repeat] times with
+  /// [repeatPause] between. [clear]: the clarity chain (off: plain peak normalising).
   static Pcm announcement({
     required List<Pcm> phrases,
     required bool chime,
     int repeat = 1,
-    Duration phrasePause = const Duration(milliseconds: 350),
-    Duration repeatPause = const Duration(milliseconds: 1200),
+    List<Duration>? pauses,
+    Duration phrasePause = const Duration(milliseconds: 450),
+    Duration repeatPause = const Duration(milliseconds: 1300),
     Duration afterChime = const Duration(milliseconds: 250),
+    bool clear = true,
   }) {
     final List<Pcm> speech = <Pcm>[];
     for (int i = 0; i < phrases.length; i++) {
       if (i > 0) {
-        speech.add(silence(phrasePause));
+        final Duration gap = pauses != null && i - 1 < pauses.length ? pauses[i - 1] : phrasePause;
+        speech.add(silence(gap));
       }
       speech.add(trim(phrases[i]));
     }
-    final Pcm spoken = normalize(concat(speech));
+    final Pcm joined = concat(speech);
+    final Pcm spoken = clear ? clarity(joined) : normalize(joined);
     final List<Pcm> all = <Pcm>[];
     for (int r = 0; r < math.max(1, repeat); r++) {
       if (r > 0) {
@@ -124,6 +171,76 @@ abstract class AudioMix {
     }
     // A short lead-in so a speaker waking from standby does not swallow the first note.
     return concat(<Pcm>[silence(const Duration(milliseconds: 150)), ...all]);
+  }
+
+  /// The clarity chain: high-pass, presence lift, speech loudness to [speechRmsDb], limiter at
+  /// [peak].
+  static Pcm clarity(Pcm p, {double lift = shelfDb, double rmsDb = speechRmsDb}) {
+    if (p.samples.isEmpty) {
+      return p;
+    }
+    final int sr = p.sampleRate;
+    final Float32List x = Float32List.fromList(p.samples);
+    _Biquad.highPass(sr, highPassHz).run(x);
+    if (lift != 0) {
+      _Biquad.highShelf(sr, shelfHz, lift).run(x);
+    }
+    // Level of the voiced part only (pauses would pull the average down).
+    double max = 0;
+    for (final double v in x) {
+      max = math.max(max, v.abs());
+    }
+    if (max < 1e-4) {
+      return Pcm(x, sr);
+    }
+    double sum = 0;
+    int n = 0;
+    for (final double v in x) {
+      if (v.abs() > 0.02 * max) {
+        sum += v * v;
+        n++;
+      }
+    }
+    final double rms = math.sqrt(sum / math.max(1, n));
+    final double gain = math.pow(10, rmsDb / 20) / math.max(rms, 1e-6);
+    for (int i = 0; i < x.length; i++) {
+      x[i] *= gain;
+    }
+    return Pcm(limit(x, sr), sr);
+  }
+
+  /// Peak limiter: never above [ceiling], 3 ms look-ahead, 60 ms release (no clicks, no
+  /// pumping on a short announcement).
+  static Float32List limit(Float32List x, int sampleRate, {double ceiling = peak}) {
+    final int n = x.length;
+    final Float32List need = Float32List(n);
+    for (int i = 0; i < n; i++) {
+      final double a = x[i].abs();
+      need[i] = a > ceiling ? ceiling / a : 1;
+    }
+    // The gain is lowered a little before each peak: minimum over the look-ahead window.
+    final int look = math.max(1, sampleRate * 3 ~/ 1000);
+    final Float32List g = Float32List(n);
+    final List<int> q = <int>[];
+    int head = 0;
+    for (int i = n - 1; i >= 0; i--) {
+      while (q.length > head && need[q.last] >= need[i]) {
+        q.removeLast();
+      }
+      q.add(i);
+      while (q[head] > i + look) {
+        head++;
+      }
+      g[i] = need[q[head]];
+    }
+    final double release = math.exp(-1 / (sampleRate * 0.06));
+    double cur = 1;
+    final Float32List out = Float32List(n);
+    for (int i = 0; i < n; i++) {
+      cur = g[i] < cur ? g[i] : g[i] + (cur - g[i]) * release;
+      out[i] = (x[i] * cur).clamp(-ceiling, ceiling).toDouble();
+    }
+    return out;
   }
 
   /// Cuts leading and trailing near-silence (the voices add some), keeping 60 ms each side.
@@ -173,5 +290,61 @@ abstract class AudioMix {
       b.setInt16(44 + i * 2, (x * 32767).round(), Endian.little);
     }
     return b.buffer.asUint8List();
+  }
+}
+
+/// A second-order filter (RBJ audio EQ cookbook), run in place.
+class _Biquad {
+  _Biquad(this.b0, this.b1, this.b2, this.a1, this.a2);
+
+  factory _Biquad.highPass(int sampleRate, double hz) {
+    final double w = 2 * math.pi * hz / sampleRate;
+    final double alpha = math.sin(w) / (2 * 0.7071);
+    final double c = math.cos(w);
+    final double a0 = 1 + alpha;
+    return _Biquad(
+      (1 + c) / 2 / a0,
+      -(1 + c) / a0,
+      (1 + c) / 2 / a0,
+      -2 * c / a0,
+      (1 - alpha) / a0,
+    );
+  }
+
+  factory _Biquad.highShelf(int sampleRate, double hz, double db) {
+    final double a = math.pow(10, db / 40).toDouble();
+    final double w = 2 * math.pi * hz / sampleRate;
+    final double c = math.cos(w);
+    final double alpha = math.sin(w) / 2 * math.sqrt2;
+    final double sq = 2 * math.sqrt(a) * alpha;
+    final double a0 = (a + 1) - (a - 1) * c + sq;
+    return _Biquad(
+      a * ((a + 1) + (a - 1) * c + sq) / a0,
+      -2 * a * ((a - 1) + (a + 1) * c) / a0,
+      a * ((a + 1) + (a - 1) * c - sq) / a0,
+      2 * ((a - 1) - (a + 1) * c) / a0,
+      ((a + 1) - (a - 1) * c - sq) / a0,
+    );
+  }
+
+  final double b0;
+  final double b1;
+  final double b2;
+  final double a1;
+  final double a2;
+
+  void run(Float32List x) {
+    double x1 = 0;
+    double x2 = 0;
+    double y1 = 0;
+    double y2 = 0;
+    for (int i = 0; i < x.length; i++) {
+      final double v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = x[i];
+      y2 = y1;
+      y1 = v;
+      x[i] = v;
+    }
   }
 }

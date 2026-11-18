@@ -26,13 +26,10 @@ class VoiceStatusBar extends StatelessWidget {
 
   /// Download size of the chosen voices that are not on the PC yet, in MB.
   static int missingMb(TtsSettings s, Set<String> installed) {
-    int bytes = 0;
-    for (final String id in <String>[s.arabicVoice, s.englishVoice]) {
-      final TtsVoice? v = TtsVoices.byId(id);
-      if (v != null && !installed.contains(v.id)) {
-        bytes += v.archiveBytes;
-      }
-    }
+    final int bytes = TtsVoices.missingPacks(<String>[
+      s.arabicVoice,
+      s.englishVoice,
+    ], installed).fold<int>(0, (int a, TtsVoicePack p) => a + p.archiveBytes);
     return (bytes / 1000000).round();
   }
 

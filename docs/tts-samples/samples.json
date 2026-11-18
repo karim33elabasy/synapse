@@ -1,154 +1,272 @@
 [
   {
     "id": "ar_01",
-    "text": "المريض شريف فرج، اتفضل لدكتور أحمد، غرفة رقم 3",
-    "spoken": "الْمَرِيض شَرِيف فَرَج | اِتْفَضَّل لِدُكْتُور أَحْمَد | غُرْفَة رَقَم ثَلَاثَة",
-    "phonemes": "ar:ʔalmarˈiːdˤ ʃarˈiːf fˈaradʒ. | ar:ʔitfˈadˤdˤal liduktˈuːr ʔˈaħmad. | ar:ɣˈurfat rˈaqam θalˈaːθa.",
-    "synth_ms": 917,
-    "seconds": "6.5"
-  },
-  {
-    "id": "ar_02",
-    "text": "المريضة منة الله محمود، اتفضلي لدكتور هالة، غرفة رقم ٢",
-    "spoken": "الْمَرِيضَة مِنَّةَ اللَّه مَحْمُود | اِتْفَضَّلِي لِدُكْتُور هَالَة | غُرْفَة رَقَم اِثْنَيْن",
-    "phonemes": "ar:ʔalmarˈiːdˤat minnˈatalˈlaːh maħmˈuːd. | ar:ʔitfˈadˤdˤaliː liduktˈuːr hˈaːla. | ar:ɣˈurfat rˈaqam ʔiθnˈain.",
-    "synth_ms": 1209,
-    "seconds": "7.4"
-  },
-  {
-    "id": "ar_03",
-    "text": "المريض محمد عبد الرحمن، اتفضل لدكتور مصطفى، غرفة رقم 5",
-    "spoken": "الْمَرِيض مُحَمَّد عَبْدِ الرَّحْمٰن | اِتْفَضَّل لِدُكْتُور مُصْطَفَى | غُرْفَة رَقَم خَمْسَة",
-    "phonemes": "ar:ʔalmarˈiːdˤ muħˈammad ʕˈabdirraħmˈaːn. | ar:ʔitfˈadˤdˤal liduktˈuːr mus̪t̪ˈafaː. | ar:ɣˈurfat rˈaqam χˈamsa.",
-    "synth_ms": 1174,
-    "seconds": "7.4"
-  },
-  {
-    "id": "ar_04",
-    "text": "المريضة فاطمة الزهراء علي، اتفضلي لدكتور كريم، غرفة رقم 1",
-    "spoken": "الْمَرِيضَة فَاطْمَة الزَّهْرَاء عَلِي | اِتْفَضَّلِي لِدُكْتُور كَرِيم | غُرْفَة رَقَم وَاحِد",
-    "phonemes": "ar:ʔalmarˈiːdˤat fˈaːt̪mat azzahrˈaːʔ ʕˈaliː. | ar:ʔitfˈadˤdˤaliː liduktˈuːr karˈiːm. | ar:ɣˈurfat rˈaqam wˈaːħid.",
-    "synth_ms": 1127,
-    "seconds": "7.4"
-  },
-  {
-    "id": "ar_05",
-    "text": "المريض أحمد حسن، اتفضل لدكتور نادية، غرفة رقم 4",
-    "spoken": "الْمَرِيض أَحْمَد حَسَن | اِتْفَضَّل لِدُكْتُور نَادْيَة | غُرْفَة رَقَم أَرْبَعَة",
-    "phonemes": "ar:ʔalmarˈiːdˤ ʔˈaħmad ħˈasan. | ar:ʔitfˈadˤdˤal liduktˈuːr nˈaːdja. | ar:ɣˈurfat rˈaqam ʔarbˈaʕa.",
-    "synth_ms": 935,
-    "seconds": "6.6"
-  },
-  {
-    "id": "ar_06",
-    "text": "المريضة مريم جرجس، اتفضلي لدكتور مينا، غرفة رقم 7",
-    "spoken": "الْمَرِيضَة مَرْيَم جِرْجِس | اِتْفَضَّلِي لِدُكْتُور مِينَا | غُرْفَة رَقَم سَبْعَة",
-    "phonemes": "ar:ʔalmarˈiːdˤat mˈarjam dʒˈirdʒis. | ar:ʔitfˈadˤdˤaliː liduktˈuːr mˈiːnaː. | ar:ɣˈurfat rˈaqam sˈabʕa.",
-    "synth_ms": 1053,
-    "seconds": "6.7"
-  },
-  {
-    "id": "ar_07",
-    "text": "المريض عمرو خالد، اتفضل لدكتور سامح، غرفة رقم 12",
-    "spoken": "الْمَرِيض عَمْر خَالِد | اِتْفَضَّل لِدُكْتُور سَامِح | غُرْفَة رَقَم اِثْنَا عَشَر",
-    "phonemes": "ar:ʔalmarˈiːdˤ ʕˈamr χˈaːlid. | ar:ʔitfˈadˤdˤal liduktˈuːr sˈaːmiħ. | ar:ɣˈurfat rˈaqam ʔˈiθnaː ʕˈaʃar.",
-    "synth_ms": 1117,
-    "seconds": "7.1"
-  },
-  {
-    "id": "ar_08",
-    "text": "المريضة هبة إبراهيم، اتفضلي لدكتور طارق، غرفة رقم 6",
-    "spoken": "الْمَرِيضَة هِبَة إِبْرَاهِيم | اِتْفَضَّلِي لِدُكْتُور طَارِق | غُرْفَة رَقَم سِتَّة",
-    "phonemes": "ar:ʔalmarˈiːdˤat hˈibat ʔibraːhˈiːm. | ar:ʔitfˈadˤdˤaliː liduktˈuːr t̪ˈaːriq. | ar:ɣˈurfat rˈaqam sˈitta.",
-    "synth_ms": 1003,
-    "seconds": "6.6"
-  },
-  {
-    "id": "ar_09",
-    "text": "المريض يوسف رجب، اتفضل لدكتور إيمان، غرفة رقم 2",
-    "spoken": "الْمَرِيض يُوسُف رَجَب | اِتْفَضَّل لِدُكْتُور إِيمَان | غُرْفَة رَقَم اِثْنَيْن",
-    "phonemes": "ar:ʔalmarˈiːdˤ jˈuːsuf rˈadʒab. | ar:ʔitfˈadˤdˤal liduktˈuːr ʔiːmˈaːn. | ar:ɣˈurfat rˈaqam ʔiθnˈain.",
-    "synth_ms": 917,
-    "seconds": "6.5"
-  },
-  {
-    "id": "ar_10",
-    "text": "المريضة آية جمال، اتفضلي لدكتور عبد الله، غرفة رقم 9",
-    "spoken": "الْمَرِيضَة آيَة جَمَال | اِتْفَضَّلِي لِدُكْتُور عَبْدُاللَّه | غُرْفَة رَقَم تِسْعَة",
-    "phonemes": "ar:ʔalmarˈiːdˤat ʔˈaːjat dʒamˈaːl. | ar:ʔitfˈadˤdˤaliː liduktˈuːr ʕabdulˈlaːh. | ar:ɣˈurfat rˈaqam tˈisʕa.",
-    "synth_ms": 996,
-    "seconds": "6.7"
-  },
-  {
-    "id": "ar_11",
-    "text": "المريض مصطفى عبد العزيز، اتفضل لدكتور رانيا، غرفة رقم 10",
-    "spoken": "الْمَرِيض مُصْطَفَى عَبْدِ الْعَزِيز | اِتْفَضَّل لِدُكْتُور رَانْيَا | غُرْفَة رَقَم عَشَرَة",
-    "phonemes": "ar:ʔalmarˈiːdˤ mus̪t̪ˈafaː ʕˈabdilʕazˈiːz. | ar:ʔitfˈadˤdˤal liduktˈuːr rˈaːnjaː. | ar:ɣˈurfat rˈaqam ʕˈaʃara.",
-    "synth_ms": 1127,
-    "seconds": "7.2"
-  },
-  {
-    "id": "ar_12",
-    "text": "المريضة نورهان السيد، اتفضلي لدكتور هشام، غرفة رقم 8",
-    "spoken": "الْمَرِيضَة نُورْهَان السَّيِّد | اِتْفَضَّلِي لِدُكْتُور هِشَام | غُرْفَة رَقَم ثَمَانِيَة",
-    "phonemes": "ar:ʔalmarˈiːdˤat nuːrhˈaːn assˈajjid. | ar:ʔitfˈadˤdˤaliː liduktˈuːr hiʃˈaːm. | ar:ɣˈurfat rˈaqam θamˈaːnija.",
-    "synth_ms": 1049,
-    "seconds": "7.0"
-  },
-  {
-    "id": "ar_13",
-    "text": "المريض إسلام حجازي، اتفضل لدكتور منى، غرفة رقم 11",
-    "spoken": "الْمَرِيض إِسْلَام حِجَازِي | اِتْفَضَّل لِدُكْتُور مُنَى | غُرْفَة رَقَم أَحَدَ عَشَر",
-    "phonemes": "ar:ʔalmarˈiːdˤ ʔislˈaːm ħidʒˈaːziː. | ar:ʔitfˈadˤdˤal liduktˈuːr mˈunaː. | ar:ɣˈurfat rˈaqam ʔˈaħada ʕˈaʃar.",
-    "synth_ms": 1083,
+    "text": "الأستاذ شريف فرج. اتفضل عند دكتور أحمد، أوضة رقم 3",
+    "spoken": "الْأُسْتَاز شَرِيف فَرَج | اِتْفَضَّل عَنْد دُكْتُور أَحْمَد | أُوضَة رَقَم تَلَاتَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz ʃarˈiːf fˈaradʒ. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːr ʔˈaħmad. | ar:ʔˈuːdˤat rˈaqam talˈaːta.",
+    "synth_ms": 2142,
     "seconds": "6.9"
   },
   {
+    "id": "ar_02",
+    "text": "الأستاذة منة الله محمود. اتفضلي عند دكتورة هالة، أوضة رقم 2",
+    "spoken": "الْأُسْتَازَة مِنَّةَ اللَّه مَحْمُود | اِتْفَضَّلِي عَنْد دُكْتُورَة هَالَة | أُوضَة رَقَم اِتْنِين",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat minnˈatalˈlaːh maħmˈuːd. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːrat hˈaːla. | ar:ʔˈuːdˤat rˈaqam ʔitnˈiːn.",
+    "synth_ms": 1943,
+    "seconds": "7.7"
+  },
+  {
+    "id": "ar_03",
+    "text": "الأستاذ محمد عبد الرحمن. اتفضل عند دكتور مصطفى، أوضة رقم 5",
+    "spoken": "الْأُسْتَاز مُحَمَّد عَبْدِ الرَّحْمٰن | اِتْفَضَّل عَنْد دُكْتُور مُصْطَفَى | أُوضَة رَقَم خَمْسَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz muħˈammad ʕˈabdirraħmˈaːn. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːr mus̪t̪ˈafaː. | ar:ʔˈuːdˤat rˈaqam χˈamsa.",
+    "synth_ms": 2203,
+    "seconds": "8.1"
+  },
+  {
+    "id": "ar_04",
+    "text": "الأستاذة فاطمة الزهراء علي. اتفضلي عند دكتور كريم، أوضة رقم 1",
+    "spoken": "الْأُسْتَازَة فَاطْمَة الزَّهْرَاء عَلِي | اِتْفَضَّلِي عَنْد دُكْتُور كَرِيم | أُوضَة رَقَم وَاحِد",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat fˈaːt̪mat azzahrˈaːʔ ʕˈaliː. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr karˈiːm. | ar:ʔˈuːdˤat rˈaqam wˈaːħid.",
+    "synth_ms": 2254,
+    "seconds": "7.7"
+  },
+  {
+    "id": "ar_05",
+    "text": "الأستاذ أحمد حسن. اتفضل عند دكتورة نادية، أوضة رقم 4",
+    "spoken": "الْأُسْتَاز أَحْمَد حَسَن | اِتْفَضَّل عَنْد دُكْتُورَة نَادْيَة | أُوضَة رَقَم أَرْبَعَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz ʔˈaħmad ħˈasan. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːrat nˈaːdja. | ar:ʔˈuːdˤat rˈaqam ʔarbˈaʕa.",
+    "synth_ms": 1989,
+    "seconds": "7.0"
+  },
+  {
+    "id": "ar_06",
+    "text": "الأستاذة مريم جرجس. اتفضلي عند دكتور مينا، أوضة رقم 7",
+    "spoken": "الْأُسْتَازَة مَرْيَم جِرْجِس | اِتْفَضَّلِي عَنْد دُكْتُور مِينَا | أُوضَة رَقَم سَبْعَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat mˈarjam dʒˈirdʒis. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr mˈiːnaː. | ar:ʔˈuːdˤat rˈaqam sˈabʕa.",
+    "synth_ms": 1914,
+    "seconds": "7.3"
+  },
+  {
+    "id": "ar_07",
+    "text": "الأستاذ عمرو خالد. اتفضل عند دكتور سامح، أوضة رقم 12",
+    "spoken": "الْأُسْتَاز عَمْر خَالِد | اِتْفَضَّل عَنْد دُكْتُور سَامِح | أُوضَة رَقَم اِتْنَاشَر",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz ʕˈamr χˈaːlid. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːr sˈaːmiħ. | ar:ʔˈuːdˤat rˈaqam ʔitnˈaːʃar.",
+    "synth_ms": 1846,
+    "seconds": "7.2"
+  },
+  {
+    "id": "ar_08",
+    "text": "الأستاذة هبة إبراهيم. اتفضلي عند دكتور طارق، أوضة رقم 6",
+    "spoken": "الْأُسْتَازَة هِبَة إِبْرَاهِيم | اِتْفَضَّلِي عَنْد دُكْتُور طَارِق | أُوضَة رَقَم سِتَّة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat hˈibat ʔibraːhˈiːm. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr t̪ˈaːriq. | ar:ʔˈuːdˤat rˈaqam sˈitta.",
+    "synth_ms": 1988,
+    "seconds": "7.3"
+  },
+  {
+    "id": "ar_09",
+    "text": "الأستاذ يوسف رجب. اتفضل عند دكتورة إيمان، أوضة رقم 2",
+    "spoken": "الْأُسْتَاز يُوسُف رَجَب | اِتْفَضَّل عَنْد دُكْتُورَة إِيمَان | أُوضَة رَقَم اِتْنِين",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz jˈuːsuf rˈadʒab. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːrat ʔiːmˈaːn. | ar:ʔˈuːdˤat rˈaqam ʔitnˈiːn.",
+    "synth_ms": 1981,
+    "seconds": "7.2"
+  },
+  {
+    "id": "ar_10",
+    "text": "الأستاذة آية جمال. اتفضلي عند دكتور عبد الله، أوضة رقم 9",
+    "spoken": "الْأُسْتَازَة آيَة جَمَال | اِتْفَضَّلِي عَنْد دُكْتُور عَبْدُاللَّه | أُوضَة رَقَم تِسْعَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat ʔˈaːjat dʒamˈaːl. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr ʕabdulˈlaːh. | ar:ʔˈuːdˤat rˈaqam tˈisʕa.",
+    "synth_ms": 2058,
+    "seconds": "7.2"
+  },
+  {
+    "id": "ar_11",
+    "text": "الأستاذ مصطفى عبد العزيز. اتفضل عند دكتورة رانيا، أوضة رقم 10",
+    "spoken": "الْأُسْتَاز مُصْطَفَى عَبْدِ الْعَزِيز | اِتْفَضَّل عَنْد دُكْتُورَة رَانْيَا | أُوضَة رَقَم عَشَرَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz mus̪t̪ˈafaː ʕˈabdilʕazˈiːz. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːrat rˈaːnjaː. | ar:ʔˈuːdˤat rˈaqam ʕˈaʃara.",
+    "synth_ms": 2197,
+    "seconds": "7.8"
+  },
+  {
+    "id": "ar_12",
+    "text": "الأستاذة نورهان السيد. اتفضلي عند دكتور هشام، أوضة رقم 8",
+    "spoken": "الْأُسْتَازَة نُورْهَان السَّيِّد | اِتْفَضَّلِي عَنْد دُكْتُور هِشَام | أُوضَة رَقَم تَمَانْيَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat nuːrhˈaːn assˈajjid. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr hiʃˈaːm. | ar:ʔˈuːdˤat rˈaqam tamˈaːnja.",
+    "synth_ms": 1995,
+    "seconds": "7.7"
+  },
+  {
+    "id": "ar_13",
+    "text": "الأستاذ إسلام حجازي. اتفضل عند دكتورة منى، أوضة رقم 11",
+    "spoken": "الْأُسْتَاز إِسْلَام حِجَازِي | اِتْفَضَّل عَنْد دُكْتُورَة مُنَى | أُوضَة رَقَم حِدَاشَر",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz ʔislˈaːm ħidʒˈaːziː. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːrat mˈunaː. | ar:ʔˈuːdˤat rˈaqam ħidˈaːʃar.",
+    "synth_ms": 2304,
+    "seconds": "7.6"
+  },
+  {
     "id": "ar_14",
-    "text": "المريضة شيماء عبد الفتاح، اتفضلي لدكتور وليد، غرفة رقم 3",
-    "spoken": "الْمَرِيضَة شَيْمَاء عَبْدِ الْفَتَّاح | اِتْفَضَّلِي لِدُكْتُور وَلِيد | غُرْفَة رَقَم ثَلَاثَة",
-    "phonemes": "ar:ʔalmarˈiːdˤat ʃaimˈaːʔ ʕˈabdilfattˈaːħ. | ar:ʔitfˈadˤdˤaliː liduktˈuːr walˈiːd. | ar:ɣˈurfat rˈaqam θalˈaːθa.",
-    "synth_ms": 1239,
+    "text": "الأستاذة شيماء عبد الفتاح. اتفضلي عند دكتور وليد، أوضة رقم 3",
+    "spoken": "الْأُسْتَازَة شَيْمَاء عَبْدِ الْفَتَّاح | اِتْفَضَّلِي عَنْد دُكْتُور وَلِيد | أُوضَة رَقَم تَلَاتَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat ʃaimˈaːʔ ʕˈabdilfattˈaːħ. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr walˈiːd. | ar:ʔˈuːdˤat rˈaqam talˈaːta.",
+    "synth_ms": 2021,
     "seconds": "7.5"
   },
   {
     "id": "ar_15",
-    "text": "المريض زياد أسامة، اتفضل لدكتور ياسمين، عيادة الأطفال",
-    "spoken": "الْمَرِيض زِيَاد أُسَامَة | اِتْفَضَّل لِدُكْتُور يَاسْمِين | عِيَادَة الأَطْفَال",
-    "phonemes": "ar:ʔalmarˈiːdˤ zijˈaːd ʔusˈaːma. | ar:ʔitfˈadˤdˤal liduktˈuːr jaːsmˈiːn. | ar:ʕijˈaːdat alʔat̪fˈaːl.",
-    "synth_ms": 1007,
-    "seconds": "6.7"
+    "text": "الأستاذ زياد أسامة. اتفضل عند دكتورة ياسمين، أوضة رقم 4",
+    "spoken": "الْأُسْتَاز زِيَاد أُسَامَة | اِتْفَضَّل عَنْد دُكْتُورَة يَاسْمِين | أُوضَة رَقَم أَرْبَعَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz zijˈaːd ʔusˈaːma. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːrat jaːsmˈiːn. | ar:ʔˈuːdˤat rˈaqam ʔarbˈaʕa.",
+    "synth_ms": 2160,
+    "seconds": "7.7"
   },
   {
     "id": "ar_16",
-    "text": "المريض كريم سعيد، اتفضل لدكتور جمال، غرفة رقم 15",
-    "spoken": "الْمَرِيض كَرِيم سَعِيد | اِتْفَضَّل لِدُكْتُور جَمَال | غُرْفَة رَقَم خَمْسَةَ عَشَر",
-    "phonemes": "ar:ʔalmarˈiːdˤ karˈiːm saʕˈiːd. | ar:ʔitfˈadˤdˤal liduktˈuːr dʒamˈaːl. | ar:ɣˈurfat rˈaqam χamsˈata ʕˈaʃar.",
-    "synth_ms": 973,
-    "seconds": "6.9"
+    "text": "الأستاذ كريم سعيد. اتفضل عند دكتور جمال، أوضة رقم 15",
+    "spoken": "الْأُسْتَاز كَرِيم سَعِيد | اِتْفَضَّل عَنْد دُكْتُور جَمَال | أُوضَة رَقَم خَمَسْتَاشَر",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz karˈiːm saʕˈiːd. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːr dʒamˈaːl. | ar:ʔˈuːdˤat rˈaqam χamastˈaːʃar.",
+    "synth_ms": 2030,
+    "seconds": "7.3"
   },
   {
-    "id": "en_01",
-    "text": "Patient شريف فرج, please go to doctor أحمد, room number 3",
-    "spoken": "Patient | شَرِيف فَرَج | please go to doctor | أَحْمَد | room number 3",
-    "phonemes": "en:pˈeɪʃənt. | ar:ʃarˈiːf fˈaradʒ. | en:plˈiːz ɡˈoʊ tˈuː dˈɑːktɚ. | ar:ʔˈaħmad. | en:ɹˈuːm nˈʌmbɚ θɹˈiː.",
-    "synth_ms": 960,
+    "id": "ar_17",
+    "text": "الأستاذة سلمى طارق. اتفضلي عند دكتور محمود، أوضة رقم 2",
+    "spoken": "الْأُسْتَازَة سَلْمَى طَارِق | اِتْفَضَّلِي عَنْد دُكْتُور مَحْمُود | أُوضَة رَقَم اِتْنِين",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat sˈalmaː t̪ˈaːriq. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr maħmˈuːd. | ar:ʔˈuːdˤat rˈaqam ʔitnˈiːn.",
+    "synth_ms": 1942,
     "seconds": "7.4"
   },
   {
+    "id": "ar_18",
+    "text": "الأستاذ عبد الله الشافعي. اتفضل عند دكتورة سارة، أوضة رقم 6",
+    "spoken": "الْأُسْتَاز عَبْدُاللَّه الشَّافْعِي | اِتْفَضَّل عَنْد دُكْتُورَة سَارَة | أُوضَة رَقَم سِتَّة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz ʕabdulˈlaːh aʃʃˈaːfʕiː. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːrat sˈaːra. | ar:ʔˈuːdˤat rˈaqam sˈitta.",
+    "synth_ms": 2202,
+    "seconds": "7.3"
+  },
+  {
+    "id": "ar_19",
+    "text": "الأستاذة دينا مصطفى. اتفضلي عند دكتور خالد، أوضة رقم 1",
+    "spoken": "الْأُسْتَازَة دِينَا مُصْطَفَى | اِتْفَضَّلِي عَنْد دُكْتُور خَالِد | أُوضَة رَقَم وَاحِد",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat dˈiːnaː mus̪t̪ˈafaː. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr χˈaːlid. | ar:ʔˈuːdˤat rˈaqam wˈaːħid.",
+    "synth_ms": 2031,
+    "seconds": "7.3"
+  },
+  {
+    "id": "ar_20",
+    "text": "الأستاذ محمود عبد الحميد. اتفضل عند دكتورة هبة، أوضة رقم 5",
+    "spoken": "الْأُسْتَاز مَحْمُود عَبْدِ الْحَمِيد | اِتْفَضَّل عَنْد دُكْتُورَة هِبَة | أُوضَة رَقَم خَمْسَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz maħmˈuːd ʕˈabdilħamˈiːd. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːrat hˈiba. | ar:ʔˈuːdˤat rˈaqam χˈamsa.",
+    "synth_ms": 1955,
+    "seconds": "7.9"
+  },
+  {
+    "id": "ar_21",
+    "text": "الأستاذة رحمة عادل. اتفضلي عند دكتور أيمن، أوضة رقم 7",
+    "spoken": "الْأُسْتَازَة رَحْمَة عَادِل | اِتْفَضَّلِي عَنْد دُكْتُور أَيْمَن | أُوضَة رَقَم سَبْعَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat rˈaħmat ʕˈaːdil. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr ʔˈaiman. | ar:ʔˈuːdˤat rˈaqam sˈabʕa.",
+    "synth_ms": 1891,
+    "seconds": "7.2"
+  },
+  {
+    "id": "ar_22",
+    "text": "الأستاذ حسام الدين كمال. اتفضل عند دكتورة نهى، أوضة رقم 3",
+    "spoken": "الْأُسْتَاز حُسَام الدِّين كَمَال | اِتْفَضَّل عَنْد دُكْتُورَة نُهَى | أُوضَة رَقَم تَلَاتَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz ħusˈaːm addˈiːn kamˈaːl. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːrat nˈuhaː. | ar:ʔˈuːdˤat rˈaqam talˈaːta.",
+    "synth_ms": 2126,
+    "seconds": "7.7"
+  },
+  {
+    "id": "ar_23",
+    "text": "الأستاذة نادين وائل. اتفضلي عند دكتور شريف، أوضة رقم 9",
+    "spoken": "الْأُسْتَازَة نَادِّين وَائِل | اِتْفَضَّلِي عَنْد دُكْتُور شَرِيف | أُوضَة رَقَم تِسْعَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːzat naːddˈiːn wˈaːʔil. | ar:ʔitfˈadˤdˤaliː ʕˈand duktˈuːr ʃarˈiːf. | ar:ʔˈuːdˤat rˈaqam tˈisʕa.",
+    "synth_ms": 2175,
+    "seconds": "6.9"
+  },
+  {
+    "id": "ar_24",
+    "text": "الأستاذ أبانوب مجدي. اتفضل عند دكتور ماجد، أوضة رقم 8",
+    "spoken": "الْأُسْتَاز أَبَانُوب مَجْدِي | اِتْفَضَّل عَنْد دُكْتُور مَاجِد | أُوضَة رَقَم تَمَانْيَة",
+    "pauses": "stop | comma | comma",
+    "phonemes": "ar:ʔalʔustˈaːz ʔabaːnˈuːb mˈadʒdiː. | ar:ʔitfˈadˤdˤal ʕˈand duktˈuːr mˈaːdʒid. | ar:ʔˈuːdˤat rˈaqam tamˈaːnja.",
+    "synth_ms": 2026,
+    "seconds": "7.6"
+  },
+  {
+    "id": "en_01",
+    "text": "Ms. Mona Ali. please go to doctor Hala, room number 2",
+    "spoken": "Miss Mona Ali | please go to doctor Hala | room number 2",
+    "pauses": "stop | comma | comma",
+    "phonemes": "en:mˈɪs mˈoʊnɑː ˈɑːliː. | en:plˈiːz ɡˈoʊ tˈuː dˈɑːktɚ hˈɑːlɑː. | en:ɹˈuːm nˈʌmbɚ tˈuː.",
+    "synth_ms": 1933,
+    "seconds": "5.9"
+  },
+  {
     "id": "en_02",
-    "text": "Patient Mona Ali, please go to doctor Hala, room number 2",
-    "spoken": "Patient Mona Ali | please go to doctor Hala | room number 2",
-    "phonemes": "en:pˈeɪʃənt mˈoʊnɑː ˈɑːliː. | en:plˈiːz ɡˈoʊ tˈuː dˈɑːktɚ hˈɑːlɑː. | en:ɹˈuːm nˈʌmbɚ tˈuː.",
-    "synth_ms": 724,
-    "seconds": "6.2"
+    "text": "Mr. John Smith. please go to doctor Karim, room number 5",
+    "spoken": "Mister John Smith | please go to doctor Karim | room number 5",
+    "pauses": "stop | comma | comma",
+    "phonemes": "en:mˈɪstɚ dʒˈɑːn smˈɪθ. | en:plˈiːz ɡˈoʊ tˈuː dˈɑːktɚ kɑːɹˈiːm. | en:ɹˈuːm nˈʌmbɚ fˈaɪv.",
+    "synth_ms": 1842,
+    "seconds": "6.4"
   },
   {
     "id": "en_03",
-    "text": "Patient John Smith, please go to doctor Karim, room number 5",
-    "spoken": "Patient John Smith | please go to doctor Karim | room number 5",
-    "phonemes": "en:pˈeɪʃənt dʒˈɑːn smˈɪθ. | en:plˈiːz ɡˈoʊ tˈuː dˈɑːktɚ kɑːɹˈiːm. | en:ɹˈuːm nˈʌmbɚ fˈaɪv.",
-    "synth_ms": 850,
-    "seconds": "6.5"
+    "text": "Mr. Ahmed Hassan. please go to doctor Nadia, room number 4",
+    "spoken": "Mister Ahmed Hassan | please go to doctor Nadia | room number 4",
+    "pauses": "stop | comma | comma",
+    "phonemes": "en:mˈɪstɚ ˈɑːhmɛd həsˈɑːn. | en:plˈiːz ɡˈoʊ tˈuː dˈɑːktɚ nˈɑːdjɑː. | en:ɹˈuːm nˈʌmbɚ fˈɔːɹ.",
+    "synth_ms": 1806,
+    "seconds": "6.6"
+  },
+  {
+    "id": "en_04",
+    "text": "Ms. Sara Mahmoud. please go to doctor Mostafa, room number 3",
+    "spoken": "Miss Sara Mahmoud | please go to doctor Mostafa | room number 3",
+    "pauses": "stop | comma | comma",
+    "phonemes": "en:mˈɪs sˈɛɹə mɑːhmˈuːd. | en:plˈiːz ɡˈoʊ tˈuː dˈɑːktɚ moʊstˈɑːfɑː. | en:ɹˈuːm nˈʌmbɚ θɹˈiː.",
+    "synth_ms": 1599,
+    "seconds": "6.4"
+  },
+  {
+    "id": "en_05",
+    "text": "Mr. Youssef Ragab. please go to doctor Eman, room number 10",
+    "spoken": "Mister Youssef Ragab | please go to doctor Eman | room number 10",
+    "pauses": "stop | comma | comma",
+    "phonemes": "en:mˈɪstɚ jˈuːsɛf ɹˈaɡab. | en:plˈiːz ɡˈoʊ tˈuː dˈɑːktɚ iːmˈɑːn. | en:ɹˈuːm nˈʌmbɚ tˈɛn.",
+    "synth_ms": 1856,
+    "seconds": "6.7"
+  },
+  {
+    "id": "en_06",
+    "text": "Ms. Mariam Girgis. please go to doctor Mina, room number 7",
+    "spoken": "Miss Mariam Girgis | please go to doctor Mina | room number 7",
+    "pauses": "stop | comma | comma",
+    "phonemes": "en:mˈɪs mˈɑːɹjæm ɡˈɜːɡɪs. | en:plˈiːz ɡˈoʊ tˈuː dˈɑːktɚ mˈiːnɑː. | en:ɹˈuːm nˈʌmbɚ sˈɛvən.",
+    "synth_ms": 1815,
+    "seconds": "6.4"
   }
 ]
