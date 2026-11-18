@@ -55,6 +55,18 @@ class SetDoctorActiveParams extends Equatable {
   List<Object?> get props => <Object?>[id, active];
 }
 
+/// A doctor's own follow-up rule; [policy] null = like the specialty (specs/visit-flow §3.3).
+class SetDoctorFollowUpParams extends Equatable {
+  const SetDoctorFollowUpParams({required this.id, required this.policy, this.member});
+
+  final String id;
+  final Map<String, Object?>? policy;
+  final CurrentMember? member;
+
+  @override
+  List<Object?> get props => <Object?>[id, policy];
+}
+
 class SetServiceRuleParams extends Equatable {
   const SetServiceRuleParams({
     required this.doctorId,

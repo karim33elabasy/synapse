@@ -54,15 +54,26 @@ class CollectPart extends Equatable {
     required this.methodId,
     this.reference,
     this.useCreditMinor = 0,
+    this.includeOldDues = false,
   });
 
   final int amountMinor;
   final String methodId;
+
+  /// The payment also covers the patient's open invoices of earlier visits (oldest first), not only
+  /// the ones of this visit.
+  final bool includeOldDues;
   final String? reference;
   final int useCreditMinor;
 
   @override
-  List<Object?> get props => <Object?>[amountMinor, methodId, reference, useCreditMinor];
+  List<Object?> get props => <Object?>[
+    amountMinor,
+    methodId,
+    reference,
+    useCreditMinor,
+    includeOldDues,
+  ];
 }
 
 class RecordVisitParams extends Equatable {
@@ -83,6 +94,7 @@ class RecordVisitParams extends Equatable {
     this.followUpDays,
     this.followUpFee,
     this.allowNoServices = false,
+    this.keepBilled = false,
     this.invoiceId,
     this.approvalId,
   });
@@ -99,8 +111,12 @@ class RecordVisitParams extends Equatable {
   /// `free` or `paid`, with [followUpDays].
   final String? followUpFee;
 
-  /// A free follow-up may be recorded with no service (no invoice is made).
+  /// The visit may be recorded with no service (a free follow-up): no invoice is made.
   final bool allowNoServices;
+
+  /// What the appointment already has billed (at arrival) stays untouched; only added services are
+  /// billed, on an extra invoice (specs/005 R11 with the checkout entry line).
+  final bool keepBilled;
   final List<String> diagnosisItemIds;
   final String? notes;
   final DiscountSpec? invoiceDiscount;
@@ -138,6 +154,7 @@ class RecordVisitParams extends Equatable {
     followUpDays: followUpDays,
     followUpFee: followUpFee,
     allowNoServices: allowNoServices,
+    keepBilled: keepBilled,
     invoiceId: invoiceId,
     approvalId: approvalId,
   );
@@ -160,6 +177,7 @@ class RecordVisitParams extends Equatable {
     followUpDays,
     followUpFee,
     allowNoServices,
+    keepBilled,
     invoiceId,
     approvalId,
   ];

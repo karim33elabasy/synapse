@@ -38,3 +38,22 @@ The owner asked to stop test runs. `flutter analyze`, the UI rules check and the
 suite was not run after Phase 1; the planned extra cases (booking offline, required diagnosis, pgTAP) are not written.
 `book_arrive_call_test.dart` (second case) hangs; it also hangs on the commit before this work (`156d019`), so it
 is not caused by the visit flow. The cause was not found.
+
+## Beta feedback: checkout with nothing extra, follow-up fee, old dues (2026-11-18)
+
+- **Checkout entry line.** What the appointment already has billed (arrival invoice, earlier checkout) shows read-only
+  ("Consultation – already paid" / "billed at arrival, not paid yet") and is sent again with the visit as it is, with
+  `RecordVisitParams.keepBilled`, so `VisitBillingDiff` never voids or re-bills it; extras go on an extra invoice. A free
+  follow-up shows "Follow-up – free" and bills nothing. Otherwise the entry service (booked one, else the doctor's
+  consultation, or the follow-up service for a reduced-fee follow-up) is ticked with its price. A visit with no lines
+  never voids anything and makes no invoice (a visit row, its items and events only).
+- **Follow-up fee model.** `FollowUpFee` = `free` | `paid` (wire value kept; means the *reduced* fee = the price of the
+  specialty's `service_type = follow_up` service) | `full` (new; charged as the consultation). Resolved doctor →
+  specialty → clinic. The doctor level is back as `doctors.follow_up` (doctor_booking_settings was dropped in slice 010).
+  Editors: Settings → Clinic → Follow-up visits; Services → specialty → Follow-up rule (shows the follow-up and
+  consultation prices, and sets the follow-up price or adds the follow-up service); Doctor → Details → follow-up rule.
+- **Old dues at checkout.** The sheet loads `PatientMoney`; open bills of earlier visits show in a strip with "Add to
+  today's payment" (default from `money.old_dues_at_checkout`, on); the payment then goes over every open bill, oldest
+  first (`CollectPart.includeOldDues`). Money paid ahead is used for today by default. The receipt lists earlier bills
+  paid apart from today's lines.
+- Server: `20261122110000_follow_up_fee_full.sql` must be applied before `full` or the money setting can be saved.

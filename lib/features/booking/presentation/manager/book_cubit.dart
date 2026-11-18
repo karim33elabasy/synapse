@@ -186,7 +186,10 @@ class BookState extends Equatable {
       return null;
     }
 
-    return (kind == AppointmentKind.followUp ? pick(ServiceType.followUp) : null) ??
+    // A follow-up at the full fee is charged as a consultation.
+    return (kind == AppointmentKind.followUp && advice?.fee != FollowUpFee.full
+            ? pick(ServiceType.followUp)
+            : null) ??
         pick(ServiceType.consultation);
   }
 

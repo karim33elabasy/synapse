@@ -32,6 +32,7 @@ class RecordVisitArgs extends Equatable {
     this.appointmentId,
     this.bookedItemId,
     this.checkout,
+    this.oldDuesDefault = false,
   });
 
   final String contactId;
@@ -49,6 +50,9 @@ class RecordVisitArgs extends Equatable {
   /// The doctor's follow-up rule and specialty; null hides the follow-up block.
   final CheckoutFollowUp? checkout;
 
+  /// What the patient owes from earlier visits starts ticked for today's payment (clinic setting).
+  final bool oldDuesDefault;
+
   @override
   List<Object?> get props => <Object?>[
     contactId,
@@ -59,7 +63,22 @@ class RecordVisitArgs extends Equatable {
     appointmentId,
     bookedItemId,
     checkout,
+    oldDuesDefault,
   ];
+}
+
+/// A service already billed for this appointment (at arrival, or at an earlier checkout). It is shown
+/// read-only and sent again with the visit so it is never billed twice (specs/005 R11).
+class AlreadyBilled extends Equatable {
+  const AlreadyBilled({required this.line, required this.paid});
+
+  final InvoiceLineEntity line;
+
+  /// Its invoice is fully paid.
+  final bool paid;
+
+  @override
+  List<Object?> get props => <Object?>[line, paid];
 }
 
 /// A service ticked for the visit. [unitMinor] null means a price still has to be typed.
@@ -128,8 +147,9 @@ class LineDraft extends Equatable {
   ];
 }
 
-/// The doctor's follow-up decision at checkout (specs/visit-flow §3.3, mode `doctor_decides`).
-enum FollowUpChoice { none, free, paid }
+/// The doctor's follow-up decision at checkout (specs/visit-flow §3.3, mode `doctor_decides`): none,
+/// free, a reduced fee (the follow-up service's price) or the full fee (the consultation's price).
+enum FollowUpChoice { none, free, paid, full }
 
 class RecordVisitState extends Equatable {
   const RecordVisitState({
@@ -161,6 +181,12 @@ class RecordVisitState extends Equatable {
     this.saving = false,
     this.failure,
     this.result,
+    this.money,
+    this.billed = const <AlreadyBilled>[],
+    this.billedOwedMinor = 0,
+    this.oldDues = const <InvoiceEntity>[],
+    this.addOldDues = false,
+    this.freeFollowUp = false,
   });
 
   final List<ServiceEntity> offered;
@@ -206,6 +232,38 @@ class RecordVisitState extends Equatable {
   final Failure? failure;
   final RecordVisitResult? result;
 
+  /// The patient's invoices and payments; null until loaded (or when the route gives none).
+  final PatientMoney? money;
+
+  /// Services already billed for this appointment (shown read-only, never billed again).
+  final List<AlreadyBilled> billed;
+
+  /// What is still owed on this appointment's bills (made at arrival, for example).
+  final int billedOwedMinor;
+
+  /// Open bills of earlier visits, the oldest first.
+  final List<InvoiceEntity> oldDues;
+
+  /// The old dues go on today's payment.
+  final bool addOldDues;
+
+  /// This visit is a free follow-up: nothing is billed for it.
+  final bool freeFollowUp;
+
+  int get oldDuesMinor => oldDues.fold<int>(0, (int a, InvoiceEntity i) => a + i.owedMinor);
+
+  /// The old dues taken today.
+  int get oldTakenMinor => addOldDues ? oldDuesMinor : 0;
+
+  /// Today's visit: the new services plus what is still owed on its earlier bills.
+  int get todayMinor => subtotalMinor + billedOwedMinor;
+
+  /// Everything taken on this checkout before credit.
+  int get totalDueMinor => todayMinor + oldTakenMinor;
+
+  /// Something is owed or will be billed: the payment part of the sheet matters.
+  bool get hasMoney => totalDueMinor > 0 || picked.isNotEmpty;
+
   /// Prices, line discounts and the invoice discount worked out exactly (research R5).
   InvoiceResult get bill => DiscountMath.apply(
     <LineInput>[
@@ -244,10 +302,10 @@ class RecordVisitState extends Equatable {
 
   /// Credit that can be used on this visit.
   int get creditUsableMinor =>
-      useCredit ? (balance.creditMinor < subtotalMinor ? balance.creditMinor : subtotalMinor) : 0;
+      useCredit ? (balance.creditMinor < totalDueMinor ? balance.creditMinor : totalDueMinor) : 0;
 
-  /// What is owed after credit.
-  int get dueMinor => subtotalMinor - creditUsableMinor;
+  /// What is owed after credit: today's visit, the old dues when added, less the credit used.
+  int get dueMinor => totalDueMinor - creditUsableMinor;
 
   /// What will be taken now: the typed amount, or everything owed.
   int get payMinor => amountMinor ?? dueMinor;
@@ -294,6 +352,12 @@ class RecordVisitState extends Equatable {
     Failure? failure,
     bool clearFailure = false,
     RecordVisitResult? result,
+    PatientMoney? money,
+    List<AlreadyBilled>? billed,
+    int? billedOwedMinor,
+    List<InvoiceEntity>? oldDues,
+    bool? addOldDues,
+    bool? freeFollowUp,
   }) => RecordVisitState(
     offered: offered ?? this.offered,
     servicesLoaded: servicesLoaded ?? this.servicesLoaded,
@@ -327,6 +391,12 @@ class RecordVisitState extends Equatable {
     saving: saving ?? this.saving,
     failure: clearFailure ? null : (failure ?? this.failure),
     result: result ?? this.result,
+    money: money ?? this.money,
+    billed: billed ?? this.billed,
+    billedOwedMinor: billedOwedMinor ?? this.billedOwedMinor,
+    oldDues: oldDues ?? this.oldDues,
+    addOldDues: addOldDues ?? this.addOldDues,
+    freeFollowUp: freeFollowUp ?? this.freeFollowUp,
   );
 
   @override
@@ -359,6 +429,12 @@ class RecordVisitState extends Equatable {
     saving,
     failure,
     result,
+    money,
+    billed,
+    billedOwedMinor,
+    oldDues,
+    addOldDues,
+    freeFollowUp,
   ];
 }
 
@@ -379,8 +455,15 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     required this.record,
     this.saveDiagnosis,
     this.approvals,
-  }) : super(
-         RecordVisitState(roundMinor: roundMinor, followUpDays: args.checkout?.policy.days ?? 14),
+    WatchPatientMoneyUsecase? watchMoney,
+  }) : _hasMoney = watchMoney != null,
+       super(
+         RecordVisitState(
+           roundMinor: roundMinor,
+           followUpDays: args.checkout?.policy.days ?? 14,
+           addOldDues: args.oldDuesDefault,
+           freeFollowUp: args.checkout?.isFreeFollowUp ?? false,
+         ),
        ) {
     unawaited(
       loadLimit(params: const NoParams()).then(
@@ -406,7 +489,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
           ) {
             final List<ServiceEntity> active = s.where((ServiceEntity x) => x.isActive).toList();
             _emit(state.copyWith(offered: active, servicesLoaded: true));
-            _tickBooked(active);
+            _decideEntry();
           });
         }),
       )
@@ -429,9 +512,59 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       )
       ..add(
         watchBalance(params: args.contactId).listen((Either<Failure, PatientBalance> r) {
-          r.fold((_) {}, (PatientBalance b) => _emit(state.copyWith(balance: b)));
+          r.fold((_) {}, (PatientBalance b) {
+            // Money paid ahead is used for today unless the receptionist unticks it.
+            final bool first = !_creditSeen && b.creditMinor > 0;
+            _creditSeen = _creditSeen || b.creditMinor > 0;
+            _emit(state.copyWith(balance: b, useCredit: first ? true : null));
+          });
         }),
       );
+    if (watchMoney != null) {
+      _subs.add(
+        watchMoney(params: args.contactId).listen((Either<Failure, PatientMoney> r) {
+          r.fold((_) {}, _onMoney);
+        }),
+      );
+    }
+  }
+
+  final bool _hasMoney;
+  bool _creditSeen = false;
+
+  /// The patient's bills: this appointment's (already billed) and the open ones of earlier visits.
+  void _onMoney(PatientMoney m) {
+    final String? appt = args.appointmentId;
+    final List<AlreadyBilled> billed = <AlreadyBilled>[];
+    int owed = 0;
+    final List<InvoiceEntity> old = <InvoiceEntity>[];
+    for (final InvoiceEntity i in m.invoices) {
+      if (i.voided) {
+        continue;
+      }
+      if (appt != null && i.appointmentId == appt) {
+        owed += i.owedMinor;
+        for (final InvoiceLineEntity l in i.lines) {
+          if (l.itemId != null) {
+            billed.add(AlreadyBilled(line: l, paid: i.owedMinor == 0));
+          }
+        }
+      } else if (i.owedMinor > 0) {
+        old.add(i);
+      }
+    }
+    old.sort((InvoiceEntity a, InvoiceEntity b) => a.issuedAt.compareTo(b.issuedAt));
+    _emit(
+      state.copyWith(
+        money: m,
+        billed: billed,
+        billedOwedMinor: owed,
+        oldDues: old,
+        // Nothing old any more (paid elsewhere): nothing to add.
+        addOldDues: old.isEmpty ? false : null,
+      ),
+    );
+    _decideEntry();
   }
 
   final RecordVisitArgs args;
@@ -450,7 +583,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   String get invoiceId => _invoiceId;
   String _invoiceId = const Uuid().v4();
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
-  bool _bookedTicked = false;
+  bool _entryDecided = false;
 
   void _emit(RecordVisitState s) {
     if (!isClosed) {
@@ -472,29 +605,75 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     return next.copyWith(clearApproval: true);
   }
 
-  void _tickBooked(List<ServiceEntity> offered) {
-    final String? id = args.bookedItemId;
-    if (_bookedTicked || id == null) {
+  /// The services and the bills are both known (or the route gives no bills).
+  bool get ready => state.servicesLoaded && (!_hasMoney || state.money != null);
+
+  /// The visit's entry line, decided once (specs/005 R11, visit flow): what is already billed for the
+  /// appointment is shown read-only; a free follow-up bills nothing; otherwise the entry service (the
+  /// booked one, else the consultation or the follow-up service by the follow-up fee) is ticked with
+  /// its price, so a visit with nothing extra is one click.
+  void _decideEntry() {
+    if (_entryDecided || !ready) {
       return;
     }
-    for (final ServiceEntity s in offered) {
-      if (s.id == id) {
-        _bookedTicked = true;
-        unawaited(toggle(s));
-        return;
-      }
+    _entryDecided = true;
+    if (state.billed.isNotEmpty || state.freeFollowUp) {
+      return;
+    }
+    final ServiceEntity? s = entryService;
+    if (s != null && !isPicked(s.id)) {
+      unawaited(toggle(s));
     }
   }
 
-  List<ServiceEntity> get filtered {
-    final String q = SearchNormalizer.normalize(state.query);
-    if (q.isEmpty) {
-      return state.offered;
+  /// The service this visit opens with: the booked one, else (for a walk-in or a booking made without
+  /// one) the doctor's consultation, or the follow-up service for a reduced-fee follow-up.
+  ServiceEntity? get entryService {
+    final String? booked = args.bookedItemId;
+    if (booked != null) {
+      for (final ServiceEntity s in state.offered) {
+        if (s.id == booked) {
+          return s;
+        }
+      }
+      return null;
     }
+    final CheckoutFollowUp? co = args.checkout;
+    if (co == null || args.appointmentId == null || co.isFreeFollowUp) {
+      return null;
+    }
+    ServiceEntity? pick(ServiceType t) {
+      ServiceEntity? any;
+      for (final ServiceEntity s in state.offered) {
+        if (s.serviceType == t) {
+          if (s.departmentId == co.departmentId) {
+            return s;
+          }
+          any ??= s;
+        }
+      }
+      return any;
+    }
+
+    final bool reduced = co.isFollowUpVisit && !(co.visitFee?.usesConsultation ?? false);
+    return (reduced ? pick(ServiceType.followUp) : null) ?? pick(ServiceType.consultation);
+  }
+
+  /// Services already billed for this appointment are not offered again (they show on the bill).
+  List<ServiceEntity> get filtered {
+    final Set<String> billed = <String>{for (final AlreadyBilled b in state.billed) ?b.line.itemId};
+    final String q = SearchNormalizer.normalize(state.query);
     return state.offered
-        .where((ServiceEntity s) => SearchNormalizer.normalize(s.name).contains(q))
+        .where(
+          (ServiceEntity s) =>
+              !billed.contains(s.id) &&
+              (q.isEmpty || SearchNormalizer.normalize(s.name).contains(q)),
+        )
         .toList();
   }
+
+  /// Ticks or unticks the old dues for today's payment.
+  void setAddOldDues(bool on) => _emit(state.copyWith(addOldDues: on, clearAmount: true));
 
   void search(String text) => _emit(state.copyWith(query: text));
 
@@ -715,8 +894,14 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
 
   void setUseCredit(bool on) => _emit(state.copyWith(useCredit: on, clearAmount: true));
 
+  /// A visit with nothing extra saves as it is: the entry was billed already, or it is a free
+  /// follow-up, or the visit is a follow-up.
   bool get canSave =>
-      (state.picked.isNotEmpty || isFollowUpVisit) &&
+      (state.picked.isNotEmpty ||
+          state.billed.isNotEmpty ||
+          state.freeFollowUp ||
+          isFollowUpVisit) &&
+      ready &&
       !(state.rules.visit.diagnosis == DiagnosisRule.required && state.diagnosisMissing) &&
       !state.hasMissingPrice &&
       !state.saving &&
@@ -733,6 +918,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     }
     final int pay = collect ? state.payMinor : 0;
     final int credit = collect ? state.creditUsableMinor : 0;
+    final bool keep = state.billed.isNotEmpty;
     final bool takes = (pay > 0 || credit > 0) && state.methodId != null;
     _emit(state.copyWith(saving: true, clearFailure: true));
     final Either<Failure, RecordVisitResult> r = await record(
@@ -747,7 +933,8 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
           approvalId: state.overLimit ? state.approvalId : null,
           diagnosisItemIds: state.pickedDiagnoses.toList(),
           notes: state.notes.trim().isEmpty ? null : state.notes.trim(),
-          allowNoServices: isFollowUpVisit,
+          allowNoServices: isFollowUpVisit || state.freeFollowUp,
+          keepBilled: keep,
           followUpDays: asksFollowUp && state.followUp != FollowUpChoice.none
               ? state.followUpDays
               : null,
@@ -757,12 +944,23 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
                   FollowUpChoice.none => null,
                   FollowUpChoice.free => FollowUpFee.free.value,
                   FollowUpChoice.paid => FollowUpFee.paid.value,
+                  FollowUpChoice.full => FollowUpFee.full.value,
                 },
           roundMinor: state.roundMinor,
           invoiceDiscount: state.invoiceDiscount,
           invoiceDiscountReasonCode: state.invoiceDiscountReasonCode,
           invoiceDiscountReasonText: state.invoiceDiscountReasonText,
           lines: <VisitLineParams>[
+            // What is already billed goes again as it is, so it is matched and not billed twice.
+            for (final AlreadyBilled b in state.billed)
+              VisitLineParams(
+                itemId: b.line.itemId!,
+                description: b.line.description,
+                qty: b.line.qty,
+                unitPriceMinor: b.line.unitPriceMinor,
+                listPriceMinor: b.line.listPriceMinor,
+                site: b.line.site,
+              ),
             for (final LineDraft l in state.picked)
               VisitLineParams(
                 itemId: l.service.id,
@@ -782,6 +980,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
                   methodId: state.methodId!,
                   reference: state.reference,
                   useCreditMinor: credit,
+                  includeOldDues: state.oldTakenMinor > 0,
                 )
               : null,
         ),

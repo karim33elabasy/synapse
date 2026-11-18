@@ -169,7 +169,13 @@ class BillNeedsRefund extends BillingDiff {
 }
 
 abstract class VisitBillingDiff {
-  static BillingDiff of({required List<BilledInvoice> invoices, required List<BilledLine> ticked}) {
+  /// [keepBilled]: what is already billed stays as it is, even unpaid (an invoice made at arrival is
+  /// never voided and re-issued at checkout); only the added services go on an extra invoice.
+  static BillingDiff of({
+    required List<BilledInvoice> invoices,
+    required List<BilledLine> ticked,
+    bool keepBilled = false,
+  }) {
     final List<BilledInvoice> active = invoices.where((BilledInvoice i) => !i.voided).toList();
     if (active.isEmpty) {
       return BillNew(ticked);
@@ -193,7 +199,7 @@ abstract class VisitBillingDiff {
       return const BillNothing();
     }
     final bool allUnpaid = active.every((BilledInvoice i) => i.isUnpaid);
-    if (allUnpaid) {
+    if (allUnpaid && !keepBilled) {
       return BillReplace(
         voidInvoiceIds: <String>[for (final BilledInvoice i in active) i.id],
         lines: ticked,

@@ -1280,6 +1280,7 @@ abstract class AppRouter {
         watchDiagnoses: getIt(),
         watchMethods: getIt(),
         watchBalance: getIt(),
+        watchMoney: getIt(),
         resolvePrice: getIt(),
         record: getIt(),
         saveDiagnosis: getIt(),
@@ -1495,6 +1496,7 @@ abstract class AppRouter {
     watchTodayUsecase: getIt(),
     watchBranchWeekUsecase: getIt(),
     watchSyncStatusUsecase: getIt(),
+    setFollowUpUsecase: getIt(),
   );
 
   static bool _can(BuildContext context, Permission p) {

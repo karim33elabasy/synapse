@@ -50,6 +50,7 @@ Future<RecordVisitResult?> openRecordVisit(
     appointmentId: appointmentId,
     bookedItemId: booked,
     checkout: checkout,
+    oldDuesDefault: settings.oldDuesAtCheckout && f.canCollect,
   );
   RecordVisitCubit? made;
   final RecordVisitResult? r = await showRecordVisitSheet(
@@ -148,11 +149,37 @@ Future<void> promptArrivalMoney(
     if (!context.mounted) {
       return;
     }
-    final String shown = MoneyFormat.amount(Money(owed, CurrencyCode.of(currency)));
+    final CurrencyCode cur = CurrencyCode.of(currency);
+    final String shown = MoneyFormat.amount(Money(owed, cur));
+    // The same words as the checkout strip: what today's visit costs and what is left from earlier visits.
+    final List<InvoiceEntity> old =
+        m.invoices
+            .where(
+              (InvoiceEntity i) =>
+                  !i.voided &&
+                  i.owedMinor > 0 &&
+                  (appointmentId == null || i.appointmentId != appointmentId),
+            )
+            .toList()
+          ..sort((InvoiceEntity a, InvoiceEntity b) => a.issuedAt.compareTo(b.issuedAt));
+    final int oldMinor = old.fold<int>(0, (int a, InvoiceEntity i) => a + i.owedMinor);
+    final String body = <String>[
+      if (thisVisit > 0)
+        BillingStrings.arrivalToday.tr(args: <String>[MoneyFormat.amount(Money(thisVisit, cur))]),
+      if (old.isNotEmpty)
+        oldDuesMessage(
+          owedMinor: oldMinor,
+          bills: old.length,
+          oldest: old.first.issuedAt,
+          cur: cur,
+          languageCode: context.locale.languageCode,
+        ),
+      BillingStrings.arrivalOwesBody.tr(),
+    ].join('\n');
     final bool collect = await showAppConfirm(
       context,
       title: BillingStrings.patientOwes.tr(args: <String>[shown]),
-      body: BillingStrings.arrivalOwesBody.tr(),
+      body: body,
       confirmLabel: BillingStrings.collectNow.tr(),
       cancelLabel: BillingStrings.notYet.tr(),
     );

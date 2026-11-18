@@ -81,6 +81,17 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
       'SELECT MAX(date) AS d FROM ${Tables.appointments} '
       "WHERE contact_id = ? AND doctor_id = ? AND status = 'done' AND kind <> 'follow_up' AND follow_up_of IS NULL AND deleted_at IS NULL";
 
+  /// The grant of the visit a follow-up comes from (the doctor's "follow-up until … free or paid").
+  static const String grantOf =
+      'SELECT visited_at AS at, follow_up_fee AS fee FROM ${Tables.visits} WHERE id = ?';
+
+  /// Other follow-ups of the same patient and doctor from a day up to the day of this one (not this one).
+  static const String followUpsBefore =
+      'SELECT COUNT(*) AS n FROM ${Tables.appointments} '
+      "WHERE contact_id = ? AND doctor_id = ? AND (kind = 'follow_up' OR follow_up_of IS NOT NULL) "
+      "AND status NOT IN ('cancelled', 'no_show') "
+      'AND deleted_at IS NULL AND date >= ? AND date <= ? AND id <> ?';
+
   /// Follow-ups booked with the doctor since a day (they use up the free follow-ups of that visit).
   static const String followUpsSince =
       'SELECT COUNT(*) AS n FROM ${Tables.appointments} '
@@ -88,9 +99,9 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
       "AND status NOT IN ('cancelled', 'no_show') "
       'AND deleted_at IS NULL AND date >= ?';
 
-  /// The follow-up levels for a doctor: specialty and clinic (the doctor's own row is gone in slice 010).
+  /// The follow-up levels for a doctor: the doctor's own rule, the specialty's and the clinic's.
   static const String followUpLevels =
-      'SELECT dep.follow_up AS specialty, '
+      'SELECT d.follow_up AS doctor, dep.follow_up AS specialty, '
       '(SELECT settings FROM ${Tables.organizations} LIMIT 1) AS clinic '
       'FROM ${Tables.doctors} d '
       'LEFT JOIN ${Tables.departments} dep ON dep.id = d.department_id WHERE d.id = ?';

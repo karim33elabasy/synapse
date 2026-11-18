@@ -28,7 +28,11 @@ class DoctorActions {
     required this.watchTodayUsecase,
     required this.watchBranchWeekUsecase,
     required this.watchSyncStatusUsecase,
+    this.setFollowUpUsecase,
   });
+
+  /// Saves the doctor's own follow-up rule; null hides the "Follow-up rule" button.
+  final SetDoctorFollowUpUsecase? setFollowUpUsecase;
 
   /// doctors.manage: add, edit, turn off, and change the services a doctor offers.
   final bool canManageDoctors;

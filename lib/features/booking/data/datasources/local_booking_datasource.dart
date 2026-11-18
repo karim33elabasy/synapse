@@ -126,7 +126,9 @@ class LocalBookingDatasource {
     return VisitKindAdvisor.advise(policy: policy, last: last, day: day);
   }
 
-  /// The follow-up rule, specialty and visit kind that checkout needs (specs/visit-flow Phase 3).
+  /// The follow-up rule, specialty and visit kind that checkout needs (specs/visit-flow Phase 3), and what
+  /// this visit costs when it is a follow-up: the doctor's grant, else the rule; a free one becomes the
+  /// reduced fee once the free follow-ups of that visit are used up.
   Future<CheckoutFollowUp> checkoutFollowUp(String doctorId, String? appointmentId) async {
     final FollowUpPolicy policy = await followUpPolicy(doctorId);
     final DbRow? d = await db.getOptional(
@@ -136,18 +138,46 @@ class LocalBookingDatasource {
     final DbRow? a = appointmentId == null
         ? null
         : await db.getOptional(
-            'SELECT kind, follow_up_of FROM ${Tables.appointments} WHERE id = ?',
+            'SELECT kind, follow_up_of, contact_id, date FROM ${Tables.appointments} WHERE id = ?',
             <Object?>[appointmentId],
           );
+    final bool followUp =
+        a != null && (a['kind'] == AppointmentKind.followUp.value || a['follow_up_of'] != null);
+    FollowUpFee? fee;
+    if (followUp) {
+      final String? of = a['follow_up_of'] as String?;
+      final DbRow? grant = of == null
+          ? null
+          : await db.getOptional(BookingSql.grantOf, <Object?>[of]);
+      fee = FollowUpFee.fromValue(grant?['fee']) ?? policy.fee;
+      final int? maxFree = policy.maxFree;
+      if (fee == FollowUpFee.free && maxFree != null) {
+        final DateTime? at = DateTime.tryParse((grant?['at'] as String?) ?? '')?.toLocal();
+        final String since = at == null
+            ? '0000-00-00'
+            : AppointmentModel.day(DateTime(at.year, at.month, at.day));
+        final DbRow? used = await db.getOptional(BookingSql.followUpsBefore, <Object?>[
+          a['contact_id'],
+          doctorId,
+          since,
+          a['date'],
+          appointmentId,
+        ]);
+        if (((used?['n'] as num?)?.toInt() ?? 0) >= maxFree) {
+          fee = FollowUpFee.paid;
+        }
+      }
+    }
     return CheckoutFollowUp(
       policy: policy,
       departmentId: d?['department_id'] as String?,
-      isFollowUpVisit:
-          a != null && (a['kind'] == AppointmentKind.followUp.value || a['follow_up_of'] != null),
+      isFollowUpVisit: followUp,
+      visitFee: fee,
     );
   }
 
-  /// The follow-up policy in force for [doctorId]: the doctor's own, else the specialty's, else the clinic's.
+  /// The follow-up policy in force for [doctorId]: the doctor's own, else the specialty's, else the clinic's
+  /// (the first level that sets one wins).
   Future<FollowUpPolicy> followUpPolicy(String doctorId) async {
     final DbRow? r = await db.getOptional(BookingSql.followUpLevels, <Object?>[doctorId]);
     Map<String, dynamic>? json(Object? raw) {
@@ -168,7 +198,7 @@ class LocalBookingDatasource {
         ) ??
         FollowUpPolicy(days: clinicDays ?? 14);
     return FollowUpPolicy.resolve(
-      doctor: null,
+      doctor: FollowUpPolicy.fromMap(json(r?['doctor']), fallbackDays: clinic.days),
       specialty: FollowUpPolicy.fromMap(json(r?['specialty']), fallbackDays: clinic.days),
       clinic: clinic,
     );

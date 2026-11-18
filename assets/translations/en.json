@@ -740,6 +740,12 @@
       "book_by_doctor": "Doctor only",
       "book_by_specialty": "Specialty first",
       "save": "Save visit flow"
+    },
+    "follow_up": {
+      "title": "Follow-up visits",
+      "intro": "The clinic's rule. A specialty (Services page) or a doctor (doctor's page) can have its own: the doctor's wins, then the specialty's, then this one.",
+      "reduced_clinic": "Each specialty's follow-up service price. Set it on the Services page (specialty, Follow-up rule).",
+      "full_clinic": "Same as a new visit: each specialty's consultation price."
     }
   },
   "sync": {
@@ -1391,13 +1397,30 @@
       "fu_none_hint": "Every visit is a new visit.",
       "fu_fee": "Follow-up fee",
       "fu_fee_free": "Free",
-      "fu_fee_paid": "Paid (the follow-up service price)",
+      "fu_fee_paid": "Reduced fee",
       "fu_max_free": "Free follow-ups per visit",
       "fu_max_free_hint": "Leave empty for no limit. Up to 20.",
       "fu_specialty_title": "Follow-up for {}",
       "fu_specialty_button": "Follow-up rule",
       "fu_inherit_clinic": "Like the clinic",
-      "fu_inherit_clinic_hint": "This specialty uses the clinic's rule."
+      "fu_inherit_clinic_hint": "This specialty uses the clinic's rule.",
+      "fu_fee_full": "Full fee",
+      "fu_fee_free_hint": "The follow-up costs nothing: nothing is billed for it.",
+      "fu_fee_reduced_hint": "The price of the specialty's follow-up service (less than the consultation).",
+      "fu_fee_full_hint": "Same as a new visit: the consultation price.",
+      "fu_fee_reduced_price": "Follow-up price: {}",
+      "fu_fee_full_price": "Consultation price: {}",
+      "fu_fee_reduced_none": "This specialty has no follow-up service yet, so a follow-up would cost the full fee.",
+      "fu_fee_reduced_no_price": "The follow-up service has no price yet.",
+      "fu_fee_set_price": "Set the follow-up price",
+      "fu_fee_add_service": "Add a follow-up service with its price",
+      "fu_service_name": "Follow-up",
+      "fu_service_added": "Follow-up service added",
+      "fu_doctor_title": "Follow-up for {}",
+      "fu_doctor_button": "Change the follow-up rule",
+      "fu_inherit_specialty": "Like the specialty",
+      "fu_inherit_specialty_hint": "This doctor uses the specialty's rule, or the clinic's when the specialty has none.",
+      "fu_summary_days": "within {} days"
     },
     "advice": {
       "first": "First visit with {}.",
@@ -1405,11 +1428,12 @@
       "within": "Last visit with {} on {} ({} days ago). Follow-up until {}.",
       "ended": "Last visit with {} on {} ({} days ago). The follow-up ended on {}: a new visit.",
       "doctor_gave_none": "Last visit with {} on {} ({} days ago). The doctor gave no follow-up: a new visit.",
-      "free_used_up": "Last visit with {} on {} ({} days ago). The free follow-up was already used: a paid follow-up until {}.",
+      "free_used_up": "Last visit with {} on {} ({} days ago). The free follow-up was already used: a reduced-fee follow-up until {}.",
       "free": "Free follow-up",
-      "paid": "Paid follow-up",
+      "paid": "Follow-up, reduced fee",
       "new": "New visit",
-      "changed": "You chose another type than the suggestion. It is noted for the owner."
+      "changed": "You chose another type than the suggestion. It is noted for the owner.",
+      "full": "Follow-up, full fee"
     },
     "period": "Period",
     "period_load": "{}/{} booked",
@@ -1660,7 +1684,8 @@
       "balance": "Balance on the patient",
       "received_by": "Received by",
       "copy": "Copy",
-      "list_price": "list {}"
+      "list_price": "list {}",
+      "earlier_bills": "Earlier bills paid"
     },
     "reasons": {
       "other": "Other",
@@ -1673,7 +1698,8 @@
     "arrival": {
       "not_yet": "Not yet",
       "collect_now": "Collect now",
-      "owes_body": "Collect it now, or leave it on the patient's account?"
+      "owes_body": "Collect it now, or leave it on the patient's account?",
+      "today": "Today's visit: {}."
     },
     "discount": {
       "button": "Discount",
@@ -1712,6 +1738,36 @@
       },
       "by": "By {}",
       "needs_internet": "Needs the internet to decide."
+    },
+    "entry": {
+      "paid": "{} – already paid",
+      "billed": "{} – billed at arrival, not paid yet",
+      "paid_chip": "Paid",
+      "owed_chip": "Not paid yet",
+      "free_follow_up": "Follow-up – free",
+      "nothing_else": "Nothing else? Just press Save. Tick a service below only if the doctor did something more."
+    },
+    "old_dues": {
+      "one": "Owes {} from an earlier visit (bill of {})",
+      "many": "Owes {} from earlier visits ({} bills, oldest {})",
+      "add": "Add to today's payment",
+      "setting": "At checkout, add what the patient owes from earlier visits to today's payment"
+    },
+    "credit_strip": {
+      "used": "Has {} paid ahead – used for today",
+      "kept": "Has {} paid ahead – kept for later"
+    },
+    "pay": {
+      "today": "Today's visit",
+      "old_dues": "From earlier visits",
+      "credit_used": "Paid ahead, used now",
+      "to_pay": "To pay"
+    },
+    "follow_up": {
+      "reduced": "Reduced fee",
+      "full": "Full fee",
+      "auto_reduced": "A follow-up within {} days costs the reduced fee.",
+      "auto_full": "A follow-up within {} days costs the full fee."
     }
   },
   "money_settings": {

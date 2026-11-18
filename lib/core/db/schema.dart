@@ -324,6 +324,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(DoctorsCols.offersAllOfSpecialty),
     Column.integer(DoctorsCols.isActive),
     Column.text(DoctorsCols.searchText),
+    Column.text(DoctorsCols.followUp),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,

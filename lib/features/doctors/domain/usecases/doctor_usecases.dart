@@ -147,6 +147,21 @@ class SetDoctorActiveUsecase extends MainUsecase<Unit, SetDoctorActiveParams> {
   }
 }
 
+/// Needs `doctors.manage`; the server checks it again and the shape of the rule.
+class SetDoctorFollowUpUsecase extends MainUsecase<Unit, SetDoctorFollowUpParams> {
+  const SetDoctorFollowUpUsecase({required this.repo});
+
+  final DoctorsRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetDoctorFollowUpParams params}) async {
+    if (params.member == null || !params.member!.can(Permission.doctorsManage)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.setDoctorFollowUp(params: params);
+  }
+}
+
 class SetServiceRuleUsecase extends MainUsecase<Unit, SetServiceRuleParams> {
   const SetServiceRuleUsecase({required this.repo});
 

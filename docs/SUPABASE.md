@@ -673,3 +673,12 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 - Error keys: `not_your_room` (a room-only member writing for another doctor), `doctor_already_linked`, `forbidden`, `invalid_input`, `member_not_found`.
 - Merge: `merge_row_booking` carries the new columns across a patient merge.
 | 2026-11-17 | 010 | Booking policies, conflicts, room: 14 migrations, 3 tables, staff_set_doctor; sync config extended (owner deploys it) |
+
+## Follow-up fee and checkout dues (beta feedback)
+
+- `20261122110000_follow_up_fee_full.sql` (**not applied yet**): `follow_up_policy_ok` accepts `fee = 'full'`
+  (`paid` stays the reduced fee, the follow-up service's price); `visits.follow_up_fee` accepts `full`;
+  `doctors.follow_up jsonb` (the doctor's own rule, same shape, written through `merge_row`, `doctors.manage`);
+  `set_clinic_rules` accepts the boolean `money.old_dues_at_checkout`.
+- Sync: `doctors.follow_up` added to `powersync/sync-config.yaml` (the owner deploys it).
+| 2026-11-18 | visit flow | Follow-up fee free / reduced / full, doctor's own follow-up rule, old dues at checkout: 1 migration (apply it), sync config extended |

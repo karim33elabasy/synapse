@@ -190,4 +190,22 @@ abstract class BookingStrings {
   static const String conflictKeepBoth = 'conflict.keep_both';
   static const String conflictSuggested = 'conflict.suggested';
   static const String conflictBookedBy = 'conflict.booked_by';
+  static const String adviceFull = 'booking.advice.full';
+  static const String fuFeeFull = 'booking.settings.fu_fee_full';
+  static const String fuFeeFreeHint = 'booking.settings.fu_fee_free_hint';
+  static const String fuFeeReducedHint = 'booking.settings.fu_fee_reduced_hint';
+  static const String fuFeeFullHint = 'booking.settings.fu_fee_full_hint';
+  static const String fuFeeReducedPrice = 'booking.settings.fu_fee_reduced_price';
+  static const String fuFeeFullPrice = 'booking.settings.fu_fee_full_price';
+  static const String fuFeeReducedNone = 'booking.settings.fu_fee_reduced_none';
+  static const String fuFeeReducedNoPrice = 'booking.settings.fu_fee_reduced_no_price';
+  static const String fuFeeSetPrice = 'booking.settings.fu_fee_set_price';
+  static const String fuFeeAddService = 'booking.settings.fu_fee_add_service';
+  static const String fuServiceName = 'booking.settings.fu_service_name';
+  static const String fuServiceAdded = 'booking.settings.fu_service_added';
+  static const String fuDoctorTitle = 'booking.settings.fu_doctor_title';
+  static const String fuDoctorButton = 'booking.settings.fu_doctor_button';
+  static const String fuInheritSpecialty = 'booking.settings.fu_inherit_specialty';
+  static const String fuInheritSpecialtyHint = 'booking.settings.fu_inherit_specialty_hint';
+  static const String fuSummaryDays = 'booking.settings.fu_summary_days';
 }

@@ -28,6 +28,9 @@ abstract class DoctorsRepo {
 
   Future<Either<Failure, Unit>> setDoctorActive({required SetDoctorActiveParams params});
 
+  /// Saves the doctor's own follow-up rule (null = like the specialty).
+  Future<Either<Failure, Unit>> setDoctorFollowUp({required SetDoctorFollowUpParams params});
+
   Future<Either<Failure, Unit>> setServiceRule({required SetServiceRuleParams params});
 
   /// Every service exception of every doctor, live (for "who offers this service").

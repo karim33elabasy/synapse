@@ -71,4 +71,8 @@ abstract class SettingsStrings {
   static const String visitBookByDoctor = 'settings.visit.book_by_doctor';
   static const String visitBookBySpecialty = 'settings.visit.book_by_specialty';
   static const String visitSave = 'settings.visit.save';
+  static const String followUpTitle = 'settings.follow_up.title';
+  static const String followUpIntro = 'settings.follow_up.intro';
+  static const String followUpReducedClinic = 'settings.follow_up.reduced_clinic';
+  static const String followUpFullClinic = 'settings.follow_up.full_clinic';
 }

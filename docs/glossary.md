@@ -1268,9 +1268,9 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.advice.within` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة لحد {}. | Last visit with {} on {} ({} days ago). Follow-up until {}. |
 | `booking.advice.ended` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة خلصت يوم {}: كشف جديد. | Last visit with {} on {} ({} days ago). The follow-up ended on {}: a new visit. |
 | `booking.advice.doctor_gave_none` | آخر زيارة عند {} يوم {} (من {} يوم). الدكتور مدّاش متابعة: كشف جديد. | Last visit with {} on {} ({} days ago). The doctor gave no follow-up: a new visit. |
-| `booking.advice.free_used_up` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة المجانية اتاخدت قبل كده: متابعة بفلوس لحد {}. | Last visit with {} on {} ({} days ago). The free follow-up was already used: a paid follow-up until {}. |
+| `booking.advice.free_used_up` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة المجانية اتاخدت قبل كده: متابعة بسعر مخفض لحد {}. | Last visit with {} on {} ({} days ago). The free follow-up was already used: a reduced-fee follow-up until {}. |
 | `booking.advice.free` | متابعة مجانية | Free follow-up |
-| `booking.advice.paid` | متابعة بفلوس | Paid follow-up |
+| `booking.advice.paid` | متابعة بسعر مخفض | Follow-up, reduced fee |
 | `booking.advice.new` | كشف جديد | New visit |
 | `booking.advice.changed` | اخترتي نوع غير المقترح، وده بيتسجل لصاحب العيادة. | You chose another type than the suggestion. It is noted for the owner. |
 | `visits.record.dx_search` | دوّري أو اكتبي تشخيص | Search or type a diagnosis |
@@ -1303,7 +1303,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.settings.fu_none_hint` | كل زيارة تبقى كشف جديد. | Every visit is a new visit. |
 | `booking.settings.fu_fee` | سعر المتابعة | Follow-up fee |
 | `booking.settings.fu_fee_free` | مجانًا | Free |
-| `booking.settings.fu_fee_paid` | بفلوس (سعر خدمة المتابعة) | Paid (the follow-up service price) |
+| `booking.settings.fu_fee_paid` | سعر مخفض | Reduced fee |
 | `booking.settings.fu_max_free` | عدد المتابعات المجانية لكل زيارة | Free follow-ups per visit |
 | `booking.settings.fu_max_free_hint` | سيبيها فاضية لو مفيش حد. بحد أقصى 20. | Leave empty for no limit. Up to 20. |
 | `booking.settings.fu_specialty_title` | المتابعة لتخصص {} | Follow-up for {} |
@@ -1997,3 +1997,47 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.spread.apply` | طبّق | Apply |
 | `booking_policy.spread.done` | اتظبط في {} فروع | Set in {} branches |
 | `booking_policy.scoped_note` | تقدر تظبط السياسات لفروعك ودكاترتها بس. | You can set policies only for your branches and their doctors. |
+| `billing.entry.paid` | {} – مدفوع قبل كده | {} – already paid |
+| `billing.entry.billed` | {} – اتعملها فاتورة وقت الوصول، لسه مدفوعتش | {} – billed at arrival, not paid yet |
+| `billing.entry.paid_chip` | مدفوع | Paid |
+| `billing.entry.owed_chip` | لسه مش مدفوع | Not paid yet |
+| `billing.entry.free_follow_up` | متابعة – مجانًا | Follow-up – free |
+| `billing.entry.nothing_else` | مفيش حاجة تانية؟ دوسي حفظ وخلاص. اختاري خدمة بس لو الدكتور عمل حاجة زيادة. | Nothing else? Just press Save. Tick a service below only if the doctor did something more. |
+| `billing.old_dues.one` | عليه {} من زيارة قبل كده (فاتورة {}) | Owes {} from an earlier visit (bill of {}) |
+| `billing.old_dues.many` | عليه {} من زيارات قبل كده (عدد الفواتير {}، أقدمها {}) | Owes {} from earlier visits ({} bills, oldest {}) |
+| `billing.old_dues.add` | ضيفيه على حساب النهارده | Add to today's payment |
+| `billing.old_dues.setting` | وقت الحساب، اللي على المريض من زيارات قبل كده يتضاف على حساب النهارده | At checkout, add what the patient owes from earlier visits to today's payment |
+| `billing.credit_strip.used` | ليه {} مدفوعين مقدم – هيتخصموا من النهارده | Has {} paid ahead – used for today |
+| `billing.credit_strip.kept` | ليه {} مدفوعين مقدم – هيفضلوا لبعدين | Has {} paid ahead – kept for later |
+| `billing.pay.today` | زيارة النهارده | Today's visit |
+| `billing.pay.old_dues` | من زيارات قبل كده | From earlier visits |
+| `billing.pay.credit_used` | المدفوع مقدم | Paid ahead, used now |
+| `billing.pay.to_pay` | المطلوب | To pay |
+| `billing.arrival.today` | زيارة النهارده: {}. | Today's visit: {}. |
+| `billing.receipt.earlier_bills` | فواتير قديمة اتدفعت | Earlier bills paid |
+| `billing.follow_up.reduced` | بسعر مخفض | Reduced fee |
+| `billing.follow_up.full` | بسعر الكشف كامل | Full fee |
+| `billing.follow_up.auto_reduced` | المتابعة خلال {} يوم بسعر مخفض. | A follow-up within {} days costs the reduced fee. |
+| `billing.follow_up.auto_full` | المتابعة خلال {} يوم بسعر الكشف كامل. | A follow-up within {} days costs the full fee. |
+| `booking.advice.full` | متابعة بسعر الكشف كامل | Follow-up, full fee |
+| `booking.settings.fu_fee_full` | سعر الكشف كامل | Full fee |
+| `booking.settings.fu_fee_free_hint` | المتابعة ببلاش: مفيش فاتورة ليها. | The follow-up costs nothing: nothing is billed for it. |
+| `booking.settings.fu_fee_reduced_hint` | سعر خدمة المتابعة بتاعة التخصص (أقل من الكشف). | The price of the specialty's follow-up service (less than the consultation). |
+| `booking.settings.fu_fee_full_hint` | زي الكشف الجديد: بسعر الكشف. | Same as a new visit: the consultation price. |
+| `booking.settings.fu_fee_reduced_price` | سعر المتابعة: {} | Follow-up price: {} |
+| `booking.settings.fu_fee_full_price` | سعر الكشف: {} | Consultation price: {} |
+| `booking.settings.fu_fee_reduced_none` | التخصص ده لسه ملوش خدمة متابعة، فالمتابعة هتبقى بسعر الكشف كامل. | This specialty has no follow-up service yet, so a follow-up would cost the full fee. |
+| `booking.settings.fu_fee_reduced_no_price` | خدمة المتابعة لسه ملهاش سعر. | The follow-up service has no price yet. |
+| `booking.settings.fu_fee_set_price` | حددي سعر المتابعة | Set the follow-up price |
+| `booking.settings.fu_fee_add_service` | ضيفي خدمة متابعة بسعرها | Add a follow-up service with its price |
+| `booking.settings.fu_service_name` | متابعة | Follow-up |
+| `booking.settings.fu_service_added` | اتضافت خدمة المتابعة | Follow-up service added |
+| `booking.settings.fu_doctor_title` | المتابعة عند {} | Follow-up for {} |
+| `booking.settings.fu_doctor_button` | غيّري قاعدة المتابعة | Change the follow-up rule |
+| `booking.settings.fu_inherit_specialty` | زي التخصص | Like the specialty |
+| `booking.settings.fu_inherit_specialty_hint` | الدكتور ده ماشي على قاعدة التخصص، ولو التخصص ملوش قاعدة يبقى على قاعدة العيادة. | This doctor uses the specialty's rule, or the clinic's when the specialty has none. |
+| `booking.settings.fu_summary_days` | خلال {} يوم | within {} days |
+| `settings.follow_up.title` | زيارات المتابعة | Follow-up visits |
+| `settings.follow_up.intro` | دي قاعدة العيادة. التخصص (صفحة الخدمات) أو الدكتور (صفحة الدكتور) ممكن يبقى ليه قاعدة لوحده: قاعدة الدكتور الأول، بعدين التخصص، بعدين دي. | The clinic's rule. A specialty (Services page) or a doctor (doctor's page) can have its own: the doctor's wins, then the specialty's, then this one. |
+| `settings.follow_up.reduced_clinic` | سعر خدمة المتابعة في كل تخصص. حدديه من صفحة الخدمات (التخصص، قاعدة المتابعة). | Each specialty's follow-up service price. Set it on the Services page (specialty, Follow-up rule). |
+| `settings.follow_up.full_clinic` | زي الكشف الجديد: سعر الكشف في كل تخصص. | Same as a new visit: each specialty's consultation price. |
