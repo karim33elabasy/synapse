@@ -13,6 +13,9 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
+import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
@@ -58,6 +61,7 @@ class QueueState extends Equatable {
     this.noticeSeq = 0,
     this.sentIn,
     this.sentInSeq = 0,
+    this.dayStatuses = const <String, DoctorDayStatus>{},
   });
 
   final bool loaded;
@@ -86,6 +90,12 @@ class QueueState extends Equatable {
   /// The patient just called or sent in, for the call bar; [sentInSeq] bumps with each one.
   final SentIn? sentIn;
   final int sentInSeq;
+
+  /// Today's override per doctor id (`doctor_day_status`).
+  final Map<String, DoctorDayStatus> dayStatuses;
+
+  /// Reception marked [doctorId] "Not available today": nobody is called or sent in.
+  bool isAway(String doctorId) => dayStatuses[doctorId]?.isAbsent ?? false;
 
   BookingSettings settingsOf(String doctorId) => settings[doctorId] ?? rules.booking;
 
@@ -172,6 +182,7 @@ class QueueState extends Equatable {
     int? noticeSeq,
     SentIn? sentIn,
     int? sentInSeq,
+    Map<String, DoctorDayStatus>? dayStatuses,
   }) => QueueState(
     loaded: loaded ?? this.loaded,
     today: today ?? this.today,
@@ -191,6 +202,7 @@ class QueueState extends Equatable {
     noticeSeq: noticeSeq ?? this.noticeSeq,
     sentIn: sentIn ?? this.sentIn,
     sentInSeq: sentInSeq ?? this.sentInSeq,
+    dayStatuses: dayStatuses ?? this.dayStatuses,
   );
 
   @override
@@ -213,6 +225,7 @@ class QueueState extends Equatable {
     noticeSeq,
     sentIn,
     sentInSeq,
+    dayStatuses,
   ];
 }
 
@@ -237,6 +250,7 @@ class QueueCubit extends Cubit<QueueState> {
     required this.setUrgentUsecase,
     required this.roomStepUsecase,
     required this.undoRoomUsecase,
+    this.watchDayBoardUsecase,
   }) : super(const QueueState());
 
   final String branchId;
@@ -260,6 +274,9 @@ class QueueCubit extends Cubit<QueueState> {
   final SetUrgentUsecase setUrgentUsecase;
   final RoomStepUsecase roomStepUsecase;
   final UndoRoomUsecase undoRoomUsecase;
+
+  /// Today's doctor overrides (an absent doctor gets no "Call next" or "Next in"); null in tests.
+  final WatchDayBoardUsecase? watchDayBoardUsecase;
 
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
   final List<StreamSubscription<dynamic>> _daySubs = <StreamSubscription<dynamic>>[];
@@ -326,7 +343,19 @@ class QueueCubit extends Cubit<QueueState> {
     _on(_daySubs, watchQueueMovesUsecase(params: p), (List<QueueMoveEntity> m) {
       emit(state.copyWith(moves: m));
     });
+    final WatchDayBoardUsecase? board = watchDayBoardUsecase;
+    if (board != null) {
+      _on(
+        _daySubs,
+        board(params: (branchId: branchId, date: _isoDay(day))),
+        (DayBoard b) => emit(state.copyWith(dayStatuses: b.statuses)),
+      );
+    }
   }
+
+  static String _isoDay(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
 
   void _watchSettings(String doctorId) {
     if (_settingsSubs.containsKey(doctorId)) {

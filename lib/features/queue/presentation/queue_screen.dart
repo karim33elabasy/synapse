@@ -14,6 +14,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
+import 'package:synapse/core/widgets/app_alert_strip.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -237,7 +238,7 @@ class _QueueScreenState extends State<QueueScreen> {
         return CallbackShortcuts(
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
-              if (widget.canManage && s.doctorId != null) {
+              if (widget.canManage && s.doctorId != null && !s.isAway(s.doctorId!)) {
                 unawaited(_cubit.callNext(s.doctorId!));
               }
             },
@@ -420,8 +421,19 @@ class _QueueScreenState extends State<QueueScreen> {
     final List<TicketEntity> called = s.called(id);
     final List<TicketEntity> inRoom = s.inRoom(id);
     final bool canMoveRoom = called.isNotEmpty || waiting.isNotEmpty || inRoom.isNotEmpty;
+    // Reception marked this doctor "Not available today": nobody is called or sent in.
+    final bool away = s.isAway(id);
     return ListView(
       children: <Widget>[
+        if (away)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+            child: AppAlertStrip(
+              key: const ValueKey<String>('queue_doctor_away'),
+              message: QueueStrings.doctorAway.tr(),
+              tone: AppAlertTone.warning,
+            ),
+          ),
         Row(
           spacing: AppSizes.s16,
           children: <Widget>[
@@ -447,15 +459,18 @@ class _QueueScreenState extends State<QueueScreen> {
                 variant: AppButtonVariant.secondary,
                 size: AppButtonSize.lg,
                 shortcutHint: 'Ctrl+Enter',
-                onPressed: waiting.isEmpty || s.busy ? null : () => unawaited(_cubit.callNext(id)),
+                onPressed: waiting.isEmpty || s.busy || away
+                    ? null
+                    : () => unawaited(_cubit.callNext(id)),
               ),
               // The Desk card's own button: the patient inside goes out, the next one goes in.
-              AppButton(
-                key: const ValueKey<String>('queue_next_in'),
-                label: DeskStrings.deskNextIn.tr(),
-                size: AppButtonSize.lg,
-                onPressed: !canMoveRoom || s.busy ? null : () => unawaited(_cubit.nextIn(id)),
-              ),
+              if (!away)
+                AppButton(
+                  key: const ValueKey<String>('queue_next_in'),
+                  label: DeskStrings.deskNextIn.tr(),
+                  size: AppButtonSize.lg,
+                  onPressed: !canMoveRoom || s.busy ? null : () => unawaited(_cubit.nextIn(id)),
+                ),
             ],
           ],
         ),
@@ -469,7 +484,13 @@ class _QueueScreenState extends State<QueueScreen> {
         _group(context, DeskStrings.deskStCalled.tr(), <Widget>[
           for (int i = 0; i < called.length; i++)
             _row(context, called[i], i + 1, <Widget>[
-              _action('in_room', called[i], DeskStrings.deskSendIn, () => _cubit.sendIn(called[i])),
+              if (!away)
+                _action(
+                  'in_room',
+                  called[i],
+                  DeskStrings.deskSendIn,
+                  () => _cubit.sendIn(called[i]),
+                ),
               _action(
                 'later',
                 called[i],
@@ -498,12 +519,13 @@ class _QueueScreenState extends State<QueueScreen> {
                 waiting[i].urgent ? QueueStrings.actionNotUrgent : QueueStrings.actionUrgent,
                 () => _urgent(waiting[i]),
               ),
-              _action(
-                'in_room',
-                waiting[i],
-                DeskStrings.deskSendIn,
-                () => _cubit.sendIn(waiting[i]),
-              ),
+              if (!away)
+                _action(
+                  'in_room',
+                  waiting[i],
+                  DeskStrings.deskSendIn,
+                  () => _cubit.sendIn(waiting[i]),
+                ),
               _action('left', waiting[i], DeskStrings.deskStLeft, () => _cubit.left(waiting[i])),
             ]),
         ]),

@@ -2854,3 +2854,5 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `sync.reason.doctor_day_closed` | الحجز مع الدكتور اتقفل اليوم ده، أو الدكتور اتعلّم إنه مش متاح. | The doctor's bookings were closed for that day, or the doctor was marked not available. |
 | `sync.reason.doctor_day_full` | الدكتور كان وصل لأقصى عدد في اليوم ده. | The doctor's maximum for that day was already reached. |
 | `sync.reason.doctor_leaves_early` | الدكتور بيمشي قبل الميعاد ده في اليوم ده. | The doctor leaves before that time on that day. |
+| `room.away_today` | إنتي متسجلة غايبة النهارده | You are marked away today |
+| `queue.doctor_away` | الدكتور ده متسجل غايب النهارده. مفيش حد بيتنادى أو بيدخل. | This doctor is marked away today. Nobody is called or sent in. |

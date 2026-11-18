@@ -383,6 +383,9 @@ abstract class AppRouter {
                             branchId: getIt<CurrentIdentity>().branchId,
                             clock: getIt(),
                             repo: getIt(),
+                            // "Next in" from the room only with queue.manage (else "Ready for next").
+                            member: lock ? _currentMember(c) : null,
+                            roomStepUsecase: getIt(),
                           )..start(),
                           child: const RoomPage(),
                         ),
@@ -1441,6 +1444,7 @@ abstract class AppRouter {
     setUrgentUsecase: getIt(),
     roomStepUsecase: getIt(),
     undoRoomUsecase: getIt(),
+    watchDayBoardUsecase: getIt(),
   );
 
   static BookCubit _bookCubit(BuildContext context, bool lock) => BookCubit(

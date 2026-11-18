@@ -10,4 +10,5 @@ abstract class RoomStrings {
   static const String roomAlerts = 'room.alerts';
   static const String roomRecordServices = 'room.record_services';
   static const String roomNotLinked = 'room.not_linked';
+  static const String roomAwayToday = 'room.away_today';
 }

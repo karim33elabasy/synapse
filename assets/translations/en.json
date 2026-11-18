@@ -1993,7 +1993,8 @@
       "back_in_line": "{} is waiting again",
       "room_put_back": "The room is back as it was",
       "too_late": "{} is already marked in the room and the Undo time is over. Ask the doctor to send them out."
-    }
+    },
+    "doctor_away": "This doctor is marked away today. Nobody is called or sent in."
   },
   "setup": {
     "title": "Set up your clinic",
@@ -3377,7 +3378,8 @@
     "age": "{} years",
     "alerts": "Alerts",
     "record_services": "Record services",
-    "not_linked": "Your account is not linked to a doctor. Ask the owner."
+    "not_linked": "Your account is not linked to a doctor. Ask the owner.",
+    "away_today": "You are marked away today"
   },
   "booking_policy": {
     "title": "Booking policies",

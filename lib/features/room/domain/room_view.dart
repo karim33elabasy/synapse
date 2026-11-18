@@ -1,5 +1,6 @@
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
+import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
@@ -14,12 +15,19 @@ class RoomPatient {
     required this.contactId,
     required this.name,
     this.alertKinds = const <AlertKind>[],
+    this.ticket,
   });
 
   final String ticketId;
   final String contactId;
   final String name;
   final List<AlertKind> alertKinds;
+
+  /// The ticket itself, for the call bar (null in views built by hand).
+  final TicketEntity? ticket;
+
+  /// Called by reception ("Call next") but not in the room yet.
+  bool get isCalled => ticket?.status == TicketStatus.called;
 }
 
 /// One doctor's room screen: current patient, the next three, the ready state.
@@ -29,6 +37,8 @@ class RoomView {
     this.next = const <RoomPatient>[],
     this.ready = RoomReadyState.idle,
     this.waitingCount = 0,
+    this.away = false,
+    this.nextIn,
   });
 
   final RoomPatient? current;
@@ -38,6 +48,12 @@ class RoomView {
   /// All waiting, not just the three shown.
   final int waitingCount;
 
+  /// Reception marked the doctor "Not available today" (`doctor_day_status` absent).
+  final bool away;
+
+  /// What "Next in" does now (the same plan as the Desk card); null in views built by hand.
+  final NextInPlan? nextIn;
+
   bool get canSignalReady => ready == RoomReadyState.idle;
 }
 
@@ -46,6 +62,7 @@ RoomPatient _p(TicketEntity t) => RoomPatient(
   contactId: t.contactId,
   name: t.patientName ?? '',
   alertKinds: t.alertKinds,
+  ticket: t,
 );
 
 /// Pure view of [doctorId]'s room from the desk snapshot (specs/010 US7).
@@ -58,5 +75,7 @@ RoomView roomView(DeskSnapshot s, String doctorId, {QueueRule rule = QueueRule.f
     next: <RoomPatient>[for (final TicketEntity t in waiting.take(3)) _p(t)],
     ready: s.signalOf(doctorId) != null ? RoomReadyState.ready : RoomReadyState.idle,
     waitingCount: waiting.length,
+    away: s.dayStatuses[doctorId]?.isAbsent ?? false,
+    nextIn: planNextIn(s, doctorId, cur?.id, rule: rule),
   );
 }

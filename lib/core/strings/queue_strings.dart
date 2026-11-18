@@ -65,4 +65,5 @@ abstract class QueueStrings {
   static const String callBackInLine = 'queue.call.back_in_line';
   static const String callRoomPutBack = 'queue.call.room_put_back';
   static const String callTooLate = 'queue.call.too_late';
+  static const String doctorAway = 'queue.doctor_away';
 }

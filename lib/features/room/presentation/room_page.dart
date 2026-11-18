@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/room_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_alert_strip.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/queue/domain/entities/patient_call.dart';
+import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
 import 'package:synapse/features/room/domain/room_view.dart';
 import 'package:synapse/features/room/presentation/manager/room_cubit.dart';
 
@@ -29,16 +36,75 @@ class RoomPage extends StatelessWidget {
     }
     return Scaffold(
       backgroundColor: c.canvas,
-      body: BlocConsumer<RoomCubit, RoomState>(
-        listenWhen: (RoomState a, RoomState b) => a.sentSeq != b.sentSeq,
-        listener: (BuildContext context, RoomState s) =>
-            AppToast.show(context, message: RoomStrings.roomReadySent.tr()),
-        builder: (BuildContext context, RoomState s) {
-          final RoomView? v = s.view;
-          if (v == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return Padding(
+      body: MultiBlocListener(
+        listeners: <BlocListener<RoomCubit, RoomState>>[
+          BlocListener<RoomCubit, RoomState>(
+            listenWhen: (RoomState a, RoomState b) => a.sentSeq != b.sentSeq,
+            listener: (BuildContext context, RoomState s) =>
+                AppToast.show(context, message: RoomStrings.roomReadySent.tr()),
+          ),
+          BlocListener<RoomCubit, RoomState>(
+            listenWhen: (RoomState a, RoomState b) => a.noticeSeq != b.noticeSeq,
+            listener: _onNotice,
+          ),
+          // Who is being called or sent in goes on the call bar, as on the Desk and the Queue.
+          BlocListener<RoomCubit, RoomState>(
+            listenWhen: (RoomState a, RoomState b) => a.sentInSeq != b.sentInSeq,
+            listener: (BuildContext context, RoomState s) {
+              final SentIn? sent = s.sentIn;
+              if (sent != null) {
+                announceCall(context, sent.ticket, undoToken: sent.undoToken);
+              }
+            },
+          ),
+        ],
+        child: BlocBuilder<RoomCubit, RoomState>(
+          builder: (BuildContext context, RoomState s) {
+            final RoomView? v = s.view;
+            if (v == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return _body(context, s, v);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _onNotice(BuildContext context, RoomState s) {
+    switch (s.notice) {
+      case RoomNotice.none:
+      case RoomNotice.nextIn:
+        return;
+      case RoomNotice.changed:
+        AppToast.show(context, message: DeskStrings.deskAlreadyChanged.tr(), tone: AppTone.warning);
+      case RoomNotice.queueEmpty:
+        AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
+      case RoomNotice.failed:
+        final String? key = s.failure?.messageKey;
+        if (key != null) {
+          AppToast.show(context, message: key.tr(), tone: AppTone.danger);
+        }
+    }
+  }
+
+  Widget _body(BuildContext context, RoomState s, RoomView v) {
+    final AppColors c = context.colors;
+    final RoomCubit cubit = context.read<RoomCubit>();
+    // An absent doctor sends nobody in; reception moves the patients.
+    final bool showNextIn = cubit.canNextIn && !v.away;
+    final bool canMove = !(v.nextIn?.isEmpty ?? true);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (v.away)
+          AppAlertStrip(
+            key: const ValueKey<String>('room_away'),
+            message: RoomStrings.roomAwayToday.tr(),
+            tone: AppAlertTone.warning,
+          ),
+        Expanded(
+          child: Padding(
             padding: const EdgeInsetsDirectional.all(AppSizes.s24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,6 +114,7 @@ class RoomPage extends StatelessWidget {
                   style: context.type.headline.copyWith(color: c.textPrimary),
                 ),
                 const SizedBox(height: AppSizes.s16),
+                const CallBarHost(),
                 _Current(patient: v.current),
                 const SizedBox(height: AppSizes.s24),
                 if (v.next.isNotEmpty) ...<Widget>[
@@ -59,28 +126,50 @@ class RoomPage extends StatelessWidget {
                   for (final RoomPatient p in v.next)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
-                      child: Text(
-                        p.name,
-                        style: context.type.headline.copyWith(color: c.textPrimary),
+                      child: Row(
+                        spacing: AppSizes.s12,
+                        children: <Widget>[
+                          Flexible(
+                            child: Text(
+                              p.name,
+                              style: context.type.headline.copyWith(color: c.textPrimary),
+                            ),
+                          ),
+                          if (p.isCalled)
+                            AppStatusChip(
+                              label: DeskStrings.deskStCalled.tr(),
+                              tone: AppTone.info,
+                            ),
+                        ],
                       ),
                     ),
                 ],
                 const Spacer(),
-                AppButton(
-                  key: const ValueKey<String>('room_ready'),
-                  label: RoomStrings.roomReadyForNext.tr(),
-                  size: AppButtonSize.lg,
-                  expand: true,
-                  isLoading: s.sending,
-                  onPressed: v.ready == RoomReadyState.ready || s.sending
-                      ? null
-                      : () => context.read<RoomCubit>().ready(),
-                ),
+                if (showNextIn)
+                  AppButton(
+                    key: const ValueKey<String>('room_next_in'),
+                    label: DeskStrings.deskNextIn.tr(),
+                    size: AppButtonSize.lg,
+                    expand: true,
+                    isLoading: s.moving,
+                    onPressed: !canMove || s.moving ? null : () => unawaited(cubit.nextIn()),
+                  )
+                else
+                  AppButton(
+                    key: const ValueKey<String>('room_ready'),
+                    label: RoomStrings.roomReadyForNext.tr(),
+                    size: AppButtonSize.lg,
+                    expand: true,
+                    isLoading: s.sending,
+                    onPressed: v.away || v.ready == RoomReadyState.ready || s.sending
+                        ? null
+                        : () => unawaited(cubit.ready()),
+                  ),
               ],
             ),
-          );
-        },
-      ),
+          ),
+        ),
+      ],
     );
   }
 }
