@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/auth/domain/entities/role_limits.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/task_strings.dart';
@@ -73,6 +76,12 @@ class _TaskSheet extends StatefulWidget {
 }
 
 class _TaskSheetState extends State<_TaskSheet> {
+  /// The branches the member's role works in; null when no member is signed in (no lock).
+  BranchScope? get _reach {
+    final CurrentMember? m = widget.cubit.member;
+    return m == null || m.roleKey == RoleKey.owner ? null : m.limits.branches;
+  }
+
   late final TaskBase? _old = widget.routine ? widget.editRoutine : widget.task;
   late final TextEditingController _title = TextEditingController(text: _old?.title ?? '');
   late final TextEditingController _note = TextEditingController(text: _old?.note ?? '');
@@ -248,7 +257,12 @@ class _TaskSheetState extends State<_TaskSheet> {
           if (people.branches.length > 1)
             AppSelect<String>(
               key: const ValueKey<String>('task_branch'),
-              items: <String>['', for (final TaskBranch b in people.branches) b.id],
+              // Only the branches this member's role reaches; "All branches" needs them all.
+              items: <String>[
+                if (_reach == null || _reach!.isAll) '',
+                for (final TaskBranch b in people.branches)
+                  if (_reach == null || _reach!.covers(b.id)) b.id,
+              ],
               labelOf: (String id) =>
                   id.isEmpty ? TaskStrings.everyBranch.tr() : (people.branchName(id) ?? id),
               value: _branchOf(who, people) ?? '',
