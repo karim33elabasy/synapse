@@ -788,6 +788,29 @@
       "intro": "The clinic's rule. A specialty (Services page) or a doctor (doctor's page) can have its own: the doctor's wins, then the specialty's, then this one.",
       "reduced_clinic": "Each specialty's follow-up service price. Set it on the Services page (specialty, Follow-up rule).",
       "full_clinic": "Same as a new visit: each specialty's consultation price."
+    },
+    "calling": {
+      "title": "Calling patients",
+      "intro": "When a patient is sent in, a big bar on the Desk and the Queue shows the sentence to say aloud.",
+      "info": "What reception reads aloud when a patient goes in. {title} is Mr or Mrs (nothing for a child under 12), {please} is “please go in” in the patient's gender, {room} is the doctor's room today. Example: Mr Mohamed Ahmed, please go in to Dr Hala – Room 2.",
+      "template_ar": "Sentence in Arabic",
+      "template_en": "Sentence in English",
+      "template_hint": "Leave it empty to use the app's sentence. You can use {title} {name} {please} {doctor} {room} {ticket}.",
+      "too_long": "At most {} letters",
+      "name": "Name to call",
+      "name_first": "First name",
+      "name_two": "First two names",
+      "name_full": "Full name",
+      "name_info": "First two names suit most clinics. The first name alone suits a small clinic, the full name a clinic where names repeat.",
+      "hide": "Hide the bar after",
+      "hide_never": "Never",
+      "hide_sec": "{} seconds",
+      "hide_info": "The bar hides by itself after this time unless it is kept on screen. Never: it stays until it is closed. A busy reception: 20 seconds.",
+      "preview": "Preview",
+      "sample_male": "Mohamed Ahmed Ali",
+      "sample_female": "Mona Ali Hassan",
+      "sample_doctor": "Dr. Hala",
+      "save": "Save calling"
     }
   },
   "sync": {
@@ -1675,6 +1698,25 @@
       "not_urgent": "no longer urgent",
       "called_later": "called again later",
       "undo_arrival": "arrival undone"
+    },
+    "call": {
+      "say_aloud": "Call out loud",
+      "template": "{title} {name}, {please} to {doctor} – {room}",
+      "title_male": "Mr",
+      "title_female": "Mrs",
+      "please_male": "please go in",
+      "please_female": "please go in",
+      "please_any": "please go in",
+      "room": "Room {}",
+      "again": "Call again",
+      "not_here": "Not here",
+      "hide": "Hide",
+      "pin": "Keep on screen",
+      "unpin": "Let it hide",
+      "count": "Calls: {}",
+      "back_in_line": "{} is waiting again",
+      "room_put_back": "The room is back as it was",
+      "too_late": "{} is already marked in the room and the Undo time is over. Ask the doctor to send them out."
     }
   },
   "setup": {

@@ -48,4 +48,21 @@ abstract class QueueStrings {
   static const String moveUndo = 'queue.moves.undo_arrival';
   static const String walkInNoWalkIns = 'queue.walk_in.no_walk_ins';
   static const String walkInBookInstead = 'queue.walk_in.book_instead';
+  static const String callSayAloud = 'queue.call.say_aloud';
+  static const String callTemplate = 'queue.call.template';
+  static const String callTitleMale = 'queue.call.title_male';
+  static const String callTitleFemale = 'queue.call.title_female';
+  static const String callPleaseMale = 'queue.call.please_male';
+  static const String callPleaseFemale = 'queue.call.please_female';
+  static const String callPleaseAny = 'queue.call.please_any';
+  static const String callRoom = 'queue.call.room';
+  static const String callAgain = 'queue.call.again';
+  static const String callNotHere = 'queue.call.not_here';
+  static const String callHide = 'queue.call.hide';
+  static const String callPin = 'queue.call.pin';
+  static const String callUnpin = 'queue.call.unpin';
+  static const String callCount = 'queue.call.count';
+  static const String callBackInLine = 'queue.call.back_in_line';
+  static const String callRoomPutBack = 'queue.call.room_put_back';
+  static const String callTooLate = 'queue.call.too_late';
 }

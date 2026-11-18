@@ -156,9 +156,13 @@ import 'package:synapse/features/patients/domain/usecases/update_patient_usecase
 import 'package:synapse/features/patients/domain/usecases/watch_patient_profile_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
+import 'package:synapse/features/queue/data/datasources/local_call_info_datasource.dart';
 import 'package:synapse/features/queue/data/datasources/local_queue_datasource.dart';
+import 'package:synapse/features/queue/data/repo/call_info_repo_impl.dart';
 import 'package:synapse/features/queue/data/repo/queue_repo_impl.dart';
+import 'package:synapse/features/queue/domain/repo/call_info_repo.dart';
 import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
+import 'package:synapse/features/queue/domain/usecases/call_usecases.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/roles/data/datasources/local_roles_datasource.dart';
 import 'package:synapse/features/roles/data/repo/roles_repo_impl.dart';
@@ -431,6 +435,10 @@ void registerDependencies({
   getIt.registerLazySingleton(() => UndoRoomUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MoveTicketUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetUrgentUsecase(repo: getIt()));
+  // The call bar: who was sent in, read from the local data.
+  getIt.registerLazySingleton(() => LocalCallInfoDatasource(db: getIt()));
+  getIt.registerLazySingleton<CallInfoRepo>(() => CallInfoRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => LoadCallInfoUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => WatchDoctorBusyUsecase(
       repo: getIt(),

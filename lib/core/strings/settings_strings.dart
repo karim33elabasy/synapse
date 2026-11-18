@@ -100,4 +100,25 @@ abstract class SettingsStrings {
   static const String followUpIntro = 'settings.follow_up.intro';
   static const String followUpReducedClinic = 'settings.follow_up.reduced_clinic';
   static const String followUpFullClinic = 'settings.follow_up.full_clinic';
+  static const String callingTitle = 'settings.calling.title';
+  static const String callingIntro = 'settings.calling.intro';
+  static const String infoCalling = 'settings.calling.info';
+  static const String callingTemplateAr = 'settings.calling.template_ar';
+  static const String callingTemplateEn = 'settings.calling.template_en';
+  static const String callingTemplateHint = 'settings.calling.template_hint';
+  static const String callingTooLong = 'settings.calling.too_long';
+  static const String callingName = 'settings.calling.name';
+  static const String callingNameFirst = 'settings.calling.name_first';
+  static const String callingNameTwo = 'settings.calling.name_two';
+  static const String callingNameFull = 'settings.calling.name_full';
+  static const String infoCallingName = 'settings.calling.name_info';
+  static const String callingHide = 'settings.calling.hide';
+  static const String callingHideNever = 'settings.calling.hide_never';
+  static const String callingHideSec = 'settings.calling.hide_sec';
+  static const String infoCallingHide = 'settings.calling.hide_info';
+  static const String callingPreview = 'settings.calling.preview';
+  static const String callingSampleMale = 'settings.calling.sample_male';
+  static const String callingSampleFemale = 'settings.calling.sample_female';
+  static const String callingSampleDoctor = 'settings.calling.sample_doctor';
+  static const String callingSave = 'settings.calling.save';
 }

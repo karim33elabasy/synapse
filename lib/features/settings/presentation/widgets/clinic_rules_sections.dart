@@ -27,6 +27,7 @@ import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/presentation/widgets/follow_up_fields.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
+import 'package:synapse/features/settings/presentation/widgets/calling_section.dart';
 
 /// Region and calendar, and Booking and queue (specs/004 T057). Shown only when the route provides
 /// a [ClinicRulesCubit].
@@ -86,6 +87,11 @@ class ClinicRulesSections extends StatelessWidget {
                     Map<String, dynamic>.from(rules.booking.toMap()['follow_up'] as Map),
                   ) ??
                   const FollowUpPolicy(),
+              busy: s.busy,
+            ),
+            CallingSection(
+              key: ValueKey<String>('calling_${rules.calling.toMap()}'),
+              initial: rules.calling,
               busy: s.busy,
             ),
           ],

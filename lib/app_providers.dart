@@ -21,6 +21,7 @@ import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/queue/presentation/manager/call_bar_cubit.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
 
 ApprovalAlertsBridge? _approvalAlerts;
@@ -82,6 +83,14 @@ class AppProviders extends StatelessWidget {
         ),
         BlocProvider<SyncStatusCubit>(
           create: (_) => SyncStatusCubit(watchSyncStatusUsecase: getIt())..watch(),
+        ),
+        // The call bar is shared by the Desk and the Queue: a call made on one shows on the other.
+        BlocProvider<CallBarCubit>(
+          create: (_) => CallBarCubit(
+            clock: getIt(),
+            loadCallInfoUsecase: getIt(),
+            watchClinicRulesUsecase: getIt(),
+          )..start(),
         ),
         BlocProvider<ThemeCubit>(
           create: (_) =>

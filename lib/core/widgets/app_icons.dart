@@ -25,6 +25,10 @@ abstract class AppIcons {
   static const IconData minus = LucideIcons.minus;
   static const IconData wallet = LucideIcons.wallet;
   static const IconData close = LucideIcons.x;
+  static const IconData megaphone = LucideIcons.megaphone;
+  static const IconData pin = LucideIcons.pin;
+  static const IconData pinOff = LucideIcons.pinOff;
+  static const IconData userX = LucideIcons.userX;
   static const IconData check = LucideIcons.check;
   static const IconData checkCircle = LucideIcons.circleCheck;
   static const IconData warning = LucideIcons.triangleAlert;

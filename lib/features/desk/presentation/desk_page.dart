@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/strings/queue_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -44,9 +45,11 @@ import 'package:synapse/features/desk/presentation/widgets/doctor_card.dart';
 import 'package:synapse/features/desk/presentation/widgets/doctor_day_sheet.dart';
 import 'package:synapse/features/desk/presentation/widgets/to_pay_block.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
+import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
+import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
 
 class _WalkInIntent extends Intent {
   const _WalkInIntent();
@@ -172,6 +175,39 @@ class _DeskPageState extends State<DeskPage> {
         AppToast.show(context, message: DeskStrings.deskAlreadyChanged.tr(), tone: AppTone.warning);
       case DeskNotice.queueEmpty:
         AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
+    }
+  }
+
+  /// "Not here" on the call bar: a called patient waits again (after the next one); a patient
+  /// just sent in goes back while the Undo time lasts. After that the room step stands.
+  Future<void> _notHere(PatientCall call) async {
+    final TicketEntity? t = _cubit.state.snapshot?.tickets
+        .where((TicketEntity x) => x.id == call.info.ticketId)
+        .firstOrNull;
+    final String name = call.info.patientName;
+    if (t?.status == TicketStatus.called) {
+      if (await _cubit.callLater(t!.id)) {
+        _toast(QueueStrings.callBackInLine.tr(args: <String>[name]), AppTone.info);
+      } else {
+        _failed();
+      }
+      return;
+    }
+    if (t?.status == TicketStatus.inRoom && call.undoToken != null) {
+      // A failed Undo shows "already changed" through the cubit's own notice.
+      if (await _cubit.undo(token: call.undoToken)) {
+        _toast(QueueStrings.callRoomPutBack.tr(), AppTone.info);
+      }
+      return;
+    }
+    if (t?.status == TicketStatus.inRoom) {
+      _toast(QueueStrings.callTooLate.tr(args: <String>[name]), AppTone.warning);
+    }
+  }
+
+  void _toast(String message, AppTone tone) {
+    if (mounted) {
+      AppToast.show(context, message: message, tone: tone);
     }
   }
 
@@ -428,10 +464,20 @@ class _DeskPageState extends State<DeskPage> {
         },
         child: Focus(
           autofocus: true,
-          child: BlocConsumer<DeskCubit, DeskState>(
-            listenWhen: (DeskState a, DeskState b) => a.noticeSeq != b.noticeSeq,
-            listener: _onNotice,
-            builder: _build,
+          child: BlocListener<DeskCubit, DeskState>(
+            // The patient just sent in goes on the call bar, for reception to call aloud.
+            listenWhen: (DeskState a, DeskState b) => a.sentInSeq != b.sentInSeq,
+            listener: (BuildContext context, DeskState s) {
+              final SentIn? sent = s.sentIn;
+              if (sent != null) {
+                announceCall(context, sent.ticket, undoToken: sent.undoToken);
+              }
+            },
+            child: BlocConsumer<DeskCubit, DeskState>(
+              listenWhen: (DeskState a, DeskState b) => a.noticeSeq != b.noticeSeq,
+              listener: _onNotice,
+              builder: _build,
+            ),
           ),
         ),
       ),
@@ -468,6 +514,7 @@ class _DeskPageState extends State<DeskPage> {
               ),
             ),
           const SizedBox(height: AppSizes.s12),
+          CallBarHost(onNotHere: _notHere),
           Expanded(child: _body(context, state, s)),
         ],
       ),

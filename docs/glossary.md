@@ -2414,3 +2414,41 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | Extra patient (over the limit) | حالة زيادة | حالة زيادة | حالة إضافية |
 | Cash day | يومية الخزنة | يومية الصندوق | يومية الصندوق |
 | Owner | صاحب العيادة | صاحب العيادة | المالك |
+| `queue.call.say_aloud` | نادي بصوت عالي | Call out loud |
+| `queue.call.template` | {title} {name}، {please} عند {doctor} – {room} | {title} {name}, {please} to {doctor} – {room} |
+| `queue.call.title_male` | أستاذ | Mr |
+| `queue.call.title_female` | أستاذة | Mrs |
+| `queue.call.please_male` | اتفضل | please go in |
+| `queue.call.please_female` | اتفضلي | please go in |
+| `queue.call.please_any` | اتفضلوا | please go in |
+| `queue.call.room` | أوضة {} | Room {} |
+| `queue.call.again` | نادي تاني | Call again |
+| `queue.call.not_here` | مش موجود | Not here |
+| `queue.call.hide` | إخفاء | Hide |
+| `queue.call.pin` | تثبيت على الشاشة | Keep on screen |
+| `queue.call.unpin` | إلغاء التثبيت | Let it hide |
+| `queue.call.count` | عدد مرات النداء: {} | Calls: {} |
+| `queue.call.back_in_line` | {} في الانتظار تاني | {} is waiting again |
+| `queue.call.room_put_back` | الأوضة رجعت زي ما كانت | The room is back as it was |
+| `queue.call.too_late` | دخول {} اتسجل وفات وقت التراجع. اطلبي من الدكتور يعمل خروج. | {} is already marked in the room and the Undo time is over. Ask the doctor to send them out. |
+| `settings.calling.title` | مناداة المرضى | Calling patients |
+| `settings.calling.intro` | لما تدخّلي مريض، بيظهر شريط كبير في الاستقبال والدور فيه الجملة اللي تقوليها بصوت عالي. | When a patient is sent in, a big bar on the Desk and the Queue shows the sentence to say aloud. |
+| `settings.calling.info` | الجملة اللي الاستقبال بيقولها لما المريض يدخل. {title} هي أستاذ أو أستاذة (ومفيش للطفل تحت 12 سنة)، {please} هي اتفضل أو اتفضلي حسب المريض، و{room} أوضة الدكتور النهارده. مثال: أستاذ محمد أحمد، اتفضل عند د. هالة – أوضة 2. | What reception reads aloud when a patient goes in. {title} is Mr or Mrs (nothing for a child under 12), {please} is “please go in” in the patient's gender, {room} is the doctor's room today. Example: Mr Mohamed Ahmed, please go in to Dr Hala – Room 2. |
+| `settings.calling.template_ar` | الجملة بالعربي | Sentence in Arabic |
+| `settings.calling.template_en` | الجملة بالإنجليزي | Sentence in English |
+| `settings.calling.template_hint` | سيبيها فاضية عشان تستخدمي جملة البرنامج. تقدري تستخدمي {title} {name} {please} {doctor} {room} {ticket}. | Leave it empty to use the app's sentence. You can use {title} {name} {please} {doctor} {room} {ticket}. |
+| `settings.calling.too_long` | بحد أقصى {} حرف | At most {} letters |
+| `settings.calling.name` | الاسم اللي يتنادى | Name to call |
+| `settings.calling.name_first` | الاسم الأول | First name |
+| `settings.calling.name_two` | أول اسمين | First two names |
+| `settings.calling.name_full` | الاسم كامل | Full name |
+| `settings.calling.name_info` | أول اسمين مناسبين لأغلب العيادات. الاسم الأول بس للعيادة الصغيرة، والاسم كامل لو الأسامي بتتكرر. | First two names suit most clinics. The first name alone suits a small clinic, the full name a clinic where names repeat. |
+| `settings.calling.hide` | الشريط يختفي بعد | Hide the bar after |
+| `settings.calling.hide_never` | مايختفيش | Never |
+| `settings.calling.hide_sec` | {} ثانية | {} seconds |
+| `settings.calling.hide_info` | الشريط بيختفي لوحده بعد الوقت ده إلا لو اتثبّت. مايختفيش: يفضل لحد ما يتقفل. للاستقبال الزحمة: 20 ثانية. | The bar hides by itself after this time unless it is kept on screen. Never: it stays until it is closed. A busy reception: 20 seconds. |
+| `settings.calling.preview` | هتظهر كده | Preview |
+| `settings.calling.sample_male` | محمد أحمد علي | Mohamed Ahmed Ali |
+| `settings.calling.sample_female` | منى علي حسن | Mona Ali Hassan |
+| `settings.calling.sample_doctor` | د. هالة | Dr. Hala |
+| `settings.calling.save` | احفظي المناداة | Save calling |

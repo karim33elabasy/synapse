@@ -403,6 +403,7 @@ abstract class AppRouter {
                         confirmCallUsecase: getIt(),
                         rescheduleUsecase: getIt(),
                         watchFreeTimesUsecase: getIt(),
+                        setTicketStageUsecase: getIt(),
                       )..start(),
                       child: DeskPage(
                         clock: getIt(),

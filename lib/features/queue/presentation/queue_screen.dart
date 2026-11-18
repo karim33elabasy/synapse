@@ -35,6 +35,7 @@ import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
+import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
@@ -43,6 +44,7 @@ import 'package:synapse/features/queue/presentation/manager/queue_cubit.dart';
 import 'package:synapse/features/queue/presentation/queue_factory.dart';
 import 'package:synapse/features/queue/presentation/queue_money.dart';
 import 'package:synapse/features/queue/presentation/walk_in_sheet.dart';
+import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
 import 'package:synapse/features/queue/presentation/widgets/ticket_status.dart';
 
 enum QueueTab { arrivals, queue, done }
@@ -174,11 +176,56 @@ class _QueueScreenState extends State<QueueScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<QueueCubit, QueueState>(
-      listenWhen: (QueueState a, QueueState b) => a.noticeSeq != b.noticeSeq,
-      listener: _onNotice,
+    return MultiBlocListener(
+      listeners: <BlocListener<QueueCubit, QueueState>>[
+        BlocListener<QueueCubit, QueueState>(
+          listenWhen: (QueueState a, QueueState b) => a.noticeSeq != b.noticeSeq,
+          listener: _onNotice,
+        ),
+        // The patient just called or sent in goes on the call bar, for reception to call aloud.
+        BlocListener<QueueCubit, QueueState>(
+          listenWhen: (QueueState a, QueueState b) => a.sentInSeq != b.sentInSeq,
+          listener: (BuildContext context, QueueState s) {
+            final SentIn? sent = s.sentIn;
+            if (sent != null) {
+              announceCall(context, sent.ticket, undoToken: sent.undoToken);
+            }
+          },
+        ),
+      ],
       child: _screen(context),
     );
+  }
+
+  /// "Not here" on the call bar: a called patient waits again (after the next one); a patient
+  /// just sent in goes back while the Undo time lasts. After that the room step stands.
+  Future<void> _notHere(PatientCall call) async {
+    final TicketEntity? t = _cubit.state.tickets
+        .where((TicketEntity x) => x.id == call.info.ticketId)
+        .firstOrNull;
+    final String name = call.info.patientName;
+    void toast(String message, AppTone tone) {
+      if (mounted) {
+        AppToast.show(context, message: message, tone: tone);
+      }
+    }
+
+    if (t?.status == TicketStatus.called) {
+      // A failure shows through the screen's failure toast.
+      if (await _cubit.stage(t!, TicketStage.calledLater)) {
+        toast(QueueStrings.callBackInLine.tr(args: <String>[name]), AppTone.info);
+      }
+      return;
+    }
+    if (t?.status == TicketStatus.inRoom && call.undoToken != null) {
+      if (await _cubit.undoRoom(token: call.undoToken)) {
+        toast(QueueStrings.callRoomPutBack.tr(), AppTone.info);
+      }
+      return;
+    }
+    if (t?.status == TicketStatus.inRoom) {
+      toast(QueueStrings.callTooLate.tr(args: <String>[name]), AppTone.warning);
+    }
   }
 
   Widget _screen(BuildContext context) {
@@ -226,6 +273,7 @@ class _QueueScreenState extends State<QueueScreen> {
                   ],
                 ),
               ),
+              if (widget.canManage) CallBarHost(onNotHere: _notHere) else const CallBarHost(),
               AppTabs<QueueTab>(
                 value: _tab,
                 onChanged: (QueueTab t) => setState(() => _tab = t),

@@ -18,8 +18,10 @@ import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
+import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart' show QueueLine;
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 
 /// What the page should tell the receptionist after an action.
@@ -39,6 +41,8 @@ class DeskState extends Equatable {
     this.undoToken,
     this.noticeSeq = 0,
     this.failure,
+    this.sentIn,
+    this.sentInSeq = 0,
   });
 
   /// `null` until the first read of local data (the page shows a skeleton).
@@ -58,6 +62,10 @@ class DeskState extends Equatable {
   final int noticeSeq;
   final Failure? failure;
 
+  /// The patient "Next in" just sent in, for the call bar; [sentInSeq] bumps with each one.
+  final SentIn? sentIn;
+  final int sentInSeq;
+
   bool get loaded => snapshot != null;
 
   BookingSettings settingsOf(String doctorId) => doctorSettings[doctorId] ?? branchSettings;
@@ -75,6 +83,8 @@ class DeskState extends Equatable {
     String? Function()? undoToken,
     int? noticeSeq,
     Failure? Function()? failure,
+    SentIn? sentIn,
+    int? sentInSeq,
   }) => DeskState(
     snapshot: snapshot ?? this.snapshot,
     doNow: doNow ?? this.doNow,
@@ -85,6 +95,8 @@ class DeskState extends Equatable {
     undoToken: undoToken != null ? undoToken() : this.undoToken,
     noticeSeq: noticeSeq ?? this.noticeSeq,
     failure: failure != null ? failure() : this.failure,
+    sentIn: sentIn ?? this.sentIn,
+    sentInSeq: sentInSeq ?? this.sentInSeq,
   );
 
   @override
@@ -98,6 +110,8 @@ class DeskState extends Equatable {
     undoToken,
     noticeSeq,
     failure,
+    sentIn,
+    sentInSeq,
   ];
 }
 
@@ -114,6 +128,7 @@ class DeskCubit extends Cubit<DeskState> {
     this.confirmCallUsecase,
     this.rescheduleUsecase,
     this.watchFreeTimesUsecase,
+    this.setTicketStageUsecase,
   }) : super(const DeskState());
 
   final String branchId;
@@ -128,6 +143,9 @@ class DeskCubit extends Cubit<DeskState> {
   final RecordConfirmCallUsecase? confirmCallUsecase;
   final RescheduleAppointmentUsecase? rescheduleUsecase;
   final WatchFreeTimesUsecase? watchFreeTimesUsecase;
+
+  /// "Not here" on the call bar for a called patient (call later). Null: not offered.
+  final SetTicketStageUsecase? setTicketStageUsecase;
 
   StreamSubscription<DeskSnapshot>? _snap;
   StreamSubscription<BookingSettings>? _settings;
@@ -226,7 +244,17 @@ class DeskCubit extends Cubit<DeskState> {
       shown,
       rule: state.settingsOf(doctorId).queueRule,
     );
-    _applyResult(await repo.applyNextIn(plan));
+    final NextInResult r = await repo.applyNextIn(plan);
+    _applyResult(r);
+    final TicketEntity? incoming = plan.incoming;
+    if (r is Done && incoming != null && !isClosed) {
+      emit(
+        state.copyWith(
+          sentIn: SentIn(incoming, undoToken: r.undo),
+          sentInSeq: state.sentInSeq + 1,
+        ),
+      );
+    }
   }
 
   /// "Out": the patient in the room is done and nobody goes in.
@@ -239,19 +267,46 @@ class DeskCubit extends Cubit<DeskState> {
     _applyResult(await repo.out(doctorId, shown), done: DeskNotice.outDone);
   }
 
-  /// Undo within the 5-second window. Returns whether the move was reversed.
-  Future<bool> undo() async {
-    final String? token = state.undoToken;
+  /// Undo within the 5-second window. Returns whether the move was reversed. [token] undoes that
+  /// room change (the call bar's "Not here"); by default the last one.
+  Future<bool> undo({String? token}) async {
+    token ??= state.undoToken;
     if (token == null) {
       return false;
     }
-    _undoTimer?.cancel();
-    emit(state.copyWith(undoToken: () => null));
+    if (token == state.undoToken) {
+      _undoTimer?.cancel();
+      emit(state.copyWith(undoToken: () => null));
+    }
     final bool ok = await repo.undo(token);
     if (!ok) {
       _notice(DeskNotice.changed);
     }
     return ok;
+  }
+
+  /// "Not here" for a called patient: back in the line after the next one (the queue's
+  /// "call later"). False when not offered or the patient is no longer called.
+  Future<bool> callLater(String ticketId) async {
+    final DeskSnapshot? s = state.snapshot;
+    final SetTicketStageUsecase? u = setTicketStageUsecase;
+    final TicketEntity? t = s?.tickets.where((TicketEntity x) => x.id == ticketId).firstOrNull;
+    if (s == null || u == null || t == null) {
+      return false;
+    }
+    final QueueRule rule = state.settingsOf(t.doctorId).queueRule;
+    return _ok(
+      u(
+        params: StageParams(
+          member: member,
+          ticket: t,
+          stage: TicketStage.calledLater,
+          ordered: QueueLine.waiting(s.tickets, t.doctorId, rule, s.clinicMinute),
+          rule: rule,
+          clinicMinute: s.clinicMinute,
+        ),
+      ),
+    );
   }
 
   /// [Arrived] for a booked patient. A phone-booked contact must complete their profile first.
