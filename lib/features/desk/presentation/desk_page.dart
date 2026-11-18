@@ -5,11 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:synapse/core/alerts/domain/alert_entity.dart';
-import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/queue_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -29,6 +28,8 @@ import 'package:synapse/features/billing/presentation/billing_actions.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
+import 'package:synapse/features/call_items/domain/call_item.dart';
+import 'package:synapse/features/call_items/presentation/call_item_text.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/conflicts/domain/booking_conflict.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
@@ -384,6 +385,9 @@ class _DeskPageState extends State<DeskPage> {
     if (item.kind == DoNowKind.reminderCall) {
       return _reminderCall(item);
     }
+    if (item.kind == DoNowKind.changeCall) {
+      return _changeCall(item);
+    }
     final DoNowItem? open = await _cubit.act(item);
     if (open == null || !mounted) {
       return;
@@ -529,34 +533,46 @@ class _DeskPageState extends State<DeskPage> {
     }
   }
 
-  /// Items already sent to the bell this run (a task or call is announced once).
-  static final Set<String> _announced = <String>{};
-
-  /// A task or a reminder call that becomes due rings the bell once.
-  void _announce(BuildContext context, DeskState s) {
-    final AlertsCubit? alerts = context.read<AlertsCubit?>();
-    if (alerts == null) {
+  /// Tell a patient what changed (the doctor is not available): "Told" or "No answer", kept on
+  /// every PC so nobody phones twice.
+  Future<void> _changeCall(DoNowItem item) async {
+    final CallItem? c = _cubit.callItemOf(item);
+    if (c == null) {
       return;
     }
-    final String day = DateFormat('yyyy-MM-dd').format(widget.clock.now());
-    for (final DoNowItem i in s.doNow) {
-      if (i.kind != DoNowKind.task && i.kind != DoNowKind.reminderCall) {
-        continue;
-      }
-      final String id = '${i.id}@$day';
-      if (_announced.add(id)) {
-        unawaited(
-          alerts.raise(
-            AlertEntity(
-              id: id,
-              titleKey: i.kind == DoNowKind.task
-                  ? TaskStrings.alertTaskDue
-                  : TaskStrings.alertCallDue,
-              createdAt: widget.clock.now(),
-            ),
-          ),
+    final TextEditingController note = TextEditingController();
+    final CallOutcome? o = await showCallDialog(
+      context,
+      appointment: c.appointment,
+      dayLabel: DateFormat.MMMEd(
+        context.locale.toString(),
+      ).format(DateTime.tryParse(c.appointment.date) ?? widget.clock.now()),
+      reason: '${callItemWhy(c)} · ${callItemChange(context, c)}',
+      canChangeTime: false,
+      canCancel: false,
+      note: note,
+      comingLabel: DoctorsStrings.dayTold.tr(),
+    );
+    final String text = note.text;
+    note.dispose();
+    if (o == null || !mounted) {
+      return;
+    }
+    switch (o) {
+      case CallOutcome.coming:
+        await _said(
+          _cubit.recordCallTry(item, CallTryOutcome.told, note: text),
+          TaskStrings.callSaved,
         );
-      }
+      case CallOutcome.noAnswer:
+        await _said(
+          _cubit.recordCallTry(item, CallTryOutcome.noAnswer, note: text),
+          TaskStrings.callSaved,
+        );
+      case CallOutcome.openFile:
+        await context.push(AppRoutes.patient(c.appointment.contactId));
+      case CallOutcome.changeTime || CallOutcome.cancel:
+        return;
     }
   }
 
@@ -616,10 +632,6 @@ class _DeskPageState extends State<DeskPage> {
                     announceCall(context, sent.ticket, undoToken: sent.undoToken);
                   }
                 },
-              ),
-              BlocListener<DeskCubit, DeskState>(
-                listenWhen: (DeskState a, DeskState b) => a.doNow != b.doNow,
-                listener: _announce,
               ),
             ],
             child: BlocConsumer<DeskCubit, DeskState>(
@@ -700,6 +712,10 @@ class _DeskPageState extends State<DeskPage> {
         upcoming: state.upcoming,
         onProblem: (DoNowItem i) => unawaited(_markTask(i, TaskStatus.problem)),
         doctorName: (String id) => doctorNames[id],
+        changeText: (DoNowItem i) {
+          final CallItem? c = _cubit.callItemOf(i);
+          return c == null ? null : '${callItemWhy(c)} · ${callItemChange(context, c)}';
+        },
       ),
       ArrivingNow(
         items: arrivingNow(s.appts, s.clinicMinute),

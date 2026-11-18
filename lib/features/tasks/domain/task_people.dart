@@ -24,12 +24,39 @@ class TaskMember extends Equatable {
   List<Object?> get props => <Object?>[id, name, roleId];
 }
 
-/// The roles and people a task can be given to.
+/// A branch a task can be kept to.
+class TaskBranch extends Equatable {
+  const TaskBranch({required this.id, required this.name});
+
+  final String id;
+  final String name;
+
+  @override
+  List<Object?> get props => <Object?>[id, name];
+}
+
+/// The roles and people a task can be given to, and the branches it can be kept to.
 class TaskPeople extends Equatable {
-  const TaskPeople({this.roles = const <TaskRole>[], this.members = const <TaskMember>[]});
+  const TaskPeople({
+    this.roles = const <TaskRole>[],
+    this.members = const <TaskMember>[],
+    this.branches = const <TaskBranch>[],
+  });
 
   final List<TaskRole> roles;
   final List<TaskMember> members;
+
+  /// The clinic's active branches.
+  final List<TaskBranch> branches;
+
+  String? branchName(String? id) {
+    for (final TaskBranch b in branches) {
+      if (b.id == id) {
+        return b.name;
+      }
+    }
+    return null;
+  }
 
   /// The receptionists' role: the default "assign to".
   TaskRole? get reception {
@@ -60,5 +87,5 @@ class TaskPeople extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[roles, members];
+  List<Object?> get props => <Object?>[roles, members, branches];
 }

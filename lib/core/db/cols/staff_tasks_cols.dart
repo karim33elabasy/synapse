@@ -49,4 +49,31 @@ abstract class ReminderCallsCols {
   static const String note = 'note';
   static const String calledBy = 'called_by';
   static const String calledAt = 'called_at';
+
+  /// The call item an attempt belongs to (rule key `doctor_absent`); null for reminder calls.
+  static const String callItemId = 'call_item_id';
+}
+
+/// Column names of call_items: one patient to phone after a change (a doctor not available).
+abstract class CallItemsCols {
+  static const String branchId = 'branch_id';
+  static const String appointmentId = 'appointment_id';
+  static const String contactId = 'contact_id';
+
+  /// `doctor_absent`.
+  static const String reason = 'reason';
+
+  /// The doctor_day_status row behind it.
+  static const String sourceId = 'source_id';
+  static const String doctorId = 'doctor_id';
+  static const String date = 'date';
+
+  /// `cancelled`, `sent_home`, `other_doctor`, `later` or `not_changed`.
+  static const String change = 'change';
+  static const String newDoctorId = 'new_doctor_id';
+  static const String newDate = 'new_date';
+  static const String newStartsMin = 'new_starts_min';
+
+  /// `open` or `closed` (the absence was undone).
+  static const String status = 'status';
 }

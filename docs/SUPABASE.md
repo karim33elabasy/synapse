@@ -753,3 +753,23 @@ results so everything rolls back.
 - Audit: entity `doctor_day_status`, actions `doctor_day_status_set` and `queue_doctor_changed` (a
   waiting patient moved to another doctor's queue), added to the live checks by reading them.
 | 2026-11-18 | 011 | Migration `20261123300000_doctor_day_status` applied to dev: table `doctor_day_status` (RLS, publication, merge_row whitelist with `appointments.manage`), booking guard trigger `appointments_doctor_day`, audit entity/actions. Checked as the receptionist in a rolled-back block: closed → walk-in refused `doctor_day_closed`; limited at the day's count → `doctor_day_full`; absent → even urgent refused; absent without a reason refused by the check; back to available → walk-in accepted; audit rows `doctor_day_status_set` and `queue_doctor_changed` accepted. Deploy `powersync/sync-config.yaml` |
+
+## Calls after a change, task branches (beta feedback)
+
+- `20261124200000_call_items.sql`: table `call_items` — one patient to phone after a change (today:
+  `reason` `doctor_absent`), with what changed (`change` cancelled / sent_home / other_doctor / later /
+  not_changed, `new_doctor_id`, `new_date`, `new_starts_min`), the override behind it (`source_id` →
+  `doctor_day_status`) and `status` open / closed ("Back today" closes the open ones). The app makes the
+  id (`uuid v5(org, 'call_item|source|appointment')`). RLS select by `my_org_ids()`, written only through
+  `merge_row` (`appointments.manage`). In the publication and in `powersync/sync-config.yaml`.
+- The call attempts reuse `reminder_calls`: new column `call_item_id` (FK to `call_items`), `rule_key`
+  may also be `doctor_absent`, and check `reminder_calls_item_rule` ties them (`doctor_absent` ⇔ an item).
+  One row per attempt, so a "Told" (`reached`) on any PC ends the item and no "no answer" is lost.
+  `merge_row` whitelists `call_items` and `reminder_calls.call_item_id` (exact-anchor patch of the live
+  definition).
+- Tasks kept to one branch need no server change: `task_routines.branch_id` / `staff_tasks.branch_id`
+  were already whitelisted and checked by `merge_row`; the app now lets the manager pick the branch.
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-18 | beta | Migration `call_items` (`20261124200000`) applied to dev. Checked as the receptionist in a rolled-back block: override + call item written through `merge_row`, an attempt with `call_item_id` kept, the item closed; an attempt `doctor_absent` without an item refused (`reminder_calls_item_rule`), a bad `change` refused. Deploy `powersync/sync-config.yaml` (new `call_items` query, `reminder_calls.call_item_id`) |

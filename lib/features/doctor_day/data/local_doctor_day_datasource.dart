@@ -11,6 +11,7 @@ import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/features/booking/data/datasources/booking_sql.dart';
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/call_items/data/local_call_items_datasource.dart';
 import 'package:synapse/features/doctor_day/data/doctor_day_sql.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
@@ -60,8 +61,11 @@ class LocalDoctorDayDatasource {
   );
 
   /// The same id on every PC for the same doctor, branch and day, so two PCs write one row.
-  String _idOf(DoctorDayStatus s) =>
-      DeterministicId.of(identity.orgId, 'doctor_day|${s.branchId}|${s.doctorId}|${s.date}');
+  String _idOf(DoctorDayStatus s) => statusIdOf(identity.orgId, s.branchId, s.doctorId, s.date);
+
+  /// The override's id; call items name it too.
+  static String statusIdOf(String orgId, String branchId, String doctorId, String date) =>
+      DeterministicId.of(orgId, 'doctor_day|$branchId|$doctorId|$date');
 
   Future<void> setStatus(DoctorDayStatus s) {
     return db.writeTransaction((DbTransaction tx) async {
@@ -72,6 +76,10 @@ class LocalDoctorDayDatasource {
         await tx.insert(Tables.doctorDayStatus, <String, Object?>{'id': id, ...row});
       } else {
         await tx.update(Tables.doctorDayStatus, id, row);
+      }
+      if (s.kind == DayStatusKind.available) {
+        // "Back today": nobody needs to phone the patients about the absence any more.
+        await LocalCallItemsDatasource.closeForSource(tx, id);
       }
       await tx.insert(Tables.auditLog, <String, Object?>{
         'actor_member_id': identity.memberId,

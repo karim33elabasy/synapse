@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/core/region/call_reminders.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/call_items/domain/call_item.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 
@@ -33,6 +34,7 @@ class DeskDuties extends Equatable {
     this.reminders = const <CallReminder>[],
     this.reminderAppts = const <AppointmentEntity>[],
     this.calls = const <ReminderCallLite>[],
+    this.callItems = const <CallItem>[],
   });
 
   /// Open one-off tasks up to today, and today's marked routine days.
@@ -46,6 +48,18 @@ class DeskDuties extends Equatable {
   /// Bookings a reminder may be due for (cancelled ones are not here).
   final List<AppointmentEntity> reminderAppts;
   final List<ReminderCallLite> calls;
+
+  /// Patients to tell about a change (a doctor not available), open at the branch.
+  final List<CallItem> callItems;
+
+  CallItem? callItem(String id) {
+    for (final CallItem c in callItems) {
+      if (c.id == id) {
+        return c;
+      }
+    }
+    return null;
+  }
 
   /// Calls before the booking are set: they replace "confirm tomorrow's bookings".
   bool get hasBeforeCalls => reminders.any((CallReminder r) => r.when == ReminderWhen.before);
@@ -78,7 +92,15 @@ class DeskDuties extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[tasks, routines, myRoleId, reminders, reminderAppts, calls];
+  List<Object?> get props => <Object?>[
+    tasks,
+    routines,
+    myRoleId,
+    reminders,
+    reminderAppts,
+    calls,
+    callItems,
+  ];
 }
 
 /// What is due now and what comes later today.
@@ -218,6 +240,26 @@ DutyLists dutyItems(
         (when <= nowAbs ? due : later).add(item);
       }
     }
+  }
+  // Patients to tell about a change: due at once, again an hour after a "no answer".
+  for (final CallItem c in d.callItems) {
+    if (!c.needsCall) {
+      continue;
+    }
+    final DateTime when = c.dueAt;
+    if (when.isAfter(at(endOfToday))) {
+      continue;
+    }
+    final DoNowItem item = DoNowItem(
+      kind: DoNowKind.changeCall,
+      subjectId: c.id,
+      action: DoNowAction.call,
+      since: when,
+      label: c.appointment.patientName,
+      doctorId: c.doctorId,
+      overdue: c.noAnswers > 0,
+    );
+    (when.isAfter(now) ? later : due).add(item);
   }
   later.sort((DoNowItem a, DoNowItem b) => a.since.compareTo(b.since));
   return DutyLists(now: due, upcoming: later);

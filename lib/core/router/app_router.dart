@@ -421,6 +421,7 @@ abstract class AppRouter {
                         watchDutiesUsecase: getIt(),
                         markTaskUsecase: getIt(),
                         recordReminderCallUsecase: getIt(),
+                        recordCallTryUsecase: getIt(),
                       )..start(),
                       child: DeskPage(
                         clock: getIt(),
@@ -1722,6 +1723,9 @@ abstract class AppRouter {
       nextPlaces: getIt(),
       apply: getIt(),
       dayChoices: getIt(),
+      openCalls: getIt(),
+      watchCalls: getIt(),
+      recordCall: getIt(),
     ),
   );
 

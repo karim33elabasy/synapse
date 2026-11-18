@@ -2856,3 +2856,9 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `sync.reason.doctor_leaves_early` | الدكتور بيمشي قبل الميعاد ده في اليوم ده. | The doctor leaves before that time on that day. |
 | `room.away_today` | إنتي متسجلة غايبة النهارده | You are marked away today |
 | `queue.doctor_away` | الدكتور ده متسجل غايب النهارده. مفيش حد بيتنادى أو بيدخل. | This doctor is marked away today. Nobody is called or sent in. |
+| `tasks.calls.change_why` | {} مش موجود | {} is not available |
+| `tasks.calls.change_not_changed` | ماتغيّرش: احجزي للمريض تاني | Not changed: book the patient again |
+| `tasks.alert_change_call_due` | فيه مريض لازم يعرف إن ميعاده اتغيّر | A patient must be told about a change |
+| `tasks.field_branch` | الفرع | Branch |
+| `tasks.field_branch_help` | تظهر بس لموظفين فرع واحد، أو لكل الفروع. | Show it only to the staff of one branch, or to all branches. |
+| `tasks.every_branch` | كل الفروع | All branches |

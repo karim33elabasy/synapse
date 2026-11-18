@@ -1,6 +1,7 @@
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/call_items/domain/call_items_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
 
 /// What the "Dr X today" sheet may do (specs/011, first slice). The usecases check the permission
@@ -16,6 +17,9 @@ class DoctorDayActions {
     required this.nextPlaces,
     required this.apply,
     required this.dayChoices,
+    this.openCalls,
+    this.watchCalls,
+    this.recordCall,
   });
 
   final CurrentMember? member;
@@ -29,4 +33,10 @@ class DoctorDayActions {
   final NextFreePlacesUsecase nextPlaces;
   final ApplyAbsenceUsecase apply;
   final WatchDayChoicesUsecase dayChoices;
+
+  /// The call list after Apply, kept as call items on every PC ("Do now"). Null keeps the list on
+  /// this sheet only (tests).
+  final OpenCallItemsUsecase? openCalls;
+  final WatchDoctorDayCallItemsUsecase? watchCalls;
+  final RecordCallTryUsecase? recordCall;
 }

@@ -15,6 +15,9 @@ enum DoNowKind {
   conflictOpen('conflict_open'),
   approvalPending('approval_pending'),
 
+  /// Tell a patient what changed (the doctor is not available): a synced call item.
+  changeCall('change_call'),
+
   /// A call the clinic asked for around a booking (Settings → reminder calls).
   reminderCall('reminder_call'),
 

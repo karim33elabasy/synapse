@@ -95,6 +95,10 @@ import 'package:synapse/features/booking/data/repo/booking_repo_impl.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/clash_watcher.dart';
+import 'package:synapse/features/call_items/data/call_items_repo_impl.dart';
+import 'package:synapse/features/call_items/data/local_call_items_datasource.dart';
+import 'package:synapse/features/call_items/domain/call_items_repo.dart';
+import 'package:synapse/features/call_items/domain/call_items_usecases.dart';
 import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
 import 'package:synapse/features/cash/data/repo/cash_repo_impl.dart';
 import 'package:synapse/features/cash/domain/repo/cash_repo.dart';
@@ -395,6 +399,15 @@ void registerDependencies({
   getIt.registerLazySingleton<DutiesRepository>(() => DutiesRepositoryImpl(getIt()));
   getIt.registerLazySingleton(() => WatchDeskDutiesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordReminderCallUsecase(repo: getIt()));
+  // Calls after a change (a doctor not available): synced to every PC, on "Do now".
+  getIt.registerLazySingleton(
+    () => LocalCallItemsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<CallItemsRepo>(() => CallItemsRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => WatchBranchCallItemsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorDayCallItemsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => OpenCallItemsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordCallTryUsecase(repo: getIt()));
   getIt.registerLazySingleton<RoomRepository>(
     () => RoomRepositoryImpl(
       db: getIt(),

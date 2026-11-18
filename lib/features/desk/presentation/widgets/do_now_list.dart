@@ -26,7 +26,7 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.completeOnArrival => DeskStrings.deskDoNowComplete,
   DoNowKind.conflictOpen => DeskStrings.deskDoNowConflict,
   DoNowKind.approvalPending => DeskStrings.deskDoNowApproval,
-  DoNowKind.reminderCall => TaskStrings.callLine,
+  DoNowKind.changeCall || DoNowKind.reminderCall => TaskStrings.callLine,
   DoNowKind.task => TaskStrings.deskDone,
   DoNowKind.confirmTomorrow => DeskStrings.deskDoNowConfirmTomorrow,
   DoNowKind.cashNotOpened => DeskStrings.deskDoNowCashNotOpened,
@@ -58,6 +58,7 @@ class DoNowList extends StatefulWidget {
     this.upcoming = const <DoNowItem>[],
     this.onProblem,
     this.doctorName,
+    this.changeText,
     super.key,
   });
 
@@ -76,6 +77,9 @@ class DoNowList extends StatefulWidget {
 
   /// The doctor's name for a reminder call's second line.
   final String? Function(String doctorId)? doctorName;
+
+  /// Why to phone and what to tell, for a call about a change (the doctor not available).
+  final String? Function(DoNowItem item)? changeText;
 
   @override
   State<DoNowList> createState() => _DoNowListState();
@@ -109,7 +113,7 @@ class _DoNowListState extends State<DoNowList> {
             : DeskStrings.deskDoNowConfirmOne.tr(args: <String>[name]);
       case DoNowKind.task:
         return name;
-      case DoNowKind.reminderCall:
+      case DoNowKind.changeCall || DoNowKind.reminderCall:
         return TaskStrings.callLine.tr(args: <String>[name]);
       case DoNowKind.doctorReady ||
           DoNowKind.roomEmpty ||
@@ -146,6 +150,11 @@ class _DoNowListState extends State<DoNowList> {
               : TaskStrings.deskAt.tr(args: <String>[deskClock(i.startsMin!)]);
         }
         return <String>[when, ?i.detail].join(' · ');
+      case DoNowKind.changeCall:
+        return <String>[
+          ?widget.changeText?.call(i),
+          if (i.overdue) TaskStrings.callNoAnswerBefore.tr(),
+        ].join(' · ');
       case DoNowKind.reminderCall:
         final bool after = i.subjectId.contains('|after_');
         final String visit = <String>[

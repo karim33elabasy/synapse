@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
 import 'package:synapse/core/approvals/manager/approval_alerts_bridge.dart';
+import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/data/session_datasource.dart';
 import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
@@ -19,10 +20,12 @@ import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/desk/presentation/manager/duty_alerts_bridge.dart';
 import 'package:synapse/features/queue/presentation/manager/call_bar_cubit.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
 
 ApprovalAlertsBridge? _approvalAlerts;
+DutyAlertsBridge? _dutyAlerts;
 
 /// App-wide cubits only. Everything else is provided at its route.
 class AppProviders extends StatelessWidget {
@@ -51,6 +54,14 @@ class AppProviders extends StatelessWidget {
               dayChangeHour: () => getIt<ClinicRulesWatcher>().current.dayChangeHour,
               timezone: () => getIt<ClinicRulesWatcher>().current.timezone,
             );
+            // Due tasks and calls ring the bell on any screen, not only on the Desk.
+            unawaited(_dutyAlerts?.dispose());
+            _dutyAlerts = DutyAlertsBridge(
+              watchDuties: getIt(),
+              raise: cubit.raise,
+              clock: getIt(),
+              branchId: () => getIt<CurrentIdentity>().branchId,
+            );
             return cubit;
           },
         ),
@@ -64,6 +75,7 @@ class AppProviders extends StatelessWidget {
             onMemberChanged: (CurrentMember? member) {
               getIt<SessionIdentity>().setMember(member);
               _approvalAlerts?.setMember(member);
+              _dutyAlerts?.setMember(member);
               // An unlock or a member switch works the licence out again.
               getIt<LicenceRecheck>().trigger();
               if (member != null) {
