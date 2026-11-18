@@ -2862,3 +2862,36 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tasks.field_branch` | الفرع | Branch |
 | `tasks.field_branch_help` | تظهر بس لموظفين فرع واحد، أو لكل الفروع. | Show it only to the staff of one branch, or to all branches. |
 | `tasks.every_branch` | كل الفروع | All branches |
+| `doctors.day.chip.late` | متأخر {} دقيقة | Late {} min |
+| `doctors.day.act.late` | جاي متأخر | Coming late |
+| `doctors.day.act.late_hint` | نأخّر حجوزاته وبعدين نكلّم المرضى | Push his bookings later, then call the patients |
+| `doctors.day.late.how` | متأخر قد إيه؟ | How late? |
+| `doctors.day.late.min` | {} دقيقة | {} min |
+| `doctors.day.late.other` | غير كده | Other |
+| `doctors.day.late.minutes` | عدد دقايق التأخير | Minutes late |
+| `doctors.day.late.starts` | هيبدأ الساعة {}. اللي معاهم رقم دور مكانهم زي ما هو. | He will start at {}. Patients with a turn number keep their place. |
+| `doctors.day.late.moves` | حجوزات هتتأخر ({}) | Bookings moved later ({}) |
+| `doctors.day.late.from_to` | {} ← {} | {} → {} |
+| `doctors.day.late.no_fit` | مفيش وقت ليهم النهارده ({}) | No time left today ({}) |
+| `doctors.day.late.no_fit_hint` | دول هيخلصوا بعد آخر ميعاد ليه. اختاري ليهم. | These would end after his last hour. Choose for them. |
+| `doctors.day.late.none` | مفيش حجز بميعاد يتأخر. | No booking with a time to move. |
+| `doctors.day.late.apply` | احفظي وأخّري {} حجز | Save and move {} bookings |
+| `doctors.day.late.written` | الدكتور متأخر – {} دقيقة | Doctor late – {} min |
+| `doctors.day.from_late` | من {} (متأخر) | From {} (late) |
+| `doctors.day.range.how_long` | لحد إمتى؟ | For how long? |
+| `doctors.day.range.today` | النهارده بس | Today only |
+| `doctors.day.range.until` | لحد يوم معيّن | Until a date |
+| `doctors.day.range.last_day` | آخر يوم غايب | Last day away |
+| `doctors.day.range.too_long` | اختاري يوم في خلال 60 يوم | Choose a day within 60 days |
+| `doctors.day.range.where` | فين؟ | Where? |
+| `doctors.day.range.this_branch` | الفرع ده | This branch |
+| `doctors.day.range.all_branches` | كل فروعه | All his branches |
+| `doctors.day.to_come_range` | لسه جايين ({}) | Still to come ({}) |
+| `doctors.day.money.paid` | دفع {} لما وصل. | Paid {} on arrival. |
+| `doctors.day.money.ask` | نعمل إيه في فلوسه؟ | What about his money? |
+| `doctors.day.money.refund` | نرجّعله الفلوس | Give money back |
+| `doctors.day.money.credit` | نخليها رصيد ليه | Keep as credit |
+| `doctors.day.money.diff` | الدكتور الجديد بـ {}. الفرق {}. | The new doctor costs {}. Difference {}. |
+| `doctors.day.money.collect` | ناخد {} زيادة دلوقتي | Take {} more now |
+| `doctors.day.money.give_back` | نرجّعله {} دلوقتي | Give back {} now |
+| `doctors.day.money.done` | الفلوس: تمام | Money: done |

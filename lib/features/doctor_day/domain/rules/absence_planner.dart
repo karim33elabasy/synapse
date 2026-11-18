@@ -5,7 +5,8 @@ import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 abstract class AbsencePlanner {
   /// [all] applies to bookings still to come, [allWaiting] to patients already waiting; an entry
   /// of [overrides] (by [AffectedPatient.id]) wins. "Same doctor, later" without a chosen place
-  /// takes the next free place in [places], each place used once (a period up to its places left).
+  /// takes the next free place in [places] of the booking's branch, each place used once (a period
+  /// up to its places left).
   /// A patient left without a place or doctor gets no decision (null) and is shown as such.
   static List<(AffectedPatient, PatientDecision?)> plan({
     required List<AffectedPatient> patients,
@@ -60,6 +61,9 @@ abstract class AbsencePlanner {
           return d;
         }
         for (final MapEntry<FreePlace, int?> e in left.entries) {
+          if (!e.key.fits(a.appointment.branchId)) {
+            continue;
+          }
           if (e.value == null || e.value! > 0) {
             take(e.key);
             return PatientDecision(kind: DecisionKind.sameDoctorLater, place: e.key);

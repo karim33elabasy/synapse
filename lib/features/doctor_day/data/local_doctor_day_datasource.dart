@@ -15,6 +15,7 @@ import 'package:synapse/features/call_items/data/local_call_items_datasource.dar
 import 'package:synapse/features/doctor_day/data/doctor_day_sql.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
+import 'package:synapse/features/doctor_day/domain/repo/doctor_day_repo.dart';
 import 'package:synapse/features/doctors/data/models/doctor_day_status_model.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/queue/data/datasources/queue_sql.dart';
@@ -67,61 +68,119 @@ class LocalDoctorDayDatasource {
   static String statusIdOf(String orgId, String branchId, String doctorId, String date) =>
       DeterministicId.of(orgId, 'doctor_day|$branchId|$doctorId|$date');
 
-  Future<void> setStatus(DoctorDayStatus s) {
+  Future<void> setStatus(DoctorDayStatus s) =>
+      db.writeTransaction((DbTransaction tx) => _write(tx, s));
+
+  /// Several days or branches at once (a longer absence), in one transaction.
+  Future<void> setStatuses(List<DoctorDayStatus> list) {
     return db.writeTransaction((DbTransaction tx) async {
-      final String id = _idOf(s);
-      final DbRow row = DoctorDayStatusModel.toRow(s);
-      final DbRow? existing = await tx.getOptional(DoctorDaySql.statusRow, <Object?>[id]);
-      if (existing == null) {
-        await tx.insert(Tables.doctorDayStatus, <String, Object?>{'id': id, ...row});
-      } else {
-        await tx.update(Tables.doctorDayStatus, id, row);
+      for (final DoctorDayStatus s in list) {
+        await _write(tx, s);
       }
-      if (s.kind == DayStatusKind.available) {
-        // "Back today": nobody needs to phone the patients about the absence any more.
-        await LocalCallItemsDatasource.closeForSource(tx, id);
-      }
-      await tx.insert(Tables.auditLog, <String, Object?>{
-        'actor_member_id': identity.memberId,
-        'entity': Tables.doctorDayStatus,
-        'entity_id': id,
-        'action': 'doctor_day_status_set',
-        'diff': jsonEncode(<String, Object?>{'doctor_id': s.doctorId, 'date': s.date, ...row}),
-        'reason': s.reasonText ?? s.reason?.value,
-        'at': _stamp,
-      });
     });
   }
 
-  Stream<List<AffectedPatient>> watchAffected(String doctorId, String branchId, String date) =>
-      combineLatest2(
-        db.watch(BookingSql.doctorBranchDay, parameters: <Object?>[doctorId, branchId, date]),
-        db.watch(QueueSql.doctorTickets, parameters: <Object?>[doctorId, date]),
-        (List<DbRow> a, List<DbRow> t) {
-          final List<AppointmentEntity> appts = a.map(AppointmentModel.fromRow).toList();
-          final Map<String, AppointmentEntity> byId = <String, AppointmentEntity>{
-            for (final AppointmentEntity x in appts) x.id: x,
-          };
-          final List<TicketEntity> tickets =
-              t
-                  .map(TicketModel.fromRow)
-                  .where(
-                    (TicketEntity x) =>
-                        x.branchId == branchId &&
-                        (x.status == TicketStatus.waiting || x.status == TicketStatus.called),
-                  )
-                  .toList()
-                ..sort((TicketEntity x, TicketEntity y) => x.dueKey.compareTo(y.dueKey));
-          return <AffectedPatient>[
-            for (final TicketEntity x in tickets)
-              if (byId[x.appointmentId] != null)
-                AffectedPatient(appointment: byId[x.appointmentId]!, ticket: x),
-            for (final AppointmentEntity x in appts)
-              if (x.status == AppointmentStatus.booked || x.status == AppointmentStatus.confirmed)
-                AffectedPatient(appointment: x),
-          ];
-        },
-      );
+  Future<void> _write(DbTransaction tx, DoctorDayStatus s) async {
+    final String id = _idOf(s);
+    final DbRow row = DoctorDayStatusModel.toRow(s);
+    final DbRow? existing = await tx.getOptional(DoctorDaySql.statusRow, <Object?>[id]);
+    if (existing == null) {
+      await tx.insert(Tables.doctorDayStatus, <String, Object?>{'id': id, ...row});
+    } else {
+      await tx.update(Tables.doctorDayStatus, id, row);
+    }
+    if (s.kind == DayStatusKind.available) {
+      // "Back today": nobody needs to phone the patients about the absence any more.
+      await LocalCallItemsDatasource.closeForSource(tx, id);
+    }
+    await tx.insert(Tables.auditLog, <String, Object?>{
+      'actor_member_id': identity.memberId,
+      'entity': Tables.doctorDayStatus,
+      'entity_id': id,
+      'action': 'doctor_day_status_set',
+      'diff': jsonEncode(<String, Object?>{'doctor_id': s.doctorId, 'date': s.date, ...row}),
+      'reason': s.reasonText ?? s.reason?.value,
+      'at': _stamp,
+    });
+  }
+
+  Stream<List<AffectedPatient>> watchAffected(AffectedQuery q) => combineLatest2(
+    q.from == q.to && !q.allBranches
+        ? db.watch(
+            BookingSql.doctorBranchDay,
+            parameters: <Object?>[q.doctorId, q.branchId, q.from],
+          )
+        : db.watch(BookingSql.doctorRange, parameters: <Object?>[q.doctorId, q.from, q.to]),
+    // The queue is today's only: the first day of the range.
+    db.watch(QueueSql.doctorTickets, parameters: <Object?>[q.doctorId, q.from]),
+    (List<DbRow> a, List<DbRow> t) {
+      bool here(String branchId) => q.allBranches || branchId == q.branchId;
+      final List<AppointmentEntity> appts = a
+          .map(AppointmentModel.fromRow)
+          .where((AppointmentEntity x) => here(x.branchId))
+          .toList();
+      final Map<String, AppointmentEntity> byId = <String, AppointmentEntity>{
+        for (final AppointmentEntity x in appts) x.id: x,
+      };
+      final List<TicketEntity> tickets =
+          t
+              .map(TicketModel.fromRow)
+              .where(
+                (TicketEntity x) =>
+                    here(x.branchId) &&
+                    (x.status == TicketStatus.waiting || x.status == TicketStatus.called),
+              )
+              .toList()
+            ..sort((TicketEntity x, TicketEntity y) => x.dueKey.compareTo(y.dueKey));
+      return <AffectedPatient>[
+        for (final TicketEntity x in tickets)
+          if (byId[x.appointmentId] != null)
+            AffectedPatient(appointment: byId[x.appointmentId]!, ticket: x),
+        for (final AppointmentEntity x in appts)
+          if (x.status == AppointmentStatus.booked || x.status == AppointmentStatus.confirmed)
+            AffectedPatient(appointment: x),
+      ];
+    },
+  );
+
+  Future<PaidVisit> paidFor(String appointmentId) async {
+    final List<DbRow> inv = await db.getAll(DoctorDaySql.liveInvoicesOfAppointment, <Object?>[
+      appointmentId,
+    ]);
+    final List<DbRow> pays = await db.getAll(DoctorDaySql.paidOfAppointment, <Object?>[
+      appointmentId,
+    ]);
+    return PaidVisit(
+      appointmentId: appointmentId,
+      currency: (inv.isEmpty ? null : inv.first['currency'] as String?) ?? '',
+      contactId: inv.isEmpty ? null : inv.first['contact_id'] as String?,
+      invoiceIds: <String>[for (final DbRow r in inv) r['id']! as String],
+      payments: <PaidPayment>[
+        for (final DbRow r in pays)
+          PaidPayment(
+            id: r['id']! as String,
+            invoiceId: r['invoice_id']! as String,
+            amountMinor: (r['amount_minor'] as num?)?.toInt() ?? 0,
+            refundedMinor: (r['refunded'] as num?)?.toInt() ?? 0,
+            methodId: r['payment_method_id'] as String?,
+          ),
+      ],
+    );
+  }
+
+  Future<List<PaidPayment>> depositsOf(String receiptNo) async {
+    final List<DbRow> rows = await db.getAll(DoctorDaySql.depositsOfReceipt, <Object?>[receiptNo]);
+    return <PaidPayment>[
+      for (final DbRow r in rows)
+        PaidPayment(
+          id: r['id']! as String,
+          invoiceId: '',
+          amountMinor: (r['amount_minor'] as num?)?.toInt() ?? 0,
+          refundedMinor: (r['refunded'] as num?)?.toInt() ?? 0,
+          methodId: r['payment_method_id'] as String?,
+        ),
+    ];
+  }
 
   /// A waiting patient moves to [toDoctorId]'s queue: the ticket and its booking change doctor, the
   /// arrival order is kept, and the move is written to the queue history and the audit log.

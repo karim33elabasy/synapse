@@ -31,10 +31,10 @@ class DayBoard extends Equatable {
 
   DoctorDayLoad loadOf(String doctorId) => loads[doctorId] ?? const DoctorDayLoad();
 
-  /// The override in force; null when none or "Back today".
+  /// The override in force (or the lateness); null when none or "Back today".
   DoctorDayStatus? statusOf(String doctorId) {
     final DoctorDayStatus? s = statuses[doctorId];
-    return s == null || s.isAvailable ? null : s;
+    return s == null || !s.hasNews ? null : s;
   }
 
   @override

@@ -19,6 +19,7 @@ class DoctorCard extends StatelessWidget {
     required this.name,
     required this.waiting,
     required this.onNextIn,
+    this.nextInBlocked = false,
     required this.onOut,
     this.room,
     this.inRoomName,
@@ -57,6 +58,9 @@ class DoctorCard extends StatelessWidget {
   /// `doctor_records` mode: the doctor has not recorded the services yet.
   final bool waitingForServices;
   final VoidCallback onNextIn;
+
+  /// The doctor is marked away today: "Next in" is off.
+  final bool nextInBlocked;
   final VoidCallback onOut;
 
   /// The next patient's name, shown beside the ticket number.
@@ -203,7 +207,7 @@ class DoctorCard extends StatelessWidget {
                   size: AppButtonSize.lg,
                   expand: true,
                   shortcutHint: enterHint ? 'Enter' : null,
-                  onPressed: onNextIn,
+                  onPressed: nextInBlocked ? null : onNextIn,
                 ),
               ),
               AppButton(

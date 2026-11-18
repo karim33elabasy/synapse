@@ -773,3 +773,21 @@ results so everything rolls back.
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-18 | beta | Migration `call_items` (`20261124200000`) applied to dev. Checked as the receptionist in a rolled-back block: override + call item written through `merge_row`, an attempt with `call_item_id` kept, the item closed; an attempt `doctor_absent` without an item refused (`reminder_calls_item_rule`), a bad `change` refused. Deploy `powersync/sync-config.yaml` (new `call_items` query, `reminder_calls.call_item_id`) |
+## Doctor absence, second slice (specs/011)
+
+- `doctor_day_status.late_min` (1–600, check `doctor_day_status_late_min_check`): "Coming late". It sits
+  beside `status` (a doctor can be late and closed), the app clears it with "Back today" and with
+  absent, and it never refuses a booking. Added to the `merge_row` whitelist of `doctor_day_status`
+  (patched on the live definition by its exact anchor) and to `powersync/sync-config.yaml`. The app
+  writes it with the usual `doctor_day_status_set` audit row; the bookings it pushes later are normal
+  reschedules (`appointment_rescheduled` audit and history rows).
+- A longer absence (until a date, at one or all of the doctor's branches) is one `doctor_day_status`
+  row per (branch, date), written by the app in one transaction; no server change.
+- Trigger `_appointment_doctor_day_guard`: a NEW appointment made on its PC BEFORE the override was
+  set is accepted (an offline PC). "Made" = the earliest value of the insert's `field_times` (what
+  `merge_row` stamps: least(device time of the write, server now)); "set" = the override's
+  `field_times ->> 'status'`, else its `updated_at`. A row inserted without field times counts as
+  made now. Bookings made after the closure are still refused.
+- Money of moved / sent-home patients uses the existing money rows only (refund, refund to credit,
+  void, deposit through `record_money`); reason code `doctor_absent`.
+| 2026-11-18 | 011 | Migration `20261124100000_doctor_day_late_offline` applied to dev: `doctor_day_status.late_min` + check, `merge_row` whitelist, guard accepts bookings made before the override. Checked as the receptionist in a rolled-back block: absent set at T-1 min → a booking made offline at T-10 min accepted, a booking made now refused `doctor_day_closed`, an urgent made now refused; status available with `late_min` 30 stored and a booking accepted; `late_min` 0 refused by the check. Deploy `powersync/sync-config.yaml` |

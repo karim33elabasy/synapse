@@ -15,4 +15,7 @@ abstract class DoctorDayStatusCols {
   /// `emergency`, `sick` or `other` (absent only).
   static const String reasonCode = 'reason_code';
   static const String reasonText = 'reason_text';
+
+  /// Minutes late today (1–600), beside [status]; null when on time.
+  static const String lateMin = 'late_min';
 }

@@ -5,6 +5,8 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/billing/domain/params/billing_params.dart';
+import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
@@ -32,7 +34,27 @@ class WatchDayBoardUsecase extends StreamUsecase<DayBoard, ({String branchId, St
       repo.watchBoard(params.branchId, params.date);
 }
 
-/// "Stop new bookings today", "Not available today" and "Back today" (specs/011, first slice).
+Failure? _invalid(DoctorDayStatus s) {
+  final int? late = s.lateMin;
+  if (late != null && (late < 1 || late > 600)) {
+    return const ValidationFailure(field: 'late_min', messageKey: 'errors.required');
+  }
+  return switch (s.kind) {
+    DayStatusKind.limited when (s.maxBookings ?? 0) < 1 || (s.maxBookings ?? 0) > 500 =>
+      const ValidationFailure(field: 'max_bookings', messageKey: 'errors.required'),
+    DayStatusKind.leavesAt when s.leavesAtMin == null => const ValidationFailure(
+      field: 'leaves_at',
+      messageKey: 'errors.required',
+    ),
+    DayStatusKind.absent when s.reason == null => const ReasonRequiredFailure(),
+    DayStatusKind.absent
+        when s.reason == DayAbsenceReason.other && (s.reasonText ?? '').trim().isEmpty =>
+      const ReasonRequiredFailure(),
+    _ => null,
+  };
+}
+
+/// "Stop new bookings today", "Not available today", "Coming late" and "Back today" (specs/011).
 class SetDoctorDayStatusUsecase
     extends MainUsecase<Unit, ({CurrentMember? member, DoctorDayStatus status})> {
   const SetDoctorDayStatusUsecase({required this.repo});
@@ -46,38 +68,54 @@ class SetDoctorDayStatusUsecase
     if (!_canManage(params.member)) {
       return const Left<Failure, Unit>(NotAllowedFailure());
     }
-    final DoctorDayStatus s = params.status;
-    final Failure? invalid = switch (s.kind) {
-      DayStatusKind.limited when (s.maxBookings ?? 0) < 1 || (s.maxBookings ?? 0) > 500 =>
-        const ValidationFailure(field: 'max_bookings', messageKey: 'errors.required'),
-      DayStatusKind.leavesAt when s.leavesAtMin == null => const ValidationFailure(
-        field: 'leaves_at',
-        messageKey: 'errors.required',
-      ),
-      DayStatusKind.absent when s.reason == null => const ReasonRequiredFailure(),
-      DayStatusKind.absent
-          when s.reason == DayAbsenceReason.other && (s.reasonText ?? '').trim().isEmpty =>
-        const ReasonRequiredFailure(),
-      _ => null,
-    };
+    final Failure? invalid = _invalid(params.status);
     if (invalid != null) {
       return Left<Failure, Unit>(invalid);
     }
-    return repo.setStatus(s);
+    return repo.setStatus(params.status);
   }
 }
 
-class WatchAffectedUsecase
-    extends
-        StreamUsecase<List<AffectedPatient>, ({String doctorId, String branchId, String date})> {
+/// The doctor away for several days or at all his branches: one override per branch and day.
+class SetDoctorDayStatusesUsecase
+    extends MainUsecase<Unit, ({CurrentMember? member, List<DoctorDayStatus> statuses})> {
+  const SetDoctorDayStatusesUsecase({required this.repo});
+
+  final DoctorDayRepo repo;
+
+  /// At most this many rows in one go (a long absence is a schedule change, not a day override).
+  static const int maxRows = 400;
+
+  @override
+  Future<Either<Failure, Unit>> call({
+    required ({CurrentMember? member, List<DoctorDayStatus> statuses}) params,
+  }) async {
+    if (!_canManage(params.member)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    if (params.statuses.isEmpty || params.statuses.length > maxRows) {
+      return const Left<Failure, Unit>(
+        ValidationFailure(field: 'dates', messageKey: 'errors.required'),
+      );
+    }
+    for (final DoctorDayStatus st in params.statuses) {
+      final Failure? invalid = _invalid(st);
+      if (invalid != null) {
+        return Left<Failure, Unit>(invalid);
+      }
+    }
+    return repo.setStatuses(params.statuses);
+  }
+}
+
+class WatchAffectedUsecase extends StreamUsecase<List<AffectedPatient>, AffectedQuery> {
   const WatchAffectedUsecase({required this.repo});
 
   final DoctorDayRepo repo;
 
   @override
-  Stream<Either<Failure, List<AffectedPatient>>> call({
-    required ({String doctorId, String branchId, String date}) params,
-  }) => repo.watchAffected(params.doctorId, params.branchId, params.date);
+  Stream<Either<Failure, List<AffectedPatient>>> call({required AffectedQuery params}) =>
+      repo.watchAffected(params);
 }
 
 class NextPlacesParams {
@@ -147,6 +185,7 @@ class NextFreePlacesUsecase extends MainUsecase<List<FreePlace>, NextPlacesParam
                 startsMin: pd.period.startsMin,
                 period: pd.period,
                 left: max == null ? null : max - taken,
+                branchId: params.branchId,
               ),
             );
           }
@@ -163,7 +202,7 @@ class NextFreePlacesUsecase extends MainUsecase<List<FreePlace>, NextPlacesParam
             if (out.length >= params.count) {
               break;
             }
-            out.add(FreePlace(day: day, startsMin: t.startsMin));
+            out.add(FreePlace(day: day, startsMin: t.startsMin, branchId: params.branchId));
           }
         }
       }
@@ -502,4 +541,148 @@ class ApplyAbsenceUsecase extends MainUsecase<List<AppliedChange>, ApplyAbsenceP
     periodId: a.periodId,
     bookingNo: a.bookingNo,
   );
+}
+
+/// What a waiting patient already paid for this visit.
+class PaidForUsecase extends MainUsecase<PaidVisit, String> {
+  const PaidForUsecase({required this.repo});
+
+  final DoctorDayRepo repo;
+
+  @override
+  Future<Either<Failure, PaidVisit>> call({required String params}) => repo.paidFor(params);
+}
+
+class SettleMoneyParams {
+  const SettleMoneyParams({
+    required this.member,
+    required this.paid,
+    required this.choice,
+    required this.reasonText,
+    this.differenceMinor = 0,
+  });
+
+  final CurrentMember? member;
+  final PaidVisit paid;
+  final MoneyChoice choice;
+
+  /// Written on the refund and the void ("Doctor absent – emergency").
+  final String reasonText;
+
+  /// The price difference with the new doctor, for [MoneyChoice.collectDifference] and
+  /// [MoneyChoice.refundDifference].
+  final int differenceMinor;
+}
+
+/// The money of a waiting patient who paid on arrival and was sent home or moved to a doctor with
+/// another price (specs/011), with the clinic's money use cases so every row keeps its receipt,
+/// audit row and rules: each payment is given back (or kept as the patient's credit), then the
+/// visit's bill is voided. Moved patients keep their money as credit for the new doctor's bill, and
+/// the difference is taken now (a credit payment) or given back now (from that credit).
+class SettleMoneyUsecase extends MainUsecase<Unit, SettleMoneyParams> {
+  const SettleMoneyUsecase({
+    required this.repo,
+    required this.refund,
+    required this.voidInvoice,
+    required this.deposit,
+  });
+
+  final DoctorDayRepo repo;
+  final RefundUsecase refund;
+  final VoidInvoiceUsecase voidInvoice;
+  final TakeDepositUsecase deposit;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SettleMoneyParams params}) async {
+    final PaidVisit paid = params.paid;
+    final bool toCredit = params.choice != MoneyChoice.refund;
+    final List<String> receipts = <String>[];
+    for (final PaidPayment p in paid.payments) {
+      if (p.netMinor <= 0) {
+        continue;
+      }
+      final Either<Failure, String> r = await refund(
+        params: (
+          member: params.member,
+          params: RefundParams(
+            paymentId: p.id,
+            amountMinor: p.netMinor,
+            reasonCode: kDoctorAbsentReason,
+            reasonText: params.reasonText,
+            toCredit: toCredit,
+            methodId: p.methodId,
+          ),
+        ),
+      );
+      if (r.isLeft()) {
+        return r.map((_) => unit);
+      }
+      receipts.add(r.getOrElse(() => ''));
+    }
+    for (final String id in paid.invoiceIds) {
+      final Either<Failure, Unit> v = await voidInvoice(
+        params: (
+          member: params.member,
+          params: VoidInvoiceParams(
+            invoiceId: id,
+            reasonCode: kDoctorAbsentReason,
+            reasonText: params.reasonText,
+          ),
+        ),
+      );
+      if (v.isLeft()) {
+        return v;
+      }
+    }
+    final int diff = params.differenceMinor;
+    if (diff <= 0) {
+      return const Right<Failure, Unit>(unit);
+    }
+    final String? contactId = paid.contactId;
+    switch (params.choice) {
+      case MoneyChoice.collectDifference:
+        final String? method = paid.payments.isEmpty ? null : paid.payments.first.methodId;
+        if (contactId == null || method == null) {
+          return const Left<Failure, Unit>(NotFoundFailure());
+        }
+        final Either<Failure, String> d = await deposit(
+          params: (
+            member: params.member,
+            params: DepositParams(contactId: contactId, amountMinor: diff, methodId: method),
+          ),
+        );
+        return d.map((_) => unit);
+      case MoneyChoice.refundDifference:
+        int left = diff;
+        for (final String receipt in receipts) {
+          final Either<Failure, List<PaidPayment>> credits = await repo.depositsOf(receipt);
+          for (final PaidPayment c in credits.getOrElse(() => const <PaidPayment>[])) {
+            final int take = left < c.netMinor ? left : c.netMinor;
+            if (take <= 0) {
+              continue;
+            }
+            final Either<Failure, String> r = await refund(
+              params: (
+                member: params.member,
+                params: RefundParams(
+                  paymentId: c.id,
+                  amountMinor: take,
+                  reasonCode: kDoctorAbsentReason,
+                  reasonText: params.reasonText,
+                  methodId: c.methodId,
+                ),
+              ),
+            );
+            if (r.isLeft()) {
+              return r.map((_) => unit);
+            }
+            left -= take;
+          }
+        }
+        return const Right<Failure, Unit>(unit);
+      case MoneyChoice.refund:
+      case MoneyChoice.keepCredit:
+        return const Right<Failure, Unit>(unit);
+    }
+  }
 }

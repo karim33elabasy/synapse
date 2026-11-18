@@ -386,7 +386,8 @@ class DeskCubit extends Cubit<DeskState> {
   /// "Next in" for one doctor: the card's in-room ticket goes out, the head of the queue goes in.
   Future<void> nextIn(String doctorId) async {
     final DeskSnapshot? s = state.snapshot;
-    if (s == null) {
+    // A doctor marked away today takes no one in (the room and the Queue tab block it too).
+    if (s == null || (s.dayStatuses[doctorId]?.isAbsent ?? false)) {
       return;
     }
     final String? shown = s.inRoomOf(doctorId)?.id;

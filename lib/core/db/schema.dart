@@ -417,6 +417,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(DoctorDayStatusCols.leavesAt),
       Column.text(DoctorDayStatusCols.reasonCode),
       Column.text(DoctorDayStatusCols.reasonText),
+      Column.integer(DoctorDayStatusCols.lateMin),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,

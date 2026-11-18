@@ -825,6 +825,12 @@ void registerDependencies({
   // Doctor absence (specs/011, first slice)
   getIt.registerLazySingleton(() => WatchDayBoardUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorDayStatusUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetDoctorDayStatusesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => PaidForUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () =>
+        SettleMoneyUsecase(repo: getIt(), refund: getIt(), voidInvoice: getIt(), deposit: getIt()),
+  );
   getIt.registerLazySingleton(() => WatchAffectedUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => NextFreePlacesUsecase(policy: getIt(), freeTimes: getIt(), periods: getIt()),

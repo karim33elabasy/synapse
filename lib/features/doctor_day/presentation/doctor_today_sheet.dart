@@ -7,13 +7,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
+import 'package:synapse/core/strings/money_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/app_format.dart';
+import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/money.dart';
+import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_date_field.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
@@ -26,6 +31,7 @@ import 'package:synapse/features/booking/domain/rules/doctor_choice.dart';
 import 'package:synapse/features/desk/presentation/widgets/call_dialog.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
+import 'package:synapse/features/doctor_day/domain/rules/late_planner.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/doctor_today_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/day_status_look.dart';
@@ -43,6 +49,10 @@ Future<void> showDoctorToday(
   required DayBoard board,
   required VoidCallback onOpenProfile,
   required VoidCallback onOpenWeek,
+  List<String> allBranchIds = const <String>[],
+  Map<String, String> branchNames = const <String, String>{},
+  int? shiftStartMin,
+  int? shiftEndMin,
 }) {
   return showAppSideSheet<void>(
     context,
@@ -54,10 +64,14 @@ Future<void> showDoctorToday(
         branchId: branchId,
         others: others,
         board: board,
+        allBranchIds: allBranchIds,
+        shiftStartMin: shiftStartMin,
+        shiftEndMin: shiftEndMin,
       )..start(),
       child: DoctorTodaySheet(
         canManage: actions.canManage,
         others: others,
+        branchNames: branchNames,
         onClose: () => Navigator.of(sheet).pop(),
         onOpenProfile: () {
           Navigator.of(sheet).pop();
@@ -79,11 +93,15 @@ class DoctorTodaySheet extends StatelessWidget {
     required this.onClose,
     required this.onOpenProfile,
     required this.onOpenWeek,
+    this.branchNames = const <String, String>{},
     super.key,
   });
 
   final bool canManage;
   final List<DoctorEntity> others;
+
+  /// Branch names by id, shown on the rows of an absence at all his branches.
+  final Map<String, String> branchNames;
   final VoidCallback onClose;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenWeek;
@@ -117,7 +135,13 @@ class DoctorTodaySheet extends StatelessWidget {
             ),
           ),
           TodaySheetMode.stopBookings => _StopBookings(state: s, onClose: onClose),
-          TodaySheetMode.absence => _Absence(state: s, names: names, onClose: onClose),
+          TodaySheetMode.absence => _Absence(
+            state: s,
+            names: names,
+            branchNames: branchNames,
+            onClose: onClose,
+          ),
+          TodaySheetMode.late => _Late(state: s, names: names, onClose: onClose),
           TodaySheetMode.done => _CallList(state: s, names: names, onClose: onClose),
         };
       },
@@ -153,7 +177,8 @@ class _Menu extends StatelessWidget {
     final DoctorTodayCubit cubit = context.read<DoctorTodayCubit>();
     final AppColors c = context.colors;
     final DoctorDayStatus? status = state.board.statusOf(cubit.doctor.id);
-    final (String, AppTone)? look = dayStatusLook(status);
+    final (String, AppTone)? look = dayKindLook(status);
+    final (String, AppTone)? late = dayLateLook(status);
     final DoctorDayLoad load = state.board.loadOf(cubit.doctor.id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -169,6 +194,12 @@ class _Menu extends StatelessWidget {
                 key: const ValueKey<String>('doctor_today_status'),
                 label: look.$1,
                 tone: look.$2,
+              ),
+            if (late != null)
+              AppStatusChip(
+                key: const ValueKey<String>('doctor_today_late'),
+                label: late.$1,
+                tone: late.$2,
               ),
             Text(
               DoctorsStrings.dayLoad.tr(args: <String>['${load.booked}', '${load.waiting}']),
@@ -189,6 +220,14 @@ class _Menu extends StatelessWidget {
             subtitle: DoctorsStrings.dayActStopHint.tr(),
             onPressed: cubit.openStopBookings,
           ),
+          if (status == null || !status.isAbsent)
+            _ActionRow(
+              key: const ValueKey<String>('day_act_late'),
+              icon: AppIcons.clock,
+              title: DoctorsStrings.dayActLate.tr(),
+              subtitle: DoctorsStrings.dayActLateHint.tr(),
+              onPressed: () => unawaited(cubit.openLate()),
+            ),
           _ActionRow(
             key: const ValueKey<String>('day_act_leaving'),
             icon: AppIcons.warning,
@@ -211,7 +250,9 @@ class _Menu extends StatelessWidget {
               title: DoctorsStrings.dayActBack.tr(),
               onPressed: state.busy
                   ? null
-                  : () => unawaited(cubit.saveStatus(cubit.statusOf(DayStatusKind.available))),
+                  : () => unawaited(
+                      cubit.saveStatus(cubit.statusOf(DayStatusKind.available, keepLate: false)),
+                    ),
             ),
         ],
         _ActionRow(
@@ -455,6 +496,29 @@ String _planText(BuildContext context, PatientDecision? d, _Names names) {
   };
 }
 
+/// The choices for a booking still to come: another doctor today, the same doctor later, cancel.
+List<_Choice> _bookingChoicesOf(BuildContext context, DoctorTodayState s, DateTime today) =>
+    <_Choice>[
+      for (final DoctorOption o in s.candidates)
+        _Choice(
+          '${DoctorsStrings.dayDecOther.tr()}: ${_doctorText(o, today)}',
+          PatientDecision(kind: DecisionKind.otherDoctor, doctorId: o.doctor.id),
+        ),
+      for (final FreePlace p in s.places.take(8))
+        _Choice(
+          '${DoctorsStrings.dayDecLater.tr()}: ${_placeText(context, p)}',
+          PatientDecision(kind: DecisionKind.sameDoctorLater, place: p),
+        ),
+      _Choice(DoctorsStrings.dayDecCancel.tr(), const PatientDecision(kind: DecisionKind.cancel)),
+    ];
+
+/// An amount with its currency, digits left to right.
+String _moneyText(int minor, String currency) {
+  final String? key = MoneyStrings.symbolKey(currency);
+  final String amount = MoneyFormat.amount(Money(minor, CurrencyCode.of(currency)));
+  return '\u2066$amount\u2069 ${key == null ? currency : key.tr()}';
+}
+
 String _when(AffectedPatient p) {
   final int? starts = p.appointment.startsMin;
   if (starts != null) {
@@ -468,10 +532,16 @@ String _when(AffectedPatient p) {
 }
 
 class _Absence extends StatefulWidget {
-  const _Absence({required this.state, required this.names, required this.onClose});
+  const _Absence({
+    required this.state,
+    required this.names,
+    required this.branchNames,
+    required this.onClose,
+  });
 
   final DoctorTodayState state;
   final _Names names;
+  final Map<String, String> branchNames;
   final VoidCallback onClose;
 
   @override
@@ -480,10 +550,19 @@ class _Absence extends StatefulWidget {
 
 class _AbsenceState extends State<_Absence> {
   final TextEditingController _text = TextEditingController();
+  final TextEditingController _until = TextEditingController();
+  bool _pickUntil = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pickUntil = widget.state.untilDate != null;
+  }
 
   @override
   void dispose() {
     _text.dispose();
+    _until.dispose();
     super.dispose();
   }
 
@@ -501,21 +580,6 @@ class _AbsenceState extends State<_Absence> {
     final String out = DoctorsStrings.dayWritten.tr(args: <String>[why]);
     return out.length > 200 ? out.substring(0, 200) : out;
   }
-
-  List<_Choice> _bookingChoices(BuildContext context, DoctorTodayState s, DateTime today) =>
-      <_Choice>[
-        for (final DoctorOption o in s.candidates)
-          _Choice(
-            '${DoctorsStrings.dayDecOther.tr()}: ${_doctorText(o, today)}',
-            PatientDecision(kind: DecisionKind.otherDoctor, doctorId: o.doctor.id),
-          ),
-        for (final FreePlace p in s.places.take(8))
-          _Choice(
-            '${DoctorsStrings.dayDecLater.tr()}: ${_placeText(context, p)}',
-            PatientDecision(kind: DecisionKind.sameDoctorLater, place: p),
-          ),
-        _Choice(DoctorsStrings.dayDecCancel.tr(), const PatientDecision(kind: DecisionKind.cancel)),
-      ];
 
   List<_Choice> _waitingChoices(DoctorTodayState s, DateTime today) => <_Choice>[
     for (final DoctorOption o in s.candidates)
@@ -543,8 +607,11 @@ class _AbsenceState extends State<_Absence> {
     ];
     final int decided = plan.where(((AffectedPatient, PatientDecision?) r) => r.$2 != null).length;
     final bool needsText = s.reason == DayAbsenceReason.other && s.reasonText.trim().isEmpty;
-    final List<_Choice> bookingChoices = _bookingChoices(context, s, today);
+    final List<_Choice> bookingChoices = _bookingChoicesOf(context, s, today);
     final List<_Choice> waitingChoices = _waitingChoices(s, today);
+    final bool ranged = s.untilDate != null;
+    final String toComeLabel = (ranged ? DoctorsStrings.dayToComeRange : DoctorsStrings.dayToCome)
+        .tr(args: <String>['${coming.length}']);
     return AppSideSheet(
       key: const ValueKey<String>('doctor_absence_sheet'),
       title: (s.emergency ? DoctorsStrings.dayActLeaving : DoctorsStrings.dayActAbsent).tr(),
@@ -594,6 +661,43 @@ class _AbsenceState extends State<_Absence> {
             maxLength: 120,
             onChanged: cubit.setReasonText,
           ),
+          AppSegmented<bool>(
+            key: const ValueKey<String>('day_absence_how_long'),
+            label: DoctorsStrings.dayHowLong.tr(),
+            segments: <AppSegment<bool>>[
+              AppSegment<bool>(value: false, label: DoctorsStrings.dayTodayOnly.tr()),
+              AppSegment<bool>(value: true, label: DoctorsStrings.dayUntil.tr()),
+            ],
+            value: _pickUntil,
+            onChanged: (bool v) {
+              setState(() => _pickUntil = v);
+              if (!v) {
+                _until.clear();
+                unawaited(cubit.setUntil(null));
+              }
+            },
+          ),
+          if (_pickUntil)
+            AppDateField(
+              key: const ValueKey<String>('day_absence_until'),
+              controller: _until,
+              label: DoctorsStrings.dayUntilLabel.tr(),
+              help: DoctorsStrings.dayRangeTooLong.tr(),
+              firstDate: DateTime.utc(today.year, today.month, today.day + 1),
+              lastDate: DateTime.utc(today.year, today.month, today.day + DoctorTodayCubit.maxDays),
+              onDateParsed: (DateTime? d) => unawaited(cubit.setUntil(d)),
+            ),
+          if (cubit.doctorBranchIds.length > 1)
+            AppSegmented<bool>(
+              key: const ValueKey<String>('day_absence_where'),
+              label: DoctorsStrings.dayWhere.tr(),
+              segments: <AppSegment<bool>>[
+                AppSegment<bool>(value: false, label: DoctorsStrings.dayThisBranch.tr()),
+                AppSegment<bool>(value: true, label: DoctorsStrings.dayAllBranches.tr()),
+              ],
+              value: s.allBranches,
+              onChanged: cubit.setAllBranches,
+            ),
           if (s.affected.isEmpty)
             Text(
               DoctorsStrings.dayAffectedNone.tr(),
@@ -615,7 +719,7 @@ class _AbsenceState extends State<_Absence> {
             if (coming.isNotEmpty)
               AppSelect<_Choice>(
                 key: const ValueKey<String>('day_absence_all'),
-                label: DoctorsStrings.dayToCome.tr(args: <String>['${coming.length}']),
+                label: toComeLabel,
                 items: <_Choice>[
                   ...bookingChoices.where(
                     (_Choice x) => x.decision?.kind != DecisionKind.sameDoctorLater,
@@ -660,13 +764,18 @@ class _AbsenceState extends State<_Absence> {
                 ),
             ],
             if (coming.isNotEmpty) ...<Widget>[
-              Text(
-                DoctorsStrings.dayToCome.tr(args: <String>['${coming.length}']),
-                style: context.type.subtitle,
-              ),
-              for (final (AffectedPatient p, PatientDecision? d) in coming)
+              Text(toComeLabel, style: context.type.subtitle),
+              for (final (int i, (AffectedPatient p, PatientDecision? d))
+                  in coming.indexed) ...<Widget>[
+                if (ranged && (i == 0 || coming[i - 1].$1.appointment.date != p.appointment.date))
+                  Text(
+                    AppFormat.date(DateTime.parse(p.appointment.date), context.locale.languageCode),
+                    key: ValueKey<String>('day_absence_day_${p.appointment.date}'),
+                    style: context.type.bodyStrong.copyWith(color: c.textSecondary),
+                  ),
                 _PatientRow(
                   patient: p,
+                  branch: s.allBranches ? widget.branchNames[p.appointment.branchId] : null,
                   planned: _planText(context, d, widget.names),
                   undecided: d == null,
                   choices: <_Choice>[
@@ -676,6 +785,7 @@ class _AbsenceState extends State<_Absence> {
                   value: _Choice('', s.overrides[p.id]),
                   onChanged: (PatientDecision? x) => cubit.setOverride(p.id, x),
                 ),
+              ],
             ],
           ],
         ],
@@ -692,9 +802,13 @@ class _PatientRow extends StatelessWidget {
     required this.choices,
     required this.value,
     required this.onChanged,
+    this.branch,
   });
 
   final AffectedPatient patient;
+
+  /// The branch name, when the list holds several branches.
+  final String? branch;
   final String planned;
   final bool undecided;
   final List<_Choice> choices;
@@ -704,6 +818,11 @@ class _PatientRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
+    // A later place of another branch is not offered: the booking keeps its branch.
+    final List<_Choice> mine = <_Choice>[
+      for (final _Choice x in choices)
+        if (x.decision?.place == null || x.decision!.place!.fits(patient.appointment.branchId)) x,
+    ];
     return Container(
       key: ValueKey<String>('day_absence_row_${patient.id}'),
       padding: const EdgeInsets.all(AppSizes.s12),
@@ -727,6 +846,8 @@ class _PatientRow extends StatelessWidget {
                   style: context.type.bodyStrong.copyWith(color: c.textPrimary),
                 ),
               ),
+              if (branch != null)
+                Text(branch!, style: context.type.caption.copyWith(color: c.textSecondary)),
             ],
           ),
           Text(
@@ -734,9 +855,9 @@ class _PatientRow extends StatelessWidget {
             style: context.type.caption.copyWith(color: undecided ? c.warning : c.textSecondary),
           ),
           AppSelect<_Choice>(
-            items: choices,
+            items: mine,
             labelOf: (_Choice x) => x.label,
-            value: choices.contains(value) ? value : choices.first,
+            value: mine.contains(value) ? value : mine.first,
             placeholder: DoctorsStrings.dayRowSame.tr(),
             onChanged: (_Choice x) => onChanged(x.decision),
           ),
@@ -845,6 +966,8 @@ class _CallList extends StatelessWidget {
                             color: r.done ? c.textPrimary : c.danger,
                           ),
                         ),
+                        if (state.money[r.patient.id] != null)
+                          _MoneyBox(patientId: r.patient.id, money: state.money[r.patient.id]!),
                       ],
                     ),
                   ),
@@ -871,6 +994,310 @@ class _CallList extends StatelessWidget {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Coming late": how many minutes, the bookings that move later and the ones that no longer fit.
+class _Late extends StatefulWidget {
+  const _Late({required this.state, required this.names, required this.onClose});
+
+  final DoctorTodayState state;
+  final _Names names;
+  final VoidCallback onClose;
+
+  @override
+  State<_Late> createState() => _LateState();
+}
+
+class _LateState extends State<_Late> {
+  static const List<int> _presets = <int>[15, 30, 45, 60];
+
+  /// The "Other" segment.
+  static const int _other = -1;
+
+  final TextEditingController _minutes = TextEditingController();
+  late bool _custom;
+
+  @override
+  void initState() {
+    super.initState();
+    _custom = !_presets.contains(widget.state.lateMin);
+    if (_custom) {
+      _minutes.text = '${widget.state.lateMin}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _minutes.dispose();
+    super.dispose();
+  }
+
+  bool get _valid {
+    if (!_custom) {
+      return true;
+    }
+    final int? v = int.tryParse(_minutes.text.trim());
+    return v != null && v >= 1 && v <= 600;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final DoctorTodayCubit cubit = context.read<DoctorTodayCubit>();
+    final DoctorTodayState s = widget.state;
+    final AppColors c = context.colors;
+    final DateTime today = cubit.now.date;
+    final LatePlan plan = cubit.latePlan;
+    final List<(AffectedPatient, PatientDecision?)> noFit = cubit.latePlanNoFit(plan);
+    final int moving =
+        plan.shifts.length +
+        noFit.where(((AffectedPatient, PatientDecision?) r) => r.$2 != null).length;
+    final List<_Choice> choices = _bookingChoicesOf(context, s, today);
+    final int? starts = cubit.shiftStartMin;
+    return AppSideSheet(
+      key: const ValueKey<String>('doctor_late_sheet'),
+      title: DoctorsStrings.dayActLate.tr(),
+      closeTooltip: CommonStrings.close.tr(),
+      onCloseRequested: widget.onClose,
+      footer: Row(
+        spacing: AppSizes.s8,
+        children: <Widget>[
+          AppButton(
+            label: CommonStrings.back.tr(),
+            variant: AppButtonVariant.secondary,
+            size: AppButtonSize.lg,
+            onPressed: s.busy ? null : cubit.back,
+          ),
+          Expanded(
+            child: AppButton(
+              key: const ValueKey<String>('day_late_apply'),
+              label: moving == 0
+                  ? CommonStrings.save.tr()
+                  : DoctorsStrings.dayLateApply.tr(args: <String>['$moving']),
+              size: AppButtonSize.lg,
+              expand: true,
+              onPressed: s.busy || !_valid
+                  ? null
+                  : () => unawaited(
+                      cubit.applyLate(
+                        DoctorsStrings.dayLateWritten.tr(args: <String>['${s.lateMin}']),
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s16,
+        children: <Widget>[
+          AppSegmented<int>(
+            key: const ValueKey<String>('day_late_minutes'),
+            label: DoctorsStrings.dayLateHow.tr(),
+            segments: <AppSegment<int>>[
+              for (final int m in _presets)
+                AppSegment<int>(
+                  value: m,
+                  label: DoctorsStrings.dayLateMin.tr(args: <String>['$m']),
+                ),
+              AppSegment<int>(value: _other, label: DoctorsStrings.dayLateOther.tr()),
+            ],
+            value: _custom ? _other : s.lateMin,
+            onChanged: (int m) {
+              setState(() => _custom = m == _other);
+              if (m != _other) {
+                cubit.setLate(m);
+              }
+            },
+          ),
+          if (_custom)
+            AppTextField(
+              key: const ValueKey<String>('day_late_custom'),
+              controller: _minutes,
+              kind: AppTextFieldKind.number,
+              label: DoctorsStrings.dayLateMinutes.tr(),
+              autofocus: true,
+              onChanged: (String t) {
+                setState(() {});
+                final int? v = int.tryParse(t.trim());
+                if (v != null && v >= 1 && v <= 600) {
+                  cubit.setLate(v);
+                }
+              },
+            ),
+          if (starts != null)
+            Text(
+              DoctorsStrings.dayLateStarts.tr(
+                args: <String>[clockText((starts + s.lateMin) % (24 * 60))],
+              ),
+              style: context.type.body.copyWith(color: c.textSecondary),
+            ),
+          if (plan.shifts.isEmpty && plan.noFit.isEmpty)
+            Text(
+              DoctorsStrings.dayLateNone.tr(),
+              key: const ValueKey<String>('day_late_none'),
+              style: context.type.body.copyWith(color: c.textSecondary),
+            ),
+          if (plan.shifts.isNotEmpty) ...<Widget>[
+            Text(
+              DoctorsStrings.dayLateMoves.tr(args: <String>['${plan.shifts.length}']),
+              style: context.type.subtitle,
+            ),
+            for (final LateShift x in plan.shifts)
+              Container(
+                key: ValueKey<String>('day_late_row_${x.patient.id}'),
+                padding: const EdgeInsets.all(AppSizes.s12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppSizes.r8),
+                  border: Border.all(color: c.border),
+                ),
+                child: Row(
+                  spacing: AppSizes.s8,
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        x.patient.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+                      ),
+                    ),
+                    Text(
+                      DoctorsStrings.dayLateFromTo.tr(
+                        args: <String>[clockText(x.fromMin), clockText(x.toMin % (24 * 60))],
+                      ),
+                      style: context.type.bodyStrong,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (noFit.isNotEmpty) ...<Widget>[
+            Text(
+              DoctorsStrings.dayLateNoFit.tr(args: <String>['${noFit.length}']),
+              style: context.type.subtitle,
+            ),
+            Text(
+              DoctorsStrings.dayLateNoFitHint.tr(),
+              style: context.type.caption.copyWith(color: c.textSecondary),
+            ),
+            AppSelect<_Choice>(
+              key: const ValueKey<String>('day_late_all'),
+              label: DoctorsStrings.dayForAll.tr(),
+              items: <_Choice>[
+                ...choices.where((_Choice x) => x.decision?.kind != DecisionKind.sameDoctorLater),
+                if (s.places.isNotEmpty)
+                  _Choice(
+                    DoctorsStrings.dayDecLater.tr(),
+                    const PatientDecision(kind: DecisionKind.sameDoctorLater),
+                  ),
+              ],
+              labelOf: (_Choice x) => x.label,
+              value: _Choice('', s.all),
+              placeholder: DoctorsStrings.dayDoctorPick.tr(),
+              onChanged: (_Choice x) => cubit.setAll(x.decision!),
+            ),
+            for (final (AffectedPatient p, PatientDecision? d) in noFit)
+              _PatientRow(
+                patient: p,
+                planned: _planText(context, d, widget.names),
+                undecided: d == null,
+                choices: <_Choice>[_Choice(DoctorsStrings.dayRowSame.tr(), null), ...choices],
+                value: _Choice('', s.overrides[p.id]),
+                onChanged: (PatientDecision? x) => cubit.setOverride(p.id, x),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The money of a moved or sent-home patient who paid on arrival: give it back, keep it as credit,
+/// or settle the new doctor's price difference.
+class _MoneyBox extends StatelessWidget {
+  const _MoneyBox({required this.patientId, required this.money});
+
+  final String patientId;
+  final MoneyCase money;
+
+  @override
+  Widget build(BuildContext context) {
+    final DoctorTodayCubit cubit = context.read<DoctorTodayCubit>();
+    final AppColors c = context.colors;
+    final String currency = money.paid.currency;
+    final String paid = _moneyText(money.paid.paidMinor, currency);
+    if (money.done) {
+      return AppStatusChip(
+        key: ValueKey<String>('day_money_done_$patientId'),
+        label: DoctorsStrings.dayMoneyDone.tr(),
+        tone: AppTone.success,
+      );
+    }
+    final int diff = money.differenceMinor;
+    final String diffText = _moneyText(diff.abs(), currency);
+    void go(MoneyChoice m) => unawaited(cubit.settle(patientId, m));
+    return Container(
+      key: ValueKey<String>('day_money_$patientId'),
+      padding: const EdgeInsets.all(AppSizes.s12),
+      decoration: BoxDecoration(
+        color: c.surfaceSunken,
+        borderRadius: BorderRadius.circular(AppSizes.r8),
+        border: Border.all(color: c.warning),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s8,
+        children: <Widget>[
+          Text(
+            DoctorsStrings.dayMoneyPaid.tr(args: <String>[paid]),
+            style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+          ),
+          Text(
+            money.newPriceMinor == null
+                ? DoctorsStrings.dayMoneyAsk.tr()
+                : DoctorsStrings.dayMoneyDiff.tr(
+                    args: <String>[_moneyText(money.newPriceMinor!, currency), diffText],
+                  ),
+            style: context.type.body.copyWith(color: c.textPrimary),
+          ),
+          Wrap(
+            spacing: AppSizes.s8,
+            runSpacing: AppSizes.s8,
+            children: <Widget>[
+              if (money.newPriceMinor == null)
+                AppButton(
+                  key: ValueKey<String>('day_money_refund_$patientId'),
+                  label: DoctorsStrings.dayMoneyRefund.tr(),
+                  size: AppButtonSize.lg,
+                  onPressed: money.busy ? null : () => go(MoneyChoice.refund),
+                ),
+              if (money.newPriceMinor != null && diff > 0)
+                AppButton(
+                  key: ValueKey<String>('day_money_collect_$patientId'),
+                  label: DoctorsStrings.dayMoneyCollect.tr(args: <String>[diffText]),
+                  size: AppButtonSize.lg,
+                  onPressed: money.busy ? null : () => go(MoneyChoice.collectDifference),
+                ),
+              if (money.newPriceMinor != null && diff < 0)
+                AppButton(
+                  key: ValueKey<String>('day_money_give_back_$patientId'),
+                  label: DoctorsStrings.dayMoneyGiveBack.tr(args: <String>[diffText]),
+                  size: AppButtonSize.lg,
+                  onPressed: money.busy ? null : () => go(MoneyChoice.refundDifference),
+                ),
+              AppButton(
+                key: ValueKey<String>('day_money_credit_$patientId'),
+                label: DoctorsStrings.dayMoneyCredit.tr(),
+                variant: AppButtonVariant.secondary,
+                size: AppButtonSize.lg,
+                onPressed: money.busy ? null : () => go(MoneyChoice.keepCredit),
+              ),
+            ],
+          ),
         ],
       ),
     );

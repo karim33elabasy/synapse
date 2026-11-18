@@ -79,6 +79,10 @@
     "female": "وقّفي الحجز النهارده",
     "male": "وقّف الحجز النهارده"
   },
+  "doctors.day.late.apply": {
+    "female": "احفظي وأخّري {} حجز",
+    "male": "احفظ وأخّر {} حجز"
+  },
   "doctors.period.add": {
     "female": "أضيفي فترة",
     "male": "أضف فترة"

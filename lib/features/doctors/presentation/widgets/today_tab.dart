@@ -91,6 +91,9 @@ class _TodayTabState extends State<TodayTab> {
                   child: _TodayBody(
                     actions: widget.actions,
                     branchId: branchId,
+                    branches: <String, String>{
+                      for (final DoctorBranchEntity b in branches) b.id: b.name,
+                    },
                     onSeeWeek: widget.onSeeWeek,
                   ),
                 ),
@@ -122,11 +125,19 @@ class _TodayTabState extends State<TodayTab> {
 }
 
 class _TodayBody extends StatelessWidget {
-  const _TodayBody({required this.actions, required this.branchId, required this.onSeeWeek});
+  const _TodayBody({
+    required this.actions,
+    required this.branchId,
+    required this.onSeeWeek,
+    this.branches = const <String, String>{},
+  });
 
   final DoctorActions actions;
   final String branchId;
   final VoidCallback onSeeWeek;
+
+  /// Every branch of the clinic, names by id.
+  final Map<String, String> branches;
 
   static String _key(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
@@ -162,6 +173,7 @@ class _TodayBody extends StatelessWidget {
         builder: (BuildContext context, StreamState<DayBoard> b) => _Groups(
           view: view,
           branchId: branchId,
+          branches: branches,
           board: b is SuccessStreamState<DayBoard> ? b.data : null,
           dayActions: day,
         ),
@@ -171,10 +183,17 @@ class _TodayBody extends StatelessWidget {
 }
 
 class _Groups extends StatelessWidget {
-  const _Groups({required this.view, required this.branchId, this.board, this.dayActions});
+  const _Groups({
+    required this.view,
+    required this.branchId,
+    this.board,
+    this.dayActions,
+    this.branches = const <String, String>{},
+  });
 
   final TodayView view;
   final String branchId;
+  final Map<String, String> branches;
   final DayBoard? board;
   final DoctorDayActions? dayActions;
 
@@ -186,6 +205,13 @@ class _Groups extends StatelessWidget {
     final Map<String, DoctorEntity> doctors = <String, DoctorEntity>{
       for (final DoctorDay x in view.days) x.doctor.id: x.doctor,
     };
+    // The doctor's first start and last end today (he may have several periods).
+    final List<DoctorDay> his = <DoctorDay>[
+      for (final DoctorDay x in view.days)
+        if (x.doctor.id == d.doctor.id) x,
+    ];
+    final int start = his.map((DoctorDay x) => x.startsMin).reduce((int a, int b) => a < b ? a : b);
+    final int end = his.map((DoctorDay x) => x.endsMin).reduce((int a, int b) => a > b ? a : b);
     unawaited(
       showDoctorToday(
         context,
@@ -194,6 +220,10 @@ class _Groups extends StatelessWidget {
         branchId: branchId,
         others: doctors.values.where((DoctorEntity x) => x.id != d.doctor.id).toList(),
         board: board ?? const DayBoard(),
+        allBranchIds: branches.keys.toList(),
+        branchNames: branches,
+        shiftStartMin: start,
+        shiftEndMin: end,
         onOpenProfile: () => context.go(AppRoutes.doctorOf(d.doctor.id)),
         onOpenWeek: () => context.go(AppRoutes.doctorHoursOf(d.doctor.id)),
       ),
@@ -286,22 +316,32 @@ class _DayCard extends StatelessWidget {
     final String name = day.doctor.displayName;
     final Color hue =
         AppColors.departmentHues[day.doctor.departmentColorIndex % AppColors.departmentHues.length];
-    final String hours = switch (day.group) {
-      DayGroup.now => DoctorsStrings.todayUntil.tr(args: <String>[clockText(day.endsMin % 1440)]),
-      DayGroup.later => DoctorsStrings.todayFrom.tr(
-        args: <String>[clockText(day.startsMin % 1440)],
-      ),
-      DayGroup.finished => '${clockText(day.period.startsMin)} – ${clockText(day.period.endsMin)}',
-    };
     final DayBoard? b = board;
     final DoctorDayStatus? status = b?.statusOf(day.doctor.id);
+    // Coming late: the expected start moves by the delay until he is due.
+    final int? late = status != null && status.isLate ? status.lateMin : null;
+    final int lateStart = day.startsMin + (late ?? 0);
+    final bool notYet = late != null && day.group != DayGroup.finished && nowMin < lateStart;
+    final String hours = notYet
+        ? DoctorsStrings.dayFromLate.tr(args: <String>[clockText(lateStart % 1440)])
+        : switch (day.group) {
+            DayGroup.now => DoctorsStrings.todayUntil.tr(
+              args: <String>[clockText(day.endsMin % 1440)],
+            ),
+            DayGroup.later => DoctorsStrings.todayFrom.tr(
+              args: <String>[clockText(day.startsMin % 1440)],
+            ),
+            DayGroup.finished =>
+              '${clockText(day.period.startsMin)} – ${clockText(day.period.endsMin)}',
+          };
     final DoctorDayLoad? load = b?.loadOf(day.doctor.id);
     final (String, AppTone)? state = load == null
         ? null
         : todayStateLook(
             TodayDoctorRule.of(group: day.group, status: status, load: load, nowMin: nowMin),
           );
-    final (String, AppTone)? override = dayStatusLook(status);
+    final (String, AppTone)? override = dayKindLook(status);
+    final (String, AppTone)? lateChip = dayLateLook(status);
     return AppPressable(
       key: ValueKey<String>('today_doctor_${day.doctor.id}_${day.period.id}'),
       onPressed: onTap,
@@ -341,6 +381,12 @@ class _DayCard extends StatelessWidget {
                       if (state != null) AppStatusChip(label: state.$1, tone: state.$2),
                       if (override != null && override.$1 != state?.$1)
                         AppStatusChip(label: override.$1, tone: override.$2),
+                      if (lateChip != null)
+                        AppStatusChip(
+                          key: ValueKey<String>('today_late_${day.doctor.id}'),
+                          label: lateChip.$1,
+                          tone: lateChip.$2,
+                        ),
                     ],
                   ),
                   Text(

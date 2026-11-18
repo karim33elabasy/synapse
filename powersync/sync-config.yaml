@@ -56,7 +56,7 @@ streams:
       - SELECT id, org_id, level, branch_id, department_id, doctor_id, key, value, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM booking_policy_settings WHERE org_id IN my_org
       - SELECT id, org_id, branch_id, doctor_id, date, ready_at, ready_by, cleared_at, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM room_signals WHERE org_id IN my_org
       # Doctor absence (specs/011, first slice): one doctor's override for one day.
-      - SELECT id, org_id, branch_id, doctor_id, date, status, max_bookings, leaves_at, reason_code, reason_text, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM doctor_day_status WHERE org_id IN my_org
+      - SELECT id, org_id, branch_id, doctor_id, date, status, max_bookings, leaves_at, reason_code, reason_text, late_min, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM doctor_day_status WHERE org_id IN my_org
       - SELECT id, org_id, kind, branch_id, doctor_id, date, period_id, appointment_ids, detail, status, opened_at, closed_at, closed_reason, resolved_by, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM booking_conflicts WHERE org_id IN my_org
       # Staff tasks and reminder calls (beta): routines, tasks and call attempts, every member of the clinic.
       - SELECT id, org_id, branch_id, title, note, assign_to, assignee_member_id, assignee_role_id, weekdays, due_min, urgent, is_active, starts_on, ends_on, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM task_routines WHERE org_id IN my_org

@@ -1726,6 +1726,10 @@ abstract class AppRouter {
       openCalls: getIt(),
       watchCalls: getIt(),
       recordCall: getIt(),
+      setStatuses: getIt(),
+      paidFor: getIt(),
+      settleMoney: getIt(),
+      listPrice: getIt(),
     ),
   );
 
