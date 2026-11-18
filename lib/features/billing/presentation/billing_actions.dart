@@ -111,6 +111,7 @@ Future<void> promptArrivalMoney(
   BuildContext context, {
   required String contactId,
   required String? appointmentId,
+  String? doctorId,
 }) async {
   final BillingFactory? f = readBillingFactory(context);
   if (f == null) {

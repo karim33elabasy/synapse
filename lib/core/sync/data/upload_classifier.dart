@@ -60,6 +60,9 @@ abstract class SyncReasons {
 
   /// The row had already moved on (for example a ticket already done): shown as "Already changed".
   static const String staleTransition = 'stale_transition';
+
+  /// A booking ahead for a doctor who sees patients only in order of arrival.
+  static const String walkInOnly = 'walk_in_only';
 }
 
 /// The app itself refuses to send a change (a delete of a patient, an update of insert-only
@@ -190,6 +193,7 @@ abstract class UploadClassifier {
         'overbook_off' => SyncReasons.overbookOff,
         'immutable_field' => SyncReasons.immutableField,
         'stale_transition' => SyncReasons.staleTransition,
+        'walk_in_only' => SyncReasons.walkInOnly,
         _ => '',
       };
       if (reason.isNotEmpty) {

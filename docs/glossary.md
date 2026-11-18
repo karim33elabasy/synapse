@@ -2390,3 +2390,4 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.group.no_department` | دكاترة من غير قسم | Doctors without a department |
 | `booking_policy.back_to_default` | ارجعي للافتراضي | Go back to the default |
 | `booking_policy.no_limit_help` | "من غير حد" هنا معناها إنك تمشي على المستوى اللي فوق، فبتتاح بس لما المستوى اللي فوق مالوش حد. | "No limit" here means following the level above, so it is open only when the level above has no limit. |
+| `sync.reason.walk_in_only` | الدكتور ده بيكشف بالدور حسب الحضور ومش بياخد حجز مسبق. ضيفي المريض على الدور يوم الكشف. | This doctor sees patients in order of arrival and takes no booking ahead. Add the patient to the queue on the day instead. |

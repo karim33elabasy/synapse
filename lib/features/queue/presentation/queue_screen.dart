@@ -77,7 +77,12 @@ Future<TicketEntity?> openWalkInSheet(
     tone: AppTone.success,
   );
   // A walk-in pays when added, the same way a booked patient pays on arrival.
-  await money(context, contactId: t.contactId, appointmentId: t.appointmentId);
+  await money(
+    context,
+    contactId: t.contactId,
+    appointmentId: t.appointmentId,
+    doctorId: t.doctorId,
+  );
   return t;
 }
 
@@ -87,9 +92,18 @@ Future<TicketEntity?> openWalkInSheet(
 /// later, undo arrival). Both read the same line ([QueueLine]) and move the room through the same
 /// writer with the same words, so whatever is done here shows on the Desk at once and the other way.
 class QueueScreen extends StatefulWidget {
-  const QueueScreen({this.canManage = true, this.initialTab = QueueTab.arrivals, super.key});
+  const QueueScreen({
+    this.canManage = true,
+    this.initialTab = QueueTab.arrivals,
+    this.completeBeforeArrival,
+    super.key,
+  });
 
   final bool canManage;
+
+  /// A phone-booked patient whose details are still missing fills them in before arriving, as on
+  /// the Desk. Returns false when the arrival must not go on (the form was closed). Null: no check.
+  final Future<bool> Function(BuildContext context, String contactId)? completeBeforeArrival;
 
   /// The Queue tab opens from a Desk card on that doctor's line.
   final QueueTab initialTab;
@@ -113,6 +127,13 @@ class _QueueScreenState extends State<QueueScreen> {
 
   /// Arrival, then the money prompt (the fee at check-in, or what the patient already owes).
   Future<void> _arrive(BuildContext context, AppointmentEntity a) async {
+    final Future<bool> Function(BuildContext, String)? complete = widget.completeBeforeArrival;
+    if (complete != null && !await complete(context, a.contactId)) {
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
     final bool ok = await _cubit.arrive(a);
     if (ok && context.mounted) {
       await promptArrivalMoney(context, contactId: a.contactId, appointmentId: a.id);

@@ -91,7 +91,12 @@ void main() {
               clock: FakeClockService(t0),
               branchName: 'Main',
               onArrivalMoney:
-                  (_, {required String contactId, required String? appointmentId}) async =>
+                  (
+                    _, {
+                    required String contactId,
+                    required String? appointmentId,
+                    String? doctorId,
+                  }) async =>
                       arrivalMoney.add((contactId: contactId, appointmentId: appointmentId)),
               onSettle: (_, ToPayRow row, _) async => settled.add(row),
             ),

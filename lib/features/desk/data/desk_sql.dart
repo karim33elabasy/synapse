@@ -25,14 +25,16 @@ ORDER BY d.name
       '''
 SELECT a.id, a.branch_id, a.doctor_id, a.contact_id, a.item_id, a.kind, a.source, a.date, a.starts,
        a.ends, a.status, a.cancel_reason_code, a.cancel_reason_text, a.confirm_state, a.notes,
-       a.device_id, c.full_name AS patient_name, c.phone_e164 AS patient_phone,
-       d.name AS doctor_name, i.name AS service_name
+       a.device_id, a.booking_mode, a.period_id, a.booking_no, a.is_extra,
+       c.full_name AS patient_name, c.phone_e164 AS patient_phone,
+       d.name AS doctor_name, i.name AS service_name, p.starts AS period_starts
 FROM ${Tables.appointments} a
+LEFT JOIN ${Tables.doctorPeriods} p ON p.id = a.period_id
 LEFT JOIN ${Tables.contacts} c ON c.id = a.contact_id
 LEFT JOIN ${Tables.doctors} d ON d.id = a.doctor_id
 LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
 WHERE a.branch_id = ? AND a.date IN (?, ?) AND a.status NOT IN ('cancelled') AND a.deleted_at IS NULL
-ORDER BY a.date, a.starts
+ORDER BY a.date, COALESCE(a.starts, p.starts), a.booking_no
 ''';
 
   /// A non-void invoice of the ticket's appointment (the arrival fee) or of its visit.

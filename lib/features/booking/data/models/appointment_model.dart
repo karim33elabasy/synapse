@@ -40,6 +40,9 @@ abstract class AppointmentModel {
       extraBy: r[AppointmentsCols.extraBy] as String?,
       extraApprovedBy: r[AppointmentsCols.extraApprovedBy] as String?,
       extraApprovalId: r[AppointmentsCols.extraApprovalId] as String?,
+      periodStartsMin: r['period_starts'] is String
+          ? PeriodModel.parseClock(r['period_starts']! as String)
+          : null,
     );
   }
 

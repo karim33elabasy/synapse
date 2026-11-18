@@ -14,6 +14,7 @@ import 'package:synapse/features/billing/presentation/billing_actions.dart';
 import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/widgets/money_dialogs.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 
 /// The money step right after a patient is checked in or a walk-in is added. The Desk, the Queue
 /// tab and the F4 walk-in all run these same prompts, so the money is asked the same way from
@@ -23,6 +24,7 @@ typedef MoneyPrompt =
       BuildContext context, {
       required String contactId,
       required String? appointmentId,
+      String? doctorId,
     });
 
 /// The patient's money, once it is loaded (or what is there after two seconds).
@@ -70,6 +72,7 @@ Future<void> promptWalkInMoney(
   BuildContext context, {
   required String contactId,
   required String? appointmentId,
+  String? doctorId,
 }) async {
   await promptArrivalMoney(context, contactId: contactId, appointmentId: appointmentId);
   if (!context.mounted) {
@@ -97,6 +100,13 @@ Future<void> promptWalkInMoney(
     if (billed || m.balance.creditMinor > 0) {
       // Already billed (the arrival prompt asked) or already paid ahead.
       return;
+    }
+    // A free follow-up costs nothing today: no money paid ahead is asked for.
+    if (doctorId != null && appointmentId != null) {
+      final CheckoutFollowUp? co = await f.loadCheckout?.call(doctorId, appointmentId);
+      if ((co?.isFreeFollowUp ?? false) || !context.mounted) {
+        return;
+      }
     }
     final bool take = await showAppConfirm(
       context,

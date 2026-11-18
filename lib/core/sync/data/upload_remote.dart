@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
-import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
+import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 
 /// What the upload connector sends to the server, with the session of the member who made the

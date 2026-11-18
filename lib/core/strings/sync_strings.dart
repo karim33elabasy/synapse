@@ -83,6 +83,7 @@ abstract class SyncStrings {
     'overbook_off' => reasonOverbookOff,
     'immutable_field' => reasonImmutableField,
     'stale_transition' => reasonStaleTransition,
+    'walk_in_only' => reasonWalkInOnly,
     _ => reasonCouldNotSend,
   };
   static const String reasonNotYourRoom = 'sync.reason.not_your_room';
@@ -97,4 +98,5 @@ abstract class SyncStrings {
   static const String reasonPregnancyNeedsFemale = 'sync.reason.pregnancy_needs_female';
   static const String reasonMergeTicketOpen = 'sync.reason.merge_ticket_open';
   static const String changeSetAsideToast = 'sync.toast.change_set_aside';
+  static const String reasonWalkInOnly = 'sync.reason.walk_in_only';
 }

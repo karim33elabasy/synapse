@@ -842,7 +842,8 @@
       "overbook_forbidden": "Adding an extra booking needs permission or an approval.",
       "overbook_off": "Extra bookings are turned off for this doctor.",
       "immutable_field": "The booking type cannot be changed after it is made.",
-      "stale_transition": "Already changed — refreshed."
+      "stale_transition": "Already changed — refreshed.",
+      "walk_in_only": "This doctor sees patients in order of arrival and takes no booking ahead. Add the patient to the queue on the day instead."
     },
     "sheet": {
       "title": "Change that was not accepted",

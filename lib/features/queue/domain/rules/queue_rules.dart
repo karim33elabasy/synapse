@@ -29,9 +29,7 @@ abstract class DueKey {
       return (key: arrival.minutes.toDouble(), onTime: false);
     }
     final int? start = a.startsMin;
-    if (start != null &&
-        a.kind != AppointmentKind.walkIn &&
-        arrival.minutes <= start + lateAfterMin) {
+    if (start != null && !a.isWalkIn && arrival.minutes <= start + lateAfterMin) {
       return (key: start.toDouble(), onTime: true);
     }
     return (key: arrival.minutes.toDouble(), onTime: false);

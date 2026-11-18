@@ -213,7 +213,11 @@ class LocalQueueDatasource {
         AppointmentsCols.doctorId: p.doctorId,
         AppointmentsCols.contactId: p.contactId,
         AppointmentsCols.itemId: itemId,
-        AppointmentsCols.kind: AppointmentKind.walkIn.value,
+        // A walk-in marked as a follow-up is a follow-up visit that came without a booking: kind
+        // follow_up, booking mode walk_in. Checkout then charges it by the follow-up rule even when no
+        // earlier visit is on record.
+        AppointmentsCols.kind:
+            (p.isFollowUp ? AppointmentKind.followUp : AppointmentKind.walkIn).value,
         // The server requires walk-ins to carry booking_mode 'walk_in' (no clock time).
         AppointmentsCols.bookingMode: AppointmentBookingMode.walkIn.value,
         AppointmentsCols.source: AppointmentSource.desk.value,
@@ -244,7 +248,7 @@ class LocalQueueDatasource {
         branchId: p.branchId,
         doctorId: p.doctorId,
         contactId: p.contactId,
-        kind: AppointmentKind.walkIn,
+        kind: p.isFollowUp ? AppointmentKind.followUp : AppointmentKind.walkIn,
         source: AppointmentSource.desk,
         date: ScheduleModel.formatDate(now.date),
         status: AppointmentStatus.arrived,
@@ -315,16 +319,13 @@ class LocalQueueDatasource {
     ])).map(AppointmentModel.fromRow).toList();
     final int fixed = FreeTimes.countIn(
       current,
-      booked.where((AppointmentEntity a) => a.kind != AppointmentKind.walkIn).toList(),
+      booked.where((AppointmentEntity a) => !a.isWalkIn).toList(),
     );
     final String periodId = current.id;
     final int inPeriod = booked
         .where(
           (AppointmentEntity a) =>
-              a.periodId == periodId &&
-              a.startsMin == null &&
-              a.kind != AppointmentKind.walkIn &&
-              a.status.isLive,
+              a.periodId == periodId && a.startsMin == null && !a.isWalkIn && a.status.isLive,
         )
         .length;
     return fixed + inPeriod;
@@ -344,10 +345,13 @@ class LocalQueueDatasource {
         QueueTicketsCols.status: TicketStatus.undone.value,
       });
       final DbRow? a = await tx.getOptional(
-        'SELECT kind, confirm_state FROM ${Tables.appointments} WHERE id = ?',
+        'SELECT kind, booking_mode, confirm_state FROM ${Tables.appointments} WHERE id = ?',
         <Object?>[t.appointmentId],
       );
-      if (a != null && a['kind'] != AppointmentKind.walkIn.value) {
+      final bool walkIn =
+          a?['kind'] == AppointmentKind.walkIn.value ||
+          a?['booking_mode'] == AppointmentBookingMode.walkIn.value;
+      if (a != null && !walkIn) {
         final bool confirmed = a['confirm_state'] == ConfirmState.confirmed.value;
         await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
           AppointmentsCols.status:

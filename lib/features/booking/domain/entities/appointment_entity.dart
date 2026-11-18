@@ -115,6 +115,7 @@ class AppointmentEntity extends Equatable {
     this.extraBy,
     this.extraApprovedBy,
     this.extraApprovalId,
+    this.periodStartsMin,
   });
 
   final String id;
@@ -140,6 +141,11 @@ class AppointmentEntity extends Equatable {
   final String? doctorName;
   final String? serviceName;
   final AppointmentBookingMode bookingMode;
+
+  /// The patient came without a booking. A walk-in that reception marked as a follow-up is stored
+  /// with kind `follow_up` (so checkout charges the follow-up fee) and booking mode `walk_in`.
+  bool get isWalkIn =>
+      kind == AppointmentKind.walkIn || bookingMode == AppointmentBookingMode.walkIn;
   final String? periodId;
   final int? bookingNo;
 
@@ -151,6 +157,13 @@ class AppointmentEntity extends Equatable {
   final String? extraBy;
   final String? extraApprovedBy;
   final String? extraApprovalId;
+
+  /// When the booking's shift starts (period and turn-number bookings have no clock time). Filled
+  /// only by queries that join the period.
+  final int? periodStartsMin;
+
+  /// When the patient is expected: the booked time, else the start of the shift.
+  int? get dueMin => startsMin ?? periodStartsMin;
 
   /// The light view the numbering and capacity rules read.
   ApptLite toLite() => ApptLite(
@@ -202,6 +215,7 @@ class AppointmentEntity extends Equatable {
     extraBy,
     extraApprovedBy,
     extraApprovalId,
+    periodStartsMin,
   ];
 }
 

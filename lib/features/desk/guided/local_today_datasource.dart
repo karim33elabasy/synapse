@@ -22,7 +22,7 @@ class LocalTodayDatasource {
   ClinicNow get _now => ClinicTime.at(clock.now(), ClinicTime.clinicZone);
 
   static const String _appointments =
-      "SELECT a.id, a.contact_id, a.doctor_id, a.kind, a.starts, a.status, c.full_name AS patient_name, "
+      "SELECT a.id, a.contact_id, a.doctor_id, a.kind, a.booking_mode, a.starts, a.status, c.full_name AS patient_name, "
       'c.alert_kinds AS alert_kinds, d.name AS doctor_name FROM appointments a LEFT JOIN contacts c ON c.id = a.contact_id '
       'LEFT JOIN doctors d ON d.id = a.doctor_id '
       "WHERE a.branch_id = ? AND a.date = ? AND a.deleted_at IS NULL AND a.status <> 'cancelled' "
@@ -139,7 +139,7 @@ class LocalTodayDatasource {
             doctorName: (a['doctor_name'] as String?) ?? '',
             starts: a['starts'] as String?,
             status: (a['status'] as String?) ?? 'booked',
-            isWalkIn: a['kind'] == 'walk_in',
+            isWalkIn: a['kind'] == 'walk_in' || a['booking_mode'] == 'walk_in',
             alertKinds: parseAlertKinds(a['alert_kinds']),
           ),
       ],

@@ -90,6 +90,8 @@ import 'package:synapse/features/desk/data/open_conflicts_count.dart';
 import 'package:synapse/features/desk/guided/guide_cubit.dart';
 import 'package:synapse/features/desk/presentation/desk_page.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
+import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart'
+    show showCompleteOnArrival;
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
@@ -1165,6 +1167,18 @@ abstract class AppRouter {
                   },
                   child: QueueScreen(
                     canManage: lock && _can(c, Permission.queueManage),
+                    completeBeforeArrival: (BuildContext ctx, String contactId) async {
+                      PatientEntity? p;
+                      await for (final Either<Failure, PatientEntity> r
+                          in getIt<WatchPatientUsecase>()(params: contactId)) {
+                        p = r.fold((_) => null, (PatientEntity x) => x);
+                        break;
+                      }
+                      if (p == null || !p.needsCompletion || !ctx.mounted) {
+                        return true;
+                      }
+                      return showCompleteOnArrival(ctx, patient: p, clock: getIt());
+                    },
                     initialTab: (s.uri.queryParameters['doctor'] ?? '').isEmpty
                         ? QueueTab.arrivals
                         : QueueTab.queue,

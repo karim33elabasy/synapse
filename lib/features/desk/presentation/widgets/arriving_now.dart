@@ -13,13 +13,17 @@ const int kArrivingWindowMin = 30;
 
 /// Booked or confirmed appointments due within the window, soonest first.
 List<AppointmentEntity> arrivingNow(List<AppointmentEntity> appts, int clinicMinute) {
-  final List<AppointmentEntity> out = <AppointmentEntity>[
-    for (final AppointmentEntity a in appts)
-      if ((a.status == AppointmentStatus.booked || a.status == AppointmentStatus.confirmed) &&
-          a.startsMin != null &&
-          a.startsMin! - clinicMinute <= kArrivingWindowMin)
-        a,
-  ]..sort((AppointmentEntity a, AppointmentEntity b) => a.startsMin!.compareTo(b.startsMin!));
+  final List<AppointmentEntity> out =
+      <AppointmentEntity>[
+        for (final AppointmentEntity a in appts)
+          if ((a.status == AppointmentStatus.booked || a.status == AppointmentStatus.confirmed) &&
+              a.dueMin != null &&
+              a.dueMin! - clinicMinute <= kArrivingWindowMin)
+            a,
+      ]..sort((AppointmentEntity a, AppointmentEntity b) {
+        final int byTime = a.dueMin!.compareTo(b.dueMin!);
+        return byTime != 0 ? byTime : (a.bookingNo ?? 0).compareTo(b.bookingNo ?? 0);
+      });
   return out;
 }
 
@@ -50,12 +54,16 @@ class ArrivingNow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  deskClock(a.startsMin!),
+                  // A shift booking shows its turn number and the shift's start.
+                  <String>[
+                    if (a.startsMin == null && a.bookingNo != null) '#${a.bookingNo}',
+                    deskClock(a.dueMin!),
+                  ].join(' · '),
                   style: context.type
                       .numeric(context.type.bodyStrong)
                       .copyWith(color: c.textPrimary),
                 ),
-                if (clinicMinute != null && a.startsMin! < clinicMinute!)
+                if (clinicMinute != null && a.startsMin != null && a.startsMin! < clinicMinute!)
                   AppStatusChip(label: DeskStrings.deskLateChip.tr(), tone: AppTone.warning),
               ],
             ),
