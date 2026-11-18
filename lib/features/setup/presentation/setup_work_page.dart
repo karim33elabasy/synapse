@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/when_closed.dart';
 import 'package:synapse/core/strings/booking_policy_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
@@ -23,9 +24,10 @@ import 'package:synapse/features/settings/presentation/booking_policies/widgets/
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
+import 'package:synapse/features/settings/presentation/widgets/when_closed_section.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 
-/// "How does your clinic work?": four everyday choices, each with its recommended answer already
+/// "How does your clinic work?": a few everyday choices, each with its recommended answer already
 /// chosen. A change is saved at once through the same cubits the settings screens use.
 class SetupWorkPage extends StatelessWidget {
   const SetupWorkPage({required this.access, super.key});
@@ -87,6 +89,34 @@ class SetupWorkPage extends StatelessWidget {
                   saved: b,
                   busy: s.busy,
                   enabled: online,
+                );
+              },
+            ),
+          if (rules)
+            BlocBuilder<ClinicRulesCubit, ClinicRulesState>(
+              builder: (BuildContext context, ClinicRulesState s) {
+                final WhenClosed? saved = s.rules?.whenClosed;
+                if (saved == null) {
+                  return const SizedBox.shrink();
+                }
+                // Saved at once, like the booking choices above.
+                return WhenClosedField(
+                  key: const ValueKey<String>('setup_when_closed'),
+                  value: saved,
+                  labelOf: (WhenClosed w) => _withRecommended(
+                    whenClosedLabelKey(w).tr(),
+                    recommended: w == WhenClosed.recommended,
+                  ),
+                  onChanged: (WhenClosed w) {
+                    if (!online || s.busy || w == saved) {
+                      return;
+                    }
+                    unawaited(
+                      context.read<ClinicRulesCubit>().save(<String, dynamic>{
+                        'when_closed': w.value,
+                      }),
+                    );
+                  },
                 );
               },
             ),

@@ -898,7 +898,8 @@
       "flag_colour": "The colour of the tag. Use one colour for one meaning so staff learn it quickly. Example: red for \"Owes money\".",
       "payers": "Insurance companies, employers and other bodies that pay for some patients. Add them here once, then the receptionist picks one on the patient file. A payer that is turned off is no longer offered.",
       "payer_kind": "What kind of body this payer is. Example: \"Insurance\" for an insurance company, \"Company\" for an employer that pays for its staff.",
-      "payer_name": "The payer's name as staff will search for it, up to 80 letters. The Arabic and English names are optional. Example: \"Misr Insurance\"."
+      "payer_name": "The payer's name as staff will search for it, up to 80 letters. The Arabic and English names are optional. Example: \"Misr Insurance\".",
+      "when_closed": "Keep seeing: new bookings and walk-ins stop, but booked patients can still arrive and are seen. Finish the waiting: the patients already in the queue are seen; nobody new can be marked Arrived or added. Stop completely: the doctor takes nobody in, like a doctor marked not available; nobody is called or sent in."
     },
     "follow_up": {
       "title": "Follow-up visits",
@@ -969,7 +970,17 @@
       "flag_colour": "The tag's colour in the patient file.",
       "payers": "Picked on the patient file for patients someone else pays for.",
       "payer_kind": "Shown beside the payer's name on the patient file.",
-      "payer_name": "The name staff search for and pick on the patient file."
+      "payer_name": "The name staff search for and pick on the patient file.",
+      "when_closed": "Used at reception, in the queue and in the doctor's room when a doctor's bookings are closed for today."
+    },
+    "when_closed": {
+      "title": "When bookings are closed",
+      "intro": "What a doctor still does after reception stops their new bookings for today.",
+      "label": "A doctor whose bookings are closed today",
+      "keep": "Keep seeing patients already booked and waiting",
+      "finish": "Finish the patients already waiting, take no new arrivals",
+      "stop": "Stop taking patients completely",
+      "save": "Save"
     }
   },
   "sync": {
@@ -1634,7 +1645,8 @@
       "walk_in_only": "This doctor sees patients in order of arrival: there is no booking ahead.",
       "doctor_day_closed": "The doctor takes no more patients today.",
       "doctor_day_full": "The doctor's maximum for today is reached.",
-      "doctor_leaves_early": "The doctor leaves before that time today."
+      "doctor_leaves_early": "The doctor leaves before that time today.",
+      "doctor_no_arrivals": "This doctor's bookings are closed today: only the patients already waiting are seen."
     },
     "book": {
       "title": "Book an appointment",
@@ -2035,7 +2047,8 @@
       "room_put_back": "The room is back as it was",
       "too_late": "{} is already marked in the room and the Undo time is over. Ask the doctor to send them out."
     },
-    "doctor_away": "This doctor is marked away today. Nobody is called or sent in."
+    "doctor_away": "This doctor is marked away today. Nobody is called or sent in.",
+    "doctor_closed_stopped": "Bookings closed — not taking patients"
   },
   "setup": {
     "title": "Set up your clinic",
@@ -3420,7 +3433,8 @@
     "alerts": "Alerts",
     "record_services": "Record services",
     "not_linked": "Your account is not linked to a doctor. Ask the owner.",
-    "away_today": "You are marked away today"
+    "away_today": "You are marked away today",
+    "closed_stopped": "Bookings closed — not taking patients"
   },
   "booking_policy": {
     "title": "Booking policies",

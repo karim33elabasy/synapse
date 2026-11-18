@@ -7,6 +7,8 @@ import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_policy.dart';
+import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
+import 'package:synapse/core/region/when_closed.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -172,6 +174,7 @@ class LocalQueueDatasource {
       if (refused != null) {
         throw refused;
       }
+      await _checkArrival(tx, a.doctorId, a.branchId);
       final ({double key, bool onTime}) due = DueKey.at(
         a: a,
         arrival: _now,
@@ -267,6 +270,26 @@ class LocalQueueDatasource {
       await hooks?.arrived(tx, id);
       return t;
     });
+  }
+
+  /// Refuses "Arrived" for a booked patient when reception closed the doctor's bookings today and
+  /// the clinic's rule (`settings.when_closed`) takes no new arrivals then.
+  Future<void> _checkArrival(DbTransaction tx, String doctorId, String branchId) async {
+    final DbRow? row = await tx.getOptional(DoctorDayStatusModel.one, <Object?>[
+      doctorId,
+      branchId,
+      ScheduleModel.formatDate(_now.date),
+    ]);
+    if (row == null) {
+      return;
+    }
+    final DbRow? org = await tx.getOptional('SELECT settings FROM ${Tables.organizations} LIMIT 1');
+    final WhenClosed rule = WhenClosed.of(
+      ClinicRulesRepoImpl.parseSettings(org?['settings'] as String?)['when_closed'],
+    );
+    if (!DayStatusRules.canAddArrival(DoctorDayStatusModel.fromRow(row), rule)) {
+      throw const DoctorNoArrivalsFailure();
+    }
   }
 
   /// Refuses a walk-in when reception closed the doctor's day, its maximum is reached, the doctor

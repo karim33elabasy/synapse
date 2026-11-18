@@ -17,6 +17,7 @@ import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
@@ -94,8 +95,14 @@ class QueueState extends Equatable {
   /// Today's override per doctor id (`doctor_day_status`).
   final Map<String, DoctorDayStatus> dayStatuses;
 
-  /// Reception marked [doctorId] "Not available today": nobody is called or sent in.
-  bool isAway(String doctorId) => dayStatuses[doctorId]?.isAbsent ?? false;
+  /// [doctorId] takes nobody in today: marked "Not available today", or the bookings are closed and
+  /// the clinic's rule is to stop completely. Nobody is called or sent in.
+  bool isAway(String doctorId) =>
+      !DayStatusRules.canTakeNext(dayStatuses[doctorId], rules.whenClosed);
+
+  /// [isAway] because the bookings are closed and the clinic stops such a doctor completely.
+  bool isClosedStopped(String doctorId) =>
+      DayStatusRules.closedAndStopped(dayStatuses[doctorId], rules.whenClosed);
 
   BookingSettings settingsOf(String doctorId) => settings[doctorId] ?? rules.booking;
 

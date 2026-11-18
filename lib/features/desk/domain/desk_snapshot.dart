@@ -1,6 +1,8 @@
+import 'package:synapse/core/region/when_closed.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/conflicts/domain/booking_conflict.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
+import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 
 /// A doctor working now, as the desk card needs them.
@@ -96,10 +98,22 @@ class DeskSnapshot {
     this.cashNotOpened = false,
     this.feeDue = false,
     this.dayStatuses = const <String, DoctorDayStatus>{},
+    this.whenClosed = WhenClosed.recommended,
   });
 
   /// Today's override per doctor id (closed, a maximum, leaves at, absent: specs/011).
   final Map<String, DoctorDayStatus> dayStatuses;
+
+  /// The clinic's rule for a doctor whose bookings are closed for today (`settings.when_closed`).
+  final WhenClosed whenClosed;
+
+  /// [doctorId] takes the next patient in today (not absent, nor closed with "stop completely").
+  bool canTakeNext(String doctorId) =>
+      DayStatusRules.canTakeNext(dayStatuses[doctorId], whenClosed);
+
+  /// [doctorId]'s bookings are closed and the clinic stops such a doctor completely.
+  bool closedAndStopped(String doctorId) =>
+      DayStatusRules.closedAndStopped(dayStatuses[doctorId], whenClosed);
 
   final DateTime now;
 

@@ -823,7 +823,7 @@ class _DeskPageState extends State<DeskPage> {
         enterHint: _target == d.id,
         onOpenDay: () => unawaited(_openDay(d.id)),
         onOpenQueue: () => context.go(AppRoutes.queueOf(d.id)),
-        nextInBlocked: s.dayStatuses[d.id]?.isAbsent ?? false,
+        nextInBlocked: !s.canTakeNext(d.id),
         onNextIn: () => _cubit.nextIn(d.id),
         onOut: () => _cubit.out(d.id),
       ),

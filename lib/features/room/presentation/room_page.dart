@@ -91,7 +91,7 @@ class RoomPage extends StatelessWidget {
   Widget _body(BuildContext context, RoomState s, RoomView v) {
     final AppColors c = context.colors;
     final RoomCubit cubit = context.read<RoomCubit>();
-    // An absent doctor sends nobody in; reception moves the patients.
+    // An absent doctor (or one closed when the clinic stops it completely) sends nobody in.
     final bool showNextIn = cubit.canNextIn && !v.away;
     final bool canMove = !(v.nextIn?.isEmpty ?? true);
     return Column(
@@ -100,7 +100,8 @@ class RoomPage extends StatelessWidget {
         if (v.away)
           AppAlertStrip(
             key: const ValueKey<String>('room_away'),
-            message: RoomStrings.roomAwayToday.tr(),
+            message: (v.closedStopped ? RoomStrings.roomClosedStopped : RoomStrings.roomAwayToday)
+                .tr(),
             tone: AppAlertTone.warning,
           ),
         Expanded(
@@ -136,10 +137,7 @@ class RoomPage extends StatelessWidget {
                             ),
                           ),
                           if (p.isCalled)
-                            AppStatusChip(
-                              label: DeskStrings.deskStCalled.tr(),
-                              tone: AppTone.info,
-                            ),
+                            AppStatusChip(label: DeskStrings.deskStCalled.tr(), tone: AppTone.info),
                         ],
                       ),
                     ),

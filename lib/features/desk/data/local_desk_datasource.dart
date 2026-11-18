@@ -3,6 +3,9 @@ import 'dart:convert';
 
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/room_signals_cols.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
+import 'package:synapse/core/region/when_closed.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
@@ -49,6 +52,7 @@ class LocalDeskDatasource {
       'approvals': (DeskSql.approvals, <Object?>[branchId]),
       'needs': (DeskSql.needsCompletion, const <Object?>[]),
       'day_status': (DoctorDayStatusModel.ofBranchDay, <Object?>[branchId, day]),
+      'org': ('SELECT settings FROM ${Tables.organizations} LIMIT 1', const <Object?>[]),
     };
 
     void emit() {
@@ -130,6 +134,13 @@ class LocalDeskDatasource {
         for (final DbRow s in r['day_status']!)
           s['doctor_id']! as String: DoctorDayStatusModel.fromRow(s),
       },
+      whenClosed: r['org']!.isEmpty
+          ? WhenClosed.recommended
+          : WhenClosed.of(
+              ClinicRulesRepoImpl.parseSettings(
+                r['org']!.first['settings'] as String?,
+              )['when_closed'],
+            ),
       unconfirmedTomorrow: <String>[
         for (final AppointmentEntity a in appts)
           if (a.date == tomorrow && a.confirmState == ConfirmState.none) a.id,

@@ -273,4 +273,5 @@ abstract class BookingStrings {
   static const String errDoctorDayClosed = 'booking.errors.doctor_day_closed';
   static const String errDoctorDayFull = 'booking.errors.doctor_day_full';
   static const String errDoctorLeavesEarly = 'booking.errors.doctor_leaves_early';
+  static const String errDoctorNoArrivals = 'booking.errors.doctor_no_arrivals';
 }

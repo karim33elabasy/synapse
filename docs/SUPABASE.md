@@ -813,3 +813,15 @@ results so everything rolls back.
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-18 | beta | Migrations `20261125200000_call_items_was_and_closed` and `20261125200100_task_branch_guard` applied to dev. Checked in rolled-back blocks: as the receptionist (role limited to branch 1, `tasks.manage` given for the test) a task at branch 1 for self accepted, at branch 2 refused `branch_not_allowed`, moving it to branch 2 refused, marking it done accepted, a routine for the owner role at branch 1 accepted; as the owner a task at branch 2 for the receptionist and a routine at branch 2 for the receptionist role refused `assignee_not_in_branch`, a branch-wide task at branch 2 accepted. A call item written with `was_date` / `was_starts_min`, closed, then a later `status: open` — stays closed. Deploy `powersync/sync-config.yaml` (`call_items.was_date`, `was_starts_min`) |
+## When bookings are closed (clinic rule, beta feedback)
+
+- `organizations.settings.when_closed`: what a doctor whose bookings are closed for today still does.
+  `keep_booked` (default: booked patients still arrive and are seen), `finish_waiting` (the patients
+  already waiting are seen, no booked patient is marked Arrived), `stop` (nobody taken in, like an
+  absent doctor). Clinic-wide only. `set_clinic_rules` accepts the top-level key and checks the value
+  (patched on the live definition by exact anchors); the existing top-level merge stores it. The app
+  applies it (`DayStatusRules.canTakeNext` / `canAddArrival`); the appointment guard is unchanged.
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-18 | beta | Migration `20261125300000_when_closed_rule` applied to dev: `set_clinic_rules` accepts `when_closed` (`keep_booked`, `finish_waiting`, `stop`). Checked as an owner in a rolled-back block: `finish_waiting` stored, `never` and a number refused `invalid_value`. No sync config change (`organizations.settings` already syncs) |

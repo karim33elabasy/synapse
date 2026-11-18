@@ -5,6 +5,7 @@ import 'package:synapse/core/region/call_reminders.dart';
 import 'package:synapse/core/region/patient_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
 import 'package:synapse/core/region/visit_settings.dart';
+import 'package:synapse/core/region/when_closed.dart';
 
 /// A move or cancel reason (research R6). Starting codes are translated by glossary key; owner
 /// codes start with `c_` and carry their own text per language.
@@ -66,6 +67,7 @@ class ClinicRules {
     this.voidReasons = defaultVoidReasons,
     this.refundReasons = defaultRefundReasons,
     this.callReminders = const <CallReminder>[],
+    this.whenClosed = WhenClosed.recommended,
   });
 
   factory ClinicRules.fromSettings(
@@ -108,6 +110,7 @@ class ClinicRules {
       voidReasons: _list(reasons, 'void') ?? defaultVoidReasons,
       refundReasons: _list(reasons, 'refund') ?? defaultRefundReasons,
       callReminders: CallReminder.listFrom(settings['call_reminders']),
+      whenClosed: WhenClosed.of(settings['when_closed']),
     );
   }
 
@@ -173,6 +176,9 @@ class ClinicRules {
   /// The calls reception makes before or after a booking (`settings.call_reminders`); empty = off,
   /// and the Desk keeps its "confirm tomorrow's bookings" item.
   final List<CallReminder> callReminders;
+
+  /// What a doctor whose bookings are closed for today still does (`settings.when_closed`).
+  final WhenClosed whenClosed;
 
   String get phoneRegion => RegionDefaults.forCountry(country).phoneRegion;
 }

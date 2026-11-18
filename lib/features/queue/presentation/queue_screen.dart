@@ -421,7 +421,7 @@ class _QueueScreenState extends State<QueueScreen> {
     final List<TicketEntity> called = s.called(id);
     final List<TicketEntity> inRoom = s.inRoom(id);
     final bool canMoveRoom = called.isNotEmpty || waiting.isNotEmpty || inRoom.isNotEmpty;
-    // Reception marked this doctor "Not available today": nobody is called or sent in.
+    // Marked "Not available today" (or closed when the clinic stops it): nobody is called or sent in.
     final bool away = s.isAway(id);
     return ListView(
       children: <Widget>[
@@ -430,7 +430,11 @@ class _QueueScreenState extends State<QueueScreen> {
             padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
             child: AppAlertStrip(
               key: const ValueKey<String>('queue_doctor_away'),
-              message: QueueStrings.doctorAway.tr(),
+              message:
+                  (s.isClosedStopped(id)
+                          ? QueueStrings.doctorClosedStopped
+                          : QueueStrings.doctorAway)
+                      .tr(),
               tone: AppAlertTone.warning,
             ),
           ),
