@@ -984,6 +984,13 @@
       "finish": "Finish the patients already waiting, take no new arrivals",
       "stop": "Stop taking patients completely",
       "save": "Save"
+    },
+    "not_here": {
+      "title": "When a called patient is not here",
+      "intro": "\"Not here\" puts the patient back in the line and calls the next one. The second time, reception chooses: end of the line or left.",
+      "label": "Call again after",
+      "option": "{} patients",
+      "save": "Save"
     }
   },
   "sync": {
@@ -3447,7 +3454,14 @@
     "went_in": "Went in ✓",
     "not_here": "Not here ✗",
     "called_toast": "{} was called",
-    "went_in_toast": "{} is in the room"
+    "went_in_toast": "{} is in the room",
+    "not_here_back": "{} will be called again after {} patients",
+    "not_here_end": "{} is now at the end of the line",
+    "second_miss": {
+      "title": "{} was called twice and was not here",
+      "end": "Put at the end of the line",
+      "left": "Mark as left"
+    }
   },
   "room": {
     "title": "Room",

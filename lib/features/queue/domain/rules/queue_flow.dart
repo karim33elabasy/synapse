@@ -49,6 +49,10 @@ abstract class QueueSteps {
   };
 }
 
+/// "Not here ✗" twice today: reception chooses "end of the line" or "left" instead of the usual
+/// "back after N".
+bool notHereNeedsChoice(TicketEntity t) => t.missCount >= 1;
+
 /// A doctor's line: who is inside, and who is next.
 abstract class QueueLine {
   static List<TicketEntity> _of(Iterable<TicketEntity> all, String doctorId, TicketStatus s) =>

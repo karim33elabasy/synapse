@@ -40,7 +40,7 @@ class ArrivalResult extends Equatable {
 }
 
 /// What the screen should say after a room change; the same words as the Desk.
-enum QueueNotice { none, nextIn, wentIn, out, left, changed, queueEmpty }
+enum QueueNotice { none, nextIn, wentIn, notHere, out, left, changed, queueEmpty }
 
 class QueueState extends Equatable {
   const QueueState({
@@ -258,7 +258,11 @@ class QueueCubit extends Cubit<QueueState> {
     required this.roomStepUsecase,
     required this.undoRoomUsecase,
     this.watchDayBoardUsecase,
+    this.notHereUsecase,
   }) : super(const QueueState());
+
+  /// "Not here ✗": back after N and the next one called. Null: the older "call later".
+  final NotHereUsecase? notHereUsecase;
 
   final String branchId;
   final CurrentMember? member;
@@ -549,19 +553,25 @@ class QueueCubit extends Cubit<QueueState> {
   }
 
   Future<bool> _room(RoomStepParams p, QueueNotice done, {TicketEntity? incoming}) =>
-      _run<NextInResult>(() => roomStepUsecase(params: p), (NextInResult r) {
-        switch (r) {
-          case Done(:final String undo):
-            _notice(done, undo: undo);
-            if (incoming != null) {
-              _sentIn(SentIn(incoming, undoToken: undo));
-            }
-          case Changed():
-            _notice(QueueNotice.changed);
-          case QueueEmpty():
-            _notice(QueueNotice.queueEmpty);
+      _step(() => roomStepUsecase(params: p), done, incoming: incoming);
+
+  Future<bool> _step(
+    Future<Either<Failure, NextInResult>> Function() f,
+    QueueNotice done, {
+    TicketEntity? incoming,
+  }) => _run<NextInResult>(f, (NextInResult r) {
+    switch (r) {
+      case Done(:final String undo):
+        _notice(done, undo: undo);
+        if (incoming != null) {
+          _sentIn(SentIn(incoming, undoToken: undo));
         }
-      });
+      case Changed():
+        _notice(QueueNotice.changed);
+      case QueueEmpty():
+        _notice(QueueNotice.queueEmpty);
+    }
+  });
 
   NextInPlan _plan(String doctorId, {String? sendIn}) => planRoom(
     tickets: state.tickets,
@@ -598,6 +608,43 @@ class QueueCubit extends Cubit<QueueState> {
   Future<bool> sendIn(TicketEntity t) {
     final NextInPlan plan = _plan(t.doctorId, sendIn: t.id);
     return _room(RoomStepParams.plan(member: member, plan: plan), QueueNotice.wentIn);
+  }
+
+  /// "Not here ✗" for the called patient [t], as on the Desk: back after the clinic's N patients
+  /// (or as [choice] says on the second miss) and the next one is called in the same step.
+  Future<bool> notHere(TicketEntity t, NotHereChoice choice) {
+    final NotHereUsecase? u = notHereUsecase;
+    if (u == null) {
+      return stage(t, TicketStage.calledLater);
+    }
+    final QueueRule rule = state.settingsOf(t.doctorId).queueRule;
+    final NextInPlan? next = state.isAway(t.doctorId)
+        ? null
+        : planNext(
+            tickets: state.tickets,
+            doctorId: t.doctorId,
+            expectedInRoomTicketId: QueueLine.inRoom(state.tickets, t.doctorId)?.id,
+            rule: rule,
+            clinicMinute: state.nowMin,
+            finishRoom: false,
+            skip: t.id,
+          );
+    return _step(
+      () => u(
+        params: NotHereParams(
+          member: member,
+          ticket: t,
+          ordered: state.waiting(t.doctorId),
+          choice: choice,
+          afterN: state.rules.notHereAfter,
+          rule: rule,
+          clinicMinute: state.nowMin,
+          callNext: next,
+        ),
+      ),
+      choice == NotHereChoice.left ? QueueNotice.left : QueueNotice.notHere,
+      incoming: next?.incoming?.copyWith(status: TicketStatus.called),
+    );
   }
 
   /// "Out", exactly as on the Desk: done, and listed in "To pay".

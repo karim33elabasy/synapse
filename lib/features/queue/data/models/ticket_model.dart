@@ -34,6 +34,7 @@ abstract class TicketModel {
       bookedStartsMin: starts == null ? null : PeriodModel.parseClock(starts),
       lateReason: r[QueueTicketsCols.lateReason] as String?,
       bookingNo: (r[QueueTicketsCols.bookingNo] as num?)?.toInt(),
+      missCount: (r[QueueTicketsCols.missCount] as num?)?.toInt() ?? 0,
     );
   }
 

@@ -115,4 +115,9 @@ abstract class DeskStrings {
   static const String deskNotHere = 'desk.not_here';
   static const String deskCalledToast = 'desk.called_toast';
   static const String deskWentInToast = 'desk.went_in_toast';
+  static const String deskNotHereBack = 'desk.not_here_back';
+  static const String deskNotHereEnd = 'desk.not_here_end';
+  static const String deskSecondMissTitle = 'desk.second_miss.title';
+  static const String deskSecondMissEnd = 'desk.second_miss.end';
+  static const String deskSecondMissLeft = 'desk.second_miss.left';
 }

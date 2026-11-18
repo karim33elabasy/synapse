@@ -29,11 +29,12 @@ class QueueRoomWriter {
     QueueTicketsCols.pinned,
     QueueTicketsCols.doctorId,
     QueueTicketsCols.bookingNo,
+    QueueTicketsCols.missCount,
   ];
 
   static const String ticketById =
       'SELECT t.id, t.status, t.appointment_id, t.contact_id, t.doctor_id, t.date, t.ticket_no, '
-      't.called_at, t.in_room_at, t.done_at, t.due_key, t.pinned, t.booking_no, '
+      't.called_at, t.in_room_at, t.done_at, t.due_key, t.pinned, t.booking_no, t.miss_count, '
       'a.status AS appt_status, a.doctor_id AS appt_doctor_id, a.period_id AS appt_period_id '
       'FROM ${Tables.queueTickets} t LEFT JOIN ${Tables.appointments} a ON a.id = t.appointment_id '
       'WHERE t.id = ?';
@@ -172,6 +173,70 @@ class QueueRoomWriter {
       final Map<String, Object?> back = _back(row, TicketStatus.left);
       await markLeft(tx, row, at);
       return Done(_token(at: at, back: <Map<String, Object?>>[back]));
+    });
+  }
+
+  /// "Not here ✗" for the called patient [ticketId]: back in the line at [placeKey] (pinned there),
+  /// or, with [placeKey] null, marked left; the day's miss count goes up. Then [callNext] (if any)
+  /// calls the next patient, all in one transaction. [Changed] when the patient is no longer called.
+  Future<NextInResult> notHere({
+    required String ticketId,
+    required double? placeKey,
+    required String movedBy,
+    NextInPlan? callNext,
+  }) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? row = await tx.getOptional(ticketById, <Object?>[ticketId]);
+      if (row == null || row['status'] != TicketStatus.called.value) {
+        return const Changed();
+      }
+      final String at = _stamp;
+      final int misses = ((row[QueueTicketsCols.missCount] as num?)?.toInt() ?? 0) + 1;
+      final List<Map<String, Object?>> back = <Map<String, Object?>>[
+        _back(row, placeKey == null ? TicketStatus.left : TicketStatus.waiting),
+      ];
+      if (placeKey == null) {
+        await markLeft(tx, row, at);
+        await tx.update(Tables.queueTickets, ticketId, <String, Object?>{
+          QueueTicketsCols.missCount: misses,
+        });
+      } else {
+        await tx.update(Tables.queueTickets, ticketId, <String, Object?>{
+          QueueTicketsCols.status: TicketStatus.waiting.value,
+          QueueTicketsCols.calledAt: null,
+          QueueTicketsCols.dueKey: placeKey,
+          QueueTicketsCols.pinned: 1,
+          QueueTicketsCols.missCount: misses,
+        });
+      }
+      await tx.insert(Tables.queueMoves, <String, Object?>{
+        QueueMovesCols.ticketId: ticketId,
+        QueueMovesCols.appointmentId: row['appointment_id'],
+        QueueMovesCols.action: 'called_later',
+        QueueMovesCols.fromKey: row[QueueTicketsCols.dueKey],
+        QueueMovesCols.toKey: placeKey ?? row[QueueTicketsCols.dueKey],
+        QueueMovesCols.movedBy: movedBy,
+        QueueMovesCols.at: at,
+      });
+      List<Map<String, Object?>> signals = const <Map<String, Object?>>[];
+      final TicketEntity? next = callNext?.incoming;
+      if (next != null && next.id != ticketId) {
+        final DbRow? n = await tx.getOptional(ticketById, <Object?>[next.id]);
+        final TicketStatus? s = n == null ? null : TicketStatus.fromValue(n['status']);
+        if (n != null &&
+            n['doctor_id'] == row['doctor_id'] &&
+            (s == TicketStatus.waiting || s == TicketStatus.called)) {
+          back.add(_back(n, TicketStatus.called));
+          await _call(tx, n, at);
+          signals = await _clearSignals(
+            tx,
+            row['doctor_id']! as String,
+            row['date']! as String,
+            at,
+          );
+        }
+      }
+      return Done(_token(at: at, back: back, signals: signals));
     });
   }
 

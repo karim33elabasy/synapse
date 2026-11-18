@@ -38,4 +38,8 @@ abstract class QueueRepo {
 
   /// Reverses a room change within 5 seconds; false when it is too late or it changed again.
   Future<Either<Failure, bool>> undoRoom(String token);
+
+  /// "Not here ✗": the called patient goes back in the line (or is marked left) and the next one
+  /// is called, in one transaction. [Changed] when the patient is no longer called.
+  Future<Either<Failure, NextInResult>> notHere(NotHereParams params);
 }

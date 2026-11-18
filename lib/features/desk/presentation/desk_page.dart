@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/not_here_rule.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
@@ -54,6 +55,7 @@ import 'package:synapse/features/doctor_day/presentation/widgets/day_status_look
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
 import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
@@ -198,16 +200,30 @@ class _DeskPageState extends State<DeskPage> {
     }
   }
 
-  /// "Not here ✗" on a doctor card's called patient.
+  /// "Not here ✗" on a called patient (card or call bar): back after the clinic's N and the next
+  /// one called; the second time, one question first.
   Future<void> _notHereTicket(TicketEntity t) async {
-    if (await _cubit.callLater(t.id)) {
-      _toast(
-        QueueStrings.callBackInLine.tr(args: <String>[t.patientName ?? t.ticketNo]),
-        AppTone.info,
-      );
-    } else {
-      _failed();
+    final NotHereChoice? choice = await askNotHere(context, t);
+    if (choice == null || !mounted) {
+      return;
     }
+    final String? token = await _cubit.notHere(t.id, choice: choice);
+    if (!mounted) {
+      return;
+    }
+    if (token == null) {
+      if (_cubit.state.failure != null) {
+        _failed();
+      }
+      return;
+    }
+    showNotHereDone(
+      context,
+      t,
+      choice,
+      _cubit.state.snapshot?.notHereAfter ?? NotHereRule.recommended,
+      onUndo: token.isEmpty ? null : () => unawaited(_cubit.undo(token: token)),
+    );
   }
 
   /// "Not here" on the call bar: a called patient waits again (after the next one); a patient
@@ -218,11 +234,7 @@ class _DeskPageState extends State<DeskPage> {
         .firstOrNull;
     final String name = call.info.patientName;
     if (t?.status == TicketStatus.called) {
-      if (await _cubit.callLater(t!.id)) {
-        _toast(QueueStrings.callBackInLine.tr(args: <String>[name]), AppTone.info);
-      } else {
-        _failed();
-      }
+      await _notHereTicket(t!);
       return;
     }
     if (t?.status == TicketStatus.inRoom && call.undoToken != null) {

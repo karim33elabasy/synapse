@@ -534,6 +534,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(QueueTicketsCols.doneAt),
       Column.text(QueueTicketsCols.lateReason),
       Column.integer(QueueTicketsCols.bookingNo),
+      Column.integer(QueueTicketsCols.missCount),
       Column.text(QueueTicketsCols.undoOf),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),

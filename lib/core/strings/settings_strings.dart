@@ -170,4 +170,9 @@ abstract class SettingsStrings {
   static const String whenClosedSave = 'settings.when_closed.save';
   static const String infoWhenClosed = 'settings.info.when_closed';
   static const String descWhenClosed = 'settings.desc.when_closed';
+  static const String notHereTitle = 'settings.not_here.title';
+  static const String notHereIntro = 'settings.not_here.intro';
+  static const String notHereLabel = 'settings.not_here.label';
+  static const String notHereOption = 'settings.not_here.option';
+  static const String notHereSave = 'settings.not_here.save';
 }

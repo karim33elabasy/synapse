@@ -40,6 +40,7 @@ class TicketEntity extends Equatable {
     this.bookedStartsMin,
     this.lateReason,
     this.bookingNo,
+    this.missCount = 0,
   });
 
   final String id;
@@ -74,6 +75,9 @@ class TicketEntity extends Equatable {
   /// The booking number the patient holds, shown on the Desk and in the room.
   final int? bookingNo;
 
+  /// How many times today the patient was called and was not there ("Not here ✗").
+  final int missCount;
+
   TicketEntity copyWith({double? dueKey, bool? urgent, bool? pinned, TicketStatus? status}) =>
       TicketEntity(
         id: id,
@@ -97,6 +101,7 @@ class TicketEntity extends Equatable {
         bookedStartsMin: bookedStartsMin,
         lateReason: lateReason,
         bookingNo: bookingNo,
+        missCount: missCount,
       );
 
   @override
@@ -122,5 +127,6 @@ class TicketEntity extends Equatable {
     bookedStartsMin,
     lateReason,
     bookingNo,
+    missCount,
   ];
 }

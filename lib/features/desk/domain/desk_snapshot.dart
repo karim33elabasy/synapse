@@ -1,3 +1,4 @@
+import 'package:synapse/core/region/not_here_rule.dart';
 import 'package:synapse/core/region/when_closed.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/conflicts/domain/booking_conflict.dart';
@@ -99,7 +100,11 @@ class DeskSnapshot {
     this.feeDue = false,
     this.dayStatuses = const <String, DoctorDayStatus>{},
     this.whenClosed = WhenClosed.recommended,
+    this.notHereAfter = NotHereRule.recommended,
   });
+
+  /// "Not here ✗" puts the called patient back after this many patients (`settings.not_here_after`).
+  final int notHereAfter;
 
   /// Today's override per doctor id (closed, a maximum, leaves at, absent: specs/011).
   final Map<String, DoctorDayStatus> dayStatuses;

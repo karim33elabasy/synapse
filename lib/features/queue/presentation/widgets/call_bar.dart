@@ -4,6 +4,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/region/call_settings.dart';
+import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/queue_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
@@ -11,12 +13,16 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/call_sentence.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/presentation/manager/call_bar_cubit.dart';
 
 CallBarCubit? _cubitOf(BuildContext context) {
@@ -284,4 +290,60 @@ class _CallCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What "Not here ✗" does with [t]: the first time, back after the clinic's N at once; the second
+/// time one question, "Put at the end of the line" or "Mark as left". Null when closed.
+Future<NotHereChoice?> askNotHere(BuildContext context, TicketEntity t) async {
+  if (!notHereNeedsChoice(t)) {
+    return NotHereChoice.backAfterN;
+  }
+  return showDialog<NotHereChoice>(
+    context: context,
+    barrierColor: context.colors.scrim,
+    builder: (BuildContext dialog) => AppDialog(
+      title: DeskStrings.deskSecondMissTitle.tr(args: <String>[ticketLabel(t)]),
+      actions: <Widget>[
+        AppButton(
+          label: CommonStrings.cancel.tr(),
+          variant: AppButtonVariant.ghost,
+          onPressed: () => Navigator.of(dialog).pop(),
+        ),
+        AppButton(
+          key: const ValueKey<String>('not_here_left'),
+          label: DeskStrings.deskSecondMissLeft.tr(),
+          variant: AppButtonVariant.secondary,
+          onPressed: () => Navigator.of(dialog).pop(NotHereChoice.left),
+        ),
+        AppButton(
+          key: const ValueKey<String>('not_here_end'),
+          label: DeskStrings.deskSecondMissEnd.tr(),
+          autofocus: true,
+          onPressed: () => Navigator.of(dialog).pop(NotHereChoice.end),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The toast after "Not here ✗": where the patient went.
+void showNotHereDone(
+  BuildContext context,
+  TicketEntity t,
+  NotHereChoice choice,
+  int afterN, {
+  VoidCallback? onUndo,
+}) {
+  final String name = t.patientName ?? t.ticketNo;
+  AppToast.show(
+    context,
+    message: switch (choice) {
+      NotHereChoice.backAfterN => DeskStrings.deskNotHereBack.tr(args: <String>[name, '$afterN']),
+      NotHereChoice.end => DeskStrings.deskNotHereEnd.tr(args: <String>[name]),
+      NotHereChoice.left => DeskStrings.deskMarkedLeft.tr(),
+    },
+    tone: AppTone.info,
+    actionLabel: onUndo == null ? null : DeskStrings.deskUndo.tr(),
+    onAction: onUndo,
+  );
 }

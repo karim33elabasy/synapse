@@ -2,6 +2,7 @@ import 'package:synapse/core/approvals/domain/entities/approval_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/call_settings.dart';
 import 'package:synapse/core/region/call_reminders.dart';
+import 'package:synapse/core/region/not_here_rule.dart';
 import 'package:synapse/core/region/patient_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
 import 'package:synapse/core/region/visit_settings.dart';
@@ -68,6 +69,7 @@ class ClinicRules {
     this.refundReasons = defaultRefundReasons,
     this.callReminders = const <CallReminder>[],
     this.whenClosed = WhenClosed.recommended,
+    this.notHereAfter = NotHereRule.recommended,
   });
 
   factory ClinicRules.fromSettings(
@@ -111,6 +113,7 @@ class ClinicRules {
       refundReasons: _list(reasons, 'refund') ?? defaultRefundReasons,
       callReminders: CallReminder.listFrom(settings['call_reminders']),
       whenClosed: WhenClosed.of(settings['when_closed']),
+      notHereAfter: NotHereRule.of(settings['not_here_after']),
     );
   }
 
@@ -179,6 +182,9 @@ class ClinicRules {
 
   /// What a doctor whose bookings are closed for today still does (`settings.when_closed`).
   final WhenClosed whenClosed;
+
+  /// "Not here ✗" puts the called patient back after this many patients (`settings.not_here_after`).
+  final int notHereAfter;
 
   String get phoneRegion => RegionDefaults.forCountry(country).phoneRegion;
 }

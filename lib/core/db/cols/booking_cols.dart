@@ -56,6 +56,9 @@ abstract class QueueTicketsCols {
   static const String lateReason = 'late_reason';
   static const String bookingNo = 'booking_no';
 
+  /// How many times today the patient was called and was not there ("Not here").
+  static const String missCount = 'miss_count';
+
   /// Upload-only marker (not a server column; merge_row reads it from the patch): this change
   /// undoes the move out of done/left, so the server accepts it. Slice 010 Undo.
   static const String undoOf = 'undo_of';

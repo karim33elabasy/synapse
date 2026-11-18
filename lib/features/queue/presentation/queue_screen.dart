@@ -166,6 +166,8 @@ class _QueueScreenState extends State<QueueScreen> {
         undoable(DeskStrings.deskCallNext);
       case QueueNotice.wentIn:
         undoable(DeskStrings.deskWentIn);
+      case QueueNotice.notHere:
+        undoable(DeskStrings.deskNotHere);
       case QueueNotice.out:
         undoable(DeskStrings.deskMovedOut);
       case QueueNotice.left:
@@ -215,9 +217,7 @@ class _QueueScreenState extends State<QueueScreen> {
 
     if (t?.status == TicketStatus.called) {
       // A failure shows through the screen's failure toast.
-      if (await _cubit.stage(t!, TicketStage.calledLater)) {
-        toast(QueueStrings.callBackInLine.tr(args: <String>[name]), AppTone.info);
-      }
+      await _notHereRow(t!);
       return;
     }
     if (t?.status == TicketStatus.inRoom && call.undoToken != null) {
@@ -486,12 +486,7 @@ class _QueueScreenState extends State<QueueScreen> {
                   DeskStrings.deskWentIn,
                   () => _cubit.sendIn(called[i]),
                 ),
-              _action(
-                'later',
-                called[i],
-                QueueStrings.actionCalledLater,
-                () => _cubit.stage(called[i], TicketStage.calledLater),
-              ),
+              _action('later', called[i], DeskStrings.deskNotHere, () => _notHereRow(called[i])),
               _action('left', called[i], DeskStrings.deskStLeft, () => _cubit.left(called[i])),
             ]),
         ]),
@@ -526,6 +521,12 @@ class _QueueScreenState extends State<QueueScreen> {
         ]),
       ],
     );
+  }
+
+  /// "Not here ✗": back after the clinic's N and the next one called; the second time, one question.
+  Future<bool> _notHereRow(TicketEntity t) async {
+    final NotHereChoice? choice = await askNotHere(context, t);
+    return choice != null && await _cubit.notHere(t, choice);
   }
 
   Future<bool> _move(TicketEntity t, int delta) async {

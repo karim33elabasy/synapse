@@ -522,6 +522,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetTicketStageUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RoomStepUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => UndoRoomUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => NotHereUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MoveTicketUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetUrgentUsecase(repo: getIt()));
   // The call bar: who was sent in, read from the local data.

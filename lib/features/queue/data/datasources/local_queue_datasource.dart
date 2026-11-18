@@ -475,6 +475,23 @@ class LocalQueueDatasource {
 
   Future<bool> undoRoom(String token) => room.undo(token);
 
+  /// "Not here ✗": back after the clinic's N patients, at the end of the line, or left; then the
+  /// next one is called, in one transaction.
+  Future<NextInResult> notHere(NotHereParams p) {
+    final TicketEntity t = p.ticket;
+    final double? key = switch (p.choice) {
+      NotHereChoice.backAfterN => QueueOrder.afterN(p.ordered, t, p.afterN, p.rule, p.clinicMinute),
+      NotHereChoice.end => QueueOrder.atEnd(p.ordered, t, p.rule, p.clinicMinute),
+      NotHereChoice.left => null,
+    };
+    return room.notHere(
+      ticketId: t.id,
+      placeKey: key,
+      movedBy: identity.memberId,
+      callNext: p.callNext,
+    );
+  }
+
   static void _mustBeDone(NextInResult r) {
     if (r is! Done) {
       throw const NotCallableFailure();

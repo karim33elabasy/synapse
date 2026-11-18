@@ -28,7 +28,8 @@ import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
-import 'package:synapse/features/queue/domain/rules/queue_flow.dart' show QueueLine, ticketLabel;
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart'
+    show QueueLine, planNext, ticketLabel;
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
@@ -166,6 +167,7 @@ class DeskCubit extends Cubit<DeskState> {
     this.rescheduleUsecase,
     this.watchFreeTimesUsecase,
     this.setTicketStageUsecase,
+    this.notHereUsecase,
     this.memberId,
     this.watchDutiesUsecase,
     this.markTaskUsecase,
@@ -190,6 +192,10 @@ class DeskCubit extends Cubit<DeskState> {
 
   /// "Not here" on the call bar for a called patient (call later). Null: not offered.
   final SetTicketStageUsecase? setTicketStageUsecase;
+
+  /// "Not here ✗" on the card and the call bar: back after N and the next one called. Null: the
+  /// older "call later" is used.
+  final NotHereUsecase? notHereUsecase;
 
   /// The signed-in member (tasks for them, their role and their branch). Null leaves tasks out.
   final String? memberId;
@@ -560,6 +566,74 @@ class DeskCubit extends Cubit<DeskState> {
           clinicMinute: s.clinicMinute,
         ),
       ),
+    );
+  }
+
+  /// "Not here ✗" for the called patient [ticketId]: back in the line after the clinic's N patients
+  /// (or as [choice] says on the second miss) and, when the doctor takes patients now, the next one
+  /// is called in the same step. Returns the Undo token, or null when nothing was done.
+  Future<String?> notHere(
+    String ticketId, {
+    NotHereChoice choice = NotHereChoice.backAfterN,
+  }) async {
+    final DeskSnapshot? s = state.snapshot;
+    final NotHereUsecase? u = notHereUsecase;
+    final TicketEntity? t = s?.tickets.where((TicketEntity x) => x.id == ticketId).firstOrNull;
+    if (s == null || t == null) {
+      return null;
+    }
+    if (u == null) {
+      return await callLater(ticketId) ? '' : null;
+    }
+    final QueueRule rule = state.settingsOf(t.doctorId).queueRule;
+    final NextInPlan? next = s.canTakeNext(t.doctorId)
+        ? planNext(
+            tickets: s.tickets,
+            doctorId: t.doctorId,
+            expectedInRoomTicketId: s.inRoomOf(t.doctorId)?.id,
+            rule: rule,
+            clinicMinute: s.clinicMinute,
+            signalReady: s.signalOf(t.doctorId) != null,
+            finishRoom: false,
+            skip: t.id,
+          )
+        : null;
+    final Either<Failure, NextInResult> r = await u(
+      params: NotHereParams(
+        member: member,
+        ticket: t,
+        ordered: QueueLine.waiting(s.tickets, t.doctorId, rule, s.clinicMinute),
+        choice: choice,
+        afterN: s.notHereAfter,
+        rule: rule,
+        clinicMinute: s.clinicMinute,
+        callNext: next,
+      ),
+    );
+    if (isClosed) {
+      return null;
+    }
+    return r.fold(
+      (Failure f) {
+        emit(state.copyWith(failure: () => f));
+        return null;
+      },
+      (NextInResult x) {
+        if (x is! Done) {
+          _notice(DeskNotice.changed);
+          return null;
+        }
+        final TicketEntity? called = next?.incoming;
+        if (called != null && called.id != t.id) {
+          emit(
+            state.copyWith(
+              sentIn: SentIn(called.copyWith(status: TicketStatus.called), undoToken: x.undo),
+              sentInSeq: state.sentInSeq + 1,
+            ),
+          );
+        }
+        return x.undo;
+      },
     );
   }
 

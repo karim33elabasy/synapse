@@ -197,6 +197,17 @@ class UndoRoomUsecase extends MainUsecase<bool, ({CurrentMember? member, String 
       _guard(params.member, () => repo.undoRoom(params.token));
 }
 
+/// "Not here ✗" (back after N, at the end, or left) and the next call, in one step.
+class NotHereUsecase extends MainUsecase<NextInResult, NotHereParams> {
+  const NotHereUsecase({required this.repo});
+
+  final QueueRepo repo;
+
+  @override
+  Future<Either<Failure, NextInResult>> call({required NotHereParams params}) =>
+      _guard(params.member, () => repo.notHere(params));
+}
+
 class MoveTicketUsecase extends MainUsecase<Unit, MoveParams> {
   const MoveTicketUsecase({required this.repo});
 

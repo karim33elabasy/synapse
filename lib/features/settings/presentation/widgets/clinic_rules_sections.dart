@@ -30,6 +30,7 @@ import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/calling_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/call_reminders_section.dart';
+import 'package:synapse/features/settings/presentation/widgets/not_here_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/when_closed_section.dart';
 
 /// Region and calendar, and Booking and queue (specs/004 T057). Shown only when the route provides
@@ -81,6 +82,11 @@ class ClinicRulesSections extends StatelessWidget {
             WhenClosedSection(
               key: ValueKey<String>('when_closed_${rules.whenClosed.value}'),
               initial: rules.whenClosed,
+              busy: s.busy,
+            ),
+            NotHereSection(
+              key: ValueKey<String>('not_here_${rules.notHereAfter}'),
+              initial: rules.notHereAfter,
               busy: s.busy,
             ),
             CallRemindersSection(

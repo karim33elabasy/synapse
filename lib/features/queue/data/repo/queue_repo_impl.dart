@@ -75,4 +75,8 @@ class QueueRepoImpl with RepoExecutor implements QueueRepo {
 
   @override
   Future<Either<Failure, bool>> undoRoom(String token) => execute(() => datasource.undoRoom(token));
+
+  @override
+  Future<Either<Failure, NextInResult>> notHere(NotHereParams params) =>
+      execute(() => datasource.notHere(params));
 }

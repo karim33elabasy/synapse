@@ -881,3 +881,16 @@ results so everything rolls back.
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-18 | 011 | Migrations `20261126100000_money_tasks`, `20261126100001_collect_approval`, `20261126100002_arrivals_stopped_guard` applied to dev. Checked as the receptionist in rolled-back blocks: with `billing.collect` removed for the test, a deposit citing an approved `collect` approval → no flags, the same id again → `exists`, a deposit without approval → `no_permission`; a money task written (waiting), one with another `requested_by` → `actor_mismatch`, `done_by` = the owner → `actor_mismatch`, done then a later `waiting` → stays done, a bad choice refused by the check. With `when_closed = finish_waiting` and the doctor's day closed an hour ago: a ticket and the booked→arrived change made now → `arrivals_stopped`; an urgent ticket accepted; an arrival made offline before the closing accepted; with `keep_booked` the arrival accepted. Deploy `powersync/sync-config.yaml` (new `money_tasks` query) |
+
+## Queue flow review: "Next" calls, "Not here", corrections (beta feedback)
+
+- `queue_tickets.miss_count` (smallint, default 0, 0..99): how many times today the patient was
+  called and was not there. `merge_row` accepts it (patched on the live definition by exact
+  anchors). "Not here ✗" puts the patient back after `organizations.settings.not_here_after`
+  patients (1..10; the app's default is 2), checked by `set_clinic_rules`.
+- Sync: `miss_count` added to the `queue_tickets` query in `powersync/sync-config.yaml` (the owner
+  deploys it).
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-18 | beta | Migration `20261127100000_queue_not_here` applied to dev: `queue_tickets.miss_count`, `merge_row` accepts it, `set_clinic_rules` accepts `not_here_after`. Checked as the owner in a rolled-back block: `3` stored, `0` refused `invalid_value` |

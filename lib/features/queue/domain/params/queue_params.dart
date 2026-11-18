@@ -2,6 +2,7 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
 class ArriveParams {
   const ArriveParams({required this.member, required this.appointment, required this.settings});
@@ -122,6 +123,49 @@ class UrgentParams {
   final bool urgent;
   final String? reasonCode;
   final String? reasonText;
+}
+
+/// What "Not here ✗" does with a called patient who did not come.
+enum NotHereChoice {
+  /// Back in the line after the clinic's N patients (the first miss).
+  backAfterN,
+
+  /// At the end of the line (second miss, reception's answer).
+  end,
+
+  /// Went home: the booking counts as "did not come" (second miss, reception's answer).
+  left,
+}
+
+/// "Not here ✗": the called [ticket] goes back (or is marked left) and [callNext] is called in the
+/// same transaction, so one tap does both.
+class NotHereParams {
+  const NotHereParams({
+    required this.member,
+    required this.ticket,
+    required this.ordered,
+    required this.choice,
+    this.afterN = 2,
+    this.rule = QueueRule.firstDue,
+    this.clinicMinute = 0,
+    this.callNext,
+  });
+
+  final CurrentMember? member;
+  final TicketEntity ticket;
+
+  /// The doctor's waiting list in order (the place is counted on it).
+  final List<TicketEntity> ordered;
+  final NotHereChoice choice;
+
+  /// The clinic's "after N patients" (`settings.not_here_after`).
+  final int afterN;
+  final QueueRule rule;
+  final int clinicMinute;
+
+  /// The next patient to call ("Next" without finishing the room); null when the doctor takes
+  /// nobody now or nobody is waiting.
+  final NextInPlan? callNext;
 }
 
 class CallNextParams {

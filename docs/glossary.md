@@ -3020,3 +3020,13 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `desk.not_here` | مش موجود ✗ | Not here ✗ |
 | `desk.called_toast` | {} اتنادى | {} was called |
 | `desk.went_in_toast` | {} دخل عند الدكتور | {} is in the room |
+| `desk.not_here_back` | {} هيتنادى تاني بعد {} مرضى | {} will be called again after {} patients |
+| `desk.not_here_end` | {} بقى آخر الدور | {} is now at the end of the line |
+| `desk.second_miss.title` | {} اتنادى مرتين ومكانش موجود | {} was called twice and was not here |
+| `desk.second_miss.end` | حطيه آخر الدور | Put at the end of the line |
+| `desk.second_miss.left` | اعتبريه مشي | Mark as left |
+| `settings.not_here.title` | لما المريض يتنادى ومايكونش موجود | When a called patient is not here |
+| `settings.not_here.intro` | «مش موجود» بيرجّع المريض للدور وينادي اللي بعده. تاني مرة الاستقبال بتختار: آخر الدور ولا مشي. | "Not here" puts the patient back in the line and calls the next one. The second time, reception chooses: end of the line or left. |
+| `settings.not_here.label` | ينادى تاني بعد | Call again after |
+| `settings.not_here.option` | {} مرضى | {} patients |
+| `settings.not_here.save` | حفظ | Save |
