@@ -159,7 +159,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       );
       return const Right<Failure, void>(null);
     } on Object catch (e, trace) {
-      AppLogger.error('tts: voices could not be loaded', e, trace);
+      AppLogger.error('tts: voices could not be loaded (${e.runtimeType}: $e)', e, trace);
       _emit(_status.copyWith(phase: TtsPhase.failed, messageKey: TtsErrorKeys.load));
       return Left<Failure, void>(TtsFailure(TtsErrorKeys.load, detail: e.runtimeType.toString()));
     } finally {

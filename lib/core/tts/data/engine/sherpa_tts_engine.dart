@@ -6,6 +6,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 import 'package:synapse/core/tts/data/engine/ort_tashkeel.dart';
 import 'package:synapse/core/tts/domain/tts_engine.dart';
 import 'package:synapse/core/tts/domain/tts_lang.dart';
+import 'package:synapse/core/utils/app_logger.dart';
 
 /// [TtsEngine] on sherpa-onnx Piper voices and libtashkeel, in one background isolate that keeps
 /// the models loaded. Every call is a message to that isolate, so synthesis never blocks the UI.
@@ -51,7 +52,7 @@ class SherpaTtsEngine implements TtsEngine {
 
   @override
   Future<void> load(EngineFiles files) async {
-    await _call(<String, Object?>{
+    final Object? r = await _call(<String, Object?>{
       'op': 'load',
       'arModel': files.arabic?.model,
       'arTokens': files.arabic?.tokens,
@@ -64,6 +65,9 @@ class SherpaTtsEngine implements TtsEngine {
       'threads': threads,
       'ort': ortLibrary,
     });
+    if (r is Map && r['tashkeel'] == false) {
+      AppLogger.warn('tts: automatic tashkeel is off on this device (${r['tashkeelError']})');
+    }
   }
 
   @override
@@ -126,8 +130,7 @@ class _Worker {
   Object? handle(Map<dynamic, dynamic> m) {
     switch (m['op']) {
       case 'load':
-        _load(m);
-        return const <String, Object?>{};
+        return _load(m);
       case 'diacritize':
         final String text = m['text'] as String;
         return <String, Object?>{'text': _tashkeel?.diacritize(text) ?? text};
@@ -158,7 +161,7 @@ class _Worker {
     throw StateError('unknown op ${m['op']}');
   }
 
-  void _load(Map<dynamic, dynamic> m) {
+  Map<String, Object?> _load(Map<dynamic, dynamic> m) {
     if (!_bound) {
       sherpa.initBindings();
       _bound = true;
@@ -188,12 +191,21 @@ class _Worker {
     final TransferableTypedData? t = m['tashkeel'] as TransferableTypedData?;
     final String? maps = m['maps'] as String?;
     if (t != null && maps != null) {
-      _tashkeel = OrtTashkeel.load(
-        model: t.materialize().asUint8List(),
-        maps: maps,
-        ortLibrary: m['ort'] as String?,
-      );
+      try {
+        _tashkeel = OrtTashkeel.load(
+          model: t.materialize().asUint8List(),
+          maps: maps,
+          ortLibrary: m['ort'] as String?,
+        );
+      } on Object catch (e) {
+        // Automatic tashkeel needs onnxruntime's C API, which the macOS and iOS sherpa-onnx
+        // library keeps private. The voices still speak: names and call words come fully marked
+        // from the names dictionary, and other words are read as written.
+        _tashkeel = null;
+        return <String, Object?>{'tashkeel': false, 'tashkeelError': '$e'};
+      }
     }
+    return <String, Object?>{'tashkeel': _tashkeel != null};
   }
 
   void _free() {
