@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
@@ -31,6 +32,7 @@ import 'package:synapse/features/booking/domain/rules/doctor_choice.dart';
 import 'package:synapse/features/desk/presentation/widgets/call_dialog.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
+import 'package:synapse/features/doctor_day/domain/rules/absence_planner.dart';
 import 'package:synapse/features/doctor_day/domain/rules/late_planner.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/doctor_today_cubit.dart';
@@ -120,7 +122,7 @@ class DoctorTodaySheet extends StatelessWidget {
         }
       },
       builder: (BuildContext context, DoctorTodayState s) {
-        final _Names names = _Names(<DoctorEntity>[cubit.doctor, ...others]);
+        final _Names names = _Names(<DoctorEntity>[cubit.doctor, ...others, ...cubit.allDoctors]);
         return switch (s.mode) {
           TodaySheetMode.menu => AppSideSheet(
             key: const ValueKey<String>('doctor_today_sheet'),
@@ -512,6 +514,29 @@ List<_Choice> _bookingChoicesOf(BuildContext context, DoctorTodayState s, DateTi
       _Choice(DoctorsStrings.dayDecCancel.tr(), const PatientDecision(kind: DecisionKind.cancel)),
     ];
 
+/// The choices of one booking still to come. A booking of another day or branch moves to a doctor
+/// free on that same day there ("Another doctor, same day").
+List<_Choice> _rowChoicesOf(
+  BuildContext context,
+  DoctorTodayState s,
+  AffectedPatient p,
+  List<_Choice> here,
+) {
+  if (AbsencePlanner.dayKey(p) == s.hereKey) {
+    return here;
+  }
+  final DateTime day = DateTime.parse(p.appointment.date);
+  return <_Choice>[
+    for (final DoctorOption o in s.doctorsFor(p))
+      _Choice(
+        '${(p.isWaiting ? DoctorsStrings.dayDecOtherQueue : DoctorsStrings.dayDecOtherSameDay).tr()}: '
+        '${_doctorText(o, day)}',
+        PatientDecision(kind: DecisionKind.otherDoctor, doctorId: o.doctor.id),
+      ),
+    ...here.where((_Choice x) => x.decision?.kind != DecisionKind.otherDoctor),
+  ];
+}
+
 /// An amount with its currency, digits left to right.
 String _moneyText(int minor, String currency) {
   final String? key = MoneyStrings.symbolKey(currency);
@@ -724,6 +749,11 @@ class _AbsenceState extends State<_Absence> {
                   ...bookingChoices.where(
                     (_Choice x) => x.decision?.kind != DecisionKind.sameDoctorLater,
                   ),
+                  if (s.hasOtherDays)
+                    _Choice(
+                      DoctorsStrings.dayDecOtherSameDay.tr(),
+                      const PatientDecision(kind: DecisionKind.otherDoctor),
+                    ),
                   if (s.places.isNotEmpty)
                     _Choice(
                       DoctorsStrings.dayDecLater.tr(),
@@ -757,7 +787,7 @@ class _AbsenceState extends State<_Absence> {
                   undecided: d == null,
                   choices: <_Choice>[
                     _Choice(DoctorsStrings.dayRowSame.tr(), null),
-                    ...waitingChoices,
+                    ..._rowChoicesOf(context, s, p, waitingChoices),
                   ],
                   value: _Choice('', s.overrides[p.id]),
                   onChanged: (PatientDecision? x) => cubit.setOverride(p.id, x),
@@ -780,7 +810,7 @@ class _AbsenceState extends State<_Absence> {
                   undecided: d == null,
                   choices: <_Choice>[
                     _Choice(DoctorsStrings.dayRowSame.tr(), null),
-                    ...bookingChoices,
+                    ..._rowChoicesOf(context, s, p, bookingChoices),
                   ],
                   value: _Choice('', s.overrides[p.id]),
                   onChanged: (PatientDecision? x) => cubit.setOverride(p.id, x),
@@ -1239,7 +1269,9 @@ class _MoneyBox extends StatelessWidget {
     }
     final int diff = money.differenceMinor;
     final String diffText = _moneyText(diff.abs(), currency);
-    void go(MoneyChoice m) => unawaited(cubit.settle(patientId, m));
+    final bool needsManager = cubit.moneyNeedsManager;
+    void go(MoneyChoice m) =>
+        unawaited(needsManager ? _askManager(context, cubit, m, paid) : cubit.settle(patientId, m));
     return Container(
       key: ValueKey<String>('day_money_$patientId'),
       padding: const EdgeInsets.all(AppSizes.s12),
@@ -1264,6 +1296,18 @@ class _MoneyBox extends StatelessWidget {
                   ),
             style: context.type.body.copyWith(color: c.textPrimary),
           ),
+          if (money.waiting != null)
+            AppStatusChip(
+              key: ValueKey<String>('day_money_waiting_$patientId'),
+              label: DoctorsStrings.dayMoneyWaiting.tr(),
+              tone: AppTone.warning,
+            )
+          else if (needsManager)
+            Text(
+              DoctorsStrings.dayMoneyNeedsManager.tr(),
+              key: ValueKey<String>('day_money_manager_$patientId'),
+              style: context.type.caption.copyWith(color: c.textSecondary),
+            ),
           Wrap(
             spacing: AppSizes.s8,
             runSpacing: AppSizes.s8,
@@ -1301,5 +1345,36 @@ class _MoneyBox extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Without the right to give money back or cancel a bill: ask a manager (a request, or the
+  /// manager's PIN here). Approved now, it runs; sent, it runs by itself once approved.
+  Future<void> _askManager(
+    BuildContext context,
+    DoctorTodayCubit cubit,
+    MoneyChoice choice,
+    String paid,
+  ) async {
+    final ApprovalAsker? asker = cubit.actions.approvals;
+    final List<ApprovalItem> items = cubit.moneyAsks(patientId, choice);
+    if (asker == null || items.isEmpty) {
+      await cubit.settle(patientId, choice);
+      return;
+    }
+    final AskAllResult r = await asker.askAll(
+      context,
+      items: items,
+      branchId: money.branchId,
+      summary: DoctorsStrings.dayMoneyManagerSummary.tr(args: <String>[paid]),
+      reason: cubit.writtenReason,
+    );
+    switch (r.outcome) {
+      case AskOutcome.approved:
+        await cubit.settle(patientId, choice, approvals: r.ids);
+      case AskOutcome.sent:
+        cubit.waitForManager(patientId, choice);
+      case AskOutcome.dropped:
+        break;
+    }
   }
 }

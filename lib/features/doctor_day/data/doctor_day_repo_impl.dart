@@ -48,12 +48,14 @@ class DoctorDayRepoImpl with RepoExecutor implements DoctorDayRepo {
     required String toDoctorId,
     required String reasonCode,
     required String reasonText,
+    String? periodId,
   }) => execute<Unit>(() async {
     await datasource.moveTicketToDoctor(
       ticket: ticket,
       toDoctorId: toDoctorId,
       reasonCode: reasonCode,
       reasonText: reasonText,
+      periodId: periodId,
     );
     return unit;
   });

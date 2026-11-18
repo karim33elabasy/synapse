@@ -276,6 +276,7 @@ class RefundParams extends Equatable {
     this.toCredit = false,
     this.methodId,
     this.approvalId,
+    this.creditId,
   });
 
   final String paymentId;
@@ -290,6 +291,10 @@ class RefundParams extends Equatable {
   /// An approved refund (or late change) request that lets this refund through.
   final String? approvalId;
 
+  /// The id the credit row of a refund kept as credit takes, chosen ahead of time so an approval
+  /// for giving part of it back can name it before it exists. Null makes a new one.
+  final String? creditId;
+
   @override
   List<Object?> get props => <Object?>[
     paymentId,
@@ -299,6 +304,7 @@ class RefundParams extends Equatable {
     toCredit,
     methodId,
     approvalId,
+    creditId,
   ];
 }
 

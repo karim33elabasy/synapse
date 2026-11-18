@@ -28,6 +28,7 @@ Future<bool> showApprovalPinDialog(
   required ListApproversUsecase listApprovers,
   required ApproveWithPinUsecase approveWithPin,
   required ApprovalPolicy policy,
+  List<Approval> others = const <Approval>[],
 }) async {
   if (!pinAllowed(policy)) return false;
   final bool? ok = await showDialog<bool>(
@@ -35,6 +36,7 @@ Future<bool> showApprovalPinDialog(
     barrierColor: context.colors.scrim,
     builder: (BuildContext _) => ApprovalPinDialog(
       approval: approval,
+      others: others,
       summary: summary,
       listApprovers: listApprovers,
       approveWithPin: approveWithPin,
@@ -49,10 +51,15 @@ class ApprovalPinDialog extends StatefulWidget {
     required this.summary,
     required this.listApprovers,
     required this.approveWithPin,
+    this.others = const <Approval>[],
     super.key,
   });
 
   final Approval approval;
+
+  /// More requests of the same action (one per payment or bill), approved with the same PIN once
+  /// [approval] is.
+  final List<Approval> others;
   final String summary;
   final ListApproversUsecase listApprovers;
   final ApproveWithPinUsecase approveWithPin;
@@ -97,9 +104,15 @@ class _ApprovalPinDialogState extends State<ApprovalPinDialog> {
       _busy = true;
       _error = null;
     });
-    final result = await widget.approveWithPin(
+    var result = await widget.approveWithPin(
       params: ApproveWithPinParams(approvalId: widget.approval.id, approverId: who.id, pin: _pin),
     );
+    for (final Approval o in widget.others) {
+      if (result.isLeft()) break;
+      result = await widget.approveWithPin(
+        params: ApproveWithPinParams(approvalId: o.id, approverId: who.id, pin: _pin),
+      );
+    }
     if (!mounted) return;
     result.fold(
       (Failure f) => setState(() {

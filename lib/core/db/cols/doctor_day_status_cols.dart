@@ -18,4 +18,8 @@ abstract class DoctorDayStatusCols {
 
   /// Minutes late today (1–600), beside [status]; null when on time.
   static const String lateMin = 'late_min';
+
+  /// When the day first became closed or absent (UTC ISO); null when it is not blocking. The server
+  /// trigger owns it; the booking guard compares an offline booking's time with it.
+  static const String blockedSince = 'blocked_since';
 }

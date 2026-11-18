@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
+import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/doctor_day_status_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
@@ -82,8 +84,11 @@ class LocalDoctorDayDatasource {
 
   Future<void> _write(DbTransaction tx, DoctorDayStatus s) async {
     final String id = _idOf(s);
-    final DbRow row = DoctorDayStatusModel.toRow(s);
     final DbRow? existing = await tx.getOptional(DoctorDaySql.statusRow, <Object?>[id]);
+    final DbRow row = <String, Object?>{
+      ...DoctorDayStatusModel.toRow(s),
+      DoctorDayStatusCols.blockedSince: _blockedSince(existing, s),
+    };
     if (existing == null) {
       await tx.insert(Tables.doctorDayStatus, <String, Object?>{'id': id, ...row});
     } else {
@@ -102,6 +107,27 @@ class LocalDoctorDayDatasource {
       'reason': s.reasonText ?? s.reason?.value,
       'at': _stamp,
     });
+  }
+
+  static bool _blocking(Object? status) =>
+      status == DayStatusKind.closed.value || status == DayStatusKind.absent.value;
+
+  /// When the day first became closed or absent: kept from the row while it stays blocking (closed
+  /// then absent keeps the closing time), now when it starts blocking, null otherwise. The server
+  /// trigger computes the same, so an offline booking made while closed is refused once absent.
+  String? _blockedSince(DbRow? existing, DoctorDayStatus s) {
+    if (!_blocking(s.kind.value)) {
+      return null;
+    }
+    final Object? kept = existing?[DoctorDayStatusCols.blockedSince];
+    if (existing != null &&
+        existing[CommonCols.deletedAt] == null &&
+        _blocking(existing[DoctorDayStatusCols.status]) &&
+        kept is String &&
+        kept.isNotEmpty) {
+      return kept;
+    }
+    return _stamp;
   }
 
   Stream<List<AffectedPatient>> watchAffected(AffectedQuery q) => combineLatest2(
@@ -189,6 +215,7 @@ class LocalDoctorDayDatasource {
     required String toDoctorId,
     required String reasonCode,
     required String reasonText,
+    String? periodId,
   }) {
     return db.writeTransaction((DbTransaction tx) async {
       final DbRow? stored = await tx.getOptional(DoctorDaySql.ticketStatus, <Object?>[ticket.id]);
@@ -205,8 +232,10 @@ class LocalDoctorDayDatasource {
         QueueTicketsCols.bookingNo: null,
         QueueTicketsCols.pinned: 0,
       });
+      // The new doctor's period of now (or none), so the period counts stay right.
       await tx.update(Tables.appointments, ticket.appointmentId, <String, Object?>{
         AppointmentsCols.doctorId: toDoctorId,
+        AppointmentsCols.periodId: periodId,
       });
       await tx.insert(Tables.queueMoves, <String, Object?>{
         QueueMovesCols.ticketId: ticket.id,

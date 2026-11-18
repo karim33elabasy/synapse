@@ -1556,7 +1556,8 @@
         "other_queue": "Another doctor's queue",
         "later": "Same doctor, another day",
         "cancel": "Cancel the booking",
-        "home": "Send home"
+        "home": "Send home",
+        "other_same_day": "Another doctor, same day"
       },
       "doctor_pick": "Which doctor",
       "doctor_free": "{} · free {}",
@@ -1619,7 +1620,10 @@
         "diff": "The new doctor costs {}. Difference {}.",
         "collect": "Take {} more now",
         "give_back": "Give back {} now",
-        "done": "Money: done"
+        "done": "Money: done",
+        "needs_manager": "Only a manager can give money back. Choose, then ask a manager.",
+        "waiting": "Waiting for a manager. It is done by itself when he agrees.",
+        "manager_summary": "Patient's money ({}): the doctor is away"
       }
     }
   },

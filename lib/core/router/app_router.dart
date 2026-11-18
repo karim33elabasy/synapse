@@ -1730,6 +1730,8 @@ abstract class AppRouter {
       paidFor: getIt(),
       settleMoney: getIt(),
       listPrice: getIt(),
+      watchDoctors: getIt(),
+      approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
     ),
   );
 

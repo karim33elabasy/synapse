@@ -666,6 +666,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       if (toCredit) {
         await _insertPayment(
           tx,
+          id: p.creditId,
           receiptNo: receipt,
           groupId: group,
           kind: 'deposit',
@@ -1611,6 +1612,7 @@ class LocalBillingDatasource implements ArrivalHooks {
 
   Future<String> _insertPayment(
     DbTransaction tx, {
+    String? id,
     required String receiptNo,
     required String groupId,
     required String kind,
@@ -1642,6 +1644,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       }
     }
     return tx.insert(Tables.payments, <String, Object?>{
+      'id': ?id,
       'receipt_no': receiptNo,
       'group_id': groupId,
       'kind': kind,

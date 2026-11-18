@@ -1,9 +1,11 @@
+import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/call_items/domain/call_items_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
+import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 
 /// What the "Dr X today" sheet may do (specs/011, first slice). The usecases check the permission
 /// again; [canManage] only decides which actions are shown.
@@ -25,6 +27,8 @@ class DoctorDayActions {
     required this.paidFor,
     required this.settleMoney,
     required this.listPrice,
+    this.watchDoctors,
+    this.approvals,
   });
 
   final CurrentMember? member;
@@ -52,4 +56,12 @@ class DoctorDayActions {
   final PaidForUsecase paidFor;
   final SettleMoneyUsecase settleMoney;
   final ResolveListPriceUsecase listPrice;
+
+  /// Every doctor of the clinic, for "Another doctor, same day" on another day or branch. Null
+  /// offers only the doctors working today here.
+  final WatchDoctorsUsecase? watchDoctors;
+
+  /// "Ask a manager" for the money of a moved patient when the member may not give money back or
+  /// cancel a bill (specs/007 T043). Null: the money buttons fail without the permission.
+  final ApprovalAsker? approvals;
 }

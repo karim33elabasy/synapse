@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -133,11 +135,169 @@ class ApprovalAsker {
     return ok ? pending.id : null;
   }
 
+  /// The approved request of this member for every item, by entity id; null while one is missing.
+  Future<Map<String, String>?> approvedAll(List<ApprovalItem> items) async {
+    final Map<String, String> out = <String, String>{};
+    for (final ApprovalItem i in items) {
+      final String? id = await approvedId(i.kind, i.entity, i.entityId);
+      if (id == null) {
+        return null;
+      }
+      out[i.entityId] = id;
+    }
+    return out;
+  }
+
+  /// Emits the approved ids (as [approvedAll]) each time the requests change and all are approved:
+  /// the action then runs by itself, whoever approved it and wherever.
+  Stream<Map<String, String>> watchApproved(List<ApprovalItem> items) {
+    late final StreamController<Map<String, String>> c;
+    final List<StreamSubscription<Object?>> subs = <StreamSubscription<Object?>>[];
+    Future<void> check() async {
+      final Map<String, String>? ids = await approvedAll(items);
+      if (ids != null && !c.isClosed) {
+        c.add(ids);
+      }
+    }
+
+    c = StreamController<Map<String, String>>(
+      onListen: () {
+        for (final ApprovalItem i in items) {
+          subs.add(
+            watchForEntity(
+              params: WatchApprovalsForEntityParams(entity: i.entity, entityId: i.entityId),
+            ).listen((_) => unawaited(check())),
+          );
+        }
+      },
+      onCancel: () async {
+        for (final StreamSubscription<Object?> s in subs) {
+          await s.cancel();
+        }
+      },
+    );
+    return c.stream;
+  }
+
+  /// "Ask a manager" for one action that needs several approvals (a refund per payment, a void per
+  /// bill): one reason, one request per item (a pending one is reused), and one manager's PIN on
+  /// this PC for all of them when the clinic allows it.
+  Future<AskAllResult> askAll(
+    BuildContext context, {
+    required List<ApprovalItem> items,
+    required String branchId,
+    required String summary,
+    String reason = '',
+  }) async {
+    final Map<String, String>? ready = await approvedAll(items);
+    if (ready != null) {
+      return AskAllResult(AskOutcome.approved, ready);
+    }
+    if (!context.mounted) {
+      return const AskAllResult(AskOutcome.dropped);
+    }
+    final _Choice? choice = await showDialog<_Choice>(
+      context: context,
+      barrierColor: context.colors.scrim,
+      builder: (BuildContext _) =>
+          _AskDialog(summary: summary, reason: reason, pinAllowed: pinAllowed(policy())),
+    );
+    if (choice == null) {
+      return const AskAllResult(AskOutcome.dropped);
+    }
+    final List<Approval> pending = <Approval>[];
+    for (final ApprovalItem i in items) {
+      final List<Approval> mineNow = await mine(i.kind, i.entity, i.entityId);
+      if (mineNow.any((Approval a) => a.status == ApprovalStatus.approved)) {
+        continue;
+      }
+      Approval? p = mineNow.where((Approval a) => a.isPending).firstOrNull;
+      if (p == null) {
+        final Either<Failure, String> sent = await request(
+          params: RequestApprovalParams(
+            kind: i.kind,
+            entity: i.entity,
+            entityId: i.entityId,
+            branchId: branchId,
+            reason: choice.reason,
+            amountMinor: i.amountMinor,
+          ),
+        );
+        final String? id = sent.fold((_) => null, (String v) => v);
+        p = id == null
+            ? null
+            : (await mine(
+                i.kind,
+                i.entity,
+                i.entityId,
+              )).where((Approval a) => a.id == id).firstOrNull;
+      }
+      if (p == null) {
+        if (context.mounted) {
+          AppToast.show(
+            context,
+            message: ApprovalStrings.approvalsErrGeneric.tr(),
+            tone: AppTone.danger,
+          );
+        }
+        return const AskAllResult(AskOutcome.dropped);
+      }
+      pending.add(p);
+    }
+    if (!context.mounted) {
+      return const AskAllResult(AskOutcome.sent);
+    }
+    if (!choice.here || pending.isEmpty) {
+      AppToast.show(context, message: ApprovalStrings.approvalsSendHint.tr(), tone: AppTone.info);
+      return const AskAllResult(AskOutcome.sent);
+    }
+    final bool ok = await showApprovalPinDialog(
+      context,
+      approval: pending.first,
+      others: pending.skip(1).toList(),
+      summary: summary,
+      listApprovers: listApprovers,
+      approveWithPin: approveWithPin,
+      policy: policy(),
+    );
+    final Map<String, String>? ids = ok ? await approvedAll(items) : null;
+    return ids == null
+        ? const AskAllResult(AskOutcome.sent)
+        : AskAllResult(AskOutcome.approved, ids);
+  }
+
   /// Closes a request as no longer needed (the bill changed). Errors are ignored: a decided
   /// request cannot be cancelled, and the server never lets a stale one cover a changed bill.
   Future<void> drop(String approvalId) async {
     await cancel(params: CancelApprovalParams(approvalId: approvalId));
   }
+}
+
+/// One approval an action needs ([ApprovalAsker.askAll]).
+class ApprovalItem {
+  const ApprovalItem({
+    required this.kind,
+    required this.entity,
+    required this.entityId,
+    this.amountMinor,
+  });
+
+  final ApprovalKind kind;
+  final String entity;
+  final String entityId;
+  final int? amountMinor;
+}
+
+/// Approved now (the action runs), sent to wait for a manager, or dropped.
+enum AskOutcome { approved, sent, dropped }
+
+class AskAllResult {
+  const AskAllResult(this.outcome, [this.ids = const <String, String>{}]);
+
+  final AskOutcome outcome;
+
+  /// The approved request ids by entity id ([AskOutcome.approved] only).
+  final Map<String, String> ids;
 }
 
 class _Choice {

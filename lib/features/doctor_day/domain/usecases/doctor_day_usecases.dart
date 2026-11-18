@@ -14,6 +14,7 @@ import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
 import 'package:synapse/features/doctor_day/domain/repo/doctor_day_repo.dart';
+import 'package:synapse/features/doctor_day/domain/rules/money_approvals.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
@@ -290,6 +291,7 @@ class ApplyAbsenceUsecase extends MainUsecase<List<AppliedChange>, ApplyAbsenceP
             toDoctorId: to,
             reasonCode: kDoctorAbsentReason,
             reasonText: ps.reasonText,
+            periodId: await _periodNow(ps, to, a.branchId),
           );
           return r.fold(fail, (_) => AppliedChange(patient: p, decision: d, doctorId: to));
         }
@@ -316,6 +318,21 @@ class ApplyAbsenceUsecase extends MainUsecase<List<AppliedChange>, ApplyAbsenceP
           );
         });
     }
+  }
+
+  /// The new doctor's period today that covers now, so a moved waiting patient counts in it; null
+  /// when none does (or the periods cannot be read).
+  Future<String?> _periodNow(ApplyAbsenceParams ps, String doctorId, String branchId) async {
+    final Either<Failure, List<PeriodDay>> r = await periods(
+      params: (doctorId: doctorId, branchId: branchId, date: ps.today),
+    ).first;
+    for (final PeriodDay pd in r.getOrElse(() => const <PeriodDay>[])) {
+      final PeriodEntity per = pd.period;
+      if (per.startsMin <= ps.nowMin && ps.nowMin < per.startsMin + per.lengthMin) {
+        return per.id;
+      }
+    }
+    return null;
   }
 
   Future<Either<Failure, Unit>> _cancel(ApplyAbsenceParams ps, AppointmentEntity a) => cancel(
@@ -560,6 +577,8 @@ class SettleMoneyParams {
     required this.choice,
     required this.reasonText,
     this.differenceMinor = 0,
+    this.approvals = const <String, String>{},
+    this.creditIds = const <String, String>{},
   });
 
   final CurrentMember? member;
@@ -572,6 +591,13 @@ class SettleMoneyParams {
   /// The price difference with the new doctor, for [MoneyChoice.collectDifference] and
   /// [MoneyChoice.refundDifference].
   final int differenceMinor;
+
+  /// A manager's approved requests, by the payment or bill they cover ([MoneyApprovals.asks]):
+  /// each refund and void cites its own, standing in for billing.refund / billing.void.
+  final Map<String, String> approvals;
+
+  /// The ids the credit rows take (payment id → credit id), so an approval can name them before.
+  final Map<String, String> creditIds;
 }
 
 /// The money of a waiting patient who paid on arrival and was sent home or moved to a doctor with
@@ -611,6 +637,8 @@ class SettleMoneyUsecase extends MainUsecase<Unit, SettleMoneyParams> {
             reasonText: params.reasonText,
             toCredit: toCredit,
             methodId: p.methodId,
+            approvalId: params.approvals[p.id],
+            creditId: toCredit ? params.creditIds[p.id] : null,
           ),
         ),
       );
@@ -627,6 +655,7 @@ class SettleMoneyUsecase extends MainUsecase<Unit, SettleMoneyParams> {
             invoiceId: id,
             reasonCode: kDoctorAbsentReason,
             reasonText: params.reasonText,
+            approvalId: params.approvals[id],
           ),
         ),
       );
@@ -670,6 +699,7 @@ class SettleMoneyUsecase extends MainUsecase<Unit, SettleMoneyParams> {
                   reasonCode: kDoctorAbsentReason,
                   reasonText: params.reasonText,
                   methodId: c.methodId,
+                  approvalId: params.approvals[c.id],
                 ),
               ),
             );

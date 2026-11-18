@@ -2895,3 +2895,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.day.money.collect` | ناخد {} زيادة دلوقتي | Take {} more now |
 | `doctors.day.money.give_back` | نرجّعله {} دلوقتي | Give back {} now |
 | `doctors.day.money.done` | الفلوس: تمام | Money: done |
+| `doctors.day.dec.other_same_day` | دكتور تاني نفس اليوم | Another doctor, same day |
+| `doctors.day.money.needs_manager` | المدير بس اللي يقدر يرجّع فلوس. اختاري، وبعدين اطلبي من المدير. | Only a manager can give money back. Choose, then ask a manager. |
+| `doctors.day.money.waiting` | مستنيين المدير. هتتعمل لوحدها لما يوافق. | Waiting for a manager. It is done by itself when he agrees. |
+| `doctors.day.money.manager_summary` | فلوس المريض ({}): الدكتور مش موجود | Patient's money ({}): the doctor is away |
