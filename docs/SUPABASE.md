@@ -791,3 +791,16 @@ results so everything rolls back.
 - Money of moved / sent-home patients uses the existing money rows only (refund, refund to credit,
   void, deposit through `record_money`); reason code `doctor_absent`.
 | 2026-11-18 | 011 | Migration `20261124100000_doctor_day_late_offline` applied to dev: `doctor_day_status.late_min` + check, `merge_row` whitelist, guard accepts bookings made before the override. Checked as the receptionist in a rolled-back block: absent set at T-1 min → a booking made offline at T-10 min accepted, a booking made now refused `doctor_day_closed`, an urgent made now refused; status available with `late_min` 30 stored and a booking accepted; `late_min` 0 refused by the check. Deploy `powersync/sync-config.yaml` |
+
+## When bookings are closed (clinic rule, beta feedback)
+
+- `organizations.settings.when_closed`: what a doctor whose bookings are closed for today still does.
+  `keep_booked` (default: booked patients still arrive and are seen), `finish_waiting` (the patients
+  already waiting are seen, no booked patient is marked Arrived), `stop` (nobody taken in, like an
+  absent doctor). Clinic-wide only. `set_clinic_rules` accepts the top-level key and checks the value
+  (patched on the live definition by exact anchors); the existing top-level merge stores it. The app
+  applies it (`DayStatusRules.canTakeNext` / `canAddArrival`); the appointment guard is unchanged.
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-18 | beta | Migration `20261125300000_when_closed_rule` applied to dev: `set_clinic_rules` accepts `when_closed` (`keep_booked`, `finish_waiting`, `stop`). Checked as an owner in a rolled-back block: `finish_waiting` stored, `never` and a number refused `invalid_value`. No sync config change (`organizations.settings` already syncs) |

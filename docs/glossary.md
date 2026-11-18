@@ -2895,3 +2895,15 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.day.money.collect` | ناخد {} زيادة دلوقتي | Take {} more now |
 | `doctors.day.money.give_back` | نرجّعله {} دلوقتي | Give back {} now |
 | `doctors.day.money.done` | الفلوس: تمام | Money: done |
+| `settings.when_closed.title` | لما الحجز يتقفل | When bookings are closed |
+| `settings.when_closed.intro` | الدكتور بيعمل إيه بعد ما الاستقبال يوقف الحجز الجديد بتاعه النهارده. | What a doctor still does after reception stops their new bookings for today. |
+| `settings.when_closed.label` | الدكتور اللي حجزه اتقفل النهارده | A doctor whose bookings are closed today |
+| `settings.when_closed.keep` | يكمّل يكشف على المحجوزين والمنتظرين | Keep seeing patients already booked and waiting |
+| `settings.when_closed.finish` | يخلّص المنتظرين بس، ومفيش وصول جديد | Finish the patients already waiting, take no new arrivals |
+| `settings.when_closed.stop` | يوقف استقبال المرضى خالص | Stop taking patients completely |
+| `settings.when_closed.save` | حفظ | Save |
+| `settings.info.when_closed` | يكمّل: الحجز الجديد والكشف من غير حجز بيقفوا، بس المحجوزين يقدروا يوصلوا ويتكشف عليهم. يخلّص المنتظرين: اللي في الدور بس هيتكشف عليهم، ومحدش جديد يتسجل إنه وصل أو يتضاف. يوقف خالص: الدكتور مش هيدخّل حد، زي الدكتور المتسجل غايب؛ مفيش حد بيتنادى أو بيدخل. | Keep seeing: new bookings and walk-ins stop, but booked patients can still arrive and are seen. Finish the waiting: the patients already in the queue are seen; nobody new can be marked Arrived or added. Stop completely: the doctor takes nobody in, like a doctor marked not available; nobody is called or sent in. |
+| `settings.desc.when_closed` | بيتستخدم في الاستقبال والدور وأوضة الكشف لما حجز الدكتور يتقفل النهارده. | Used at reception, in the queue and in the doctor's room when a doctor's bookings are closed for today. |
+| `room.closed_stopped` | الحجز مقفول — مش بيستقبل مرضى | Bookings closed — not taking patients |
+| `queue.doctor_closed_stopped` | الحجز مقفول — مش بيستقبل مرضى | Bookings closed — not taking patients |
+| `booking.errors.doctor_no_arrivals` | حجز الدكتور ده مقفول النهارده: هيكشف على المنتظرين بس. | This doctor's bookings are closed today: only the patients already waiting are seen. |

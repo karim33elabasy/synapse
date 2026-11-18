@@ -38,6 +38,7 @@ class RoomView {
     this.ready = RoomReadyState.idle,
     this.waitingCount = 0,
     this.away = false,
+    this.closedStopped = false,
     this.nextIn,
   });
 
@@ -48,8 +49,12 @@ class RoomView {
   /// All waiting, not just the three shown.
   final int waitingCount;
 
-  /// Reception marked the doctor "Not available today" (`doctor_day_status` absent).
+  /// The doctor takes nobody in today: marked "Not available today" (`doctor_day_status` absent),
+  /// or the bookings are closed and the clinic stops such a doctor completely ([closedStopped]).
   final bool away;
+
+  /// [away] because the bookings are closed and the clinic's rule is to stop completely.
+  final bool closedStopped;
 
   /// What "Next in" does now (the same plan as the Desk card); null in views built by hand.
   final NextInPlan? nextIn;
@@ -75,7 +80,8 @@ RoomView roomView(DeskSnapshot s, String doctorId, {QueueRule rule = QueueRule.f
     next: <RoomPatient>[for (final TicketEntity t in waiting.take(3)) _p(t)],
     ready: s.signalOf(doctorId) != null ? RoomReadyState.ready : RoomReadyState.idle,
     waitingCount: waiting.length,
-    away: s.dayStatuses[doctorId]?.isAbsent ?? false,
+    away: !s.canTakeNext(doctorId),
+    closedStopped: s.closedAndStopped(doctorId),
     nextIn: planNextIn(s, doctorId, cur?.id, rule: rule),
   );
 }

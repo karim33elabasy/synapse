@@ -1,3 +1,4 @@
+import 'package:synapse/core/region/when_closed.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 
@@ -37,6 +38,30 @@ abstract class DayStatusRules {
         ];
     }
   }
+
+  /// Whether the doctor takes the next patient in today ("Next in", "Send in", "Call next"): never
+  /// when absent, nor when the bookings are closed and the clinic's [rule] is to stop completely.
+  static bool canTakeNext(DoctorDayStatus? s, WhenClosed rule) {
+    if (s == null) {
+      return true;
+    }
+    return switch (s.kind) {
+      DayStatusKind.absent => false,
+      DayStatusKind.closed => rule != WhenClosed.stop,
+      _ => true,
+    };
+  }
+
+  /// Whether a booked patient may still be marked "Arrived" for the doctor today. Closed bookings
+  /// stop arrivals unless the clinic's [rule] keeps seeing the patients already booked. (A new
+  /// walk-in on a closed day is refused by [refuseNew] whatever the rule.)
+  static bool canAddArrival(DoctorDayStatus? s, WhenClosed rule) =>
+      s?.kind != DayStatusKind.closed || rule == WhenClosed.keepBooked;
+
+  /// The bookings are closed and the clinic's [rule] stops the doctor completely: the screens say
+  /// "Bookings closed — not taking patients" (an absent doctor has its own words).
+  static bool closedAndStopped(DoctorDayStatus? s, WhenClosed rule) =>
+      s?.kind == DayStatusKind.closed && rule == WhenClosed.stop;
 
   static PeriodEntity _endAt(PeriodEntity p, int endsMin) => PeriodEntity(
     id: p.id,

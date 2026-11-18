@@ -161,4 +161,13 @@ abstract class SettingsStrings {
   static const String descPayers = 'settings.desc.payers';
   static const String descPayerKind = 'settings.desc.payer_kind';
   static const String descPayerName = 'settings.desc.payer_name';
+  static const String whenClosedTitle = 'settings.when_closed.title';
+  static const String whenClosedIntro = 'settings.when_closed.intro';
+  static const String whenClosedLabel = 'settings.when_closed.label';
+  static const String whenClosedKeep = 'settings.when_closed.keep';
+  static const String whenClosedFinish = 'settings.when_closed.finish';
+  static const String whenClosedStop = 'settings.when_closed.stop';
+  static const String whenClosedSave = 'settings.when_closed.save';
+  static const String infoWhenClosed = 'settings.info.when_closed';
+  static const String descWhenClosed = 'settings.desc.when_closed';
 }

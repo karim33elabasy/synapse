@@ -247,6 +247,13 @@ class DoctorDayClosedFailure extends Failure {
     : super(errorMessage: 'doctor_day_closed', messageKey: 'booking.errors.doctor_day_closed');
 }
 
+/// The doctor's bookings are closed today and the clinic takes no new arrivals then
+/// (`settings.when_closed`): a booked patient cannot be marked "Arrived".
+class DoctorNoArrivalsFailure extends Failure {
+  const DoctorNoArrivalsFailure()
+    : super(errorMessage: 'doctor_no_arrivals', messageKey: 'booking.errors.doctor_no_arrivals');
+}
+
 /// The doctor's maximum for the day is reached (specs/011).
 class DoctorDayFullFailure extends Failure {
   const DoctorDayFullFailure()
