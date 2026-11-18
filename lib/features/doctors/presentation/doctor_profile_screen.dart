@@ -36,17 +36,25 @@ enum _ProfileTab { details, services, hours }
 
 /// One doctor (specs/003 T093): header, then Details · Services and prices · Working hours.
 class DoctorProfileScreen extends StatefulWidget {
-  const DoctorProfileScreen({required this.doctorId, required this.actions, super.key});
+  const DoctorProfileScreen({
+    required this.doctorId,
+    required this.actions,
+    this.openHours = false,
+    super.key,
+  });
 
   final String doctorId;
   final DoctorActions actions;
+
+  /// Opens on Working hours ("Weekly schedule" from the Today view).
+  final bool openHours;
 
   @override
   State<DoctorProfileScreen> createState() => _DoctorProfileScreenState();
 }
 
 class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
-  _ProfileTab _tab = _ProfileTab.details;
+  late _ProfileTab _tab = widget.openHours ? _ProfileTab.hours : _ProfileTab.details;
 
   @override
   Widget build(BuildContext context) {

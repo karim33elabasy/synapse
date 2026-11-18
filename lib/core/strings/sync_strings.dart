@@ -84,6 +84,9 @@ abstract class SyncStrings {
     'immutable_field' => reasonImmutableField,
     'stale_transition' => reasonStaleTransition,
     'walk_in_only' => reasonWalkInOnly,
+    'doctor_day_closed' => reasonDoctorDayClosed,
+    'doctor_day_full' => reasonDoctorDayFull,
+    'doctor_leaves_early' => reasonDoctorLeavesEarly,
     _ => reasonCouldNotSend,
   };
   static const String reasonNotYourRoom = 'sync.reason.not_your_room';
@@ -99,4 +102,7 @@ abstract class SyncStrings {
   static const String reasonMergeTicketOpen = 'sync.reason.merge_ticket_open';
   static const String changeSetAsideToast = 'sync.toast.change_set_aside';
   static const String reasonWalkInOnly = 'sync.reason.walk_in_only';
+  static const String reasonDoctorDayClosed = 'sync.reason.doctor_day_closed';
+  static const String reasonDoctorDayFull = 'sync.reason.doctor_day_full';
+  static const String reasonDoctorLeavesEarly = 'sync.reason.doctor_leaves_early';
 }

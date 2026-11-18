@@ -117,7 +117,12 @@ class WatchFreeTimesUsecase extends StreamUsecase<List<FreeTime>, FreeTimesParam
         (DoctorHours hours) => d.flatMap(
           (List<AppointmentEntity> day) => s.map(
             (BookingSettings bs) => FreeTimes.of(
-              periods: hours.on(params.day, branchId: params.branchId),
+              // The day's override (specs/011) closes, caps or shortens what is offered.
+              periods: hours.openOn(
+                params.day,
+                branchId: params.branchId,
+                liveCount: day.where((AppointmentEntity a) => a.status.isLive).length,
+              ),
               booked: day,
               minutes: params.minutes > 0 ? params.minutes : bs.defaultMinutes,
               settings: bs,
@@ -529,10 +534,15 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
                   final DateTime day = DateTime(f.year, f.month, f.day + i);
                   final String key =
                       '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
-                  final periods = hours.on(day, branchId: params.branchId);
                   final List<AppointmentEntity> booked = all
                       .where((AppointmentEntity a) => a.date == key)
                       .toList();
+                  // The day's override (specs/011): closed, full or shortened days offer less.
+                  final List<PeriodEntity> periods = hours.openOn(
+                    day,
+                    branchId: params.branchId,
+                    liveCount: booked.where((AppointmentEntity a) => a.status.isLive).length,
+                  );
                   if (bs.policy == BookingPolicy.period ||
                       bs.policy == BookingPolicy.bookingOrder) {
                     final ({int free, bool open, int? firstMin}) places = _placesLeft(
@@ -543,7 +553,7 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
                     );
                     return DayChoice(
                       day: day,
-                      works: periods.isNotEmpty,
+                      works: hours.on(day, branchId: params.branchId).isNotEmpty,
                       free: places.free,
                       open: places.open,
                       firstFreeMin: places.firstMin,
@@ -560,7 +570,7 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
                         );
                   return DayChoice(
                     day: day,
-                    works: periods.isNotEmpty,
+                    works: hours.on(day, branchId: params.branchId).isNotEmpty,
                     free: free.length,
                     firstFreeMin: free.isEmpty ? null : free.first.startsMin,
                   );

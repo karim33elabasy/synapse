@@ -48,6 +48,7 @@ import 'package:synapse/features/desk/presentation/widgets/do_now_list.dart';
 import 'package:synapse/features/desk/presentation/widgets/doctor_card.dart';
 import 'package:synapse/features/desk/presentation/widgets/doctor_day_sheet.dart';
 import 'package:synapse/features/desk/presentation/widgets/to_pay_block.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/day_status_look.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
@@ -790,6 +791,7 @@ class _DeskPageState extends State<DeskPage> {
         nextCalled: waiting.isNotEmpty && waiting.first.status == TicketStatus.called,
         waiting: waiting.length,
         ready: s.signalOf(d.id) != null,
+        dayStatus: dayStatusLook(s.dayStatuses[d.id]),
         openConflicts: s.conflicts.where((c) => c.doctorId == d.id).length,
         onOpenConflict: () => _openConflictOf(d.id),
         waitingForServices:

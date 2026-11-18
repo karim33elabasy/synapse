@@ -9,6 +9,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/policy_sql.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/data/datasources/booking_sql.dart';
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
@@ -18,9 +19,10 @@ import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/doctors/data/models/doctor_day_status_model.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
-import 'package:synapse/features/doctors/domain/rules/schedule_resolver.dart';
+import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 
 /// Appointments on this PC (specs/004 T030). Every write is one transaction with its event and
 /// audit rows, so either everything is saved or nothing is.
@@ -65,15 +67,20 @@ class LocalBookingDatasource {
           AppointmentModel.day(date),
         ]),
         (DoctorHours h, List<AppointmentEntity> appts) => <PeriodDay>[
-          for (final PeriodEntity p in ScheduleResolver.periodsOn(h.schedules, h.periods, date))
-            if (p.branchId == branchId)
-              PeriodDay(
-                period: p,
-                appointments: <AppointmentEntity>[
-                  for (final AppointmentEntity a in appts)
-                    if (a.periodId == p.id) a,
-                ],
-              ),
+          // The day's override (closed, a maximum, leaves at, absent: specs/011) hides what is
+          // no longer open to new bookings.
+          for (final PeriodEntity p in h.openOn(
+            date,
+            branchId: branchId,
+            liveCount: appts.where((AppointmentEntity a) => a.status.isLive).length,
+          ))
+            PeriodDay(
+              period: p,
+              appointments: <AppointmentEntity>[
+                for (final AppointmentEntity a in appts)
+                  if (a.periodId == p.id) a,
+              ],
+            ),
         ],
       );
 
@@ -100,14 +107,22 @@ class LocalBookingDatasource {
   Stream<BookingSettings?> watchDoctorSettings(String doctorId, BookingSettings fallback) =>
       PolicySql.watchResolved(db, branchId: identity.branchId, doctorId: doctorId);
 
-  Stream<DoctorHours> watchDoctorHours(String doctorId) => combineLatest2(
+  Stream<DoctorHours> watchDoctorHours(String doctorId) => combineLatest3(
     db.watch(BookingSql.schedules, parameters: <Object?>[doctorId]),
     db.watch(BookingSql.periods, parameters: <Object?>[doctorId]),
-    (List<DbRow> s, List<DbRow> p) => DoctorHours(
+    db.watch(DoctorDayStatusModel.ofDoctorFrom, parameters: <Object?>[doctorId, _yesterday]),
+    (List<DbRow> s, List<DbRow> p, List<DbRow> d) => DoctorHours(
       schedules: s.map(ScheduleModel.fromRow).toList(),
       periods: p.map(PeriodModel.fromRow).toList(),
+      dayStatuses: d.map(DoctorDayStatusModel.fromRow).toList(),
     ),
   );
+
+  /// The day before the clinic's today: overrides older than that no longer matter.
+  String get _yesterday {
+    final DateTime t = ClinicTime.at(clock.now(), ClinicTime.clinicZone).date;
+    return ScheduleModel.formatDate(DateTime(t.year, t.month, t.day - 1));
+  }
 
   /// Suggests new visit or follow-up for [contactId] with [doctorId] on [day] (specs/visit-flow §3).
   Future<VisitAdvice> advise(String contactId, String doctorId, DateTime day) async {
@@ -230,6 +245,43 @@ class LocalBookingDatasource {
     ])).map(PeriodModel.fromRow).toList(),
   );
 
+  /// Refuses a NEW booking when reception closed the doctor's day, its maximum is reached, the
+  /// time is after the doctor leaves, or the doctor is not available (specs/011). Throws the
+  /// failure; the server trigger `_appointment_doctor_day_guard` checks the same.
+  Future<void> _checkDayStatus(DbTransaction tx, BookParams p, {required bool inPeriod}) async {
+    final String day = AppointmentModel.day(p.date);
+    final DbRow? row = await tx.getOptional(DoctorDayStatusModel.one, <Object?>[
+      p.doctorId,
+      p.branchId,
+      day,
+    ]);
+    if (row == null) {
+      return;
+    }
+    final DbRow? n = await tx.getOptional(
+      'SELECT COUNT(*) AS n FROM ${Tables.appointments} WHERE doctor_id = ? AND branch_id = ? '
+      "AND date = ? AND status NOT IN ('cancelled', 'no_show') AND deleted_at IS NULL",
+      <Object?>[p.doctorId, p.branchId, day],
+    );
+    final DayRefusal? refusal = DayStatusRules.refuseNew(
+      DoctorDayStatusModel.fromRow(row),
+      liveCount: (n?['n'] as num?)?.toInt() ?? 0,
+      startsMin: inPeriod ? null : p.startsMin,
+      endsMin: inPeriod ? null : p.startsMin + p.minutes,
+      urgent: p.kind == AppointmentKind.urgent,
+    );
+    switch (refusal) {
+      case null:
+        return;
+      case DayRefusal.closed:
+        throw const DoctorDayClosedFailure();
+      case DayRefusal.full:
+        throw const DoctorDayFullFailure();
+      case DayRefusal.leaves:
+        throw const DoctorLeavesEarlyFailure();
+    }
+  }
+
   /// Checks a fixed time against the doctor's hours and day, inside [tx]. Throws the failure.
   Future<void> _checkTime(
     DbTransaction tx, {
@@ -289,6 +341,7 @@ class LocalBookingDatasource {
           p.bookingMode == AppointmentBookingMode.bookingOrder;
       final int from = p.startsMin;
       final int to = p.startsMin + p.minutes;
+      await _checkDayStatus(tx, p, inPeriod: inPeriod);
       if (!inPeriod) {
         await _checkTime(
           tx,

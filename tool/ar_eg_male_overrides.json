@@ -75,6 +75,10 @@
     "female": "خليكي مسجّلة",
     "male": "خليك مسجّل"
   },
+  "doctors.day.act.stop": {
+    "female": "وقّفي الحجز النهارده",
+    "male": "وقّف الحجز النهارده"
+  },
   "doctors.period.add": {
     "female": "أضيفي فترة",
     "male": "أضف فترة"

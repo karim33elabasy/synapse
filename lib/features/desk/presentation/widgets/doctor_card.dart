@@ -34,8 +34,12 @@ class DoctorCard extends StatelessWidget {
     this.enterHint = false,
     this.nextCalled = false,
     this.onOpenQueue,
+    this.dayStatus,
     super.key,
   });
+
+  /// Today's override as a chip: "Bookings closed", "Max 20", "Leaves 3:00 pm" (specs/011).
+  final (String, AppTone)? dayStatus;
 
   final String doctorId;
   final String name;
@@ -108,6 +112,12 @@ class DoctorCard extends StatelessWidget {
                         key: ValueKey<String>('doctor_ready_$doctorId'),
                         label: DeskStrings.deskReady.tr(),
                         tone: AppTone.success,
+                      ),
+                    if (dayStatus != null)
+                      AppStatusChip(
+                        key: ValueKey<String>('doctor_day_status_$doctorId'),
+                        label: dayStatus!.$1,
+                        tone: dayStatus!.$2,
                       ),
                     if (periodLoad != null)
                       AppStatusChip(

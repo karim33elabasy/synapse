@@ -1,0 +1,505 @@
+import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_policy.dart';
+import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
+import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
+import 'package:synapse/features/doctor_day/domain/repo/doctor_day_repo.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/queue/domain/params/queue_params.dart';
+import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+
+/// The cancel reason code written on every booking the absence changes.
+const String kDoctorAbsentReason = 'doctor_absent';
+
+bool _canManage(CurrentMember? m) => m != null && m.can(Permission.appointmentsManage);
+
+class WatchDayBoardUsecase extends StreamUsecase<DayBoard, ({String branchId, String date})> {
+  const WatchDayBoardUsecase({required this.repo});
+
+  final DoctorDayRepo repo;
+
+  @override
+  Stream<Either<Failure, DayBoard>> call({required ({String branchId, String date}) params}) =>
+      repo.watchBoard(params.branchId, params.date);
+}
+
+/// "Stop new bookings today", "Not available today" and "Back today" (specs/011, first slice).
+class SetDoctorDayStatusUsecase
+    extends MainUsecase<Unit, ({CurrentMember? member, DoctorDayStatus status})> {
+  const SetDoctorDayStatusUsecase({required this.repo});
+
+  final DoctorDayRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({
+    required ({CurrentMember? member, DoctorDayStatus status}) params,
+  }) async {
+    if (!_canManage(params.member)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    final DoctorDayStatus s = params.status;
+    final Failure? invalid = switch (s.kind) {
+      DayStatusKind.limited when (s.maxBookings ?? 0) < 1 || (s.maxBookings ?? 0) > 500 =>
+        const ValidationFailure(field: 'max_bookings', messageKey: 'errors.required'),
+      DayStatusKind.leavesAt when s.leavesAtMin == null => const ValidationFailure(
+        field: 'leaves_at',
+        messageKey: 'errors.required',
+      ),
+      DayStatusKind.absent when s.reason == null => const ReasonRequiredFailure(),
+      DayStatusKind.absent
+          when s.reason == DayAbsenceReason.other && (s.reasonText ?? '').trim().isEmpty =>
+        const ReasonRequiredFailure(),
+      _ => null,
+    };
+    if (invalid != null) {
+      return Left<Failure, Unit>(invalid);
+    }
+    return repo.setStatus(s);
+  }
+}
+
+class WatchAffectedUsecase
+    extends
+        StreamUsecase<List<AffectedPatient>, ({String doctorId, String branchId, String date})> {
+  const WatchAffectedUsecase({required this.repo});
+
+  final DoctorDayRepo repo;
+
+  @override
+  Stream<Either<Failure, List<AffectedPatient>>> call({
+    required ({String doctorId, String branchId, String date}) params,
+  }) => repo.watchAffected(params.doctorId, params.branchId, params.date);
+}
+
+class NextPlacesParams {
+  const NextPlacesParams({
+    required this.doctorId,
+    required this.branchId,
+    required this.from,
+    this.minutes = 0,
+    this.days = 14,
+    this.count = 40,
+  });
+
+  final String doctorId;
+  final String branchId;
+
+  /// The first day looked at.
+  final DateTime from;
+
+  /// The visit length; 0 uses the doctor's default.
+  final int minutes;
+  final int days;
+  final int count;
+}
+
+/// The doctor's next free times (or periods with room), from [NextPlacesParams.from] on.
+class NextFreePlacesUsecase extends MainUsecase<List<FreePlace>, NextPlacesParams> {
+  const NextFreePlacesUsecase({
+    required this.policy,
+    required this.freeTimes,
+    required this.periods,
+  });
+
+  final WatchResolvedPolicyUsecase policy;
+  final WatchFreeTimesUsecase freeTimes;
+  final WatchDoctorPeriodsUsecase periods;
+
+  @override
+  Future<Either<Failure, List<FreePlace>>> call({required NextPlacesParams params}) async {
+    final Either<Failure, BookingSettings> s = await policy(
+      params: (doctorId: params.doctorId, branchId: params.branchId),
+    ).first;
+    return s.fold(Left<Failure, List<FreePlace>>.new, (BookingSettings bs) async {
+      final List<FreePlace> out = <FreePlace>[];
+      if (bs.policy == BookingPolicy.walkIn) {
+        return Right<Failure, List<FreePlace>>(out);
+      }
+      final bool byPeriod =
+          bs.policy == BookingPolicy.period || bs.policy == BookingPolicy.bookingOrder;
+      final DateTime f = params.from;
+      for (int i = 0; i < params.days && out.length < params.count; i++) {
+        final DateTime day = DateTime(f.year, f.month, f.day + i);
+        if (byPeriod) {
+          final Either<Failure, List<PeriodDay>> r = await periods(
+            params: (doctorId: params.doctorId, branchId: params.branchId, date: day),
+          ).first;
+          for (final PeriodDay pd in r.getOrElse(() => const <PeriodDay>[])) {
+            final int taken = pd.appointments
+                .where((AppointmentEntity a) => a.status.isLive && !a.isWalkIn)
+                .length;
+            final int? max = bs.periodMax;
+            if (max != null && taken >= max) {
+              continue;
+            }
+            out.add(
+              FreePlace(
+                day: day,
+                startsMin: pd.period.startsMin,
+                period: pd.period,
+                left: max == null ? null : max - taken,
+              ),
+            );
+          }
+        } else {
+          final Either<Failure, List<FreeTime>> r = await freeTimes(
+            params: FreeTimesParams(
+              doctorId: params.doctorId,
+              branchId: params.branchId,
+              day: day,
+              minutes: params.minutes,
+            ),
+          ).first;
+          for (final FreeTime t in r.getOrElse(() => const <FreeTime>[])) {
+            if (out.length >= params.count) {
+              break;
+            }
+            out.add(FreePlace(day: day, startsMin: t.startsMin));
+          }
+        }
+      }
+      return Right<Failure, List<FreePlace>>(out);
+    });
+  }
+}
+
+class ApplyAbsenceParams {
+  const ApplyAbsenceParams({
+    required this.member,
+    required this.branchId,
+    required this.today,
+    required this.nowMin,
+    required this.reasonText,
+    required this.decisions,
+  });
+
+  final CurrentMember? member;
+  final String branchId;
+  final DateTime today;
+  final int nowMin;
+
+  /// Written on every change, e.g. "Doctor absent – emergency".
+  final String reasonText;
+  final List<(AffectedPatient, PatientDecision)> decisions;
+}
+
+/// Applies one decision per affected patient with the normal booking and queue use cases, so each
+/// change writes its own audit row and history event. Returns one result per patient; a failed one
+/// is reported, the others still go through.
+class ApplyAbsenceUsecase extends MainUsecase<List<AppliedChange>, ApplyAbsenceParams> {
+  const ApplyAbsenceUsecase({
+    required this.repo,
+    required this.policy,
+    required this.freeTimes,
+    required this.periods,
+    required this.reschedule,
+    required this.cancel,
+    required this.book,
+    required this.bookPeriod,
+    required this.undoArrival,
+  });
+
+  final DoctorDayRepo repo;
+  final WatchResolvedPolicyUsecase policy;
+  final WatchFreeTimesUsecase freeTimes;
+  final WatchDoctorPeriodsUsecase periods;
+  final RescheduleAppointmentUsecase reschedule;
+  final CancelAppointmentUsecase cancel;
+  final BookAppointmentUsecase book;
+  final BookPeriodUsecase bookPeriod;
+  final UndoArrivalUsecase undoArrival;
+
+  @override
+  Future<Either<Failure, List<AppliedChange>>> call({required ApplyAbsenceParams params}) async {
+    if (!_canManage(params.member)) {
+      return const Left<Failure, List<AppliedChange>>(NotAllowedFailure());
+    }
+    final List<AppliedChange> out = <AppliedChange>[];
+    for (final (AffectedPatient p, PatientDecision d) in params.decisions) {
+      out.add(await _one(params, p, d));
+    }
+    return Right<Failure, List<AppliedChange>>(out);
+  }
+
+  Future<AppliedChange> _one(ApplyAbsenceParams ps, AffectedPatient p, PatientDecision d) async {
+    AppliedChange fail(Failure f) => AppliedChange(patient: p, decision: d, failure: f);
+    final AppointmentEntity a = p.appointment;
+    switch (d.kind) {
+      case DecisionKind.cancel:
+        final Either<Failure, Unit> r = await _cancel(ps, a);
+        return r.fold(fail, (_) => AppliedChange(patient: p, decision: d));
+      case DecisionKind.sendHome:
+        final Either<Failure, Unit> r = await _sendHome(ps, p);
+        return r.fold(fail, (_) => AppliedChange(patient: p, decision: d));
+      case DecisionKind.otherDoctor:
+        final String? to = d.doctorId;
+        if (to == null) {
+          return fail(const NoPlaceFailure());
+        }
+        if (p.ticket != null) {
+          final Either<Failure, Unit> r = await repo.moveTicketToDoctor(
+            ticket: p.ticket!,
+            toDoctorId: to,
+            reasonCode: kDoctorAbsentReason,
+            reasonText: ps.reasonText,
+          );
+          return r.fold(fail, (_) => AppliedChange(patient: p, decision: d, doctorId: to));
+        }
+        return _toOtherDoctor(ps, p, d, to);
+      case DecisionKind.sameDoctorLater:
+        final FreePlace? place = d.place;
+        if (place == null || p.ticket != null) {
+          return fail(const NoPlaceFailure());
+        }
+        final Either<Failure, BookingSettings> s = await policy(
+          params: (doctorId: a.doctorId, branchId: a.branchId),
+        ).first;
+        return s.fold(fail, (BookingSettings bs) async {
+          final Either<Failure, Unit> r = await _move(ps, a, a.doctorId, bs, place);
+          return r.fold(
+            fail,
+            (_) => AppliedChange(
+              patient: p,
+              decision: d,
+              day: place.day,
+              startsMin: place.startsMin,
+              doctorId: a.doctorId,
+            ),
+          );
+        });
+    }
+  }
+
+  Future<Either<Failure, Unit>> _cancel(ApplyAbsenceParams ps, AppointmentEntity a) => cancel(
+    params: CancelParams(
+      member: ps.member,
+      appointment: a,
+      reasonCode: kDoctorAbsentReason,
+      reasonText: ps.reasonText,
+    ),
+  );
+
+  Future<Either<Failure, Unit>> _sendHome(ApplyAbsenceParams ps, AffectedPatient p) async {
+    final Either<Failure, Unit> undone = await undoArrival(
+      params: TicketActionParams(
+        member: ps.member,
+        ticket: p.ticket!,
+        reasonCode: kDoctorAbsentReason,
+        reasonText: ps.reasonText,
+      ),
+    );
+    if (undone.isLeft() || p.appointment.isWalkIn) {
+      return undone;
+    }
+    // The arrival is undone: the booking is back to booked, and can now be cancelled.
+    return _cancel(ps, _booked(p.appointment));
+  }
+
+  /// Another doctor today: the first free time from the booked one (or from now), or the first
+  /// period with room.
+  Future<AppliedChange> _toOtherDoctor(
+    ApplyAbsenceParams ps,
+    AffectedPatient p,
+    PatientDecision d,
+    String to,
+  ) async {
+    AppliedChange fail(Failure f) => AppliedChange(patient: p, decision: d, failure: f);
+    final AppointmentEntity a = p.appointment;
+    final DateTime day = DateTime.parse(a.date);
+    final Either<Failure, BookingSettings> s = await policy(
+      params: (doctorId: to, branchId: a.branchId),
+    ).first;
+    return s.fold(fail, (BookingSettings bs) async {
+      final bool isToday = day == ps.today;
+      final FreePlace? place = await _firstPlace(
+        bs,
+        doctorId: to,
+        branchId: a.branchId,
+        day: day,
+        minutes: _length(a, bs),
+        fromMin: isToday ? (a.startsMin ?? ps.nowMin).clamp(ps.nowMin, 24 * 60) : a.startsMin,
+        notBeforeMin: isToday ? ps.nowMin : null,
+      );
+      if (place == null) {
+        return fail(const NoPlaceFailure());
+      }
+      final Either<Failure, Unit> r = await _move(ps, a, to, bs, place);
+      return r.fold(
+        fail,
+        (_) => AppliedChange(
+          patient: p,
+          decision: d,
+          day: day,
+          startsMin: place.startsMin,
+          doctorId: to,
+        ),
+      );
+    });
+  }
+
+  Future<FreePlace?> _firstPlace(
+    BookingSettings bs, {
+    required String doctorId,
+    required String branchId,
+    required DateTime day,
+    required int minutes,
+    int? fromMin,
+    int? notBeforeMin,
+  }) async {
+    if (bs.policy == BookingPolicy.walkIn) {
+      return null;
+    }
+    if (bs.policy == BookingPolicy.period || bs.policy == BookingPolicy.bookingOrder) {
+      final Either<Failure, List<PeriodDay>> r = await periods(
+        params: (doctorId: doctorId, branchId: branchId, date: day),
+      ).first;
+      for (final PeriodDay pd in r.getOrElse(() => const <PeriodDay>[])) {
+        final PeriodEntity per = pd.period;
+        if (notBeforeMin != null && per.startsMin + per.lengthMin <= notBeforeMin) {
+          continue;
+        }
+        final int taken = pd.appointments
+            .where((AppointmentEntity x) => x.status.isLive && !x.isWalkIn)
+            .length;
+        final int? max = bs.periodMax;
+        if (max == null || taken < max) {
+          return FreePlace(day: day, startsMin: per.startsMin, period: per);
+        }
+      }
+      return null;
+    }
+    final Either<Failure, List<FreeTime>> r = await freeTimes(
+      params: FreeTimesParams(
+        doctorId: doctorId,
+        branchId: branchId,
+        day: day,
+        minutes: minutes,
+        notBeforeMin: notBeforeMin,
+      ),
+    ).first;
+    final List<FreeTime> free = r.getOrElse(() => const <FreeTime>[]);
+    if (free.isEmpty) {
+      return null;
+    }
+    final int from = fromMin ?? 0;
+    final FreeTime pick = free.firstWhere(
+      (FreeTime t) => t.startsMin >= from,
+      orElse: () => free.first,
+    );
+    return FreePlace(day: day, startsMin: pick.startsMin);
+  }
+
+  static int _length(AppointmentEntity a, BookingSettings bs) =>
+      (a.startsMin != null && a.endsMin != null)
+      ? (a.endsMin! - a.startsMin!) % (24 * 60)
+      : bs.defaultMinutes;
+
+  /// Moves [a] to [doctorId] at [place]: a clock-time booking moving to a clock time is rescheduled
+  /// (same booking); any other move books the new place first, then cancels the old booking.
+  Future<Either<Failure, Unit>> _move(
+    ApplyAbsenceParams ps,
+    AppointmentEntity a,
+    String doctorId,
+    BookingSettings bs,
+    FreePlace place,
+  ) async {
+    final bool fixed = a.bookingMode == AppointmentBookingMode.fixedTime && a.startsMin != null;
+    if (fixed && !place.isPeriod) {
+      return reschedule(
+        params: RescheduleParams(
+          member: ps.member,
+          appointment: a,
+          doctorId: doctorId == a.doctorId ? null : doctorId,
+          date: place.day,
+          startsMin: place.startsMin,
+          settings: bs,
+        ),
+      );
+    }
+    final String note = ps.reasonText;
+    final Either<Failure, Unit> booked;
+    if (place.isPeriod) {
+      final Either<Failure, BookPeriodOutcome> r = await bookPeriod(
+        params: BookPeriodParams(
+          member: ps.member,
+          contactId: a.contactId,
+          doctorId: doctorId,
+          branchId: a.branchId,
+          date: place.day,
+          period: place.period!,
+          mode: bs.policy == BookingPolicy.bookingOrder
+              ? AppointmentBookingMode.bookingOrder
+              : AppointmentBookingMode.period,
+          itemId: a.itemId,
+          kind: a.kind == AppointmentKind.walkIn ? AppointmentKind.newVisit : a.kind,
+          source: a.source,
+          notes: note,
+          sameDayConfirmed: true,
+        ),
+      );
+      booked = r.fold(
+        Left<Failure, Unit>.new,
+        (BookPeriodOutcome o) => o.id == null
+            ? const Left<Failure, Unit>(NoPlaceFailure())
+            : const Right<Failure, Unit>(unit),
+      );
+    } else {
+      final Either<Failure, String> r = await book(
+        params: BookParams(
+          member: ps.member,
+          contactId: a.contactId,
+          doctorId: doctorId,
+          branchId: a.branchId,
+          date: place.day,
+          startsMin: place.startsMin,
+          minutes: _length(a, bs),
+          settings: bs,
+          itemId: a.itemId,
+          kind: a.kind == AppointmentKind.walkIn ? AppointmentKind.newVisit : a.kind,
+          source: a.source,
+          notes: note,
+          sameDayConfirmed: true,
+        ),
+      );
+      booked = r.map((_) => unit);
+    }
+    if (booked.isLeft()) {
+      return booked;
+    }
+    return _cancel(ps, a);
+  }
+
+  static AppointmentEntity _booked(AppointmentEntity a) => AppointmentEntity(
+    id: a.id,
+    branchId: a.branchId,
+    doctorId: a.doctorId,
+    contactId: a.contactId,
+    kind: a.kind,
+    source: a.source,
+    date: a.date,
+    status: a.confirmState == ConfirmState.confirmed
+        ? AppointmentStatus.confirmed
+        : AppointmentStatus.booked,
+    itemId: a.itemId,
+    startsMin: a.startsMin,
+    endsMin: a.endsMin,
+    confirmState: a.confirmState,
+    notes: a.notes,
+    patientName: a.patientName,
+    patientPhone: a.patientPhone,
+    doctorName: a.doctorName,
+    serviceName: a.serviceName,
+    bookingMode: a.bookingMode,
+    periodId: a.periodId,
+    bookingNo: a.bookingNo,
+  );
+}

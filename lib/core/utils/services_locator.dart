@@ -127,6 +127,10 @@ import 'package:synapse/features/dev_gallery/data/datasources/test_clinic_dataso
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
+import 'package:synapse/features/doctor_day/data/doctor_day_repo_impl.dart';
+import 'package:synapse/features/doctor_day/data/local_doctor_day_datasource.dart';
+import 'package:synapse/features/doctor_day/domain/repo/doctor_day_repo.dart';
+import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
 import 'package:synapse/features/doctors/data/datasources/local_doctors_datasource.dart';
 import 'package:synapse/features/doctors/data/repo/doctors_repo_impl.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
@@ -302,6 +306,10 @@ void registerDependencies({
   );
   getIt.registerLazySingleton<LocalDoctorsDatasource>(
     () => LocalDoctorsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  // Doctor absence (specs/011, first slice)
+  getIt.registerLazySingleton<LocalDoctorDayDatasource>(
+    () => LocalDoctorDayDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
   getIt.registerLazySingleton<MainPatientsDatasource>(
     () =>
@@ -734,6 +742,7 @@ void registerDependencies({
   getIt.registerLazySingleton<CatalogRepo>(() => CatalogRepoImpl(datasource: getIt()));
   // Doctors (slice 003)
   getIt.registerLazySingleton<DoctorsRepo>(() => DoctorsRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton<DoctorDayRepo>(() => DoctorDayRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<PatientFilterRepo>(() => PatientFilterRepoImpl(datasource: getIt()));
   // slice 009 patients
@@ -800,6 +809,26 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchClinicCalendarUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchBranchesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchTodayUsecase(repo: getIt(), clock: getIt()));
+  // Doctor absence (specs/011, first slice)
+  getIt.registerLazySingleton(() => WatchDayBoardUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetDoctorDayStatusUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchAffectedUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => NextFreePlacesUsecase(policy: getIt(), freeTimes: getIt(), periods: getIt()),
+  );
+  getIt.registerLazySingleton(
+    () => ApplyAbsenceUsecase(
+      repo: getIt(),
+      policy: getIt(),
+      freeTimes: getIt(),
+      periods: getIt(),
+      reschedule: getIt(),
+      cancel: getIt(),
+      book: getIt(),
+      bookPeriod: getIt(),
+      undoArrival: getIt(),
+    ),
+  );
   getIt.registerLazySingleton(() => WatchBranchWeekUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetBranchPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ResolvePriceUsecase(repo: getIt()));

@@ -97,6 +97,7 @@ import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart'
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
+import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
@@ -1184,7 +1185,11 @@ abstract class AppRouter {
                           watchCurrencyUsecase: getIt(),
                           watchOwnPricesUsecase: getIt(),
                         )..watch(id),
-                        child: DoctorProfileScreen(doctorId: id, actions: _doctorActions(c, lock)),
+                        child: DoctorProfileScreen(
+                          doctorId: id,
+                          actions: _doctorActions(c, lock),
+                          openHours: s.uri.queryParameters['tab'] == 'hours',
+                        ),
                       ),
                     ),
                   ),
@@ -1703,6 +1708,17 @@ abstract class AppRouter {
     watchBranchWeekUsecase: getIt(),
     watchSyncStatusUsecase: getIt(),
     setFollowUpUsecase: getIt(),
+    dayActions: DoctorDayActions(
+      member: lock ? _currentMember(c) : null,
+      canManage: lock && _can(c, Permission.appointmentsManage),
+      clock: getIt(),
+      watchBoard: getIt(),
+      setStatus: getIt(),
+      watchAffected: getIt(),
+      nextPlaces: getIt(),
+      apply: getIt(),
+      dayChoices: getIt(),
+    ),
   );
 
   /// What the member working now may set up; the setup guide leaves the other pages out.

@@ -736,3 +736,20 @@ results so everything rolls back.
 - `merge_row` rules: `task_routines` needs `tasks.manage`; `reminder_calls` needs `appointments.manage`. `staff_tasks`: with `tasks.manage` anything; without it only a task assigned to the caller (existing row: only `status`, `done_by`, `done_at`, `problem_note` may change; a new row only as the day of a routine assigned to them; never `cancelled`). `done_by` must be the caller (`actor_mismatch`); status `problem` needs a `problem_note` (`problem_needs_note`). Unchanged values re-sent with a whole row are ignored (`20261123100400`).
 - `set_clinic_rules` accepts `call_reminders`: at most 10 of `{when: before|after, amount, unit: minutes (≤600) | hours (≤72) | days (≤60), label?: ≤80}`; the list replaces the old one; empty = off.
 - Verified on dev as the owner and the receptionist (rolled back): owner writes routines and tasks, saves reminders; a bad reminder is refused (`invalid_value`); the receptionist cannot write a routine or a new task (`not_allowed`), marks a role task done, a problem without a note is refused (`problem_needs_note`), with a note accepted, renaming refused, a task of someone else refused, `done_by` of another member refused (`actor_mismatch`), a routine day accepted (also when two PCs send the same row), a branch task done, `cancelled` refused, a reminder call row accepted.
+
+## Doctor absence, first slice (specs/011)
+
+- Table `doctor_day_status`: one live row per (org, branch, doctor, date) — `status` available / closed /
+  limited / leaves_at / absent, `max_bookings` (1–500, limited), `leaves_at` ("HH:MM", leaves_at),
+  `reason_code` emergency / sick / other (absent; `other` needs `reason_text`). The app makes the id
+  (`uuid v5(org, 'doctor_day|branch|doctor|date')`) so two PCs write the same row. RLS select by
+  `my_org_ids()`, no write policies: written only through `merge_row` (`appointments.manage`).
+  In the publication and in `powersync/sync-config.yaml` (the owner deploys it).
+- Trigger `appointments_doctor_day` (before insert on `appointments`, `_appointment_doctor_day_guard`):
+  a NEW appointment is refused with P0001 `doctor_day_closed` (closed or absent), `doctor_day_full`
+  (limited: the day's non-cancelled appointments ≥ max) or `doctor_leaves_early` (a clock time at or
+  after `leaves_at`, or a walk-in after it in clinic time). Urgent visits pass unless the doctor is
+  absent. Updates (moves, cancels) are never refused here.
+- Audit: entity `doctor_day_status`, actions `doctor_day_status_set` and `queue_doctor_changed` (a
+  waiting patient moved to another doctor's queue), added to the live checks by reading them.
+| 2026-11-18 | 011 | Migration `20261123300000_doctor_day_status` applied to dev: table `doctor_day_status` (RLS, publication, merge_row whitelist with `appointments.manage`), booking guard trigger `appointments_doctor_day`, audit entity/actions. Checked as the receptionist in a rolled-back block: closed → walk-in refused `doctor_day_closed`; limited at the day's count → `doctor_day_full`; absent → even urgent refused; absent without a reason refused by the check; back to available → walk-in accepted; audit rows `doctor_day_status_set` and `queue_doctor_changed` accepted. Deploy `powersync/sync-config.yaml` |
