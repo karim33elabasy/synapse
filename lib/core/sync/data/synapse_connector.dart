@@ -234,6 +234,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.staffTasks:
       case Tables.reminderCalls:
       case Tables.callItems:
+      case Tables.moneyTasks:
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -315,6 +316,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     'branch_ids',
     'follow_up',
     'weekdays',
+    'plan',
   };
   static const Set<String> _booleanColumns = <String>{
     'is_active',

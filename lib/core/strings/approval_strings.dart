@@ -47,4 +47,5 @@ abstract class ApprovalStrings {
   static const String approvalsReasonUsed = 'approvals.reason_used';
   static const String approvalKindOverbook = 'approval.kind.overbook';
   static const String approvalOverbookSubject = 'approval.overbook.subject';
+  static const String approvalsCollectOver = 'approvals.collect_over';
 }

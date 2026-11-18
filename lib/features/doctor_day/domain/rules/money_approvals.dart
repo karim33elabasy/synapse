@@ -1,40 +1,21 @@
-import 'package:equatable/equatable.dart';
 import 'package:synapse/core/approvals/domain/entities/approval.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
+import 'package:synapse/features/doctor_day/domain/entities/money_task.dart';
 
-/// One manager's approval the money of a moved or sent-home patient needs (specs/007 T043): a
-/// refund of one payment (or of the credit it leaves) or the void of one bill.
-class MoneyAsk extends Equatable {
-  const MoneyAsk({
-    required this.kind,
-    required this.entity,
-    required this.entityId,
-    this.amountMinor,
-  });
+export 'package:synapse/features/doctor_day/domain/entities/money_task.dart' show MoneyAsk;
 
-  final ApprovalKind kind;
-
-  /// `payments` or `invoices`, as the approvals name them.
-  final String entity;
-  final String entityId;
-  final int? amountMinor;
-
-  @override
-  List<Object?> get props => <Object?>[kind, entity, entityId, amountMinor];
-}
-
-/// Which approvals a member without billing.refund / billing.void needs for one money choice.
-/// Pure; [SettleMoneyUsecase] cites the same rows, so each refund and void finds its approval.
+/// Which approvals a member without billing.refund / billing.void / billing.collect needs for one
+/// money choice. Pure; [SettleMoneyUsecase] writes the same rows (by [MoneyRowIds]), so each refund,
+/// void and deposit finds its approval.
 abstract class MoneyApprovals {
-  /// [creditIds] are the ids the credit rows will take (payment id → credit id), needed when part
-  /// of the credit is given back now ([MoneyChoice.refundDifference]).
   static List<MoneyAsk> asks({
     required PaidVisit paid,
     required MoneyChoice choice,
     required bool canRefund,
     required bool canVoid,
+    required MoneyRowIds ids,
+    bool canCollect = true,
     int differenceMinor = 0,
-    Map<String, String> creditIds = const <String, String>{},
   }) {
     final List<MoneyAsk> out = <MoneyAsk>[];
     if (!canRefund) {
@@ -53,27 +34,50 @@ abstract class MoneyApprovals {
     }
     if (!canVoid) {
       for (final String id in paid.invoiceIds) {
-        out.add(MoneyAsk(kind: ApprovalKind.voidBill, entity: 'invoices', entityId: id));
+        // The server wants an amount on a void request: what was paid on the bill.
+        int paidOnIt = 0;
+        for (final PaidPayment p in paid.payments) {
+          if (p.invoiceId == id) {
+            paidOnIt += p.amountMinor;
+          }
+        }
+        out.add(
+          MoneyAsk(
+            kind: ApprovalKind.voidBill,
+            entity: 'invoices',
+            entityId: id,
+            amountMinor: paidOnIt,
+          ),
+        );
       }
     }
     if (!canRefund && choice == MoneyChoice.refundDifference) {
       int left = differenceMinor;
       for (final PaidPayment p in paid.payments) {
-        final String? credit = creditIds[p.id];
         final int take = left < p.netMinor ? left : p.netMinor;
-        if (credit == null || take <= 0) {
+        if (take <= 0) {
           continue;
         }
         out.add(
           MoneyAsk(
             kind: ApprovalKind.refund,
             entity: 'payments',
-            entityId: credit,
+            entityId: ids.creditOf(p.id),
             amountMinor: take,
           ),
         );
         left -= take;
       }
+    }
+    if (!canCollect && choice == MoneyChoice.collectDifference && differenceMinor > 0) {
+      out.add(
+        MoneyAsk(
+          kind: ApprovalKind.collect,
+          entity: 'payments',
+          entityId: ids.deposit,
+          amountMinor: differenceMinor,
+        ),
+      );
     }
     return out;
   }

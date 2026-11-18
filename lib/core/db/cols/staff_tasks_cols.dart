@@ -81,3 +81,24 @@ abstract class CallItemsCols {
   /// `open` or `closed` (the absence was undone).
   static const String status = 'status';
 }
+
+/// `money_tasks`: the money of a moved or sent-home patient waiting for a manager (specs/011).
+abstract class MoneyTasksCols {
+  static const String branchId = 'branch_id';
+  static const String appointmentId = 'appointment_id';
+  static const String contactId = 'contact_id';
+
+  /// `refund`, `keep_credit`, `collect_difference` or `refund_difference`.
+  static const String choice = 'choice';
+  static const String differenceMinor = 'difference_minor';
+
+  /// JSON: payments, invoice_ids, currency and the approvals asked (asks).
+  static const String plan = 'plan';
+  static const String reasonText = 'reason_text';
+  static const String requestedBy = 'requested_by';
+
+  /// `waiting`, `done` or `dropped`.
+  static const String status = 'status';
+  static const String doneBy = 'done_by';
+  static const String doneAt = 'done_at';
+}

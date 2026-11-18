@@ -573,11 +573,16 @@ class LocalBillingDatasource implements ArrivalHooks {
 
   Future<String> deposit(DepositParams p) {
     return db.writeTransaction((DbTransaction tx) async {
+      final String? done = await _receiptOf(tx, p.id);
+      if (done != null) {
+        return done;
+      }
       final String currency = await _currency(tx);
       final PaymentMethodEntity m = await _method(tx, p.methodId, p.reference);
       final String receipt = await numbering.nextReceiptNumber(tx);
       await _insertPayment(
         tx,
+        id: p.id,
         receiptNo: receipt,
         groupId: _uuid.v4(),
         kind: 'deposit',
@@ -587,6 +592,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         amountMinor: p.amountMinor,
         methodId: m.id,
         reference: p.reference,
+        approvalId: p.approvalId,
       );
       await tx.insertEvent(
         contactId: p.contactId,
@@ -599,6 +605,13 @@ class LocalBillingDatasource implements ArrivalHooks {
 
   Future<void> voidInvoice(VoidInvoiceParams p) {
     return db.writeTransaction((DbTransaction tx) async {
+      if (p.id != null &&
+          await tx.getOptional('SELECT id FROM ${Tables.invoiceVoids} WHERE id = ?', <Object?>[
+                p.id,
+              ]) !=
+              null) {
+        return;
+      }
       final DbRow? inv = await tx.getOptional(
         'SELECT contact_id FROM ${Tables.invoices} WHERE id = ?',
         <Object?>[p.invoiceId],
@@ -614,6 +627,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         contactId: inv['contact_id'] as String,
         enforce: true,
         approvalId: p.approvalId,
+        id: p.id,
       );
     });
   }
@@ -621,6 +635,10 @@ class LocalBillingDatasource implements ArrivalHooks {
   /// Refunds all or part of a payment (a negative row that points at it). Returns the receipt number.
   Future<String> refund(RefundParams p) {
     return db.writeTransaction((DbTransaction tx) async {
+      final String? done = await _receiptOf(tx, p.id);
+      if (done != null) {
+        return done;
+      }
       final DbRow? pay = await tx.getOptional(
         'SELECT * FROM ${Tables.payments} WHERE id = ?',
         <Object?>[p.paymentId],
@@ -649,6 +667,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       final bool toCredit = p.toCredit && kind == 'payment';
       await _insertPayment(
         tx,
+        id: p.id,
         receiptNo: receipt,
         groupId: group,
         kind: 'refund',
@@ -1377,6 +1396,7 @@ class LocalBillingDatasource implements ArrivalHooks {
     required String contactId,
     bool enforce = false,
     String? approvalId,
+    String? id,
   }) async {
     if (enforce) {
       final DbRow? state = await tx.getOptional(
@@ -1395,6 +1415,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       }
     }
     final String voidId = await tx.insert(Tables.invoiceVoids, <String, Object?>{
+      'id': ?id,
       'invoice_id': invoiceId,
       'reason_code': reasonCode,
       'reason_text': _blank(reasonText),
@@ -1608,6 +1629,19 @@ class LocalBillingDatasource implements ArrivalHooks {
       );
     }
     return (receiptNo: receipt, paid: paid);
+  }
+
+  /// The receipt of a payment row already written with [id] (a second run of the same step);
+  /// null when there is none, or no id was chosen ahead.
+  Future<String?> _receiptOf(DbTransaction tx, String? id) async {
+    if (id == null) {
+      return null;
+    }
+    final DbRow? r = await tx.getOptional(
+      'SELECT receipt_no FROM ${Tables.payments} WHERE id = ?',
+      <Object?>[id],
+    );
+    return r == null ? null : (r['receipt_no'] as String? ?? '');
   }
 
   Future<String> _insertPayment(

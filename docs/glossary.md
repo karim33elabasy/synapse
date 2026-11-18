@@ -2916,3 +2916,17 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.day.money.needs_manager` | المدير بس اللي يقدر يرجّع فلوس. اختاري، وبعدين اطلبي من المدير. | Only a manager can give money back. Choose, then ask a manager. |
 | `doctors.day.money.waiting` | مستنيين المدير. هتتعمل لوحدها لما يوافق. | Waiting for a manager. It is done by itself when he agrees. |
 | `doctors.day.money.manager_summary` | فلوس المريض ({}): الدكتور مش موجود | Patient's money ({}): the doctor is away |
+| `approvals.collect_over` | تحصيل {} من المريض | Take {} from the patient |
+| `sync.reason.arrivals_stopped` | حجوزات الدكتور اتقفلت والعيادة مش بتستقبل وصول جديد ساعتها. المريض ما اتسجلش إنه وصل. | The doctor's bookings were closed and the clinic takes no new arrivals then. The patient was not marked Arrived. |
+| `desk.do_now.finish_refund` | تكملة رجوع فلوس {} | Finish refund for {} |
+| `desk.do_now.collect_difference` | تحصيل الفرق من {} | Collect difference from {} |
+| `desk.do_now.money_approved` | المدير وافق | A manager said yes |
+| `desk.act.finish` | تنفيذ | Finish |
+| `doctors.day.money.waiting_anywhere` | اتبعت للمدير. ممكن تقفلي الشاشة: لما يوافق هتظهر في «المطلوب دلوقتي». | Sent to a manager. You can close this: when he agrees, it shows in Do now. |
+| `doctors.day.money.step_title` | فلوس تغيير الدكتور: {} | Money after the doctor change: {} |
+| `doctors.day.money.step_waiting` | مستنيين المدير | Waiting for a manager |
+| `doctors.day.money.step_ready` | المدير وافق. اضغطي «تنفيذ دلوقتي». | A manager said yes. Press Finish now. |
+| `doctors.day.money.step_ready_other` | المدير وافق. اللي طلبها أو مدير يقدر يكمّلها. | A manager said yes. The one who asked, or a manager, can finish it. |
+| `doctors.day.money.step_refused` | المدير رفض. ما اتحركتش فلوس. | A manager said no. No money was moved. |
+| `doctors.day.money.finish_now` | تنفيذ دلوقتي | Finish now |
+| `doctors.day.money.leave_it` | قفل الطلب | Close it |

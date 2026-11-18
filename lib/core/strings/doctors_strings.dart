@@ -238,4 +238,13 @@ abstract class DoctorsStrings {
   static const String dayMoneyNeedsManager = 'doctors.day.money.needs_manager';
   static const String dayMoneyWaiting = 'doctors.day.money.waiting';
   static const String dayMoneyManagerSummary = 'doctors.day.money.manager_summary';
+  static const String dayMoneyWaitingAnywhere = 'doctors.day.money.waiting_anywhere';
+  static const String dayMoneyStepTitle = 'doctors.day.money.step_title';
+  static const String dayMoneyStepWaiting = 'doctors.day.money.step_waiting';
+  static const String dayMoneyStepReady = 'doctors.day.money.step_ready';
+  static const String dayMoneyStepReadyOther = 'doctors.day.money.step_ready_other';
+  static const String dayMoneyStepRefused = 'doctors.day.money.step_refused';
+  static const String dayMoneyFinishNow = 'doctors.day.money.finish_now';
+  static const String dayMoneyLeaveIt = 'doctors.day.money.leave_it';
+
 }

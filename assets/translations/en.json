@@ -1041,7 +1041,8 @@
       "doctor_day_full": "The doctor's maximum for that day was already reached.",
       "doctor_leaves_early": "The doctor leaves before that time on that day.",
       "branch_not_allowed": "This task is for a branch you do not work in.",
-      "assignee_not_in_branch": "The person or role chosen for this task does not work in its branch."
+      "assignee_not_in_branch": "The person or role chosen for this task does not work in its branch.",
+      "arrivals_stopped": "The doctor's bookings were closed and the clinic takes no new arrivals then. The patient was not marked Arrived."
     },
     "sheet": {
       "title": "Change that was not accepted",
@@ -1636,7 +1637,15 @@
         "done": "Money: done",
         "needs_manager": "Only a manager can give money back. Choose, then ask a manager.",
         "waiting": "Waiting for a manager. It is done by itself when he agrees.",
-        "manager_summary": "Patient's money ({}): the doctor is away"
+        "manager_summary": "Patient's money ({}): the doctor is away",
+        "waiting_anywhere": "Sent to a manager. You can close this: when he agrees, it shows in Do now.",
+        "step_title": "Money after the doctor change: {}",
+        "step_waiting": "Waiting for a manager",
+        "step_ready": "A manager said yes. Press Finish now.",
+        "step_ready_other": "A manager said yes. The one who asked, or a manager, can finish it.",
+        "step_refused": "A manager said no. No money was moved.",
+        "finish_now": "Finish now",
+        "leave_it": "Close it"
       }
     }
   },
@@ -3087,7 +3096,8 @@
     "err_generic": "Could not complete the approval",
     "by_pin": "by PIN",
     "remote": "from another PC",
-    "reason_used": "Used once only"
+    "reason_used": "Used once only",
+    "collect_over": "Take {} from the patient"
   },
   "audit": {
     "title": "Audit log",
@@ -3342,7 +3352,10 @@
       "checkout": "{} is out — waiting to pay",
       "collect": "{} has to pay {}",
       "confirm_one": "Call {} to confirm tomorrow",
-      "empty": "Nothing to do now"
+      "empty": "Nothing to do now",
+      "finish_refund": "Finish refund for {}",
+      "collect_difference": "Collect difference from {}",
+      "money_approved": "A manager said yes"
     },
     "show_all": "Show all",
     "day_strip": "Today",
@@ -3372,7 +3385,8 @@
       "collect_amount": "Collect {}",
       "see_queue": "See queue",
       "record_here": "Enter it here",
-      "phone": "Call"
+      "phone": "Call",
+      "finish": "Finish"
     },
     "bar": {
       "walk_in": "Walk-in",

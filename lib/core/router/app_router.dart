@@ -98,6 +98,8 @@ import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecase
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
+import 'package:synapse/features/doctor_day/presentation/manager/patient_money_steps_cubit.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/patient_money_steps.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
@@ -422,6 +424,8 @@ abstract class AppRouter {
                         markTaskUsecase: getIt(),
                         recordReminderCallUsecase: getIt(),
                         recordCallTryUsecase: getIt(),
+                        watchMoneyTasksUsecase: getIt(),
+                        finishMoneyTaskUsecase: getIt(),
                       )..start(),
                       child: DeskPage(
                         clock: getIt(),
@@ -1486,6 +1490,16 @@ abstract class AppRouter {
       canVoid: lock && _can(context, Permission.billingVoid),
       canRefund: lock && _can(context, Permission.billingRefund),
       approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
+      moneySteps: (String contactId) => PatientMoneySteps(
+        key: ValueKey<String>('money_steps_$contactId'),
+        create: () => PatientMoneyStepsCubit(
+          contactId: contactId,
+          member: member,
+          watch: getIt(),
+          finish: getIt(),
+          drop: getIt(),
+        ),
+      ),
       createRecordVisitCubit: (RecordVisitArgs args, int roundMinor) => RecordVisitCubit(
         args: args,
         member: member,
@@ -1732,6 +1746,8 @@ abstract class AppRouter {
       listPrice: getIt(),
       watchDoctors: getIt(),
       approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
+      saveMoneyTask: getIt(),
+      finishMoneyTask: getIt(),
     ),
   );
 

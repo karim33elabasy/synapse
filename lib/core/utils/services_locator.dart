@@ -133,8 +133,12 @@ import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/doctor_day/data/doctor_day_repo_impl.dart';
 import 'package:synapse/features/doctor_day/data/local_doctor_day_datasource.dart';
+import 'package:synapse/features/doctor_day/data/local_money_tasks_datasource.dart';
+import 'package:synapse/features/doctor_day/data/money_tasks_repo_impl.dart';
 import 'package:synapse/features/doctor_day/domain/repo/doctor_day_repo.dart';
+import 'package:synapse/features/doctor_day/domain/repo/money_tasks_repo.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
+import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
 import 'package:synapse/features/doctors/data/datasources/local_doctors_datasource.dart';
 import 'package:synapse/features/doctors/data/repo/doctors_repo_impl.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
@@ -312,6 +316,9 @@ void registerDependencies({
     () => LocalDoctorsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
   // Doctor absence (specs/011, first slice)
+  getIt.registerLazySingleton<LocalMoneyTasksDatasource>(
+    () => LocalMoneyTasksDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
   getIt.registerLazySingleton<LocalDoctorDayDatasource>(
     () => LocalDoctorDayDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
@@ -756,6 +763,7 @@ void registerDependencies({
   // Doctors (slice 003)
   getIt.registerLazySingleton<DoctorsRepo>(() => DoctorsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<DoctorDayRepo>(() => DoctorDayRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton<MoneyTasksRepo>(() => MoneyTasksRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<PatientFilterRepo>(() => PatientFilterRepoImpl(datasource: getIt()));
   // slice 009 patients
@@ -829,8 +837,13 @@ void registerDependencies({
   getIt.registerLazySingleton(() => PaidForUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () =>
-        SettleMoneyUsecase(repo: getIt(), refund: getIt(), voidInvoice: getIt(), deposit: getIt()),
+        SettleMoneyUsecase(tasks: getIt(), refund: getIt(), voidInvoice: getIt(), deposit: getIt()),
   );
+  getIt.registerLazySingleton(() => SaveMoneyTaskUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchBranchMoneyTasksUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPatientMoneyTasksUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => FinishMoneyTaskUsecase(repo: getIt(), settle: getIt()));
+  getIt.registerLazySingleton(() => DropMoneyTaskUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAffectedUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => NextFreePlacesUsecase(policy: getIt(), freeTimes: getIt(), periods: getIt()),

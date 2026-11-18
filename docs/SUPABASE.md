@@ -848,3 +848,36 @@ results so everything rolls back.
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-18 | 011 | Migrations `20261125100000_doctor_day_blocked_since`, `20261125100001_moved_patient_period`, `20261125100002_record_money_approved_permission` applied to dev. Checked as the receptionist in rolled-back blocks: closed at T-2h then absent at T-1h keeps `blocked_since` T-2h; a booking made offline at T-90 min refused `doctor_day_closed`, one made at T-3h accepted; available clears `blocked_since`. Appointment: period alone refused `immutable_field`; doctor B + another period of doctor A refused; doctor B + B's period accepted. A refund with an approved `refund` approval: no flags; the same without: `no_permission`. Deploy `powersync/sync-config.yaml` (`doctor_day_status.blocked_since`) |
+## Doctor absence, money and arrivals limits (specs/011, beta feedback)
+
+- `20261126100000_money_tasks.sql`: table `money_tasks` — the money step of a moved or sent-home
+  patient that waits for a manager's approval (`choice` refund / keep_credit / collect_difference /
+  refund_difference, `difference_minor`, `plan` jsonb = payments, invoice_ids, currency and the
+  approvals asked `asks[{kind, entity, entity_id, amount_minor}]`, `reason_text`, `requested_by`,
+  `status` waiting / done / dropped, `done_by`, `done_at`). Id made on the PC. RLS select by
+  `my_org_ids()`, publication, written only through `merge_row` (exact-anchor patch): a new row needs
+  `requested_by` = the caller (`actor_mismatch`), `requested_by` never changes (`bad_transition`),
+  the writer is the requester or holds `appointments.manage`, `billing.refund`, `billing.void` or
+  `billing.collect` (`not_allowed`), `done_by` = the caller. Trigger `money_tasks_keep_done`: done
+  stays done, dropped is not reopened by a late `waiting`. The app finishes a task from "Do now" or
+  the patient's money screen; every money row it writes takes a uuid v5 of the task id
+  (`MoneyRowIds`), so a second run (another PC, a retry) writes nothing new: the PC skips rows it has
+  and `record_money` answers `exists` for an id it already holds.
+- `20261126100001_collect_approval.sql`: approval kind `collect` (checks `approvals_kind_check` and
+  `approvals_amount_kind` rebuilt). `record_money` (exact-anchor patch): a `collect` approval matches
+  a `payment` / `deposit` row (a refund row still needs `refund`), with the usual checks, and stands in
+  for `billing.collect` (no `no_permission` flag). "Take the difference now" asks it for the deposit id
+  chosen ahead.
+- `20261126100002_arrivals_stopped_guard.sql`: `settings.when_closed` = `finish_waiting` / `stop` is
+  now enforced on the server. `_arrivals_stopped(org, branch, doctor, date, made)` (definer, not
+  callable by clients): the day's `doctor_day_status` is `closed` and the arrival was made at or after
+  `blocked_since` (else the status field time). Trigger `appointments_arrival_guard` (before update
+  of status: booked/confirmed → arrived/in_room) and `queue_tickets_arrival_guard` (before insert of a
+  ticket whose booking is still booked/confirmed) raise P0001 `arrivals_stopped`. Urgent visits
+  (appointment kind `urgent` or an urgent ticket) and `keep_booked` pass; walk-ins stay with the
+  booking guard. The app parks it with its own sync reason.
+- Sync: `money_tasks` added to `powersync/sync-config.yaml` (the owner deploys it).
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-18 | 011 | Migrations `20261126100000_money_tasks`, `20261126100001_collect_approval`, `20261126100002_arrivals_stopped_guard` applied to dev. Checked as the receptionist in rolled-back blocks: with `billing.collect` removed for the test, a deposit citing an approved `collect` approval → no flags, the same id again → `exists`, a deposit without approval → `no_permission`; a money task written (waiting), one with another `requested_by` → `actor_mismatch`, `done_by` = the owner → `actor_mismatch`, done then a later `waiting` → stays done, a bad choice refused by the check. With `when_closed = finish_waiting` and the doctor's day closed an hour ago: a ticket and the booked→arrived change made now → `arrivals_stopped`; an urgent ticket accepted; an arrival made offline before the closing accepted; with `keep_booked` the arrival accepted. Deploy `powersync/sync-config.yaml` (new `money_tasks` query) |

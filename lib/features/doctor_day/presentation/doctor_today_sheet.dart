@@ -1299,7 +1299,7 @@ class _MoneyBox extends StatelessWidget {
           if (money.waiting != null)
             AppStatusChip(
               key: ValueKey<String>('day_money_waiting_$patientId'),
-              label: DoctorsStrings.dayMoneyWaiting.tr(),
+              label: DoctorsStrings.dayMoneyWaitingAnywhere.tr(),
               tone: AppTone.warning,
             )
           else if (needsManager)
@@ -1372,7 +1372,7 @@ class _MoneyBox extends StatelessWidget {
       case AskOutcome.approved:
         await cubit.settle(patientId, choice, approvals: r.ids);
       case AskOutcome.sent:
-        cubit.waitForManager(patientId, choice);
+        await cubit.waitForManager(patientId, choice);
       case AskOutcome.dropped:
         break;
     }

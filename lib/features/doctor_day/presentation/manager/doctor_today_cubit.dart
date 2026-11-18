@@ -14,14 +14,17 @@ import 'package:synapse/features/call_items/domain/call_item.dart';
 import 'package:synapse/features/call_items/domain/call_items_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
+import 'package:synapse/features/doctor_day/domain/entities/money_task.dart';
 import 'package:synapse/features/doctor_day/domain/repo/doctor_day_repo.dart';
 import 'package:synapse/features/doctor_day/domain/rules/absence_planner.dart';
 import 'package:synapse/features/doctor_day/domain/rules/late_planner.dart';
 import 'package:synapse/features/doctor_day/domain/rules/money_approvals.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
+import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:uuid/uuid.dart';
 
@@ -40,9 +43,16 @@ class MoneyCase {
     this.busy = false,
     this.branchId = '',
     this.waiting,
+    this.taskId = '',
   });
 
   final PaidVisit paid;
+
+  /// The money step's own id: the rows it writes take their ids from it ([MoneyRowIds]), and it is
+  /// the synced row's id once a manager is asked.
+  final String taskId;
+
+  MoneyRowIds get ids => MoneyRowIds(taskId);
 
   /// The booking's branch (where a manager's approval is asked).
   final String branchId;
@@ -66,6 +76,7 @@ class MoneyCase {
         busy: busy ?? this.busy,
         branchId: branchId,
         waiting: clearWaiting ? null : (waiting ?? this.waiting),
+        taskId: taskId,
       );
 }
 
@@ -95,6 +106,8 @@ class DoctorTodayState {
     this.money = const <String, MoneyCase>{},
     this.hereKey = '',
     this.dayDoctors = const <String, List<DoctorOption>>{},
+    this.dayBoards = const <String, DayBoard>{},
+    this.nowMin,
   });
 
   /// The branch's day, live: the doctor's override and every doctor's queue.
@@ -153,10 +166,29 @@ class DoctorTodayState {
   /// of that day and branch can move to one of them ("Another doctor, same day").
   final Map<String, List<DoctorOption>> dayDoctors;
 
+  /// Each other day's (and branch's) overrides and counts, by [AbsencePlanner.dayKey]; today here
+  /// is [board].
+  final Map<String, DayBoard> dayBoards;
+
+  /// The clinic minute now, for today's leaving times.
+  final int? nowMin;
+
+  /// Whether [doctorId]'s day takes [p] (its override: absent, closed, full, or gone by then).
+  bool takes(AffectedPatient p, String doctorId) {
+    final String key = AbsencePlanner.dayKey(p);
+    final DayBoard? b = key == hereKey ? board : dayBoards[key];
+    return b == null ||
+        AbsencePlanner.takes(p, doctorId, b, nowMin: key == hereKey ? nowMin : null);
+  }
+
   /// The doctors a booking of [p]'s day and branch can move to, best first.
   List<DoctorOption> doctorsFor(AffectedPatient p) {
     final String key = AbsencePlanner.dayKey(p);
-    return key == hereKey ? candidates : (dayDoctors[key] ?? const <DoctorOption>[]);
+    return <DoctorOption>[
+      for (final DoctorOption o
+          in key == hereKey ? candidates : (dayDoctors[key] ?? const <DoctorOption>[]))
+        if (takes(p, o.doctor.id)) o,
+    ];
   }
 
   /// Whether some patients are of another day or branch than today here.
@@ -177,6 +209,7 @@ class DoctorTodayState {
     overrides: overrides,
     places: places,
     dayDoctors: dayDoctorIds,
+    takes: takes,
   );
 
   DoctorTodayState copyWith({
@@ -205,6 +238,8 @@ class DoctorTodayState {
     int? lateMin,
     Map<String, MoneyCase>? money,
     Map<String, List<DoctorOption>>? dayDoctors,
+    Map<String, DayBoard>? dayBoards,
+    int? nowMin,
   }) => DoctorTodayState(
     board: board ?? this.board,
     mode: mode ?? this.mode,
@@ -230,6 +265,8 @@ class DoctorTodayState {
     money: money ?? this.money,
     hereKey: hereKey,
     dayDoctors: dayDoctors ?? this.dayDoctors,
+    dayBoards: dayBoards ?? this.dayBoards,
+    nowMin: nowMin ?? this.nowMin,
   );
 }
 
@@ -251,6 +288,7 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
            board: board,
            hereKey:
                '${keyOf(ClinicTime.at(actions.clock.now(), ClinicTime.clinicZone).date)}|$branchId',
+           nowMin: ClinicTime.at(actions.clock.now(), ClinicTime.clinicZone).minutes,
          ),
        );
 
@@ -380,9 +418,14 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
       if (day == null) {
         continue;
       }
+      final DayBoard dayBoard = (await actions
+              .watchBoard(params: (branchId: branch, date: key.substring(0, bar)))
+              .first)
+          .getOrElse(() => const DayBoard());
       final List<DoctorOption> free = <DoctorOption>[];
       for (final DoctorEntity d in all) {
-        if (!d.worksIn(branch)) {
+        if (!d.worksIn(branch) ||
+            !_takesNew(dayBoard, d.id, nowMin: day == n.date ? n.minutes : null)) {
           continue;
         }
         final Either<Failure, List<DayChoice>> r = await actions
@@ -415,7 +458,10 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
         return;
       }
       emit(
-        state.copyWith(dayDoctors: <String, List<DoctorOption>>{...state.dayDoctors, key: free}),
+        state.copyWith(
+          dayDoctors: <String, List<DoctorOption>>{...state.dayDoctors, key: free},
+          dayBoards: <String, DayBoard>{...state.dayBoards, key: dayBoard},
+        ),
       );
     }
   }
@@ -491,7 +537,7 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
     final ClinicNow n = now;
     final List<DoctorEntity> open = <DoctorEntity>[
       for (final DoctorEntity d in others)
-        if (d.id != doctor.id && _takesPatients(board.statusOf(d.id))) d,
+        if (d.id != doctor.id && _takesNew(board, d.id, nowMin: n.minutes)) d,
     ];
     final Map<String, List<DayChoice>> days = <String, List<DayChoice>>{};
     for (final DoctorEntity d in open) {
@@ -545,6 +591,7 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
     emit(
       state.copyWith(
         candidates: list,
+        nowMin: n.minutes,
         all: state.all.kind == DecisionKind.otherDoctor && state.all.doctorId == null
             ? PatientDecision(kind: DecisionKind.otherDoctor, doctorId: best)
             : null,
@@ -556,8 +603,15 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
     );
   }
 
-  static bool _takesPatients(DoctorDayStatus? s) =>
-      s == null || (s.kind != DayStatusKind.absent && s.kind != DayStatusKind.closed);
+  /// The doctor's day still takes a new patient now: not absent or closed, not full, not gone
+  /// ([DayStatusRules.refuseNew]); each patient's own time is checked again by [DoctorTodayState.takes].
+  static bool _takesNew(DayBoard b, String doctorId, {int? nowMin}) =>
+      DayStatusRules.refuseNew(
+        b.statusOf(doctorId),
+        liveCount: b.loadOf(doctorId).booked,
+        nowMin: nowMin,
+      ) ==
+      null;
 
   /// The same doctor's next places: the day after the last day away.
   Future<void> _loadPlaces() async {
@@ -802,7 +856,7 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
       }
       final String branch = c.patient.appointment.branchId;
       if (k == DecisionKind.sendHome) {
-        out[c.patient.id] = MoneyCase(paid: p, branchId: branch);
+        out[c.patient.id] = MoneyCase(paid: p, branchId: branch, taskId: const Uuid().v4());
         continue;
       }
       final String? item = c.patient.appointment.itemId;
@@ -818,7 +872,12 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
       );
       final int? minor = price.fold((_) => null, (ListPrice x) => x.minor);
       if (minor != null && minor != p.paidMinor) {
-        out[c.patient.id] = MoneyCase(paid: p, newPriceMinor: minor, branchId: branch);
+        out[c.patient.id] = MoneyCase(
+          paid: p,
+          newPriceMinor: minor,
+          branchId: branch,
+          taskId: const Uuid().v4(),
+        );
       }
     }
     if (!isClosed && out.isNotEmpty) {
@@ -829,26 +888,16 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
   /// The words written on the money rows and offered as the reason of a manager's request.
   String get writtenReason => _written;
 
-  /// The member may not give money back or cancel a bill alone, and the clinic's approvals can
-  /// stand in: the money buttons ask a manager first (specs/007 T043).
+  /// The member may not give money back, cancel a bill or take money alone, and the clinic's
+  /// approvals can stand in: the money buttons ask a manager first (specs/007 T043).
   bool get moneyNeedsManager {
     final CurrentMember? m = actions.member;
     return actions.approvals != null &&
         m != null &&
-        (!m.can(Permission.billingRefund) || !m.can(Permission.billingVoid));
+        (!m.can(Permission.billingRefund) ||
+            !m.can(Permission.billingVoid) ||
+            !m.can(Permission.billingCollect));
   }
-
-  /// The credit rows' ids of each patient's money, chosen once (payment id → credit id), so the
-  /// approvals asked for name the rows the refunds will write.
-  final Map<String, Map<String, String>> _creditIds = <String, Map<String, String>>{};
-
-  Map<String, String> _creditsOf(String patientId) => _creditIds.putIfAbsent(patientId, () {
-    final MoneyCase? m = state.money[patientId];
-    return <String, String>{
-      for (final PaidPayment p in m?.paid.payments ?? const <PaidPayment>[])
-        p.id: const Uuid().v4(),
-    };
-  });
 
   /// The approvals [choice] needs for this patient's money (none with the permissions).
   List<ApprovalItem> moneyAsks(String patientId, MoneyChoice choice) {
@@ -863,8 +912,9 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
         choice: choice,
         canRefund: member.can(Permission.billingRefund),
         canVoid: member.can(Permission.billingVoid),
+        canCollect: member.can(Permission.billingCollect),
         differenceMinor: m.differenceMinor.abs(),
-        creditIds: _creditsOf(patientId),
+        ids: m.ids,
       ))
         ApprovalItem(
           kind: a.kind,
@@ -878,8 +928,10 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
   final Map<String, StreamSubscription<Map<String, String>>> _moneyWaits =
       <String, StreamSubscription<Map<String, String>>>{};
 
-  /// The request went to a manager: the money waits and is settled by itself once approved.
-  void waitForManager(String patientId, MoneyChoice choice) {
+  /// The request went to a manager: the money step is kept on every PC (it can be finished from
+  /// "Do now" or the patient's money once approved, even with this sheet closed), and while the
+  /// sheet is open it is finished here by itself once approved.
+  Future<void> waitForManager(String patientId, MoneyChoice choice) async {
     final MoneyCase? m = state.money[patientId];
     final ApprovalAsker? asker = actions.approvals;
     if (m == null || m.done || asker == null) {
@@ -893,13 +945,62 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
         },
       ),
     );
+    final List<ApprovalItem> items = moneyAsks(patientId, choice);
+    final SaveMoneyTaskUsecase? save = actions.saveMoneyTask;
+    final bool kept =
+        save != null &&
+        (await save(
+          params: MoneyTask(
+            id: m.taskId,
+            branchId: m.branchId,
+            appointmentId: m.paid.appointmentId,
+            contactId: m.paid.contactId,
+            choice: choice,
+            differenceMinor: m.differenceMinor.abs(),
+            paid: m.paid,
+            asks: <MoneyAsk>[
+              for (final ApprovalItem i in items)
+                MoneyAsk(
+                  kind: i.kind,
+                  entity: i.entity,
+                  entityId: i.entityId,
+                  amountMinor: i.amountMinor,
+                ),
+            ],
+            reasonText: _written,
+            requestedBy: actions.member?.memberId ?? '',
+          ),
+        )).isRight();
+    if (isClosed) {
+      return;
+    }
     unawaited(_moneyWaits.remove(patientId)?.cancel());
-    _moneyWaits[patientId] = asker.watchApproved(moneyAsks(patientId, choice)).listen((
-      Map<String, String> ids,
-    ) {
+    _moneyWaits[patientId] = asker.watchApproved(items).listen((Map<String, String> ids) {
       unawaited(_moneyWaits.remove(patientId)?.cancel());
-      unawaited(settle(patientId, choice, approvals: ids));
+      unawaited(kept ? _finishTask(patientId) : settle(patientId, choice, approvals: ids));
     });
+  }
+
+  /// Runs the kept money step once approved, as "Do now" would (it is marked done for every PC).
+  Future<void> _finishTask(String patientId) async {
+    final MoneyCase? m = state.money[patientId];
+    final FinishMoneyTaskUsecase? finish = actions.finishMoneyTask;
+    if (m == null || m.done || m.busy || finish == null) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        money: <String, MoneyCase>{...state.money, patientId: m.copyWith(busy: true)},
+        clearFailure: true,
+      ),
+    );
+    final Either<Failure, Unit> r = await finish(
+      params: (member: actions.member, taskId: m.taskId),
+    );
+    if (isClosed) {
+      return;
+    }
+    _settled(patientId, m, r);
   }
 
   /// Gives the money back, keeps it as credit, or settles the price difference. [approvals] are the
@@ -927,12 +1028,16 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
         reasonText: _written,
         differenceMinor: m.differenceMinor.abs(),
         approvals: approvals,
-        creditIds: _creditsOf(patientId),
+        ids: m.ids,
       ),
     );
     if (isClosed) {
       return;
     }
+    _settled(patientId, m, r);
+  }
+
+  void _settled(String patientId, MoneyCase m, Either<Failure, Unit> r) {
     r.fold(
       (Failure f) => emit(
         state.copyWith(

@@ -435,6 +435,8 @@ class _DeskPageState extends State<DeskPage> {
         context.go(AppRoutes.approvals);
       case DoNowAction.taskDone:
         await _markTask(open, TaskStatus.done);
+      case DoNowAction.finishMoney:
+        return;
     }
   }
 

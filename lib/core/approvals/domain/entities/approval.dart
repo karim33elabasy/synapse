@@ -3,7 +3,10 @@ enum ApprovalKind {
   refund('refund'),
   voidBill('void'),
   lateChange('late_change'),
-  overbook('overbook');
+  overbook('overbook'),
+
+  /// Take money (a payment or a deposit) without billing.collect.
+  collect('collect');
 
   const ApprovalKind(this.value);
   final String value;
