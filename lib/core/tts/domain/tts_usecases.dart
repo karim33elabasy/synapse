@@ -47,6 +47,22 @@ class DownloadVoicesUsecase extends MainUsecase<void, NoParams> {
   Future<Either<Failure, void>> call({required NoParams params}) => repo.downloadVoices();
 }
 
+class CancelVoiceDownloadUsecase extends MainUsecase<void, NoParams> {
+  const CancelVoiceDownloadUsecase({required this.repo});
+  final TtsRepo repo;
+
+  @override
+  Future<Either<Failure, void>> call({required NoParams params}) => repo.cancelDownload();
+}
+
+class AutoDownloadVoicesUsecase extends MainUsecase<void, NoParams> {
+  const AutoDownloadVoicesUsecase({required this.repo});
+  final TtsRepo repo;
+
+  @override
+  Future<Either<Failure, void>> call({required NoParams params}) => repo.autoDownload();
+}
+
 class InstallVoiceFromFileUsecase extends MainUsecase<void, String> {
   const InstallVoiceFromFileUsecase({required this.repo});
   final TtsRepo repo;

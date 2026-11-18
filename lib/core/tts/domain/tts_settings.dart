@@ -18,6 +18,7 @@ class TtsSettings extends Equatable {
     this.egyptianJeem = false,
     this.arabicTemplate = '',
     this.englishTemplate = '',
+    this.autoDownloadOff = false,
   });
 
   factory TtsSettings.fromJson(String? json) {
@@ -40,15 +41,23 @@ class TtsSettings extends Equatable {
             : defaultRepeat,
         chime: m['chime'] is bool ? m['chime'] as bool : true,
         english: m['english'] is bool && m['english'] as bool,
-        arabicVoice: TtsVoices.byId(m['ar_voice'])?.id ?? TtsVoices.defaultArabic,
-        englishVoice: TtsVoices.byId(m['en_voice'])?.id ?? TtsVoices.defaultEnglish,
+        arabicVoice: _strong(m['ar_voice'], TtsVoices.defaultArabic),
+        englishVoice: _strong(m['en_voice'], TtsVoices.defaultEnglish),
         egyptianJeem: m['egyptian_jeem'] is bool && m['egyptian_jeem'] as bool,
         arabicTemplate: m['ar_template'] is String ? (m['ar_template'] as String).trim() : '',
         englishTemplate: m['en_template'] is String ? (m['en_template'] as String).trim() : '',
+        autoDownloadOff: m['auto_download_off'] is bool && m['auto_download_off'] as bool,
       );
     } on FormatException {
       return const TtsSettings();
     }
+  }
+
+  /// The clearer Supertonic voices only (docs/tts-research.md §10–14): an older saved voice moves
+  /// to the default (female).
+  static String _strong(Object? id, String fallback) {
+    final TtsVoice? v = TtsVoices.byId(id);
+    return v != null && v.kind == VoiceKind.supertonic ? v.id : fallback;
   }
 
   /// A little slower than normal speech: clearer over waiting-room noise.
@@ -87,6 +96,10 @@ class TtsSettings extends Equatable {
   final String arabicTemplate;
   final String englishTemplate;
 
+  /// The owner cancelled the automatic voice download on this PC: it is not started again (the
+  /// download button in the calling settings still works).
+  final bool autoDownloadOff;
+
   String toJson() => jsonEncode(<String, Object?>{
     'enabled': enabled,
     'speed': speed,
@@ -99,6 +112,7 @@ class TtsSettings extends Equatable {
     'egyptian_jeem': egyptianJeem,
     'ar_template': arabicTemplate,
     'en_template': englishTemplate,
+    'auto_download_off': autoDownloadOff,
   });
 
   TtsSettings copyWith({
@@ -113,6 +127,7 @@ class TtsSettings extends Equatable {
     bool? egyptianJeem,
     String? arabicTemplate,
     String? englishTemplate,
+    bool? autoDownloadOff,
   }) => TtsSettings(
     enabled: enabled ?? this.enabled,
     speed: speed ?? this.speed,
@@ -125,6 +140,7 @@ class TtsSettings extends Equatable {
     egyptianJeem: egyptianJeem ?? this.egyptianJeem,
     arabicTemplate: arabicTemplate ?? this.arabicTemplate,
     englishTemplate: englishTemplate ?? this.englishTemplate,
+    autoDownloadOff: autoDownloadOff ?? this.autoDownloadOff,
   );
 
   @override
@@ -140,5 +156,6 @@ class TtsSettings extends Equatable {
     egyptianJeem,
     arabicTemplate,
     englishTemplate,
+    autoDownloadOff,
   ];
 }

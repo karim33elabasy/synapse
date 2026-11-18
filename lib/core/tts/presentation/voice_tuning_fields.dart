@@ -99,7 +99,7 @@ class VoiceTuningFields extends StatelessWidget {
           key: 'tts_voice_ar',
           label: TtsStrings.voiceAr.tr(),
           help: TtsStrings.voiceArInfo.tr(),
-          items: TtsVoices.forLang(TtsLang.ar),
+          items: _strong(TtsLang.ar),
           current: TtsVoices.byId(s.arabicVoice) ?? TtsVoices.forLang(TtsLang.ar).first,
           labelOf: _voiceLabel,
           onPick: (TtsVoice v) => onChanged(s.copyWith(arabicVoice: v.id)),
@@ -108,7 +108,7 @@ class VoiceTuningFields extends StatelessWidget {
           key: 'tts_voice_en',
           label: TtsStrings.voiceEn.tr(),
           help: TtsStrings.englishInfo.tr(),
-          items: TtsVoices.forLang(TtsLang.en),
+          items: _strong(TtsLang.en),
           current: TtsVoices.byId(s.englishVoice) ?? TtsVoices.forLang(TtsLang.en).first,
           labelOf: _voiceLabel,
           onPick: (TtsVoice v) => onChanged(s.copyWith(englishVoice: v.id)),
@@ -185,3 +185,7 @@ class VoiceTuningFields extends StatelessWidget {
     );
   }
 }
+
+/// Only the clearer Supertonic voices are offered (an older saved voice moves to them).
+List<TtsVoice> _strong(TtsLang lang) =>
+    TtsVoices.forLang(lang).where((TtsVoice v) => v.kind == VoiceKind.supertonic).toList();

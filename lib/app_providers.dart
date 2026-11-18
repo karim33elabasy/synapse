@@ -122,6 +122,8 @@ class AppProviders extends StatelessWidget {
             watchCorrectionsUsecase: getIt(),
             saveCorrectionUsecase: getIt(),
             removeCorrectionUsecase: getIt(),
+            cancelDownloadUsecase: getIt(),
+            autoDownloadUsecase: getIt(),
           )..watch(load: true),
         ),
         BlocProvider<ThemeCubit>(

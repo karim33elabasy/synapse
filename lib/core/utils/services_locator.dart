@@ -929,6 +929,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchTtsStatusUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => StartTtsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => DownloadVoicesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CancelVoiceDownloadUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => AutoDownloadVoicesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => InstallVoiceFromFileUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => AnnounceCallUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SpeakTextUsecase(repo: getIt()));

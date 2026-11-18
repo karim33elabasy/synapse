@@ -58,12 +58,14 @@ void main() {
       }
     });
 
-    test('old settings keep their voice', () {
+    test('old settings move to the Supertonic female voices; a cancelled download is kept', () {
       final TtsSettings old = TtsSettings.fromJson(
-        '{"ar_voice": "ar-miro-v2", "en_voice": "en-lessac"}',
+        '{"ar_voice": "ar-miro-v2", "en_voice": "en-lessac", "auto_download_off": true}',
       );
-      expect(old.arabicVoice, 'ar-miro-v2');
-      expect(old.englishVoice, 'en-lessac');
+      expect(old.arabicVoice, TtsVoices.defaultArabic);
+      expect(old.englishVoice, TtsVoices.defaultEnglish);
+      expect(old.autoDownloadOff, isTrue);
+      expect(TtsSettings.fromJson(old.toJson()), old);
     });
   });
 }

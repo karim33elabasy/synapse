@@ -31,6 +31,12 @@ abstract class TtsRepo {
   /// Downloads the chosen voices that are missing, then loads them.
   Future<Either<Failure, void>> downloadVoices();
 
+  /// Stops a download under way; it is then not started automatically again on this PC.
+  Future<Either<Failure, void>> cancelDownload();
+
+  /// Downloads the chosen voices when they are missing, unless the owner cancelled it before.
+  Future<Either<Failure, void>> autoDownload();
+
   /// Installs a voice from an archive file copied by hand, then loads it.
   Future<Either<Failure, void>> installFromFile({required String path});
 

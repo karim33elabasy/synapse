@@ -52,7 +52,11 @@ class ModelStore {
   }
 
   /// Downloads [pack] with progress (0–1), checks it and installs it.
-  Future<void> download(TtsVoicePack pack, {void Function(double progress)? onProgress}) async {
+  Future<void> download(
+    TtsVoicePack pack, {
+    void Function(double progress)? onProgress,
+    bool Function()? cancelled,
+  }) async {
     final Directory base = await root();
     await base.create(recursive: true);
     final File tmp = File(p.join(base.path, '${pack.folder}.download'));
@@ -68,6 +72,9 @@ class ModelStore {
       int got = 0;
       try {
         await for (final List<int> chunk in res) {
+          if (cancelled?.call() ?? false) {
+            throw const VoiceDownloadCancelled();
+          }
           sink.add(chunk);
           got += chunk.length;
           onProgress?.call(total == 0 ? 0 : (got / total).clamp(0, 1).toDouble());
@@ -167,4 +174,9 @@ class ModelStore {
       File(tar).deleteSync();
     }
   }
+}
+
+/// The owner cancelled a voice download.
+class VoiceDownloadCancelled implements Exception {
+  const VoiceDownloadCancelled();
 }

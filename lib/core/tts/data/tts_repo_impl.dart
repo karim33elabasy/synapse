@@ -76,6 +76,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
   StreamSubscription<bool>? _speakingSub;
   Future<void>? _starting;
   bool _hasTashkeel = false;
+  bool _cancel = false;
 
   // Built once from the assets; the dictionary again after a correction.
   String? _namesJson;
@@ -191,6 +192,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
     ], installed);
     final int total = missing.fold<int>(0, (int a, TtsVoicePack v) => a + v.archiveBytes);
     int done = 0;
+    _cancel = false;
     try {
       for (final TtsVoicePack v in missing) {
         _emit(
@@ -202,6 +204,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
         );
         await store.download(
           v,
+          cancelled: () => _cancel,
           onProgress: (double p) => _emit(
             _status.copyWith(
               phase: TtsPhase.downloading,
@@ -211,6 +214,11 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
         );
         done += v.archiveBytes;
       }
+    } on VoiceDownloadCancelled {
+      // Cancelled: not started again automatically on this PC.
+      await local.saveSettings(s.copyWith(autoDownloadOff: true));
+      _emit(_status.copyWith(phase: TtsPhase.missing, progress: 0, clearMessage: true));
+      return start();
     } on VoiceChecksumException {
       _emit(_status.copyWith(phase: TtsPhase.failed, messageKey: TtsErrorKeys.checksum));
       return const Left<Failure, void>(TtsFailure(TtsErrorKeys.checksum));
@@ -230,6 +238,28 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       );
     }
     return start();
+  }
+
+  @override
+  Future<Either<Failure, void>> cancelDownload() async {
+    _cancel = true;
+    return const Right<Failure, void>(null);
+  }
+
+  @override
+  Future<Either<Failure, void>> autoDownload() async {
+    if (!engine.isSupported || _status.isBusy) {
+      return const Right<Failure, void>(null);
+    }
+    final TtsSettings s = await local.readSettings();
+    if (s.autoDownloadOff || !s.enabled) {
+      return const Right<Failure, void>(null);
+    }
+    final List<TtsVoicePack> missing = TtsVoices.missingPacks(<String>[
+      s.arabicVoice,
+      s.englishVoice,
+    ], await _installed());
+    return missing.isEmpty ? const Right<Failure, void>(null) : downloadVoices();
   }
 
   @override

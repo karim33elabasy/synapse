@@ -79,6 +79,8 @@ class TtsCubit extends Cubit<TtsState> {
     required this.watchCorrectionsUsecase,
     required this.saveCorrectionUsecase,
     required this.removeCorrectionUsecase,
+    this.cancelDownloadUsecase,
+    this.autoDownloadUsecase,
   }) : super(const TtsState());
 
   final WatchTtsSettingsUsecase watchSettingsUsecase;
@@ -93,6 +95,12 @@ class TtsCubit extends Cubit<TtsState> {
   final WatchCorrectionsUsecase watchCorrectionsUsecase;
   final SaveCorrectionUsecase saveCorrectionUsecase;
   final RemoveCorrectionUsecase removeCorrectionUsecase;
+
+  /// Cancel on the download shown in the alerts panel. Null: not offered.
+  final CancelVoiceDownloadUsecase? cancelDownloadUsecase;
+
+  /// Starts the voice download when the app opens and the voices are missing. Null: not done.
+  final AutoDownloadVoicesUsecase? autoDownloadUsecase;
 
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
 
@@ -122,9 +130,24 @@ class TtsCubit extends Cubit<TtsState> {
         }),
       );
     if (load) {
-      unawaited(startUsecase(params: const NoParams()));
+      unawaited(_startThenFetch());
     }
   }
+
+  Future<void> _startThenFetch() async {
+    await startUsecase(params: const NoParams());
+    final AutoDownloadVoicesUsecase? auto = autoDownloadUsecase;
+    if (auto != null && !isClosed) {
+      (await auto(params: const NoParams())).fold(_fail, (_) {});
+    }
+  }
+
+  /// Stops the voice download; it does not start by itself again on this PC.
+  Future<void> cancelDownload() async {
+    await cancelDownloadUsecase?.call(params: const NoParams());
+  }
+
+  bool get canCancelDownload => cancelDownloadUsecase != null;
 
   void _fail(Failure f) {
     if (!isClosed) {
