@@ -6,6 +6,7 @@ import 'package:synapse/core/db/arrival_hooks.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
 import 'package:synapse/core/db/open_cash_day.dart';
+import 'package:synapse/core/db/queue_step_log.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
@@ -1443,18 +1444,34 @@ class LocalBillingDatasource implements ArrivalHooks {
       <Object?>[appointmentId],
     );
     final String? status = a?['status'] as String?;
-    if (status == 'arrived' || status == 'in_room') {
-      await tx.update(Tables.appointments, appointmentId, <String, Object?>{'status': 'done'});
-      final DbRow? t = await tx.getOptional(
-        'SELECT id, status FROM ${Tables.queueTickets} WHERE appointment_id = ? AND deleted_at IS NULL',
-        <Object?>[appointmentId],
-      );
-      if (t != null && t['status'] != 'done') {
-        await tx.update(Tables.queueTickets, t['id'] as String, <String, Object?>{
-          'status': 'done',
-          'done_at': _stamp,
-        });
-      }
+    if (status != 'arrived' && status != 'in_room') {
+      return;
+    }
+    final DbRow? t = await tx.getOptional(
+      'SELECT id FROM ${Tables.queueTickets} WHERE appointment_id = ? AND deleted_at IS NULL '
+      "AND status <> 'undone'",
+      <Object?>[appointmentId],
+    );
+    final DbRow? before = t == null
+        ? null
+        : await tx.getOptional(QueueStepLog.ticketById, <Object?>[t['id']]);
+    final String? stage = before?['status'] as String?;
+    // A recorded visit says the patient saw the doctor: a called or in-room patient is done. A
+    // patient still waiting stays in the line (a visit saved early, or for the wrong patient):
+    // nothing is assumed, and reception finishes them when they really go in.
+    if (stage == 'waiting') {
+      return;
+    }
+    await tx.update(Tables.appointments, appointmentId, <String, Object?>{'status': 'done'});
+    if (before != null && (stage == 'called' || stage == 'in_room')) {
+      final String at = _stamp;
+      await tx.update(Tables.queueTickets, before['id']! as String, <String, Object?>{
+        'status': 'done',
+        'done_at': at,
+        'in_room_at': before['in_room_at'] ?? before['called_at'] ?? at,
+      });
+      // Kept as a step, so "Undo last step" puts the patient back as they were.
+      await QueueStepLog.write(tx, before: before, action: 'done', to: 'done', at: at);
     }
   }
 
