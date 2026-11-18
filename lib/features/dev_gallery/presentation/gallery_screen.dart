@@ -9,6 +9,7 @@ import 'package:synapse/features/dev_gallery/presentation/sections/catalog_widge
 import 'package:synapse/features/dev_gallery/presentation/sections/foundation_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/input_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/surface_sections.dart';
+import 'package:synapse/features/dev_gallery/presentation/sections/test_tools_section.dart';
 
 /// Every shared component in every state. Language and appearance switches are in the top
 /// bar. Reachable only when dev tools are on (debug builds and the review build).
@@ -34,6 +35,7 @@ class GalleryScreen extends StatelessWidget {
           const InputSections(),
           const CatalogWidgetSections(),
           const SurfaceSections(),
+          const TestToolsSection(),
         ],
       ),
     );

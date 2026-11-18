@@ -68,6 +68,14 @@ abstract class AppIcons {
   static const IconData filter = LucideIcons.listFilter;
   static const IconData sort = LucideIcons.arrowDownUp;
   static const IconData savedView = LucideIcons.bookmark;
+  static const IconData speaker = LucideIcons.volume2;
+  static const IconData play = LucideIcons.play;
+  static const IconData stop = LucideIcons.square;
+  static const IconData download = LucideIcons.download;
+  static const IconData fileImport = LucideIcons.fileUp;
+  static const IconData retry = LucideIcons.rotateCw;
+  static const IconData testTools = LucideIcons.flaskConical;
+  static const IconData speech = LucideIcons.speech;
 
   static const IconData _back = LucideIcons.arrowLeft;
   static const IconData _next = LucideIcons.arrowRight;

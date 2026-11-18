@@ -17,6 +17,7 @@ import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
+import 'package:synapse/core/tts/manager/tts_cubit.dart';
 import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
@@ -102,7 +103,26 @@ class AppProviders extends StatelessWidget {
             clock: getIt(),
             loadCallInfoUsecase: getIt(),
             watchClinicRulesUsecase: getIt(),
+            announceCallUsecase: getIt(),
           )..start(),
+        ),
+        // The PC's announcer: loads the offline voices once, then every call is said aloud.
+        BlocProvider<TtsCubit>(
+          lazy: false,
+          create: (_) => TtsCubit(
+            watchSettingsUsecase: getIt(),
+            saveSettingsUsecase: getIt(),
+            watchStatusUsecase: getIt(),
+            startUsecase: getIt(),
+            downloadUsecase: getIt(),
+            installFromFileUsecase: getIt(),
+            speakUsecase: getIt(),
+            previewUsecase: getIt(),
+            stopUsecase: getIt(),
+            watchCorrectionsUsecase: getIt(),
+            saveCorrectionUsecase: getIt(),
+            removeCorrectionUsecase: getIt(),
+          )..watch(load: true),
         ),
         BlocProvider<ThemeCubit>(
           create: (_) =>

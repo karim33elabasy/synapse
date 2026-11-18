@@ -45,4 +45,7 @@ abstract class GalleryStrings {
   static const String fillClinicHint = 'gallery.fill_clinic_hint';
   static const String clinicFilled = 'gallery.clinic_filled';
   static const String clinicFilledMoney = 'gallery.clinic_filled_money';
+  static const String testTools = 'gallery.test_tools';
+  static const String testToolsIntro = 'gallery.test_tools_intro';
+  static const String openSpeechTest = 'gallery.open_speech_test';
 }

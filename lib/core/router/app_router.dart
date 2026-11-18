@@ -97,6 +97,7 @@ import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart'
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
+import 'package:synapse/features/dev_gallery/presentation/speech_test_screen.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
@@ -156,6 +157,7 @@ import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart
 import 'package:synapse/features/settings/presentation/money_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/patient_rules_page.dart';
 import 'package:synapse/features/settings/presentation/payers_page.dart';
+import 'package:synapse/features/settings/presentation/pronunciation_screen.dart';
 import 'package:synapse/features/settings/presentation/settings_screen.dart';
 import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
@@ -1062,6 +1064,11 @@ abstract class AppRouter {
                     ),
                   ),
                 ),
+                // How names are said by this PC's announcer (TtsCubit is app-wide).
+                GoRoute(
+                  path: 'pronunciation',
+                  pageBuilder: (_, GoRouterState s) => _page(s, const PronunciationScreen()),
+                ),
               ],
             ),
             GoRoute(
@@ -1155,6 +1162,11 @@ abstract class AppRouter {
                   ),
                 );
               },
+            ),
+            GoRoute(
+              path: AppRoutes.speechTest,
+              pageBuilder: (_, GoRouterState s) =>
+                  _page(s, DevTools.enabled ? const SpeechTestScreen() : const NotFoundScreen()),
             ),
             // Doctors (specs/003 T091-T094): the list, and one doctor's profile.
             GoRoute(

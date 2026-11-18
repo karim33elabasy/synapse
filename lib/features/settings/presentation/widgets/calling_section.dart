@@ -17,9 +17,11 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
+import 'package:synapse/features/settings/presentation/widgets/voice_calling_panel.dart';
 
 /// Settings > Clinic > Calling patients: the sentence the call bar shows when a patient is sent
-/// in, per language, how much of the name, and how long the bar stays.
+/// in, per language, how much of the name, and how long the bar stays; then how this PC says the
+/// call aloud ([VoiceCallingPanel]).
 class CallingSection extends StatefulWidget {
   const CallingSection({required this.initial, required this.busy, super.key});
 
@@ -180,6 +182,8 @@ class _CallingSectionState extends State<CallingSection> {
                     ),
             ),
           ),
+          // Saying the call aloud on this PC (its own settings, saved on the PC).
+          const VoiceCallingPanel(),
         ],
       ),
     );

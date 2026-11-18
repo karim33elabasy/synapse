@@ -568,7 +568,10 @@
     "fill_clinic": "Fill a test clinic",
     "fill_clinic_hint": "Adds specialties and services with prices, four doctors with hours, patients, a week of bookings and today's queue. Run it again to book more.",
     "clinic_filled": "Test clinic ready: {} services, {} doctors, {} patients, {} bookings, {} in the queue",
-    "clinic_filled_money": "Money: {} visits, {} invoices, {} payments, {} diagnoses, {} cash moves"
+    "clinic_filled_money": "Money: {} visits, {} invoices, {} payments, {} diagnoses, {} cash moves",
+    "test_tools": "Test tools",
+    "test_tools_intro": "Pages for trying parts of the app on this PC.",
+    "open_speech_test": "Speech test (calling aloud)"
   },
   "auth": {
     "errors": {
@@ -3679,5 +3682,91 @@
     "field_branch": "Branch",
     "field_branch_help": "Show it only to the staff of one branch, or to all branches.",
     "every_branch": "All branches"
+  },
+  "tts": {
+    "section": {
+      "title": "Calling aloud on this PC",
+      "info": "This PC says every call over its speaker: a chime, then the sentence, twice. It works without the internet once the voices are downloaded. Each PC keeps its own voice settings, so the waiting room speaker can be set apart from the others."
+    },
+    "status": {
+      "ready": "Voices ready: calls are said aloud",
+      "missing": "The voices are not on this PC yet (about {} MB, downloaded once).",
+      "downloading": "Downloading the voices… {}%",
+      "installing": "Installing the voice…",
+      "loading": "Loading the voices…",
+      "failed": "The voices could not be started. Calls still show on screen and ring the chime.",
+      "unsupported": "This version of the app cannot speak (web). Calls show on screen only."
+    },
+    "download": "Download the voices",
+    "install_file": "Install from a file",
+    "install_file_info": "For a PC without internet: download the voice files on another computer (the links are in the setup guide), copy them to this PC, then choose them here.",
+    "retry": "Try again",
+    "enabled": "Say calls aloud",
+    "enabled_info": "Off: calls only show on the call bar, with no sound. Turn it off on PCs far from the waiting room.",
+    "voice_ar": "Arabic voice",
+    "voice_ar_info": "Miro V2 is clear and small (22 MB) and is the default. Kareem speaks slower and calmer but is bigger (67 MB). Dii is a second voice of the same size as Miro.",
+    "voice_en": "English voice",
+    "speed": "Speed",
+    "speed_info": "1 is the voice's own pace. A little slower is clearer in a noisy waiting room: 0.9 is recommended.",
+    "volume": "Volume",
+    "volume_info": "On top of the PC's own volume. Keep the PC loud and lower the calls here if they are too strong.",
+    "percent": "{}%",
+    "repeat": "Say each call",
+    "repeat_info": "How many times the sentence is said, with a short pause between. Twice suits most waiting rooms.",
+    "repeat_once": "Once",
+    "repeat_times": "{} times",
+    "chime": "Chime before the call",
+    "chime_info": "A short ding-dong makes people look up before the name is said.",
+    "english": "Also say it in English",
+    "english_info": "After the Arabic sentence, the English one is said too (the name stays in the Arabic voice). For clinics with foreign patients.",
+    "egyptian_jeem": "Egyptian G for ج (try it)",
+    "egyptian_jeem_info": "Says جمال as Gamal. Today's Arabic voices learnt another accent and blur the G, so it is off; try it with your patients' names before keeping it.",
+    "template_ar": "Spoken sentence in Arabic",
+    "template_en": "Spoken sentence in English",
+    "template_hint": "Leave it empty for the app's sentence. You can use {patient} {name} {please} {doctor} {room} {ticket}.",
+    "template_info": "What the speaker says. {patient} is المريض or المريضة, {please} is اتفضل or اتفضلي by the patient's gender, {room} is \"room number 3\". A part between commas whose fields are all empty is left out. Example: المريض شريف فرج، اتفضل لدكتور أحمد، غرفة رقم ٣.",
+    "test": "Test the voice",
+    "stop": "Stop",
+    "save": "Save voice settings",
+    "saved": "Saved",
+    "pronunciation": "Name pronunciation",
+    "pronunciation_info": "Listen to how a name is said and fix it when it is wrong. Fixes are kept on this PC.",
+    "pron": {
+      "title": "Name pronunciation",
+      "intro": "Type a name as it is written in the file, listen, then fix how it is said with tashkeel. Your fixes are kept on this PC and win over the app's list of Egyptian names.",
+      "name": "Name as written",
+      "listen": "Listen",
+      "spoken": "How it is said (with tashkeel)",
+      "spoken_info": "Add tashkeel to fix the reading (مِنَّة، فَاطْمَة), or write the name the way it sounds. Then listen again and save.",
+      "listen_fix": "Listen to the fix",
+      "save": "Save this pronunciation",
+      "saved_toast": "Saved. Calls on this PC will say it this way.",
+      "list": "Saved pronunciations",
+      "empty": "No fixes yet. The app's list of Egyptian names is used.",
+      "remove": "Remove"
+    },
+    "test_page": {
+      "title": "Speech test",
+      "intro": "Type any text or a name and play it with the settings below. Arabic and English parts are found by themselves and go to their own voice.",
+      "text": "Text to say",
+      "play": "Play",
+      "sent": "Sent to the voice (with tashkeel)",
+      "phonemes": "Phonemes",
+      "samples": "Sample calls",
+      "voices": "Voices on this PC",
+      "preview": "Show tashkeel only"
+    },
+    "installed": "On this PC",
+    "not_installed": "Not downloaded",
+    "size_mb": "{} MB",
+    "errors": {
+      "no_voice": "The voices are not on this PC yet. Download them in Settings › Calling patients.",
+      "download": "Could not download the voices. Check the internet and try again, or install them from a file.",
+      "checksum": "The voice file is damaged or not the expected one. Download it again.",
+      "unknown_file": "This file is not one of the app's voices.",
+      "load": "The voices could not be started on this PC.",
+      "speak": "Could not say this text.",
+      "unsupported": "Speaking is not available in this version of the app."
+    }
   }
 }

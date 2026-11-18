@@ -1,0 +1,428 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show HttpException, SocketException, gzip;
+import 'dart:typed_data';
+
+import 'package:dartz/dartz.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/core/tts/data/announcer.dart';
+import 'package:synapse/core/tts/data/model_store.dart';
+import 'package:synapse/core/tts/data/tts_local_datasource.dart';
+import 'package:synapse/core/tts/domain/rules/announcement_text.dart';
+import 'package:synapse/core/tts/domain/rules/arabic_g2p.dart';
+import 'package:synapse/core/tts/domain/rules/audio_mix.dart';
+import 'package:synapse/core/tts/domain/rules/english_g2p.dart';
+import 'package:synapse/core/tts/domain/rules/names_dictionary.dart';
+import 'package:synapse/core/tts/domain/rules/speech_pipeline.dart';
+import 'package:synapse/core/tts/domain/tts_engine.dart';
+import 'package:synapse/core/tts/domain/tts_lang.dart';
+import 'package:synapse/core/tts/domain/tts_repo.dart';
+import 'package:synapse/core/tts/domain/tts_settings.dart';
+import 'package:synapse/core/tts/domain/tts_status.dart';
+import 'package:synapse/core/tts/domain/tts_voice.dart';
+import 'package:synapse/core/utils/app_logger.dart';
+
+/// Translation keys of the announcer's failures.
+abstract class TtsErrorKeys {
+  static const String noVoice = 'tts.errors.no_voice';
+  static const String download = 'tts.errors.download';
+  static const String checksum = 'tts.errors.checksum';
+  static const String unknownFile = 'tts.errors.unknown_file';
+  static const String load = 'tts.errors.load';
+  static const String speak = 'tts.errors.speak';
+  static const String unsupported = 'tts.errors.unsupported';
+}
+
+/// Shipped files the announcer reads (assets/tts).
+abstract class TtsAssets {
+  static const String names = 'assets/tts/egyptian_names.json';
+  static const String lexicon = 'assets/tts/cmudict.txt.gz';
+  static const String tashkeel = 'assets/tts/libtashkeel.onnx';
+  static const String tashkeelMaps = 'assets/tts/libtashkeel.maps.json';
+}
+
+class _EngineDiacritizer implements Diacritizer {
+  const _EngineDiacritizer(this.engine);
+  final TtsEngine engine;
+
+  @override
+  Future<String> diacritize(String text) => engine.diacritize(text);
+}
+
+class TtsRepoImpl with RepoExecutor implements TtsRepo {
+  TtsRepoImpl({
+    required this.local,
+    required this.store,
+    required this.engine,
+    required this.announcer,
+    required this.loadString,
+    required this.loadBytes,
+  }) {
+    _speakingSub = announcer.speaking.listen((bool s) => _emit(_status.copyWith(speaking: s)));
+  }
+
+  final TtsLocalDatasource local;
+  final ModelStore store;
+  final TtsEngine engine;
+  final Announcer announcer;
+
+  /// Reads a shipped text / binary asset (rootBundle in the app).
+  final Future<String> Function(String path) loadString;
+  final Future<Uint8List> Function(String path) loadBytes;
+
+  TtsStatus _status = const TtsStatus();
+  final StreamController<TtsStatus> _statusCtl = StreamController<TtsStatus>.broadcast();
+  StreamSubscription<bool>? _speakingSub;
+  Future<void>? _starting;
+  bool _hasTashkeel = false;
+
+  // Built once from the assets; the dictionary again after a correction.
+  String? _namesJson;
+  EnglishG2p? _english;
+  NamesDictionary? _dictionary;
+
+  void _emit(TtsStatus s) {
+    _status = s;
+    if (!_statusCtl.isClosed) {
+      _statusCtl.add(s);
+    }
+  }
+
+  @override
+  Stream<TtsStatus> watchStatus() async* {
+    yield _status;
+    yield* _statusCtl.stream;
+  }
+
+  @override
+  Stream<Either<Failure, TtsSettings>> watchSettings() => executeStream(local.watchSettings);
+
+  @override
+  Future<Either<Failure, void>> saveSettings({required TtsSettings settings}) async {
+    final TtsSettings before = await local.readSettings();
+    final Either<Failure, void> r = await execute(() => local.saveSettings(settings));
+    if (r.isRight() &&
+        (before.arabicVoice != settings.arabicVoice ||
+            before.englishVoice != settings.englishVoice)) {
+      unawaited(start());
+    }
+    return r;
+  }
+
+  Future<Set<String>> _installed() async => <String>{
+    for (final TtsVoice v in TtsVoices.all)
+      if (await store.isInstalled(v)) v.id,
+  };
+
+  /// The chosen voice of [lang] when installed, else any installed voice of that language.
+  Future<VoiceFiles?> _voiceFiles(TtsLang lang, String chosen, Set<String> installed) async {
+    final TtsVoice? pick = installed.contains(chosen)
+        ? TtsVoices.byId(chosen)
+        : TtsVoices.forLang(lang).where((TtsVoice v) => installed.contains(v.id)).firstOrNull;
+    return pick == null ? null : store.filesOf(pick);
+  }
+
+  @override
+  Future<Either<Failure, void>> start() async {
+    if (!engine.isSupported) {
+      _emit(const TtsStatus(phase: TtsPhase.unsupported));
+      return const Right<Failure, void>(null);
+    }
+    // One load at a time; a second call waits for the first and loads again.
+    final Future<void>? running = _starting;
+    if (running != null) {
+      await running;
+    }
+    final Completer<void> done = Completer<void>();
+    _starting = done.future;
+    try {
+      final TtsSettings s = await local.readSettings();
+      final Set<String> installed = await _installed();
+      final VoiceFiles? ar = await _voiceFiles(TtsLang.ar, s.arabicVoice, installed);
+      final VoiceFiles? en = await _voiceFiles(TtsLang.en, s.englishVoice, installed);
+      _emit(_status.copyWith(phase: TtsPhase.loading, installed: installed, clearMessage: true));
+      await engine.load(
+        EngineFiles(
+          arabic: ar,
+          english: en,
+          tashkeelModel: await loadBytes(TtsAssets.tashkeel),
+          tashkeelMaps: await loadString(TtsAssets.tashkeelMaps),
+        ),
+      );
+      _hasTashkeel = true;
+      _emit(
+        _status.copyWith(
+          phase: ar == null ? TtsPhase.missing : TtsPhase.ready,
+          installed: installed,
+        ),
+      );
+      return const Right<Failure, void>(null);
+    } on Object catch (e, trace) {
+      AppLogger.error('tts: voices could not be loaded', e, trace);
+      _emit(_status.copyWith(phase: TtsPhase.failed, messageKey: TtsErrorKeys.load));
+      return Left<Failure, void>(TtsFailure(TtsErrorKeys.load, detail: e.runtimeType.toString()));
+    } finally {
+      done.complete();
+      if (identical(_starting, done.future)) {
+        _starting = null;
+      }
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> downloadVoices() async {
+    if (!engine.isSupported) {
+      return const Left<Failure, void>(TtsFailure(TtsErrorKeys.unsupported));
+    }
+    final TtsSettings s = await local.readSettings();
+    final List<TtsVoice> wanted = <TtsVoice>[
+      for (final String id in <String>[s.arabicVoice, s.englishVoice])
+        if (TtsVoices.byId(id) case final TtsVoice v) v,
+    ];
+    final Set<String> installed = await _installed();
+    final List<TtsVoice> missing = wanted.where((TtsVoice v) => !installed.contains(v.id)).toList();
+    final int total = missing.fold<int>(0, (int a, TtsVoice v) => a + v.archiveBytes);
+    int done = 0;
+    try {
+      for (final TtsVoice v in missing) {
+        _emit(
+          _status.copyWith(
+            phase: TtsPhase.downloading,
+            progress: total == 0 ? 0 : done / total,
+            clearMessage: true,
+          ),
+        );
+        await store.download(
+          v,
+          onProgress: (double p) => _emit(
+            _status.copyWith(
+              phase: TtsPhase.downloading,
+              progress: total == 0 ? 0 : (done + p * v.archiveBytes) / total,
+            ),
+          ),
+        );
+        done += v.archiveBytes;
+      }
+    } on VoiceChecksumException {
+      _emit(_status.copyWith(phase: TtsPhase.failed, messageKey: TtsErrorKeys.checksum));
+      return const Left<Failure, void>(TtsFailure(TtsErrorKeys.checksum));
+    } on Object catch (e) {
+      final bool net = e is SocketException || e is HttpException || e is TimeoutException;
+      _emit(
+        _status.copyWith(
+          phase: TtsPhase.failed,
+          messageKey: net ? TtsErrorKeys.download : TtsErrorKeys.load,
+        ),
+      );
+      return Left<Failure, void>(
+        TtsFailure(
+          net ? TtsErrorKeys.download : TtsErrorKeys.load,
+          detail: e.runtimeType.toString(),
+        ),
+      );
+    }
+    return start();
+  }
+
+  @override
+  Future<Either<Failure, void>> installFromFile({required String path}) async {
+    if (!engine.isSupported) {
+      return const Left<Failure, void>(TtsFailure(TtsErrorKeys.unsupported));
+    }
+    try {
+      _emit(_status.copyWith(phase: TtsPhase.installing, clearMessage: true));
+      final TtsVoice? v = await store.identify(path);
+      if (v == null) {
+        _emit(_status.copyWith(phase: TtsPhase.failed, messageKey: TtsErrorKeys.unknownFile));
+        return const Left<Failure, void>(TtsFailure(TtsErrorKeys.unknownFile));
+      }
+      await store.installArchive(v, path);
+    } on VoiceChecksumException {
+      _emit(_status.copyWith(phase: TtsPhase.failed, messageKey: TtsErrorKeys.checksum));
+      return const Left<Failure, void>(TtsFailure(TtsErrorKeys.checksum));
+    } on Object catch (e) {
+      _emit(_status.copyWith(phase: TtsPhase.failed, messageKey: TtsErrorKeys.load));
+      return Left<Failure, void>(TtsFailure(TtsErrorKeys.load, detail: e.runtimeType.toString()));
+    }
+    return start();
+  }
+
+  Future<SpeechPipeline> _pipeline(TtsSettings s) async {
+    _namesJson ??= await loadString(TtsAssets.names);
+    _dictionary ??= NamesDictionary(
+      base: NamesDictionary.parseAsset(_namesJson!),
+      overrides: await local.readCorrections(),
+      genders: NamesDictionary.parseGenders(_namesJson!),
+    );
+    _english ??= EnglishG2p(
+      EnglishG2p.parseLexicon(utf8.decode(gzip.decode(await loadBytes(TtsAssets.lexicon)))),
+    );
+    return SpeechPipeline(
+      dictionary: _dictionary!,
+      diacritizer: _hasTashkeel ? _EngineDiacritizer(engine) : const NoDiacritizer(),
+      english: _english!,
+      arabic: ArabicG2p(egyptianJeem: s.egyptianJeem),
+    );
+  }
+
+  /// Synthesizes [phrases] with the voices that are loaded and mixes the announcement.
+  Future<Uint8List?> _render(
+    List<SpeechPhrase> phrases,
+    TtsSettings s, {
+    required bool chime,
+    required int repeat,
+  }) async {
+    final List<Pcm> pcm = <Pcm>[];
+    for (final SpeechPhrase p in phrases) {
+      try {
+        pcm.add(await engine.synthesize(p.lang, <String>[p.phonemes], speed: s.speed));
+      } on StateError {
+        // No voice for this language (English not installed): skip the phrase.
+      }
+    }
+    if (pcm.isEmpty) {
+      return chime
+          ? AudioMix.wav(
+              AudioMix.announcement(phrases: const <Pcm>[], chime: true),
+              volume: s.volume,
+            )
+          : null;
+    }
+    return AudioMix.wav(
+      AudioMix.announcement(phrases: pcm, chime: chime, repeat: repeat),
+      volume: s.volume,
+    );
+  }
+
+  @override
+  Future<Either<Failure, void>> announceCall({required CallFacts facts}) async {
+    try {
+      final TtsSettings s = await local.readSettings();
+      if (!s.enabled || !engine.isSupported) {
+        return const Right<Failure, void>(null);
+      }
+      if (!_status.isReady) {
+        // No voice yet: the chime still makes people look at the screen.
+        if (s.chime) {
+          unawaited(
+            announcer.enqueue(
+              () async => AudioMix.wav(
+                AudioMix.announcement(phrases: const <Pcm>[], chime: true),
+                volume: s.volume,
+              ),
+            ),
+          );
+        }
+        return const Left<Failure, void>(TtsFailure(TtsErrorKeys.noVoice));
+      }
+      final SpeechPipeline pipeline = await _pipeline(s);
+      final CallFacts f = facts.gender == SpokenGender.unknown
+          ? CallFacts(
+              name: facts.name,
+              doctor: facts.doctor,
+              room: facts.room,
+              ticket: facts.ticket,
+              gender: _dictionary!.genderOf(facts.name),
+            )
+          : facts;
+      final String text = <String>[
+        AnnouncementText.arabic(f, template: s.arabicTemplate),
+        if (s.english) AnnouncementText.english(f, template: s.englishTemplate),
+      ].join('، ');
+      unawaited(
+        announcer
+            .enqueue(
+              () async => _render(await pipeline.plan(text), s, chime: s.chime, repeat: s.repeat),
+              key: 'call:${f.ticket}:${f.name}',
+            )
+            .catchError((Object _) {}),
+      );
+      return const Right<Failure, void>(null);
+    } on Object catch (e) {
+      return Left<Failure, void>(TtsFailure(TtsErrorKeys.speak, detail: e.runtimeType.toString()));
+    }
+  }
+
+  static SpokenText _spokenOf(List<SpeechPhrase> phrases) => SpokenText(
+    spoken: phrases.map((SpeechPhrase p) => p.spoken).join('، '),
+    phonemes: phrases.map((SpeechPhrase p) => '${p.lang.value}: ${p.phonemes}').join('\n'),
+  );
+
+  @override
+  Future<Either<Failure, SpokenText>> speak({
+    required String text,
+    SpeakOptions options = const SpeakOptions(),
+  }) async {
+    if (!engine.isSupported) {
+      return const Left<Failure, SpokenText>(TtsFailure(TtsErrorKeys.unsupported));
+    }
+    if (!_status.isReady) {
+      return const Left<Failure, SpokenText>(TtsFailure(TtsErrorKeys.noVoice));
+    }
+    try {
+      final TtsSettings base = await local.readSettings();
+      final TtsSettings s = base.copyWith(speed: options.speed, volume: options.volume);
+      final List<SpeechPhrase> phrases = await (await _pipeline(s)).plan(text);
+      unawaited(
+        announcer
+            .enqueue(
+              () =>
+                  _render(phrases, s, chime: options.chime ?? s.chime, repeat: options.repeat ?? 1),
+            )
+            .catchError((Object _) {}),
+      );
+      return Right<Failure, SpokenText>(_spokenOf(phrases));
+    } on Object catch (e) {
+      return Left<Failure, SpokenText>(
+        TtsFailure(TtsErrorKeys.speak, detail: e.runtimeType.toString()),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failure, SpokenText>> preview({required String text}) async {
+    try {
+      final TtsSettings s = await local.readSettings();
+      return Right<Failure, SpokenText>(_spokenOf(await (await _pipeline(s)).plan(text)));
+    } on Object catch (e) {
+      return Left<Failure, SpokenText>(
+        TtsFailure(TtsErrorKeys.speak, detail: e.runtimeType.toString()),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> stop() => execute(announcer.stop);
+
+  @override
+  Stream<Either<Failure, Map<String, String>>> watchCorrections() =>
+      executeStream(local.watchCorrections);
+
+  @override
+  Future<Either<Failure, void>> saveCorrection({required String typed, required String spoken}) {
+    return execute(() async {
+      final Map<String, String> m = Map<String, String>.of(await local.readCorrections());
+      m[typed.trim()] = spoken.trim();
+      await local.saveCorrections(m);
+      _dictionary = null;
+    });
+  }
+
+  @override
+  Future<Either<Failure, void>> removeCorrection({required String typed}) {
+    return execute(() async {
+      final Map<String, String> m = Map<String, String>.of(await local.readCorrections())
+        ..remove(typed);
+      await local.saveCorrections(m);
+      _dictionary = null;
+    });
+  }
+
+  Future<void> dispose() async {
+    await _speakingSub?.cancel();
+    await announcer.dispose();
+    await engine.dispose();
+    await _statusCtl.close();
+  }
+}

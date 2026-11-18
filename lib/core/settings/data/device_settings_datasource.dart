@@ -43,6 +43,20 @@ class LocalDeviceSettingsDatasource implements MainDeviceSettingsDatasource {
     return row?[DeviceSettingsCols.value] as String?;
   }
 
+  /// Live value of one of this PC's settings; null while it was never written.
+  Stream<String?> watchValue(String key) {
+    return db
+        .watch(
+          'SELECT ${DeviceSettingsCols.value} FROM ${Tables.deviceSettings} '
+          'WHERE ${CommonCols.id} = ?',
+          parameters: <Object?>[key],
+        )
+        .map(
+          (List<DbRow> rows) =>
+              rows.isEmpty ? null : rows.first[DeviceSettingsCols.value] as String?,
+        );
+  }
+
   Future<void> writeValue(String key, String value) {
     return db.writeTransaction((DbTransaction tx) async {
       await tx.executeLocal(

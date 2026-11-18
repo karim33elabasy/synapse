@@ -7,10 +7,14 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/call_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/tts/domain/rules/announcement_text.dart';
+import 'package:synapse/core/tts/domain/tts_usecases.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/rules/call_sentence.dart';
 import 'package:synapse/features/queue/domain/usecases/call_usecases.dart';
 
 class CallBarState extends Equatable {
@@ -29,12 +33,14 @@ class CallBarState extends Equatable {
 
 /// The call bar on this PC: who reception has just sent in and has to call aloud. Provided above
 /// the Desk and the Queue, so a call made on one shows on the other. Local only: nothing is
-/// written, and it works offline.
+/// written, and it works offline. With [announceCallUsecase] every call (and "Call again") is
+/// also said over the PC's speaker (chime, sentence, repeats), one call after another.
 class CallBarCubit extends Cubit<CallBarState> {
   CallBarCubit({
     required this.clock,
     required this.loadCallInfoUsecase,
     required this.watchClinicRulesUsecase,
+    this.announceCallUsecase,
   }) : super(const CallBarState());
 
   static const int maxCalls = 3;
@@ -42,6 +48,9 @@ class CallBarCubit extends Cubit<CallBarState> {
   final ClockService clock;
   final LoadCallInfoUsecase loadCallInfoUsecase;
   final WatchClinicRulesUsecase watchClinicRulesUsecase;
+
+  /// Says the call aloud; null keeps the bar silent (tests, builds without a speaker).
+  final AnnounceCallUsecase? announceCallUsecase;
 
   StreamSubscription<Either<Failure, ClinicRules>>? _rules;
   final Map<int, Timer> _timers = <int, Timer>{};
@@ -97,6 +106,31 @@ class CallBarCubit extends Cubit<CallBarState> {
     }
     emit(state.copyWith(calls: next.take(maxCalls).toList()));
     _arm(call);
+    _say(call);
+  }
+
+  /// The call over the speaker, with the name as the clinic calls it (first / two / full).
+  void _say(PatientCall c) {
+    final AnnounceCallUsecase? speak = announceCallUsecase;
+    if (speak == null) {
+      return;
+    }
+    final CallInfo i = c.info;
+    unawaited(
+      speak(
+        params: CallFacts(
+          name: CallSentence.name(i.patientName, state.settings.nameStyle),
+          doctor: i.doctorName,
+          room: i.room ?? '',
+          ticket: i.ticketNo,
+          gender: switch (i.gender) {
+            PatientGender.male => SpokenGender.male,
+            PatientGender.female => SpokenGender.female,
+            null => SpokenGender.unknown,
+          },
+        ),
+      ),
+    );
   }
 
   /// "Call again": the call goes back on top, counts one more and shows its full time again.
@@ -110,6 +144,7 @@ class CallBarCubit extends Cubit<CallBarState> {
       state.copyWith(calls: <PatientCall>[up, ...state.calls.where((PatientCall x) => x.id != id)]),
     );
     _arm(up);
+    _say(up);
   }
 
   /// Keeps a call on screen until it is closed (or lets it hide again).

@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:io' show Directory;
 
+import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:synapse/core/alerts/data/alerts_repo_impl.dart';
 import 'package:synapse/core/alerts/data/alerts_service.dart';
 import 'package:synapse/core/alerts/domain/alerts_repo.dart';
@@ -76,6 +80,14 @@ import 'package:synapse/core/sync/data/sync_repo_impl.dart';
 import 'package:synapse/core/sync/data/upload_remote.dart';
 import 'package:synapse/core/sync/domain/repo/sync_repo.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
+import 'package:synapse/core/tts/data/announcer.dart';
+import 'package:synapse/core/tts/data/audio_out.dart';
+import 'package:synapse/core/tts/data/engine/tts_engine_factory.dart';
+import 'package:synapse/core/tts/data/model_store.dart';
+import 'package:synapse/core/tts/data/tts_local_datasource.dart';
+import 'package:synapse/core/tts/data/tts_repo_impl.dart';
+import 'package:synapse/core/tts/domain/tts_repo.dart';
+import 'package:synapse/core/tts/domain/tts_usecases.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -334,6 +346,19 @@ void registerDependencies({
   // ====================== Repositories ====================
   getIt.registerLazySingleton<DeviceSettingsRepo>(
     () => DeviceSettingsRepoImpl(datasource: getIt()),
+  );
+  // Calling patients aloud: offline voices on this PC (docs/tts-setup.md).
+  getIt.registerLazySingleton<TtsRepo>(
+    () => TtsRepoImpl(
+      local: TtsLocalDatasource(settings: LocalDeviceSettingsDatasource(db: getIt())),
+      store: ModelStore(
+        root: () async => Directory(p.join((await getApplicationSupportDirectory()).path, 'tts')),
+      ),
+      engine: createTtsEngine(),
+      announcer: Announcer(out: SoloudAudioOut()),
+      loadString: rootBundle.loadString,
+      loadBytes: (String path) async => (await rootBundle.load(path)).buffer.asUint8List(),
+    ),
   );
   getIt.registerLazySingleton<DeviceRepo>(
     () => DeviceRepoImpl(local: getIt(), remote: getIt(), clock: getIt()),
@@ -881,6 +906,20 @@ void registerDependencies({
   // Settings
   getIt.registerLazySingleton(() => WatchThemeModeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetThemeModeUsecase(repo: getIt()));
+  // Calling patients aloud
+  getIt.registerLazySingleton(() => WatchTtsSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveTtsSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchTtsStatusUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => StartTtsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => DownloadVoicesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => InstallVoiceFromFileUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => AnnounceCallUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SpeakTextUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => PreviewSpeechUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => StopSpeechUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchCorrectionsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveCorrectionUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RemoveCorrectionUsecase(repo: getIt()));
   // Alerts
   getIt.registerLazySingleton(() => WatchAlertsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RaiseAlertUsecase(repo: getIt()));

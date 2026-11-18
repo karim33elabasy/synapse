@@ -6,6 +6,9 @@ abstract class AppRoutes {
   static const String patientProfile = '/patients/:id';
   static const String comingSoon = '/coming-soon/:section';
   static const String gallery = '/dev/gallery';
+
+  /// The gallery's speech test page (calling aloud).
+  static const String speechTest = '/dev/speech-test';
   static const String welcome = '/welcome';
   static const String registerPc = '/welcome/register-pc';
   static const String practiceData = '/welcome/practice-data';
@@ -63,6 +66,9 @@ abstract class AppRoutes {
   /// The doctor's page opened on Working hours (the week).
   static String doctorHoursOf(String id) => '/doctors/$id?tab=hours';
   static const String thisPc = '/settings/this-pc';
+
+  /// Listen to and fix how names are said by the announcer (this PC).
+  static const String pronunciation = '/settings/pronunciation';
   static const String staff = '/settings/staff';
   static const String clinicSettings = '/settings/clinic';
 

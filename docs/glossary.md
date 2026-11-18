@@ -2916,3 +2916,80 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.day.money.needs_manager` | المدير بس اللي يقدر يرجّع فلوس. اختاري، وبعدين اطلبي من المدير. | Only a manager can give money back. Choose, then ask a manager. |
 | `doctors.day.money.waiting` | مستنيين المدير. هتتعمل لوحدها لما يوافق. | Waiting for a manager. It is done by itself when he agrees. |
 | `doctors.day.money.manager_summary` | فلوس المريض ({}): الدكتور مش موجود | Patient's money ({}): the doctor is away |
+| `tts.section.title` | النداء بالصوت على الجهاز ده | Calling aloud on this PC |
+| `tts.section.info` | الجهاز ده بيقول كل نداء في السماعة: جرس، وبعدين الجملة، مرتين. بيشتغل من غير إنترنت بعد ما الأصوات تتنزل. كل جهاز له إعدادات الصوت بتاعته، فسماعة الانتظار ليها ضبطها لوحدها. | This PC says every call over its speaker: a chime, then the sentence, twice. It works without the internet once the voices are downloaded. Each PC keeps its own voice settings, so the waiting room speaker can be set apart from the others. |
+| `tts.status.ready` | الأصوات جاهزة: النداء بيتقال بالصوت | Voices ready: calls are said aloud |
+| `tts.status.missing` | الأصوات لسه مش على الجهاز ده (حوالي {} ميجا، بتتنزل مرة واحدة). | The voices are not on this PC yet (about {} MB, downloaded once). |
+| `tts.status.downloading` | بيتم تنزيل الأصوات… {}% | Downloading the voices… {}% |
+| `tts.status.installing` | بيتم تثبيت الصوت… | Installing the voice… |
+| `tts.status.loading` | بيتم تحميل الأصوات… | Loading the voices… |
+| `tts.status.failed` | الأصوات ماشتغلتش. النداء لسه بيظهر على الشاشة وبيرن الجرس. | The voices could not be started. Calls still show on screen and ring the chime. |
+| `tts.status.unsupported` | النسخة دي من البرنامج ماتقدرش تتكلم (ويب). النداء بيظهر على الشاشة بس. | This version of the app cannot speak (web). Calls show on screen only. |
+| `tts.download` | نزّلي الأصوات | Download the voices |
+| `tts.install_file` | تثبيت من ملف | Install from a file |
+| `tts.install_file_info` | لجهاز من غير إنترنت: نزّلي ملفات الأصوات على كمبيوتر تاني (اللينكات في دليل الإعداد)، انسخيها على الجهاز ده، وبعدين اختاريها من هنا. | For a PC without internet: download the voice files on another computer (the links are in the setup guide), copy them to this PC, then choose them here. |
+| `tts.retry` | جرّبي تاني | Try again |
+| `tts.enabled` | قول النداء بالصوت | Say calls aloud |
+| `tts.enabled_info` | لو مقفول: النداء بيظهر في شريط النداء بس من غير صوت. اقفليه في الأجهزة البعيدة عن الانتظار. | Off: calls only show on the call bar, with no sound. Turn it off on PCs far from the waiting room. |
+| `tts.voice_ar` | الصوت العربي | Arabic voice |
+| `tts.voice_ar_info` | ميرو V2 واضح وحجمه صغير (22 ميجا) وهو الأساسي. كريم أبطأ وأهدى بس أكبر (67 ميجا). دي صوت تاني بنفس حجم ميرو. | Miro V2 is clear and small (22 MB) and is the default. Kareem speaks slower and calmer but is bigger (67 MB). Dii is a second voice of the same size as Miro. |
+| `tts.voice_en` | الصوت الإنجليزي | English voice |
+| `tts.speed` | السرعة | Speed |
+| `tts.speed_info` | 1 هي سرعة الصوت العادية. أبطأ شوية بيبقى أوضح في انتظار زحمة: ننصح بـ 0.9. | 1 is the voice's own pace. A little slower is clearer in a noisy waiting room: 0.9 is recommended. |
+| `tts.volume` | علو الصوت | Volume |
+| `tts.volume_info` | فوق صوت الجهاز نفسه. خلّي صوت الجهاز عالي ووطّي النداء من هنا لو عالي زيادة. | On top of the PC's own volume. Keep the PC loud and lower the calls here if they are too strong. |
+| `tts.percent` | {}% | {}% |
+| `tts.repeat` | كل نداء يتقال | Say each call |
+| `tts.repeat_info` | الجملة بتتقال كام مرة، وبينهم وقفة صغيرة. مرتين مناسبين لأغلب أماكن الانتظار. | How many times the sentence is said, with a short pause between. Twice suits most waiting rooms. |
+| `tts.repeat_once` | مرة واحدة | Once |
+| `tts.repeat_times` | {} مرات | {} times |
+| `tts.chime` | جرس قبل النداء | Chime before the call |
+| `tts.chime_info` | جرس قصير بيخلّي الناس تنتبه قبل ما الاسم يتقال. | A short ding-dong makes people look up before the name is said. |
+| `tts.english` | قوله كمان بالإنجليزي | Also say it in English |
+| `tts.english_info` | بعد الجملة العربي بتتقال الإنجليزي كمان (والاسم بيفضل بالصوت العربي). للعيادات اللي فيها مرضى أجانب. | After the Arabic sentence, the English one is said too (the name stays in the Arabic voice). For clinics with foreign patients. |
+| `tts.egyptian_jeem` | الجيم المصري (جرّبيه) | Egyptian G for ج (try it) |
+| `tts.egyptian_jeem_info` | بيقول جمال زي ما بنقولها في مصر. الأصوات العربي الحالية متعلمة لهجة تانية والجيم المصري بيطلع منها مش واضح، علشان كده هو مقفول؛ جرّبيه على أسامي مرضاكي الأول. | Says جمال as Gamal. Today's Arabic voices learnt another accent and blur the G, so it is off; try it with your patients' names before keeping it. |
+| `tts.template_ar` | الجملة اللي تتقال بالعربي | Spoken sentence in Arabic |
+| `tts.template_en` | الجملة اللي تتقال بالإنجليزي | Spoken sentence in English |
+| `tts.template_hint` | سيبيها فاضية عشان تستخدمي جملة البرنامج. تقدري تستخدمي {patient} {name} {please} {doctor} {room} {ticket}. | Leave it empty for the app's sentence. You can use {patient} {name} {please} {doctor} {room} {ticket}. |
+| `tts.template_info` | اللي السماعة بتقوله. {patient} هي المريض أو المريضة، و{please} هي اتفضل أو اتفضلي حسب المريض، و{room} هي «غرفة رقم ٣». الجزء اللي بين فصلتين لو كل خاناته فاضية مابيتقالش. مثال: المريض شريف فرج، اتفضل لدكتور أحمد، غرفة رقم ٣. | What the speaker says. {patient} is المريض or المريضة, {please} is اتفضل or اتفضلي by the patient's gender, {room} is "room number 3". A part between commas whose fields are all empty is left out. Example: المريض شريف فرج، اتفضل لدكتور أحمد، غرفة رقم ٣. |
+| `tts.test` | جرّبي الصوت | Test the voice |
+| `tts.stop` | إيقاف | Stop |
+| `tts.save` | احفظي إعدادات الصوت | Save voice settings |
+| `tts.saved` | اتحفظ | Saved |
+| `tts.pronunciation` | نطق الأسامي | Name pronunciation |
+| `tts.pronunciation_info` | اسمعي الاسم بيتقال إزاي وصلّحيه لو غلط. التصليحات بتتحفظ على الجهاز ده. | Listen to how a name is said and fix it when it is wrong. Fixes are kept on this PC. |
+| `tts.pron.title` | نطق الأسامي | Name pronunciation |
+| `tts.pron.intro` | اكتبي الاسم زي ما هو مكتوب في الملف، اسمعيه، وبعدين صلّحي نطقه بالتشكيل. تصليحاتك بتتحفظ على الجهاز ده وبتتقدم على قايمة الأسامي المصرية اللي في البرنامج. | Type a name as it is written in the file, listen, then fix how it is said with tashkeel. Your fixes are kept on this PC and win over the app's list of Egyptian names. |
+| `tts.pron.name` | الاسم زي ما هو مكتوب | Name as written |
+| `tts.pron.listen` | اسمعي | Listen |
+| `tts.pron.spoken` | بيتقال إزاي (بالتشكيل) | How it is said (with tashkeel) |
+| `tts.pron.spoken_info` | زوّدي التشكيل علشان تصلّحي القراية (مِنَّة، فَاطْمَة)، أو اكتبي الاسم زي ما بيتنطق. وبعدين اسمعيه تاني واحفظي. | Add tashkeel to fix the reading (مِنَّة، فَاطْمَة), or write the name the way it sounds. Then listen again and save. |
+| `tts.pron.listen_fix` | اسمعي التصليح | Listen to the fix |
+| `tts.pron.save` | احفظي النطق ده | Save this pronunciation |
+| `tts.pron.saved_toast` | اتحفظ. النداء على الجهاز ده هيقوله كده. | Saved. Calls on this PC will say it this way. |
+| `tts.pron.list` | النطق المحفوظ | Saved pronunciations |
+| `tts.pron.empty` | مفيش تصليحات لسه. البرنامج بيستخدم قايمة الأسامي المصرية بتاعته. | No fixes yet. The app's list of Egyptian names is used. |
+| `tts.pron.remove` | إزالة | Remove |
+| `tts.test_page.title` | تجربة الكلام | Speech test |
+| `tts.test_page.intro` | اكتبي أي كلام أو اسم وشغّليه بالإعدادات اللي تحت. الأجزاء العربي والإنجليزي بتتعرف لوحدها وكل جزء بيروح لصوته. | Type any text or a name and play it with the settings below. Arabic and English parts are found by themselves and go to their own voice. |
+| `tts.test_page.text` | الكلام اللي يتقال | Text to say |
+| `tts.test_page.play` | تشغيل | Play |
+| `tts.test_page.sent` | اللي اتبعت للصوت (بالتشكيل) | Sent to the voice (with tashkeel) |
+| `tts.test_page.phonemes` | الأصوات (فونيمات) | Phonemes |
+| `tts.test_page.samples` | نداءات للتجربة | Sample calls |
+| `tts.test_page.voices` | الأصوات على الجهاز ده | Voices on this PC |
+| `tts.test_page.preview` | اعرضي التشكيل بس | Show tashkeel only |
+| `tts.installed` | على الجهاز | On this PC |
+| `tts.not_installed` | مش متنزّل | Not downloaded |
+| `tts.size_mb` | {} ميجا | {} MB |
+| `tts.errors.no_voice` | الأصوات لسه مش على الجهاز ده. نزّليها من الإعدادات › مناداة المرضى. | The voices are not on this PC yet. Download them in Settings › Calling patients. |
+| `tts.errors.download` | مقدرناش ننزّل الأصوات. اتأكدي من الإنترنت وجرّبي تاني، أو ثبّتيها من ملف. | Could not download the voices. Check the internet and try again, or install them from a file. |
+| `tts.errors.checksum` | ملف الصوت بايظ أو مش هو المطلوب. نزّليه تاني. | The voice file is damaged or not the expected one. Download it again. |
+| `tts.errors.unknown_file` | الملف ده مش من أصوات البرنامج. | This file is not one of the app's voices. |
+| `tts.errors.load` | الأصوات ماشتغلتش على الجهاز ده. | The voices could not be started on this PC. |
+| `tts.errors.speak` | مقدرناش نقول الكلام ده. | Could not say this text. |
+| `tts.errors.unsupported` | الكلام مش متاح في النسخة دي من البرنامج. | Speaking is not available in this version of the app. |
+| `gallery.test_tools` | أدوات الاختبار | Test tools |
+| `gallery.test_tools_intro` | صفحات لتجربة أجزاء من البرنامج على الجهاز ده. | Pages for trying parts of the app on this PC. |
+| `gallery.open_speech_test` | تجربة الكلام (النداء بالصوت) | Speech test (calling aloud) |
