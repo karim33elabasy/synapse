@@ -163,7 +163,9 @@ class _QueueScreenState extends State<QueueScreen> {
       case QueueNotice.none:
         return;
       case QueueNotice.nextIn:
-        undoable(DeskStrings.deskNextIn);
+        undoable(DeskStrings.deskCallNext);
+      case QueueNotice.wentIn:
+        undoable(DeskStrings.deskWentIn);
       case QueueNotice.out:
         undoable(DeskStrings.deskMovedOut);
       case QueueNotice.left:
@@ -239,7 +241,7 @@ class _QueueScreenState extends State<QueueScreen> {
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
               if (widget.canManage && s.doctorId != null && !s.isAway(s.doctorId!)) {
-                unawaited(_cubit.callNext(s.doctorId!));
+                unawaited(_cubit.nextIn(s.doctorId!));
               }
             },
             // The Desk's Undo key undoes the last room change here too.
@@ -456,26 +458,15 @@ class _QueueScreenState extends State<QueueScreen> {
                 onChanged: (DoctorEntity d) => _cubit.chooseDoctor(d.id),
               ),
             ),
-            if (widget.canManage) ...<Widget>[
+            // The Desk card's own button: the patient inside goes out, the next one is called.
+            if (widget.canManage && !away)
               AppButton(
-                key: const ValueKey<String>('call_next'),
-                label: QueueStrings.callNext.tr(),
-                variant: AppButtonVariant.secondary,
+                key: const ValueKey<String>('queue_next_in'),
+                label: DeskStrings.deskCallNext.tr(),
                 size: AppButtonSize.lg,
                 shortcutHint: 'Ctrl+Enter',
-                onPressed: waiting.isEmpty || s.busy || away
-                    ? null
-                    : () => unawaited(_cubit.callNext(id)),
+                onPressed: !canMoveRoom || s.busy ? null : () => unawaited(_cubit.nextIn(id)),
               ),
-              // The Desk card's own button: the patient inside goes out, the next one goes in.
-              if (!away)
-                AppButton(
-                  key: const ValueKey<String>('queue_next_in'),
-                  label: DeskStrings.deskNextIn.tr(),
-                  size: AppButtonSize.lg,
-                  onPressed: !canMoveRoom || s.busy ? null : () => unawaited(_cubit.nextIn(id)),
-                ),
-            ],
           ],
         ),
         const SizedBox(height: AppSizes.s16),
@@ -492,7 +483,7 @@ class _QueueScreenState extends State<QueueScreen> {
                 _action(
                   'in_room',
                   called[i],
-                  DeskStrings.deskSendIn,
+                  DeskStrings.deskWentIn,
                   () => _cubit.sendIn(called[i]),
                 ),
               _action(
@@ -527,7 +518,7 @@ class _QueueScreenState extends State<QueueScreen> {
                 _action(
                   'in_room',
                   waiting[i],
-                  DeskStrings.deskSendIn,
+                  DeskStrings.deskWentIn,
                   () => _cubit.sendIn(waiting[i]),
                 ),
               _action('left', waiting[i], DeskStrings.deskStLeft, () => _cubit.left(waiting[i])),

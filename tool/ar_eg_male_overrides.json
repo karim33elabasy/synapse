@@ -71,6 +71,10 @@
     "female": "حددي سعر",
     "male": "حدّد سعر"
   },
+  "desk.call_next": {
+    "female": "نادي اللي بعده",
+    "male": "نادِ اللي بعده"
+  },
   "devices.this_pc.sign_out_cancel": {
     "female": "خليكي مسجّلة",
     "male": "خليك مسجّل"

@@ -28,13 +28,13 @@ import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
-import 'package:synapse/features/queue/domain/rules/queue_flow.dart' show QueueLine;
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart' show QueueLine, ticketLabel;
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
 
 /// What the page should tell the receptionist after an action.
-enum DeskNotice { none, done, outDone, changed, queueEmpty }
+enum DeskNotice { none, done, outDone, changed, queueEmpty, called, wentIn }
 
 /// Result of pressing [Arrived].
 enum ArrivedOutcome { arrived, needsProfile, failed }
@@ -55,7 +55,11 @@ class DeskState extends Equatable {
     this.duties,
     this.upcoming = const <DoNowItem>[],
     this.moneyTasks = const <MoneyTask>[],
+    this.noticeSubject,
   });
+
+  /// Who the last notice is about ("A-12 · Mona was called").
+  final String? noticeSubject;
 
   /// `null` until the first read of local data (the page shows a skeleton).
   final DeskSnapshot? snapshot;
@@ -109,6 +113,7 @@ class DeskState extends Equatable {
     DeskDuties? duties,
     List<DoNowItem>? upcoming,
     List<MoneyTask>? moneyTasks,
+    String? Function()? noticeSubject,
   }) => DeskState(
     snapshot: snapshot ?? this.snapshot,
     doNow: doNow ?? this.doNow,
@@ -124,6 +129,7 @@ class DeskState extends Equatable {
     duties: duties ?? this.duties,
     upcoming: upcoming ?? this.upcoming,
     moneyTasks: moneyTasks ?? this.moneyTasks,
+    noticeSubject: noticeSubject != null ? noticeSubject() : this.noticeSubject,
   );
 
   @override
@@ -142,6 +148,7 @@ class DeskState extends Equatable {
     duties,
     upcoming,
     moneyTasks,
+    noticeSubject,
   ];
 }
 
@@ -424,9 +431,16 @@ class DeskCubit extends Cubit<DeskState> {
     );
   }
 
-  void _notice(DeskNotice n, {String? undo}) {
+  void _notice(DeskNotice n, {String? undo, String? subject}) {
     _undoTimer?.cancel();
-    emit(state.copyWith(notice: n, undoToken: () => undo, noticeSeq: state.noticeSeq + 1));
+    emit(
+      state.copyWith(
+        notice: n,
+        undoToken: () => undo,
+        noticeSeq: state.noticeSeq + 1,
+        noticeSubject: () => subject,
+      ),
+    );
     if (undo != null) {
       _undoTimer = Timer(const Duration(seconds: 5), () {
         if (!isClosed && state.undoToken == undo) {
@@ -436,10 +450,10 @@ class DeskCubit extends Cubit<DeskState> {
     }
   }
 
-  void _applyResult(NextInResult r, {DeskNotice done = DeskNotice.done}) {
+  void _applyResult(NextInResult r, {DeskNotice done = DeskNotice.done, String? subject}) {
     switch (r) {
       case Done(:final String undo):
-        _notice(done, undo: undo);
+        _notice(done, undo: undo, subject: subject);
       case Changed():
         _notice(DeskNotice.changed);
       case QueueEmpty():
@@ -447,7 +461,9 @@ class DeskCubit extends Cubit<DeskState> {
     }
   }
 
-  /// "Next in" for one doctor: the card's in-room ticket goes out, the head of the queue goes in.
+  /// "Next" for one doctor: the patient inside goes out (or the patient still called, with nobody
+  /// confirming, is taken as gone in and done) and the head of the line is called aloud. Nobody is
+  /// put in the room: "Went in ✓" (here or in the room) confirms it.
   Future<void> nextIn(String doctorId) async {
     final DeskSnapshot? s = state.snapshot;
     // A doctor marked away today, or closed when the clinic stops such a doctor completely, takes
@@ -464,16 +480,35 @@ class DeskCubit extends Cubit<DeskState> {
       rule: state.settingsOf(doctorId).queueRule,
     );
     final NextInResult r = await repo.applyNextIn(plan);
-    _applyResult(r);
+    if (isClosed) {
+      return;
+    }
     final TicketEntity? incoming = plan.incoming;
-    if (r is Done && incoming != null && !isClosed) {
+    if (r is Done && incoming != null) {
       emit(
         state.copyWith(
-          sentIn: SentIn(incoming, undoToken: r.undo),
+          sentIn: SentIn(incoming.copyWith(status: TicketStatus.called), undoToken: r.undo),
           sentInSeq: state.sentInSeq + 1,
         ),
       );
     }
+    _applyResult(
+      r,
+      done: incoming == null ? DeskNotice.outDone : DeskNotice.called,
+      subject: incoming == null ? null : ticketLabel(incoming),
+    );
+  }
+
+  /// "Went in ✓" for a called patient: in the room now (the patient inside, if any, is out).
+  Future<void> wentIn(String ticketId) async {
+    final DeskSnapshot? s = state.snapshot;
+    final TicketEntity? t = s?.tickets.where((TicketEntity x) => x.id == ticketId).firstOrNull;
+    if (s == null || t == null) {
+      _notice(DeskNotice.changed);
+      return;
+    }
+    final NextInPlan plan = planWentIn(s, ticketId, rule: state.settingsOf(t.doctorId).queueRule);
+    _applyResult(await repo.applyNextIn(plan), done: DeskNotice.wentIn, subject: ticketLabel(t));
   }
 
   /// "Out": the patient in the room is done and nobody goes in.

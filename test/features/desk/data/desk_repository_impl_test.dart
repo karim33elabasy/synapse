@@ -59,14 +59,42 @@ void main() {
           ]))!['status']!
           as String;
 
-  test('Next in moves the room: outgoing done, incoming in room', () async {
+  Future<String?> col(String id, String c) async =>
+      (await t.db.getOptional('SELECT $c FROM queue_tickets WHERE id = ?', <Object?>[id]))![c]
+          as String?;
+
+  test('Next calls the head: the one inside is done, the called one is not in the room', () async {
     final String out = await ticketOf('1', 'in_room', 1);
     final String next = await ticketOf('2', 'waiting', 2);
     final DeskSnapshot s = await snap();
     final NextInResult r = await repo.applyNextIn(planNextIn(s, 'd', out));
     expect(r, isA<Done>());
     expect(await statusOf(out), 'done');
-    expect(await statusOf(next), 'in_room');
+    expect(await statusOf(next), 'called');
+    expect(await col(next, 'in_room_at'), isNull);
+  });
+
+  test(
+    'Next again with nobody confirming: the called one went in at the call and is done',
+    () async {
+      final String a = await ticketOf('1', 'waiting', 1);
+      final String b = await ticketOf('2', 'waiting', 2);
+      await repo.applyNextIn(planNextIn(await snap(), 'd', null));
+      expect(await statusOf(a), 'called');
+      final String? calledAt = await col(a, 'called_at');
+      t.clock.current = t.clock.current.add(const Duration(minutes: 10));
+      await repo.applyNextIn(planNextIn(await snap(), 'd', null));
+      expect(await statusOf(a), 'done');
+      expect(await col(a, 'in_room_at'), calledAt);
+      expect(await statusOf(b), 'called');
+    },
+  );
+
+  test('Went in ✓ puts the called patient in the room', () async {
+    final String a = await ticketOf('1', 'waiting', 1);
+    await repo.applyNextIn(planNextIn(await snap(), 'd', null));
+    expect(await repo.applyNextIn(planWentIn(await snap(), a)), isA<Done>());
+    expect(await statusOf(a), 'in_room');
   });
 
   test('another PC moved the room first: Changed and nothing written', () async {

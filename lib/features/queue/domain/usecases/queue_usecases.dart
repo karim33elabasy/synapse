@@ -106,7 +106,7 @@ class AddWalkInUsecase extends MainUsecase<TicketEntity, WalkInParams> {
       _guard(params.member, () => repo.addWalkIn(params));
 }
 
-/// Only before the call (`NotCallableFailure` after), with a reason.
+/// Only before the patient goes in (`NotCallableFailure` after), with a reason.
 class UndoArrivalUsecase extends MainUsecase<Unit, TicketActionParams> {
   const UndoArrivalUsecase({required this.repo});
 
@@ -116,7 +116,7 @@ class UndoArrivalUsecase extends MainUsecase<Unit, TicketActionParams> {
   Future<Either<Failure, Unit>> call({required TicketActionParams params}) => _guard(
     params.member,
     () {
-      if (params.ticket.status != TicketStatus.waiting) {
+      if (!QueueSteps.allowed(params.ticket.status, QueueStep.undoArrival)) {
         return Future<Either<Failure, Unit>>.value(const Left<Failure, Unit>(NotCallableFailure()));
       }
       if ((params.reasonCode ?? '').isEmpty) {

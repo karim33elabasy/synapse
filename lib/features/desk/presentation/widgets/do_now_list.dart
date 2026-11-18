@@ -35,7 +35,7 @@ String doNowTextKey(DoNowKind k) => switch (k) {
 };
 
 String doNowActionKey(DoNowAction a) => switch (a) {
-  DoNowAction.nextIn => DeskStrings.deskNextIn,
+  DoNowAction.nextIn => DeskStrings.deskCallNext,
   DoNowAction.arrived => DeskStrings.deskArrived,
   DoNowAction.collect => DeskStrings.deskActCollect,
   DoNowAction.checkout => DeskStrings.deskActCheckout,

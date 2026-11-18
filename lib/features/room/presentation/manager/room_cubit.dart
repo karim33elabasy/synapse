@@ -175,18 +175,45 @@ class RoomCubit extends Cubit<RoomState> {
     }
   }
 
-  /// "Next in", exactly as on the Desk card: the patient inside goes out and the head of the line
-  /// (a called patient first) goes in. Not while the doctor is marked away today.
+  /// "Next", exactly as on the Desk card: the patient inside goes out and the head of the line is
+  /// called (nobody goes in until "Came in ✓"). Not while the doctor is marked away today.
   Future<void> nextIn() async {
-    final RoomStepUsecase? step = roomStepUsecase;
     final NextInPlan? plan = state.view?.nextIn;
-    if (step == null || plan == null || state.moving || (state.view?.away ?? false)) {
+    if (plan == null || (state.view?.away ?? false)) {
+      return;
+    }
+    await _step(
+      RoomStepParams.plan(member: member, plan: plan),
+      called: plan.incoming,
+    );
+  }
+
+  /// "Came in ✓": the doctor confirms the called patient [ticketId] is in the room.
+  Future<void> wentIn(String ticketId) async {
+    final NextInPlan? plan = state.view?.wentIn[ticketId];
+    if (plan == null) {
+      return;
+    }
+    await _step(RoomStepParams.plan(member: member, plan: plan));
+  }
+
+  /// "Done": the doctor is finished with the patient inside; nobody is called.
+  Future<void> out() async {
+    final TicketEntity? t = state.view?.current?.ticket;
+    if (t == null) {
+      return;
+    }
+    await _step(RoomStepParams.out(member: member, ticket: t));
+  }
+
+  /// Runs one room step; [called] is the patient "Next" calls (shown on the call bar here).
+  Future<void> _step(RoomStepParams params, {TicketEntity? called}) async {
+    final RoomStepUsecase? step = roomStepUsecase;
+    if (step == null || state.moving) {
       return;
     }
     emit(state.copyWith(moving: true));
-    final Either<Failure, NextInResult> r = await step(
-      params: RoomStepParams.plan(member: member, plan: plan),
-    );
+    final Either<Failure, NextInResult> r = await step(params: params);
     if (isClosed) {
       return;
     }
@@ -206,14 +233,13 @@ class RoomCubit extends Cubit<RoomState> {
         failure: r.fold((Failure f) => f, (_) => null),
       ),
     );
-    final TicketEntity? incoming = plan.incoming;
-    if (notice == RoomNotice.nextIn && incoming != null) {
+    if (notice == RoomNotice.nextIn && called != null) {
       // Called here: shown at once, and not again when the view catches up.
-      _seenCalls.add('${incoming.id}:${TicketStatus.inRoom.name}');
+      _seenCalls.add('${called.id}:${TicketStatus.called.name}');
       final String? undo = r.fold((_) => null, (NextInResult x) => x is Done ? x.undo : null);
       emit(
         state.copyWith(
-          sentIn: SentIn(incoming, undoToken: undo),
+          sentIn: SentIn(called.copyWith(status: TicketStatus.called), undoToken: undo),
           sentInSeq: state.sentInSeq + 1,
         ),
       );

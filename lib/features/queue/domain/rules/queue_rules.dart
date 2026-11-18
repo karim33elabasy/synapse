@@ -90,15 +90,31 @@ abstract class QueueOrder {
 
   /// "Called again later": the key that puts [t] just after the next patient of [ordered] (the
   /// doctor's waiting list in order, without [t]).
-  static double afterNext(List<TicketEntity> ordered, TicketEntity t, QueueRule rule, int minute) {
+  static double afterNext(List<TicketEntity> ordered, TicketEntity t, QueueRule rule, int minute) =>
+      afterN(ordered, t, 1, rule, minute);
+
+  /// "Not here": the key that puts [t] after the next [n] patients of [ordered] (the doctor's
+  /// waiting list in order); at the end of the line when fewer are waiting. [n] below 1 counts as 1.
+  static double afterN(
+    List<TicketEntity> ordered,
+    TicketEntity t,
+    int n,
+    QueueRule rule,
+    int minute,
+  ) {
     final List<TicketEntity> others = ordered.where((TicketEntity o) => o.id != t.id).toList();
     if (others.isEmpty) {
       return effectiveKey(t, rule, minute);
     }
-    final double next = effectiveKey(others.first, rule, minute);
-    final double? afterThat = others.length > 1 ? effectiveKey(others[1], rule, minute) : null;
-    return keyBetween(next, afterThat);
+    final int after = (n < 1 ? 1 : n) > others.length ? others.length : (n < 1 ? 1 : n);
+    final double before = effectiveKey(others[after - 1], rule, minute);
+    final double? next = after < others.length ? effectiveKey(others[after], rule, minute) : null;
+    return keyBetween(before, next);
   }
+
+  /// "Put at the end of the line": after everyone waiting now.
+  static double atEnd(List<TicketEntity> ordered, TicketEntity t, QueueRule rule, int minute) =>
+      afterN(ordered, t, ordered.length, rule, minute);
 }
 
 /// The "how busy" line of the walk-in step (research R16).

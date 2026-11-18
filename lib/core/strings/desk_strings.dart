@@ -109,4 +109,10 @@ abstract class DeskStrings {
   static const String deskDoNowCollectDifference = 'desk.do_now.collect_difference';
   static const String deskDoNowMoneyApproved = 'desk.do_now.money_approved';
   static const String deskActFinish = 'desk.act.finish';
+  static const String deskCallNext = 'desk.call_next';
+  static const String deskCalledLine = 'desk.called_line';
+  static const String deskWentIn = 'desk.went_in';
+  static const String deskNotHere = 'desk.not_here';
+  static const String deskCalledToast = 'desk.called_toast';
+  static const String deskWentInToast = 'desk.went_in_toast';
 }

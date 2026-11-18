@@ -3441,7 +3441,13 @@
     "close": "Close",
     "send_in": "Send in",
     "marked_left": "Marked as left — the booking counts as did not come",
-    "open_queue": "Open this doctor in the Queue screen"
+    "open_queue": "Open this doctor in the Queue screen",
+    "call_next": "Next",
+    "called_line": "Called: {}",
+    "went_in": "Went in ✓",
+    "not_here": "Not here ✗",
+    "called_toast": "{} was called",
+    "went_in_toast": "{} is in the room"
   },
   "room": {
     "title": "Room",

@@ -179,10 +179,34 @@ class _DeskPageState extends State<DeskPage> {
             onAction: _cubit.undo,
           );
         }
+      case DeskNotice.called || DeskNotice.wentIn:
+        final String who = s.noticeSubject ?? '';
+        AppToast.show(
+          context,
+          message:
+              (s.notice == DeskNotice.called
+                      ? DeskStrings.deskCalledToast
+                      : DeskStrings.deskWentInToast)
+                  .tr(args: <String>[who]),
+          actionLabel: s.undoToken == null ? null : DeskStrings.deskUndo.tr(),
+          onAction: s.undoToken == null ? null : _cubit.undo,
+        );
       case DeskNotice.changed:
         AppToast.show(context, message: DeskStrings.deskAlreadyChanged.tr(), tone: AppTone.warning);
       case DeskNotice.queueEmpty:
         AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
+    }
+  }
+
+  /// "Not here ✗" on a doctor card's called patient.
+  Future<void> _notHereTicket(TicketEntity t) async {
+    if (await _cubit.callLater(t.id)) {
+      _toast(
+        QueueStrings.callBackInLine.tr(args: <String>[t.patientName ?? t.ticketNo]),
+        AppTone.info,
+      );
+    } else {
+      _failed();
     }
   }
 
@@ -801,6 +825,10 @@ class _DeskPageState extends State<DeskPage> {
     // The doctor's line as the Queue tab shows it: called first, then waiting by the doctor's rule.
     final List<TicketEntity> waiting = planOrder(s, d.id, state.settingsOf(d.id).queueRule);
     final TicketEntity? inRoom = s.inRoomOf(d.id);
+    final TicketEntity? called = waiting.firstOrNull?.status == TicketStatus.called
+        ? waiting.first
+        : null;
+    final List<TicketEntity> after = called == null ? waiting : waiting.skip(1).toList();
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => unawaited(_openDay(d.id)),
@@ -809,9 +837,12 @@ class _DeskPageState extends State<DeskPage> {
         name: d.name,
         room: d.room,
         inRoomName: inRoom == null ? null : ticketLabel(inRoom),
-        nextTicketNo: waiting.isEmpty ? null : waiting.first.ticketNo,
-        nextName: waiting.isEmpty ? null : waiting.first.patientName,
-        nextCalled: waiting.isNotEmpty && waiting.first.status == TicketStatus.called,
+        nextTicketNo: after.isEmpty ? null : after.first.ticketNo,
+        nextName: after.isEmpty ? null : after.first.patientName,
+        nextCalled: after.isNotEmpty && after.first.status == TicketStatus.called,
+        calledName: called == null ? null : ticketLabel(called),
+        onWentIn: called == null ? null : () => _cubit.wentIn(called.id),
+        onNotHere: called == null ? null : () => unawaited(_notHereTicket(called)),
         waiting: waiting.length,
         ready: s.signalOf(d.id) != null,
         dayStatus: dayStatusLook(s.dayStatuses[d.id]),

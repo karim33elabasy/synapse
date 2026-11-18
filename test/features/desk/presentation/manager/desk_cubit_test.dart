@@ -103,24 +103,30 @@ void main() {
     expect(cubit.state.loaded, isTrue);
   });
 
-  test('nextIn sends a plan for the card the receptionist saw and offers Undo', () async {
-    await push(
-      snap(
-        tickets: <TicketEntity>[
-          ticket('t1', status: TicketStatus.inRoom),
-          ticket('t2'),
-        ],
-      ),
-    );
-    when(() => repo.applyNextIn(any())).thenAnswer((_) async => const Done('tok'));
-    await cubit.nextIn('d1');
-    final NextInPlan plan =
-        verify(() => repo.applyNextIn(captureAny())).captured.single as NextInPlan;
-    expect(plan.expectedInRoomTicketId, 't1');
-    expect(plan.incoming?.id, 't2');
-    expect(cubit.state.notice, DeskNotice.done);
-    expect(cubit.state.undoToken, 'tok');
-  });
+  test(
+    'Next calls the head (nobody goes in) for the card the receptionist saw, with Undo',
+    () async {
+      await push(
+        snap(
+          tickets: <TicketEntity>[
+            ticket('t1', status: TicketStatus.inRoom),
+            ticket('t2'),
+          ],
+        ),
+      );
+      when(() => repo.applyNextIn(any())).thenAnswer((_) async => const Done('tok'));
+      await cubit.nextIn('d1');
+      final NextInPlan plan =
+          verify(() => repo.applyNextIn(captureAny())).captured.single as NextInPlan;
+      expect(plan.expectedInRoomTicketId, 't1');
+      expect(plan.incoming?.id, 't2');
+      expect(plan.call, isTrue);
+      expect(plan.outgoing?.id, 't1');
+      expect(cubit.state.notice, DeskNotice.called);
+      expect(cubit.state.undoToken, 'tok');
+      expect(cubit.state.sentIn?.ticket.status, TicketStatus.called);
+    },
+  );
 
   test('a stale card shows "Changed" and offers no Undo', () async {
     await push(snap(tickets: <TicketEntity>[ticket('t1', status: TicketStatus.inRoom)]));

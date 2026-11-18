@@ -11,8 +11,9 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/presentation/widgets/ticket_status.dart';
 
-/// One doctor at the desk: who is in, who is next, and the two buttons that move the room.
-/// Neither button waits for paperwork: "Out" sends the patient to "To pay" and frees the room.
+/// One doctor at the desk: who is in, who was called, who is next, and the buttons that move the
+/// room. "Next" only calls; "Went in ✓" / "Not here ✗" on the called patient say what really
+/// happened. Nothing waits for paperwork: "Out" sends the patient to "To pay" and frees the room.
 class DoctorCard extends StatelessWidget {
   const DoctorCard({
     required this.doctorId,
@@ -36,8 +37,16 @@ class DoctorCard extends StatelessWidget {
     this.nextCalled = false,
     this.onOpenQueue,
     this.dayStatus,
+    this.calledName,
+    this.onWentIn,
+    this.onNotHere,
     super.key,
   });
+
+  /// The patient called and not confirmed yet (`A-12 · Mona`), with the two answers.
+  final String? calledName;
+  final VoidCallback? onWentIn;
+  final VoidCallback? onNotHere;
 
   /// Today's override as a chip: "Bookings closed", "Max 20", "Leaves 3:00 pm" (specs/011).
   final (String, AppTone)? dayStatus;
@@ -59,7 +68,7 @@ class DoctorCard extends StatelessWidget {
   final bool waitingForServices;
   final VoidCallback onNextIn;
 
-  /// The doctor is marked away today: "Next in" is off.
+  /// The doctor is marked away today: "Next" is off.
   final bool nextInBlocked;
   final VoidCallback onOut;
 
@@ -72,7 +81,7 @@ class DoctorCard extends StatelessWidget {
   /// The doctor F2, F3 and Enter act on.
   final bool selected;
 
-  /// Shows that Enter presses "Next in" on this card.
+  /// Shows that Enter presses "Next" on this card.
   final bool enterHint;
 
   /// The next patient was already called (from the Queue tab) and is on the way in.
@@ -170,6 +179,31 @@ class DoctorCard extends StatelessWidget {
                 ? context.type.body.copyWith(color: c.textSecondary)
                 : context.type.bodyStrong.copyWith(color: c.textPrimary),
           ),
+          if (calledName != null)
+            Wrap(
+              key: ValueKey<String>('doctor_called_$doctorId'),
+              spacing: AppSizes.s8,
+              runSpacing: AppSizes.s4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                Text(
+                  DeskStrings.deskCalledLine.tr(args: <String>[calledName!]),
+                  style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+                ),
+                AppButton(
+                  key: ValueKey<String>('went_in_$doctorId'),
+                  label: DeskStrings.deskWentIn.tr(),
+                  variant: AppButtonVariant.secondary,
+                  onPressed: onWentIn,
+                ),
+                AppButton(
+                  key: ValueKey<String>('not_here_$doctorId'),
+                  label: DeskStrings.deskNotHere.tr(),
+                  variant: AppButtonVariant.ghost,
+                  onPressed: onNotHere,
+                ),
+              ],
+            ),
           Wrap(
             spacing: AppSizes.s12,
             runSpacing: AppSizes.s4,
@@ -203,7 +237,7 @@ class DoctorCard extends StatelessWidget {
               Expanded(
                 child: AppButton(
                   key: ValueKey<String>('next_in_$doctorId'),
-                  label: DeskStrings.deskNextIn.tr(),
+                  label: DeskStrings.deskCallNext.tr(),
                   size: AppButtonSize.lg,
                   expand: true,
                   shortcutHint: enterHint ? 'Enter' : null,

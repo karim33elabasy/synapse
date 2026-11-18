@@ -3014,3 +3014,9 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tts.gender_mixed` | مختلط (متختار تحت) | Mixed (chosen below) |
 | `tts.non_commercial` | الترخيص مش للاستخدام التجاري | licence not for commercial use |
 | `tts.test_page.play_as` | شغّلي: {} | Play: {} |
+| `desk.call_next` | نادي اللي بعده | Next |
+| `desk.called_line` | اتنادى: {} | Called: {} |
+| `desk.went_in` | دخل ✓ | Went in ✓ |
+| `desk.not_here` | مش موجود ✗ | Not here ✗ |
+| `desk.called_toast` | {} اتنادى | {} was called |
+| `desk.went_in_toast` | {} دخل عند الدكتور | {} is in the room |

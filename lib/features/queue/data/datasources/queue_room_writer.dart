@@ -9,23 +9,78 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
-/// The only place that moves patients in and out of the room (Desk "Next in" / "Out", the Queue
-/// tab's "Send in" / "Out" / "Left", and their 5-second Undo). Each change is one transaction that
-/// re-checks the stored stages first (compare-and-set), so two PCs never put two patients in one
-/// room or finish the same patient twice. The rules are in [QueueSteps].
+/// The only place that calls patients and moves them in and out of the room (Desk "Next" /
+/// "Went in" / "Out", the Queue tab and the room screen, and their 5-second Undo). Each change is
+/// one transaction that re-checks the stored stages first (compare-and-set), so two PCs never put
+/// two patients in one room or finish the same patient twice. The rules are in [QueueSteps].
 class QueueRoomWriter {
   const QueueRoomWriter({required this.db, required this.clock});
 
   final AppDatabase db;
   final ClockService clock;
 
-  static const String _ticketById =
-      'SELECT id, status, appointment_id, contact_id, doctor_id, date '
-      'FROM ${Tables.queueTickets} WHERE id = ?';
+  /// The ticket's own columns a step changes; Undo writes them back as they were.
+  static const List<String> snapCols = <String>[
+    QueueTicketsCols.status,
+    QueueTicketsCols.calledAt,
+    QueueTicketsCols.inRoomAt,
+    QueueTicketsCols.doneAt,
+    QueueTicketsCols.dueKey,
+    QueueTicketsCols.pinned,
+    QueueTicketsCols.doctorId,
+    QueueTicketsCols.bookingNo,
+  ];
+
+  static const String ticketById =
+      'SELECT t.id, t.status, t.appointment_id, t.contact_id, t.doctor_id, t.date, t.ticket_no, '
+      't.called_at, t.in_room_at, t.done_at, t.due_key, t.pinned, t.booking_no, '
+      'a.status AS appt_status, a.doctor_id AS appt_doctor_id, a.period_id AS appt_period_id '
+      'FROM ${Tables.queueTickets} t LEFT JOIN ${Tables.appointments} a ON a.id = t.appointment_id '
+      'WHERE t.id = ?';
 
   String get _stamp => clock.now().toUtc().toIso8601String();
 
-  /// Applies a "Next in" / "Send in" / "Out" plan.
+  /// What a ticket (and its booking) is now, to put back later.
+  static Map<String, Object?> snapshot(DbRow r) => <String, Object?>{
+    for (final String c in snapCols) c: r[c],
+    'appt_status': r['appt_status'],
+    'appt_doctor_id': r['appt_doctor_id'],
+    'appt_period_id': r['appt_period_id'],
+  };
+
+  /// Puts back the columns [from] holds (a [snapshot], or part of one) on ticket [id].
+  static Future<void> restore(
+    DbTransaction tx,
+    String id,
+    String appointmentId,
+    Map<String, Object?> from,
+  ) async {
+    await tx.update(Tables.queueTickets, id, <String, Object?>{
+      for (final String c in snapCols)
+        if (from.containsKey(c)) c: from[c],
+      // Lets the server accept a ticket leaving done or left.
+      QueueTicketsCols.undoOf: id,
+    });
+    // Only what differs: a booking's doctor needs appointments.manage on the server, its status
+    // only queue.manage.
+    final DbRow? now = await tx.getOptional(
+      'SELECT status, doctor_id, period_id FROM ${Tables.appointments} WHERE id = ?',
+      <Object?>[appointmentId],
+    );
+    final bool otherDoctor =
+        from['appt_doctor_id'] != null && from['appt_doctor_id'] != now?['doctor_id'];
+    final Map<String, Object?> appt = <String, Object?>{
+      if (from['appt_status'] != null && from['appt_status'] != now?['status'])
+        AppointmentsCols.status: from['appt_status'],
+      if (otherDoctor) AppointmentsCols.doctorId: from['appt_doctor_id'],
+      if (otherDoctor) AppointmentsCols.periodId: from['appt_period_id'],
+    };
+    if (appt.isNotEmpty) {
+      await tx.update(Tables.appointments, appointmentId, appt);
+    }
+  }
+
+  /// Applies a "Next" / "Went in" / "Out" plan.
   Future<NextInResult> apply(NextInPlan plan) {
     if (plan.mismatch) {
       return Future<NextInResult>.value(const Changed());
@@ -34,41 +89,57 @@ class QueueRoomWriter {
       return Future<NextInResult>.value(const QueueEmpty());
     }
     return db.writeTransaction((DbTransaction tx) async {
-      final String date = plan.incoming?.date ?? plan.outgoing!.date;
+      final String date = (plan.incoming ?? plan.outgoing ?? plan.assumed)!.date;
       if (await _inRoomId(tx, plan.doctorId, date) != plan.expectedInRoomTicketId) {
         return const Changed();
       }
       DbRow? incoming;
       if (plan.incoming != null) {
-        incoming = await tx.getOptional(_ticketById, <Object?>[plan.incoming!.id]);
-        if (incoming == null ||
-            incoming['doctor_id'] != plan.doctorId ||
-            !QueueSteps.allowed(TicketStatus.fromValue(incoming['status']), QueueStep.sendIn)) {
+        incoming = await tx.getOptional(ticketById, <Object?>[plan.incoming!.id]);
+        final TicketStatus? s = incoming == null
+            ? null
+            : TicketStatus.fromValue(incoming['status']);
+        final bool ok =
+            s != null &&
+            incoming!['doctor_id'] == plan.doctorId &&
+            (plan.call
+                ? (s == TicketStatus.waiting || s == TicketStatus.called)
+                : QueueSteps.allowed(s, QueueStep.sendIn));
+        if (!ok) {
+          return const Changed();
+        }
+      }
+      DbRow? assumed;
+      if (plan.assumed != null) {
+        assumed = await tx.getOptional(ticketById, <Object?>[plan.assumed!.id]);
+        if (assumed == null || assumed['status'] != TicketStatus.called.value) {
           return const Changed();
         }
       }
       final String at = _stamp;
-      DbRow? outgoing;
+      final List<Map<String, Object?>> back = <Map<String, Object?>>[];
       if (plan.outgoing != null) {
-        outgoing = await tx.getOptional(_ticketById, <Object?>[plan.outgoing!.id]);
-        await _finish(tx, outgoing!, at);
+        final DbRow? outgoing = await tx.getOptional(ticketById, <Object?>[plan.outgoing!.id]);
+        back.add(_back(outgoing!, TicketStatus.done));
+        await _finish(tx, outgoing, at);
+      }
+      if (assumed != null) {
+        back.add(_back(assumed, TicketStatus.done));
+        // Nobody confirmed, and "Next" was pressed again: the patient went in when called.
+        await _finish(tx, assumed, at, inRoomAt: (assumed['called_at'] as String?) ?? at);
       }
       List<Map<String, Object?>> signals = const <Map<String, Object?>>[];
       if (incoming != null) {
-        await _enter(tx, incoming, at);
-        // A patient going in means the doctor is no longer waiting for one.
+        back.add(_back(incoming, plan.call ? TicketStatus.called : TicketStatus.inRoom));
+        if (plan.call) {
+          await _call(tx, incoming, at);
+        } else {
+          await _enter(tx, incoming, at);
+        }
+        // The doctor's "ready" is answered: the next patient is called or goes in.
         signals = await _clearSignals(tx, plan.doctorId, date, at);
       }
-      return Done(
-        _token(
-          doctorId: plan.doctorId,
-          at: at,
-          outId: outgoing?['id'] as String?,
-          inId: incoming?['id'] as String?,
-          inPrev: incoming?['status'] as String?,
-          signals: signals,
-        ),
-      );
+      return Done(_token(at: at, back: back, signals: signals));
     });
   }
 
@@ -76,45 +147,45 @@ class QueueRoomWriter {
   /// [expectedTicketId] is no longer the one inside.
   Future<NextInResult> out(String doctorId, String expectedTicketId) {
     return db.writeTransaction((DbTransaction tx) async {
-      final DbRow? row = await tx.getOptional(_ticketById, <Object?>[expectedTicketId]);
+      final DbRow? row = await tx.getOptional(ticketById, <Object?>[expectedTicketId]);
       if (row == null ||
           row['doctor_id'] != doctorId ||
           !QueueSteps.allowed(TicketStatus.fromValue(row['status']), QueueStep.out)) {
         return const Changed();
       }
       final String at = _stamp;
+      final Map<String, Object?> back = _back(row, TicketStatus.done);
       await _finish(tx, row, at);
-      return Done(_token(doctorId: doctorId, at: at, outId: expectedTicketId));
+      return Done(_token(at: at, back: <Map<String, Object?>>[back]));
     });
   }
 
   /// "Left": the patient went home before going in; the booking counts as "did not come".
   Future<NextInResult> left(String ticketId) {
     return db.writeTransaction((DbTransaction tx) async {
-      final DbRow? row = await tx.getOptional(_ticketById, <Object?>[ticketId]);
+      final DbRow? row = await tx.getOptional(ticketById, <Object?>[ticketId]);
       if (row == null ||
           !QueueSteps.allowed(TicketStatus.fromValue(row['status']), QueueStep.left)) {
         return const Changed();
       }
       final String at = _stamp;
-      await tx.update(Tables.queueTickets, ticketId, <String, Object?>{
-        QueueTicketsCols.status: TicketStatus.left.value,
-        QueueTicketsCols.doneAt: at,
-      });
-      // Needs appointments.manage on the server; the receptionist role has it.
-      await tx.update(Tables.appointments, row['appointment_id']! as String, <String, Object?>{
-        AppointmentsCols.status: AppointmentStatus.noShow.value,
-      });
-      await tx.insertEvent(contactId: row['contact_id']! as String, typeKey: 'patient_left');
-      return Done(
-        _token(
-          doctorId: row['doctor_id']! as String,
-          at: at,
-          leftId: ticketId,
-          leftPrev: row['status'] as String?,
-        ),
-      );
+      final Map<String, Object?> back = _back(row, TicketStatus.left);
+      await markLeft(tx, row, at);
+      return Done(_token(at: at, back: <Map<String, Object?>>[back]));
     });
+  }
+
+  /// Writes "left" for [row] inside a transaction (also used by "Not here" → "Mark as left").
+  static Future<void> markLeft(DbTransaction tx, DbRow row, String at) async {
+    await tx.update(Tables.queueTickets, row['id']! as String, <String, Object?>{
+      QueueTicketsCols.status: TicketStatus.left.value,
+      QueueTicketsCols.doneAt: at,
+    });
+    // Needs appointments.manage on the server; the receptionist role has it.
+    await tx.update(Tables.appointments, row['appointment_id']! as String, <String, Object?>{
+      AppointmentsCols.status: AppointmentStatus.noShow.value,
+    });
+    await tx.insertEvent(contactId: row['contact_id']! as String, typeKey: 'patient_left');
   }
 
   /// Reverses a [Done] token within [QueueSteps.undoWindow]. False (and nothing written) when it
@@ -125,59 +196,26 @@ class QueueRoomWriter {
     if (clock.now().toUtc().difference(at) > QueueSteps.undoWindow) {
       return false;
     }
-    final String? inId = t['inId'] as String?;
-    final String? outId = t['outId'] as String?;
-    final String? leftId = t['leftId'] as String?;
+    final List<Map<String, Object?>> back = <Map<String, Object?>>[
+      for (final Object? b in (t['back'] as List<Object?>?) ?? const <Object?>[])
+        (b! as Map<Object?, Object?>).cast<String, Object?>(),
+    ];
     return db.writeTransaction((DbTransaction tx) async {
-      Future<DbRow?> still(String? id, TicketStatus s) async {
-        if (id == null) {
-          return null;
+      for (final Map<String, Object?> b in back) {
+        final DbRow? r = await tx.getOptional(ticketById, <Object?>[b['id']]);
+        if (r == null || r['status'] != b['expect']) {
+          return false;
         }
-        final DbRow? r = await tx.getOptional(_ticketById, <Object?>[id]);
-        return r != null && r['status'] == s.value ? r : null;
       }
-
-      final DbRow? inRow = await still(inId, TicketStatus.inRoom);
-      final DbRow? outRow = await still(outId, TicketStatus.done);
-      final DbRow? leftRow = await still(leftId, TicketStatus.left);
-      if ((inId != null && inRow == null) ||
-          (outId != null && outRow == null) ||
-          (leftId != null && leftRow == null)) {
-        return false;
-      }
-      if (inRow != null) {
-        await tx.update(Tables.queueTickets, inId!, <String, Object?>{
-          QueueTicketsCols.status: (t['inPrev'] as String?) ?? TicketStatus.waiting.value,
-          QueueTicketsCols.inRoomAt: null,
-          QueueTicketsCols.undoOf: inId,
-        });
-        await tx.update(Tables.appointments, inRow['appointment_id']! as String, <String, Object?>{
-          AppointmentsCols.status: AppointmentStatus.arrived.value,
-        });
-      }
-      if (outRow != null) {
-        await tx.update(Tables.queueTickets, outId!, <String, Object?>{
-          QueueTicketsCols.status: TicketStatus.inRoom.value,
-          QueueTicketsCols.doneAt: null,
-          QueueTicketsCols.undoOf: outId,
-        });
-        await tx.update(Tables.appointments, outRow['appointment_id']! as String, <String, Object?>{
-          AppointmentsCols.status: AppointmentStatus.inRoom.value,
-        });
-      }
-      if (leftRow != null) {
-        await tx.update(Tables.queueTickets, leftId!, <String, Object?>{
-          QueueTicketsCols.status: (t['leftPrev'] as String?) ?? TicketStatus.waiting.value,
-          QueueTicketsCols.doneAt: null,
-          QueueTicketsCols.undoOf: leftId,
-        });
-        await tx.update(
-          Tables.appointments,
-          leftRow['appointment_id']! as String,
-          <String, Object?>{AppointmentsCols.status: AppointmentStatus.arrived.value},
+      for (final Map<String, Object?> b in back) {
+        await restore(
+          tx,
+          b['id']! as String,
+          b['appointment_id']! as String,
+          (b['from']! as Map<Object?, Object?>).cast<String, Object?>(),
         );
       }
-      // The doctor's ready signal comes back as it was before the patient went in.
+      // The doctor's ready signal comes back as it was before the patient was called.
       for (final Object? s in (t['signals'] as List<Object?>?) ?? const <Object?>[]) {
         final Map<String, Object?> m = (s! as Map<Object?, Object?>).cast<String, Object?>();
         await tx.update(Tables.roomSignals, m['id']! as String, <String, Object?>{
@@ -188,26 +226,19 @@ class QueueRoomWriter {
     });
   }
 
+  /// One ticket's way back: the stage it must still be in, and what it was before.
+  static Map<String, Object?> _back(DbRow r, TicketStatus expect) => <String, Object?>{
+    'id': r['id'],
+    'appointment_id': r['appointment_id'],
+    'expect': expect.value,
+    'from': snapshot(r),
+  };
+
   static String _token({
-    required String doctorId,
     required String at,
-    String? outId,
-    String? inId,
-    String? inPrev,
-    String? leftId,
-    String? leftPrev,
+    required List<Map<String, Object?>> back,
     List<Map<String, Object?>> signals = const <Map<String, Object?>>[],
-  }) => jsonEncode(<String, Object?>{
-    'doctorId': doctorId,
-    'outId': outId,
-    'outPrev': outId == null ? null : TicketStatus.inRoom.value,
-    'inId': inId,
-    'inPrev': inPrev,
-    'leftId': leftId,
-    'leftPrev': leftPrev,
-    'signals': signals,
-    'at': at,
-  });
+  }) => jsonEncode(<String, Object?>{'back': back, 'signals': signals, 'at': at});
 
   Future<String?> _inRoomId(DbTransaction tx, String doctorId, String date) async {
     final List<DbRow> rows = await tx.getAll(
@@ -218,15 +249,28 @@ class QueueRoomWriter {
     return rows.isEmpty ? null : rows.first['id'] as String;
   }
 
-  Future<void> _finish(DbTransaction tx, DbRow t, String at) async {
+  Future<void> _finish(DbTransaction tx, DbRow t, String at, {String? inRoomAt}) async {
     await tx.update(Tables.queueTickets, t['id']! as String, <String, Object?>{
       QueueTicketsCols.status: TicketStatus.done.value,
       QueueTicketsCols.doneAt: at,
+      QueueTicketsCols.inRoomAt: ?inRoomAt,
     });
     await tx.update(Tables.appointments, t['appointment_id']! as String, <String, Object?>{
       AppointmentsCols.status: AppointmentStatus.done.value,
     });
     await tx.insertEvent(contactId: t['contact_id']! as String, typeKey: 'patient_done');
+  }
+
+  Future<void> _call(DbTransaction tx, DbRow t, String at) async {
+    await tx.update(Tables.queueTickets, t['id']! as String, <String, Object?>{
+      QueueTicketsCols.status: TicketStatus.called.value,
+      QueueTicketsCols.calledAt: at,
+    });
+    await tx.insertEvent(
+      contactId: t['contact_id']! as String,
+      typeKey: 'patient_called',
+      data: <String, Object?>{'ticket_no': t['ticket_no']},
+    );
   }
 
   Future<void> _enter(DbTransaction tx, DbRow t, String at) async {

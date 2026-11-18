@@ -5,7 +5,7 @@ import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
-/// The doctor's signal: idle → (Ready) → ready → (Next in) → idle.
+/// The doctor's signal: idle → (Ready) → ready → (Next) → idle.
 enum RoomReadyState { idle, ready }
 
 /// The patient in the room, with what the doctor needs at a glance.
@@ -40,6 +40,7 @@ class RoomView {
     this.away = false,
     this.closedStopped = false,
     this.nextIn,
+    this.wentIn = const <String, NextInPlan>{},
   });
 
   final RoomPatient? current;
@@ -56,8 +57,11 @@ class RoomView {
   /// [away] because the bookings are closed and the clinic's rule is to stop completely.
   final bool closedStopped;
 
-  /// What "Next in" does now (the same plan as the Desk card); null in views built by hand.
+  /// What "Next" does now (the same plan as the Desk card); null in views built by hand.
   final NextInPlan? nextIn;
+
+  /// "Came in ✓" for each called patient shown, by ticket id: the doctor's own confirmation.
+  final Map<String, NextInPlan> wentIn;
 
   bool get canSignalReady => ready == RoomReadyState.idle;
 }
@@ -83,5 +87,9 @@ RoomView roomView(DeskSnapshot s, String doctorId, {QueueRule rule = QueueRule.f
     away: !s.canTakeNext(doctorId),
     closedStopped: s.closedAndStopped(doctorId),
     nextIn: planNextIn(s, doctorId, cur?.id, rule: rule),
+    wentIn: <String, NextInPlan>{
+      for (final TicketEntity t in waiting.take(3))
+        if (t.status == TicketStatus.called) t.id: planWentIn(s, t.id, rule: rule),
+    },
   );
 }

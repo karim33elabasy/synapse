@@ -112,7 +112,7 @@ class DoctorDaySheet extends StatelessWidget {
               Expanded(
                 child: AppButton(
                   key: const ValueKey<String>('day_next_in'),
-                  label: DeskStrings.deskNextIn.tr(),
+                  label: DeskStrings.deskCallNext.tr(),
                   size: AppButtonSize.lg,
                   expand: true,
                   onPressed: () => cubit.nextIn(doctorId),

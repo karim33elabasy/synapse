@@ -138,15 +138,37 @@ class RoomPage extends StatelessWidget {
                           ),
                           if (p.isCalled)
                             AppStatusChip(label: DeskStrings.deskStCalled.tr(), tone: AppTone.info),
+                          // The doctor's own confirmation that the called patient came in.
+                          if (p.isCalled && showNextIn)
+                            AppButton(
+                              key: ValueKey<String>('room_came_in_${p.ticketId}'),
+                              label: DeskStrings.deskWentIn.tr(),
+                              variant: AppButtonVariant.secondary,
+                              onPressed: s.moving
+                                  ? null
+                                  : () => unawaited(cubit.wentIn(p.ticketId)),
+                            ),
                         ],
                       ),
                     ),
                 ],
                 const Spacer(),
+                if (showNextIn && v.current != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
+                    child: AppButton(
+                      key: const ValueKey<String>('room_out'),
+                      label: DeskStrings.deskOut.tr(),
+                      variant: AppButtonVariant.secondary,
+                      size: AppButtonSize.lg,
+                      expand: true,
+                      onPressed: s.moving ? null : () => unawaited(cubit.out()),
+                    ),
+                  ),
                 if (showNextIn)
                   AppButton(
                     key: const ValueKey<String>('room_next_in'),
-                    label: DeskStrings.deskNextIn.tr(),
+                    label: DeskStrings.deskCallNext.tr(),
                     size: AppButtonSize.lg,
                     expand: true,
                     isLoading: s.moving,

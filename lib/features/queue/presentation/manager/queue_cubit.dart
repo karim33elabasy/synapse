@@ -40,7 +40,7 @@ class ArrivalResult extends Equatable {
 }
 
 /// What the screen should say after a room change; the same words as the Desk.
-enum QueueNotice { none, nextIn, out, left, changed, queueEmpty }
+enum QueueNotice { none, nextIn, wentIn, out, left, changed, queueEmpty }
 
 class QueueState extends Equatable {
   const QueueState({
@@ -572,25 +572,32 @@ class QueueCubit extends Cubit<QueueState> {
     sendIn: sendIn,
   );
 
-  /// "Next in", exactly as on the Desk: the patient inside goes out (to "To pay") and the head of
-  /// the line (a called patient first) goes in.
+  /// "Next", exactly as on the Desk: the patient inside goes out (to "To pay"), or the patient
+  /// still called with nobody confirming is taken as gone in and done; the head of the line is
+  /// called aloud. Nobody goes in until "Went in ✓".
   Future<bool> nextIn(String doctorId) {
-    final NextInPlan plan = _plan(doctorId);
+    if (state.isAway(doctorId)) {
+      return Future<bool>.value(false);
+    }
+    final NextInPlan plan = planNext(
+      tickets: state.tickets,
+      doctorId: doctorId,
+      expectedInRoomTicketId: QueueLine.inRoom(state.tickets, doctorId)?.id,
+      rule: state.settingsOf(doctorId).queueRule,
+      clinicMinute: state.nowMin,
+    );
     return _room(
       RoomStepParams.plan(member: member, plan: plan),
       QueueNotice.nextIn,
-      incoming: plan.incoming,
+      incoming: plan.incoming?.copyWith(status: TicketStatus.called),
     );
   }
 
-  /// "Send in" one chosen patient: like "Next in", but for this patient instead of the head.
+  /// "Went in ✓" for one patient (called, or waiting and taken in by the doctor): in the room now;
+  /// the patient inside, if any, is out.
   Future<bool> sendIn(TicketEntity t) {
     final NextInPlan plan = _plan(t.doctorId, sendIn: t.id);
-    return _room(
-      RoomStepParams.plan(member: member, plan: plan),
-      QueueNotice.nextIn,
-      incoming: plan.incoming,
-    );
+    return _room(RoomStepParams.plan(member: member, plan: plan), QueueNotice.wentIn);
   }
 
   /// "Out", exactly as on the Desk: done, and listed in "To pay".

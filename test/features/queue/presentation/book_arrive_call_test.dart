@@ -22,6 +22,7 @@ import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/queue/presentation/manager/queue_cubit.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
@@ -150,6 +151,13 @@ class _QueueRepo implements QueueRepo {
   }
 
   @override
+  Future<Either<Failure, NextInResult>> applyRoomPlan(NextInPlan plan) async {
+    final TicketEntity t = plan.incoming!.copyWith(status: TicketStatus.called);
+    tickets.set(<TicketEntity>[t]);
+    return const Right<Failure, NextInResult>(Done('tok'));
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
 }
 
@@ -213,7 +221,7 @@ QueueCubit _cubit(_QueueRepo queue, _RulesRepo rules, _DoctorsRepo doctors) => Q
 );
 
 void main() {
-  testWidgets('arrived gives a ticket; call next moves the patient to Called', (
+  testWidgets('arrived gives a ticket; Next calls the patient (Called, not in the room)', (
     WidgetTester tester,
   ) async {
     final _QueueRepo queue = _QueueRepo();
@@ -242,7 +250,7 @@ void main() {
 
     await tester.tap(find.text('Queue').last);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.byKey(const ValueKey<String>('call_next')));
+    await tester.tap(find.byKey(const ValueKey<String>('queue_next_in')));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Called'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('in_room_t1')), findsOneWidget);
