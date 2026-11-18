@@ -7,6 +7,7 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
+import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -44,7 +45,15 @@ typedef StaffActionCubitFactory = StaffActionCubit Function();
 /// Settings > Staff: the clinic's members, with add, reset, turn off and role change. The list
 /// is readable offline; the actions need the internet.
 class StaffScreen extends StatelessWidget {
-  const StaffScreen({required this.createAction, this.withRoles = false, super.key});
+  const StaffScreen({
+    required this.createAction,
+    this.withRoles = false,
+    this.onOpenTasks,
+    super.key,
+  });
+
+  /// Opens Tasks (jobs for the staff); null hides the link.
+  final VoidCallback? onOpenTasks;
 
   final StaffActionCubitFactory createAction;
 
@@ -88,6 +97,30 @@ class StaffScreen extends StatelessWidget {
                     label: StaffStrings.offlineHint.tr(),
                     tone: AppTone.info,
                     icon: AppIcons.syncOffline,
+                  ),
+                ),
+              ),
+            if (onOpenTasks != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
+                    child: AppCard(
+                      padding: const EdgeInsets.all(AppSizes.s4),
+                      child: AppListTile(
+                        key: const ValueKey<String>('staff_open_tasks'),
+                        leading: Icon(AppIcons.checkCircle, color: c.primary),
+                        title: TaskStrings.staffLink.tr(),
+                        subtitle: Text(
+                          TaskStrings.staffLinkBody.tr(),
+                          style: context.type.caption.copyWith(color: c.textMuted),
+                        ),
+                        trailing: Icon(AppIcons.chevronEnd(context), color: c.textMuted),
+                        onPressed: onOpenTasks,
+                      ),
+                    ),
                   ),
                 ),
               ),

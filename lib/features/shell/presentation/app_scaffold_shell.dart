@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_app_strip.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -71,6 +73,12 @@ class AppScaffoldShell extends StatelessWidget {
     );
   }
 
+  /// "Tasks" in the rail: only for a member who writes tasks for the staff.
+  static bool _canManageTasks(BuildContext context) {
+    final SessionState? s = context.read<SessionBloc?>()?.state;
+    return s is SessionUnlocked && s.member.can(Permission.tasksManage);
+  }
+
   void _openSearch(BuildContext context) {
     showGlobalSearch(context, cubitFactory: context.read<GlobalSearchFactory>().create);
   }
@@ -87,6 +95,7 @@ class AppScaffoldShell extends StatelessWidget {
                 currentLocation: location,
                 expanded: wide,
                 badges: <String, int>{'desk': n},
+                showTasks: _canManageTasks(context),
                 onSelect: (RailDestination d) => context.go(d.route),
               ),
             ),

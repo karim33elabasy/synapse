@@ -4,6 +4,7 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
+import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -31,7 +32,8 @@ class RailDestination {
   final bool isLive;
 }
 
-List<RailDestination> railDestinations() {
+/// [tasks]: the member may write tasks for the staff (tasks.manage).
+List<RailDestination> railDestinations({bool tasks = false}) {
   return <RailDestination>[
     const RailDestination(
       id: 'desk',
@@ -68,6 +70,14 @@ List<RailDestination> railDestinations() {
       route: AppRoutes.queue,
       isLive: true,
     ),
+    if (tasks)
+      const RailDestination(
+        id: 'tasks',
+        labelKey: TaskStrings.title,
+        icon: AppIcons.tasks,
+        route: AppRoutes.tasks,
+        isLive: true,
+      ),
     RailDestination(
       id: 'money',
       labelKey: ShellStrings.navMoney,
@@ -105,8 +115,12 @@ class AppRail extends StatelessWidget {
     required this.onSelect,
     required this.expanded,
     this.badges = const <String, int>{},
+    this.showTasks = false,
     super.key,
   });
+
+  /// Shows "Tasks" (for members who write tasks for the staff).
+  final bool showTasks;
 
   /// A count shown on a destination (by id), e.g. open conflicts on the desk.
   final Map<String, int> badges;
@@ -182,7 +196,7 @@ class AppRail extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
               children: <Widget>[
-                for (final RailDestination d in railDestinations())
+                for (final RailDestination d in railDestinations(tasks: showTasks))
                   Padding(
                     padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4),
                     child: _RailItem(

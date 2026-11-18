@@ -22,4 +22,5 @@ room.use
 settings.clinic
 staff.manage
 sync.discard
+tasks.manage
 visits.record

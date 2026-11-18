@@ -112,8 +112,11 @@ import 'package:synapse/features/conflicts/data/conflicts_repository_impl.dart';
 import 'package:synapse/features/conflicts/data/local_conflicts_datasource.dart';
 import 'package:synapse/features/conflicts/domain/conflicts_repository.dart';
 import 'package:synapse/features/desk/data/desk_repository_impl.dart';
+import 'package:synapse/features/desk/data/duties_repository_impl.dart';
 import 'package:synapse/features/desk/data/local_desk_datasource.dart';
+import 'package:synapse/features/desk/data/local_duties_datasource.dart';
 import 'package:synapse/features/desk/domain/desk_repository.dart';
+import 'package:synapse/features/desk/domain/duties_repository.dart';
 import 'package:synapse/features/desk/guided/local_today_datasource.dart';
 import 'package:synapse/features/desk/guided/today_repo.dart';
 import 'package:synapse/features/desk/guided/today_repo_impl.dart';
@@ -177,6 +180,10 @@ import 'package:synapse/features/setup/data/setup_datasource.dart';
 import 'package:synapse/features/setup/data/setup_repo_impl.dart';
 import 'package:synapse/features/setup/domain/setup_repo.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/tasks/data/local_tasks_datasource.dart';
+import 'package:synapse/features/tasks/data/tasks_repo_impl.dart';
+import 'package:synapse/features/tasks/domain/tasks_repo.dart';
+import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -347,6 +354,25 @@ void registerDependencies({
   // slice 010 booking
   getIt.registerLazySingleton(() => LocalDeskDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton<DeskRepository>(() => DeskRepositoryImpl(getIt()));
+  // Staff tasks and reminder calls (beta)
+  getIt.registerLazySingleton(
+    () => LocalTasksDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<TasksRepo>(() => TasksRepoImpl(getIt()));
+  getIt.registerLazySingleton(() => WatchRoutinesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchStaffTasksUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchTaskPeopleUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveStaffTaskUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveRoutineUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetRoutineActiveUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => CancelStaffTaskUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkTaskUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => LocalDutiesDatasource(db: getIt(), clock: getIt(), identity: getIt()),
+  );
+  getIt.registerLazySingleton<DutiesRepository>(() => DutiesRepositoryImpl(getIt()));
+  getIt.registerLazySingleton(() => WatchDeskDutiesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordReminderCallUsecase(repo: getIt()));
   getIt.registerLazySingleton<RoomRepository>(
     () => RoomRepositoryImpl(
       db: getIt(),

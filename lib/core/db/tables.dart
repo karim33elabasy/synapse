@@ -55,6 +55,10 @@ abstract class Tables {
   static const String channelConsents = 'channel_consents';
   static const String consentChanges = 'consent_changes';
   static const String contactMerges = 'contact_merges';
+  // Staff tasks and reminder calls (beta): all three merge through merge_row.
+  static const String taskRoutines = 'task_routines';
+  static const String staffTasks = 'staff_tasks';
+  static const String reminderCalls = 'reminder_calls';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -97,5 +101,8 @@ abstract class Tables {
     cashDayClosings,
     cashTransfers,
     approvals,
+    taskRoutines,
+    staffTasks,
+    reminderCalls,
   };
 }

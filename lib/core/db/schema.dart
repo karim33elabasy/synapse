@@ -22,6 +22,7 @@ import 'package:synapse/core/db/cols/organizations_cols.dart';
 import 'package:synapse/core/db/cols/platform_settings_cols.dart';
 import 'package:synapse/core/db/cols/roles_cols.dart';
 import 'package:synapse/core/db/cols/room_signals_cols.dart';
+import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
 import 'package:synapse/core/db/cols/subscriptions_cols.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
@@ -869,4 +870,68 @@ const Schema appSchema = Schema(<Table>[
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
   ], trackMetadata: true),
+  // Staff tasks and reminder calls (beta).
+  Table(Tables.taskRoutines, <Column>[
+    Column.text(TaskCols.branchId),
+    Column.text(TaskCols.title),
+    Column.text(TaskCols.note),
+    Column.text(TaskCols.assignTo),
+    Column.text(TaskCols.assigneeMemberId),
+    Column.text(TaskCols.assigneeRoleId),
+    Column.text(TaskRoutinesCols.weekdays),
+    Column.integer(TaskCols.dueMin),
+    Column.integer(TaskCols.urgent),
+    Column.integer(TaskRoutinesCols.isActive),
+    Column.text(TaskRoutinesCols.startsOn),
+    Column.text(TaskRoutinesCols.endsOn),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(
+    Tables.staffTasks,
+    <Column>[
+      Column.text(TaskCols.branchId),
+      Column.text(StaffTasksCols.routineId),
+      Column.text(TaskCols.title),
+      Column.text(TaskCols.note),
+      Column.text(TaskCols.assignTo),
+      Column.text(TaskCols.assigneeMemberId),
+      Column.text(TaskCols.assigneeRoleId),
+      Column.text(StaffTasksCols.dueDate),
+      Column.integer(TaskCols.dueMin),
+      Column.integer(TaskCols.urgent),
+      Column.text(StaffTasksCols.status),
+      Column.text(StaffTasksCols.doneBy),
+      Column.text(StaffTasksCols.doneAt),
+      Column.text(StaffTasksCols.problemNote),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('staff_tasks_day', <IndexedColumn>[IndexedColumn(StaffTasksCols.dueDate)]),
+    ],
+  ),
+  Table(
+    Tables.reminderCalls,
+    <Column>[
+      Column.text(ReminderCallsCols.branchId),
+      Column.text(ReminderCallsCols.appointmentId),
+      Column.text(ReminderCallsCols.contactId),
+      Column.text(ReminderCallsCols.ruleKey),
+      Column.text(ReminderCallsCols.outcome),
+      Column.text(ReminderCallsCols.note),
+      Column.text(ReminderCallsCols.calledBy),
+      Column.text(ReminderCallsCols.calledAt),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('reminder_calls_appt', <IndexedColumn>[IndexedColumn(ReminderCallsCols.appointmentId)]),
+    ],
+  ),
 ]);

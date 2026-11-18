@@ -14,6 +14,12 @@ enum DoNowKind {
   completeOnArrival('complete_on_arrival'),
   conflictOpen('conflict_open'),
   approvalPending('approval_pending'),
+
+  /// A call the clinic asked for around a booking (Settings → reminder calls).
+  reminderCall('reminder_call'),
+
+  /// A task for this member (one-off, or a routine's day).
+  task('task'),
   confirmTomorrow('confirm_tomorrow'),
   cashNotOpened('cash_not_opened');
 
@@ -42,6 +48,9 @@ enum DoNowAction {
   openApproval,
   confirm,
   openCash,
+
+  /// Mark a task done (its row also offers "Problem…").
+  taskDone,
 }
 
 class DoNowItem {
@@ -54,6 +63,9 @@ class DoNowItem {
     this.amount,
     this.doctorId,
     this.startsMin,
+    this.overdue = false,
+    this.detail,
+    this.date,
   });
 
   final DoNowKind kind;
@@ -70,6 +82,15 @@ class DoNowItem {
 
   /// The booked time (late arrivals), minutes since midnight.
   final int? startsMin;
+
+  /// A task: its time has passed. A reminder call: tried before and nobody answered.
+  final bool overdue;
+
+  /// A second line of words: the task's note, the call's reason.
+  final String? detail;
+
+  /// The booking's day (yyyy-MM-dd) when it is not today (reminder calls).
+  final String? date;
 
   /// Stable: the same cause keeps the same id, so the list does not flicker.
   String get id => '${kind.value}:$subjectId';
@@ -244,12 +265,14 @@ List<DoNowItem> doNow(
       ),
     );
   }
-  // Kind rank first, then the oldest cause.
-  out.sort((DoNowItem a, DoNowItem b) {
-    final int r = a.kind.index.compareTo(b.kind.index);
-    return r != 0 ? r : a.since.compareTo(b.since);
-  });
+  out.sort(doNowOrder);
   return out;
+}
+
+/// Kind rank first, then the oldest cause.
+int doNowOrder(DoNowItem a, DoNowItem b) {
+  final int r = a.kind.index.compareTo(b.kind.index);
+  return r != 0 ? r : a.since.compareTo(b.since);
 }
 
 DateTime? _earliestArrival(List<TicketEntity> l) {

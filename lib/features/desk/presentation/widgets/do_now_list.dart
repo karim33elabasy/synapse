@@ -1,13 +1,21 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/strings/task_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 
 /// The most items shown before "Show all".
 const int kDoNowMax = 7;
+
+/// The most "Later today" rows shown before "Show all".
+const int kUpcomingMax = 3;
 
 String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.doctorReady => DeskStrings.deskDoNowDoctorReady,
@@ -18,6 +26,8 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.completeOnArrival => DeskStrings.deskDoNowComplete,
   DoNowKind.conflictOpen => DeskStrings.deskDoNowConflict,
   DoNowKind.approvalPending => DeskStrings.deskDoNowApproval,
+  DoNowKind.reminderCall => TaskStrings.callLine,
+  DoNowKind.task => TaskStrings.deskDone,
   DoNowKind.confirmTomorrow => DeskStrings.deskDoNowConfirmTomorrow,
   DoNowKind.cashNotOpened => DeskStrings.deskDoNowCashNotOpened,
 };
@@ -31,18 +41,23 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.seeQueue => DeskStrings.deskActSeeQueue,
   DoNowAction.completeProfile => DeskStrings.deskActComplete,
   DoNowAction.confirm => DeskStrings.deskActConfirm,
+  DoNowAction.taskDone => TaskStrings.deskDone,
   DoNowAction.openConflict ||
   DoNowAction.openApproval ||
   DoNowAction.openCash => DeskStrings.deskActOpen,
 };
 
 /// What to do now: at most [kDoNowMax] rows, each with how long it has waited and one action.
+/// Under them, what comes later today (tasks with a later time, calls not due yet).
 class DoNowList extends StatefulWidget {
   const DoNowList({
     required this.items,
     required this.now,
     required this.onAct,
     this.fmt,
+    this.upcoming = const <DoNowItem>[],
+    this.onProblem,
+    this.doctorName,
     super.key,
   });
 
@@ -53,12 +68,22 @@ class DoNowList extends StatefulWidget {
   /// Money in the clinic's currency; without it amounts are left out.
   final String Function(num minor)? fmt;
 
+  /// Later today: shown under the list, folded when long.
+  final List<DoNowItem> upcoming;
+
+  /// "Problem…" on a task: the page asks what happened. Without it tasks only offer "Done".
+  final ValueChanged<DoNowItem>? onProblem;
+
+  /// The doctor's name for a reminder call's second line.
+  final String? Function(String doctorId)? doctorName;
+
   @override
   State<DoNowList> createState() => _DoNowListState();
 }
 
 class _DoNowListState extends State<DoNowList> {
   bool _all = false;
+  bool _allLater = false;
 
   String? _money(DoNowItem i) =>
       i.amount == null || widget.fmt == null ? null : widget.fmt!(i.amount!);
@@ -82,6 +107,10 @@ class _DoNowListState extends State<DoNowList> {
         return i.label == null
             ? doNowTextKey(i.kind).tr(args: <String>[''])
             : DeskStrings.deskDoNowConfirmOne.tr(args: <String>[name]);
+      case DoNowKind.task:
+        return name;
+      case DoNowKind.reminderCall:
+        return TaskStrings.callLine.tr(args: <String>[name]);
       case DoNowKind.doctorReady ||
           DoNowKind.roomEmpty ||
           DoNowKind.completeOnArrival ||
@@ -92,11 +121,151 @@ class _DoNowListState extends State<DoNowList> {
     }
   }
 
+  String _day(String date) {
+    final DateTime? d = DateTime.tryParse(date);
+    return d == null ? date : DateFormat.MMMEd(context.locale.toString()).format(d);
+  }
+
+  /// The second line: how long it waited, or for a task its time and note, for a call its reason
+  /// and the booking.
+  String? _subtitle(DoNowItem i) {
+    switch (i.kind) {
+      case DoNowKind.longWait:
+        return null; // the line already says the minutes
+      case DoNowKind.task:
+        final String when;
+        if (i.overdue) {
+          final String was = <String>[
+            if (i.date != null) _day(i.date!),
+            if (i.startsMin != null) deskClock(i.startsMin!),
+          ].join(' ');
+          when = TaskStrings.deskLate.tr(args: <String>[was]);
+        } else {
+          when = i.startsMin == null
+              ? TaskStrings.deskAnyTime.tr()
+              : TaskStrings.deskAt.tr(args: <String>[deskClock(i.startsMin!)]);
+        }
+        return <String>[when, ?i.detail].join(' · ');
+      case DoNowKind.reminderCall:
+        final bool after = i.subjectId.contains('|after_');
+        final String visit = <String>[
+          if (i.date == null) DeskStrings.deskCallToday.tr() else _day(i.date!),
+          if (i.startsMin != null) deskClock(i.startsMin!),
+        ].join(' ');
+        return <String>[
+          i.detail ?? (after ? TaskStrings.callAfterDefault : TaskStrings.callBeforeDefault).tr(),
+          TaskStrings.callVisitOn.tr(args: <String>[visit]),
+          if (i.doctorId != null) ?widget.doctorName?.call(i.doctorId!),
+          if (i.overdue) TaskStrings.callNoAnswerBefore.tr(),
+        ].join(' · ');
+      case DoNowKind.doctorReady ||
+          DoNowKind.roomEmpty ||
+          DoNowKind.toPay ||
+          DoNowKind.lateArrival ||
+          DoNowKind.completeOnArrival ||
+          DoNowKind.conflictOpen ||
+          DoNowKind.approvalPending ||
+          DoNowKind.confirmTomorrow ||
+          DoNowKind.cashNotOpened:
+        return deskAge(widget.now, i.since);
+    }
+  }
+
   String _actionLabel(DoNowItem i) {
     final String? money = _money(i);
     return i.action == DoNowAction.collect && money != null
         ? DeskStrings.deskActCollectAmount.tr(args: <String>[money])
         : doNowActionKey(i.action).tr();
+  }
+
+  Widget _row(DoNowItem i, {bool later = false}) {
+    final AppColors c = context.colors;
+    final Widget act = AppButton(
+      key: ValueKey<String>('do_now_act_${i.id}'),
+      label: _actionLabel(i),
+      variant: later ? AppButtonVariant.ghost : AppButtonVariant.soft,
+      size: AppButtonSize.lg,
+      onPressed: () => widget.onAct(i),
+    );
+    return DeskRow(
+      key: ValueKey<String>(later ? 'do_now_later_${i.id}' : 'do_now_${i.id}'),
+      title: _text(i),
+      subtitle: _subtitle(i),
+      leading: i.kind == DoNowKind.task && i.overdue
+          ? Icon(AppIcons.warning, size: AppSizes.iconDesktop, color: c.danger)
+          : null,
+      trailing: i.kind == DoNowKind.task && widget.onProblem != null
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                AppButton(
+                  key: ValueKey<String>('do_now_problem_${i.id}'),
+                  label: TaskStrings.deskProblem.tr(),
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () => widget.onProblem!(i),
+                ),
+                act,
+              ],
+            )
+          : act,
+    );
+  }
+
+  Widget? _footer() {
+    final AppColors c = context.colors;
+    final List<DoNowItem> later = widget.upcoming;
+    final bool more = !_all && widget.items.length > kDoNowMax;
+    if (!more && later.isEmpty) {
+      return null;
+    }
+    final List<DoNowItem> shownLater = _allLater ? later : later.take(kUpcomingMax).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (more)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton(
+              key: const ValueKey<String>('do_now_show_all'),
+              label: DeskStrings.deskShowAll.tr(),
+              variant: AppButtonVariant.ghost,
+              onPressed: () => setState(() => _all = true),
+            ),
+          ),
+        if (later.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSizes.s8),
+          Container(height: 1, color: c.border),
+          Padding(
+            key: const ValueKey<String>('do_now_upcoming'),
+            padding: const EdgeInsets.only(top: AppSizes.s8),
+            child: Row(
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                Icon(AppIcons.clock, size: AppSizes.iconDesktop, color: c.textSecondary),
+                Text(
+                  TaskStrings.deskUpcoming.tr(),
+                  style: context.type.bodyStrong.copyWith(color: c.textSecondary),
+                ),
+                AppStatusChip(label: '${later.length}'),
+              ],
+            ),
+          ),
+          for (final DoNowItem i in shownLater) _row(i, later: true),
+          if (!_allLater && later.length > kUpcomingMax)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton(
+                key: const ValueKey<String>('do_now_upcoming_all'),
+                label: DeskStrings.deskShowAll.tr(),
+                variant: AppButtonVariant.ghost,
+                onPressed: () => setState(() => _allLater = true),
+              ),
+            ),
+        ],
+      ],
+    );
   }
 
   @override
@@ -108,33 +277,8 @@ class _DoNowListState extends State<DoNowList> {
       emptyText: DeskStrings.deskDoNowEmpty.tr(),
       emptyKey: const ValueKey<String>('do_now_empty'),
       tone: AppTone.warning,
-      footer: !_all && widget.items.length > kDoNowMax
-          ? Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppButton(
-                key: const ValueKey<String>('do_now_show_all'),
-                label: DeskStrings.deskShowAll.tr(),
-                variant: AppButtonVariant.ghost,
-                onPressed: () => setState(() => _all = true),
-              ),
-            )
-          : null,
-      children: <Widget>[
-        for (final DoNowItem i in shown)
-          DeskRow(
-            key: ValueKey<String>('do_now_${i.id}'),
-            title: _text(i),
-            // The long-wait line already says the minutes.
-            subtitle: i.kind == DoNowKind.longWait ? null : deskAge(widget.now, i.since),
-            trailing: AppButton(
-              key: ValueKey<String>('do_now_act_${i.id}'),
-              label: _actionLabel(i),
-              variant: AppButtonVariant.soft,
-              size: AppButtonSize.lg,
-              onPressed: () => widget.onAct(i),
-            ),
-          ),
-      ],
+      footer: _footer(),
+      children: <Widget>[for (final DoNowItem i in shown) _row(i)],
     );
   }
 }

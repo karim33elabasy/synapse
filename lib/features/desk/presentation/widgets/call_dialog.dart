@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -13,6 +14,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
+import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,6 +30,10 @@ Future<CallOutcome?> showCallDialog(
   bool tomorrow = false,
   bool canChangeTime = true,
   bool canCancel = true,
+  String? dayLabel,
+  String? reason,
+  bool afterVisit = false,
+  TextEditingController? note,
 }) {
   return showDialog<CallOutcome>(
     context: context,
@@ -37,6 +43,10 @@ Future<CallOutcome?> showCallDialog(
       tomorrow: tomorrow,
       canChangeTime: canChangeTime,
       canCancel: canCancel,
+      dayLabel: dayLabel,
+      reason: reason,
+      afterVisit: afterVisit,
+      note: note,
       onOutcome: (CallOutcome o) => Navigator.of(dialog).pop(o),
     ),
   );
@@ -49,6 +59,10 @@ class CallDialog extends StatefulWidget {
     this.tomorrow = false,
     this.canChangeTime = true,
     this.canCancel = true,
+    this.dayLabel,
+    this.reason,
+    this.afterVisit = false,
+    this.note,
     super.key,
   });
 
@@ -57,6 +71,18 @@ class CallDialog extends StatefulWidget {
   final bool tomorrow;
   final bool canChangeTime;
   final bool canCancel;
+
+  /// The booking's day when it is neither today nor tomorrow (reminder calls).
+  final String? dayLabel;
+
+  /// Why reception phones (a reminder call's reason), shown above the outcomes.
+  final String? reason;
+
+  /// A call after the visit: "Answered" instead of "Coming", no change or cancel.
+  final bool afterVisit;
+
+  /// When given, a short note is asked with the outcome (reminder calls keep it).
+  final TextEditingController? note;
 
   @override
   State<CallDialog> createState() => _CallDialogState();
@@ -84,7 +110,8 @@ class _CallDialogState extends State<CallDialog> {
     final AppointmentEntity a = widget.appointment;
     final String phone = a.patientPhone ?? '';
     final String when = <String>[
-      (widget.tomorrow ? DeskStrings.deskCallTomorrow : DeskStrings.deskCallToday).tr(),
+      widget.dayLabel ??
+          (widget.tomorrow ? DeskStrings.deskCallTomorrow : DeskStrings.deskCallToday).tr(),
       if (a.startsMin != null)
         deskClock(a.startsMin!)
       else if (a.bookingNo != null)
@@ -161,6 +188,19 @@ class _CallDialogState extends State<CallDialog> {
               ),
           ],
           Text(when, style: context.type.subtitle.copyWith(color: c.textPrimary)),
+          if (widget.reason != null)
+            Text(
+              widget.reason!,
+              key: const ValueKey<String>('call_reason'),
+              style: context.type.body.copyWith(color: c.textSecondary),
+            ),
+          if (widget.note != null)
+            AppTextField(
+              key: const ValueKey<String>('call_note'),
+              controller: widget.note,
+              label: TaskStrings.callNote.tr(),
+              maxLength: 500,
+            ),
           const SizedBox(height: AppSizes.s4),
           Wrap(
             spacing: AppSizes.s8,
@@ -168,7 +208,8 @@ class _CallDialogState extends State<CallDialog> {
             children: <Widget>[
               AppButton(
                 key: const ValueKey<String>('call_coming'),
-                label: DeskStrings.deskCallComing.tr(),
+                label: (widget.afterVisit ? TaskStrings.callAnswered : DeskStrings.deskCallComing)
+                    .tr(),
                 size: AppButtonSize.lg,
                 autofocus: true,
                 onPressed: () => widget.onOutcome(CallOutcome.coming),
@@ -180,7 +221,7 @@ class _CallDialogState extends State<CallDialog> {
                 variant: AppButtonVariant.secondary,
                 onPressed: () => widget.onOutcome(CallOutcome.noAnswer),
               ),
-              if (widget.canChangeTime && a.startsMin != null)
+              if (widget.canChangeTime && !widget.afterVisit && a.startsMin != null)
                 AppButton(
                   key: const ValueKey<String>('call_change'),
                   label: DeskStrings.deskCallChange.tr(),
@@ -188,7 +229,7 @@ class _CallDialogState extends State<CallDialog> {
                   variant: AppButtonVariant.secondary,
                   onPressed: () => widget.onOutcome(CallOutcome.changeTime),
                 ),
-              if (widget.canCancel)
+              if (widget.canCancel && !widget.afterVisit)
                 AppButton(
                   key: const ValueKey<String>('call_cancel'),
                   label: DeskStrings.deskCallCancel.tr(),

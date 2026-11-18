@@ -106,6 +106,7 @@ abstract final class PermissionCatalogue {
     PermissionDef('catalog.manage', PermissionGroup.clinicSetup),
     PermissionDef('doctors.manage', PermissionGroup.clinicSetup),
     PermissionDef('staff.manage', PermissionGroup.staffDevices, isSensitive: true),
+    PermissionDef('tasks.manage', PermissionGroup.staffDevices),
     PermissionDef('devices.register', PermissionGroup.staffDevices, isSensitive: true),
     PermissionDef('sync.discard', PermissionGroup.staffDevices, isSensitive: true),
     PermissionDef(

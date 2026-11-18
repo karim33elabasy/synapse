@@ -1,5 +1,6 @@
 import 'package:synapse/core/approvals/domain/entities/approval_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/call_reminders.dart';
 import 'package:synapse/core/region/patient_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
 import 'package:synapse/core/region/visit_settings.dart';
@@ -62,6 +63,7 @@ class ClinicRules {
     this.discountReasons = defaultDiscountReasons,
     this.voidReasons = defaultVoidReasons,
     this.refundReasons = defaultRefundReasons,
+    this.callReminders = const <CallReminder>[],
   });
 
   factory ClinicRules.fromSettings(
@@ -101,6 +103,7 @@ class ClinicRules {
       discountReasons: _list(reasons, 'discount') ?? defaultDiscountReasons,
       voidReasons: _list(reasons, 'void') ?? defaultVoidReasons,
       refundReasons: _list(reasons, 'refund') ?? defaultRefundReasons,
+      callReminders: CallReminder.listFrom(settings['call_reminders']),
     );
   }
 
@@ -159,6 +162,10 @@ class ClinicRules {
   final List<Reason> discountReasons;
   final List<Reason> voidReasons;
   final List<Reason> refundReasons;
+
+  /// The calls reception makes before or after a booking (`settings.call_reminders`); empty = off,
+  /// and the Desk keeps its "confirm tomorrow's bookings" item.
+  final List<CallReminder> callReminders;
 
   String get phoneRegion => RegionDefaults.forCountry(country).phoneRegion;
 }

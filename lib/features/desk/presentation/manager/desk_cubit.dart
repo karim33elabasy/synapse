@@ -16,11 +16,15 @@ import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/desk/domain/desk_repository.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
+import 'package:synapse/features/desk/domain/duties.dart';
+import 'package:synapse/features/desk/domain/duties_repository.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+import 'package:synapse/features/tasks/domain/task_entities.dart';
+import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
 
 /// What the page should tell the receptionist after an action.
 enum DeskNotice { none, done, outDone, changed, queueEmpty }
@@ -39,6 +43,8 @@ class DeskState extends Equatable {
     this.undoToken,
     this.noticeSeq = 0,
     this.failure,
+    this.duties,
+    this.upcoming = const <DoNowItem>[],
   });
 
   /// `null` until the first read of local data (the page shows a skeleton).
@@ -58,6 +64,12 @@ class DeskState extends Equatable {
   final int noticeSeq;
   final Failure? failure;
 
+  /// The member's tasks and the reminder calls; null until read (or when the app leaves them out).
+  final DeskDuties? duties;
+
+  /// Tasks with a later time today and calls not due yet today.
+  final List<DoNowItem> upcoming;
+
   bool get loaded => snapshot != null;
 
   BookingSettings settingsOf(String doctorId) => doctorSettings[doctorId] ?? branchSettings;
@@ -75,6 +87,8 @@ class DeskState extends Equatable {
     String? Function()? undoToken,
     int? noticeSeq,
     Failure? Function()? failure,
+    DeskDuties? duties,
+    List<DoNowItem>? upcoming,
   }) => DeskState(
     snapshot: snapshot ?? this.snapshot,
     doNow: doNow ?? this.doNow,
@@ -85,6 +99,8 @@ class DeskState extends Equatable {
     undoToken: undoToken != null ? undoToken() : this.undoToken,
     noticeSeq: noticeSeq ?? this.noticeSeq,
     failure: failure != null ? failure() : this.failure,
+    duties: duties ?? this.duties,
+    upcoming: upcoming ?? this.upcoming,
   );
 
   @override
@@ -98,6 +114,8 @@ class DeskState extends Equatable {
     undoToken,
     noticeSeq,
     failure,
+    duties,
+    upcoming,
   ];
 }
 
@@ -114,6 +132,10 @@ class DeskCubit extends Cubit<DeskState> {
     this.confirmCallUsecase,
     this.rescheduleUsecase,
     this.watchFreeTimesUsecase,
+    this.memberId,
+    this.watchDutiesUsecase,
+    this.markTaskUsecase,
+    this.recordReminderCallUsecase,
   }) : super(const DeskState());
 
   final String branchId;
@@ -129,7 +151,17 @@ class DeskCubit extends Cubit<DeskState> {
   final RescheduleAppointmentUsecase? rescheduleUsecase;
   final WatchFreeTimesUsecase? watchFreeTimesUsecase;
 
+  /// The signed-in member (tasks for them, their role and their branch). Null leaves tasks out.
+  final String? memberId;
+  final WatchDeskDutiesUsecase? watchDutiesUsecase;
+  final MarkTaskUsecase? markTaskUsecase;
+  final RecordReminderCallUsecase? recordReminderCallUsecase;
+
   StreamSubscription<DeskSnapshot>? _snap;
+  StreamSubscription<Either<Failure, DeskDuties>>? _duties;
+
+  /// Time moves: an upcoming task or call becomes due without any data changing.
+  Timer? _tick;
   StreamSubscription<BookingSettings>? _settings;
   final Map<String, StreamSubscription<BookingSettings>> _perDoctor =
       <String, StreamSubscription<BookingSettings>>{};
@@ -150,6 +182,26 @@ class DeskCubit extends Cubit<DeskState> {
         _rebuild();
       }
     }, onError: (_) {});
+    final WatchDeskDutiesUsecase? duties = watchDutiesUsecase;
+    final String? me = memberId ?? member?.memberId;
+    if (duties != null && me != null) {
+      _duties =
+          duties(
+            params: DutiesParams(branchId: branchId, memberId: me, day: day),
+          ).listen((Either<Failure, DeskDuties> r) {
+            r.fold((_) {}, (DeskDuties d) {
+              if (!isClosed) {
+                emit(state.copyWith(duties: d));
+                _rebuild();
+              }
+            });
+          }, onError: (_) {});
+      _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (!isClosed) {
+          _rebuild();
+        }
+      });
+    }
   }
 
   /// Each doctor may follow another rule (who records the services, how late is late).
@@ -175,18 +227,95 @@ class DeskCubit extends Cubit<DeskState> {
   void _rebuild() {
     final DeskSnapshot? s = state.snapshot;
     if (s != null) {
+      List<DoNowItem> items = doNow(
+        s,
+        state.branchSettings,
+        workModeOf: state.workModeOf,
+        settingsOf: state.settingsOf,
+      );
+      List<DoNowItem> upcoming = const <DoNowItem>[];
+      final DeskDuties? d = state.duties;
+      final String? me = memberId ?? member?.memberId;
+      if (d != null && me != null) {
+        final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
+        final DutyLists lists = dutyItems(
+          d,
+          now: clock.now(),
+          clinicMinute: now.minutes,
+          today: _day(now.date),
+          weekday: now.date.weekday,
+          viewer: TaskViewer(memberId: me, branchId: branchId, roleId: d.myRoleId),
+        );
+        items = <DoNowItem>[
+          // Calls before the booking, once set, replace "confirm tomorrow's bookings".
+          for (final DoNowItem i in items)
+            if (!d.hasBeforeCalls || i.kind != DoNowKind.confirmTomorrow) i,
+          ...lists.now,
+        ]..sort(doNowOrder);
+        upcoming = lists.upcoming;
+      }
       emit(
         state.copyWith(
-          doNow: doNow(
-            s,
-            state.branchSettings,
-            workModeOf: state.workModeOf,
-            settingsOf: state.settingsOf,
-          ),
+          doNow: items,
+          upcoming: upcoming,
           toPay: toPay(s, workModeOf: state.workModeOf),
         ),
       );
     }
+  }
+
+  static String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  // ---- tasks and reminder calls -------------------------------------------------------------
+
+  /// Marks a task of the list done, or a problem with [note] (what happened).
+  Future<bool> markTask(DoNowItem item, TaskStatus status, {String? note}) async {
+    final MarkTaskUsecase? u = markTaskUsecase;
+    final DeskDuties? d = state.duties;
+    if (u == null || d == null) {
+      return false;
+    }
+    final String id = item.subjectId;
+    final MarkTaskParams params;
+    if (id.startsWith(kRoutinePrefix)) {
+      final TaskRoutine? r = d.routine(id.substring(kRoutinePrefix.length));
+      if (r == null) {
+        return false;
+      }
+      final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
+      params = MarkTaskParams(status: status, routine: r, date: _day(now.date), note: note);
+    } else {
+      params = MarkTaskParams(status: status, taskId: id, note: note);
+    }
+    return _ok<Unit>(u(params: params));
+  }
+
+  /// The booking and the rule behind a reminder-call item.
+  (AppointmentEntity, String)? reminderOf(DoNowItem item) {
+    final List<String> parts = item.subjectId.split('|');
+    final AppointmentEntity? a = parts.length == 2 ? state.duties?.appt(parts.first) : null;
+    return a == null ? null : (a, parts.last);
+  }
+
+  /// Keeps what came of a reminder call (so no other PC phones again).
+  Future<bool> recordReminderCall(DoNowItem item, String outcome, {String? note}) async {
+    final RecordReminderCallUsecase? u = recordReminderCallUsecase;
+    final (AppointmentEntity, String)? found = reminderOf(item);
+    if (u == null || found == null) {
+      return false;
+    }
+    return _ok<Unit>(
+      u(
+        params: ReminderCallParams(
+          appointment: found.$1,
+          ruleKey: found.$2,
+          outcome: outcome,
+          note: note,
+        ),
+      ),
+    );
   }
 
   void _notice(DeskNotice n, {String? undo}) {
@@ -304,6 +433,7 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.openApproval:
       case DoNowAction.confirm:
       case DoNowAction.openCash:
+      case DoNowAction.taskDone:
         return item;
     }
   }
@@ -397,6 +527,8 @@ class DeskCubit extends Cubit<DeskState> {
   @override
   Future<void> close() async {
     _undoTimer?.cancel();
+    _tick?.cancel();
+    await _duties?.cancel();
     for (final StreamSubscription<BookingSettings> s in _perDoctor.values) {
       await s.cancel();
     }

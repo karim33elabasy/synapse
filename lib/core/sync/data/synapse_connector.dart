@@ -229,6 +229,9 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.contactFlags:
       case Tables.contactAlerts:
       case Tables.channelConsents:
+      case Tables.taskRoutines:
+      case Tables.staffTasks:
+      case Tables.reminderCalls:
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -305,7 +308,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
 
   /// Columns the server reads as JSON objects or arrays, and as booleans: the app keeps the first
   /// as text and the second as 0/1.
-  static const Set<String> _jsonObjectColumns = <String>{'name_i18n', 'branch_ids', 'follow_up'};
+  static const Set<String> _jsonObjectColumns = <String>{
+    'name_i18n',
+    'branch_ids',
+    'follow_up',
+    'weekdays',
+  };
   static const Set<String> _booleanColumns = <String>{
     'is_active',
     'needs_reference',
