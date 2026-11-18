@@ -19,7 +19,6 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.conflictOpen => DeskStrings.deskDoNowConflict,
   DoNowKind.approvalPending => DeskStrings.deskDoNowApproval,
   DoNowKind.confirmTomorrow => DeskStrings.deskDoNowConfirmTomorrow,
-  DoNowKind.syncIssue => DeskStrings.deskDoNowSyncIssue,
   DoNowKind.cashNotOpened => DeskStrings.deskDoNowCashNotOpened,
 };
 
@@ -34,7 +33,6 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.confirm => DeskStrings.deskActConfirm,
   DoNowAction.openConflict ||
   DoNowAction.openApproval ||
-  DoNowAction.openSyncIssue ||
   DoNowAction.openCash => DeskStrings.deskActOpen,
 };
 
@@ -89,7 +87,6 @@ class _DoNowListState extends State<DoNowList> {
           DoNowKind.completeOnArrival ||
           DoNowKind.conflictOpen ||
           DoNowKind.approvalPending ||
-          DoNowKind.syncIssue ||
           DoNowKind.cashNotOpened:
         return doNowTextKey(i.kind).tr(args: <String>[name]);
     }

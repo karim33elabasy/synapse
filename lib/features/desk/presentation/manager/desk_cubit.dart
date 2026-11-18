@@ -292,7 +292,6 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.openConflict:
       case DoNowAction.openApproval:
       case DoNowAction.confirm:
-      case DoNowAction.openSyncIssue:
       case DoNowAction.openCash:
         return item;
     }

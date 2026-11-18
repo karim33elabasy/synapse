@@ -92,7 +92,6 @@ class DeskSnapshot {
     this.needsCompletion = const <String>{},
     this.unconfirmedTomorrow = const <String>[],
     this.tomorrowAppts = const <AppointmentEntity>[],
-    this.syncIssueIds = const <String>[],
     this.cashNotOpened = false,
     this.feeDue = false,
   });
@@ -117,7 +116,6 @@ class DeskSnapshot {
 
   /// The rows behind [unconfirmedTomorrow] (name, phone, time) for the call dialog.
   final List<AppointmentEntity> tomorrowAppts;
-  final List<String> syncIssueIds;
   final bool cashNotOpened;
 
   /// A fee is due today (walk-in or arrival) while the drawer is closed.

@@ -386,8 +386,6 @@ class _DeskPageState extends State<DeskPage> {
         context.go(AppRoutes.calendar);
       case DoNowAction.openApproval:
         context.go(AppRoutes.approvals);
-      case DoNowAction.openSyncIssue:
-        context.go(AppRoutes.syncAttention);
     }
   }
 

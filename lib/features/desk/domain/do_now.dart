@@ -14,7 +14,6 @@ enum DoNowKind {
   conflictOpen('conflict_open'),
   approvalPending('approval_pending'),
   confirmTomorrow('confirm_tomorrow'),
-  syncIssue('sync_issue'),
   cashNotOpened('cash_not_opened');
 
   const DoNowKind(this.value);
@@ -41,7 +40,6 @@ enum DoNowAction {
   openConflict,
   openApproval,
   confirm,
-  openSyncIssue,
   openCash,
 }
 
@@ -227,16 +225,6 @@ List<DoNowItem> doNow(
         ),
       );
     }
-  }
-  for (final String id in s.syncIssueIds) {
-    out.add(
-      DoNowItem(
-        kind: DoNowKind.syncIssue,
-        subjectId: id,
-        action: DoNowAction.openSyncIssue,
-        since: s.now,
-      ),
-    );
   }
   if (s.cashNotOpened && s.feeDue) {
     out.add(

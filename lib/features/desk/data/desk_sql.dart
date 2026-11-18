@@ -78,8 +78,6 @@ ORDER BY t.done_at
   static const String needsCompletion =
       'SELECT id FROM ${Tables.contacts} WHERE needs_completion = 1 AND deleted_at IS NULL';
 
-  static const String syncIssues = "SELECT id FROM ${Tables.syncIssues} WHERE status = 'open'";
-
   static const String ticketById =
       'SELECT id, status, appointment_id, contact_id, doctor_id, date FROM ${Tables.queueTickets} WHERE id = ?';
 }

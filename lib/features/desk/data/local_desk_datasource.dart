@@ -48,7 +48,6 @@ class LocalDeskDatasource {
       'conflicts': (DeskSql.conflicts, <Object?>[branchId, day]),
       'approvals': (DeskSql.approvals, <Object?>[branchId]),
       'needs': (DeskSql.needsCompletion, const <Object?>[]),
-      'issues': (DeskSql.syncIssues, const <Object?>[]),
     };
 
     void emit() {
@@ -134,7 +133,6 @@ class LocalDeskDatasource {
         for (final AppointmentEntity a in appts)
           if (a.date == tomorrow && a.confirmState == ConfirmState.none) a,
       ],
-      syncIssueIds: <String>[for (final DbRow i in r['issues']!) i['id']! as String],
     );
   }
 
