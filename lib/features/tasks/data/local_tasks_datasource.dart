@@ -49,21 +49,27 @@ class LocalTasksDatasource {
           'WHERE r.deleted_at IS NULL '
           'UNION ALL '
           'SELECT m.id, NULL, m.display_name, m.role_id, 1 FROM ${Tables.members} m '
-          'WHERE m.is_active = 1',
+          'WHERE m.is_active = 1 '
+          'UNION ALL '
+          'SELECT b.id, NULL, b.name, NULL, 2 FROM ${Tables.branches} b WHERE b.is_active = 1',
         )
         .map((List<DbRow> rows) {
           final List<TaskRole> roles = <TaskRole>[];
           final List<TaskMember> members = <TaskMember>[];
+          final List<TaskBranch> branches = <TaskBranch>[];
           for (final DbRow r in rows) {
             final String id = r['id']! as String;
             final String name = (r['name'] as String?) ?? '';
-            if (r['is_member'] == 1) {
+            if (r['is_member'] == 2) {
+              branches.add(TaskBranch(id: id, name: name));
+            } else if (r['is_member'] == 1) {
               members.add(TaskMember(id: id, name: name, roleId: r['role_id'] as String?));
             } else {
               roles.add(TaskRole(id: id, key: r['key'] as String?, name: name));
             }
           }
-          return TaskPeople(roles: roles, members: members);
+          branches.sort((TaskBranch a, TaskBranch b) => a.name.compareTo(b.name));
+          return TaskPeople(roles: roles, members: members, branches: branches);
         });
   }
 

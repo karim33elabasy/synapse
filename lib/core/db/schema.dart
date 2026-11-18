@@ -949,6 +949,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(ReminderCallsCols.note),
       Column.text(ReminderCallsCols.calledBy),
       Column.text(ReminderCallsCols.calledAt),
+      Column.text(ReminderCallsCols.callItemId),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -956,6 +957,35 @@ const Schema appSchema = Schema(<Table>[
     trackMetadata: true,
     indexes: <Index>[
       Index('reminder_calls_appt', <IndexedColumn>[IndexedColumn(ReminderCallsCols.appointmentId)]),
+      Index('reminder_calls_item', <IndexedColumn>[IndexedColumn(ReminderCallsCols.callItemId)]),
+    ],
+  ),
+  Table(
+    Tables.callItems,
+    <Column>[
+      Column.text(CallItemsCols.branchId),
+      Column.text(CallItemsCols.appointmentId),
+      Column.text(CallItemsCols.contactId),
+      Column.text(CallItemsCols.reason),
+      Column.text(CallItemsCols.sourceId),
+      Column.text(CallItemsCols.doctorId),
+      Column.text(CallItemsCols.date),
+      Column.text(CallItemsCols.change),
+      Column.text(CallItemsCols.newDoctorId),
+      Column.text(CallItemsCols.newDate),
+      Column.integer(CallItemsCols.newStartsMin),
+      Column.text(CallItemsCols.status),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('call_items_branch', <IndexedColumn>[
+        IndexedColumn(CallItemsCols.branchId),
+        IndexedColumn(CallItemsCols.status),
+      ]),
+      Index('call_items_source', <IndexedColumn>[IndexedColumn(CallItemsCols.sourceId)]),
     ],
   ),
 ]);

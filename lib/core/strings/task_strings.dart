@@ -87,4 +87,10 @@ abstract class TaskStrings {
   static const String remLineAfter = 'tasks.reminders.line_after';
   static const String remAfterNote = 'tasks.reminders.after_note';
   static const String remTooMuch = 'tasks.reminders.too_much';
+  static const String changeCallWhy = 'tasks.calls.change_why';
+  static const String changeCallNotChanged = 'tasks.calls.change_not_changed';
+  static const String alertChangeCallDue = 'tasks.alert_change_call_due';
+  static const String fieldBranch = 'tasks.field_branch';
+  static const String fieldBranchHelp = 'tasks.field_branch_help';
+  static const String everyBranch = 'tasks.every_branch';
 }

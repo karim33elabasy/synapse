@@ -85,6 +85,9 @@ class _TaskSheetState extends State<_TaskSheet> {
   late Set<int> _weekdays = <int>{...?widget.editRoutine?.weekdays};
   late bool _everyDay = _weekdays.isEmpty;
   TaskFor? _for;
+
+  /// The branch picked in "Branch" ('' = all branches); null until the member picks one.
+  String? _branchPick;
   Failure? _failure;
   bool _busy = false;
 
@@ -113,8 +116,21 @@ class _TaskSheetState extends State<_TaskSheet> {
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
 
+  /// The branch the task is kept to: the one picked, or the old one, or (for "Everyone") this
+  /// branch; null = every branch. With one branch only, as before: "Everyone" is this branch.
+  String? _branchOf(TaskFor? who, TaskPeople people) {
+    final String? picked = _branchPick;
+    if (picked != null && people.branches.length > 1) {
+      return picked.isEmpty ? null : picked;
+    }
+    if (_old != null && people.branches.length > 1) {
+      return _old.branchId;
+    }
+    return who?.assign == TaskAssign.branch ? widget.branchId : _old?.branchId;
+  }
+
   Future<void> _save(TaskFor? who) async {
-    final String? branch = who?.assign == TaskAssign.branch ? widget.branchId : _old?.branchId;
+    final String? branch = _branchOf(who, widget.cubit.state.people);
     final Failure? f;
     setState(() => _busy = true);
     if (widget.routine) {
@@ -229,6 +245,18 @@ class _TaskSheetState extends State<_TaskSheet> {
           ),
           if (_error('assignee') != null)
             Text(_error('assignee')!, style: context.type.caption.copyWith(color: c.danger)),
+          if (people.branches.length > 1)
+            AppSelect<String>(
+              key: const ValueKey<String>('task_branch'),
+              items: <String>['', for (final TaskBranch b in people.branches) b.id],
+              labelOf: (String id) =>
+                  id.isEmpty ? TaskStrings.everyBranch.tr() : (people.branchName(id) ?? id),
+              value: _branchOf(who, people) ?? '',
+              label: TaskStrings.fieldBranch.tr(),
+              help: TaskStrings.fieldBranchHelp.tr(),
+              placeholder: TaskStrings.fieldBranch.tr(),
+              onChanged: (String id) => setState(() => _branchPick = id),
+            ),
           if (widget.routine) ...<Widget>[
             AppSegmented<bool>(
               key: const ValueKey<String>('task_every_day'),

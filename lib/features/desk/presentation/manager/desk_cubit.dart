@@ -13,6 +13,8 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/call_items/domain/call_item.dart';
+import 'package:synapse/features/call_items/domain/call_items_usecases.dart';
 import 'package:synapse/features/desk/domain/desk_repository.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
@@ -151,6 +153,7 @@ class DeskCubit extends Cubit<DeskState> {
     this.watchDutiesUsecase,
     this.markTaskUsecase,
     this.recordReminderCallUsecase,
+    this.recordCallTryUsecase,
   }) : super(const DeskState());
 
   final String branchId;
@@ -174,6 +177,9 @@ class DeskCubit extends Cubit<DeskState> {
   final WatchDeskDutiesUsecase? watchDutiesUsecase;
   final MarkTaskUsecase? markTaskUsecase;
   final RecordReminderCallUsecase? recordReminderCallUsecase;
+
+  /// "Told" / "No answer" on a call about a change (a doctor not available).
+  final RecordCallTryUsecase? recordCallTryUsecase;
 
   StreamSubscription<DeskSnapshot>? _snap;
   StreamSubscription<Either<Failure, DeskDuties>>? _duties;
@@ -332,6 +338,24 @@ class DeskCubit extends Cubit<DeskState> {
           outcome: outcome,
           note: note,
         ),
+      ),
+    );
+  }
+
+  /// The call item behind a "tell the patient" row.
+  CallItem? callItemOf(DoNowItem item) =>
+      item.kind == DoNowKind.changeCall ? state.duties?.callItem(item.subjectId) : null;
+
+  /// Keeps what came of the call on every PC: "Told" ends it, "No answer" brings it back in an hour.
+  Future<bool> recordCallTry(DoNowItem item, CallTryOutcome outcome, {String? note}) async {
+    final RecordCallTryUsecase? u = recordCallTryUsecase;
+    final CallItem? c = callItemOf(item);
+    if (u == null || c == null) {
+      return false;
+    }
+    return _ok<Unit>(
+      u(
+        params: RecordCallTryParams(item: c, outcome: outcome, note: note),
       ),
     );
   }

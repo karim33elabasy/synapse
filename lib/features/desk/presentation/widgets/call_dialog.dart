@@ -34,6 +34,7 @@ Future<CallOutcome?> showCallDialog(
   String? reason,
   bool afterVisit = false,
   TextEditingController? note,
+  String? comingLabel,
 }) {
   return showDialog<CallOutcome>(
     context: context,
@@ -47,6 +48,7 @@ Future<CallOutcome?> showCallDialog(
       reason: reason,
       afterVisit: afterVisit,
       note: note,
+      comingLabel: comingLabel,
       onOutcome: (CallOutcome o) => Navigator.of(dialog).pop(o),
     ),
   );
@@ -63,6 +65,7 @@ class CallDialog extends StatefulWidget {
     this.reason,
     this.afterVisit = false,
     this.note,
+    this.comingLabel,
     super.key,
   });
 
@@ -83,6 +86,9 @@ class CallDialog extends StatefulWidget {
 
   /// When given, a short note is asked with the outcome (reminder calls keep it).
   final TextEditingController? note;
+
+  /// The first outcome's words instead of "Coming" (a call about a change: "Told").
+  final String? comingLabel;
 
   @override
   State<CallDialog> createState() => _CallDialogState();
@@ -208,8 +214,10 @@ class _CallDialogState extends State<CallDialog> {
             children: <Widget>[
               AppButton(
                 key: const ValueKey<String>('call_coming'),
-                label: (widget.afterVisit ? TaskStrings.callAnswered : DeskStrings.deskCallComing)
-                    .tr(),
+                label:
+                    widget.comingLabel ??
+                    (widget.afterVisit ? TaskStrings.callAnswered : DeskStrings.deskCallComing)
+                        .tr(),
                 size: AppButtonSize.lg,
                 autofocus: true,
                 onPressed: () => widget.onOutcome(CallOutcome.coming),

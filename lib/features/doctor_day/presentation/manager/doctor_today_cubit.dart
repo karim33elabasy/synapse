@@ -6,6 +6,8 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/features/booking/domain/rules/doctor_choice.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/call_items/domain/call_item.dart';
+import 'package:synapse/features/call_items/domain/call_items_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
 import 'package:synapse/features/doctor_day/domain/rules/absence_planner.dart';
@@ -36,6 +38,7 @@ class DoctorTodayState {
     this.busy = false,
     this.results = const <AppliedChange>[],
     this.calls = const <String, CallMark>{},
+    this.callItems = const <String, CallItem>{},
     this.failure,
     this.saved = 0,
     this.board = const DayBoard(),
@@ -71,6 +74,9 @@ class DoctorTodayState {
   final List<AppliedChange> results;
   final Map<String, CallMark> calls;
 
+  /// The synced call items of the list, by booking id.
+  final Map<String, CallItem> callItems;
+
   /// The last failure to show (a toast), with [saved] counting successful saves.
   final Failure? failure;
   final int saved;
@@ -99,6 +105,7 @@ class DoctorTodayState {
     bool? busy,
     List<AppliedChange>? results,
     Map<String, CallMark>? calls,
+    Map<String, CallItem>? callItems,
     Failure? failure,
     bool clearFailure = false,
     int? saved,
@@ -119,6 +126,7 @@ class DoctorTodayState {
     busy: busy ?? this.busy,
     results: results ?? this.results,
     calls: calls ?? this.calls,
+    callItems: callItems ?? this.callItems,
     failure: clearFailure ? null : (failure ?? this.failure),
     saved: saved ?? this.saved,
   );
@@ -144,6 +152,7 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
 
   StreamSubscription<Either<Failure, List<AffectedPatient>>>? _affected;
   StreamSubscription<Either<Failure, DayBoard>>? _board;
+  StreamSubscription<Either<Failure, List<CallItem>>>? _items;
 
   DayBoard get board => state.board;
 
@@ -378,24 +387,115 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
     if (isClosed) {
       return;
     }
-    r.fold(
-      (Failure f) => emit(state.copyWith(busy: false, failure: f)),
-      (List<AppliedChange> done) => emit(
-        state.copyWith(
-          busy: false,
-          mode: TodaySheetMode.done,
-          results: done,
-          saved: state.saved + 1,
-        ),
+    final List<AppliedChange>? done = r.fold((Failure f) {
+      emit(state.copyWith(busy: false, failure: f));
+      return null;
+    }, (List<AppliedChange> d) => d);
+    if (done == null) {
+      return;
+    }
+    emit(
+      state.copyWith(busy: false, mode: TodaySheetMode.done, results: done, saved: state.saved + 1),
+    );
+    await _openCalls(done);
+  }
+
+  /// The call list becomes call items on every PC ("Do now"), and this sheet follows them.
+  Future<void> _openCalls(List<AppliedChange> done) async {
+    final OpenCallItemsUsecase? open = actions.openCalls;
+    final WatchDoctorDayCallItemsUsecase? watch = actions.watchCalls;
+    if (open == null || watch == null || done.isEmpty) {
+      return;
+    }
+    final Either<Failure, Unit> r = await open(
+      params: (
+        member: actions.member,
+        drafts: <CallItemDraft>[for (final AppliedChange c in done) _draft(c)],
       ),
+    );
+    if (isClosed || r.isLeft()) {
+      return;
+    }
+    await _items?.cancel();
+    _items = watch(params: (branchId: branchId, doctorId: doctor.id, date: today)).listen((
+      Either<Failure, List<CallItem>> r,
+    ) {
+      if (isClosed) {
+        return;
+      }
+      r.fold((_) {}, (List<CallItem> items) {
+        final Map<String, CallItem> byAppt = <String, CallItem>{
+          for (final CallItem i in items) i.appointment.id: i,
+        };
+        final Map<String, CallMark> marks = <String, CallMark>{...state.calls};
+        for (final AppliedChange c in state.results) {
+          final CallItem? i = byAppt[c.patient.appointment.id];
+          if (i == null) {
+            continue;
+          }
+          if (i.told) {
+            marks[c.patient.id] = CallMark.told;
+          } else if (i.noAnswers > 0) {
+            marks[c.patient.id] = CallMark.noAnswer;
+          }
+        }
+        emit(state.copyWith(calls: marks, callItems: byAppt));
+      });
+    });
+  }
+
+  CallItemDraft _draft(AppliedChange c) {
+    final DateTime? d = c.day;
+    return CallItemDraft(
+      appointment: c.patient.appointment,
+      date: today,
+      doctorId: doctor.id,
+      change: !c.done
+          ? CallChange.notChanged
+          : switch (c.decision.kind) {
+              DecisionKind.cancel => CallChange.cancelled,
+              DecisionKind.sendHome => CallChange.sentHome,
+              DecisionKind.otherDoctor => CallChange.otherDoctor,
+              DecisionKind.sameDoctorLater => CallChange.later,
+            },
+      newDoctorId: c.done ? c.doctorId : null,
+      newDate: c.done && d != null ? _iso(d) : null,
+      newStartsMin: c.done ? c.startsMin : null,
     );
   }
 
-  void markCall(String patientId, CallMark m) =>
-      emit(state.copyWith(calls: <String, CallMark>{...state.calls, patientId: m}));
+  static String _iso(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  /// "Told" or "No answer": kept on the call item, so every PC sees it (a "Told" anywhere wins).
+  Future<void> markCall(String patientId, CallMark m) async {
+    emit(state.copyWith(calls: <String, CallMark>{...state.calls, patientId: m}));
+    final RecordCallTryUsecase? record = actions.recordCall;
+    String? appt;
+    for (final AppliedChange c in state.results) {
+      if (c.patient.id == patientId) {
+        appt = c.patient.appointment.id;
+      }
+    }
+    final CallItem? item = appt == null ? null : state.callItems[appt];
+    if (record == null || item == null) {
+      return;
+    }
+    final Either<Failure, Unit> r = await record(
+      params: RecordCallTryParams(
+        item: item,
+        outcome: m == CallMark.told ? CallTryOutcome.told : CallTryOutcome.noAnswer,
+      ),
+    );
+    if (!isClosed && r.isLeft()) {
+      emit(state.copyWith(failure: r.fold((Failure f) => f, (_) => null)));
+    }
+  }
 
   @override
   Future<void> close() async {
+    await _items?.cancel();
     await _affected?.cancel();
     await _board?.cancel();
     return super.close();

@@ -64,6 +64,7 @@ void main() {
       Tables.taskRoutines,
       Tables.staffTasks,
       Tables.reminderCalls,
+      Tables.callItems,
     });
   });
 

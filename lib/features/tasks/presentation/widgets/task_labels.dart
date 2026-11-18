@@ -13,12 +13,16 @@ String taskRoleLabel(TaskRole r) => switch (r.key) {
   _ => TaskStrings.roleOther.tr(args: <String>[r.name]),
 };
 
-/// Who a task or routine is for, in words.
-String taskForLabel(TaskBase t, TaskPeople people) => switch (t.assignTo) {
-  TaskAssign.member => people.memberName(t.memberId) ?? '—',
-  TaskAssign.role => people.role(t.roleId) == null ? '—' : taskRoleLabel(people.role(t.roleId)!),
-  TaskAssign.branch => TaskStrings.forEveryone.tr(),
-};
+/// Who a task or routine is for, in words, with its branch when the clinic has more than one.
+String taskForLabel(TaskBase t, TaskPeople people) {
+  final String who = switch (t.assignTo) {
+    TaskAssign.member => people.memberName(t.memberId) ?? '—',
+    TaskAssign.role => people.role(t.roleId) == null ? '—' : taskRoleLabel(people.role(t.roleId)!),
+    TaskAssign.branch => TaskStrings.forEveryone.tr(),
+  };
+  final String? branch = people.branches.length > 1 ? people.branchName(t.branchId) : null;
+  return branch == null ? who : '$who · $branch';
+}
 
 /// One choice of "For": a person, a role, or everyone at the branch.
 class TaskFor {

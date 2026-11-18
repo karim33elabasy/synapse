@@ -779,11 +779,12 @@ class _CallList extends StatelessWidget {
       appointment: r.patient.appointment,
       canChangeTime: false,
       canCancel: false,
+      comingLabel: DoctorsStrings.dayTold.tr(),
     );
     if (o == CallOutcome.coming) {
-      cubit.markCall(r.patient.id, CallMark.told);
+      unawaited(cubit.markCall(r.patient.id, CallMark.told));
     } else if (o == CallOutcome.noAnswer) {
-      cubit.markCall(r.patient.id, CallMark.noAnswer);
+      unawaited(cubit.markCall(r.patient.id, CallMark.noAnswer));
     }
   }
 

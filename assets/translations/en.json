@@ -3587,7 +3587,9 @@
       "answered": "Answered",
       "note": "Note (optional)",
       "saved": "Call saved",
-      "visit_on": "Visit {}"
+      "visit_on": "Visit {}",
+      "change_why": "{} is not available",
+      "change_not_changed": "Not changed: book the patient again"
     },
     "reminders": {
       "title": "Reminder calls",
@@ -3608,6 +3610,10 @@
       "line_after": "{} {} after the visit",
       "after_note": "After-visit calls are for visits that took place.",
       "too_much": "Up to 600 minutes, 72 hours or 60 days"
-    }
+    },
+    "alert_change_call_due": "A patient must be told about a change",
+    "field_branch": "Branch",
+    "field_branch_help": "Show it only to the staff of one branch, or to all branches.",
+    "every_branch": "All branches"
   }
 }

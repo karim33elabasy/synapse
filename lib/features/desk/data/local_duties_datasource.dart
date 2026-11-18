@@ -10,6 +10,7 @@ import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/call_items/data/call_items_sql.dart';
 import 'package:synapse/features/desk/data/desk_sql.dart';
 import 'package:synapse/features/desk/domain/duties.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
@@ -85,6 +86,7 @@ class LocalDutiesDatasource {
                       calledAt: DateTime.tryParse((c['called_at'] as String?) ?? '') ?? clock.now(),
                     ),
                 ],
+          callItems: CallItemsSql.items(latest['items']!, latest['tries']!, now: clock.now()),
         ),
       );
     }
@@ -127,6 +129,10 @@ class LocalDutiesDatasource {
       listen('role', DeskSql.myRole, <Object?>[memberId]);
       listen('routines', DeskSql.routines, const <Object?>[]);
       listen('tasks', DeskSql.tasks, <Object?>[today, today]);
+      // Call items of the last two days and later (the change may be for a coming day).
+      final String from = ScheduleModel.formatDate(day.subtract(const Duration(days: 2)));
+      listen('items', CallItemsSql.openOfBranch, <Object?>[branchId, from]);
+      listen('tries', CallItemsSql.triesOfBranch, <Object?>[branchId, from]);
     };
     out.onCancel = () async {
       for (final StreamSubscription<List<DbRow>> s in subs.values) {
@@ -137,7 +143,14 @@ class LocalDutiesDatasource {
     return out.stream;
   }
 
-  static const Set<String> _fixed = <String>{'settings', 'role', 'routines', 'tasks'};
+  static const Set<String> _fixed = <String>{
+    'settings',
+    'role',
+    'routines',
+    'tasks',
+    'items',
+    'tries',
+  };
 
   /// Keeps one call attempt: who phoned, when, what came of it.
   Future<void> recordCall({

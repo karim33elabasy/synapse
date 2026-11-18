@@ -61,6 +61,8 @@ abstract class Tables {
   static const String taskRoutines = 'task_routines';
   static const String staffTasks = 'staff_tasks';
   static const String reminderCalls = 'reminder_calls';
+  // Calls after a change (a doctor not available): one row per patient to phone (merge_row).
+  static const String callItems = 'call_items';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -107,5 +109,6 @@ abstract class Tables {
     taskRoutines,
     staffTasks,
     reminderCalls,
+    callItems,
   };
 }
