@@ -7,7 +7,9 @@ import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_sync_status.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
 
 /// The word for a sync status (the waiting count is part of it).
 String syncLabel(SyncStatusEntity s) => switch (s.state) {
@@ -28,7 +30,20 @@ class SyncStatusSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<SyncStatusCubit, StreamState<SyncStatusEntity>>(
+    return BlocConsumer<SyncStatusCubit, StreamState<SyncStatusEntity>>(
+      // A change the clinic did not take is undone on screen by the next download: say so at once,
+      // so nobody thinks it was saved.
+      listenWhen: (StreamState<SyncStatusEntity> a, StreamState<SyncStatusEntity> b) =>
+          a is SuccessStreamState<SyncStatusEntity> &&
+          b is SuccessStreamState<SyncStatusEntity> &&
+          b.data.issueCount > a.data.issueCount,
+      listener: (BuildContext context, StreamState<SyncStatusEntity> _) => AppToast.show(
+        context,
+        message: SyncStrings.changeSetAsideToast.tr(),
+        tone: AppTone.warning,
+        actionLabel: onOpenAttention == null ? null : SyncStrings.openAttention.tr(),
+        onAction: onOpenAttention,
+      ),
       builder: (BuildContext context, StreamState<SyncStatusEntity> state) {
         final SyncStatusEntity status = state is SuccessStreamState<SyncStatusEntity>
             ? state.data

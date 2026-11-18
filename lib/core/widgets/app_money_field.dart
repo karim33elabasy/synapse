@@ -16,6 +16,7 @@ class AppMoneyField extends StatefulWidget {
     this.onSubmitted,
     this.onChanged,
     this.label,
+    this.help,
     this.focusNode,
     this.autofocus = false,
     this.enabled = true,
@@ -30,6 +31,9 @@ class AppMoneyField extends StatefulWidget {
   /// the field is submitted). Lets a Save button follow the field without waiting for Enter.
   final ValueChanged<Money?>? onChanged;
   final String? label;
+
+  /// The explanation behind the info icon beside the label.
+  final String? help;
   final FocusNode? focusNode;
   final bool autofocus;
   final bool enabled;
@@ -91,6 +95,7 @@ class _AppMoneyFieldState extends State<AppMoneyField> {
       controller: _controller,
       focusNode: _node,
       label: widget.label,
+      help: widget.help,
       kind: AppTextFieldKind.text,
       ltr: true,
       autofocus: widget.autofocus,

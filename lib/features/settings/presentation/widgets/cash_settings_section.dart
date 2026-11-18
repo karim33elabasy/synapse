@@ -18,6 +18,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -58,6 +59,7 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
             key: const ValueKey<String>('cash_threshold'),
             currency: widget.cur,
             label: CashStrings.setThreshold.tr(),
+            help: CashStrings.infoThreshold.tr(),
             initial: Money(_c.differenceThresholdMinor, widget.cur),
             onChanged: (Money? m) {
               if (m != null) {
@@ -69,10 +71,12 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
             key: const ValueKey<String>('cash_require_day'),
             value: _c.requireOpenDay,
             label: CashStrings.setRequireDay.tr(),
+            help: CashStrings.infoRequireDay.tr(),
             onChanged: (bool v) => setState(() => _c = _c.copyWith(requireOpenDay: v)),
           ),
           AppSegmented<int>(
             label: CashStrings.setDayHour.tr(),
+            help: CashStrings.infoDayHour.tr(),
             segments: <AppSegment<int>>[
               for (int h = 0; h <= 6; h++) AppSegment<int>(value: h, label: '$h'),
             ],
@@ -83,6 +87,7 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
             key: const ValueKey<String>('cash_float'),
             currency: widget.cur,
             label: CashStrings.setFloat.tr(),
+            help: CashStrings.infoFloat.tr(),
             initial: _c.floatMinor == null ? null : Money(_c.floatMinor!, widget.cur),
             onChanged: (Money? m) {
               _c = m == null ? _c.copyWith(clearFloat: true) : _c.copyWith(floatMinor: m.minor);
@@ -91,13 +96,11 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
           AppCheckbox(
             value: _c.countHelper,
             label: CashStrings.setHelper.tr(),
+            help: CashStrings.infoHelper.tr(),
             onChanged: (bool v) => setState(() => _c = _c.copyWith(countHelper: v)),
           ),
           if (_c.countHelper) ...<Widget>[
-            Text(
-              CashStrings.setHidden.tr(),
-              style: context.type.label.copyWith(color: context.colors.textSecondary),
-            ),
+            AppInfoLabel(label: CashStrings.setHidden.tr(), help: CashStrings.infoHidden.tr()),
             Wrap(
               spacing: AppSizes.s16,
               children: <Widget>[
@@ -122,11 +125,12 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
           AppCheckbox(
             value: _c.printClosing,
             label: CashStrings.setPrintClosing.tr(),
+            help: CashStrings.infoPrintClosing.tr(),
             onChanged: (bool v) => setState(() => _c = _c.copyWith(printClosing: v)),
           ),
-          Text(
-            CashStrings.setCheckMethods.tr(),
-            style: context.type.label.copyWith(color: context.colors.textSecondary),
+          AppInfoLabel(
+            label: CashStrings.setCheckMethods.tr(),
+            help: CashStrings.infoCheckMethods.tr(),
           ),
           Wrap(
             spacing: AppSizes.s16,
@@ -150,6 +154,7 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
           ),
           AppSegmented<String>(
             label: CashStrings.setHome.tr(),
+            help: CashStrings.infoHome.tr(),
             segments: <AppSegment<String>>[
               AppSegment<String>(value: 'receptionists', label: CashStrings.setHomeReception.tr()),
               AppSegment<String>(value: 'everyone', label: CashStrings.setHomeEveryone.tr()),
@@ -181,9 +186,13 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(
-                  CashStrings.setDestinations.tr(),
-                  style: context.type.subtitle.copyWith(color: context.colors.textPrimary),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppInfoLabel(
+                    label: CashStrings.setDestinations.tr(),
+                    help: CashStrings.infoDestinations.tr(),
+                    style: context.type.subtitle.copyWith(color: context.colors.textPrimary),
+                  ),
                 ),
               ),
               AppButton(
@@ -263,6 +272,7 @@ class _DestinationDialogState extends State<_DestinationDialog> {
         children: <Widget>[
           AppSegmented<String>(
             label: CashStrings.setDestKind.tr(),
+            help: CashStrings.infoDestKind.tr(),
             segments: <AppSegment<String>>[
               AppSegment<String>(value: 'bank', label: CashStrings.accountBank.tr()),
               AppSegment<String>(value: 'safe', label: CashStrings.accountSafe.tr()),
@@ -275,12 +285,14 @@ class _DestinationDialogState extends State<_DestinationDialog> {
           AppTextField(
             key: const ValueKey<String>('dest_name_ar'),
             label: CashStrings.setDestNameAr.tr(),
+            help: CashStrings.infoDestName.tr(),
             autofocus: true,
             onChanged: (String v) => setState(() => _ar = v),
           ),
           AppTextField(
             key: const ValueKey<String>('dest_name_en'),
             label: CashStrings.setDestNameEn.tr(),
+            help: CashStrings.infoDestName.tr(),
             onChanged: (String v) => setState(() => _en = v),
           ),
         ],

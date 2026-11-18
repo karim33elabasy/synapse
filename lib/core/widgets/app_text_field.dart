@@ -7,8 +7,8 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/theme/density.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
-import 'package:synapse/core/widgets/app_hint.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 
 enum AppTextFieldKind { text, phone, number, multiline, search }
 
@@ -45,7 +45,7 @@ class AppTextField extends StatefulWidget {
   /// Short line under the field.
   final String? hint;
 
-  /// Longer "what is this?" explanation shown from an icon beside the label.
+  /// The explanation behind the info icon beside the label: what the field does, with an example.
   final String? help;
   final String? placeholder;
   final String? errorText;
@@ -131,8 +131,8 @@ class _AppTextFieldState extends State<AppTextField> {
                   Text(widget.optionalTag!, style: t.caption.copyWith(color: c.textMuted)),
                 ],
                 if (widget.help != null) ...<Widget>[
-                  const SizedBox(width: AppSizes.s4 + 2),
-                  AppHint(widget.help!),
+                  const SizedBox(width: AppSizes.s4),
+                  AppInfoTip(title: widget.label, body: widget.help!),
                 ],
               ],
             ),

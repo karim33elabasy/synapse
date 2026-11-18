@@ -230,6 +230,7 @@ const Schema appSchema = Schema(<Table>[
     Column.text(MemberSessionsCols.pinHash),
     Column.text(MemberSessionsCols.orgId),
     Column.text(MemberSessionsCols.gender),
+    Column.integer(MemberSessionsCols.sessionEnded),
   ]),
   Table.localOnly(Tables.deviceRegistration, <Column>[
     Column.text(DeviceRegistrationCols.orgId),
@@ -324,6 +325,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(DoctorsCols.offersAllOfSpecialty),
     Column.integer(DoctorsCols.isActive),
     Column.text(DoctorsCols.searchText),
+    Column.text(DoctorsCols.followUp),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,

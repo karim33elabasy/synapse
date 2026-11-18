@@ -69,6 +69,14 @@ class DoctorsRepoImpl with RepoExecutor implements DoctorsRepo {
   }
 
   @override
+  Future<Either<Failure, Unit>> setDoctorFollowUp({required SetDoctorFollowUpParams params}) {
+    return execute<Unit>(() async {
+      await datasource.setDoctorFollowUp(id: params.id, policy: params.policy);
+      return unit;
+    });
+  }
+
+  @override
   Future<Either<Failure, Unit>> setServiceRule({required SetServiceRuleParams params}) {
     return execute<Unit>(() async {
       await datasource.setServiceRule(

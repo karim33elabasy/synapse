@@ -14,6 +14,7 @@ import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -108,6 +109,7 @@ class _PolicyFormState extends State<_PolicyForm> {
             ),
           AppSection(
             title: PolicyStrings.policyExpiry.tr(),
+            help: PolicyStrings.infoExpiry.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,
@@ -132,6 +134,7 @@ class _PolicyFormState extends State<_PolicyForm> {
                     key: const ValueKey<String>('policy_hours'),
                     controller: _hours,
                     label: PolicyStrings.policyExpiryHours.tr(),
+                    help: PolicyStrings.infoExpiryHours.tr(),
                     kind: AppTextFieldKind.number,
                     onChanged: (String v) => _set(_p.copyWith(expiryHours: () => int.tryParse(v))),
                   ),
@@ -140,6 +143,7 @@ class _PolicyFormState extends State<_PolicyForm> {
           ),
           AppSection(
             title: PolicyStrings.policyMode.tr(),
+            help: PolicyStrings.infoMode.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,
@@ -168,6 +172,7 @@ class _PolicyFormState extends State<_PolicyForm> {
           ),
           AppSection(
             title: PolicyStrings.policyDiscountMode.tr(),
+            help: PolicyStrings.infoDiscountMode.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,
@@ -199,6 +204,7 @@ class _PolicyFormState extends State<_PolicyForm> {
           ),
           AppSection(
             title: PolicyStrings.policyDaysBackMode.tr(),
+            help: PolicyStrings.infoDaysBack.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,
@@ -218,7 +224,11 @@ class _PolicyFormState extends State<_PolicyForm> {
                   value: _p.daysBackMode,
                   onChanged: (DaysBackMode v) => _set(_p.copyWith(daysBackMode: v)),
                 ),
-                Text(PolicyStrings.policyWeeklyOff.tr(), style: context.type.label),
+                AppInfoLabel(
+                  label: PolicyStrings.policyWeeklyOff.tr(),
+                  help: PolicyStrings.infoWeeklyOff.tr(),
+                  style: context.type.label,
+                ),
                 Text(PolicyStrings.policyWeeklyOffHint.tr(), style: context.type.body),
                 Wrap(
                   spacing: AppSizes.s8,
@@ -255,6 +265,7 @@ class _PolicyFormState extends State<_PolicyForm> {
           ),
           AppSection(
             title: PolicyStrings.policyAuditVisibility.tr(),
+            help: PolicyStrings.infoAuditVisibility.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,

@@ -35,24 +35,32 @@ WHERE a.branch_id = ? AND a.date IN (?, ?) AND a.status NOT IN ('cancelled') AND
 ORDER BY a.date, a.starts
 ''';
 
-  /// Finished visits of the day with their service total, invoice and signed payments.
+  /// A non-void invoice of the ticket's appointment (the arrival fee) or of its visit.
+  static const String _billed =
+      '(i.appointment_id = t.appointment_id OR i.visit_id = v.id) '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} x WHERE x.invoice_id = i.id)';
+
+  /// Everyone who left the room today, with the visit (when one is recorded), its service total,
+  /// what was billed and what was paid. The patient is listed from the moment of "Out", before
+  /// anything is recorded, so reception never forgets a checkout.
   static const String unpaid =
       '''
-SELECT v.id AS visit_id, v.contact_id, v.doctor_id, v.visited_at, c.full_name AS patient_name,
+SELECT t.appointment_id, t.contact_id, t.doctor_id, t.done_at, c.full_name AS patient_name,
+       v.id AS visit_id, v.visited_at,
        COALESCE((SELECT SUM(vi.qty * COALESCE(ci.default_price_minor, 0))
                    FROM ${Tables.visitItems} vi
                    LEFT JOIN ${Tables.catalogItems} ci ON ci.id = vi.item_id
                   WHERE vi.visit_id = v.id AND vi.deleted_at IS NULL), 0) AS items_total,
-       inv.id AS invoice_id, inv.total_minor AS invoice_total,
+       (SELECT COUNT(*) FROM ${Tables.invoices} i WHERE $_billed) AS invoice_count,
+       COALESCE((SELECT SUM(i.total_minor) FROM ${Tables.invoices} i WHERE $_billed), 0) AS invoice_total,
        COALESCE((SELECT SUM(p.amount_minor) FROM ${Tables.payments} p
-                  WHERE p.invoice_id = inv.id), 0) AS paid
-FROM ${Tables.visits} v
-LEFT JOIN ${Tables.appointments} a ON a.id = v.appointment_id
-JOIN ${Tables.queueTickets} t ON t.appointment_id = v.appointment_id AND t.status = 'done' AND t.deleted_at IS NULL
-LEFT JOIN ${Tables.contacts} c ON c.id = v.contact_id
-LEFT JOIN ${Tables.invoices} inv ON inv.visit_id = v.id
-WHERE v.branch_id = ? AND v.deleted_at IS NULL
-  AND COALESCE(a.date, substr(v.visited_at, 1, 10)) = ?
+                   JOIN ${Tables.invoices} i ON i.id = p.invoice_id
+                  WHERE $_billed), 0) AS paid
+FROM ${Tables.queueTickets} t
+LEFT JOIN ${Tables.visits} v ON v.appointment_id = t.appointment_id AND v.deleted_at IS NULL
+LEFT JOIN ${Tables.contacts} c ON c.id = t.contact_id
+WHERE t.branch_id = ? AND t.date = ? AND t.status = 'done' AND t.deleted_at IS NULL
+ORDER BY t.done_at
 ''';
 
   static const String signals =
@@ -69,8 +77,6 @@ WHERE v.branch_id = ? AND v.deleted_at IS NULL
 
   static const String needsCompletion =
       'SELECT id FROM ${Tables.contacts} WHERE needs_completion = 1 AND deleted_at IS NULL';
-
-  static const String syncIssues = "SELECT id FROM ${Tables.syncIssues} WHERE status = 'open'";
 
   static const String ticketById =
       'SELECT id, status, appointment_id, contact_id, doctor_id, date FROM ${Tables.queueTickets} WHERE id = ?';

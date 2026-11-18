@@ -22,3 +22,23 @@ class SetSetupDismissedUsecase extends MainUsecase<Unit, bool> {
   @override
   Future<Either<Failure, Unit>> call({required bool params}) => repo.setDismissed(params);
 }
+
+/// Remembers the page of the guide the owner is on, so it opens there next time.
+class SetSetupPageUsecase extends MainUsecase<Unit, SetupPage> {
+  const SetSetupPageUsecase({required this.repo});
+
+  final SetupRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetupPage params}) => repo.setPage(params);
+}
+
+/// The owner pressed Next on a step that already has its recommended setting.
+class ConfirmSetupStepUsecase extends MainUsecase<Unit, SetupStep> {
+  const ConfirmSetupStepUsecase({required this.repo});
+
+  final SetupRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetupStep params}) => repo.confirm(params);
+}

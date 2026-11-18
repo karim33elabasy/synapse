@@ -4,6 +4,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
 abstract class QueueRepo {
   Stream<Either<Failure, List<AppointmentEntity>>> watchArrivals(String branchId, DateTime day);
@@ -27,4 +28,14 @@ abstract class QueueRepo {
   Future<Either<Failure, Unit>> move(MoveParams params);
 
   Future<Either<Failure, Unit>> setUrgent(UrgentParams params);
+
+  /// "Next in" / "Send in" / "Out" as one plan, through the room writer the Desk uses too.
+  Future<Either<Failure, NextInResult>> applyRoomPlan(NextInPlan plan);
+
+  Future<Either<Failure, NextInResult>> markOut(String doctorId, String ticketId);
+
+  Future<Either<Failure, NextInResult>> markLeft(String ticketId);
+
+  /// Reverses a room change within 5 seconds; false when it is too late or it changed again.
+  Future<Either<Failure, bool>> undoRoom(String token);
 }

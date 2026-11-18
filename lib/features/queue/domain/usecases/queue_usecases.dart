@@ -13,6 +13,7 @@ import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
 
 bool _canQueue(CurrentMember? m) => m != null && m.can(Permission.queueManage);
@@ -42,6 +43,28 @@ class WatchQueueUsecase extends StreamUsecase<List<TicketEntity>, BranchDay> {
   @override
   Stream<Either<Failure, List<TicketEntity>>> call({required BranchDay params}) =>
       repo.watchQueue(params.branchId, params.day);
+}
+
+/// How many patients wait for each doctor now (doctor id → waiting or called), live.
+class WatchWaitingCountsUsecase extends StreamUsecase<Map<String, int>, BranchDay> {
+  const WatchWaitingCountsUsecase({required this.repo});
+
+  final QueueRepo repo;
+
+  @override
+  Stream<Either<Failure, Map<String, int>>> call({required BranchDay params}) => repo
+      .watchQueue(params.branchId, params.day)
+      .map(
+        (Either<Failure, List<TicketEntity>> r) => r.map((List<TicketEntity> l) {
+          final Map<String, int> out = <String, int>{};
+          for (final TicketEntity t in l) {
+            if (t.status == TicketStatus.waiting || t.status == TicketStatus.called) {
+              out[t.doctorId] = (out[t.doctorId] ?? 0) + 1;
+            }
+          }
+          return out;
+        }),
+      );
 }
 
 class WatchQueueMovesUsecase extends StreamUsecase<List<QueueMoveEntity>, BranchDay> {
@@ -124,6 +147,54 @@ class SetTicketStageUsecase extends MainUsecase<Unit, StageParams> {
   @override
   Future<Either<Failure, Unit>> call({required StageParams params}) =>
       _guard(params.member, () => repo.setStage(params));
+}
+
+/// A room change from the Queue tab: "Next in", "Send in", "Out" or "Left". The same writer and
+/// the same 5-second Undo as the Desk.
+class RoomStepParams {
+  const RoomStepParams.plan({required this.member, required NextInPlan this.plan})
+    : step = QueueStep.sendIn,
+      ticket = null;
+
+  const RoomStepParams.out({required this.member, required TicketEntity this.ticket})
+    : step = QueueStep.out,
+      plan = null;
+
+  const RoomStepParams.left({required this.member, required TicketEntity this.ticket})
+    : step = QueueStep.left,
+      plan = null;
+
+  final CurrentMember? member;
+  final QueueStep step;
+  final NextInPlan? plan;
+  final TicketEntity? ticket;
+}
+
+class RoomStepUsecase extends MainUsecase<NextInResult, RoomStepParams> {
+  const RoomStepUsecase({required this.repo});
+
+  final QueueRepo repo;
+
+  @override
+  Future<Either<Failure, NextInResult>> call({required RoomStepParams params}) =>
+      _guard(params.member, () {
+        final TicketEntity? t = params.ticket;
+        return switch (params.step) {
+          QueueStep.out => repo.markOut(t!.doctorId, t.id),
+          QueueStep.left => repo.markLeft(t!.id),
+          _ => repo.applyRoomPlan(params.plan!),
+        };
+      });
+}
+
+class UndoRoomUsecase extends MainUsecase<bool, ({CurrentMember? member, String token})> {
+  const UndoRoomUsecase({required this.repo});
+
+  final QueueRepo repo;
+
+  @override
+  Future<Either<Failure, bool>> call({required ({CurrentMember? member, String token}) params}) =>
+      _guard(params.member, () => repo.undoRoom(params.token));
 }
 
 class MoveTicketUsecase extends MainUsecase<Unit, MoveParams> {

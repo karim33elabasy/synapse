@@ -209,6 +209,7 @@ Future<void> setupLocator() async {
   await getIt<TrustedClock>().load();
   if (AppEnv.isConfigured) {
     await getIt<MemberSessionPool>().restoreAll();
+    await _watchEndedSignIns();
   }
   await getIt<ClinicClosedNotice>().load();
   await getIt<RegistrationGate>().start();
@@ -304,7 +305,19 @@ void registerDependencies({
   getIt.registerLazySingleton<DeviceRepo>(
     () => DeviceRepoImpl(local: getIt(), remote: getIt(), clock: getIt()),
   );
-  getIt.registerLazySingleton<SessionRepo>(() => SessionRepoImpl(local: getIt(), remote: getIt()));
+  getIt.registerLazySingleton<SessionRepo>(
+    () => SessionRepoImpl(
+      local: getIt(),
+      remote: getIt(),
+      // Their saved sign-in is fresh again: send what was set aside while they had none.
+      afterSignIn: (String memberId) async {
+        final SyncRepo sync = getIt<SyncRepo>();
+        if (sync is SyncRepoImpl) {
+          await sync.resendAfterSignIn(memberId);
+        }
+      },
+    ),
+  );
   getIt.registerLazySingleton<IdleLockRepo>(() => IdleLockRepoImpl(db: getIt()));
   getIt.registerSingleton<IssueReplayerRef>(IssueReplayerRef());
   getIt.registerLazySingleton<SyncRepo>(
@@ -322,6 +335,8 @@ void registerDependencies({
   getIt.registerLazySingleton<SetupRepo>(() => SetupRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton(() => WatchSetupStatusUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetSetupDismissedUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetSetupPageUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ConfirmSetupStepUsecase(repo: getIt()));
   // Clinic rules (slice 004)
   getIt.registerLazySingleton<ClinicRulesRepo>(
     () => ClinicRulesRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
@@ -333,7 +348,13 @@ void registerDependencies({
   getIt.registerLazySingleton(() => LocalDeskDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton<DeskRepository>(() => DeskRepositoryImpl(getIt()));
   getIt.registerLazySingleton<RoomRepository>(
-    () => RoomRepositoryImpl(db: getIt(), desk: getIt(), identity: getIt(), clock: getIt()),
+    () => RoomRepositoryImpl(
+      db: getIt(),
+      desk: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      policy: getIt(),
+    ),
   );
   getIt.registerLazySingleton(
     () => LocalConflictsDatasource(
@@ -372,6 +393,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => RecordConfirmCallUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchDayCalendarUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchDoctorWeekUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorDayUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchConfirmListUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientAppointmentsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClashesUsecase(repo: getIt()));
@@ -397,6 +419,7 @@ void registerDependencies({
   getIt.registerLazySingleton<QueueRepo>(() => QueueRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton(() => WatchArrivalsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchQueueUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchWaitingCountsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchQueueMovesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ReconcileTicketsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ArriveUsecase(repo: getIt()));
@@ -404,6 +427,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => UndoArrivalUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => CallNextUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetTicketStageUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RoomStepUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => UndoRoomUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MoveTicketUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetUrgentUsecase(repo: getIt()));
   getIt.registerLazySingleton(
@@ -705,6 +730,7 @@ void registerDependencies({
   );
   getIt.registerLazySingleton(() => SaveDoctorUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorActiveUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetDoctorFollowUpUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetServiceRuleUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchOwnPricesUsecase(repo: getIt()));
@@ -806,6 +832,33 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchPatientProfileUsecase(repo: getIt()));
 }
 
+/// A member whose saved sign-in the server ended (password changed or reset) must not go on working
+/// with the PIN alone: nothing they do could reach the clinic, and the next download would undo it
+/// on screen. Marks them at start-up and whenever a session is lost; the lock screen then asks for
+/// the password once.
+Future<void> _watchEndedSignIns() async {
+  final MemberSessionPool pool = getIt<MemberSessionPool>();
+  final MainSessionDatasource sessions = getIt<MainSessionDatasource>();
+  Future<void> mark(String memberId) async {
+    try {
+      await sessions.markSessionEnded(memberId);
+    } on Object {
+      AppLogger.error('marking an ended sign-in failed');
+    }
+  }
+
+  pool.sessionLost.listen((String id) => unawaited(mark(id)));
+  try {
+    for (final String id in await sessions.savedMemberIds()) {
+      if (pool.clientFor(id) == null) {
+        await mark(id);
+      }
+    }
+  } on Object {
+    AppLogger.error('checking saved sign-ins failed');
+  }
+}
+
 /// Builds and starts the sync pieces. Only in a build that knows the sync service URL
 /// ([AppEnv.isSyncConfigured]); without it the app runs fully local, as before.
 Future<void> startSync() async {
@@ -846,6 +899,7 @@ Future<void> startSync() async {
     issues: SyncIssuesStore(db: db),
     serverTime: serverTime,
     hasSession: (String id) => pool.clientFor(id) != null,
+    onSessionMissing: (String id) => unawaited(getIt<MainSessionDatasource>().markSessionEnded(id)),
     canWrite: () => getIt<LicenceWriteGuard>().view.canWrite,
   );
   final SyncController controller = SyncController(

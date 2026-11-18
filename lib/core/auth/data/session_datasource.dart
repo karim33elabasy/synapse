@@ -25,6 +25,7 @@ class SessionRow {
     required this.pinBlocked,
     required this.needsPasswordChange,
     this.limits = const RoleLimits(),
+    this.sessionEnded = false,
   });
 
   final String memberId;
@@ -38,6 +39,9 @@ class SessionRow {
   final bool pinBlocked;
   final bool needsPasswordChange;
 
+  /// The server ended this member's saved sign-in: the password is needed once.
+  final bool sessionEnded;
+
   bool get hasPin => pinHash != null && pinHash!.isNotEmpty;
 
   SignedInMemberEntity toEntity() => SignedInMemberEntity(
@@ -48,6 +52,7 @@ class SessionRow {
     needsPasswordChange: needsPasswordChange,
     hasPin: hasPin,
     roleKey: roleKey,
+    sessionEnded: sessionEnded,
   );
 
   CurrentMember toCurrent() => CurrentMember(
@@ -90,6 +95,13 @@ abstract class MainSessionDatasource {
 
   Future<void> clearNeedsPasswordChange(String memberId);
 
+  /// Ids of everyone saved on this PC (any clinic), for checking their saved sign-ins.
+  Future<List<String>> savedMemberIds();
+
+  /// Marks that the server ended [memberId]'s saved sign-in: the PIN no longer opens the app until
+  /// they sign in with their password. A new sign-in writes a fresh row and clears it.
+  Future<void> markSessionEnded(String memberId);
+
   /// Changes of [memberId] that have not reached the server: queued uploads that name them
   /// plus parked ("Needs attention") changes still open.
   Future<int> waitingChangesOf(String memberId);
@@ -114,6 +126,7 @@ SELECT s.id AS member_id,
   s.failed_pin_attempts AS failed_pin_attempts,
   s.pin_blocked AS pin_blocked,
   s.needs_password_change AS needs_password_change,
+  s.session_ended AS session_ended,
   CASE WHEN m.id IS NOT NULL THEN m.is_active ELSE 1 END AS is_active,
   s.last_unlock_at AS last_unlock_at
 FROM member_sessions s
@@ -173,6 +186,7 @@ LEFT JOIN roles r ON r.id = m.role_id
       failedPinAttempts: (r['failed_pin_attempts'] as int?) ?? 0,
       pinBlocked: ((r['pin_blocked'] as int?) ?? 0) == 1,
       needsPasswordChange: ((r['needs_password_change'] as int?) ?? 0) == 1,
+      sessionEnded: ((r['session_ended'] as int?) ?? 0) == 1,
     );
   }
 
@@ -318,6 +332,23 @@ LEFT JOIN roles r ON r.id = m.role_id
       <Object?>[memberId, 'open'],
     );
     return count + ((parked?['n'] as int?) ?? 0);
+  }
+
+  @override
+  Future<List<String>> savedMemberIds() async {
+    final List<DbRow> rows = await db.getAll('SELECT id FROM ${Tables.memberSessions}');
+    return <String>[for (final DbRow r in rows) r['id']! as String];
+  }
+
+  @override
+  Future<void> markSessionEnded(String memberId) {
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal(
+        'UPDATE ${Tables.memberSessions} SET ${MemberSessionsCols.sessionEnded} = 1 '
+        'WHERE id = ? AND COALESCE(${MemberSessionsCols.sessionEnded}, 0) = 0',
+        <Object?>[memberId],
+      );
+    });
   }
 
   @override

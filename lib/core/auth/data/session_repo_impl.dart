@@ -21,6 +21,7 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
     required this.local,
     required this.remote,
     this.hasher = const PinHasher(),
+    this.afterSignIn,
   });
 
   /// Five wrong PINs in a row stop PIN unlock for that member on this PC (FR-010).
@@ -29,6 +30,10 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
   final MainSessionDatasource local;
   final SessionRemote remote;
   final PinHasher hasher;
+
+  /// Runs after a member signed in with their password (their saved sign-in is fresh again): the
+  /// app sends the changes of theirs that were set aside while they had none.
+  final Future<void> Function(String memberId)? afterSignIn;
 
   @override
   Stream<Either<Failure, List<SignedInMemberEntity>>> watchSignedInMembers() {
@@ -65,6 +70,11 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
           // Enrolling is repeated at the next sign-in; the member can still work.
           AppLogger.error('enroll after sign-in failed');
         }
+      }
+      try {
+        await afterSignIn?.call(member.id);
+      } on Object {
+        AppLogger.error('sending set-aside changes after sign-in failed');
       }
       return member;
     });
@@ -118,6 +128,9 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
   Future<Either<Failure, CurrentMember>> unlock({required UnlockParams params}) {
     return execute<CurrentMember>(() async {
       final SessionRow row = await _requireRow(params.memberId);
+      if (row.sessionEnded) {
+        throw const SessionEndedFailure();
+      }
       if (row.pinBlocked) {
         throw const PinBlockedFailure();
       }

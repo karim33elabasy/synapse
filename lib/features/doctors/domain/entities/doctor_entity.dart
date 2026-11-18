@@ -15,6 +15,7 @@ class DoctorEntity extends Equatable {
     this.departmentName,
     this.departmentColorIndex = 0,
     this.searchText = '',
+    this.followUp,
   });
 
   /// A doctor for tests and gallery samples.
@@ -54,6 +55,9 @@ class DoctorEntity extends Equatable {
   final int departmentColorIndex;
   final String searchText;
 
+  /// The doctor's own follow-up rule `{mode, days, fee, max_free}`; null = like the specialty.
+  final Map<String, dynamic>? followUp;
+
   String get displayName => (title == null || title!.isEmpty) ? name : '$title $name';
 
   bool worksIn(String branchId) => branchIds == null || branchIds!.contains(branchId);
@@ -71,5 +75,6 @@ class DoctorEntity extends Equatable {
     isActive,
     departmentName,
     departmentColorIndex,
+    followUp,
   ];
 }

@@ -96,4 +96,5 @@ abstract class SyncStrings {
   static const String reasonContactMerged = 'sync.reason.contact_merged';
   static const String reasonPregnancyNeedsFemale = 'sync.reason.pregnancy_needs_female';
   static const String reasonMergeTicketOpen = 'sync.reason.merge_ticket_open';
+  static const String changeSetAsideToast = 'sync.toast.change_set_aside';
 }

@@ -22,4 +22,9 @@ abstract class MemberSessionsCols {
 
   /// The member's gender, so the Egyptian Arabic wording is right before the first sync.
   static const String gender = 'gender';
+
+  /// 1 when the server ended this member's saved sign-in on this PC (password changed or reset,
+  /// account signed out everywhere). Their PIN alone no longer opens the app: without a session
+  /// nothing they do can reach the clinic, so they sign in with their password once.
+  static const String sessionEnded = 'session_ended';
 }

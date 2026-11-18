@@ -30,6 +30,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     required this.serverTime,
     required this.hasSession,
     this.canWrite = _always,
+    this.onSessionMissing,
   });
 
   static bool _always() => true;
@@ -45,6 +46,10 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
   /// Whether the licence lets this PC write now (turns a refusal on the licence-checked tables
   /// into a "licence had ended" park).
   final bool Function() canWrite;
+
+  /// Told when a change was set aside because its author has no saved sign-in on this PC, so the
+  /// app asks that member for their password instead of letting them go on working unsaved.
+  final void Function(String memberId)? onSessionMissing;
 
   /// Failed attempts per transaction (keyed by the first entry), for the 20-attempt rule.
   final Map<int, int> _attempts = <int, int>{};
@@ -107,6 +112,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     final String memberId = author.memberId!;
     if (!hasSession(memberId)) {
       await _park(tx, entries, SyncReasons.memberSessionMissing, null, memberId);
+      onSessionMissing?.call(memberId);
       return;
     }
 

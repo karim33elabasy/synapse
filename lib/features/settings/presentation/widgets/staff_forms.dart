@@ -33,6 +33,7 @@ class RolePicker extends StatelessWidget {
     return AppSegmented<RoleKey>(
       key: const ValueKey<String>('role_picker'),
       label: StaffStrings.fieldRole.tr(),
+      help: StaffStrings.infoRole.tr(),
       value: value,
       onChanged: onChanged,
       segments: <AppSegment<RoleKey>>[
@@ -54,6 +55,7 @@ class GenderPicker extends StatelessWidget {
     return AppSegmented<MemberGender?>(
       key: const ValueKey<String>('gender_picker'),
       label: PatientsStrings.fieldGender.tr(),
+      help: StaffStrings.infoGender.tr(),
       value: value,
       onChanged: onChanged,
       segments: <AppSegment<MemberGender?>>[
@@ -110,6 +112,7 @@ class TemporaryPasswordField extends StatelessWidget {
       controller: controller,
       label: StaffStrings.fieldPassword.tr(),
       hint: StaffStrings.fieldPasswordHelp.tr(),
+      help: StaffStrings.infoPassword.tr(),
       showLabel: AuthStrings.fieldsShowPassword.tr(),
       hideLabel: AuthStrings.fieldsHidePassword.tr(),
       errorText: errorText,
@@ -134,6 +137,7 @@ class StaffNameFields extends StatelessWidget {
           key: const ValueKey<String>('staff_name'),
           controller: name,
           label: StaffStrings.fieldName.tr(),
+          help: StaffStrings.infoName.tr(),
           autofocus: true,
           errorText: fieldError(failure, AuthFields.displayName),
         ),
@@ -141,7 +145,8 @@ class StaffNameFields extends StatelessWidget {
           key: const ValueKey<String>('staff_sign_in'),
           controller: signIn,
           label: StaffStrings.fieldSignIn.tr(),
-          help: StaffStrings.fieldSignInHelp.tr(),
+          hint: StaffStrings.fieldSignInHelp.tr(),
+          help: StaffStrings.infoSignIn.tr(),
           ltr: true,
           errorText: failure is SignInNameTakenFailure
               ? failure!.messageKey.tr()

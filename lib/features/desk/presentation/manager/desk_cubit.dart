@@ -10,6 +10,9 @@ import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/desk/domain/desk_repository.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
@@ -20,7 +23,7 @@ import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 
 /// What the page should tell the receptionist after an action.
-enum DeskNotice { none, done, changed, queueEmpty }
+enum DeskNotice { none, done, outDone, changed, queueEmpty }
 
 /// Result of pressing [Arrived].
 enum ArrivedOutcome { arrived, needsProfile, failed }
@@ -31,6 +34,7 @@ class DeskState extends Equatable {
     this.doNow = const <DoNowItem>[],
     this.toPay = const <ToPayRow>[],
     this.branchSettings = const BookingSettings(),
+    this.doctorSettings = const <String, BookingSettings>{},
     this.notice = DeskNotice.none,
     this.undoToken,
     this.noticeSeq = 0,
@@ -42,6 +46,9 @@ class DeskState extends Equatable {
   final List<DoNowItem> doNow;
   final List<ToPayRow> toPay;
   final BookingSettings branchSettings;
+
+  /// The settings in force per doctor (work mode, late limit…); the branch's until they arrive.
+  final Map<String, BookingSettings> doctorSettings;
   final DeskNotice notice;
 
   /// Present only while the 5-second Undo is offered.
@@ -53,11 +60,17 @@ class DeskState extends Equatable {
 
   bool get loaded => snapshot != null;
 
+  BookingSettings settingsOf(String doctorId) => doctorSettings[doctorId] ?? branchSettings;
+
+  /// `reception_all` or `doctor_records`: who enters the diagnosis and the services.
+  String workModeOf(String doctorId) => settingsOf(doctorId).workMode;
+
   DeskState copyWith({
     DeskSnapshot? snapshot,
     List<DoNowItem>? doNow,
     List<ToPayRow>? toPay,
     BookingSettings? branchSettings,
+    Map<String, BookingSettings>? doctorSettings,
     DeskNotice? notice,
     String? Function()? undoToken,
     int? noticeSeq,
@@ -67,6 +80,7 @@ class DeskState extends Equatable {
     doNow: doNow ?? this.doNow,
     toPay: toPay ?? this.toPay,
     branchSettings: branchSettings ?? this.branchSettings,
+    doctorSettings: doctorSettings ?? this.doctorSettings,
     notice: notice ?? this.notice,
     undoToken: undoToken != null ? undoToken() : this.undoToken,
     noticeSeq: noticeSeq ?? this.noticeSeq,
@@ -79,6 +93,7 @@ class DeskState extends Equatable {
     doNow,
     toPay,
     branchSettings,
+    doctorSettings,
     notice,
     undoToken,
     noticeSeq,
@@ -95,6 +110,10 @@ class DeskCubit extends Cubit<DeskState> {
     required this.repo,
     required this.policy,
     required this.arriveUsecase,
+    this.cancelUsecase,
+    this.confirmCallUsecase,
+    this.rescheduleUsecase,
+    this.watchFreeTimesUsecase,
   }) : super(const DeskState());
 
   final String branchId;
@@ -104,8 +123,16 @@ class DeskCubit extends Cubit<DeskState> {
   final PolicyRepository policy;
   final ArriveUsecase arriveUsecase;
 
+  /// The phone-call outcomes of the Desk. Null hides the matching button (tests of one part).
+  final CancelAppointmentUsecase? cancelUsecase;
+  final RecordConfirmCallUsecase? confirmCallUsecase;
+  final RescheduleAppointmentUsecase? rescheduleUsecase;
+  final WatchFreeTimesUsecase? watchFreeTimesUsecase;
+
   StreamSubscription<DeskSnapshot>? _snap;
   StreamSubscription<BookingSettings>? _settings;
+  final Map<String, StreamSubscription<BookingSettings>> _perDoctor =
+      <String, StreamSubscription<BookingSettings>>{};
   Timer? _undoTimer;
 
   void start() {
@@ -119,15 +146,46 @@ class DeskCubit extends Cubit<DeskState> {
     _snap = repo.watch(branchId, day).listen((DeskSnapshot s) {
       if (!isClosed) {
         emit(state.copyWith(snapshot: s));
+        _watchDoctors(s);
         _rebuild();
       }
     }, onError: (_) {});
   }
 
+  /// Each doctor may follow another rule (who records the services, how late is late).
+  void _watchDoctors(DeskSnapshot s) {
+    for (final DoctorLite d in s.doctors) {
+      _perDoctor.putIfAbsent(
+        d.id,
+        () => policy.watchFor(branchId: branchId, doctorId: d.id).listen((BookingSettings b) {
+          if (isClosed || state.doctorSettings[d.id] == b) {
+            return;
+          }
+          emit(
+            state.copyWith(
+              doctorSettings: <String, BookingSettings>{...state.doctorSettings, d.id: b},
+            ),
+          );
+          _rebuild();
+        }, onError: (_) {}),
+      );
+    }
+  }
+
   void _rebuild() {
     final DeskSnapshot? s = state.snapshot;
     if (s != null) {
-      emit(state.copyWith(doNow: doNow(s, state.branchSettings), toPay: toPay(s)));
+      emit(
+        state.copyWith(
+          doNow: doNow(
+            s,
+            state.branchSettings,
+            workModeOf: state.workModeOf,
+            settingsOf: state.settingsOf,
+          ),
+          toPay: toPay(s, workModeOf: state.workModeOf),
+        ),
+      );
     }
   }
 
@@ -143,10 +201,10 @@ class DeskCubit extends Cubit<DeskState> {
     }
   }
 
-  void _applyResult(NextInResult r) {
+  void _applyResult(NextInResult r, {DeskNotice done = DeskNotice.done}) {
     switch (r) {
       case Done(:final String undo):
-        _notice(DeskNotice.done, undo: undo);
+        _notice(done, undo: undo);
       case Changed():
         _notice(DeskNotice.changed);
       case QueueEmpty():
@@ -161,7 +219,13 @@ class DeskCubit extends Cubit<DeskState> {
       return;
     }
     final String? shown = s.inRoomOf(doctorId)?.id;
-    final NextInPlan plan = planNextIn(s, doctorId, shown, rule: state.branchSettings.queueRule);
+    // The doctor's own queue_rule: the card shows this same next patient (and so does the Queue tab).
+    final NextInPlan plan = planNextIn(
+      s,
+      doctorId,
+      shown,
+      rule: state.settingsOf(doctorId).queueRule,
+    );
     _applyResult(await repo.applyNextIn(plan));
   }
 
@@ -172,7 +236,7 @@ class DeskCubit extends Cubit<DeskState> {
       _notice(DeskNotice.changed);
       return;
     }
-    _applyResult(await repo.out(doctorId, shown));
+    _applyResult(await repo.out(doctorId, shown), done: DeskNotice.outDone);
   }
 
   /// Undo within the 5-second window. Returns whether the move was reversed.
@@ -209,7 +273,7 @@ class DeskCubit extends Cubit<DeskState> {
       return ArrivedOutcome.needsProfile;
     }
     final Either<Failure, TicketEntity> r = await arriveUsecase(
-      params: ArriveParams(member: member, appointment: a, settings: state.branchSettings),
+      params: ArriveParams(member: member, appointment: a, settings: state.settingsOf(a.doctorId)),
     );
     return r.fold((Failure f) {
       emit(state.copyWith(failure: () => f));
@@ -232,20 +296,110 @@ class DeskCubit extends Cubit<DeskState> {
         final ArrivedOutcome o = await arrived(item.subjectId);
         return o == ArrivedOutcome.needsProfile ? item : null;
       case DoNowAction.collect:
+      case DoNowAction.checkout:
       case DoNowAction.call:
+      case DoNowAction.seeQueue:
       case DoNowAction.completeProfile:
       case DoNowAction.openConflict:
       case DoNowAction.openApproval:
       case DoNowAction.confirm:
-      case DoNowAction.openSyncIssue:
       case DoNowAction.openCash:
         return item;
     }
   }
 
+  // ---- the phone call's outcomes ------------------------------------------------------------
+
+  bool get canCancel => cancelUsecase != null;
+
+  bool get canChangeTime => rescheduleUsecase != null && watchFreeTimesUsecase != null;
+
+  Future<bool> _ok<T>(Future<Either<Failure, T>> f) async {
+    final Either<Failure, T> r = await f;
+    return r.fold((Failure e) {
+      if (!isClosed) {
+        emit(state.copyWith(failure: () => e));
+      }
+      return false;
+    }, (_) => true);
+  }
+
+  /// The patient answered: the booking is confirmed. `noAnswer` is kept on the booking too.
+  Future<bool> confirmCall(AppointmentEntity a, ConfirmOutcome outcome) async {
+    final RecordConfirmCallUsecase? u = confirmCallUsecase;
+    if (u == null) {
+      return false;
+    }
+    return _ok<Unit>(
+      u(
+        params: ConfirmCallParams(member: member, appointment: a, outcome: outcome),
+      ),
+    );
+  }
+
+  /// Cancels a booking; the usecase refuses without a reason.
+  Future<bool> cancel(AppointmentEntity a, ({String code, String text}) reason) async {
+    final CancelAppointmentUsecase? u = cancelUsecase;
+    if (u == null) {
+      return false;
+    }
+    return _ok<Unit>(
+      u(
+        params: CancelParams(
+          member: member,
+          appointment: a,
+          reasonCode: reason.code,
+          reasonText: reason.text,
+        ),
+      ),
+    );
+  }
+
+  /// The doctor's free times on [day] for moving [a].
+  Stream<List<FreeTime>> freeTimes(AppointmentEntity a, DateTime day) {
+    final WatchFreeTimesUsecase? u = watchFreeTimesUsecase;
+    if (u == null) {
+      return const Stream<List<FreeTime>>.empty();
+    }
+    final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
+    final int length = (a.startsMin != null && a.endsMin != null)
+        ? (a.endsMin! - a.startsMin!) % (24 * 60)
+        : 0;
+    return u(
+      params: FreeTimesParams(
+        doctorId: a.doctorId,
+        branchId: a.branchId,
+        day: day,
+        minutes: length,
+        notBeforeMin: day == now.date ? now.minutes : null,
+      ),
+    ).map((Either<Failure, List<FreeTime>> r) => r.getOrElse(() => const <FreeTime>[]));
+  }
+
+  Future<bool> reschedule(AppointmentEntity a, DateTime day, int startsMin) async {
+    final RescheduleAppointmentUsecase? u = rescheduleUsecase;
+    if (u == null) {
+      return false;
+    }
+    return _ok<Unit>(
+      u(
+        params: RescheduleParams(
+          member: member,
+          appointment: a,
+          date: day,
+          startsMin: startsMin,
+          settings: state.settingsOf(a.doctorId),
+        ),
+      ),
+    );
+  }
+
   @override
   Future<void> close() async {
     _undoTimer?.cancel();
+    for (final StreamSubscription<BookingSettings> s in _perDoctor.values) {
+      await s.cancel();
+    }
     await _snap?.cancel();
     await _settings?.cancel();
     return super.close();

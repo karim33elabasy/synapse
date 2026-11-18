@@ -2,11 +2,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
-import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 
 /// Appointments due within this many minutes appear in "Arriving now".
 const int kArrivingWindowMin = 30;
@@ -23,52 +23,53 @@ List<AppointmentEntity> arrivingNow(List<AppointmentEntity> appts, int clinicMin
   return out;
 }
 
-String _hhmm(int m) =>
-    '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
-
+/// Who is due now: the time, the patient, the doctor, and one "Arrived" button.
 class ArrivingNow extends StatelessWidget {
-  const ArrivingNow({required this.items, required this.onArrived, super.key});
+  const ArrivingNow({required this.items, required this.onArrived, this.clinicMinute, super.key});
 
   final List<AppointmentEntity> items;
   final ValueChanged<AppointmentEntity> onArrived;
 
+  /// The clinic's minute of the day; rows past their time show "Late".
+  final int? clinicMinute;
+
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) {
-      return const SizedBox.shrink();
-    }
     final AppColors c = context.colors;
-    return AppCard(
+    return DeskBlock(
       key: const ValueKey<String>('arriving_now'),
-      padding: const EdgeInsets.all(AppSizes.s16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSizes.s8,
-        children: <Widget>[
-          Text(
-            DeskStrings.deskArrivingNow.tr(),
-            style: context.type.label.copyWith(color: c.textPrimary),
-          ),
-          for (final AppointmentEntity a in items)
-            Row(
-              key: ValueKey<String>('arriving_${a.id}'),
-              spacing: AppSizes.s8,
+      title: DeskStrings.deskArrivingNow.tr(),
+      emptyText: DeskStrings.deskArrivingEmpty.tr(),
+      emptyKey: const ValueKey<String>('arriving_now_empty'),
+      children: <Widget>[
+        for (final AppointmentEntity a in items)
+          DeskRow(
+            key: ValueKey<String>('arriving_${a.id}'),
+            leading: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  _hhmm(a.startsMin!),
-                  style: context.type.caption.copyWith(color: c.textSecondary),
+                  deskClock(a.startsMin!),
+                  style: context.type
+                      .numeric(context.type.bodyStrong)
+                      .copyWith(color: c.textPrimary),
                 ),
-                Expanded(child: Text(a.patientName ?? '', style: context.type.body)),
-                AppButton(
-                  key: ValueKey<String>('arrived_${a.id}'),
-                  label: DeskStrings.deskArrived.tr(),
-                  variant: AppButtonVariant.soft,
-                  onPressed: () => onArrived(a),
-                ),
+                if (clinicMinute != null && a.startsMin! < clinicMinute!)
+                  AppStatusChip(label: DeskStrings.deskLateChip.tr(), tone: AppTone.warning),
               ],
             ),
-        ],
-      ),
+            title: a.patientName ?? '',
+            subtitle: a.doctorName,
+            trailing: AppButton(
+              key: ValueKey<String>('arrived_${a.id}'),
+              label: DeskStrings.deskArrived.tr(),
+              variant: AppButtonVariant.soft,
+              size: AppButtonSize.lg,
+              onPressed: () => onArrived(a),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -148,6 +148,7 @@ import 'package:synapse/features/settings/presentation/payers_page.dart';
 import 'package:synapse/features/settings/presentation/settings_screen.dart';
 import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
+import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 import 'package:synapse/features/setup/presentation/setup_auto_open.dart';
 import 'package:synapse/features/setup/presentation/setup_banner.dart';
@@ -271,9 +272,12 @@ abstract class AppRouter {
                       watchDoctorBusyUsecase: getIt(),
                       addWalkInUsecase: getIt(),
                       adviseVisitKindUsecase: getIt(),
+                      watchDayChoicesUsecase: getIt(),
+                      watchWaitingCountsUsecase: getIt(),
                       watchDepartmentsUsecase: getIt.isRegistered<WatchDepartmentsUsecase>()
                           ? getIt()
                           : null,
+                      watchClinicRulesUsecase: getIt(),
                       watchBranchesUsecase: getIt(),
                     ),
                   ),
@@ -337,6 +341,7 @@ abstract class AppRouter {
                       finishUsecase: getIt.isRegistered<SetSetupDismissedUsecase>()
                           ? getIt()
                           : null,
+                      access: _setupAccess(context, lock),
                       child: child,
                     ),
                   ),
@@ -392,12 +397,17 @@ abstract class AppRouter {
                         repo: getIt(),
                         policy: getIt(),
                         arriveUsecase: getIt(),
+                        cancelUsecase: getIt(),
+                        confirmCallUsecase: getIt(),
+                        rescheduleUsecase: getIt(),
+                        watchFreeTimesUsecase: getIt(),
                       )..start(),
                       child: DeskPage(
                         clock: getIt(),
                         branchName: getIt<CurrentIdentity>().branchCode,
                         syncSlot: const SyncStatusSlot(compact: true),
                         branchId: getIt<CurrentIdentity>().branchId,
+                        cancelReasons: () => getIt<ClinicRulesWatcher>().current.cancelReasons,
                         createGuide: () => GuideCubit(
                           watchToday: getIt(),
                           watchSteps: getIt(),
@@ -1070,10 +1080,58 @@ abstract class AppRouter {
               path: AppRoutes.setup,
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
-                BlocProvider<SetupCubit>(
-                  create: (_) =>
-                      SetupCubit(watchUsecase: getIt(), dismissUsecase: getIt())..watch(),
-                  child: const SetupScreen(),
+                Builder(
+                  builder: (BuildContext c) {
+                    final SetupAccess access = _setupAccess(c, lock);
+                    return MultiBlocProvider(
+                      providers: <SingleChildWidget>[
+                        BlocProvider<SetupCubit>(
+                          create: (_) => SetupCubit(
+                            watchUsecase: getIt(),
+                            dismissUsecase: getIt(),
+                            setPageUsecase: getIt(),
+                            confirmUsecase: getIt(),
+                          )..watch(),
+                        ),
+                        // The guide's own pages save through the same cubits as the settings screens.
+                        if (access.clinic && getIt.isRegistered<SaveClinicRulesUsecase>())
+                          BlocProvider<ClinicRulesCubit>(
+                            create: (_) => ClinicRulesCubit(
+                              member: lock ? _currentMember(c) : null,
+                              watchClinicRulesUsecase: getIt(),
+                              saveClinicRulesUsecase: getIt(),
+                            )..start(),
+                          ),
+                        if (access.clinic && getIt.isRegistered<SaveClinicRulesUsecase>())
+                          BlocProvider<MoneySettingsCubit>(
+                            create: (_) => MoneySettingsCubit(
+                              member: lock ? _currentMember(c) : null,
+                              watchMoney: getIt(),
+                              watchRules: getIt(),
+                              watchMethods: getIt(),
+                              watchRoles: getIt(),
+                              saveRules: getIt(),
+                              saveMethod: getIt(),
+                              reorderMethods: getIt(),
+                              saveRole: getIt(),
+                              watchCash: getIt(),
+                              watchAccounts: getIt(),
+                              saveAccount: getIt(),
+                              uploadLogoUsecase: getIt(),
+                            ),
+                          ),
+                        if (access.booking && getIt.isRegistered<PolicyRepository>())
+                          BlocProvider<BookingPoliciesCubit>(
+                            create: (_) => BookingPoliciesCubit(
+                              repo: getIt<PolicyRepository>(),
+                              db: getIt(),
+                              branchScope: _currentMember(c)?.limits.branches.ids,
+                            ),
+                          ),
+                      ],
+                      child: SetupScreen(access: access),
+                    );
+                  },
                 ),
               ),
             ),
@@ -1096,8 +1154,21 @@ abstract class AppRouter {
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
                 BlocProvider<QueueCubit>(
-                  create: (_) => _queueCubit(c, lock)..start(),
-                  child: QueueScreen(canManage: lock && _can(c, Permission.queueManage)),
+                  // `?doctor=<id>` (from a Desk card) opens that doctor's line.
+                  create: (_) {
+                    final QueueCubit q = _queueCubit(c, lock)..start();
+                    final String doctor = s.uri.queryParameters['doctor'] ?? '';
+                    if (doctor.isNotEmpty) {
+                      q.chooseDoctor(doctor);
+                    }
+                    return q;
+                  },
+                  child: QueueScreen(
+                    canManage: lock && _can(c, Permission.queueManage),
+                    initialTab: (s.uri.queryParameters['doctor'] ?? '').isEmpty
+                        ? QueueTab.arrivals
+                        : QueueTab.queue,
+                  ),
                 ),
               ),
             ),
@@ -1228,7 +1299,7 @@ abstract class AppRouter {
     watchQueueUsecase: getIt(),
     watchQueueMovesUsecase: getIt(),
     watchDoctorsUsecase: getIt(),
-    watchBookingSettingsUsecase: getIt(),
+    policy: getIt(),
     reconcileTicketsUsecase: getIt(),
     arriveUsecase: getIt(),
     undoArrivalUsecase: getIt(),
@@ -1236,6 +1307,8 @@ abstract class AppRouter {
     setTicketStageUsecase: getIt(),
     moveTicketUsecase: getIt(),
     setUrgentUsecase: getIt(),
+    roomStepUsecase: getIt(),
+    undoRoomUsecase: getIt(),
   );
 
   static BookCubit _bookCubit(BuildContext context, bool lock) => BookCubit(
@@ -1254,6 +1327,8 @@ abstract class AppRouter {
     watchResolvedPolicyUsecase: getIt(),
     watchDoctorPeriodsUsecase: getIt(),
     bookPeriodUsecase: getIt(),
+    watchDoctorDayUsecase: getIt(),
+    watchWaitingCountsUsecase: getIt(),
     clock: getIt(),
     member: lock ? _currentMember(context) : null,
   );
@@ -1284,6 +1359,7 @@ abstract class AppRouter {
         watchDiagnoses: getIt(),
         watchMethods: getIt(),
         watchBalance: getIt(),
+        watchMoney: getIt(),
         resolvePrice: getIt(),
         record: getIt(),
         saveDiagnosis: getIt(),
@@ -1499,7 +1575,23 @@ abstract class AppRouter {
     watchTodayUsecase: getIt(),
     watchBranchWeekUsecase: getIt(),
     watchSyncStatusUsecase: getIt(),
+    setFollowUpUsecase: getIt(),
   );
+
+  /// What the member working now may set up; the setup guide leaves the other pages out.
+  static SetupAccess _setupAccess(BuildContext context, bool lock) {
+    if (!lock) {
+      return const SetupAccess();
+    }
+    return SetupAccess(
+      clinic: _can(context, Permission.settingsClinic),
+      catalog: _can(context, Permission.catalogManage),
+      doctors: _can(context, Permission.doctorsManage),
+      booking: _can(context, Permission.bookingSettings),
+      staff: _can(context, Permission.staffManage),
+      book: _can(context, Permission.appointmentsManage),
+    );
+  }
 
   static bool _can(BuildContext context, Permission p) {
     final SessionState s = context.read<SessionBloc>().state;

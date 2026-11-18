@@ -1,20 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 
-/// "What is this?" beside a label: a short plain-language explanation on hover, tap or focus.
+/// "What is this?" beside a label: the info icon with a short plain-language explanation.
+/// Kept for the fields that pass only a message; new code gives [AppInfoTip] a title too.
 class AppHint extends StatelessWidget {
-  const AppHint(this.message, {super.key});
+  const AppHint(this.message, {this.title, super.key});
 
   final String message;
+  final String? title;
 
   @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: message,
-      triggerMode: TooltipTriggerMode.tap,
-      waitDuration: Duration.zero,
-      child: Icon(AppIcons.hint, size: 16, color: context.colors.textMuted),
-    );
-  }
+  Widget build(BuildContext context) => AppInfoTip(title: title, body: message);
 }

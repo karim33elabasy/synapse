@@ -1268,9 +1268,9 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.advice.within` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة لحد {}. | Last visit with {} on {} ({} days ago). Follow-up until {}. |
 | `booking.advice.ended` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة خلصت يوم {}: كشف جديد. | Last visit with {} on {} ({} days ago). The follow-up ended on {}: a new visit. |
 | `booking.advice.doctor_gave_none` | آخر زيارة عند {} يوم {} (من {} يوم). الدكتور مدّاش متابعة: كشف جديد. | Last visit with {} on {} ({} days ago). The doctor gave no follow-up: a new visit. |
-| `booking.advice.free_used_up` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة المجانية اتاخدت قبل كده: متابعة بفلوس لحد {}. | Last visit with {} on {} ({} days ago). The free follow-up was already used: a paid follow-up until {}. |
+| `booking.advice.free_used_up` | آخر زيارة عند {} يوم {} (من {} يوم). المتابعة المجانية اتاخدت قبل كده: متابعة بسعر مخفض لحد {}. | Last visit with {} on {} ({} days ago). The free follow-up was already used: a reduced-fee follow-up until {}. |
 | `booking.advice.free` | متابعة مجانية | Free follow-up |
-| `booking.advice.paid` | متابعة بفلوس | Paid follow-up |
+| `booking.advice.paid` | متابعة بسعر مخفض | Follow-up, reduced fee |
 | `booking.advice.new` | كشف جديد | New visit |
 | `booking.advice.changed` | اخترتي نوع غير المقترح، وده بيتسجل لصاحب العيادة. | You chose another type than the suggestion. It is noted for the owner. |
 | `visits.record.dx_search` | دوّري أو اكتبي تشخيص | Search or type a diagnosis |
@@ -1303,7 +1303,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.settings.fu_none_hint` | كل زيارة تبقى كشف جديد. | Every visit is a new visit. |
 | `booking.settings.fu_fee` | سعر المتابعة | Follow-up fee |
 | `booking.settings.fu_fee_free` | مجانًا | Free |
-| `booking.settings.fu_fee_paid` | بفلوس (سعر خدمة المتابعة) | Paid (the follow-up service price) |
+| `booking.settings.fu_fee_paid` | سعر مخفض | Reduced fee |
 | `booking.settings.fu_max_free` | عدد المتابعات المجانية لكل زيارة | Free follow-ups per visit |
 | `booking.settings.fu_max_free_hint` | سيبيها فاضية لو مفيش حد. بحد أقصى 20. | Leave empty for no limit. Up to 20. |
 | `booking.settings.fu_specialty_title` | المتابعة لتخصص {} | Follow-up for {} |
@@ -1997,6 +1997,352 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.spread.apply` | طبّق | Apply |
 | `booking_policy.spread.done` | اتظبط في {} فروع | Set in {} branches |
 | `booking_policy.scoped_note` | تقدر تظبط السياسات لفروعك ودكاترتها بس. | You can set policies only for your branches and their doctors. |
+| `auth.errors.session_ended` | تسجيل دخولك على الجهاز ده انتهى. سجّلي دخول بكلمة السر علشان تكمّلي. | Your sign-in on this computer has ended. Sign in with your password to continue. |
+| `auth.lock.session_ended_body` | كلمة السر اتغيّرت أو تسجيل دخولك انتهى، فالجهاز ده مش هيقدر يحفظ شغلك في العيادة. سجّلي دخول مرة واحدة بكلمة السر، وبعدها كمّلي بالرقم السري. | Your password was changed or your sign-in ended, so this computer can no longer save your work to the clinic. Sign in once with your password, then carry on with your PIN. |
+| `sync.toast.change_set_aside` | فيه تغيير ما اتحفظش في العيادة. افتحي «محتاج انتباه» علشان تعرفي السبب. | A change was not saved to the clinic. Open "Needs attention" to see why. |
+| `booking.calendar.show_all` | اعرضي كل الأدوات | Show all controls |
+| `booking.calendar.show_less` | اعرضي أقل | Show less |
+| `desk.bar.walk_in` | حضور مباشر | Walk-in |
+| `desk.bar.phone` | حجز بالتليفون | Phone booking |
+| `desk.bar.find` | دوّري على مريض | Find patient |
+| `desk.do_now.late` | {} اتأخر — ميعاده {} | {} is late — booked at {} |
+| `desk.do_now.checkout` | {} خرج من الكشف — مستني الحساب | {} is out — waiting to pay |
+| `desk.do_now.collect` | {} عليه {} | {} has to pay {} |
+| `desk.do_now.confirm_one` | كلّمي {} لتأكيد ميعاد بكرة | Call {} to confirm tomorrow |
+| `desk.do_now.empty` | مفيش حاجة مطلوبة دلوقتي | Nothing to do now |
+| `desk.age_min` | {} دقيقة | {} min |
+| `desk.act.checkout` | الحساب | Checkout |
+| `desk.act.collect_amount` | حصّلي {} | Collect {} |
+| `desk.act.see_queue` | شوفي الدور | See queue |
+| `desk.act.record_here` | سجّليها هنا | Enter it here |
+| `desk.act.phone` | اتصلي | Call |
+| `desk.arriving_empty` | مفيش حد ميعاده في النص ساعة الجاية | No one is due in the next 30 minutes |
+| `desk.to_pay_empty` | مفيش حد عليه حساب دلوقتي | No one has to pay now |
+| `desk.late_chip` | متأخر | Late |
+| `desk.room_free` | الأوضة فاضية | Room is free |
+| `desk.card_today` | كشف النهارده | Today's list |
+| `desk.doctor_today` | {} النهارده | {} today |
+| `desk.day_empty` | مفيش مرضى للدكتور ده النهارده | No patients for this doctor today |
+| `desk.st.waiting` | منتظر | Waiting |
+| `desk.st.booked` | لسه ماجاش | Not here yet |
+| `desk.st.done` | خلص | Done |
+| `desk.st.no_show` | ماجاش | Did not come |
+| `desk.st.left` | مشي | Left |
+| `desk.turn` | دور {} | Turn {} |
+| `desk.waited_min` | منتظر بقاله {} دقيقة | waiting {} min |
+| `desk.moved_out` | خرج من الكشف — هتلاقيه في «للدفع» | Out of the room — now in To pay |
+| `desk.call.title` | اتصلي بـ {} | Call {} |
+| `desk.call.no_phone` | مفيش رقم تليفون متسجل | No phone number saved |
+| `desk.call.copy` | دوسي على الرقم عشان تنسخيه | Tap the number to copy it |
+| `desk.call.copied` | الرقم اتنسخ | Number copied |
+| `desk.call.dial` | اتصال | Dial |
+| `desk.call.today` | النهارده | Today |
+| `desk.call.tomorrow` | بكرة | Tomorrow |
+| `desk.call.coming` | جاي | Coming |
+| `desk.call.change_time` | غيّري الميعاد | Change time |
+| `desk.call.cancel` | إلغاء الحجز | Cancel booking |
+| `desk.call.no_answer` | مابيردش | No answer |
+| `desk.call.open_file` | افتحي ملف المريض | Open patient file |
+| `desk.call.cancel_why` | الحجز اتلغى ليه؟ | Why is the booking cancelled? |
+| `desk.call.confirmed` | الحجز اتأكد | Booking confirmed |
+| `desk.call.cancelled` | الحجز اتلغى | Booking cancelled |
+| `desk.action_failed` | ماقدرناش نعمل ده. جرّبي تاني | Could not do this. Try again |
+| `desk.change.save` | احفظي الميعاد الجديد | Save new time |
+| `desk.change.no_times` | مفيش مواعيد فاضية في اليوم ده | No free times on this day |
+| `desk.change.done` | الميعاد اتغيّر | Time changed |
+| `desk.walk_in.added` | {} اتضاف — دور {} | {} added — turn {} |
+| `desk.walk_in.fee_title` | تاخدي الكشف دلوقتي؟ | Take the fee now? |
+| `desk.walk_in.fee_body` | المريض اللي من غير حجز بيدفع أول ما يتسجل. الفلوس بتتحط في حسابه وبتتخصم وقت الحساب. | A walk-in pays when added. The money is kept on the patient's account and used at checkout. |
+| `desk.walk_in.fee_take` | خدي الفلوس | Take payment |
+| `desk.walk_in.fee_later` | بعدين | Later |
+| `desk.close` | قفل | Close |
+| `booking.pick.today_doctors` | دكاترة النهارده | Today's doctors |
+| `booking.pick.first_free` | أول واحد فاضي | First free |
+| `booking.pick.search_doctor` | دوّري باسم الدكتور | Search by the doctor's name |
+| `booking.pick.works_today` | شغال النهارده | Works today |
+| `booking.pick.next_work_day` | مش النهارده. أقرب يوم: {} | Not today. Next day: {} |
+| `booking.pick.no_work_days` | ملوش أيام شغل لسه | No working days yet |
+| `booking.pick.free_today` | أقرب معاد فاضي: النهارده {} | First free time: today {} |
+| `booking.pick.free_on` | أقرب معاد فاضي: {} {} | First free time: {} {} |
+| `booking.pick.no_free_soon` | مفيش معاد فاضي في الأسبوعين الجايين | No free time in the next two weeks |
+| `booking.pick.waiting_now` | {} مستنيين دلوقتي | {} waiting now |
+| `booking.pick.choose_specialty` | اختاري التخصص، والبرنامج يختار أول دكتور فاضي. | Choose the specialty. The app picks the first free doctor. |
+| `booking.pick.no_doctor_today` | مفيش دكتور شغال النهارده. | No doctor works today. |
+| `booking.pick.no_doctor_named` | مفيش دكتور بالاسم ده. | No doctor with this name. |
+| `booking.pick.show_all` | اعرضي كل الدكاترة ({}) | Show all doctors ({}) |
+| `booking.pick.picked_by_app` | البرنامج اختار أول دكتور فاضي. دوسي على دكتور تاني لو عايزة تغيّري. | The app chose the first free doctor. Tap another doctor to change. |
+| `booking.pick.not_today` | مش شغال النهارده | Not working today |
+| `booking.pick.day_title` | {} يوم {}: {} محجوزين | {} on {}: {} booked |
+| `booking.pick.day_none` | {} معندوش حجوزات يوم {}. | {} has no bookings on {}. |
+| `booking.pick.day_show` | اعرضي الحجوزات | Show the bookings |
+| `booking.pick.day_hide` | اقفلي الحجوزات | Hide the bookings |
+| `booking.need.patient` | اختاري المريض الأول. | Choose the patient first. |
+| `booking.need.specialty` | اختاري التخصص أو الدكتور. | Choose the specialty or the doctor. |
+| `booking.need.doctor` | اختاري الدكتور. | Choose the doctor. |
+| `booking.need.time` | اختاري المعاد. | Choose a time. |
+| `booking.need.period` | اختاري الفترة. | Choose a period. |
+| `common.info.about` | شرح: {} | About: {} |
+| `common.info.open` | شرح | Explanation |
+| `settings.info.idle` | البرنامج بيتقفل لوحده لو محدش لمس الجهاز المدة دي، عشان محدش يشتغل باسم حد تاني. كل واحد بيفتحه تاني بالرقم السري بتاعه. مثال: 10 دقايق مناسبة لاستقبال زحمة. | The app locks by itself when nobody touches this PC for this many minutes, so nobody works under another person's name. Each person opens it again with their own PIN. Example: 10 minutes suits a busy reception desk. |
+| `settings.info.country` | البلد اللي فيها العيادة. لما تختاريها بتتملى المنطقة الزمنية وأول يوم في الأسبوع والعملة لوحدهم. وتقدري تغيري أي واحدة منهم بعد كده. | The country your clinic is in. Choosing it fills the time zone, the first day of the week and the currency for you. You can still change each of them. |
+| `settings.info.timezone` | توقيت مدينتك. مواعيد الحجز وبداية كل يوم شغل ماشيين عليه. مثال: Africa/Cairo لعيادة في مصر. | The clock of your city. Appointment times and the start of each working day follow it. Example: Africa/Cairo for a clinic in Egypt. |
+| `settings.info.week_start` | اليوم اللي الأسبوع بيبدأ بيه في التقويم وفي جدول أسبوع الدكاترة. مثال: السبت في مصر، والأحد في السعودية. | The day the week starts with in the calendar and in the doctors' week view. Example: Saturday in Egypt, Sunday in Saudi Arabia. |
+| `settings.info.clock` | شكل الوقت في كل البرنامج: 5:00 م ولا 17:00. ده بيغير طريقة كتابة الوقت بس، مش المواعيد نفسها. | How times look everywhere in the app: 5:00 pm or 17:00. It changes only how the time is written, not the appointments themselves. |
+| `settings.info.currency` | العملة اللي كل الأسعار والفواتير والإيصالات بتتكتب بيها. اختاريها قبل ما تكتبي أي سعر: بعد ما أول سعر يتحفظ العملة مش بتتغير. | The money that all prices, invoices and receipts use. Choose it before entering any price: once a price is saved the currency cannot be changed. |
+| `settings.info.reasons_move` | الأسباب الجاهزة اللي موظفة الاستقبال بتختار منها لما تنقل ميعاد، عشان متكتبش كل مرة. شيلي علامة الصح من السبب عشان يختفي، أو ضيفي سبب من عندك. مثال: "الدكتور اتأخر". | The ready reasons the receptionist picks from when she moves an appointment, so she does not type every time. Untick a reason to hide it, or add your own. Example: "The doctor is late". |
+| `settings.info.reasons_cancel` | الأسباب الجاهزة اللي بتظهر لما ميعاد يتلغي. بعد كده بتعرفك المرضى بيلغوا ليه. شيلي علامة الصح من السبب عشان يختفي، أو ضيفي سبب من عندك. مثال: "المريض طلب". | The ready reasons offered when an appointment is cancelled. They show you later why patients cancel. Untick a reason to hide it, or add your own. Example: "Patient asked". |
+| `settings.info.book_by` | أول حاجة شاشة الحجز بتسأل عنها. "التخصص الأول" مناسبة لعيادة فيها كذا دكتور في كل تخصص. "الدكتور بس" مناسبة لما المريض بيطلب دكتور باسمه. "التخصص أو الدكتور" بتعرض الطريقتين. | What the booking window asks for first. "Specialty first" suits a clinic with several doctors in each specialty. "Doctor only" suits patients who ask for a doctor by name. "Specialty or doctor" shows both ways. |
+| `settings.info.diagnosis` | هل تسجيل الزيارة بيسأل عن التشخيص. "مش مطلوب" بيخفيه. "بيتسأل وممكن يتخطى" بيظهره بس الزيارة تتحفظ من غيره. "إجباري" الزيارة مش بتتحفظ غير لما التشخيص يتختار أو يتكتب. | Whether recording a visit asks for the diagnosis. "Not asked" hides it. "Asked, can be skipped" shows it but lets the visit be saved without it. "Required" does not save the visit until a diagnosis is chosen or written. |
+| `settings.info.ask_next` | لما تبقى شغالة، أول ما الزيارة تتسجل البرنامج بيعرض حجز الزيارة الجاية للمريض. اقفليها لو المرضى عندك بيحجزوا بعدين بالتليفون. | When on, right after a visit is recorded the app offers to book the patient's next visit. Turn it off if your patients usually book later by phone. |
+| `settings.info.rules_country` | بتملا قواعد المرضى المعتادة في البلد دي: اسم رقم الهوية وطريقة مراجعته، وسن البلوغ. وتقدري تغيري أي واحدة منهم تحت. مفيش حاجة بتتحفظ غير لما تدوسي حفظ. | Fills the usual patient rules of that country: the name and the check of the ID number, and the adult age. You can still change each one below. Nothing is saved until you press Save. |
+| `settings.info.id_check` | رقم الهوية بيتراجع بشدة قد إيه وقت تسجيل المريض. صارم: الرقم الغلط مش بيتحفظ. تحذير فقط: موظفة الاستقبال بتشوف تحذير وتقدر تحفظ. متوقف: أي رقم بيتقبل. | How strictly the ID number is checked when a patient is registered. Strict: a wrong number cannot be saved. Warn only: the receptionist sees a warning but can save. Off: any number is accepted. |
+| `settings.info.id_label` | اسم خانة رقم الهوية زي ما الفريق بيشوفه في ملف المريض. سيبيه فاضي عشان يتستخدم الاسم المعتاد في بلدك. مثال: الرقم القومي، الإقامة. | The name of the ID field as your staff see it on the patient file. Leave it empty to use the usual name of your country. Example: National ID, Iqama. |
+| `settings.info.adult_age` | من السن ده المريض بيتحسب بالغ. الأصغر من كده طفل، والبرنامج بيفكّر الفريق يضيفوا ولي أمر (اللي بييجي معاه) في الملف. مثال: 18. | From this age a patient counts as an adult. A younger patient is a child, and the app reminds staff to add a guardian (the parent who brings them) to the file. Example: 18. |
+| `settings.info.hijri` | لما تبقى شغالة، التاريخ الهجري بيظهر تحت كل تاريخ في ملف المريض. مفيدة لما المرضى بيعرفوا تواريخهم بالهجري، زي السعودية. | When on, the Hijri date is shown under every date on the patient file. Useful where patients know their dates in the Hijri calendar, as in Saudi Arabia. |
+| `settings.info.pregnancy` | تنبيه الحمل في ملف المريضة بيسأل "لسه حامل؟" بعد عدد الشهور ده، عشان التنبيه القديم ميفضلش على طول. مثال: 10 شهور. | A pregnancy alert on a patient file asks "Is she still pregnant?" after this many months, so an old alert does not stay forever. Example: 10 months. |
+| `settings.info.payer_kinds` | أنواع الجهات اللي بتدفع عن المرضى في عيادتك. الأنواع اللي عليها علامة صح بس هي اللي بتتعرض وقت إضافة جهة جديدة من ملف المريض. مثال: علّمي على "تأمين" لو بتتعاملي مع شركات تأمين. | The kinds of bodies that pay for patients at your clinic. Only the ticked kinds are offered when a new payer is added from a patient file. Example: tick "Insurance" if you deal with insurance companies. |
+| `settings.info.heard_from` | الإجابات اللي بتظهر في "عرفنا عن طريق" وقت تسجيل المريض. شيلي علامة الصح من اللي مش محتاجاه. بعد كده بتعرفك المرضى بييجوا منين. | The answers offered for "Heard about us from" when a patient is registered. Untick the ones you do not need. They show you later where your patients come from. |
+| `settings.info.flags` | علامات ملونة الفريق يقدر يحطها على ملف المريض. بتظهر جنب المريض عشان الكل ياخد باله. مثال: "VIP" أو "محتاج كرسي متحرك". اسحبي عشان تغيري الترتيب. | Coloured tags that staff can put on a patient file. They appear beside the patient so everyone notices. Example: "VIP" or "Needs a wheelchair". Drag to change the order. |
+| `settings.info.flag_name` | الكلمة القصيرة اللي بتتكتب على العلامة، لحد 30 حرف. الاسم العربي والإنجليزي اختياريين: بيظهروا لما البرنامج يبقى باللغة دي. | The short word written on the tag, up to 30 letters. The Arabic and English names are optional: they are shown when the app is in that language. |
+| `settings.info.flag_colour` | لون العلامة. خلّي كل لون ليه معنى واحد عشان الفريق يحفظه بسرعة. مثال: الأحمر لـ "عليه فلوس". | The colour of the tag. Use one colour for one meaning so staff learn it quickly. Example: red for "Owes money". |
+| `settings.info.payers` | شركات التأمين وجهات الشغل وأي جهة بتدفع عن بعض المرضى. ضيفيهم هنا مرة واحدة، وبعدين موظفة الاستقبال تختار منهم في ملف المريض. الجهة المقفولة مش بتتعرض تاني. | Insurance companies, employers and other bodies that pay for some patients. Add them here once, then the receptionist picks one on the patient file. A payer that is turned off is no longer offered. |
+| `settings.info.payer_kind` | نوع الجهة دي. مثال: "تأمين" لشركة تأمين، و"شركة" لجهة شغل بتدفع عن موظفينها. | What kind of body this payer is. Example: "Insurance" for an insurance company, "Company" for an employer that pays for its staff. |
+| `settings.info.payer_name` | اسم الجهة زي ما الفريق هيدوّر عليه، لحد 80 حرف. الاسم العربي والإنجليزي اختياريين. مثال: "مصر للتأمين". | The payer's name as staff will search for it, up to 80 letters. The Arabic and English names are optional. Example: "Misr Insurance". |
+| `money_settings.info.fee_due` | المريض بيبقى عليه تمن الكشف إمتى. "أول ما المريض يوصل": التمن بيتحسب عليه أول ما يتسجل حضوره، فالاستقبال يقدر يحصّل قبل الدكتور. "لما الزيارة تتسجل": مفيش حاجة عليه لحد ما الزيارة وخدماتها تتكتب بعد الدكتور. | When the patient starts to owe the visit fee. "On arrival": the fee is put on the patient as soon as she is checked in, so reception can collect before the doctor. "When the visit is recorded": nothing is owed until the visit and its services are written down after the doctor. |
+| `money_settings.info.ask_collect` | لما تبقى شغالة، أول ما حضور المريض يتسجل البرنامج بيسأل موظفة الاستقبال: تحصّل التمن دلوقتي ولا يفضل على حساب المريض. اقفليها لو المرضى عندك بيدفعوا وهما خارجين. | When on, checking a patient in asks the receptionist whether to collect the fee now or leave it on the patient's account. Turn it off if your patients pay on the way out. |
+| `money_settings.info.print_slip` | لما تبقى شغالة، أول ما حضور المريض يتسجل ورقة الكشف بتتطبع: الورقة اللي المريض بيدخل بيها للدكتور. اقفليها لو الدكتور مش بيستخدم ورقة. | When on, checking a patient in prints the visit slip: the paper the patient takes in to the doctor. Turn it off if the doctor does not use a paper slip. |
+| `money_settings.info.rounding` | الخصم بالنسبة ممكن يطلّع مبلغ بكسور. البرنامج بيقرّب اللي المريض هيدفعه لتحت لأقرب مضاعف للمبلغ ده، لصالح المريض. مثال: خصم 10% من 255 يبقى 229.50، ومع تقريب 5 المريض يدفع 225. الخصم المكتوب كمبلغ مش بيتقرّب. | A percent discount can leave an awkward amount. The app rounds what the patient pays down to this step, in the patient's favour. Example: 10% off 255 leaves 229.50; with a step of 5 the patient pays 225. Discounts typed as an amount are never rounded. |
+| `money_settings.info.methods` | الطرق اللي المريض يقدر يدفع بيها عندك: كاش، كارت، محفظة وغيرها. موظفة الاستقبال بتشوفهم بالترتيب ده وقت التحصيل، فاسحبي الأكتر استخدامًا لفوق. | The ways a patient can pay at your desk: cash, card, wallet and so on. The receptionist sees them in this order when she collects, so drag the one you use most to the top. |
+| `money_settings.info.method_name` | الاسم اللي موظفة الاستقبال بتشوفه وقت التحصيل وبيتطبع على الإيصال. اكتبيه باللغتين. مثال: "فودافون كاش". | The name the receptionist sees when she collects and that is printed on the receipt. Write it in both languages. Example: "Vodafone Cash". |
+| `money_settings.info.method_kind` | نوع الفلوس دي. "كاش" بس هو اللي بيدخل الدرج وبيتعد وقت قفل يومية الخزنة. الكارت والتحويل والمحفظة بيظهروا لوحدهم وقت القفل عشان تقارنيهم بالماكينة أو البنك. | What kind of money this is. Only "Cash" goes into the drawer and is counted when the cash day is closed. Card, transfer and wallet are listed separately at closing so you can compare them with the machine or the bank. |
+| `money_settings.info.needs_ref` | لما تبقى شغالة، الدفع بالطريقة دي مش بيتحفظ من غير رقم مرجعي. مفيدة للتحويلات والمحافظ عشان تلاقي الدفعة في كشف البنك. مثال: آخر أرقام من رقم التحويل. | When on, a payment with this method cannot be saved without a reference number. Useful for transfers and wallets, so you can find the payment in the bank statement. Example: the last digits of the transfer number. |
+| `money_settings.info.method_active` | لما تبقى شغالة، موظفة الاستقبال تقدر تختار الطريقة دي وقت التحصيل. اقفليها عشان توقفي استخدام طريقة من غير ما مدفوعاتها القديمة تضيع. | When on, the receptionist can choose this method when she collects. Turn it off to stop using a method without losing its old payments. |
+| `money_settings.info.roles` | صاحب العيادة وموظفة الاستقبال مسموح لهم بإيه في الفلوس، والأسباب الجاهزة اللي بيختاروا منها وقت الخصم أو إلغاء فاتورة أو ترجيع فلوس. | What the owner and the receptionist may do with money, and the ready reasons they pick when they give a discount, cancel an invoice or give money back. |
+| `money_settings.info.max_discount` | أكبر خصم الدور ده يقدر يديه لوحده، كنسبة من السعر. الخصم الأكبر من كده محتاج موافقة. سيبيها فاضية عشان ميبقاش فيه حد. مثال: 10 يعني موظفة الاستقبال تدي خصم لحد 10%. | The biggest discount this role can give by itself, as a percent of the price. A bigger discount needs an approval. Leave it empty for no limit. Example: 10 lets the receptionist give up to 10% off. |
+| `money_settings.info.perm_visits` | بتسمح للدور ده يسجّل الزيارة وخدماتها بعد ما المريض يخرج من عند الدكتور. ده اللي بيعمل الفاتورة. | Lets this role write down a visit and its services after the patient sees the doctor. This is what creates the invoice. |
+| `money_settings.info.perm_collect` | بتسمح للدور ده ياخد فلوس من المرضى ويدي خصومات لحد الحد اللي فوق. | Lets this role take money from patients and give discounts up to the limit above. |
+| `money_settings.info.perm_void` | بتسمح للدور ده يلغي فاتورة مفيش عليها مدفوعات، زي فاتورة اتعملت بالغلط. السبب بيتسأل وبيتحفظ دايمًا. | Lets this role cancel an invoice that has no payments on it, for example one made by mistake. A reason is always asked and kept. |
+| `money_settings.info.perm_refund` | بتسمح للدور ده يرجّع فلوس لمريض. السبب بيتسأل وبيتحفظ دايمًا، والمبلغ المرتجع بيظهر في يومية الخزنة. | Lets this role give money back to a patient. A reason is always asked and kept, and the refund shows in the cash day. |
+| `money_settings.info.perm_review` | بتسمح للدور ده يفتح "محتاج مراجعة" ويقرر في قيود الفلوس اللي البرنامج علّم عليها، زي فرق في الخزنة أكبر من الحد. صاحب العيادة دايمًا معاه الصلاحية دي. | Lets this role open "To review" and decide the money entries the app flagged, such as a cash difference above the limit. The owner always keeps this. |
+| `money_settings.info.reasons_discount` | الأسباب الجاهزة اللي بتتختار وقت الخصم. بعد كده بتعرفك الخصومات اتعملت ليه. مثال: "قريب دكتور". | The ready reasons picked when a discount is given. They show you later why discounts were given. Example: "Relative of a doctor". |
+| `money_settings.info.reasons_void` | الأسباب الجاهزة اللي بتتختار وقت إلغاء فاتورة. مثال: "اتكتبت بالغلط". | The ready reasons picked when an invoice is cancelled. Example: "Entered by mistake". |
+| `money_settings.info.reasons_refund` | الأسباب الجاهزة اللي بتتختار وقت ترجيع فلوس لمريض. مثال: "الخدمة متعملتش". | The ready reasons picked when money is given back to a patient. Example: "Service not done". |
+| `money_settings.info.paper` | مقاس الورق اللي الطابعة بتطبع عليه الإيصالات. A5 نص الورقة العادية ومناسب لأغلب العيادات، و A4 الورقة الكاملة. | The paper size your printer uses for receipts. A5 is half a normal sheet and suits most clinics; A4 is the full sheet. |
+| `money_settings.info.copies` | كام نسخة بتتطبع من كل إيصال. اختاري 2 لو العيادة بتحتفظ بنسخة ورق وبتدي نسخة للمريض. | How many copies of each receipt are printed. Choose 2 if the clinic keeps a paper copy and gives one to the patient. |
+| `money_settings.info.header` | سطر بيتطبع فوق في كل إيصال، لحد 200 حرف. مثال: عنوان العيادة ورقم التليفون. | A line printed at the top of every receipt, up to 200 letters. Example: the clinic's address and phone number. |
+| `money_settings.info.footer` | سطر بيتطبع تحت في كل إيصال، لحد 200 حرف. مثال: "مع تمنياتنا بالشفاء" أو مواعيد العيادة. | A line printed at the bottom of every receipt, up to 200 letters. Example: "We wish you good health" or your working hours. |
+| `money_settings.info.logo` | لوجو العيادة، بيتطبع على الإيصالات وعلى تقرير قفل يومية الخزنة. استخدمي صورة PNG أو JPG حجمها 512 كيلوبايت أو أقل. | Your clinic's logo, printed on receipts and on the cash day closing report. Use a PNG or JPG picture of 512 KB or less. |
+| `money_settings.info.show_balance` | لما تبقى شغالة، الإيصال بيطبع كمان الباقي على المريض للعيادة بعد الدفعة دي. اقفليها لو مش عايزة المديونيات تتطبع. | When on, the receipt also prints what the patient still owes the clinic after this payment. Turn it off if you prefer not to print debts. |
+| `money_settings.info.show_list_price` | لما تبقى شغالة والخدمة اتحسبت بسعر غير سعرها في القايمة، الإيصال بيطبع سعر القايمة كمان عشان المريض يشوف الفرق. | When on and a service was charged at a price different from its list price, the receipt prints the list price too, so the patient sees the difference. |
+| `cash.info.threshold` | وقت قفل يومية الخزنة، الكاش اللي اتعد بيتقارن باللي البرنامج متوقعه. الفرق لحد المبلغ ده بيتحسب بسيط، والفرق الأكبر بيتعلّم عليه إنه كبير وبيروح "محتاج مراجعة" لصاحب العيادة. مثال: 20. | When the cash day is closed, the counted cash is compared with what the app expects. A difference up to this amount is a small one; a bigger difference is marked as large and goes to "To review" for the owner. Example: 20. |
+| `cash.info.require_day` | لما تبقى شغالة، مينفعش ياخدوا كاش على الجهاز غير لما يومية الخزنة تتفتح بعدّ الدرج. لما تبقى مقفولة، اليومية بتتفتح لوحدها برصيد افتتاحي صفر مع أول كاش ييجي. | When on, cash cannot be taken on a PC until its cash day is opened with a count of the drawer. When off, a cash day opens by itself with an opening of zero when the first cash comes in. |
+| `cash.info.day_hour` | الساعة اللي بالليل اللي يوم الشغل الجديد بيبدأ عندها. الشغل اللي بعد نص الليل وقبل الساعة دي بيتحسب على اليوم اللي قبله. مثال: عيادة بتشتغل لحد 1 الصبح تختار 3، وعيادة بتقفل بالليل بدري تسيبها 0. | The hour at night when a new working day starts. Work done after midnight but before this hour still belongs to the day before. Example: a clinic that works until 1 am chooses 3; a clinic that closes in the evening keeps 0. |
+| `cash.info.float` | الفكة اللي عايزاها تفضل في الدرج لتاني يوم. وقت قفل اليومية لو الدرج فيه أكتر من كده، البرنامج بيقترح تطلّعي الباقي. سيبيها فاضية لو مش عايزة اقتراح. مثال: 200. | The change you want to stay in the drawer for the next day. When the day is closed and the drawer holds more, the app suggests moving the rest out. Leave it empty for no suggestion. Example: 200. |
+| `cash.info.helper` | لما تبقى شغالة، اللي بيعدّ بيكتب عدد الورق والعملات من كل فئة والبرنامج بيجمعهم. لما تبقى مقفولة، بيكتب الإجمالي بس. | When on, the person counting types how many notes and coins of each value there are and the app adds them up. When off, she types the total only. |
+| `cash.info.hidden` | علّمي على الورق والعملات اللي مش بتيجي العيادة خالص، عشان قايمة العدّ تبقى أقصر. مثال: اخفي أصغر العملات. | Tick the notes and coins your clinic never sees, so the counting list is shorter. Example: hide the smallest coins. |
+| `cash.info.print_closing` | تقرير القفل صفحة واحدة فيها الرصيد الافتتاحي والكاش اللي دخل واللي خرج والفرق. زرار "اطبعي تقرير القفل" بيظهر دايمًا بعد القفل. الاختيار ده بيتحفظ مع إعداداتك، بس لسه مش بيطبع لوحده. | The closing report is one page with the opening, the cash taken, the cash moved out and the difference. A "Print the closing report" button is always shown after closing. This choice is saved with your settings; it does not print by itself yet. |
+| `cash.info.check_methods` | للأنواع اللي عليها علامة صح، قفل اليومية بيعرض خانة "مطابق لماكينة الكارت أو البنك" جنب إجمالي النوع ده، عشان اللي بيقفل يأكد إنه قارنه. مثال: علّمي على "كارت" عشان يتقارن بورقة ماكينة الكارت. | For the ticked kinds, closing the day shows a "Matches the machine or bank" box beside the total of that kind, so the person closing confirms she compared it. Example: tick "Card" to compare with the card machine's slip. |
+| `cash.info.home` | مين المفروض يبدأ على شاشة النهارده. الاختيار ده بيتحفظ مع إعداداتك، بس البرنامج لسه مش بيستخدمه، فمفيش حاجة هتتغير على الشاشة دلوقتي. | Who should start on the Today screen. This choice is saved with your settings; the app does not use it yet, so nothing changes on screen today. |
+| `cash.info.destinations` | الأماكن اللي الكاش بيروحها لما يطلع من الدرج: البنك، الخزنة، صاحب العيادة أو محفظة. اللي على الاستقبال بيختار واحد منهم في "حوّلي كاش بره الدرج". شيلي علامة "شغّالة" عشان المكان ميتعرضش. | The places cash goes when it leaves the drawer: the bank, the safe, the owner or a wallet. The person at the desk picks one in "Move cash out of the drawer". Untick "In use" to stop offering a place. |
+| `cash.info.dest_kind` | نوع المكان ده. بيظهر جنب الاسم عشان محدش يلخبط بين مكانين. مثال: "بنك" لحساب العيادة في البنك. | What kind of place this is. It is shown beside the name so nobody confuses two places. Example: "Bank" for the clinic's bank account. |
+| `cash.info.dest_name` | الاسم اللي الفريق بيشوفه وقت نقل الكاش. اكتبي لغة واحدة على الأقل. مثال: "حساب CIB" أو "د. أحمد". | The name staff see when they move cash. Write at least one of the two languages. Example: "CIB account" or "Dr Ahmed". |
+| `policy.info.expiry` | الطلب بيستنى حد يوافق عليه، زي خصم أكبر من الحد. ده بيحدد يستنى قد إيه قبل ما ينتهي لوحده. "عند تغيير اليوم" بينهيه لما يوم الشغل يخلص، و"بعد عدد ساعات" بينهيه بعد عدد ساعات من وقت ما اتطلب. | A request waits for someone to approve it, for example a discount above the limit. This sets how long it waits before it ends by itself. "At the day change" ends it when the working day ends; "After a number of hours" ends it a number of hours after it was asked. |
+| `policy.info.expiry_hours` | الطلب بيفضل مفتوح كام ساعة، من 1 لـ 72. مثال: 4 يعني طلب اتطلب الساعة 10:00 بينتهي الساعة 14:00 لو محدش قرر فيه. | How many hours a request stays open, from 1 to 72. Example: 4 means a request asked at 10:00 ends at 14:00 if nobody decided it. |
+| `policy.info.mode` | المدير بيوافق على الطلب إزاي. "رقم سري بس": المدير ييجي على نفس الجهاز ويكتب رقمه السري. "عن بعد بس": المدير يوافق من جهازه. "رقم سري أو عن بعد": الاتنين شغالين، وده مناسب لأغلب العيادات. | How a manager approves a request. "PIN only": the manager comes to the same PC and types their PIN. "Remote only": the manager approves from their own PC. "PIN or remote": both work, which suits most clinics. |
+| `policy.info.discount_mode` | حد الخصم لكل دور بيتكتب إزاي: نسبة من السعر ولا مبلغ ثابت. مثال: "لحد 10%" أو "لحد 50". مع المبلغ الثابت لازم بعدها تحددي المبلغ لكل دور من الأدوار. | How each role's discount limit is written: as a percent of the price or as a fixed amount of money. Example: "up to 10%" or "up to 50". With a fixed amount you must then set the amount for each role in Roles. |
+| `policy.info.days_back` | الدور ممكن يتسمح له يعدّل في السجلات لحد كام يوم ورا بس. ده بيحدد أنهي أيام بتتحسب. "أيام العمل" بتتخطى الإجازة الأسبوعية، و"أيام التقويم" بتحسب كل الأيام. مثال: لو الجمعة إجازة، يومين عمل ورا من الأحد يوصلوا للخميس. | A role can be allowed to change records only a few days back. This says which days are counted. "Working days" skips the weekly days off; "Calendar days" counts every day. Example: with Friday off, 2 working days back from Sunday reaches Thursday. |
+| `policy.info.weekly_off` | أيام الأسبوع اللي العيادة قافلة فيها. بتتخطى لما "الأيام ورا" بتتحسب بأيام العمل. مثال: الجمعة في مصر، والجمعة والسبت في الخليج. | The days of the week your clinic is closed. They are skipped when "days back" counts working days. Example: Friday in Egypt, Friday and Saturday in the Gulf. |
+| `policy.info.audit_visibility` | سجل التغييرات بيبيّن مين غيّر إيه وإمتى. اختاري: كل عضو دوره فيه صلاحية سجل التغييرات يقدر يفتحه، ولا صاحب العيادة بس. | The change history lists who changed what and when. Choose whether every member whose role allows it can open it, or only the owner. |
+| `booking_policy.info.levels` | قاعدة الحجز ممكن تتحدد للعيادة كلها، أو لفرع، أو لقسم، أو لدكتور واحد. الأخص هو اللي بيمشي: قيمة الدكتور بتغلب قيمة القسم، والقسم يغلب الفرع، والفرع يغلب العيادة. العلامة اللي جنب كل قاعدة بتقول القيمة جاية منين. | A booking rule can be set for the whole clinic, for one branch, for one department or for one doctor. The most specific one wins: a doctor's own value beats the department's, which beats the branch's, which beats the clinic's. The tag beside each rule says where its value comes from. |
+| `booking_policy.info.policy` | المرضى بيتحجز لهم إزاي. "المريض ياخد ميعاد": كل حجز ليه ساعة محددة، زي 6:30. "مواعيد وحضور مباشر": حجوزات بميعاد، ومعاهم مرضى بييجوا من غير حجز. "المريض ييجي في فترة، الأسبق أولاً": المريض يحجز فترة، زي فترة بالليل، ويدخل بترتيب وصوله. "المريض ييجي بالرقم": المريض يحجز فترة وياخد رقم، ويدخل بترتيب الأرقام. "حضور مباشر بس": مفيش حجز مسبق. | How patients are booked. "Patients get a time": every booking has a clock time, like 6:30. "Times and walk-ins": timed bookings, plus patients who come without booking. "Patients come in a period, first come first served": patients book a period, like the evening, and are seen in the order they arrive. "Patients come by number": patients book a period and get a number, and are seen in number order. "Walk-in only": nothing is booked ahead. |
+| `booking_policy.info.slot_minutes` | الميعاد الواحد بياخد قد إيه لما الخدمة ملهاش مدة محددة. المواعيد الفاضية اللي بتتعرض في الحجز بتتقسم بالمدة دي. مثال: 15 يعني 6:00، 6:15، 6:30. | How long one appointment takes when the service has no length of its own. The free times offered in booking are cut in steps of this length. Example: 15 gives 6:00, 6:15, 6:30. |
+| `booking_policy.info.period_max` | أقصى عدد مرضى الفترة الواحدة تاخده. لما الفترة تكمل، الحجز فيها بيقف غير لو مسموح بحالات زيادة. "من غير حد" يعني أي عدد يحجز. مثال: 20 مريض في فترة بالليل. | The most patients one working period takes. When a period is full, booking it stops unless extra patients are allowed. "No limit" lets any number book. Example: 20 patients in the evening period. |
+| `booking_policy.info.allow_over` | لما تبقى شغالة، الفترة اللي كملت تقدر تاخد كام حالة زيادة. العضو اللي دوره فيه "إضافة حالات زيادة" بيضيفهم على طول، وغيره محتاج موافقة. لما تبقى مقفولة، الفترة اللي كملت مش بتاخد حد. | When on, a full period can still take a few extra patients. A member whose role has "Add extra patients" adds them directly; anyone else needs an approval. When off, a full period takes nobody else. |
+| `booking_policy.info.over_max` | أقصى عدد حالات زيادة الفترة تاخده فوق الحد بتاعها. مثال: حد 20 و3 حالات زيادة يعني الفترة عمرها ما تزيد عن 23. | The most extra patients one period takes above its limit. Example: a limit of 20 with 3 extras means the period never has more than 23. |
+| `booking_policy.info.late_after_min` | المريض اللي حاجز لو وصل لحد الدقايق دي بعد ميعاده بيفضل في مكانه في الدور. لو اتأخر أكتر، بيستنى بوقت وصوله زي الحضور المباشر. ولو الحاجز موصلش بعد ميعاده بالدقايق دي، شاشة الاستقبال بتحطه في "اعملي دلوقتي" عشان الاستقبال يكلمه. مثال: 15. | A booked patient who arrives up to this many minutes after her time keeps her place in the queue. If she comes later, she waits by her arrival time like a walk-in. When a booked patient has not arrived this many minutes after her time, the Desk lists her under "Do now" so reception can call her. Example: 15. |
+| `booking_policy.info.follow_up_days` | بعد الزيارة بكام يوم الرجوع بيتحسب متابعة. القيمة دي بتتحفظ هنا، بس دلوقتي البرنامج بيحدد المتابعة من قاعدة المتابعة بتاعة العيادة وقاعدة كل تخصص، ودي بتتحدد من الخدمات والأسعار، على التخصص، في "قاعدة المتابعة". | How many days after a visit a return visit counts as a follow-up. This value is saved here, but today the app decides follow-ups from the clinic's follow-up rule and each specialty's own rule, which you set in Services and prices, on the specialty, under "Follow-up rule". |
+| `booking_policy.info.queue_rule` | ترتيب قايمة الانتظار لما الحاجزين والحضور المباشر يستنوا مع بعض. "الأقرب ميعاده يدخل الأول": كل واحد بوقته، ميعاد الحجز أو وقت الوصول؛ حضور مباشر الساعة 6:10 يدخل قبل حجز 6:30. "المحجوز يدخل الأول لما ييجي ميعاده": الساعة 6:30 حجز 6:30 يدخل قبل الحضور المباشر اللي لسه مستني. "المحجوز دايماً الأول": كل حاجز جه في ميعاده يدخل قبل الحضور المباشر. | The order of the waiting list when booked patients and walk-ins wait together. "First due goes first": everyone by their time, booked or arrived; a walk-in at 6:10 goes before a booking at 6:30. "Booked patients first when due": at 6:30 the 6:30 booking goes before walk-ins still waiting. "Booked patients always first": every booked patient who came on time goes before walk-ins. |
+| `booking_policy.info.walk_ins_between` | هل الحضور المباشر ممكن يدخل بين الحاجزين. الاختيار ده بيتحفظ هنا، بس قايمة الانتظار لسه مش بتستخدمه، فالترتيب لسه ماشي على "ترتيب الدور". | Whether walk-in patients may be seen between booked patients. This choice is saved here; the waiting list does not use it yet, so its order still follows "Queue order". |
+| `booking_policy.info.work_mode` | مين بيسجّل اللي اتعمل في الزيارة. "الاستقبال يسجّل كل حاجة": موظفة الاستقبال بتسجّل الزيارة وخدماتها من ورقة الدكتور، وده مناسب لأغلب العيادات. "الدكتور يسجّل الخدمات": الدكتور، أو المساعد على جهاز الغرفة، بيسجّل الخدمات ويدوس "جاهز للي بعده"، ولحد ما ده يحصل شاشة الاستقبال بتكتب "في انتظار خدمات الدكتور" على الدكتور ده. | Who writes down what was done in the visit. "Reception records everything": the receptionist records the visit and its services from the doctor's slip; this suits most clinics. "The doctor records services": the doctor, or the assistant at the room PC, records the services and presses "Ready for next"; until then the Desk shows "Waiting for doctor's services" on that doctor. |
+| `booking_policy.info.wait_limit_min` | لما المريض يستنى أكتر من كده، شاشة الاستقبال بتحطه في "اعملي دلوقتي" عشان الاستقبال يدخّله أو يوضّح له سبب التأخير. مثال: 30 دقيقة. | When a patient has been waiting longer than this, the Desk lists her under "Do now" so reception can call her in or explain the delay. Example: 30 minutes. |
+| `roles.info.name` | اسم الفريق يفهمه، لحد 40 حرف. مثال: "الاستقبال" أو "المحاسب". | A name your team understands, up to 40 letters. Example: "Front desk" or "Accountant". |
+| `roles.info.discount` | أكبر خصم أعضاء الدور ده يقدروا يدوه لوحدهم. الخصم الأكبر محتاج موافقة من حد مسموح له يوافق. 0 يعني ميقدروش يدوا أي خصم. مثال: 10. | The biggest discount members with this role can give by themselves. A bigger discount needs an approval from someone allowed to approve. 0 means they cannot give any discount. Example: 10. |
+| `roles.info.days_back` | أعضاء الدور ده يقدروا يعدّلوا في السجلات لحد كام يوم ورا. 0 يعني النهارده بس، وسيبيها فاضية عشان ميبقاش فيه حد. مثال: 2 يعني يصلّحوا قيود آخر يومين. | How many days back members with this role can change records. 0 means today only; leave it empty for no limit. Example: 2 lets them correct entries of the last two days. |
+| `roles.info.approve` | أكبر خصم، بالنسبة، أعضاء الدور ده يقدروا يوافقوا عليه لما حد تاني يطلب. مينفعش يبقى أعلى من حد الخصم بتاعهم. مثال: 30. | The biggest discount, in percent, that members with this role can approve when someone else asks. It cannot be higher than their own discount limit. Example: 30. |
+| `roles.info.branches` | أعضاء الدور ده بيشتغلوا فين. "كل الفروع"، أو الفروع اللي تعلّمي عليها بس: ساعتها يقدروا يوافقوا على الطلبات ويحددوا سياسات الحجز للفروع دي بس. | Where members with this role work. "All branches", or only the branches you tick: they can then approve requests and set booking policies only for those branches. |
+| `staff.info.name` | اسم الشخص زي ما بيظهر في قايمة الفريق، وعلى شاشة القفل، وجنب اللي بيعمله في البرنامج. من 2 لـ 60 حرف. | The person's name as it appears in the staff list, on the lock screen and beside what they do in the app. 2 to 60 letters. |
+| `staff.info.sign_in` | الاسم القصير اللي الشخص ده بيكتبه مع كلمة السر عشان يدخل. حروف إنجليزي وأرقام ونقط أو شرط، ويبدأ بحرف. مثال: mona.reception | The short name this person types, with the password, to sign in. Latin letters, numbers, dots or dashes, and it starts with a letter. Example: mona.reception |
+| `staff.info.password` | كلمة سر بتديها له لأول دخول بس. أول ما يدخل بيتطلب منه يختار كلمة سر بتاعته، فانتي مش بتعرفيها. | A password you give them for the first sign-in only. They are asked to choose their own password as soon as they sign in, so you never know it. |
+| `staff.info.role` | بيحدد الشخص ده يشوف ويعمل إيه. موظفة الاستقبال بتعمل شغل الاستقبال اليومي: المرضى والحجز والدور والتحصيل. صاحب العيادة يقدر كمان يغيّر الإعدادات والفريق. اللي كل دور مسموح له بيه بيتحدد من الإعدادات، في الأدوار. | Decides what this person may see and do. A receptionist does the daily desk work: patients, bookings, the queue and collecting. An owner can also change settings and staff. What each role may do is set in Settings, under Roles. |
+| `staff.info.gender` | بيحدد بس البرنامج يكلّم الشخص ده إزاي بالمصري: بصيغة المؤنث ولا المذكر. مش بيغيّر أي حاجة تانية. | Only chooses how the app speaks to this person in Egyptian Arabic: feminine or masculine words. It changes nothing else. |
+| `staff.info.doctor` | اربطي الحساب ده بدكتور لما الدكتور، أو مساعده، بيدخل عشان يستخدم شاشة الغرفة: الحساب ساعتها بيشتغل على يوم الدكتور ده. سيبيها "مش مربوط" لموظفين الاستقبال. | Link this account to a doctor when the doctor, or the doctor's assistant, signs in to use the room screen: the account then works with that doctor's day. Keep "Not linked" for reception staff. |
+| `staff.info.reason` | الحساب اتقفل ليه. بيتحفظ مع التغيير عشان تشوفيه بعدين. مثال: "ساب العيادة". | Why the account is turned off. It is saved with the change so you can see it later. Example: "Left the clinic". |
+| `doctors.info.name` | اسم الدكتور زي ما الفريق والمرضى يعرفوه، من غير اللقب. بيظهر في أي مكان بيتختار فيه دكتور: الحجز والدور وشاشة الاستقبال. من 2 لـ 80 حرف. | The doctor's name as staff and patients know it, without the title. It appears wherever a doctor is chosen: booking, the queue and the Desk. 2 to 80 letters. |
+| `doctors.info.title` | الكلمة اللي بتتكتب قبل الاسم، لحد 20 حرف. مثال: د.، أ.د. | The word written before the name, up to 20 letters. Example: Dr., Prof. |
+| `doctors.info.specialty` | تخصص الدكتور. بيحدد الخدمات اللي الدكتور بيقدمها، والدكتور بيظهر تحت أنهي تخصص لما الحجز يبدأ بالتخصص. | The doctor's specialty. It decides which services the doctor offers, and under which specialty the doctor appears when a booking starts with the specialty. |
+| `doctors.info.phone` | رقم الدكتور نفسه، عشان الاستقبال يعرف يوصله. الفريق بس هو اللي بيشوفه. اختياري. | The doctor's own number, so reception can reach them. Only staff see it. Optional. |
+| `doctors.info.notes` | أي حاجة الفريق لازم يعرفها عن الدكتور ده. الفريق بس هو اللي بيشوفها. مثال: "مش بيكشف على أطفال أقل من سنتين". | Anything the team should know about this doctor. Only staff see it. Example: "Does not see children under 2 years". |
+| `doctors.info.offers_all` | لما تبقى شغالة، الدكتور بيقدم كل خدمات التخصص، ومعاهم أي خدمة تتضاف بعدين. اقفليها عشان تختاري خدمات الدكتور ده واحدة واحدة من "الخدمات والأسعار" في صفحة الدكتور. | When on, the doctor offers every service of the specialty, including services you add later. Turn it off to choose this doctor's services one by one in "Services and prices" on the doctor's page. |
+| `doctors.info.own_price` | سعر للدكتور ده بس. سيبيه فاضي عشان يتستخدم سعر العيادة. مثال: كشف استشاري بـ 400 وسعر العيادة 300. اكتبي السعر ودوسي Enter. | A price only for this doctor. Leave it empty to use the clinic price. Example: a senior doctor's consultation at 400 when the clinic price is 300. Type the price, then press Enter. |
+| `doctors.info.period_day` | الفترة هي مدة شغل واحدة، زي الأحد من 5 لـ 9 بالليل. المرضى بيتحجز لهم جوه فترات الدكتور بس. ده يوم الأسبوع اللي الفترة فيه. | A period is one block of working time, like Sunday from 5 pm to 9 pm. Patients can be booked only inside the doctor's periods. This is the day of the week the period is on. |
+| `doctors.info.period_start` | الدكتور بيبدأ يكشف إمتى في الفترة دي. الوقت بيتكتب كل 5 دقايق. مثال: 17:00. | When the doctor starts seeing patients in this period. Times go in 5-minute steps. Example: 17:00. |
+| `doctors.info.period_end` | الفترة بتخلص إمتى. الفترة من 15 دقيقة لـ 16 ساعة، ومينفعش تتداخل مع فترة تانية في نفس اليوم. | When the period ends. A period is 15 minutes to 16 hours long and cannot overlap another period of the same day. |
+| `doctors.info.period_branch` | الفرع اللي الدكتور بيشتغل فيه في الفترة دي. حجوزات الفترة دي بتتعمل في الفرع ده. | The branch where the doctor works in this period. Bookings for this period are made in that branch. |
+| `doctors.info.period_room` | الغرفة اللي الدكتور بيستخدمها في الفترة دي. بتظهر جنب الدكتور في شاشة الاستقبال وفي دكاترة النهارده، عشان الاستقبال يعرف يبعت المريض فين. مثال: غرفة 2. | The room the doctor uses in this period. It is shown beside the doctor on the Desk and in today's doctors, so reception knows where to send the patient. Example: Room 2. |
+| `doctors.info.period_label` | كلمة قصيرة تسمّي الفترة عشان تتعرف بسهولة. اختياري. مثال: "الصبح" أو "بالليل". | A short word that names the period so it is easy to tell apart. Optional. Example: "Morning" or "Evening". |
+| `doctors.info.schedule_from` | الجدول بتاريخ بياخد مكان الأسبوع العادي بين تاريخين، زي مواعيد رمضان أو جدول الصيف. ده أول يوم يتطبق فيه. | A dated schedule replaces the regular week between two dates, for example Ramadan hours or a summer timetable. This is the first day it applies. |
+| `doctors.info.schedule_to` | آخر يوم في الجدول بتاريخ. من اليوم اللي بعده الأسبوع العادي بيرجع. | The last day of the dated schedule. From the next day the regular week is used again. |
+| `doctors.info.schedule_label` | اسم للجدول ده عشان تعرفيه بعدين. اختياري. مثال: "رمضان". | A name for this schedule so you recognise it later. Optional. Example: "Ramadan". |
+| `catalog.info.name` | الاسم اللي الفريق بيشوفه وقت الحجز وتسجيل الزيارة. من 2 لـ 80 حرف. مثال: "كشف" أو "تنظيف جير". | The name staff see when they book and record a visit. 2 to 80 letters. Example: "Consultation" or "Scaling". |
+| `catalog.info.specialty` | التخصص اللي الخدمة دي تبعه. دكاترة التخصص ده هم اللي بيقدموها. | The specialty this service belongs to. Doctors of that specialty offer it. |
+| `catalog.info.minutes` | الخدمة بتاخد قد إيه في العادي. حجزها بيحجز الوقت ده من وقت الدكتور. من 5 لـ 480 دقيقة، كل 5 دقايق. مثال: 15 دقيقة للكشف. | How long the service usually takes. Booking it reserves this much of the doctor's time. From 5 to 480 minutes, in steps of 5. Example: 15 minutes for a consultation. |
+| `catalog.info.price` | اللي المريض بيدفعه في الخدمة دي، بعملة العيادة. ممكن تسيبيه فاضي وتضيفيه بعدين: الخدمة ساعتها بتتعلّم "محتاجة سعر". والفرع أو الدكتور ممكن يبقى ليه سعر لوحده. | What the patient pays for this service, in the clinic's currency. You can leave it empty and add it later: the service is then marked "Needs a price". A branch or a doctor can have its own price. |
+| `catalog.info.other_name` | نفس الاسم باللغة التانية. بيظهر لما البرنامج يتستخدم باللغة دي. اختياري. | The same name in the other language. It is shown when the app is used in that language. Optional. |
+| `catalog.info.type` | الخدمة دي نوعها إيه. "كشف" هو أول زيارة و"متابعة" هي زيارة الرجوع: البرنامج بيستخدم الاتنين دول عشان يعرض الصح لما المريض يرجع. استخدمي إجراء أو جلسة أو أخرى لأي حاجة تانية. | What kind of visit this service is. "Consultation" is the first visit and "Follow-up" is the return visit: the app uses these two to offer the right one when a patient comes back. Use Procedure, Session or Other for everything else. |
+| `catalog.info.code` | كود قصير من عندك للخدمة دي، لحد 12 حرف. اختياري. مثال: CONS. | A short code of your own for this service, up to 12 characters. Optional. Example: CONS. |
+| `catalog.info.specialty_name` | اسم التخصص زي ما الفريق بيشوفه في الحجز وفي القوايم. من 2 لـ 60 حرف. مثال: "أسنان". | The specialty's name as staff see it in booking and in the lists. 2 to 60 letters. Example: "Dentistry". |
+| `catalog.info.color` | اللون اللي بيميّز التخصص ده، عشان يتعرف بسهولة وسط الباقي. | The colour that marks this specialty, so it is easy to spot among the others. |
+| `catalog.info.clinic_price` | السعر اللي كل الفروع والدكاترة ماشيين عليه غير لو ليهم سعر لوحدهم. لما تغيّريه، السعر القديم بيفضل في سجل الأسعار تحت. | The price every branch and doctor uses unless they have their own. When you change it, the old price stays in the price history below. |
+| `catalog.info.branch_prices` | سعر مختلف للخدمة دي في فرع معيّن. الفرع اللي تسيبيه فاضي بيمشي على سعر العيادة. اكتبي السعر ودوسي Enter. | A different price for this service in one branch. Leave a branch empty and it uses the clinic price. Type the price, then press Enter. |
+| `catalog.info.doctor_prices` | الدكاترة اللي ليهم سعر لوحدهم للخدمة دي. سعر الدكتور بيغلب سعر الفرع وسعر العيادة. وبيتحدد من صفحة الدكتور. | Doctors who have their own price for this service. A doctor's price wins over the branch price and the clinic price. It is set on the doctor's page. |
+| `catalog.info.bulk_percent` | الأسعار هتزيد أو تقل بنسبة كام. مثال: زيادة 10 بتخلي 200 تبقى 220. الخدمات اللي من غير سعر مش بتتغير. | By how many percent the prices go up or down. Example: raising by 10 turns 200 into 220. Services without a price are left out. |
+| `catalog.info.bulk_rounding` | بيقرّب كل سعر جديد لرقم مظبوط، عشان ميطلعش سعر زي 221.5. "بالظبط" بيسيب السعر المحسوب زي ما هو. القايمة اللي تحت بتوريكي كل سعر جديد قبل ما تطبّقي. | Rounds every new price to a tidy number, so you do not get prices like 221.5. "Exact" keeps the calculated price. The list below shows each new price before you apply. |
+| `catalog.info.bulk_note` | الأسعار بتتغير ليه. بيتحفظ في سجل أسعار كل خدمة اتغيرت. مثال: "الزيادة السنوية". | Why the prices are changing. It is kept in the price history of every changed service. Example: "Yearly increase". |
+| `catalog.info.diag_name` | تشخيص دكاترة التخصص ده بيكتبوه كتير. بيظهر كاختيار سريع وقت تسجيل الزيارة. مثال: "تسوس". | A diagnosis the doctors of this specialty give often. It appears as a quick choice when a visit is recorded. Example: "Tooth decay". |
+| `catalog.info.diag_active` | شيلي علامة الصح عشان التشخيص ده ميتعرضش تاني من غير ما يتمسح. الزيارات اللي مستخدماه بتفضل زي ما هي. | Untick to stop offering this diagnosis without deleting it. Visits that already use it keep it. |
+| `catalog.info.show_off` | بتعرض كمان الخدمات والتخصصات اللي اتقفلت، عشان تقدري ترجّعي واحدة منهم. | Also lists the services and specialties you turned off, so you can turn one back on. |
+| `setup.wizard.step_of` | خطوة {} من {} | Step {} of {} |
+| `setup.wizard.next` | التالي | Next |
+| `setup.wizard.back` | رجوع | Back |
+| `setup.wizard.why` | ليه ده مهم: {} | Why it matters: {} |
+| `setup.wizard.recommended` | {} (مقترح) | {} (recommended) |
+| `setup.wizard.recommended_hint` | الإعداد المقترح متختار جاهز. دوسي التالي عشان تسيبيه زي ما هو، أو غيّريه الأول. | The recommended setting is already chosen. Press Next to keep it, or change it first. |
+| `setup.wizard.use_recommended` | استخدمي الإعداد المقترح | Use the recommended setting |
+| `setup.wizard.skip_hint` | مش جاهزة للخطوة دي دلوقتي؟ دوسي التالي عشان تعدّيها. آخر خطوة بتوريكي إيه اللي لسه ناقص. | Not ready for this now? Press Next to skip it. The last step shows what is still missing. |
+| `setup.wizard.opens_screen` | الزرار بيفتح الشاشة المناسبة. وفيه شريط فوق في الشاشة دي بيرجّعك للدليل ده. | The button opens the right screen. A bar at the top of that screen brings you back to this guide. |
+| `setup.wizard.optional_tag` | اختياري | Optional |
+| `setup.wizard.missing_tag` | لسه ناقص | Still missing |
+| `setup.pages.basics.name` | البلد والوقت | Country and time |
+| `setup.pages.specialties.name` | التخصصات والخدمات | Specialties and services |
+| `setup.pages.doctors.name` | الدكاترة ومواعيدهم | Doctors and working hours |
+| `setup.pages.prices.name` | الأسعار | Prices |
+| `setup.pages.work.name` | نظام شغل العيادة | How the clinic works |
+| `setup.pages.money.name` | الدفع والخزنة | Payments and cash |
+| `setup.pages.staff.name` | الفريق | Staff |
+| `setup.pages.finish.name` | النهاية | Finish |
+| `setup.pages.basics.question` | عيادتك فين، والوقت بيتكتب عندك إزاي؟ | Where is your clinic, and how do you write the time? |
+| `setup.pages.basics.why` | مواعيد الحجز والتقويم وعملة كل الأسعار ماشيين على دول. | Appointment times, the calendar and the currency of every price follow these. |
+| `setup.pages.basics.info` | اختاري البلد الأول: بتملا المنطقة الزمنية وأول يوم في الأسبوع والعملة. راجعيهم، واختاري الساعة 12 ولا 24، وبعدين دوسي حفظ. لو كله مظبوط من الأول دوسي التالي على طول. العملة مش بتتغير بعد ما أول سعر يتحفظ. | Choose the country first: it fills the time zone, the first day of the week and the currency. Check them, choose the 12 or 24 hour clock, then press Save. If everything is already right, just press Next. The currency cannot change after the first price is saved. |
+| `setup.pages.specialties.question` | عيادتك بتقدم إيه؟ | What does your clinic offer? |
+| `setup.pages.specialties.why` | الحجز والفواتير بيتعملوا من تخصصاتك وخدماتها. | Bookings and invoices are built from your specialties and their services. |
+| `setup.pages.specialties.info` | علّمي على تخصصاتك في القائمة الجاهزة والبرنامج بيضيف خدماتها المشهورة، زي الكشف والمتابعة. كل تخصص محتاج الاتنين دول على الأقل. وتقدري تغيري الاسم أو تضيفي أو تقفلي أي حاجة بعدين. | Tick your specialties in the ready list and the app adds their common services, such as Consultation and Follow-up. Every specialty needs at least these two. You can rename, add or turn off anything later. |
+| `setup.pages.specialties.none` | لسه مفيش خدمات. | No services yet. |
+| `setup.pages.specialties.count` | اتضاف {} خدمة. | {} services added. |
+| `setup.pages.specialties.open` | افتحي الخدمات والأسعار | Open Services and prices |
+| `setup.pages.doctors.question` | مين الدكاترة عندك، وبيشتغلوا إمتى؟ | Who are your doctors, and when do they work? |
+| `setup.pages.doctors.why` | المريض بيتحجز له مع دكتور، وجوه مواعيد شغل الدكتور ده بس. | A patient is booked with a doctor, and only inside that doctor's working hours. |
+| `setup.pages.doctors.info` | ضيفي كل دكتور باسمه وتخصصه. وبعدين افتحي الدكتور، وروحي على مواعيد العمل وضيفي فترة لكل يوم: بداية ونهاية، ولو حبيتي الغرفة. مثال: الأحد من 17:00 لـ 21:00، غرفة 2. | Add each doctor with a name and a specialty. Then open the doctor, go to Working hours and add a period for each day: a start, an end and, if you like, the room. Example: Sunday 17:00 to 21:00, Room 2. |
+| `setup.pages.doctors.none` | لسه مفيش دكاترة. | No doctors yet. |
+| `setup.pages.doctors.count` | اتضاف {} دكتور. | {} doctors added. |
+| `setup.pages.doctors.hours_missing` | {} دكتور لسه من غير مواعيد عمل. | {} doctors have no working hours yet. |
+| `setup.pages.doctors.hours_done` | كل الدكاترة ليهم مواعيد عمل. | Every doctor has working hours. |
+| `setup.pages.doctors.open` | افتحي الدكاترة | Open Doctors |
+| `setup.pages.prices.question` | كل خدمة بكام؟ | How much does each service cost? |
+| `setup.pages.prices.why` | البرنامج بيكتب السعر في الفاتورة لوحده، فالاستقبال مش بيكتب مبالغ. | The app writes the price on the invoice by itself, so reception never types an amount. |
+| `setup.pages.prices.info` | اكتبي سعر الخدمة ودوسي Enter عشان تنقلي على اللي بعدها. على الأقل حطي سعر الكشف والمتابعة. الخدمة اللي من غير سعر بتفضل متعلّم عليها "محتاجة سعر". | Type the price of a service and press Enter to jump to the next one. Give at least Consultation and Follow-up their prices. A service without a price stays marked "Needs a price". |
+| `setup.pages.prices.missing` | {} خدمة لسه محتاجة سعر. | {} services still need a price. |
+| `setup.pages.prices.done` | كل الخدمات ليها سعر. | Every service has a price. |
+| `setup.pages.prices.no_services` | ضيفي الخدمات الأول (خطوة 2). | Add your services first (step 2). |
+| `setup.pages.prices.open` | اكتبي الأسعار | Enter prices |
+| `setup.pages.work.question` | العيادة بتشتغل إزاي كل يوم؟ | How does your clinic work day to day? |
+| `setup.pages.work.why` | الاختيارات الأربعة دي بتحدد الاستقبال بيشوف ويعمل إيه مع كل مريض. | These four choices shape what reception sees and does with every patient. |
+| `setup.pages.work.info` | كل سؤال جنبه علامة "i" بتشرحه. الإجابات المقترحة مناسبة لأغلب العيادات ومتختارة جاهزة، فتقدري تدوسي التالي على طول. حفظ أي تغيير محتاج نت. | Each question has an "i" that explains it. The recommended answers suit most clinics and are already chosen, so you can simply press Next. Saving a change needs the internet. |
+| `setup.pages.work.who` | مين بيسجّل الزيارة؟ | Who records the visit? |
+| `setup.pages.work.fee` | المريض بيبقى عليه تمن الكشف إمتى؟ | When does the patient owe the visit fee? |
+| `setup.pages.work.booking` | المرضى بيحجزوا إزاي؟ | How do patients book? |
+| `setup.pages.work.follow_up` | زيارات المتابعة ماشية إزاي؟ | How do follow-up visits work? |
+| `setup.pages.work.follow_up_info` | المتابعة هي رجوع المريض لنفس الدكتور بعد الزيارة بفترة قصيرة، وغالبًا بتبقى ببلاش أو أرخص. "تلقائي": أي رجوع في خلال الأيام اللي تحت يبقى متابعة. "الدكتور يحدد": بس لما الدكتور يدي متابعة وقت تسجيل الزيارة. "مفيش متابعات": كل زيارة تتحسب زيارة جديدة. والتخصص ممكن يبقى ليه قاعدة لوحده من الخدمات والأسعار. | A follow-up is a return visit to the same doctor soon after a visit, usually free or cheaper. "Automatic": a return within the days below is a follow-up. "The doctor decides": only when the doctor gives one while the visit is recorded. "No follow-ups": every visit is a new visit. A specialty can have its own rule in Services and prices. |
+| `setup.pages.work.follow_up_days` | عدد الأيام بعد الزيارة | Days after the visit |
+| `setup.pages.work.follow_up_days_info` | بعد الزيارة بكام يوم الرجوع لسه بيتحسب متابعة. من 1 لـ 365. مثال: 14 يعني مريض كشف يوم 1 يقدر يرجع متابعة لحد يوم 15. | How many days after a visit a return still counts as a follow-up. From 1 to 365. Example: 14 means a patient seen on the 1st can come back as a follow-up until the 15th. |
+| `setup.pages.work.follow_up_fee_info` | "مجانًا": المتابعة ببلاش. "بفلوس (سعر خدمة المتابعة)": المريض بيدفع سعر خدمة المتابعة بتاعة التخصص. | "Free": the follow-up costs nothing. "Paid (the follow-up service price)": the patient pays the price of the specialty's Follow-up service. |
+| `setup.pages.work.follow_up_save` | احفظي قاعدة المتابعة | Save the follow-up rule |
+| `setup.pages.work.days_invalid` | اكتبي عدد أيام من 1 لـ 365. | Type a number of days from 1 to 365. |
+| `setup.pages.money.question` | المرضى بيدفعوا إزاي، ومين بيعدّ الدرج؟ | How do patients pay, and who counts the drawer? |
+| `setup.pages.money.why` | كل دفعة بتتحفظ بطريقتها، والكاش اللي في الدرج بيتراجع وقت قفل اليومية. | Every payment is saved with its method, and the cash in the drawer is checked when the day is closed. |
+| `setup.pages.money.info` | العيادة الجديدة فيها طرق دفع وقواعد يومية خزنة جاهزة. افتحي الحسابات والإيصالات عشان تضيفي طريقة من عندك (زي محفظة)، وتحددي حدود الخصم وكلام الإيصال وطريقة عدّ الدرج. لو الإعدادات الجاهزة كفاية دوسي التالي على طول. | A new clinic already has ready payment methods and cash day rules. Open Money and receipts to add your own method (for example a wallet), set the discount limits, the receipt text and how the drawer is counted. If the ready settings are enough, just press Next. |
+| `setup.pages.money.methods` | طرق الدفع المتاحة دلوقتي: {} | Payment methods offered now: {} |
+| `setup.pages.money.no_methods` | لسه مفيش طريقة دفع متاحة. | No payment method is offered yet. |
+| `setup.pages.money.day_required` | الدرج: يومية الخزنة لازم تتفتح بعدّ الدرج قبل ما ياخدوا كاش. | Cash drawer: the cash day must be opened, with a count, before cash is taken. |
+| `setup.pages.money.day_auto` | الدرج: يومية الخزنة بتتفتح لوحدها مع أول كاش ييجي. | Cash drawer: a cash day opens by itself when the first cash comes in. |
+| `setup.pages.money.open` | افتحي الحسابات والإيصالات | Open Money and receipts |
+| `setup.pages.staff.question` | مين كمان هيستخدم البرنامج؟ | Who else will use the app? |
+| `setup.pages.staff.why` | كل واحد بيدخل باسمه، فدايمًا تعرفي مين عمل إيه. | Each person signs in with their own name, so you always know who did what. |
+| `setup.pages.staff.info` | ضيفي موظفة الاستقبال باسمها الكامل واسم دخول وكلمة سر مؤقتة، واختاري دورها. هي بتختار كلمة السر والرقم السري بتوعها أول مرة تدخل. بتشتغلي لوحدك؟ عدّي الخطوة دي. | Add your receptionist with a full name, a sign-in name and a temporary password, and choose her role. She chooses her own password and PIN the first time she signs in. Working alone? Skip this step. |
+| `setup.pages.staff.count` | {} يقدروا يدخلوا البرنامج. | {} people can sign in. |
+| `setup.pages.staff.only_you` | لحد دلوقتي انتي بس اللي تقدري تدخلي. | Only you can sign in so far. |
+| `setup.pages.staff.open` | افتحي الفريق | Open Staff |
+| `setup.pages.finish.ready` | عيادتك جاهزة | Your clinic is ready |
+| `setup.pages.finish.almost` | قرّبنا نخلص | Almost there |
+| `setup.pages.finish.missing` | لسه فيه {} خطوة ناقصة. كمّليهم دلوقتي، أو خلّصي وارجعي بعدين من الإعدادات، "دليل التجهيز". | {} steps still need you. Complete them now, or finish and come back later from Settings, "Setup guide". |
+| `setup.pages.finish.summary` | إيه اللي خلص وإيه اللي ناقص | What is done and what is missing |
+| `setup.pages.finish.complete` | كمّليها | Complete it |
+| `setup.pages.finish.change` | غيّري | Change |
+| `setup.pages.finish.next_title` | تعملي إيه بعد كده | What to do next |
+| `setup.pages.finish.desk` | افتحي الاستقبال | Open the Desk |
+| `setup.pages.finish.desk_body` | شاشة الاستقبال ليوم الشغل: مين حاجز، ومين مستني، ومين عند الدكتور، وإيه المطلوب دلوقتي. | The reception screen for the working day: who is booked, who is waiting, who is with the doctor and what to do now. |
+| `setup.pages.finish.book` | احجزي أول ميعاد | Book the first appointment |
+| `setup.pages.finish.book_body` | احجزي لمريض واحد عشان تشوفي كل حاجة شغالة مع بعض: الحجز والدور والزيارة والدفع. | Book one patient to see everything work together: the booking, the queue, the visit and the payment. |
+| `setup.pages.finish.book_done` | أول ميعاد اتحجز. | The first appointment is booked. |
+| `setup.banner_next` | اللي بعده: {} | Next: {} |
+| `setup.banner_missing` | لسه ناقص: {} | Still missing: {} |
+| `desk.st.called` | اتنادى | Called |
+| `desk.send_in` | دخّليه | Send in |
+| `desk.marked_left` | اتسجل إنه مشي — الحجز اتحسب ماجاش | Marked as left — the booking counts as did not come |
+| `desk.open_queue` | افتحي الدكتور ده في شاشة الدور | Open this doctor in the Queue screen |
+| `billing.entry.paid` | {} – مدفوع قبل كده | {} – already paid |
+| `billing.entry.billed` | {} – اتعملها فاتورة وقت الوصول، لسه مدفوعتش | {} – billed at arrival, not paid yet |
+| `billing.entry.paid_chip` | مدفوع | Paid |
+| `billing.entry.owed_chip` | لسه مش مدفوع | Not paid yet |
+| `billing.entry.free_follow_up` | متابعة – مجانًا | Follow-up – free |
+| `billing.entry.nothing_else` | مفيش حاجة تانية؟ دوسي حفظ وخلاص. اختاري خدمة بس لو الدكتور عمل حاجة زيادة. | Nothing else? Just press Save. Tick a service below only if the doctor did something more. |
+| `billing.old_dues.one` | عليه {} من زيارة قبل كده (فاتورة {}) | Owes {} from an earlier visit (bill of {}) |
+| `billing.old_dues.many` | عليه {} من زيارات قبل كده (عدد الفواتير {}، أقدمها {}) | Owes {} from earlier visits ({} bills, oldest {}) |
+| `billing.old_dues.add` | ضيفيه على حساب النهارده | Add to today's payment |
+| `billing.old_dues.setting` | وقت الحساب، اللي على المريض من زيارات قبل كده يتضاف على حساب النهارده | At checkout, add what the patient owes from earlier visits to today's payment |
+| `billing.credit_strip.used` | ليه {} مدفوعين مقدم – هيتخصموا من النهارده | Has {} paid ahead – used for today |
+| `billing.credit_strip.kept` | ليه {} مدفوعين مقدم – هيفضلوا لبعدين | Has {} paid ahead – kept for later |
+| `billing.pay.today` | زيارة النهارده | Today's visit |
+| `billing.pay.old_dues` | من زيارات قبل كده | From earlier visits |
+| `billing.pay.credit_used` | المدفوع مقدم | Paid ahead, used now |
+| `billing.pay.to_pay` | المطلوب | To pay |
+| `billing.arrival.today` | زيارة النهارده: {}. | Today's visit: {}. |
+| `billing.receipt.earlier_bills` | فواتير قديمة اتدفعت | Earlier bills paid |
+| `billing.follow_up.reduced` | بسعر مخفض | Reduced fee |
+| `billing.follow_up.full` | بسعر الكشف كامل | Full fee |
+| `billing.follow_up.auto_reduced` | المتابعة خلال {} يوم بسعر مخفض. | A follow-up within {} days costs the reduced fee. |
+| `billing.follow_up.auto_full` | المتابعة خلال {} يوم بسعر الكشف كامل. | A follow-up within {} days costs the full fee. |
+| `booking.advice.full` | متابعة بسعر الكشف كامل | Follow-up, full fee |
+| `booking.settings.fu_fee_full` | سعر الكشف كامل | Full fee |
+| `booking.settings.fu_fee_free_hint` | المتابعة ببلاش: مفيش فاتورة ليها. | The follow-up costs nothing: nothing is billed for it. |
+| `booking.settings.fu_fee_reduced_hint` | سعر خدمة المتابعة بتاعة التخصص (أقل من الكشف). | The price of the specialty's follow-up service (less than the consultation). |
+| `booking.settings.fu_fee_full_hint` | زي الكشف الجديد: بسعر الكشف. | Same as a new visit: the consultation price. |
+| `booking.settings.fu_fee_reduced_price` | سعر المتابعة: {} | Follow-up price: {} |
+| `booking.settings.fu_fee_full_price` | سعر الكشف: {} | Consultation price: {} |
+| `booking.settings.fu_fee_reduced_none` | التخصص ده لسه ملوش خدمة متابعة، فالمتابعة هتبقى بسعر الكشف كامل. | This specialty has no follow-up service yet, so a follow-up would cost the full fee. |
+| `booking.settings.fu_fee_reduced_no_price` | خدمة المتابعة لسه ملهاش سعر. | The follow-up service has no price yet. |
+| `booking.settings.fu_fee_set_price` | حددي سعر المتابعة | Set the follow-up price |
+| `booking.settings.fu_fee_add_service` | ضيفي خدمة متابعة بسعرها | Add a follow-up service with its price |
+| `booking.settings.fu_service_name` | متابعة | Follow-up |
+| `booking.settings.fu_service_added` | اتضافت خدمة المتابعة | Follow-up service added |
+| `booking.settings.fu_doctor_title` | المتابعة عند {} | Follow-up for {} |
+| `booking.settings.fu_doctor_button` | غيّري قاعدة المتابعة | Change the follow-up rule |
+| `booking.settings.fu_inherit_specialty` | زي التخصص | Like the specialty |
+| `booking.settings.fu_inherit_specialty_hint` | الدكتور ده ماشي على قاعدة التخصص، ولو التخصص ملوش قاعدة يبقى على قاعدة العيادة. | This doctor uses the specialty's rule, or the clinic's when the specialty has none. |
+| `booking.settings.fu_summary_days` | خلال {} يوم | within {} days |
+| `settings.follow_up.title` | زيارات المتابعة | Follow-up visits |
+| `settings.follow_up.intro` | دي قاعدة العيادة. التخصص (صفحة الخدمات) أو الدكتور (صفحة الدكتور) ممكن يبقى ليه قاعدة لوحده: قاعدة الدكتور الأول، بعدين التخصص، بعدين دي. | The clinic's rule. A specialty (Services page) or a doctor (doctor's page) can have its own: the doctor's wins, then the specialty's, then this one. |
+| `settings.follow_up.reduced_clinic` | سعر خدمة المتابعة في كل تخصص. حدديه من صفحة الخدمات (التخصص، قاعدة المتابعة). | Each specialty's follow-up service price. Set it on the Services page (specialty, Follow-up rule). |
+| `settings.follow_up.full_clinic` | زي الكشف الجديد: سعر الكشف في كل تخصص. | Same as a new visit: each specialty's consultation price. |
 | `booking.errors.walk_in_only` | الدكتور ده بيكشف بالدور حسب الحضور: مفيش حجز مسبق. | This doctor sees patients in order of arrival: there is no booking ahead. |
 | `booking.rules.title` | {} بيحجز إزاي | How {} takes bookings |
 | `booking.rules.fixed` | بميعاد محدد، كل كشف {} دقيقة | By exact time, {}-minute slots |

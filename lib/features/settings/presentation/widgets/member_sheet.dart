@@ -143,6 +143,7 @@ class _MemberBodyState extends State<_MemberBody> {
                 labelOf: (Role r) => r.name,
                 value: widget.roles.where((Role r) => r.id == _roleId).firstOrNull,
                 label: StaffStrings.fieldRole.tr(),
+                help: StaffStrings.infoRole.tr(),
                 placeholder: StaffStrings.fieldRole.tr(),
                 onChanged: (Role r) => setState(() => _roleId = r.id),
               )
@@ -171,6 +172,7 @@ class _MemberBodyState extends State<_MemberBody> {
                 labelOf: (DoctorEntity? d) => d?.displayName ?? StaffStrings.doctorNone.tr(),
                 value: widget.doctors.where((DoctorEntity d) => d.id == _doctorId).firstOrNull,
                 label: StaffStrings.doctorField.tr(),
+                help: StaffStrings.infoDoctor.tr(),
                 placeholder: StaffStrings.doctorNone.tr(),
                 onChanged: (DoctorEntity? d) => setState(() => _doctorId = d?.id),
               ),
@@ -257,6 +259,7 @@ class _MemberBodyState extends State<_MemberBody> {
               key: const ValueKey<String>('disable_reason'),
               controller: _reason,
               label: StaffStrings.fieldReason.tr(),
+              help: StaffStrings.infoReason.tr(),
               autofocus: true,
               errorText: fieldError(failure, AuthFields.reason),
             ),

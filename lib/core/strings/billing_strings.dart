@@ -145,4 +145,26 @@ abstract class BillingStrings {
   static const String reviewBy = 'billing.review.by';
   static const String reviewNeedsInternet = 'billing.review.needs_internet';
   static const String errReversingFailed = 'billing.errors.cannot_reverse';
+  static const String entryPaid = 'billing.entry.paid';
+  static const String entryBilled = 'billing.entry.billed';
+  static const String entryPaidChip = 'billing.entry.paid_chip';
+  static const String entryOwedChip = 'billing.entry.owed_chip';
+  static const String entryFreeFollowUp = 'billing.entry.free_follow_up';
+  static const String entryNothingElse = 'billing.entry.nothing_else';
+  static const String oldDuesOne = 'billing.old_dues.one';
+  static const String oldDuesMany = 'billing.old_dues.many';
+  static const String oldDuesAdd = 'billing.old_dues.add';
+  static const String oldDuesSetting = 'billing.old_dues.setting';
+  static const String creditUsedToday = 'billing.credit_strip.used';
+  static const String creditNotUsed = 'billing.credit_strip.kept';
+  static const String payToday = 'billing.pay.today';
+  static const String payOldDues = 'billing.pay.old_dues';
+  static const String payCreditUsed = 'billing.pay.credit_used';
+  static const String payToPay = 'billing.pay.to_pay';
+  static const String arrivalToday = 'billing.arrival.today';
+  static const String receiptEarlierBills = 'billing.receipt.earlier_bills';
+  static const String fuReduced = 'billing.follow_up.reduced';
+  static const String fuFull = 'billing.follow_up.full';
+  static const String fuAutoReduced = 'billing.follow_up.auto_reduced';
+  static const String fuAutoFull = 'billing.follow_up.auto_full';
 }

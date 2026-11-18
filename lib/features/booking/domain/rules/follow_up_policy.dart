@@ -25,9 +25,16 @@ enum FollowUpMode {
   }
 }
 
+/// What a follow-up costs. `paid` is the wire value of the reduced fee (kept from the first release).
 enum FollowUpFee {
+  /// Nothing: no invoice is made at arrival and checkout bills nothing for it.
   free('free'),
-  paid('paid');
+
+  /// A reduced fee: the price of the specialty's follow-up service (`service_type = follow_up`).
+  paid('paid'),
+
+  /// The full fee: the same as a new visit (the consultation service and its price).
+  full('full');
 
   const FollowUpFee(this.value);
   final String value;
@@ -40,6 +47,9 @@ enum FollowUpFee {
     }
     return null;
   }
+
+  /// The follow-up is charged with the consultation (not the follow-up service).
+  bool get usesConsultation => this == FollowUpFee.full;
 }
 
 /// One level's follow-up policy. The doctor's wins over the specialty's, which wins over the clinic's.
@@ -132,6 +142,7 @@ class VisitAdvice extends Equatable {
     required this.kind,
     required this.reason,
     this.free = false,
+    this.fee,
     this.last,
     this.until,
   });
@@ -141,13 +152,16 @@ class VisitAdvice extends Equatable {
 
   /// A follow-up that costs nothing.
   final bool free;
+
+  /// What the suggested follow-up costs; null for a new visit.
+  final FollowUpFee? fee;
   final LastVisit? last;
 
   /// The last day of the follow-up period.
   final DateTime? until;
 
   @override
-  List<Object?> get props => <Object?>[kind, reason, free, last, until];
+  List<Object?> get props => <Object?>[kind, reason, free, fee, last, until];
 }
 
 /// Suggests "new visit" or "follow-up" for a booking on [day] (specs/visit-flow §3). Reception has the last
@@ -200,6 +214,8 @@ abstract class VisitKindAdvisor {
       kind: AppointmentKind.followUp,
       reason: usedUp ? AdviceReason.freeUsedUp : AdviceReason.withinFollowUp,
       free: fee == FollowUpFee.free && !usedUp,
+      // The free ones are used up: the next one costs the reduced fee.
+      fee: usedUp ? FollowUpFee.paid : fee,
       last: last,
       until: until,
     );
@@ -208,7 +224,12 @@ abstract class VisitKindAdvisor {
 
 /// What checkout needs to ask the doctor's follow-up decision (specs/visit-flow §5 Phase 3).
 class CheckoutFollowUp {
-  const CheckoutFollowUp({required this.policy, this.departmentId, this.isFollowUpVisit = false});
+  const CheckoutFollowUp({
+    required this.policy,
+    this.departmentId,
+    this.isFollowUpVisit = false,
+    this.visitFee,
+  });
 
   /// The policy in force for the doctor.
   final FollowUpPolicy policy;
@@ -218,6 +239,13 @@ class CheckoutFollowUp {
 
   /// This visit is itself a follow-up: it gives no new follow-up.
   final bool isFollowUpVisit;
+
+  /// What this visit costs when it is a follow-up (the doctor's grant, else the rule, with the free ones
+  /// counted); null for a new visit.
+  final FollowUpFee? visitFee;
+
+  /// A follow-up that costs nothing: checkout bills nothing for it.
+  bool get isFreeFollowUp => isFollowUpVisit && visitFee == FollowUpFee.free;
 
   /// The follow-up block is shown: the visit can give one and the policy is not `none`.
   bool get asks => !isFollowUpVisit && policy.mode != FollowUpMode.none;

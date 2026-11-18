@@ -204,12 +204,14 @@ class _DoctorFormState extends State<_DoctorForm> {
             key: const ValueKey<String>('doctor_name'),
             controller: _name,
             label: DoctorsStrings.fieldName.tr(),
+            help: DoctorsStrings.infoName.tr(),
             autofocus: true,
           ),
           AppTextField(
             key: const ValueKey<String>('doctor_title'),
             controller: _title,
             label: DoctorsStrings.fieldTitle.tr(),
+            help: DoctorsStrings.infoTitle.tr(),
             hint: DoctorsStrings.fieldTitleHint.tr(),
           ),
           AppSelect<DepartmentEntity>(
@@ -219,6 +221,7 @@ class _DoctorFormState extends State<_DoctorForm> {
             value: selected,
             placeholder: DoctorsStrings.fieldSpecialtyPlaceholder.tr(),
             label: DoctorsStrings.fieldSpecialty.tr(),
+            help: DoctorsStrings.infoSpecialty.tr(),
             onChanged: (DepartmentEntity d) => setState(() => _departmentId = d.id),
             addNewLabel: widget.actions.addSpecialty == null
                 ? null
@@ -229,17 +232,20 @@ class _DoctorFormState extends State<_DoctorForm> {
             key: const ValueKey<String>('doctor_phone'),
             controller: _phone,
             label: DoctorsStrings.fieldPhone.tr(),
+            help: DoctorsStrings.infoPhone.tr(),
             kind: AppTextFieldKind.phone,
           ),
           AppTextField(
             key: const ValueKey<String>('doctor_notes'),
             controller: _notes,
             label: DoctorsStrings.fieldNotes.tr(),
+            help: DoctorsStrings.infoNotes.tr(),
             kind: AppTextFieldKind.multiline,
           ),
           AppCheckbox(
             value: _offersAll,
             label: DoctorsStrings.fieldOffersAll.tr(),
+            help: DoctorsStrings.infoOffersAll.tr(),
             onChanged: (bool v) => setState(() => _offersAll = v),
           ),
         ],

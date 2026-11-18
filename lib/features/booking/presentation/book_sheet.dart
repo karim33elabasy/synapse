@@ -10,7 +10,6 @@ import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/region/booking_policy.dart';
-import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
@@ -19,13 +18,13 @@ import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
-import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/time_input.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_date_field.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
@@ -40,6 +39,8 @@ import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/booking/presentation/widgets/booking_rules_card.dart';
+import 'package:synapse/features/booking/presentation/widgets/doctor_day_list.dart';
+import 'package:synapse/features/booking/presentation/widgets/doctor_picker_field.dart';
 import 'package:synapse/features/booking/presentation/widgets/extra_reason_picker.dart';
 import 'package:synapse/features/booking/presentation/widgets/period_list.dart';
 import 'package:synapse/features/booking/presentation/widgets/visit_advice_card.dart';
@@ -191,11 +192,13 @@ class _BookSheetState extends State<BookSheet> {
     super.dispose();
   }
 
+  /// What Save still needs, as one plain sentence (constitution VI).
   String _missingLabel(BookMissing m) => switch (m) {
-    BookMissing.patient => BookingStrings.fieldPatient,
-    BookMissing.doctor => BookingStrings.fieldDoctor,
-    BookMissing.time => BookingStrings.fieldTime,
-    BookMissing.period => BookingStrings.bookingPeriod,
+    BookMissing.patient => BookingStrings.needPatient,
+    BookMissing.specialty => BookingStrings.needSpecialty,
+    BookMissing.doctor => BookingStrings.needDoctor,
+    BookMissing.time => BookingStrings.needTime,
+    BookMissing.period => BookingStrings.needPeriod,
   }.tr();
 
   /// Saves by the doctor's system: a time (fixed time, mixed) or a period (period, booking order).
@@ -333,10 +336,10 @@ class _BookSheetState extends State<BookSheet> {
                 if (state.missing != null)
                   Expanded(
                     child: AppStatusChip(
-                      label: BookingStrings.missing.tr(
-                        args: <String>[_missingLabel(state.missing!)],
-                      ),
+                      key: const ValueKey<String>('book_missing'),
+                      label: _missingLabel(state.missing!),
                       tone: AppTone.warning,
+                      icon: AppIcons.warning,
                     ),
                   )
                 else if (walkInOnly)
@@ -383,7 +386,6 @@ class _BookSheetState extends State<BookSheet> {
                     BookingStrings.goToDoctors.tr(),
                     AppRoutes.doctors,
                   ),
-                _specialtyField(context, cubit, state, lang),
                 if (state.branches.length > 1)
                   AppSelect<DoctorBranchEntity>(
                     key: const ValueKey<String>('book_branch'),
@@ -396,12 +398,33 @@ class _BookSheetState extends State<BookSheet> {
                     placeholder: BookingStrings.fieldBranch.tr(),
                     onChanged: (DoctorBranchEntity b) => cubit.chooseBranch(b.id),
                   ),
-                _doctorField(cubit, state),
+                if (state.branchDoctors.isNotEmpty)
+                  DoctorPickerField(
+                    keyPrefix: 'book',
+                    picker: state.picker,
+                    selected: state.doctor,
+                    byApp: state.doctorByApp,
+                    onSpecialty: cubit.chooseDepartment,
+                    onTodayOnly: cubit.chooseTodayOnly,
+                    onSearch: cubit.searchDoctors,
+                    onDoctor: cubit.chooseDoctor,
+                  ),
                 if (ready) _rulesCard(context, cubit, state, lang),
                 if (walkInOnly)
                   _walkInOnlyCard(context, state)
                 else if (state.doctor == null || ready) ...<Widget>[
                   _dayField(context, cubit, state, lang),
+                  if (cubit.watchDoctorDayUsecase != null &&
+                      state.doctor != null &&
+                      state.day != null)
+                    DoctorDayList(
+                      // A new doctor or day starts from its own open or closed state.
+                      key: ValueKey<String>('book_day_list_${state.doctor!.id}_${state.day}'),
+                      appointments: state.doctorDayLive,
+                      doctorName: state.doctor!.displayName,
+                      dayText: _dayText(state.day!, lang),
+                      clock: clockText,
+                    ),
                   if (ready && state.showsTimes) _timeField(cubit, state),
                   if (ready && state.showsPeriods && state.day != null)
                     _periodField(context, cubit, state),
@@ -597,74 +620,6 @@ class _BookSheetState extends State<BookSheet> {
     );
   }
 
-  /// Book by specialty (its doctors, soonest free first) or straight by doctor (specs/visit-flow §3).
-  Widget _specialtyField(BuildContext context, BookCubit cubit, BookState state, String lang) {
-    final List<DepartmentEntity> deps = state.departmentsWithDoctors;
-    if (deps.length < 2 || cubit.bookBy == BookBy.doctor) {
-      return const SizedBox.shrink();
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSizes.s8,
-      children: <Widget>[
-        Text(BookingStrings.fieldSpecialty.tr(), style: context.type.label),
-        Wrap(
-          spacing: AppSizes.s8,
-          runSpacing: AppSizes.s8,
-          children: <Widget>[
-            AppChip(
-              key: const ValueKey<String>('book_specialty_all'),
-              label: BookingStrings.allSpecialties.tr(),
-              selected: state.departmentId == null,
-              onPressed: () => cubit.chooseDepartment(null),
-            ),
-            for (final DepartmentEntity d in deps)
-              AppChip(
-                key: ValueKey<String>('book_specialty_${d.id}'),
-                label: d.displayName(lang),
-                selected: state.departmentId == d.id,
-                onPressed: () => cubit.chooseDepartment(d.id),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _doctorField(BookCubit cubit, BookState state) {
-    // "Specialty first": the doctor list opens once a specialty is chosen.
-    final bool specialtyFirst =
-        cubit.bookBy == BookBy.specialty &&
-        state.departmentId == null &&
-        state.doctor == null &&
-        state.departmentsWithDoctors.length >= 2;
-    final List<DoctorEntity> doctors = specialtyFirst
-        ? const <DoctorEntity>[]
-        : state.doctorsToChoose;
-    if (state.departmentId != null && doctors.isEmpty) {
-      return AppStatusChip(label: BookingStrings.noDoctorInSpecialty.tr(), tone: AppTone.warning);
-    }
-    final String lang = context.locale.languageCode;
-    String label(DoctorEntity d) {
-      final DateTime? free = state.nextFree[d.id];
-      return free == null
-          ? d.displayName
-          : BookingStrings.doctorNextFree.tr(
-              args: <String>[d.displayName, AppFormat.date(free, lang)],
-            );
-    }
-
-    return AppSelect<DoctorEntity>(
-      key: const ValueKey<String>('book_doctor'),
-      label: BookingStrings.fieldDoctor.tr(),
-      items: doctors,
-      labelOf: label,
-      value: state.doctor,
-      placeholder: BookingStrings.fieldDoctor.tr(),
-      onChanged: cubit.chooseDoctor,
-    );
-  }
-
   /// Why the type was suggested, the service the visit opens with, and a note when reception changed it.
   Widget _adviceLine(BuildContext context, BookState state, String lang) {
     final VisitAdvice? a = state.advice;
@@ -690,7 +645,10 @@ class _BookSheetState extends State<BookSheet> {
       return const SizedBox.shrink();
     }
     if (state.doctor == null) {
-      return Text(BookingStrings.chooseDoctorFirst.tr(), style: context.type.caption);
+      // "Specialty first" already says what to do next, right under the chips.
+      return state.picker.waitsForSpecialty || state.branchDoctors.isEmpty
+          ? const SizedBox.shrink()
+          : Text(BookingStrings.chooseDoctorFirst.tr(), style: context.type.caption);
     }
     final List<DayChoice> days = state.dayChoices;
     return Column(

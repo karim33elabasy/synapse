@@ -153,14 +153,16 @@ class BookingSettings {
   /// or the clinic; for the clinic it means `auto`.
   final String? followUpMode;
 
-  /// `free` or `paid`.
+  /// `free`, `paid` (reduced) or `full`.
   final String followUpFee;
 
   /// Free follow-ups one visit gives; null = no limit.
   final int? followUpMaxFree;
 
   static const List<String> followUpModes = <String>['auto', 'doctor_decides', 'none'];
-  static const List<String> followUpFees = <String>['free', 'paid'];
+
+  /// `paid` is the reduced fee (the follow-up service's price); `full` is the consultation's price.
+  static const List<String> followUpFees = <String>['free', 'paid', 'full'];
 
   /// The clinic's `settings.booking` object.
   Map<String, dynamic> toMap() => <String, dynamic>{

@@ -178,6 +178,7 @@ class _IdleFormState extends State<_IdleForm> {
                         key: const ValueKey<String>('idle_minutes'),
                         controller: _minutes,
                         label: SettingsStrings.idleLabel.tr(),
+                        help: SettingsStrings.infoIdle.tr(),
                         ltr: true,
                         enabled: online,
                         suffix: Text(

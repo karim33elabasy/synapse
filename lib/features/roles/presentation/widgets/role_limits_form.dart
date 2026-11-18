@@ -96,6 +96,7 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
                             ? RolesStrings.rolesLimitDiscountAmount
                             : RolesStrings.rolesLimitDiscount)
                         .tr(),
+                help: RolesStrings.rolesInfoDiscount.tr(),
                 enabled: widget.enabled,
                 errorText: err == 'max_discount_pct'
                     ? RolesStrings.rolesErrApproveLimit.tr()
@@ -111,7 +112,9 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
                 key: const ValueKey<String>('limit_days'),
                 controller: _days,
                 label: RolesStrings.rolesLimitDaysBack.tr(),
-                help: _days.text.isEmpty
+                help: RolesStrings.rolesInfoDaysBack.tr(),
+                // What the typed number means, in words.
+                hint: _days.text.isEmpty
                     ? RolesStrings.rolesDaysUnlimited.tr()
                     : (int.tryParse(_days.text) ?? 0) == 0
                     ? RolesStrings.rolesDaysToday.tr()
@@ -129,6 +132,7 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
                   key: const ValueKey<String>('limit_approve'),
                   controller: _approve,
                   label: RolesStrings.rolesLimitApprove.tr(),
+                  help: RolesStrings.rolesInfoApprove.tr(),
                   enabled: widget.enabled,
                   errorText: err == 'can_approve_up_to_pct'
                       ? RolesStrings.rolesErrApproveLimit.tr()
@@ -146,6 +150,8 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               AppSegmented<bool>(
+                label: RolesStrings.rolesTabBranches.tr(),
+                help: RolesStrings.rolesInfoBranches.tr(),
                 segments: <AppSegment<bool>>[
                   AppSegment<bool>(value: true, label: RolesStrings.rolesBranchesAll.tr()),
                   AppSegment<bool>(value: false, label: RolesStrings.rolesBranchesOnly.tr()),

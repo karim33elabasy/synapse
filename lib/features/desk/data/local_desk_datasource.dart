@@ -2,9 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:synapse/core/db/app_database.dart';
-import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/room_signals_cols.dart';
-import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
@@ -14,22 +12,22 @@ import 'package:synapse/features/desk/data/desk_sql.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
+import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
 import 'package:synapse/features/queue/data/models/ticket_model.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart' show QueueSteps;
 
 /// Reads the Desk's sources from local SQLite and applies "Next in" / "Out" / Undo (slice 010 T069).
 class LocalDeskDatasource {
   const LocalDeskDatasource({required this.db, required this.clock});
 
   /// How long an Undo token stays valid.
-  static const Duration undoWindow = Duration(seconds: 5);
+  static const Duration undoWindow = QueueSteps.undoWindow;
 
   final AppDatabase db;
   final ClockService clock;
 
   ClinicNow get _now => ClinicTime.at(clock.now(), ClinicTime.clinicZone);
-
-  String get _stamp => clock.now().toUtc().toIso8601String();
 
   Stream<DeskSnapshot> watch(String branchId, DateTime date) {
     final String day = ScheduleModel.formatDate(date);
@@ -48,7 +46,6 @@ class LocalDeskDatasource {
       'conflicts': (DeskSql.conflicts, <Object?>[branchId, day]),
       'approvals': (DeskSql.approvals, <Object?>[branchId]),
       'needs': (DeskSql.needsCompletion, const <Object?>[]),
-      'issues': (DeskSql.syncIssues, const <Object?>[]),
     };
 
     void emit() {
@@ -130,7 +127,10 @@ class LocalDeskDatasource {
         for (final AppointmentEntity a in appts)
           if (a.date == tomorrow && a.confirmState == ConfirmState.none) a.id,
       ],
-      syncIssueIds: <String>[for (final DbRow i in r['issues']!) i['id']! as String],
+      tomorrowAppts: <AppointmentEntity>[
+        for (final AppointmentEntity a in appts)
+          if (a.date == tomorrow && a.confirmState == ConfirmState.none) a,
+      ],
     );
   }
 
@@ -147,23 +147,27 @@ class LocalDeskDatasource {
   }
 
   static UnpaidVisit? _unpaid(DbRow v) {
-    final bool hasInvoice = v['invoice_id'] != null;
+    final String? visitId = v['visit_id'] as String?;
+    final bool hasInvoice = ((v['invoice_count'] as num?) ?? 0) > 0;
     final num total = hasInvoice
         ? (v['invoice_total'] as num? ?? 0)
         : (v['items_total'] as num? ?? 0);
     final num paid = (v['paid'] as num?) ?? 0;
-    if (total <= 0 || (hasInvoice && total - paid <= 0)) {
+    // A recorded visit with nothing left to pay is settled. An unrecorded one always stays listed.
+    if (visitId != null && (total <= 0 || (hasInvoice && total - paid <= 0))) {
       return null;
     }
     return UnpaidVisit(
-      visitId: v['visit_id']! as String,
+      visitId: visitId ?? '',
+      appointmentId: v['appointment_id'] as String?,
+      recorded: visitId != null,
       contactId: v['contact_id']! as String,
       doctorId: (v['doctor_id'] as String?) ?? '',
       patientName: (v['patient_name'] as String?) ?? '',
       total: total,
       paid: paid,
       hasInvoice: hasInvoice,
-      endedAt: DateTime.tryParse((v['visited_at'] as String?) ?? ''),
+      endedAt: DateTime.tryParse(((v['done_at'] ?? v['visited_at']) as String?) ?? ''),
     );
   }
 
@@ -204,166 +208,14 @@ class LocalDeskDatasource {
     }
   }
 
-  // ---- actions -----------------------------------------------------------------------------
+  // ---- actions: the queue's room writer is the one place that moves the room ------------------
 
-  Future<NextInResult> applyNextIn(NextInPlan plan) {
-    if (plan.mismatch) {
-      return Future<NextInResult>.value(const Changed());
-    }
-    if (plan.isEmpty) {
-      return Future<NextInResult>.value(const QueueEmpty());
-    }
-    return db.writeTransaction((DbTransaction tx) async {
-      final String? inRoom = await _inRoomId(
-        tx,
-        plan.doctorId,
-        plan.incoming?.date ?? plan.outgoing!.date,
-      );
-      if (inRoom != plan.expectedInRoomTicketId) {
-        return const Changed();
-      }
-      final String at = _stamp;
-      String? outPrev;
-      String? inPrev;
-      if (plan.outgoing != null) {
-        outPrev = plan.outgoing!.status.value;
-        await _finish(tx, plan.outgoing!, at);
-      }
-      if (plan.incoming != null) {
-        final DbRow? cur = await tx.getOptional(DeskSql.ticketById, <Object?>[plan.incoming!.id]);
-        inPrev = cur?['status'] as String?;
-        if (cur == null || (inPrev != 'waiting' && inPrev != 'called')) {
-          return const Changed();
-        }
-        await _enter(tx, plan.incoming!, at);
-      }
-      if (plan.clearRoomSignal) {
-        await _clearSignal(tx, plan.doctorId, plan.outgoing?.date ?? plan.incoming!.date, at);
-      }
-      return Done(
-        jsonEncode(<String, Object?>{
-          'doctorId': plan.doctorId,
-          'outId': plan.outgoing?.id,
-          'outPrev': outPrev,
-          'inId': plan.incoming?.id,
-          'inPrev': inPrev,
-          'at': at,
-        }),
-      );
-    });
-  }
+  QueueRoomWriter get _room => QueueRoomWriter(db: db, clock: clock);
 
-  Future<NextInResult> out(String doctorId, String expectedTicketId) {
-    return db.writeTransaction((DbTransaction tx) async {
-      final DbRow? row = await tx.getOptional(DeskSql.ticketById, <Object?>[expectedTicketId]);
-      if (row == null || row['status'] != 'in_room' || row['doctor_id'] != doctorId) {
-        return const Changed();
-      }
-      final String at = _stamp;
-      await _finishRow(tx, row, at);
-      return Done(
-        jsonEncode(<String, Object?>{
-          'doctorId': doctorId,
-          'outId': expectedTicketId,
-          'outPrev': 'in_room',
-          'inId': null,
-          'inPrev': null,
-          'at': at,
-        }),
-      );
-    });
-  }
+  Future<NextInResult> applyNextIn(NextInPlan plan) => _room.apply(plan);
 
-  Future<bool> undo(String token) async {
-    final Map<String, Object?> t = (jsonDecode(token) as Map<String, Object?>);
-    final DateTime at = DateTime.parse(t['at']! as String);
-    if (clock.now().toUtc().difference(at) > undoWindow) {
-      return false;
-    }
-    await db.writeTransaction((DbTransaction tx) async {
-      final String? inId = t['inId'] as String?;
-      final String? outId = t['outId'] as String?;
-      if (inId != null) {
-        final String prev = (t['inPrev'] as String?) ?? 'waiting';
-        await tx.update(Tables.queueTickets, inId, <String, Object?>{
-          QueueTicketsCols.status: prev,
-          QueueTicketsCols.inRoomAt: null,
-          QueueTicketsCols.undoOf: inId,
-        });
-        final DbRow? r = await tx.getOptional(DeskSql.ticketById, <Object?>[inId]);
-        if (r != null) {
-          await tx.update(Tables.appointments, r['appointment_id']! as String, <String, Object?>{
-            AppointmentsCols.status: AppointmentStatus.arrived.value,
-          });
-        }
-      }
-      if (outId != null) {
-        await tx.update(Tables.queueTickets, outId, <String, Object?>{
-          QueueTicketsCols.status: 'in_room',
-          QueueTicketsCols.doneAt: null,
-          QueueTicketsCols.undoOf: outId,
-        });
-        final DbRow? r = await tx.getOptional(DeskSql.ticketById, <Object?>[outId]);
-        if (r != null) {
-          await tx.update(Tables.appointments, r['appointment_id']! as String, <String, Object?>{
-            AppointmentsCols.status: AppointmentStatus.inRoom.value,
-          });
-        }
-      }
-    });
-    return true;
-  }
+  Future<NextInResult> out(String doctorId, String expectedTicketId) =>
+      _room.out(doctorId, expectedTicketId);
 
-  Future<String?> _inRoomId(DbTransaction tx, String doctorId, String date) async {
-    final List<DbRow> rows = await tx.getAll(
-      "SELECT id FROM ${Tables.queueTickets} WHERE doctor_id = ? AND date = ? AND status = 'in_room' AND deleted_at IS NULL",
-      <Object?>[doctorId, date],
-    );
-    return rows.isEmpty ? null : rows.first['id'] as String;
-  }
-
-  Future<void> _finish(DbTransaction tx, TicketEntity t, String at) async {
-    await tx.update(Tables.queueTickets, t.id, <String, Object?>{
-      QueueTicketsCols.status: TicketStatus.done.value,
-      QueueTicketsCols.doneAt: at,
-    });
-    await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
-      AppointmentsCols.status: AppointmentStatus.done.value,
-    });
-    await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_done');
-  }
-
-  Future<void> _finishRow(DbTransaction tx, DbRow t, String at) async {
-    await tx.update(Tables.queueTickets, t['id']! as String, <String, Object?>{
-      QueueTicketsCols.status: TicketStatus.done.value,
-      QueueTicketsCols.doneAt: at,
-    });
-    await tx.update(Tables.appointments, t['appointment_id']! as String, <String, Object?>{
-      AppointmentsCols.status: AppointmentStatus.done.value,
-    });
-    await tx.insertEvent(contactId: t['contact_id']! as String, typeKey: 'patient_done');
-  }
-
-  Future<void> _enter(DbTransaction tx, TicketEntity t, String at) async {
-    await tx.update(Tables.queueTickets, t.id, <String, Object?>{
-      QueueTicketsCols.status: TicketStatus.inRoom.value,
-      QueueTicketsCols.inRoomAt: at,
-    });
-    await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
-      AppointmentsCols.status: AppointmentStatus.inRoom.value,
-    });
-    await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_in_room');
-  }
-
-  Future<void> _clearSignal(DbTransaction tx, String doctorId, String date, String at) async {
-    final List<DbRow> rows = await tx.getAll(
-      'SELECT id FROM ${Tables.roomSignals} WHERE doctor_id = ? AND date = ? AND deleted_at IS NULL',
-      <Object?>[doctorId, date],
-    );
-    for (final DbRow r in rows) {
-      await tx.update(Tables.roomSignals, r['id']! as String, <String, Object?>{
-        RoomSignalsCols.clearedAt: at,
-      });
-    }
-  }
+  Future<bool> undo(String token) => _room.undo(token);
 }

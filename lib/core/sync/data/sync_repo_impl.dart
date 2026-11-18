@@ -162,6 +162,42 @@ class SyncRepoImpl with RepoExecutor implements SyncRepo {
     });
   }
 
+  /// After [memberId] signed in again: sends, oldest first, the changes of theirs that were set
+  /// aside only because they had no working sign-in on this PC. The clinic applies each value by
+  /// the time it was made, so a late change never overwrites a newer one. Stops at the first one
+  /// that needs the internet; a change the clinic refuses stays in "Needs attention" with its
+  /// new reason. Returns how many were sent.
+  Future<int> resendAfterSignIn(String memberId) async {
+    final IssueReplayer? sender = replayer.current;
+    if (sender == null) {
+      return 0;
+    }
+    final SyncIssuesStore store = SyncIssuesStore(db: db);
+    int sent = 0;
+    for (final DbRow row in await store.openForMemberSession(memberId)) {
+      final String id = row['id']! as String;
+      final int attempts = ((row['attempts'] as int?) ?? 0) + 1;
+      final UploadDecision? decision = await sender.replay(
+        SyncIssuesStore.entriesOf(row),
+        attempts: attempts,
+      );
+      if (decision == null) {
+        await store.markSent(id, at: clock.now().toUtc().toIso8601String());
+        sent++;
+      } else if (decision.action == UploadAction.retry) {
+        break;
+      } else {
+        await store.recordRefusedAgain(
+          id,
+          reasonCode: decision.reasonCode!,
+          serverCode: decision.serverCode,
+          attempts: attempts,
+        );
+      }
+    }
+    return sent;
+  }
+
   @override
   Future<Either<Failure, Unit>> discardIssue({required DiscardIssueRequest request}) {
     return execute<Unit>(() async {

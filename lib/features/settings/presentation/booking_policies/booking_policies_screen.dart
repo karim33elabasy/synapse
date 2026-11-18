@@ -103,6 +103,7 @@ class BookingPoliciesScreen extends StatelessWidget {
                 onPressed: () => context.go(AppRoutes.settings),
               ),
               title: BookingPolicyStrings.bpTitle.tr(),
+              help: BookingPolicyStrings.bpInfoLevels.tr(),
             ),
             Expanded(child: _body(context, s)),
           ],
@@ -184,11 +185,15 @@ class BookingPoliciesScreen extends StatelessWidget {
             ),
             if (s.scoped)
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(AppSizes.s16, 0, AppSizes.s16, 0),
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppSizes.s16,
+                  top: AppSizes.s12,
+                  end: AppSizes.s16,
+                ),
                 child: Text(
                   BookingPolicyStrings.bpScopedNote.tr(),
                   key: const ValueKey<String>('policy_scoped_note'),
-                  style: context.type.caption.copyWith(color: context.colors.textMuted),
+                  style: context.type.body.copyWith(color: context.colors.textMuted),
                 ),
               ),
             if (s.failure != null)

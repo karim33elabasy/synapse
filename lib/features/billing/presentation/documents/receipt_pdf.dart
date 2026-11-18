@@ -138,6 +138,18 @@ abstract class ReceiptPdf {
               row(BillingStrings.total.tr(), money(r.totalMinor), bold: true),
               pw.SizedBox(height: 6),
             ],
+            if (r.earlierBills.isNotEmpty) ...<pw.Widget>[
+              pw.Text(
+                BillingStrings.receiptEarlierBills.tr(),
+                style: const PdfStyle(fontWeight: pw.FontWeight.bold),
+              ),
+              for (final ReceiptEarlierBill b in r.earlierBills)
+                row(
+                  '${b.number} · ${intl.DateFormat('yyyy-MM-dd').format(b.issuedAt.toLocal())}',
+                  money(b.paidMinor),
+                ),
+              pw.SizedBox(height: 6),
+            ],
             for (final ReceiptPayment p in r.payments)
               row(
                 '${p.kind == PaymentKind.refund

@@ -45,4 +45,11 @@ abstract class StaffStrings {
   static const String genderDone = 'staff.done.gender';
   static const String roleOwner = 'auth.roles.owner';
   static const String roleReceptionist = 'auth.roles.receptionist';
+  static const String infoName = 'staff.info.name';
+  static const String infoSignIn = 'staff.info.sign_in';
+  static const String infoPassword = 'staff.info.password';
+  static const String infoRole = 'staff.info.role';
+  static const String infoGender = 'staff.info.gender';
+  static const String infoDoctor = 'staff.info.doctor';
+  static const String infoReason = 'staff.info.reason';
 }

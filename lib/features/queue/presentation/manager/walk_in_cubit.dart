@@ -7,12 +7,17 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/rules/doctor_choice.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/booking/presentation/manager/doctor_board.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
@@ -26,6 +31,9 @@ import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 
+/// What the walk-in sheet still needs before it can add the patient.
+enum WalkInMissing { patient, specialty, doctor }
+
 class WalkInState extends Equatable {
   const WalkInState({
     this.patient,
@@ -35,7 +43,6 @@ class WalkInState extends Equatable {
     this.busyLine,
     this.settings = const BookingSettings(),
     this.settingsDoctorId,
-    this.departments = const <DepartmentEntity>[],
     this.branchName,
     this.full = false,
     this.failure,
@@ -43,6 +50,16 @@ class WalkInState extends Equatable {
     this.added,
     this.advice,
     this.followUp = false,
+    this.departments = const <DepartmentEntity>[],
+    this.departmentId,
+    this.todayOnly = false,
+    this.doctorQuery = '',
+    this.doctorByApp = false,
+    this.bookBy = BookBy.both,
+    this.days = const <String, List<DayChoice>>{},
+    this.waiting,
+    this.today,
+    this.missing,
   });
 
   final PatientSummaryEntity? patient;
@@ -54,9 +71,6 @@ class WalkInState extends Equatable {
 
   /// The doctor [settings] were resolved for (the rules shown never belong to the previous doctor).
   final String? settingsDoctorId;
-
-  /// Specialties, to name where a rule comes from ("From the Dental department").
-  final List<DepartmentEntity> departments;
 
   /// This PC's branch name, for the same purpose.
   final String? branchName;
@@ -81,6 +95,44 @@ class WalkInState extends Equatable {
 
   /// Reception's choice: a follow-up of the last visit (starts as the suggestion).
   final bool followUp;
+  final List<DepartmentEntity> departments;
+
+  /// The specialty reception tapped; [picker] knows the one in effect.
+  final String? departmentId;
+
+  /// "Today's doctors": only doctors on shift today are listed.
+  final bool todayOnly;
+  final String doctorQuery;
+
+  /// The app chose the doctor (on shift today, shortest queue); false once reception taps one.
+  final bool doctorByApp;
+  final BookBy bookBy;
+
+  /// Each doctor's next days (doctor id → days from today).
+  final Map<String, List<DayChoice>> days;
+
+  /// Patients waiting now per doctor; null when the queue is not known.
+  final Map<String, int>? waiting;
+
+  /// The clinic's working date.
+  final DateTime? today;
+
+  /// What Add still needs; set when reception presses Add too early.
+  final WalkInMissing? missing;
+
+  /// "Who will see the patient": on shift today first, then the shortest queue.
+  DoctorPicker get picker => DoctorPicker(
+    doctors: doctors,
+    today: today ?? DateTime(1970),
+    departments: departments,
+    bookBy: bookBy,
+    departmentId: departmentId,
+    todayOnly: todayOnly,
+    query: doctorQuery,
+    days: days,
+    waiting: waiting,
+    walkIn: true,
+  );
 
   WalkInState copyWith({
     PatientSummaryEntity? Function()? patient,
@@ -90,7 +142,6 @@ class WalkInState extends Equatable {
     DoctorBusy? Function()? busyLine,
     BookingSettings? settings,
     String? Function()? settingsDoctorId,
-    List<DepartmentEntity>? departments,
     String? branchName,
     bool? full,
     Failure? Function()? failure,
@@ -98,6 +149,16 @@ class WalkInState extends Equatable {
     TicketEntity? added,
     VisitAdvice? Function()? advice,
     bool? followUp,
+    List<DepartmentEntity>? departments,
+    String? Function()? departmentId,
+    bool? todayOnly,
+    String? doctorQuery,
+    bool? doctorByApp,
+    BookBy? bookBy,
+    Map<String, List<DayChoice>>? days,
+    Map<String, int>? waiting,
+    DateTime? today,
+    WalkInMissing? Function()? missing,
   }) => WalkInState(
     patient: patient != null ? patient() : this.patient,
     results: results ?? this.results,
@@ -106,7 +167,6 @@ class WalkInState extends Equatable {
     busyLine: busyLine != null ? busyLine() : this.busyLine,
     settings: settings ?? this.settings,
     settingsDoctorId: settingsDoctorId != null ? settingsDoctorId() : this.settingsDoctorId,
-    departments: departments ?? this.departments,
     branchName: branchName ?? this.branchName,
     full: full ?? this.full,
     failure: failure != null ? failure() : this.failure,
@@ -114,6 +174,16 @@ class WalkInState extends Equatable {
     added: added ?? this.added,
     advice: advice != null ? advice() : this.advice,
     followUp: followUp ?? this.followUp,
+    departments: departments ?? this.departments,
+    departmentId: departmentId != null ? departmentId() : this.departmentId,
+    todayOnly: todayOnly ?? this.todayOnly,
+    doctorQuery: doctorQuery ?? this.doctorQuery,
+    doctorByApp: doctorByApp ?? this.doctorByApp,
+    bookBy: bookBy ?? this.bookBy,
+    days: days ?? this.days,
+    waiting: waiting ?? this.waiting,
+    today: today ?? this.today,
+    missing: missing != null ? missing() : this.missing,
   );
 
   @override
@@ -125,7 +195,6 @@ class WalkInState extends Equatable {
     busyLine,
     settings,
     settingsDoctorId,
-    departments,
     branchName,
     full,
     failure,
@@ -133,10 +202,21 @@ class WalkInState extends Equatable {
     added,
     advice,
     followUp,
+    departments,
+    departmentId,
+    todayOnly,
+    doctorQuery,
+    doctorByApp,
+    bookBy,
+    days,
+    waiting,
+    today,
+    missing,
   ];
 }
 
-/// The walk-in step (specs/004 T046): patient, doctor, the "how busy" line, then Add.
+/// The walk-in step (specs/004 T046): patient, specialty (the app picks the doctor on shift with the
+/// shortest queue), the "how busy" line, then Add.
 class WalkInCubit extends Cubit<WalkInState> {
   WalkInCubit({
     required this.branchId,
@@ -148,7 +228,10 @@ class WalkInCubit extends Cubit<WalkInState> {
     required this.watchDoctorBusyUsecase,
     required this.addWalkInUsecase,
     this.adviseVisitKindUsecase,
+    this.watchDayChoicesUsecase,
+    this.watchWaitingCountsUsecase,
     this.watchDepartmentsUsecase,
+    this.watchClinicRulesUsecase,
     this.watchBranchesUsecase,
   }) : super(const WalkInState());
 
@@ -161,9 +244,34 @@ class WalkInCubit extends Cubit<WalkInState> {
   final WatchDoctorBusyUsecase watchDoctorBusyUsecase;
   final AddWalkInUsecase addWalkInUsecase;
   final AdviseVisitKindUsecase? adviseVisitKindUsecase;
-
-  /// Optional: names the department and branch a rule comes from.
+  final WatchDayChoicesUsecase? watchDayChoicesUsecase;
+  final WatchWaitingCountsUsecase? watchWaitingCountsUsecase;
   final WatchDepartmentsUsecase? watchDepartmentsUsecase;
+  final WatchClinicRulesUsecase? watchClinicRulesUsecase;
+
+  late final DoctorBoard _board = DoctorBoard(
+    watchDayChoicesUsecase: watchDayChoicesUsecase,
+    watchWaitingCountsUsecase: watchWaitingCountsUsecase,
+    onDays: (String id, List<DayChoice> l) {
+      if (!isClosed) {
+        emit(state.copyWith(days: <String, List<DayChoice>>{...state.days, id: l}));
+        _pickFirstAvailable();
+      }
+    },
+    onWaiting: (Map<String, int> w) {
+      if (!isClosed) {
+        emit(state.copyWith(waiting: w));
+        _pickFirstAvailable();
+      }
+    },
+  );
+
+  /// The app still owes a choice of doctor (the rows are loading).
+  bool _pickPending = false;
+  StreamSubscription<dynamic>? _departments;
+  StreamSubscription<dynamic>? _clinic;
+
+  /// Optional: names the branch a rule comes from ("From the Nasr City branch").
   final WatchBranchesUsecase? watchBranchesUsecase;
 
   StreamSubscription<dynamic>? _doctors;
@@ -177,16 +285,6 @@ class WalkInCubit extends Cubit<WalkInState> {
   void start({String? doctorId, PatientSummaryEntity? patient}) {
     if (patient != null) {
       choosePatient(patient);
-    }
-    final WatchDepartmentsUsecase? deps = watchDepartmentsUsecase;
-    if (deps != null) {
-      _names.add(
-        deps(params: const NoParams()).listen((Either<Failure, List<DepartmentEntity>> r) {
-          if (!isClosed) {
-            r.fold((_) {}, (List<DepartmentEntity> l) => emit(state.copyWith(departments: l)));
-          }
-        }),
-      );
     }
     final WatchBranchesUsecase? branches = watchBranchesUsecase;
     if (branches != null) {
@@ -206,6 +304,25 @@ class WalkInCubit extends Cubit<WalkInState> {
         }),
       );
     }
+    _pickPending = doctorId == null;
+    emit(state.copyWith(today: today));
+    _departments = watchDepartmentsUsecase?.call(params: const NoParams()).listen((
+      Either<Failure, List<DepartmentEntity>> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (List<DepartmentEntity> l) {
+          emit(state.copyWith(departments: l));
+          _pickFirstAvailable();
+        });
+      }
+    });
+    _clinic = watchClinicRulesUsecase?.call(params: const NoParams()).listen((
+      Either<Failure, ClinicRules> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (ClinicRules c) => emit(state.copyWith(bookBy: c.visit.bookBy)));
+      }
+    });
     _doctors = watchDoctorsUsecase(params: const WatchDoctorsParams()).listen((
       Either<Failure, List<DoctorEntity>> r,
     ) {
@@ -220,9 +337,13 @@ class WalkInCubit extends Cubit<WalkInState> {
         if (state.doctor == null && doctorId != null) {
           final DoctorEntity? d = here.where((DoctorEntity x) => x.id == doctorId).firstOrNull;
           if (d != null) {
+            emit(state.copyWith(departmentId: () => d.departmentId));
             chooseDoctor(d);
           }
         }
+        final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
+        _board.watch(doctors: here, branchId: branchId, today: now.date, nowMin: now.minutes);
+        _pickFirstAvailable();
       });
     });
   }
@@ -243,8 +364,87 @@ class WalkInCubit extends Cubit<WalkInState> {
   }
 
   void choosePatient(PatientSummaryEntity? p) {
-    emit(state.copyWith(patient: () => p, results: const <PatientSummaryEntity>[]));
+    emit(
+      state.copyWith(
+        patient: () => p,
+        results: const <PatientSummaryEntity>[],
+        missing: () => null,
+      ),
+    );
     unawaited(_advise());
+  }
+
+  /// A specialty lists its doctors and the app picks the one on shift with the shortest queue.
+  void chooseDepartment(String? id) {
+    final DoctorEntity? d = state.doctor;
+    emit(state.copyWith(departmentId: () => id, todayOnly: false, doctorQuery: ''));
+    if (id == null) {
+      return;
+    }
+    if (d != null && (d.departmentId != id || state.doctorByApp)) {
+      _clearDoctor();
+    }
+    _pickPending = state.doctor == null;
+    _pickFirstAvailable();
+  }
+
+  /// "Today's doctors": only doctors on shift today, of every specialty.
+  void chooseTodayOnly(bool on) {
+    emit(state.copyWith(todayOnly: on, departmentId: () => null, doctorQuery: ''));
+    if (!on) {
+      return;
+    }
+    final DoctorEntity? d = state.doctor;
+    if (d != null && !state.picker.rows.any((DoctorOption o) => o.doctor.id == d.id)) {
+      _clearDoctor();
+    }
+    _pickPending = state.doctor == null;
+    _pickFirstAvailable();
+  }
+
+  /// The patient asked for a doctor by name.
+  void searchDoctors(String query) => emit(state.copyWith(doctorQuery: query));
+
+  void _clearDoctor() {
+    unawaited(_busy?.cancel());
+    unawaited(_settings?.cancel());
+    emit(
+      state.copyWith(
+        doctor: () => null,
+        doctorByApp: false,
+        busyLine: () => null,
+        full: false,
+        advice: () => null,
+        followUp: false,
+      ),
+    );
+  }
+
+  /// Chooses the doctor on shift today with the shortest queue, unless reception already chose.
+  void _pickFirstAvailable() {
+    if (!_pickPending) {
+      return;
+    }
+    if (state.doctor != null && !state.doctorByApp) {
+      _pickPending = false;
+      return;
+    }
+    final DoctorPicker p = state.picker;
+    // The queue must be known first: the choice goes to the shortest one.
+    final bool queueKnown = watchWaitingCountsUsecase == null || state.waiting != null;
+    if (p.rows.isEmpty || !p.settled || !queueKnown) {
+      return;
+    }
+    final DoctorOption? best = p.firstAvailable;
+    if (best == null) {
+      // Nothing narrows the list yet (no specialty): keep waiting for reception's tap.
+      _pickPending = p.specialtyId == null && !p.todayOnly;
+      return;
+    }
+    _pickPending = false;
+    if (best.doctor.id != state.doctor?.id) {
+      _setDoctor(best.doctor, byApp: true);
+    }
   }
 
   /// The clinic's working date, for "N days ago" in the advice.
@@ -272,12 +472,21 @@ class WalkInCubit extends Cubit<WalkInState> {
     }
   }
 
+  /// Reception taps a doctor ("the patient asked for Dr X").
   void chooseDoctor(DoctorEntity d) {
+    _pickPending = false;
+    _setDoctor(d, byApp: false);
+  }
+
+  void _setDoctor(DoctorEntity d, {required bool byApp}) {
     emit(
       state.copyWith(
         doctor: () => d,
+        doctorByApp: byApp,
+        doctorQuery: '',
         busyLine: () => null,
         full: false,
+        missing: () => null,
         failure: () => null,
         settingsDoctorId: () => null,
       ),
@@ -314,11 +523,24 @@ class WalkInCubit extends Cubit<WalkInState> {
   Future<void> add({bool anyway = false}) async {
     final PatientSummaryEntity? p = state.patient;
     final DoctorEntity? d = state.doctor;
-    // A doctor who takes no walk-ins is booked instead (the sheet offers it).
-    if (p == null || d == null || !state.policyReady || !state.takesWalkIns) {
+    if (p == null || d == null) {
+      // Say what is missing instead of a dead button (constitution VI).
+      emit(
+        state.copyWith(
+          missing: () => p == null
+              ? WalkInMissing.patient
+              : state.picker.waitsForSpecialty
+              ? WalkInMissing.specialty
+              : WalkInMissing.doctor,
+        ),
+      );
       return;
     }
-    emit(state.copyWith(busy: true, failure: () => null));
+    // A doctor who takes no walk-ins is booked instead (the sheet offers it).
+    if (!state.policyReady || !state.takesWalkIns) {
+      return;
+    }
+    emit(state.copyWith(busy: true, failure: () => null, missing: () => null));
     final Either<Failure, TicketEntity> r = await addWalkInUsecase(
       params: WalkInParams(
         member: member,
@@ -330,6 +552,7 @@ class WalkInCubit extends Cubit<WalkInState> {
         isFollowUp: state.followUp,
         followUpOf: state.followUp ? state.advice?.last?.visitId : null,
         kindSuggested: state.advice?.kind,
+        freeFollowUp: state.followUp && (state.advice?.free ?? false),
       ),
     );
     if (isClosed) {
@@ -351,6 +574,9 @@ class WalkInCubit extends Cubit<WalkInState> {
     for (final StreamSubscription<dynamic> s in _names) {
       await s.cancel();
     }
+    await _departments?.cancel();
+    await _clinic?.cancel();
+    await _board.close();
     return super.close();
   }
 }

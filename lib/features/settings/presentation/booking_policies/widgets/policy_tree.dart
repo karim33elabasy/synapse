@@ -31,6 +31,21 @@ String policyKeyLabelKey(PolicyKey k) => switch (k) {
   PolicyKey.waitLimitMin => BookingPolicyStrings.bpKeyWaitLimit,
 };
 
+/// The translation key of the explanation behind a policy key's info icon.
+String policyKeyInfoKey(PolicyKey k) => switch (k) {
+  PolicyKey.policy => BookingPolicyStrings.bpInfoPolicy,
+  PolicyKey.slotMinutes => BookingPolicyStrings.bpInfoSlot,
+  PolicyKey.periodMax => BookingPolicyStrings.bpInfoPeriodMax,
+  PolicyKey.allowOver => BookingPolicyStrings.bpInfoAllowOver,
+  PolicyKey.overMax => BookingPolicyStrings.bpInfoOverMax,
+  PolicyKey.lateAfterMin => BookingPolicyStrings.bpInfoLate,
+  PolicyKey.followUpDays => BookingPolicyStrings.bpInfoFollowUp,
+  PolicyKey.queueRule => BookingPolicyStrings.bpInfoQueueRule,
+  PolicyKey.walkInsBetween => BookingPolicyStrings.bpInfoWalkIns,
+  PolicyKey.workMode => BookingPolicyStrings.bpInfoWorkMode,
+  PolicyKey.waitLimitMin => BookingPolicyStrings.bpInfoWaitLimit,
+};
+
 /// Institution, then the branches, then each department with its doctors, then the doctors with no
 /// department. Each node lists the keys it sets itself.
 class PolicyTree extends StatelessWidget {

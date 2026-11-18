@@ -62,7 +62,12 @@ class VisitAdviceCard extends StatelessWidget {
       ),
     };
     final String verdict = a.kind == AppointmentKind.followUp
-        ? (a.free ? BookingStrings.adviceFree : BookingStrings.advicePaid).tr()
+        ? (a.free
+                  ? BookingStrings.adviceFree
+                  : a.fee == FollowUpFee.full
+                  ? BookingStrings.adviceFull
+                  : BookingStrings.advicePaid)
+              .tr()
         : BookingStrings.adviceNew.tr();
     return Container(
       key: ValueKey<String>('${keyPrefix}_advice'),

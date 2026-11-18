@@ -220,9 +220,10 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
       final SignedInMemberEntity? me = _find(members, current.member.memberId);
       // Somebody who vanished (signed out, disabled) or lost their PIN (reset by the Owner)
       // is locked out at once.
-      if (me == null || !me.hasPin) {
+      // The same when the server ended their saved sign-in: nothing they do would be saved.
+      if (me == null || !me.hasPin || me.sessionEnded) {
         onMemberChanged?.call(null);
-        emit(SessionLocked(lastMemberId: members.first.memberId, members: members));
+        emit(SessionLocked(lastMemberId: me?.memberId ?? members.first.memberId, members: members));
       }
       return;
     }

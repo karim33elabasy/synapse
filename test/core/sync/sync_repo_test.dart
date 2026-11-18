@@ -183,6 +183,18 @@ void main() {
       expect(_left(await _repo(t).retryIssue(issueId: id)), isA<NeedsInternetFailure>());
     });
 
+    test('after signing in again, changes set aside for a missing sign-in are sent', () async {
+      await _park(t, reason: SyncReasons.memberSessionMissing);
+      final IssueReplayerRef ref = IssueReplayerRef()..current = _Replayer(null);
+      expect(await _repo(t, replayer: ref).resendAfterSignIn('m1'), 1);
+      expect(await _openIssues(t), isEmpty);
+      // Another member's sign-in sends nothing of m1's, and a server refusal is left alone.
+      await _park(t, reason: SyncReasons.refusedByServer);
+      expect(await _repo(t, replayer: ref).resendAfterSignIn('m1'), 0);
+      expect(await _repo(t, replayer: ref).resendAfterSignIn('m2'), 0);
+      expect(await _openIssues(t), hasLength(1));
+    });
+
     test('discard needs sync.discard, and a reason', () async {
       await _park(t);
       final id = (await _openIssues(t)).single['id']! as String;

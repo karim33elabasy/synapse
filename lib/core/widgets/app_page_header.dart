@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 
 /// Screen title at the start, exactly one primary action at the end.
 class AppPageHeader extends StatelessWidget {
@@ -10,6 +11,7 @@ class AppPageHeader extends StatelessWidget {
     this.subtitle,
     this.primaryAction,
     this.leading,
+    this.help,
     super.key,
   });
 
@@ -17,6 +19,9 @@ class AppPageHeader extends StatelessWidget {
   final String? subtitle;
   final Widget? primaryAction;
   final Widget? leading;
+
+  /// The explanation behind the info icon after the title: what this screen is for.
+  final String? help;
 
   @override
   Widget build(BuildContext context) {
@@ -31,11 +36,22 @@ class AppPageHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.type.headline.copyWith(color: c.textPrimary),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.headline.copyWith(color: c.textPrimary),
+                      ),
+                    ),
+                    if (help != null) ...<Widget>[
+                      const SizedBox(width: AppSizes.s4),
+                      AppInfoTip(title: title, body: help!),
+                    ],
+                  ],
                 ),
                 if (subtitle != null)
                   Text(subtitle!, style: context.type.body.copyWith(color: c.textSecondary)),

@@ -13,9 +13,8 @@ import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
-import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
-import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
@@ -177,10 +176,10 @@ class _RulesRepo implements ClinicRulesRepo {
   dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
 }
 
-class _BookingRepo implements BookingRepo {
+class _Policy implements PolicyRepository {
   @override
-  Stream<Either<Failure, BookingSettings?>> watchDoctorSettings(String d, BookingSettings f) =>
-      _one<BookingSettings?>(null);
+  Stream<BookingSettings> watchFor({required String? branchId, required String doctorId}) =>
+      Stream<BookingSettings>.value(const BookingSettings());
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
@@ -201,7 +200,7 @@ QueueCubit _cubit(_QueueRepo queue, _RulesRepo rules, _DoctorsRepo doctors) => Q
   watchQueueUsecase: WatchQueueUsecase(repo: queue),
   watchQueueMovesUsecase: WatchQueueMovesUsecase(repo: queue),
   watchDoctorsUsecase: WatchDoctorsUsecase(repo: doctors),
-  watchBookingSettingsUsecase: WatchBookingSettingsUsecase(repo: _BookingRepo(), rules: rules),
+  policy: _Policy(),
   reconcileTicketsUsecase: ReconcileTicketsUsecase(repo: queue),
   arriveUsecase: ArriveUsecase(repo: queue),
   undoArrivalUsecase: UndoArrivalUsecase(repo: queue),
@@ -209,6 +208,8 @@ QueueCubit _cubit(_QueueRepo queue, _RulesRepo rules, _DoctorsRepo doctors) => Q
   setTicketStageUsecase: SetTicketStageUsecase(repo: queue),
   moveTicketUsecase: MoveTicketUsecase(repo: queue),
   setUrgentUsecase: SetUrgentUsecase(repo: queue),
+  roomStepUsecase: RoomStepUsecase(repo: queue),
+  undoRoomUsecase: UndoRoomUsecase(repo: queue),
 );
 
 void main() {

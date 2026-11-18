@@ -29,6 +29,9 @@ AppointmentEntity appt(
   String id, {
   int? start,
   AppointmentStatus status = AppointmentStatus.booked,
+  String date = '2026-11-17',
+  String? name,
+  String? phone,
 }) => AppointmentEntity(
   id: id,
   branchId: 'b1',
@@ -36,9 +39,12 @@ AppointmentEntity appt(
   contactId: 'c-$id',
   kind: AppointmentKind.newVisit,
   source: AppointmentSource.desk,
-  date: '2026-11-17',
+  date: date,
   status: status,
   startsMin: start,
+  patientName: name,
+  patientPhone: phone,
+  doctorName: 'Dr Hany',
 );
 
 DeskSnapshot snap({
@@ -50,6 +56,7 @@ DeskSnapshot snap({
   List<ApprovalLite> approvals = const <ApprovalLite>[],
   Set<String> needs = const <String>{},
   List<String> tomorrow = const <String>[],
+  List<AppointmentEntity> tomorrowAppts = const <AppointmentEntity>[],
   bool cashClosed = false,
   bool feeDue = false,
 }) => DeskSnapshot(
@@ -63,6 +70,7 @@ DeskSnapshot snap({
   approvals: approvals,
   needsCompletion: needs,
   unconfirmedTomorrow: tomorrow,
+  tomorrowAppts: tomorrowAppts,
   cashNotOpened: cashClosed,
   feeDue: feeDue,
 );

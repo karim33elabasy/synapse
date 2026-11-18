@@ -1,8 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -10,6 +12,10 @@ import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 
 /// The follow-up policy of one level (clinic, specialty or doctor): mode, days, fee and free limit
 /// (specs/visit-flow §3.3). With [inheritLabel] the level may follow the one above (the value is null).
+///
+/// The fee is one of three: free, a reduced fee (the price of the specialty's follow-up service) or the
+/// full fee (the consultation's price). The level that knows the prices passes them as [reducedInfo] and
+/// [fullInfo], and offers [onReducedAction] when the reduced price is missing.
 class FollowUpFields extends StatefulWidget {
   const FollowUpFields({
     required this.initial,
@@ -17,8 +23,26 @@ class FollowUpFields extends StatefulWidget {
     this.inheritLabel,
     this.inheritHint,
     this.enabled = true,
+    this.reducedInfo,
+    this.reducedWarning = false,
+    this.reducedActionLabel,
+    this.onReducedAction,
+    this.fullInfo,
     super.key,
   });
+
+  /// Shown under "Reduced fee" (the follow-up price, or that it is missing); null = the general hint.
+  final String? reducedInfo;
+
+  /// [reducedInfo] says something is missing (shown in the warning colour).
+  final bool reducedWarning;
+
+  /// A button under "Reduced fee" (set the follow-up price, or add the follow-up service).
+  final String? reducedActionLabel;
+  final VoidCallback? onReducedAction;
+
+  /// Shown under "Full fee" (the consultation price); null = the general hint.
+  final String? fullInfo;
 
   /// Null = this level inherits (only offered with [inheritLabel]).
   final FollowUpPolicy? initial;
@@ -145,8 +169,33 @@ class _FollowUpFieldsState extends State<FollowUpFields> {
                 value: FollowUpFee.paid,
                 label: BookingStrings.fuFeePaid.tr(),
               ),
+              AppSegment<FollowUpFee>(
+                value: FollowUpFee.full,
+                label: BookingStrings.fuFeeFull.tr(),
+              ),
             ],
           ),
+          _FeeNote(
+            key: const ValueKey<String>('fu_fee_note'),
+            text: switch (_fee) {
+              FollowUpFee.free => BookingStrings.fuFeeFreeHint.tr(),
+              FollowUpFee.paid => widget.reducedInfo ?? BookingStrings.fuFeeReducedHint.tr(),
+              FollowUpFee.full => widget.fullInfo ?? BookingStrings.fuFeeFullHint.tr(),
+            },
+            warning: _fee == FollowUpFee.paid && widget.reducedWarning,
+          ),
+          if (_fee == FollowUpFee.paid &&
+              widget.reducedActionLabel != null &&
+              widget.onReducedAction != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton(
+                key: const ValueKey<String>('fu_reduced_action'),
+                label: widget.reducedActionLabel!,
+                variant: AppButtonVariant.secondary,
+                onPressed: widget.enabled ? widget.onReducedAction : null,
+              ),
+            ),
           if (_fee == FollowUpFee.free)
             AppTextField(
               key: const ValueKey<String>('fu_max_free'),
@@ -160,6 +209,23 @@ class _FollowUpFieldsState extends State<FollowUpFields> {
             ),
         ],
       ],
+    );
+  }
+}
+
+/// One line under the fee choice: what that choice charges.
+class _FeeNote extends StatelessWidget {
+  const _FeeNote({required this.text, required this.warning, super.key});
+
+  final String text;
+  final bool warning;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return Text(
+      text,
+      style: context.type.caption.copyWith(color: warning ? c.warning : c.textSecondary),
     );
   }
 }

@@ -12,6 +12,7 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_hint.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/features/settings/presentation/booking_policies/manager/booking_policies_cubit.dart';
 import 'package:synapse/features/settings/presentation/booking_policies/widgets/policy_tree.dart';
@@ -138,9 +139,13 @@ class _KeyRow extends StatelessWidget {
         Row(
           children: <Widget>[
             Expanded(
-              child: Text(
-                policyKeyLabelKey(keyId).tr(),
-                style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppInfoLabel(
+                  label: policyKeyLabelKey(keyId).tr(),
+                  help: policyKeyInfoKey(keyId).tr(),
+                  style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+                ),
               ),
             ),
             AppStatusChip(label: tag, tone: overridden ? AppTone.info : AppTone.neutral),

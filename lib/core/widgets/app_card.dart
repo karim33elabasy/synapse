@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 
 /// A flat surface with a border (depth level 0).
 class AppCard extends StatelessWidget {
@@ -31,12 +32,22 @@ class AppCard extends StatelessWidget {
 
 /// A titled card: section header with an optional action, then content.
 class AppSection extends StatelessWidget {
-  const AppSection({required this.title, required this.child, this.icon, this.action, super.key});
+  const AppSection({
+    required this.title,
+    required this.child,
+    this.icon,
+    this.action,
+    this.help,
+    super.key,
+  });
 
   final String title;
   final Widget child;
   final IconData? icon;
   final Widget? action;
+
+  /// The explanation behind the info icon after the title.
+  final String? help;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +64,14 @@ class AppSection extends StatelessWidget {
                 const SizedBox(width: AppSizes.s8),
               ],
               Expanded(
-                child: Text(title, style: context.type.subtitle.copyWith(color: c.textPrimary)),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppInfoLabel(
+                    label: title,
+                    help: help,
+                    style: context.type.subtitle.copyWith(color: c.textPrimary),
+                  ),
+                ),
               ),
               ?action,
             ],

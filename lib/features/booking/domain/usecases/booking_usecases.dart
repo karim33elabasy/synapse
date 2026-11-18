@@ -14,10 +14,13 @@ import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
 import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
+import 'package:synapse/features/booking/domain/rules/doctor_choice.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+
+export 'package:synapse/features/booking/domain/rules/doctor_choice.dart' show DayChoice;
 
 bool _canBook(CurrentMember? m) => m != null && m.can(Permission.appointmentsManage);
 
@@ -362,6 +365,19 @@ class WatchDayCalendarUsecase
           );
 }
 
+/// One doctor's bookings on one day, live ("what does Dr X have today?" in the Book sheet).
+class WatchDoctorDayUsecase
+    extends StreamUsecase<List<AppointmentEntity>, ({String doctorId, DateTime day})> {
+  const WatchDoctorDayUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Stream<Either<Failure, List<AppointmentEntity>>> call({
+    required ({String doctorId, DateTime day}) params,
+  }) => repo.watchDoctorDay(params.doctorId, params.day);
+}
+
 class WatchDoctorWeekUsecase
     extends StreamUsecase<List<AppointmentEntity>, ({String doctorId, DateTime weekStart})> {
   const WatchDoctorWeekUsecase({required this.repo});
@@ -462,23 +478,6 @@ class WatchClashesUsecase extends StreamUsecase<List<Clash>, ({String branchId, 
   }
 }
 
-/// One day of the Book sheet's day picker.
-class DayChoice {
-  const DayChoice({required this.day, required this.works, required this.free, this.open = false});
-
-  final DateTime day;
-
-  /// The doctor has hours that day at the branch.
-  final bool works;
-
-  /// Free times left (0 when full or not working). For a period or booking-order doctor: the
-  /// places left in the day's periods.
-  final int free;
-
-  /// A period or booking-order doctor with no maximum per period: the day has room without a count.
-  final bool open;
-}
-
 class DayChoicesParams {
   const DayChoicesParams({
     required this.doctorId,
@@ -536,7 +535,7 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
                       .toList();
                   if (bs.policy == BookingPolicy.period ||
                       bs.policy == BookingPolicy.bookingOrder) {
-                    final ({int free, bool open}) places = _placesLeft(
+                    final ({int free, bool open, int? firstMin}) places = _placesLeft(
                       periods,
                       booked,
                       bs.periodMax,
@@ -547,18 +546,24 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
                       works: periods.isNotEmpty,
                       free: places.free,
                       open: places.open,
+                      firstFreeMin: places.firstMin,
                     );
                   }
-                  final int free = periods.isEmpty
-                      ? 0
+                  final List<FreeTime> free = periods.isEmpty
+                      ? const <FreeTime>[]
                       : FreeTimes.of(
                           periods: periods,
                           booked: booked,
                           minutes: minutes,
                           settings: bs,
                           notBeforeMin: i == 0 ? params.nowMin : null,
-                        ).length;
-                  return DayChoice(day: day, works: periods.isNotEmpty, free: free);
+                        );
+                  return DayChoice(
+                    day: day,
+                    works: periods.isNotEmpty,
+                    free: free.length,
+                    firstFreeMin: free.isEmpty ? null : free.first.startsMin,
+                  );
                 }(),
             ];
           }),
@@ -570,7 +575,7 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
 
 /// Places left in a period doctor's day: the periods not over yet, each up to its maximum
 /// (walk-ins and cancelled bookings take no place). No maximum means the day is simply open.
-({int free, bool open}) _placesLeft(
+({int free, bool open, int? firstMin}) _placesLeft(
   List<PeriodEntity> periods,
   List<AppointmentEntity> booked,
   int? max, {
@@ -578,18 +583,23 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
 }) {
   int free = 0;
   bool open = false;
+  int? firstMin;
   for (final PeriodEntity p in periods) {
     if (notBeforeMin != null && p.startsMin + p.lengthMin <= notBeforeMin) {
       continue;
     }
     if (max == null) {
       open = true;
+      firstMin ??= p.startsMin;
       continue;
     }
     final int taken = booked
         .where((AppointmentEntity a) => a.periodId == p.id && a.status.isLive)
         .length;
-    free += taken >= max ? 0 : max - taken;
+    if (taken < max) {
+      free += max - taken;
+      firstMin ??= p.startsMin;
+    }
   }
-  return (free: free, open: open);
+  return (free: free, open: open, firstMin: firstMin);
 }

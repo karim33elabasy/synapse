@@ -2,6 +2,9 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/room_signals_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/policy_repository.dart';
+import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/desk/data/local_desk_datasource.dart';
@@ -17,6 +20,7 @@ class RoomRepositoryImpl implements RoomRepository {
     required this.desk,
     required this.identity,
     required this.clock,
+    this.policy,
   });
 
   final AppDatabase db;
@@ -26,9 +30,22 @@ class RoomRepositoryImpl implements RoomRepository {
   final CurrentIdentity identity;
   final ClockService clock;
 
+  /// The doctor's booking policy: the room lists the next patients by the same `queue_rule` as
+  /// the Desk and the Queue tab. Without it the room uses the default order.
+  final PolicyRepository? policy;
+
   @override
-  Stream<RoomView> watch(String doctorId, String branchId, DateTime date) =>
-      desk.watch(branchId, date).map((DeskSnapshot s) => roomView(s, doctorId));
+  Stream<RoomView> watch(String doctorId, String branchId, DateTime date) {
+    final PolicyRepository? p = policy;
+    if (p == null) {
+      return desk.watch(branchId, date).map((DeskSnapshot s) => roomView(s, doctorId));
+    }
+    return combineLatest2(
+      desk.watch(branchId, date),
+      p.watchFor(branchId: branchId, doctorId: doctorId),
+      (DeskSnapshot s, BookingSettings b) => roomView(s, doctorId, rule: b.queueRule),
+    );
+  }
 
   @override
   Future<void> setReady(String doctorId, String branchId) {

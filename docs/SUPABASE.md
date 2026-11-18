@@ -632,6 +632,33 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 | `pg_cron` (1B, Phase 2) | Enable the extension in a migration; jobs are created in migrations too, so they exist in every environment |
 | Edge Functions (Phase 2) | Secrets with `supabase secrets set`; never in the repo |
 
+### A change "saves" and then goes back to what it was (beta fix, 2026-11-17)
+
+Seen on the dev clinic: a flag, a patient edit or an arrival showed for a second and then reverted.
+PowerSync only applies a download when the upload queue is empty, so a change that was **set aside**
+("Needs attention") is undone on screen by the next checkpoint. Three causes were found:
+
+1. **The member's sign-in had ended on the server** (the Owner's password was reset on 14 Nov, which
+   ends every session of that user). The PIN still opened the app, the uploader found no session for
+   the author, and every change was set aside as `member_session_missing`. Check with
+   `select user_id, created_at, refreshed_at from auth.sessions` and the edge logs (no `merge_row` /
+   `merge_contact` calls while the member is working). Fix in the app: an ended sign-in is recorded in
+   `member_sessions.session_ended`, the lock screen asks for the password once, and signing in sends
+   the changes that were set aside.
+2. **`audit_log` has no select policy**, and PostgREST's "insert or ignore" (`on conflict (id) do
+   nothing`) makes Postgres check the read rule too: every audit row a PC sent was refused with 42501
+   and its whole transaction was set aside. The app now sends audit rows with a plain insert and
+   treats 23505 as "already sent". Do not add `on conflict` to inserts into tables members cannot read.
+3. **Audit checks missing values**: `merge_row` audits a flag change with entity `contact_flags`, and
+   the conflict sheet writes `conflict_kept_both` / `conflict_moved` / `conflict_renumbered`; neither
+   was in the checks (23514). Migration `20261122100000_audit_flags_conflicts` adds them. When a new
+   audit entity or action is written anywhere, extend both checks in the same migration.
+
+How to test a rule as a member without the app: in one `do $$ ... $$` block set
+`request.jwt.claims` (`{"sub": "<auth user id>", "role": "authenticated"}`) and `role` to
+`authenticated` with `set_config(..., true)`, call the function, then `raise exception` with the
+results so everything rolls back.
+
 ## 10. Change log
 
 | Date | Slice | What changed |
@@ -673,3 +700,13 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 - Error keys: `not_your_room` (a room-only member writing for another doctor), `doctor_already_linked`, `forbidden`, `invalid_input`, `member_not_found`.
 - Merge: `merge_row_booking` carries the new columns across a patient merge.
 | 2026-11-17 | 010 | Booking policies, conflicts, room: 14 migrations, 3 tables, staff_set_doctor; sync config extended (owner deploys it) |
+| 2026-11-17 | beta | Migration `audit_flags_conflicts` applied to dev: `audit_log` accepts entity `contact_flags` and the three conflict actions. Checked as the receptionist in a rolled-back block: book, arrive, ticket, call/in room/done, visit, flag, alert and patient edit are all accepted |
+
+## Follow-up fee and checkout dues (beta feedback)
+
+- `20261122110000_follow_up_fee_full.sql` (**not applied yet**): `follow_up_policy_ok` accepts `fee = 'full'`
+  (`paid` stays the reduced fee, the follow-up service's price); `visits.follow_up_fee` accepts `full`;
+  `doctors.follow_up jsonb` (the doctor's own rule, same shape, written through `merge_row`, `doctors.manage`);
+  `set_clinic_rules` accepts the boolean `money.old_dues_at_checkout`.
+- Sync: `doctors.follow_up` added to `powersync/sync-config.yaml` (the owner deploys it).
+| 2026-11-18 | visit flow | Follow-up fee free / reduced / full, doctor's own follow-up rule, old dues at checkout: 1 migration (apply it), sync config extended |

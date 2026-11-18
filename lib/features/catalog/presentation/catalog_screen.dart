@@ -413,6 +413,7 @@ class _SpecialtyPane extends StatelessWidget {
             key: const ValueKey<String>('show_turned_off'),
             value: state.includeInactive,
             label: CatalogStrings.showTurnedOff.tr(),
+            help: CatalogStrings.infoShowOff.tr(),
             onChanged: (bool _) => cubit.toggleInactive(),
           ),
           if (canManage)
@@ -526,6 +527,9 @@ class _ServicesPane extends StatelessWidget {
                     member: member,
                     createCubit: createManageCubit,
                     languageCode: lang,
+                    services: state.services,
+                    currency: currency,
+                    onPrice: onPrice,
                   ),
                 ),
                 AppButton(

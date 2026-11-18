@@ -4,23 +4,8 @@ import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/widgets/edit_patient_sheet.dart';
-import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
-import 'package:synapse/features/queue/presentation/queue_factory.dart';
-import 'package:synapse/features/queue/presentation/walk_in_sheet.dart';
 
-/// F2: a walk-in. Reuses the queue's walk-in sheet (patient, doctor, visit kind).
-Future<TicketEntity?> showDeskWalkIn(BuildContext context, {String? doctorId}) async {
-  final QueueFactory? f = readOptional<QueueFactory>(context);
-  if (f == null || !f.canManage) {
-    return null;
-  }
-  return showWalkInSheet(
-    context,
-    createCubit: f.createWalkInCubit,
-    doctorId: doctorId,
-    onNewPatient: newPatientCallback(context),
-  );
-}
+// F2 (a walk-in) is the queue's own flow: `openWalkInSheet` in queue_screen.dart.
 
 /// F3: a phone booking. The Book sheet takes name + phone (quick register creates a contact that
 /// needs completion), the doctor and the day, and shows the doctor's policy view.

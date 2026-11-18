@@ -18,11 +18,13 @@ import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
 import 'package:synapse/features/queue/data/datasources/queue_sql.dart';
 import 'package:synapse/features/queue/data/models/ticket_model.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
 
 /// Arrivals, tickets and moves on this PC (specs/004 T039). Each action is one transaction with its
@@ -201,11 +203,19 @@ class LocalQueueDatasource {
           throw const PeriodFullFailure();
         }
       }
+      // A walk-in pays when added, like a booked patient pays on arrival: the visit opens with the
+      // doctor's consultation (or follow-up) service, so the arrival step can bill it.
+      final String? itemId = p.freeFollowUp
+          ? null
+          : await _entryService(tx, p.doctorId, followUp: p.isFollowUp);
       final String id = await tx.insert(Tables.appointments, <String, Object?>{
         AppointmentsCols.branchId: p.branchId,
         AppointmentsCols.doctorId: p.doctorId,
         AppointmentsCols.contactId: p.contactId,
+        AppointmentsCols.itemId: itemId,
         AppointmentsCols.kind: AppointmentKind.walkIn.value,
+        // The server requires walk-ins to carry booking_mode 'walk_in' (no clock time).
+        AppointmentsCols.bookingMode: AppointmentBookingMode.walkIn.value,
         AppointmentsCols.source: AppointmentSource.desk.value,
         AppointmentsCols.date: ScheduleModel.formatDate(now.date),
         AppointmentsCols.status: AppointmentStatus.arrived.value,
@@ -238,12 +248,41 @@ class LocalQueueDatasource {
         source: AppointmentSource.desk,
         date: ScheduleModel.formatDate(now.date),
         status: AppointmentStatus.arrived,
+        bookingMode: AppointmentBookingMode.walkIn,
       );
-      return _insertTicket(tx, a: a, dueKey: now.minutes.toDouble(), onTime: false);
+      final TicketEntity t = await _insertTicket(
+        tx,
+        a: a,
+        dueKey: now.minutes.toDouble(),
+        onTime: false,
+      );
+      // The same step a booked arrival takes: the fee invoice when the clinic bills on arrival.
+      await hooks?.arrived(tx, id);
+      return t;
     });
   }
 
-  /// Appointments and walk-ins of the doctor in the period running now (or the next one today).
+  /// The service a walk-in visit opens with: the follow-up service of the doctor's specialty for a
+  /// follow-up, else its consultation. Null when the clinic has none (billed at checkout instead).
+  Future<String?> _entryService(DbTransaction tx, String doctorId, {required bool followUp}) async {
+    for (final String type in <String>[if (followUp) 'follow_up', 'consultation']) {
+      final DbRow? row = await tx.getOptional(
+        'SELECT c.id AS id FROM ${Tables.catalogItems} c '
+        'JOIN ${Tables.doctors} d ON d.id = ? AND d.department_id = c.department_id '
+        "WHERE c.kind = 'service' AND c.service_type = ? AND c.is_active = 1 "
+        'AND c.deleted_at IS NULL ORDER BY c.created_at LIMIT 1',
+        <Object?>[doctorId, type],
+      );
+      if (row != null) {
+        return row['id'] as String?;
+      }
+    }
+    return null;
+  }
+
+  /// Bookings of the doctor in the period running now (or the next one today): fixed times that
+  /// start in it and period / booking-order bookings of it. Walk-ins take no place (spec 010:
+  /// "walk-ins do not count toward a period's maximum"), nor do cancelled or no-show bookings.
   Future<int> _countInPeriod(
     DbTransaction tx,
     String doctorId,
@@ -274,22 +313,28 @@ class LocalQueueDatasource {
       doctorId,
       date,
     ])).map(AppointmentModel.fromRow).toList();
-    final int fixed = FreeTimes.countIn(current, booked);
-    final int start = current.startsMin;
-    final int end = start + current.lengthMin;
-    final int walkIns = (await tx.getAll(QueueSql.doctorTickets, <Object?>[doctorId, date]))
-        .map(TicketModel.fromRow)
-        .where((TicketEntity t) => !t.bookedOnTime && t.bookedStartsMin == null)
-        .where((TicketEntity t) => t.dueKey >= start && t.dueKey < end)
+    final int fixed = FreeTimes.countIn(
+      current,
+      booked.where((AppointmentEntity a) => a.kind != AppointmentKind.walkIn).toList(),
+    );
+    final String periodId = current.id;
+    final int inPeriod = booked
+        .where(
+          (AppointmentEntity a) =>
+              a.periodId == periodId &&
+              a.startsMin == null &&
+              a.kind != AppointmentKind.walkIn &&
+              a.status.isLive,
+        )
         .length;
-    return fixed + walkIns;
+    return fixed + inPeriod;
   }
 
   /// Undoes an arrival before the call: the number is retired, the appointment goes back.
   Future<void> undoArrival(TicketActionParams p) {
     return db.writeTransaction((DbTransaction tx) async {
       final TicketEntity t = p.ticket;
-      if (t.status != TicketStatus.waiting) {
+      if (!QueueSteps.allowed(await _stored(tx, t.id), QueueStep.undoArrival)) {
         throw const NotCallableFailure();
       }
       if ((p.reasonCode ?? '').isEmpty) {
@@ -332,6 +377,10 @@ class LocalQueueDatasource {
         throw const NotCallableFailure();
       }
       final TicketEntity t = p.ordered.first;
+      // Another PC (the Desk) may have sent this patient in already.
+      if (!QueueSteps.allowed(await _stored(tx, t.id), QueueStep.call)) {
+        throw const NotCallableFailure();
+      }
       await tx.update(Tables.queueTickets, t.id, <String, Object?>{
         QueueTicketsCols.status: TicketStatus.called.value,
         QueueTicketsCols.calledAt: _stamp,
@@ -345,51 +394,52 @@ class LocalQueueDatasource {
     });
   }
 
-  Future<void> setStage(StageParams p) {
-    return db.writeTransaction((DbTransaction tx) async {
-      final TicketEntity t = p.ticket;
-      final String at = _stamp;
-      switch (p.stage) {
-        case TicketStage.inRoom:
-          if (t.status != TicketStatus.waiting && t.status != TicketStatus.called) {
-            throw const NotCallableFailure();
-          }
-          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
-            QueueTicketsCols.status: TicketStatus.inRoom.value,
-            QueueTicketsCols.inRoomAt: at,
-          });
-          await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
-            AppointmentsCols.status: AppointmentStatus.inRoom.value,
-          });
-          await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_in_room');
-        case TicketStage.done:
-          if (t.status == TicketStatus.done || t.status == TicketStatus.left) {
-            throw const NotCallableFailure();
-          }
-          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
-            QueueTicketsCols.status: TicketStatus.done.value,
-            QueueTicketsCols.doneAt: at,
-          });
-          await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
-            AppointmentsCols.status: AppointmentStatus.done.value,
-          });
-          await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_done');
-        case TicketStage.left:
-          if (t.status == TicketStatus.done || t.status == TicketStatus.left) {
-            throw const NotCallableFailure();
-          }
-          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
-            QueueTicketsCols.status: TicketStatus.left.value,
-            QueueTicketsCols.doneAt: at,
-          });
-          // The patient left without the visit: the appointment counts as "didn't come"
-          // (needs appointments.manage on the server; the receptionist role has it).
-          await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
-            AppointmentsCols.status: AppointmentStatus.noShow.value,
-          });
-          await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_left');
-        case TicketStage.calledLater:
-          if (t.status != TicketStatus.called) {
+  /// The room writer: the one place that moves patients in and out of the room (the Desk uses it
+  /// too), so both screens always agree.
+  QueueRoomWriter get room => QueueRoomWriter(db: db, clock: clock);
+
+  /// "Next in" / "Send in" / "Out" as one plan (with a 5-second Undo token).
+  Future<NextInResult> applyRoomPlan(NextInPlan plan) => room.apply(plan);
+
+  Future<NextInResult> markOut(String doctorId, String ticketId) => room.out(doctorId, ticketId);
+
+  Future<NextInResult> markLeft(String ticketId) => room.left(ticketId);
+
+  Future<bool> undoRoom(String token) => room.undo(token);
+
+  static void _mustBeDone(NextInResult r) {
+    if (r is! Done) {
+      throw const NotCallableFailure();
+    }
+  }
+
+  Future<void> setStage(StageParams p) async {
+    final TicketEntity t = p.ticket;
+    switch (p.stage) {
+      case TicketStage.inRoom:
+        final List<TicketEntity> mine = (await db.getAll(QueueSql.doctorTickets, <Object?>[
+          t.doctorId,
+          t.date,
+        ])).map(TicketModel.fromRow).toList();
+        _mustBeDone(
+          await room.apply(
+            planRoom(
+              tickets: mine,
+              doctorId: t.doctorId,
+              expectedInRoomTicketId: QueueLine.inRoom(mine, t.doctorId)?.id,
+              rule: p.rule,
+              clinicMinute: p.clinicMinute,
+              sendIn: t.id,
+            ),
+          ),
+        );
+      case TicketStage.done:
+        _mustBeDone(await room.out(t.doctorId, t.id));
+      case TicketStage.left:
+        _mustBeDone(await room.left(t.id));
+      case TicketStage.calledLater:
+        await db.writeTransaction((DbTransaction tx) async {
+          if (!QueueSteps.allowed(t.status, QueueStep.callLater)) {
             throw const NotCallableFailure();
           }
           final double key = QueueOrder.afterNext(p.ordered, t, p.rule, p.clinicMinute);
@@ -399,14 +449,14 @@ class LocalQueueDatasource {
             QueueTicketsCols.pinned: 1,
           });
           await _move(tx, t, QueueMoveAction.calledLater, t.dueKey, key, null, null);
-      }
-    });
+        });
+    }
   }
 
   Future<void> move(MoveParams p) {
     return db.writeTransaction((DbTransaction tx) async {
       final TicketEntity t = p.ticket;
-      if (t.status != TicketStatus.waiting) {
+      if (!QueueSteps.allowed(await _stored(tx, t.id), QueueStep.move)) {
         throw const NotCallableFailure();
       }
       if ((p.reasonCode ?? '').isEmpty) {
@@ -452,6 +502,15 @@ class LocalQueueDatasource {
         'urgent': p.urgent,
       }, p.reasonText ?? p.reasonCode);
     });
+  }
+
+  /// The ticket's stage as stored now (inside the transaction), not as the screen last saw it.
+  Future<TicketStatus> _stored(DbTransaction tx, String id) async {
+    final DbRow? r = await tx.getOptional(
+      'SELECT status FROM ${Tables.queueTickets} WHERE id = ?',
+      <Object?>[id],
+    );
+    return r == null ? TicketStatus.undone : TicketStatus.fromValue(r['status']);
   }
 
   Future<void> _move(

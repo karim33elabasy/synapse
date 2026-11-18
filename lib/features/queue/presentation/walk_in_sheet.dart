@@ -10,15 +10,16 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
-import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/widgets/booking_rules_card.dart';
+import 'package:synapse/features/booking/presentation/widgets/doctor_picker_field.dart';
 import 'package:synapse/features/booking/presentation/widgets/visit_advice_card.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
@@ -146,21 +147,31 @@ class _WalkInSheetState extends State<_WalkInSheet> {
       listener: (BuildContext context, WalkInState state) => widget.onClose(state.added),
       builder: (BuildContext context, WalkInState state) {
         final WalkInCubit cubit = context.read<WalkInCubit>();
+        // A doctor who takes no walk-ins is booked instead; otherwise Add says what is missing.
         final bool noWalkIns = state.policyReady && !state.takesWalkIns;
-        final bool ready =
-            state.patient != null &&
-            state.doctor != null &&
-            state.policyReady &&
-            !noWalkIns &&
-            !state.busy;
+        final bool ready = !state.busy && !noWalkIns;
         return AppSideSheet(
           title: QueueStrings.walkIn.tr(),
           closeTooltip: CommonStrings.back.tr(),
           onCloseRequested: () => widget.onClose(null),
           footer: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
             spacing: AppSizes.s12,
             children: <Widget>[
+              if (state.missing != null)
+                Expanded(
+                  child: AppStatusChip(
+                    key: const ValueKey<String>('walk_in_missing'),
+                    label: switch (state.missing!) {
+                      WalkInMissing.patient => BookingStrings.needPatient,
+                      WalkInMissing.specialty => BookingStrings.needSpecialty,
+                      WalkInMissing.doctor => BookingStrings.needDoctor,
+                    }.tr(),
+                    tone: AppTone.warning,
+                    icon: AppIcons.warning,
+                  ),
+                )
+              else
+                const Spacer(),
               if (state.full && state.settings.allowOver)
                 AppButton(
                   key: const ValueKey<String>('walk_in_anyway'),
@@ -227,14 +238,15 @@ class _WalkInSheetState extends State<_WalkInSheet> {
                     ),
                   ),
               ],
-              AppSelect<DoctorEntity>(
-                key: const ValueKey<String>('walk_in_doctor'),
-                label: QueueStrings.doctor.tr(),
-                items: state.doctors,
-                labelOf: (DoctorEntity d) => d.displayName,
-                value: state.doctor,
-                placeholder: QueueStrings.doctor.tr(),
-                onChanged: cubit.chooseDoctor,
+              DoctorPickerField(
+                keyPrefix: 'walk_in',
+                picker: state.picker,
+                selected: state.doctor,
+                byApp: state.doctorByApp,
+                onSpecialty: cubit.chooseDepartment,
+                onTodayOnly: cubit.chooseTodayOnly,
+                onSearch: cubit.searchDoctors,
+                onDoctor: cubit.chooseDoctor,
               ),
               if (state.policyReady) _rules(context, state),
               if (noWalkIns) _noWalkIns(context, state),

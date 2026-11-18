@@ -329,6 +329,7 @@ class MoneySettings extends Equatable {
     this.footerEn = '',
     this.showBalance = true,
     this.showListPrice = false,
+    this.oldDuesAtCheckout = true,
   });
 
   final bool feeDueOnArrival;
@@ -343,6 +344,10 @@ class MoneySettings extends Equatable {
   final String footerEn;
   final bool showBalance;
   final bool showListPrice;
+
+  /// At checkout, what the patient owes from earlier visits is added to today's payment (the
+  /// receptionist can untick it).
+  final bool oldDuesAtCheckout;
 
   /// Reads the `money` object of `organizations.settings`; any missing key keeps its default.
   /// [currencyExponent]: decimals of the clinic currency, which sets the default rounding step.
@@ -364,6 +369,7 @@ class MoneySettings extends Equatable {
       footerEn: lang(m['receipt_footer'])['en'] as String? ?? '',
       showBalance: m['show_balance'] as bool? ?? true,
       showListPrice: m['show_list_price'] as bool? ?? false,
+      oldDuesAtCheckout: m['old_dues_at_checkout'] as bool? ?? true,
     );
   }
 
@@ -378,6 +384,7 @@ class MoneySettings extends Equatable {
     'receipt_footer': <String, String>{'ar': footerAr, 'en': footerEn},
     'show_balance': showBalance,
     'show_list_price': showListPrice,
+    'old_dues_at_checkout': oldDuesAtCheckout,
   };
 
   MoneySettings copyWith({
@@ -393,6 +400,7 @@ class MoneySettings extends Equatable {
     String? footerEn,
     bool? showBalance,
     bool? showListPrice,
+    bool? oldDuesAtCheckout,
   }) => MoneySettings(
     feeDueOnArrival: feeDueOnArrival ?? this.feeDueOnArrival,
     askCollectOnArrival: askCollectOnArrival ?? this.askCollectOnArrival,
@@ -406,6 +414,7 @@ class MoneySettings extends Equatable {
     footerEn: footerEn ?? this.footerEn,
     showBalance: showBalance ?? this.showBalance,
     showListPrice: showListPrice ?? this.showListPrice,
+    oldDuesAtCheckout: oldDuesAtCheckout ?? this.oldDuesAtCheckout,
   );
 
   @override
@@ -422,6 +431,7 @@ class MoneySettings extends Equatable {
     footerEn,
     showBalance,
     showListPrice,
+    oldDuesAtCheckout,
   ];
 }
 
@@ -479,6 +489,20 @@ class ReceiptPayment extends Equatable {
   List<Object?> get props => <Object?>[kind, amountMinor, method, reference, reasonText];
 }
 
+/// A bill of an earlier visit paid on this receipt (old dues collected at checkout).
+class ReceiptEarlierBill extends Equatable {
+  const ReceiptEarlierBill({required this.number, required this.issuedAt, required this.paidMinor});
+
+  final String number;
+  final DateTime issuedAt;
+
+  /// What this receipt paid on it.
+  final int paidMinor;
+
+  @override
+  List<Object?> get props => <Object?>[number, issuedAt, paidMinor];
+}
+
 /// Everything a receipt prints (specs/005 ui-contract "Documents"), read from this PC.
 class ReceiptEntity extends Equatable {
   const ReceiptEntity({
@@ -504,6 +528,7 @@ class ReceiptEntity extends Equatable {
     this.addressAr,
     this.addressEn,
     this.invoiceNumbers = const <String>[],
+    this.earlierBills = const <ReceiptEarlierBill>[],
     this.logo,
   });
 
@@ -517,6 +542,9 @@ class ReceiptEntity extends Equatable {
   final List<ReceiptLine> lines;
   final List<ReceiptPayment> payments;
   final List<String> invoiceNumbers;
+
+  /// Bills of earlier visits paid together with today's (not in [lines] or the totals above them).
+  final List<ReceiptEarlierBill> earlierBills;
   final int subtotalMinor;
   final int lineDiscountMinor;
   final int invoiceDiscountMinor;
@@ -559,6 +587,7 @@ class ReceiptEntity extends Equatable {
     addressAr: addressAr,
     addressEn: addressEn,
     invoiceNumbers: invoiceNumbers,
+    earlierBills: earlierBills,
     logo: bytes,
   );
 
@@ -580,6 +609,7 @@ class ReceiptEntity extends Equatable {
     lines,
     payments,
     invoiceNumbers,
+    earlierBills,
     subtotalMinor,
     lineDiscountMinor,
     invoiceDiscountMinor,

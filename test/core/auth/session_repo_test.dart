@@ -158,6 +158,34 @@ void main() {
       },
     );
 
+    test('an ended sign-in refuses even the right PIN until the password is used again', () async {
+      await signInWithPin();
+      await local.markSessionEnded('m1');
+      expect(await unlockFail('2580'), isA<SessionEndedFailure>());
+      expect((await local.read('m1'))!.toEntity().sessionEnded, isTrue);
+      // Signing in with the password writes a fresh row: the PIN works again.
+      await signInWithPin();
+      expect((await local.read('m1'))!.sessionEnded, isFalse);
+      expect(
+        (await repo.unlock(
+          params: const UnlockParams(memberId: 'm1', pin: '2580'),
+        )).isRight(),
+        isTrue,
+      );
+    });
+
+    test('signing in sends the changes that were set aside for that member', () async {
+      final List<String> resent = <String>[];
+      repo = SessionRepoImpl(
+        local: local,
+        remote: remote,
+        hasher: _fast,
+        afterSignIn: (String id) async => resent.add(id),
+      );
+      await signInWithPin();
+      expect(resent, <String>['m1']);
+    });
+
     test('a right PIN resets the count', () async {
       await signInWithPin();
       await unlockFail('1111');

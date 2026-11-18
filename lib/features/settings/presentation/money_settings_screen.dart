@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
@@ -25,6 +26,7 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -139,6 +141,7 @@ class _BillingSectionState extends State<_BillingSection> {
         children: <Widget>[
           AppSegmented<bool>(
             label: MoneySettingsStrings.feeDue.tr(),
+            help: MoneySettingsStrings.infoFeeDue.tr(),
             segments: <AppSegment<bool>>[
               AppSegment<bool>(value: false, label: MoneySettingsStrings.feeOnVisit.tr()),
               AppSegment<bool>(value: true, label: MoneySettingsStrings.feeOnArrival.tr()),
@@ -151,16 +154,25 @@ class _BillingSectionState extends State<_BillingSection> {
               key: const ValueKey<String>('ask_collect'),
               value: _m.askCollectOnArrival,
               label: MoneySettingsStrings.askCollect.tr(),
+              help: MoneySettingsStrings.infoAskCollect.tr(),
               onChanged: (bool v) => setState(() => _m = _m.copyWith(askCollectOnArrival: v)),
             ),
+          AppCheckbox(
+            key: const ValueKey<String>('old_dues_at_checkout'),
+            value: _m.oldDuesAtCheckout,
+            label: BillingStrings.oldDuesSetting.tr(),
+            onChanged: (bool v) => setState(() => _m = _m.copyWith(oldDuesAtCheckout: v)),
+          ),
           AppCheckbox(
             key: const ValueKey<String>('print_slip'),
             value: _m.printSlipOnArrival,
             label: MoneySettingsStrings.printSlip.tr(),
+            help: MoneySettingsStrings.infoPrintSlip.tr(),
             onChanged: (bool v) => setState(() => _m = _m.copyWith(printSlipOnArrival: v)),
           ),
           AppSegmented<int>(
             label: MoneySettingsStrings.rounding.tr(),
+            help: MoneySettingsStrings.infoRounding.tr(),
             segments: <AppSegment<int>>[
               for (final int step in <int>[1, 50, 100, 500])
                 AppSegment<int>(value: step, label: _step(step)),
@@ -198,6 +210,7 @@ class _MethodsSection extends StatelessWidget {
     final List<PaymentMethodEntity> methods = s.methods;
     return AppSection(
       title: MoneySettingsStrings.sectionMethods.tr(),
+      help: MoneySettingsStrings.infoMethods.tr(),
       action: AppButton(
         key: const ValueKey<String>('method_add'),
         label: MoneySettingsStrings.addMethod.tr(),
@@ -310,17 +323,20 @@ class _MethodDialogState extends State<_MethodDialog> {
             key: const ValueKey<String>('method_name_ar'),
             controller: _ar,
             label: MoneySettingsStrings.methodNameAr.tr(),
+            help: MoneySettingsStrings.infoMethodName.tr(),
             autofocus: true,
           ),
           AppTextField(
             key: const ValueKey<String>('method_name_en'),
             controller: _en,
             label: MoneySettingsStrings.methodNameEn.tr(),
+            help: MoneySettingsStrings.infoMethodName.tr(),
             ltr: true,
           ),
           if (!system)
             AppSegmented<String>(
               label: MoneySettingsStrings.methodKind.tr(),
+              help: MoneySettingsStrings.infoMethodKind.tr(),
               segments: <AppSegment<String>>[
                 for (final PaymentMethodKind k in PaymentMethodKind.values)
                   AppSegment<String>(value: k.name, label: _kindLabel(k)),
@@ -331,11 +347,13 @@ class _MethodDialogState extends State<_MethodDialog> {
           AppCheckbox(
             value: _needsRef,
             label: MoneySettingsStrings.needsRef.tr(),
+            help: MoneySettingsStrings.infoNeedsRef.tr(),
             onChanged: (bool v) => setState(() => _needsRef = v),
           ),
           AppCheckbox(
             value: _active,
             label: MoneySettingsStrings.methodActive.tr(),
+            help: MoneySettingsStrings.infoMethodActive.tr(),
             onChanged: (bool v) => setState(() => _active = v),
           ),
         ],
@@ -376,6 +394,7 @@ class _RolesSection extends StatelessWidget {
     final MoneySettingsCubit cubit = context.read<MoneySettingsCubit>();
     return AppSection(
       title: MoneySettingsStrings.sectionRoles.tr(),
+      help: MoneySettingsStrings.infoRoles.tr(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s16,
@@ -392,6 +411,7 @@ class _RolesSection extends StatelessWidget {
               'discount_${s.rules.discountReasons.map((r) => r.toMap()).toList()}',
             ),
             title: MoneySettingsStrings.reasonsDiscount.tr(),
+            help: MoneySettingsStrings.infoReasonsDiscount.tr(),
             list: 'discount',
             initial: s.rules.discountReasons,
             onSave: (List<Reason> l) => cubit.saveReasons('discount', l),
@@ -399,6 +419,7 @@ class _RolesSection extends StatelessWidget {
           ReasonListEditor(
             key: ValueKey<String>('void_${s.rules.voidReasons.map((r) => r.toMap()).toList()}'),
             title: MoneySettingsStrings.reasonsVoid.tr(),
+            help: MoneySettingsStrings.infoReasonsVoid.tr(),
             list: 'void',
             initial: s.rules.voidReasons,
             onSave: (List<Reason> l) => cubit.saveReasons('void', l),
@@ -406,6 +427,7 @@ class _RolesSection extends StatelessWidget {
           ReasonListEditor(
             key: ValueKey<String>('refund_${s.rules.refundReasons.map((r) => r.toMap()).toList()}'),
             title: MoneySettingsStrings.reasonsRefund.tr(),
+            help: MoneySettingsStrings.infoReasonsRefund.tr(),
             list: 'refund',
             initial: s.rules.refundReasons,
             onSave: (List<Reason> l) => cubit.saveReasons('refund', l),
@@ -439,7 +461,7 @@ class _RoleCardState extends State<_RoleCard> {
     super.dispose();
   }
 
-  Widget _perm(String key, String label) => AppCheckbox(
+  Widget _perm(String key, String label, String help) => AppCheckbox(
     key: ValueKey<String>('perm_${widget.role.key}_$key'),
     value: _perms.contains(key),
     // The owner always keeps the right to decide items in To review.
@@ -447,6 +469,7 @@ class _RoleCardState extends State<_RoleCard> {
         ? null
         : (bool v) => setState(() => v ? _perms.add(key) : _perms.remove(key)),
     label: label,
+    help: help,
   );
 
   @override
@@ -466,13 +489,34 @@ class _RoleCardState extends State<_RoleCard> {
             key: ValueKey<String>('limit_${widget.role.key}'),
             controller: _limit,
             label: MoneySettingsStrings.maxDiscount.tr(),
+            help: MoneySettingsStrings.infoMaxDiscount.tr(),
             ltr: true,
           ),
-          _perm('visits.record', MoneySettingsStrings.permVisits.tr()),
-          _perm('billing.collect', MoneySettingsStrings.permCollect.tr()),
-          _perm('billing.void', MoneySettingsStrings.permVoid.tr()),
-          _perm('billing.refund', MoneySettingsStrings.permRefund.tr()),
-          _perm('billing.review', MoneySettingsStrings.permReview.tr()),
+          _perm(
+            'visits.record',
+            MoneySettingsStrings.permVisits.tr(),
+            MoneySettingsStrings.infoPermVisits.tr(),
+          ),
+          _perm(
+            'billing.collect',
+            MoneySettingsStrings.permCollect.tr(),
+            MoneySettingsStrings.infoPermCollect.tr(),
+          ),
+          _perm(
+            'billing.void',
+            MoneySettingsStrings.permVoid.tr(),
+            MoneySettingsStrings.infoPermVoid.tr(),
+          ),
+          _perm(
+            'billing.refund',
+            MoneySettingsStrings.permRefund.tr(),
+            MoneySettingsStrings.infoPermRefund.tr(),
+          ),
+          _perm(
+            'billing.review',
+            MoneySettingsStrings.permReview.tr(),
+            MoneySettingsStrings.infoPermReview.tr(),
+          ),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: AppButton(
@@ -568,6 +612,7 @@ class _ReceiptsSectionState extends State<_ReceiptsSection> {
         children: <Widget>[
           AppSegmented<bool>(
             label: MoneySettingsStrings.paper.tr(),
+            help: MoneySettingsStrings.infoPaper.tr(),
             segments: const <AppSegment<bool>>[
               AppSegment<bool>(value: false, label: 'A5'),
               AppSegment<bool>(value: true, label: 'A4'),
@@ -577,6 +622,7 @@ class _ReceiptsSectionState extends State<_ReceiptsSection> {
           ),
           AppSegmented<int>(
             label: MoneySettingsStrings.copies.tr(),
+            help: MoneySettingsStrings.infoCopies.tr(),
             segments: const <AppSegment<int>>[
               AppSegment<int>(value: 1, label: '1'),
               AppSegment<int>(value: 2, label: '2'),
@@ -584,17 +630,29 @@ class _ReceiptsSectionState extends State<_ReceiptsSection> {
             value: _m.copies,
             onChanged: (int v) => setState(() => _m = _m.copyWith(copies: v)),
           ),
-          AppTextField(controller: _hAr, label: MoneySettingsStrings.headerAr.tr(), maxLength: 200),
+          AppTextField(
+            controller: _hAr,
+            label: MoneySettingsStrings.headerAr.tr(),
+            help: MoneySettingsStrings.infoHeader.tr(),
+            maxLength: 200,
+          ),
           AppTextField(
             controller: _hEn,
             label: MoneySettingsStrings.headerEn.tr(),
+            help: MoneySettingsStrings.infoHeader.tr(),
             maxLength: 200,
             ltr: true,
           ),
-          AppTextField(controller: _fAr, label: MoneySettingsStrings.footerAr.tr(), maxLength: 200),
+          AppTextField(
+            controller: _fAr,
+            label: MoneySettingsStrings.footerAr.tr(),
+            help: MoneySettingsStrings.infoFooter.tr(),
+            maxLength: 200,
+          ),
           AppTextField(
             controller: _fEn,
             label: MoneySettingsStrings.footerEn.tr(),
+            help: MoneySettingsStrings.infoFooter.tr(),
             maxLength: 200,
             ltr: true,
           ),
@@ -609,17 +667,29 @@ class _ReceiptsSectionState extends State<_ReceiptsSection> {
                     ? () => unawaited(_chooseLogo(context))
                     : null,
               ),
-              Expanded(child: Text(CashStrings.logoHint.tr(), style: context.type.caption)),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppInfoLabel(
+                    label: CashStrings.logoHint.tr(),
+                    help: MoneySettingsStrings.infoLogo.tr(),
+                    helpTitle: CashStrings.logoChoose.tr(),
+                    style: context.type.caption,
+                  ),
+                ),
+              ),
             ],
           ),
           AppCheckbox(
             value: _m.showBalance,
             label: MoneySettingsStrings.showBalance.tr(),
+            help: MoneySettingsStrings.infoShowBalance.tr(),
             onChanged: (bool v) => setState(() => _m = _m.copyWith(showBalance: v)),
           ),
           AppCheckbox(
             value: _m.showListPrice,
             label: MoneySettingsStrings.showListPrice.tr(),
+            help: MoneySettingsStrings.infoShowListPrice.tr(),
             onChanged: (bool v) => setState(() => _m = _m.copyWith(showListPrice: v)),
           ),
           Align(

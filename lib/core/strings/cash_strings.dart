@@ -131,4 +131,16 @@ abstract class CashStrings {
   static const String logoChoose = 'cash.logo.choose';
   static const String logoTooBig = 'cash.logo.too_big';
   static const String logoHint = 'cash.logo.hint';
+  static const String infoThreshold = 'cash.info.threshold';
+  static const String infoRequireDay = 'cash.info.require_day';
+  static const String infoDayHour = 'cash.info.day_hour';
+  static const String infoFloat = 'cash.info.float';
+  static const String infoHelper = 'cash.info.helper';
+  static const String infoHidden = 'cash.info.hidden';
+  static const String infoPrintClosing = 'cash.info.print_closing';
+  static const String infoCheckMethods = 'cash.info.check_methods';
+  static const String infoHome = 'cash.info.home';
+  static const String infoDestinations = 'cash.info.destinations';
+  static const String infoDestKind = 'cash.info.dest_kind';
+  static const String infoDestName = 'cash.info.dest_name';
 }
