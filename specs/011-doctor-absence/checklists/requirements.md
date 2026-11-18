@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,7 +31,6 @@
 
 ## Notes
 
-- One open marker: FR-016, which visit-fee price applies when a substitute sees the patient. Waiting on the user's
-  answer.
+- FR-016 resolved on 2026-11-18: the substitute's own price applies. All items pass.
 - "Synced task" (FR-023) and "history event" refer to product rules in the constitution (Principles II and V), not to
   a technology choice.

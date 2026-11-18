@@ -45,6 +45,13 @@ turns the result into a call list that reception works through and ticks off.
    ticked off on any PC.
 4. **Nothing changes by itself.** The app never moves or cancels a booking on its own because a doctor is away.
 
+## Clarifications
+
+### Session 2026-11-18
+
+- Q: Which visit fee applies when a substitute sees the patient? → A: The substitute's own price. Reception sees the old
+  and new price when deciding and tells the patient the new price on the call.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Record an absence and see every affected patient (Priority: P1)
@@ -104,7 +111,8 @@ substitute's booking shows both doctors' names, and the list shows "All decided"
    who are not working then are shown below, marked "Not on shift".
 2. **Given** a substitute is chosen, **When** it is saved, **Then** the booking keeps its date, time, period and
    number, is now seen by the substitute, and everywhere it appears (calendar, queue, desk, room screen, receipt) it
-   reads "Dr. Mona (for Dr. Hany)".
+   reads "Dr. Mona (for Dr. Hany)", and the visit fee is the substitute's own price for that service, with the old and
+   new price shown when they differ.
 3. **Given** the absence was recorded with a default substitute, **When** the list opens, **Then** each booking the
    substitute can take shows that substitute as the suggested choice, still needing one tap ("Accept") or a change.
 4. **Given** an affected booking, **When** reception picks "New time", **Then** the app offers the same doctor's next
@@ -127,7 +135,7 @@ substitute's booking shows both doctors' names, and the list shows "All decided"
 ### User Story 3 - The call list (Priority: P1)
 
 After deciding, Sara taps "Call these patients". She sees eight rows: name, phone (tap to call or copy), and what to
-tell them, in plain words: "Tuesday 10:30 with Dr. Mona instead of Dr. Hany", "Moved to Thursday evening, number 4",
+tell them, in plain words: "Tuesday 10:30 with Dr. Mona instead of Dr. Hany, fee 350 EGP", "Moved to Thursday evening, number 4",
 "Cancelled — Dr. Hany is away". She calls each and marks "Told", "No answer" or "Wrong number". Her colleague on the
 second PC sees the same list and takes the bottom half.
 
@@ -262,7 +270,8 @@ go back to normal.
 - **Absence in the past** cannot be recorded; an absence that has started can only be extended, shortened or ended.
 - **A very long absence** (for example a month of travel): the list groups rows by day with a count per day, and "Same
   for all" can be applied per day.
-- **Substitute offers the service at a different price**: see FR-016.
+- **Substitute offers the service at a different price**: the patient pays the substitute's price; the decision row and
+  the call item show the old and new price (FR-016).
 - **The substitute has their own patients at the same time**: the app warns "Dr. Mona also has 3 patients at that time"
   and lets reception go ahead; both lists are then served by her.
 - **Booking-order numbers when moving to a new time**: the moved booking gets the next free number in the new period
@@ -324,9 +333,11 @@ go back to normal.
   ticket, visit or receipt is shown.
 - **FR-015**: A checked-in patient given a substitute MUST move to the substitute's queue today, keeping their arrival
   time and placed by the substitute's queue rule.
-- **FR-016**: When the substitute's price for the booked service differs from the absent doctor's, the visit fee MUST
-  be [NEEDS CLARIFICATION: which price applies when a substitute sees the patient — the absent doctor's price the patient
-  was quoted, the substitute's own price, or the lower of the two?].
+- **FR-016**: The visit fee for a booking given a substitute MUST be the substitute's own price for the booked service
+  (slice 003 rules for that doctor and branch). When it differs from the absent doctor's price, the decision row MUST
+  show both prices ("Dr. Hany 300 EGP → Dr. Mona 350 EGP"), and the patient's call item MUST state the new price so
+  reception tells the patient. A fee already paid at the old price is settled through the normal collection or refund
+  flow for the difference; the app never writes a money row by itself.
 - **FR-017**: "New time" MUST offer the same doctor's next free options outside any absence in that doctor's booking
   policy, and allow switching to another doctor first. The move MUST follow the normal reschedule rules (slice 004 and
   010) with the reason "Doctor away".
