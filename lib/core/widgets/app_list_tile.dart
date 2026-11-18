@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_description.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 
 /// Initials on a tint derived from the name, so the same person always has the same colour.
@@ -58,6 +59,7 @@ class AppListTile extends StatelessWidget {
   const AppListTile({
     required this.title,
     this.subtitle,
+    this.description,
     this.leading,
     this.trailing,
     this.onPressed,
@@ -67,6 +69,9 @@ class AppListTile extends StatelessWidget {
 
   final String title;
   final Widget? subtitle;
+
+  /// A short muted line under the title (see [AppDescription]); for a settings entry, what is inside.
+  final String? description;
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onPressed;
@@ -100,6 +105,7 @@ class AppListTile extends StatelessWidget {
                     style: context.type.bodyStrong.copyWith(color: c.textPrimary),
                   ),
                   ?subtitle,
+                  if (description != null) AppDescription(description!),
                 ],
               ),
             ),

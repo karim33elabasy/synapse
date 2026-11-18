@@ -144,6 +144,7 @@ class _KeyRow extends StatelessWidget {
                 child: AppInfoLabel(
                   label: policyKeyLabelKey(keyId).tr(),
                   help: policyKeyInfoKey(keyId).tr(),
+                  description: policyKeyDescKey(keyId).tr(),
                   style: context.type.bodyStrong.copyWith(color: c.textPrimary),
                 ),
               ),

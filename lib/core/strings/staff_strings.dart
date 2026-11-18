@@ -52,4 +52,9 @@ abstract class StaffStrings {
   static const String infoGender = 'staff.info.gender';
   static const String infoDoctor = 'staff.info.doctor';
   static const String infoReason = 'staff.info.reason';
+  static const String descName = 'staff.desc.name';
+  static const String descRole = 'staff.desc.role';
+  static const String descGender = 'staff.desc.gender';
+  static const String descDoctor = 'staff.desc.doctor';
+  static const String descReason = 'staff.desc.reason';
 }

@@ -109,6 +109,7 @@ class _RoleEditorScreenState extends State<RoleEditorScreen> {
                     controller: _name,
                     label: RolesStrings.rolesName.tr(),
                     help: RolesStrings.rolesInfoName.tr(),
+                    description: RolesStrings.rolesDescName.tr(),
                     enabled: !locked,
                     maxLength: 40,
                     errorText:

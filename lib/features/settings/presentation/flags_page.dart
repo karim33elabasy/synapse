@@ -46,6 +46,7 @@ class FlagsPage extends StatelessWidget {
             return AppSection(
               title: PatientsStrings.flagsSettingsTitle.tr(),
               help: SettingsStrings.infoFlags.tr(),
+              description: SettingsStrings.descFlags.tr(),
               icon: AppIcons.pulse,
               child: ReorderableListView.builder(
                 shrinkWrap: true,
@@ -224,6 +225,7 @@ class _FlagEditDialogState extends State<_FlagEditDialog> {
               controller: _name,
               label: PatientsStrings.payersName.tr(),
               help: SettingsStrings.infoFlagName.tr(),
+              description: SettingsStrings.descFlagName.tr(),
               maxLength: 30,
               autofocus: true,
             ),
@@ -237,6 +239,7 @@ class _FlagEditDialogState extends State<_FlagEditDialog> {
             AppInfoLabel(
               label: PatientsStrings.flagsColour.tr(),
               help: SettingsStrings.infoFlagColour.tr(),
+              description: SettingsStrings.descFlagColour.tr(),
               style: context.type.bodyStrong,
             ),
             Wrap(

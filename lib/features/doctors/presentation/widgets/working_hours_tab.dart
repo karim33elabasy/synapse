@@ -574,12 +574,14 @@ class _DatedScheduleDialogState extends State<_DatedScheduleDialog> {
           AppDateField(
             label: DoctorsStrings.scheduleFrom.tr(),
             help: DoctorsStrings.infoScheduleFrom.tr(),
+            description: DoctorsStrings.descScheduleFrom.tr(),
             onDateParsed: (DateTime? d) => _from = d,
           ),
           const SizedBox(height: AppSizes.s12),
           AppDateField(
             label: DoctorsStrings.scheduleTo.tr(),
             help: DoctorsStrings.infoScheduleTo.tr(),
+            description: DoctorsStrings.descScheduleTo.tr(),
             onDateParsed: (DateTime? d) => _to = d,
           ),
           const SizedBox(height: AppSizes.s12),
@@ -587,6 +589,7 @@ class _DatedScheduleDialogState extends State<_DatedScheduleDialog> {
             controller: _label,
             label: DoctorsStrings.scheduleLabel.tr(),
             help: DoctorsStrings.infoScheduleLabel.tr(),
+            description: DoctorsStrings.descScheduleLabel.tr(),
           ),
           if (_error != null) ...<Widget>[const SizedBox(height: AppSizes.s12), Text(_error!)],
         ],

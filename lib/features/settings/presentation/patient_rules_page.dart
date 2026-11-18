@@ -225,6 +225,7 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
             key: const ValueKey<String>('rules_country'),
             label: PatientsStrings.rulesCountry.tr(),
             help: SettingsStrings.infoRulesCountry.tr(),
+            description: SettingsStrings.descRulesCountry.tr(),
             placeholder: PatientsStrings.rulesCountry.tr(),
             items: <String>{...RegionDefaults.markets, country}.toList(),
             labelOf: (String code) => RegionDefaults.markets.contains(code)
@@ -270,6 +271,7 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
     return AppSection(
       title: PatientsStrings.rulesIdCheck.tr(),
       help: SettingsStrings.infoIdCheck.tr(),
+      description: SettingsStrings.descIdCheck.tr(),
       icon: AppIcons.privacy,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,12 +306,14 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
             controller: _labelAr,
             label: '${PatientsStrings.rulesIdLabel.tr()} (ع)',
             help: SettingsStrings.infoIdLabel.tr(),
+            description: SettingsStrings.descIdLabel.tr(),
             maxLength: 40,
           ),
           AppTextField(
             controller: _labelEn,
             label: '${PatientsStrings.rulesIdLabel.tr()} (EN)',
             help: SettingsStrings.infoIdLabel.tr(),
+            description: SettingsStrings.descIdLabel.tr(),
             maxLength: 40,
             ltr: true,
           ),
@@ -319,7 +323,6 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
   }
 
   Widget _datesSection(BuildContext context) {
-    final AppColors c = context.colors;
     final PatientRules rules = _draft!;
     return AppSection(
       title: PatientsStrings.rulesAdultAge.tr(),
@@ -332,6 +335,7 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
             key: const ValueKey<String>('rules_adult_age'),
             label: PatientsStrings.rulesAdultAge.tr(),
             help: SettingsStrings.infoAdultAge.tr(),
+            description: SettingsStrings.descAdultAge.tr(),
             placeholder: PatientsStrings.rulesAdultAge.tr(),
             items: <int>[for (int a = 15; a <= 21; a++) a],
             labelOf: (int a) => '$a',
@@ -342,6 +346,7 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
             key: const ValueKey<String>('rules_hijri'),
             label: PatientsStrings.rulesHijri.tr(),
             help: SettingsStrings.infoHijri.tr(),
+            description: SettingsStrings.descHijri.tr(),
             segments: <AppSegment<bool>>[
               AppSegment<bool>(value: true, label: PatientsStrings.switchOn.tr()),
               AppSegment<bool>(value: false, label: PatientsStrings.switchOff.tr()),
@@ -349,14 +354,11 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
             value: rules.hijri,
             onChanged: (bool v) => _edit((PatientRules r) => r.copyWith(hijri: v)),
           ),
-          Text(
-            PatientsStrings.rulesHijriHelp.tr(),
-            style: context.type.body.copyWith(color: c.textMuted),
-          ),
           AppSelect<int>(
             key: const ValueKey<String>('rules_pregnancy'),
             label: PatientsStrings.rulesPregnancyAfter.tr(),
             help: SettingsStrings.infoPregnancy.tr(),
+            description: SettingsStrings.descPregnancy.tr(),
             placeholder: PatientsStrings.rulesPregnancyAfter.tr(),
             items: <int>[for (int m = 6; m <= 12; m++) m],
             labelOf: (int m) => '$m',
@@ -373,6 +375,7 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
     return AppSection(
       title: PatientsStrings.rulesPayerKinds.tr(),
       help: SettingsStrings.infoPayerKinds.tr(),
+      description: SettingsStrings.descPayerKinds.tr(),
       icon: AppIcons.wallet,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -396,6 +399,7 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
           AppInfoLabel(
             label: PatientsStrings.rulesHeardList.tr(),
             help: SettingsStrings.infoHeardFrom.tr(),
+            description: SettingsStrings.descHeardFrom.tr(),
             style: context.type.bodyStrong,
           ),
           for (final String h in PatientRules.allHeardFrom)

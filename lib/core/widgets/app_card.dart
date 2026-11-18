@@ -38,6 +38,7 @@ class AppSection extends StatelessWidget {
     this.icon,
     this.action,
     this.help,
+    this.description,
     super.key,
   });
 
@@ -48,6 +49,9 @@ class AppSection extends StatelessWidget {
 
   /// The explanation behind the info icon after the title.
   final String? help;
+
+  /// The always-visible line under the title: what this group of settings is used for.
+  final String? description;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +73,7 @@ class AppSection extends StatelessWidget {
                   child: AppInfoLabel(
                     label: title,
                     help: help,
+                    description: description,
                     style: context.type.subtitle.copyWith(color: c.textPrimary),
                   ),
                 ),

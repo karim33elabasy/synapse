@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_description.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
@@ -13,6 +14,7 @@ class AppCheckbox extends StatelessWidget {
     required this.label,
     this.onChanged,
     this.help,
+    this.description,
     super.key,
   });
 
@@ -22,6 +24,9 @@ class AppCheckbox extends StatelessWidget {
 
   /// The explanation behind the info icon after the label.
   final String? help;
+
+  /// The always-visible line under the label: what the setting is used for.
+  final String? description;
 
   @override
   Widget build(BuildContext context) {
@@ -58,16 +63,31 @@ class AppCheckbox extends StatelessWidget {
       },
     );
     final String? help = this.help;
-    if (help == null) {
-      return box;
-    }
     // The icon sits outside the checkbox, so opening the explanation never ticks the box.
-    return Row(
+    final Widget line = help == null
+        ? box
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Flexible(child: box),
+              const SizedBox(width: AppSizes.s4),
+              AppInfoTip(title: label, body: help),
+            ],
+          );
+    final String? description = this.description;
+    if (description == null) {
+      return line;
+    }
+    // The description lines up with the label text, after the box.
+    return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Flexible(child: box),
-        const SizedBox(width: AppSizes.s4),
-        AppInfoTip(title: label, body: help),
+        line,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 18 + AppSizes.s8),
+          child: AppDescription(description),
+        ),
       ],
     );
   }

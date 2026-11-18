@@ -673,6 +673,13 @@
       "gender": "Only chooses how the app speaks to this person in Egyptian Arabic: feminine or masculine words. It changes nothing else.",
       "doctor": "Link this account to a doctor when the doctor, or the doctor's assistant, signs in to use the room screen: the account then works with that doctor's day. Keep \"Not linked\" for reception staff.",
       "reason": "Why the account is turned off. It is saved with the change so you can see it later. Example: \"Left the clinic\"."
+    },
+    "desc": {
+      "name": "Shown in the staff list, on the lock screen and beside their work.",
+      "role": "Decides what this person may see and do in the app.",
+      "gender": "Only changes how the app speaks to them in Egyptian Arabic.",
+      "doctor": "Used on the room screen: this account works with that doctor's day.",
+      "reason": "Saved with the change, so you can see later why the account was turned off."
     }
   },
   "settings": {
@@ -788,6 +795,48 @@
       "intro": "The clinic's rule. A specialty (Services page) or a doctor (doctor's page) can have its own: the doctor's wins, then the specialty's, then this one.",
       "reduced_clinic": "Each specialty's follow-up service price. Set it on the Services page (specialty, Follow-up rule).",
       "full_clinic": "Same as a new visit: each specialty's consultation price."
+    },
+    "desc": {
+      "home_setup": "A step-by-step guide that gets the clinic ready to work.",
+      "home_this_pc": "This PC's clinic, branch, name, code and app version.",
+      "home_licence": "The clinic's SYNAPSE plan, when it ends and how to renew it.",
+      "home_catalog": "Specialties, services, prices and diagnoses used in booking and checkout.",
+      "home_staff": "Who works here: add people, choose their role, reset a password.",
+      "home_roles": "What each role may see and do, and its discount and days-back limits.",
+      "home_audit": "Who changed what in the clinic's records, and when.",
+      "home_clinic": "Auto-lock, country and time, booking reasons, visit and follow-up rules.",
+      "home_review": "Money entries the app flagged for a decision, like a large cash difference.",
+      "home_money": "Visit fees, payment methods, discounts, receipts and the cash day.",
+      "home_booking": "How each doctor is booked: times or periods, limits, lateness, queue order.",
+      "home_policy": "Approval requests, discount limits, days back and who sees the change history.",
+      "home_patient_rules": "ID number check, adult age, Hijri dates and payer kinds for patient files.",
+      "home_payers": "Insurance companies and employers that pay for some patients.",
+      "home_flags": "Coloured tags staff put on patient files, like VIP.",
+      "idle": "Applies on every PC: the screen locks after this many idle minutes.",
+      "country": "Used to check phone numbers. Fills the time zone, week start and currency.",
+      "timezone": "Used for appointment times and for when each working day starts.",
+      "week_start": "Used in the calendar and in the doctors' week view.",
+      "clock": "Changes how times are written everywhere: 5:00 pm or 17:00.",
+      "currency": "Used for all prices, invoices and receipts. Locked once a price is saved.",
+      "book_by": "Used when booking and adding a walk-in: what is chosen first.",
+      "diagnosis": "Applies when the visit is recorded: whether a diagnosis is asked for.",
+      "ask_next": "Applies after a visit is recorded: offers to book the next visit.",
+      "reasons_move": "Offered when an appointment is moved to another time.",
+      "reasons_cancel": "Offered when an appointment is cancelled.",
+      "rules_country": "Fills the rules below with the usual ones of that country.",
+      "id_check": "Applies when a patient is registered or edited: how the ID number is checked.",
+      "id_label": "The ID field's name on the patient file.",
+      "adult_age": "Used on the patient file: younger patients are children and need a guardian.",
+      "hijri": "Shows the Hijri date under dates on the patient file.",
+      "pregnancy": "Used by the pregnancy alert on the patient file: when to ask again.",
+      "payer_kinds": "Offered when a payer is added from a patient file.",
+      "heard_from": "Not used yet: saved, but no screen asks this question today.",
+      "flags": "Shown on the patient file so everyone notices.",
+      "flag_name": "The word written on the tag in the patient file.",
+      "flag_colour": "The tag's colour in the patient file.",
+      "payers": "Picked on the patient file for patients someone else pays for.",
+      "payer_kind": "Shown beside the payer's name on the patient file.",
+      "payer_name": "The name staff search for and pick on the patient file."
     }
   },
   "sync": {
@@ -1079,6 +1128,24 @@
       "diag_name": "A diagnosis the doctors of this specialty give often. It appears as a quick choice when a visit is recorded. Example: \"Tooth decay\".",
       "diag_active": "Untick to stop offering this diagnosis without deleting it. Visits that already use it keep it.",
       "show_off": "Also lists the services and specialties you turned off, so you can turn one back on."
+    },
+    "desc": {
+      "name": "Shown when booking and when the visit is recorded.",
+      "specialty": "Doctors of this specialty offer the service.",
+      "minutes": "Used in booking: how much of the doctor's time is reserved.",
+      "price": "Used at checkout. A branch or doctor price can replace it.",
+      "other_name": "Shown when the app is used in the other language.",
+      "type": "Used to offer Consultation or Follow-up when a patient comes back.",
+      "code": "Used in search: the service can be found by its code.",
+      "specialty_name": "Shown in booking and in the lists.",
+      "color": "Marks the specialty in the Services and prices list.",
+      "clinic_price": "Used at checkout when no branch or doctor price is set.",
+      "branch_prices": "Used at checkout in that branch instead of the clinic price.",
+      "doctor_prices": "Used at checkout for that doctor. Set on the doctor's page.",
+      "bulk_percent": "Applied to the price of every service in the list below.",
+      "bulk_rounding": "Rounds each new price to a tidy number.",
+      "bulk_note": "Kept in the price history of every changed service.",
+      "diag_name": "Offered as a quick choice when a visit is recorded."
     }
   },
   "money": {
@@ -1286,6 +1353,23 @@
       "schedule_from": "A dated schedule replaces the regular week between two dates, for example Ramadan hours or a summer timetable. This is the first day it applies.",
       "schedule_to": "The last day of the dated schedule. From the next day the regular week is used again.",
       "schedule_label": "A name for this schedule so you recognise it later. Optional. Example: \"Ramadan\"."
+    },
+    "desc": {
+      "name": "Shown wherever a doctor is chosen: booking, the queue and Reception.",
+      "specialty": "Decides the doctor's services and where they appear in booking.",
+      "phone": "Shown to staff in the doctors list and on the doctor's page.",
+      "notes": "Shown to staff on the doctor's page.",
+      "offers_all": "Used in booking: which services this doctor offers.",
+      "own_price": "Used at checkout for this doctor instead of the clinic price.",
+      "period_day": "Used in booking: patients are booked only inside the doctor's periods.",
+      "period_start": "Used in booking: the first time offered in this period.",
+      "period_end": "Used in booking: no time is offered after it.",
+      "period_branch": "Bookings for this period are made in this branch.",
+      "period_room": "Shown beside the doctor on Reception and in today's doctors.",
+      "period_label": "Not used yet: saved with the period, but not shown anywhere.",
+      "schedule_from": "Used in booking: from this day the dated schedule replaces the regular week.",
+      "schedule_to": "Used in booking: the last day; the regular week comes back after it.",
+      "schedule_label": "Not used yet: saved with the schedule, but not shown anywhere."
     }
   },
   "booking": {
@@ -1832,7 +1916,12 @@
       }
     },
     "banner_next": "Next: {}",
-    "banner_missing": "Still missing: {}"
+    "banner_missing": "Still missing: {}",
+    "desc": {
+      "follow_up": "Applies when the visit is recorded: whether a return visit is a follow-up.",
+      "follow_up_days": "Applies when the visit is recorded: a return within these days is a follow-up.",
+      "follow_up_fee": "Applies when a follow-up is paid: free or the Follow-up price."
+    }
   },
   "billing": {
     "errors": {
@@ -2119,6 +2208,35 @@
       "logo": "Your clinic's logo, printed on receipts and on the cash day closing report. Use a PNG or JPG picture of 512 KB or less.",
       "show_balance": "When on, the receipt also prints what the patient still owes the clinic after this payment. Turn it off if you prefer not to print debts.",
       "show_list_price": "When on and a service was charged at a price different from its list price, the receipt prints the list price too, so the patient sees the difference."
+    },
+    "desc": {
+      "billing": "Applies when a patient is checked in and when the visit is paid.",
+      "methods": "Offered in this order when money is collected.",
+      "roles": "What the owner and the receptionist may do with money, and the ready reasons.",
+      "receipts": "Used every time a receipt is printed.",
+      "fee_due": "Applies at check-in or when the visit is recorded: when the fee is owed.",
+      "ask_collect": "Applies at check-in: asks whether to collect the fee now.",
+      "print_slip": "Applies at check-in: prints the slip the patient takes to the doctor.",
+      "method_name": "Shown when money is collected and printed on the receipt.",
+      "method_kind": "Used when the cash day is closed: only Cash is counted in the drawer.",
+      "needs_ref": "Applies when money is collected: a reference number must be typed.",
+      "method_active": "When off, this method is no longer offered when money is collected.",
+      "max_discount": "Applies when a discount is given: a bigger one needs an approval.",
+      "perm_visits": "Recording the visit and its services is what makes the invoice.",
+      "perm_collect": "Taking payments, and giving discounts up to the limit above.",
+      "perm_void": "Cancelling an invoice with no payments on it. A reason is always asked.",
+      "perm_refund": "Giving money back to a patient. It shows in the cash day.",
+      "perm_review": "Opening \"To review\" and deciding the money entries flagged there.",
+      "reasons_discount": "Offered when a discount is given.",
+      "reasons_void": "Offered when an invoice is cancelled.",
+      "reasons_refund": "Offered when money is given back to a patient.",
+      "paper": "The page size of every printed receipt.",
+      "copies": "How many receipts print each time.",
+      "header": "Printed at the top of every receipt.",
+      "footer": "Printed at the bottom of every receipt.",
+      "logo": "Printed on receipts and on the cash day closing report.",
+      "show_balance": "Printed on the receipt: what the patient still owes.",
+      "show_list_price": "Printed on the receipt when a service was charged a different price."
     }
   },
   "visits": {
@@ -2332,6 +2450,21 @@
       "destinations": "The places cash goes when it leaves the drawer: the bank, the safe, the owner or a wallet. The person at the desk picks one in \"Move cash out of the drawer\". Untick \"In use\" to stop offering a place.",
       "dest_kind": "What kind of place this is. It is shown beside the name so nobody confuses two places. Example: \"Bank\" for the clinic's bank account.",
       "dest_name": "The name staff see when they move cash. Write at least one of the two languages. Example: \"CIB account\" or \"Dr Ahmed\"."
+    },
+    "desc": {
+      "settings": "Used when the cash day is opened, counted and closed.",
+      "threshold": "Used at closing: a bigger difference goes to \"To review\".",
+      "require_day": "Applies when cash is taken: the cash day must be opened first.",
+      "day_hour": "Used for the cash day and approval requests: when a new day starts.",
+      "float": "Used at closing: suggests moving out the cash above this amount.",
+      "helper": "Used when the drawer is counted at opening and closing.",
+      "hidden": "Left out of the count list when the drawer is counted.",
+      "print_closing": "Not used yet: saved, but the report does not print by itself.",
+      "check_methods": "Used at closing: asks to confirm these totals match the machine or bank.",
+      "home": "Not used yet: saved, but nothing changes on screen.",
+      "destinations": "Offered in \"Move cash out of the drawer\".",
+      "dest_kind": "Shown beside the name when cash is moved out.",
+      "dest_name": "The name picked when cash is moved out of the drawer."
     }
   },
   "today": {
@@ -2601,6 +2734,13 @@
       "days_back": "How many days back members with this role can change records. 0 means today only; leave it empty for no limit. Example: 2 lets them correct entries of the last two days.",
       "approve": "The biggest discount, in percent, that members with this role can approve when someone else asks. It cannot be higher than their own discount limit. Example: 30.",
       "branches": "Where members with this role work. \"All branches\", or only the branches you tick: they can then approve requests and set booking policies only for those branches."
+    },
+    "desc": {
+      "name": "Shown in the staff list and wherever a role is chosen.",
+      "discount": "Applies when a discount is given: a bigger one needs an approval.",
+      "days_back": "Applies when old records are changed: how far back this role may go.",
+      "approve": "Applies to approval requests: the biggest discount this role can approve.",
+      "branches": "Where this role can approve requests and set booking policies."
     }
   },
   "approvals": {
@@ -2687,29 +2827,29 @@
     "save": "Save policy",
     "saved": "Policy saved",
     "expiry": "When a request expires",
-    "expiry_hint": "At the day change, or after a number of hours.",
+    "expiry_hint": "Applies to approval requests, like a big discount: when they end by themselves.",
     "expiry_day_change": "At the day change",
     "expiry_after_hours": "After {} hours",
     "expiry_hours": "Hours (1 to 72)",
     "mode": "How approvals are given",
-    "mode_hint": "With a PIN on this PC, from another PC, or both.",
+    "mode_hint": "Applies when a manager approves a request: PIN on this PC, another PC, or both.",
     "mode_both": "PIN or remote",
     "mode_pin_only": "PIN only",
     "mode_remote_only": "Remote only",
     "audit_visibility": "Who sees the change history",
-    "audit_visibility_hint": "Members whose role allows it, or the Owner only.",
+    "audit_visibility_hint": "Applies to the change history: who may open it.",
     "audit_by_permission": "Members whose role allows it",
     "audit_owner_only": "Owner only",
     "days_back_mode": "\"Days back\" counts",
-    "days_back_hint": "Working days skip the weekly days off.",
+    "days_back_hint": "Applies to each role's days-back limit: working days skip the days off.",
     "days_working": "Working days",
     "days_calendar": "Calendar days",
     "weekly_off": "Weekly days off",
-    "weekly_off_hint": "Pick the days the clinic is closed.",
+    "weekly_off_hint": "The days the clinic is closed. Skipped when working days are counted.",
     "preset_egypt": "Egypt (Friday)",
     "preset_gulf": "Gulf (Friday + Saturday)",
     "discount_mode": "Discount limit is",
-    "discount_mode_hint": "A percent, or a fixed amount in the clinic currency.",
+    "discount_mode_hint": "Applies to every role's discount limit: a percent or a fixed amount.",
     "discount_percent": "A percent",
     "discount_amount": "A fixed amount",
     "amount_step_title": "Set the amount for each role",
@@ -2729,6 +2869,9 @@
       "days_back": "A role can be allowed to change records only a few days back. This says which days are counted. \"Working days\" skips the weekly days off; \"Calendar days\" counts every day. Example: with Friday off, 2 working days back from Sunday reaches Thursday.",
       "weekly_off": "The days of the week your clinic is closed. They are skipped when \"days back\" counts working days. Example: Friday in Egypt, Friday and Saturday in the Gulf.",
       "audit_visibility": "The change history lists who changed what and when. Choose whether every member whose role allows it can open it, or only the owner."
+    },
+    "desc": {
+      "expiry_hours": "Used when requests end after a number of hours."
     }
   },
   "licence": {
@@ -3079,7 +3222,20 @@
       "no_department": "Doctors without a department"
     },
     "back_to_default": "Go back to the default",
-    "no_limit_help": "\"No limit\" here means following the level above, so it is open only when the level above has no limit."
+    "no_limit_help": "\"No limit\" here means following the level above, so it is open only when the level above has no limit.",
+    "desc": {
+      "policy": "Used in booking and the queue: times, periods, numbers or walk-ins only.",
+      "slot_minutes": "Used in booking: the steps of the free times offered.",
+      "period_max": "Used in booking: a full period takes no more bookings.",
+      "allow_over": "Used in booking and walk-ins: lets a full period take extra patients.",
+      "over_max": "Used in booking: the most extra patients above the period's limit.",
+      "late_after_min": "Used in the queue and in Reception's \"Do now\" list.",
+      "follow_up_days": "Not used yet: follow-ups follow the clinic's and specialty's follow-up rule.",
+      "queue_rule": "Used in the queue: the order of booked patients and walk-ins.",
+      "walk_ins_between": "Used when a walk-in is added: lets this doctor take walk-ins too.",
+      "work_mode": "Used on the Reception screen: who records the visit's services.",
+      "wait_limit_min": "Used in Reception's \"Do now\" list for patients waiting too long."
+    }
   },
   "conflict": {
     "title": "Conflicts",

@@ -11,6 +11,7 @@ import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/core/widgets/app_description.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 
 /// The small circled "i" beside a setting. A tap (or hovering, or keyboard focus) opens a small card
@@ -320,9 +321,17 @@ class _TipLayout extends SingleChildLayoutDelegate {
 }
 
 /// A label with its info icon right after the text. Used above fields and groups of choices, so every
-/// setting shows its explanation in the same place.
+/// setting shows its explanation in the same place. With [description] the short "what is it used
+/// for" line shows under the label.
 class AppInfoLabel extends StatelessWidget {
-  const AppInfoLabel({required this.label, this.help, this.helpTitle, this.style, super.key});
+  const AppInfoLabel({
+    required this.label,
+    this.help,
+    this.helpTitle,
+    this.style,
+    this.description,
+    super.key,
+  });
 
   final String label;
 
@@ -333,23 +342,34 @@ class AppInfoLabel extends StatelessWidget {
   final String? helpTitle;
   final TextStyle? style;
 
+  /// The always-visible line under the label (see [AppDescription]).
+  final String? description;
+
   @override
   Widget build(BuildContext context) {
-    final Text text = Text(
+    final Widget text = Text(
       label,
       style: style ?? context.type.label.copyWith(color: context.colors.textSecondary),
     );
     final String? help = this.help;
-    if (help == null) {
-      return text;
+    final Widget line = help == null
+        ? text
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Flexible(child: text),
+              const SizedBox(width: AppSizes.s4),
+              AppInfoTip(title: helpTitle ?? label, body: help),
+            ],
+          );
+    final String? description = this.description;
+    if (description == null) {
+      return line;
     }
-    return Row(
+    return Column(
       mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Flexible(child: text),
-        const SizedBox(width: AppSizes.s4),
-        AppInfoTip(title: helpTitle ?? label, body: help),
-      ],
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[line, AppDescription(description)],
     );
   }
 }

@@ -172,4 +172,20 @@ abstract class CatalogStrings {
   static const String infoDiagName = 'catalog.info.diag_name';
   static const String infoDiagActive = 'catalog.info.diag_active';
   static const String infoShowOff = 'catalog.info.show_off';
+  static const String descName = 'catalog.desc.name';
+  static const String descSpecialty = 'catalog.desc.specialty';
+  static const String descMinutes = 'catalog.desc.minutes';
+  static const String descPrice = 'catalog.desc.price';
+  static const String descOtherName = 'catalog.desc.other_name';
+  static const String descType = 'catalog.desc.type';
+  static const String descCode = 'catalog.desc.code';
+  static const String descSpecialtyName = 'catalog.desc.specialty_name';
+  static const String descColor = 'catalog.desc.color';
+  static const String descClinicPrice = 'catalog.desc.clinic_price';
+  static const String descBranchPrices = 'catalog.desc.branch_prices';
+  static const String descDoctorPrices = 'catalog.desc.doctor_prices';
+  static const String descBulkPercent = 'catalog.desc.bulk_percent';
+  static const String descBulkRounding = 'catalog.desc.bulk_rounding';
+  static const String descBulkNote = 'catalog.desc.bulk_note';
+  static const String descDiagName = 'catalog.desc.diag_name';
 }

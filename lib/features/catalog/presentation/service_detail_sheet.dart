@@ -84,10 +84,14 @@ class _DetailBodyState extends State<_DetailBody> {
               ),
               Row(
                 children: <Widget>[
-                  AppInfoLabel(
-                    label: CatalogStrings.detailPrice.tr(),
-                    help: CatalogStrings.infoClinicPrice.tr(),
-                    style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+                  // Flexible: the description under the label wraps instead of pushing the price out.
+                  Flexible(
+                    child: AppInfoLabel(
+                      label: CatalogStrings.detailPrice.tr(),
+                      help: CatalogStrings.infoClinicPrice.tr(),
+                      description: CatalogStrings.descClinicPrice.tr(),
+                      style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+                    ),
                   ),
                   const SizedBox(width: AppSizes.s12),
                   if (s.clinicPrice != null)
@@ -269,6 +273,7 @@ class _BranchPrices extends StatelessWidget {
           child: AppInfoLabel(
             label: CatalogStrings.branchPricesTitle.tr(),
             help: CatalogStrings.infoBranchPrices.tr(),
+            description: CatalogStrings.descBranchPrices.tr(),
             style: context.type.bodyStrong.copyWith(color: c.textPrimary),
           ),
         ),
@@ -335,6 +340,7 @@ class _DoctorPrices extends StatelessWidget {
           child: AppInfoLabel(
             label: CatalogStrings.doctorPricesTitle.tr(),
             help: CatalogStrings.infoDoctorPrices.tr(),
+            description: CatalogStrings.descDoctorPrices.tr(),
             style: context.type.bodyStrong.copyWith(color: c.textPrimary),
           ),
         ),

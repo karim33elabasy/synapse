@@ -110,11 +110,11 @@ class _PolicyFormState extends State<_PolicyForm> {
           AppSection(
             title: PolicyStrings.policyExpiry.tr(),
             help: PolicyStrings.infoExpiry.tr(),
+            description: PolicyStrings.policyExpiryHint.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,
               children: <Widget>[
-                Text(PolicyStrings.policyExpiryHint.tr(), style: context.type.body),
                 AppSegmented<ExpiryMode>(
                   segments: <AppSegment<ExpiryMode>>[
                     AppSegment<ExpiryMode>(
@@ -135,6 +135,7 @@ class _PolicyFormState extends State<_PolicyForm> {
                     controller: _hours,
                     label: PolicyStrings.policyExpiryHours.tr(),
                     help: PolicyStrings.infoExpiryHours.tr(),
+                    description: PolicyStrings.descExpiryHours.tr(),
                     kind: AppTextFieldKind.number,
                     onChanged: (String v) => _set(_p.copyWith(expiryHours: () => int.tryParse(v))),
                   ),
@@ -144,11 +145,11 @@ class _PolicyFormState extends State<_PolicyForm> {
           AppSection(
             title: PolicyStrings.policyMode.tr(),
             help: PolicyStrings.infoMode.tr(),
+            description: PolicyStrings.policyModeHint.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,
               children: <Widget>[
-                Text(PolicyStrings.policyModeHint.tr(), style: context.type.body),
                 AppSegmented<ApprovalMode>(
                   segments: <AppSegment<ApprovalMode>>[
                     AppSegment<ApprovalMode>(
@@ -173,11 +174,11 @@ class _PolicyFormState extends State<_PolicyForm> {
           AppSection(
             title: PolicyStrings.policyDiscountMode.tr(),
             help: PolicyStrings.infoDiscountMode.tr(),
+            description: PolicyStrings.policyDiscountModeHint.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,
               children: <Widget>[
-                Text(PolicyStrings.policyDiscountModeHint.tr(), style: context.type.body),
                 AppSegmented<DiscountLimitMode>(
                   segments: <AppSegment<DiscountLimitMode>>[
                     AppSegment<DiscountLimitMode>(
@@ -205,11 +206,11 @@ class _PolicyFormState extends State<_PolicyForm> {
           AppSection(
             title: PolicyStrings.policyDaysBackMode.tr(),
             help: PolicyStrings.infoDaysBack.tr(),
+            description: PolicyStrings.policyDaysBackHint.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,
               children: <Widget>[
-                Text(PolicyStrings.policyDaysBackHint.tr(), style: context.type.body),
                 AppSegmented<DaysBackMode>(
                   segments: <AppSegment<DaysBackMode>>[
                     AppSegment<DaysBackMode>(
@@ -227,9 +228,9 @@ class _PolicyFormState extends State<_PolicyForm> {
                 AppInfoLabel(
                   label: PolicyStrings.policyWeeklyOff.tr(),
                   help: PolicyStrings.infoWeeklyOff.tr(),
+                  description: PolicyStrings.policyWeeklyOffHint.tr(),
                   style: context.type.label,
                 ),
-                Text(PolicyStrings.policyWeeklyOffHint.tr(), style: context.type.body),
                 Wrap(
                   spacing: AppSizes.s8,
                   runSpacing: AppSizes.s8,
@@ -266,11 +267,11 @@ class _PolicyFormState extends State<_PolicyForm> {
           AppSection(
             title: PolicyStrings.policyAuditVisibility.tr(),
             help: PolicyStrings.infoAuditVisibility.tr(),
+            description: PolicyStrings.policyAuditVisibilityHint.tr(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: AppSizes.s12,
               children: <Widget>[
-                Text(PolicyStrings.policyAuditVisibilityHint.tr(), style: context.type.body),
                 AppSegmented<AuditVisibility>(
                   segments: <AppSegment<AuditVisibility>>[
                     AppSegment<AuditVisibility>(

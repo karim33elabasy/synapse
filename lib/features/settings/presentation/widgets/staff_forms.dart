@@ -34,6 +34,7 @@ class RolePicker extends StatelessWidget {
       key: const ValueKey<String>('role_picker'),
       label: StaffStrings.fieldRole.tr(),
       help: StaffStrings.infoRole.tr(),
+      description: StaffStrings.descRole.tr(),
       value: value,
       onChanged: onChanged,
       segments: <AppSegment<RoleKey>>[
@@ -56,6 +57,7 @@ class GenderPicker extends StatelessWidget {
       key: const ValueKey<String>('gender_picker'),
       label: PatientsStrings.fieldGender.tr(),
       help: StaffStrings.infoGender.tr(),
+      description: StaffStrings.descGender.tr(),
       value: value,
       onChanged: onChanged,
       segments: <AppSegment<MemberGender?>>[
@@ -138,6 +140,7 @@ class StaffNameFields extends StatelessWidget {
           controller: name,
           label: StaffStrings.fieldName.tr(),
           help: StaffStrings.infoName.tr(),
+          description: StaffStrings.descName.tr(),
           autofocus: true,
           errorText: fieldError(failure, AuthFields.displayName),
         ),

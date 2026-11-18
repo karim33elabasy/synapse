@@ -45,4 +45,5 @@ abstract class PolicyStrings {
   static const String infoDaysBack = 'policy.info.days_back';
   static const String infoWeeklyOff = 'policy.info.weekly_off';
   static const String infoAuditVisibility = 'policy.info.audit_visibility';
+  static const String descExpiryHours = 'policy.desc.expiry_hours';
 }

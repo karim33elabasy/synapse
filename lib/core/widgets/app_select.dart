@@ -7,6 +7,7 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_description.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
@@ -27,6 +28,7 @@ class AppSelect<T> extends StatelessWidget {
     this.addNewLabel,
     this.label,
     this.help,
+    this.description,
     super.key,
   });
 
@@ -44,11 +46,14 @@ class AppSelect<T> extends StatelessWidget {
   /// The explanation behind the info icon. With it the label is shown above the field.
   final String? help;
 
+  /// The always-visible line under the label: what the setting is used for.
+  final String? description;
+
   @override
   Widget build(BuildContext context) {
     final String? help = this.help;
     final Widget field = _field(context);
-    if (help == null) {
+    if (help == null && description == null) {
       return field;
     }
     return Column(
@@ -57,7 +62,9 @@ class AppSelect<T> extends StatelessWidget {
       children: <Widget>[
         Padding(
           padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4 + 2),
-          child: AppInfoLabel(label: label ?? placeholder, help: help),
+          child: help == null && label == null
+              ? AppDescription(description!)
+              : AppInfoLabel(label: label ?? placeholder, help: help, description: description),
         ),
         field,
       ],

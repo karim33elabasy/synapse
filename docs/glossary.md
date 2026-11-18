@@ -1507,29 +1507,29 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `policy.save` | احفظي السياسة | Save policy |
 | `policy.saved` | اتحفظت السياسة | Policy saved |
 | `policy.expiry` | الطلب بينتهي إمتى | When a request expires |
-| `policy.expiry_hint` | عند تغيير اليوم أو بعد عدد ساعات. | At the day change, or after a number of hours. |
+| `policy.expiry_hint` | بيتطبق على طلبات الموافقة، زي خصم كبير: بتنتهي لوحدها امتى. | Applies to approval requests, like a big discount: when they end by themselves. |
 | `policy.expiry_day_change` | عند تغيير اليوم | At the day change |
 | `policy.expiry_after_hours` | بعد {} ساعة | After {} hours |
 | `policy.expiry_hours` | الساعات (من 1 لـ 72) | Hours (1 to 72) |
 | `policy.mode` | الموافقات بتتم إزاي | How approvals are given |
-| `policy.mode_hint` | بالرقم السري على الجهاز ده، أو من جهاز تاني، أو الاتنين. | With a PIN on this PC, from another PC, or both. |
+| `policy.mode_hint` | بيتطبق لما المدير يوافق على طلب: بالرقم السري على نفس الجهاز، من جهاز تاني، أو الاتنين. | Applies when a manager approves a request: PIN on this PC, another PC, or both. |
 | `policy.mode_both` | رقم سري أو عن بعد | PIN or remote |
 | `policy.mode_pin_only` | رقم سري بس | PIN only |
 | `policy.mode_remote_only` | عن بعد بس | Remote only |
 | `policy.audit_visibility` | مين يشوف سجل التغييرات | Who sees the change history |
-| `policy.audit_visibility_hint` | الأعضاء اللي دورهم يسمح، أو المالك بس. | Members whose role allows it, or the Owner only. |
+| `policy.audit_visibility_hint` | بيتطبق على سجل التغييرات: مين يقدر يفتحه. | Applies to the change history: who may open it. |
 | `policy.audit_by_permission` | الأعضاء اللي دورهم يسمح | Members whose role allows it |
 | `policy.audit_owner_only` | المالك بس | Owner only |
 | `policy.days_back_mode` | "آخر كام يوم" بتتحسب | "Days back" counts |
-| `policy.days_back_hint` | أيام العمل بتتخطى الإجازة الأسبوعية. | Working days skip the weekly days off. |
+| `policy.days_back_hint` | بيتطبق على حد الأيام اللي يرجع لها كل دور: أيام الشغل بتتخطى أيام الإجازة. | Applies to each role's days-back limit: working days skip the days off. |
 | `policy.days_working` | أيام العمل | Working days |
 | `policy.days_calendar` | أيام التقويم | Calendar days |
 | `policy.weekly_off` | الإجازة الأسبوعية | Weekly days off |
-| `policy.weekly_off_hint` | اختاري الأيام اللي العيادة بتقفل فيها. | Pick the days the clinic is closed. |
+| `policy.weekly_off_hint` | الأيام اللي العيادة بتقفل فيها. بتتخطّى لما أيام الشغل بتتعد. | The days the clinic is closed. Skipped when working days are counted. |
 | `policy.preset_egypt` | مصر (الجمعة) | Egypt (Friday) |
 | `policy.preset_gulf` | الخليج (الجمعة + السبت) | Gulf (Friday + Saturday) |
 | `policy.discount_mode` | حد الخصم | Discount limit is |
-| `policy.discount_mode_hint` | نسبة، أو مبلغ ثابت بعملة العيادة. | A percent, or a fixed amount in the clinic currency. |
+| `policy.discount_mode_hint` | بيتطبق على حد الخصم لكل دور: نسبة مئوية ولا مبلغ ثابت. | Applies to every role's discount limit: a percent or a fixed amount. |
 | `policy.discount_percent` | نسبة | A percent |
 | `policy.discount_amount` | مبلغ ثابت | A fixed amount |
 | `policy.amount_step_title` | حددي المبلغ لكل دور | Set the amount for each role |
@@ -2414,3 +2414,139 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | Extra patient (over the limit) | حالة زيادة | حالة زيادة | حالة إضافية |
 | Cash day | يومية الخزنة | يومية الصندوق | يومية الصندوق |
 | Owner | صاحب العيادة | صاحب العيادة | المالك |
+| `settings.desc.home_setup` | دليل خطوة بخطوة بيجهّز العيادة للشغل. | A step-by-step guide that gets the clinic ready to work. |
+| `settings.desc.home_this_pc` | عيادة الجهاز ده وفرعه واسمه وكوده ونسخة البرنامج. | This PC's clinic, branch, name, code and app version. |
+| `settings.desc.home_licence` | اشتراك العيادة في SYNAPSE، بيخلص امتى وبيتجدّد إزاي. | The clinic's SYNAPSE plan, when it ends and how to renew it. |
+| `settings.desc.home_catalog` | التخصصات والخدمات والأسعار والتشخيصات اللي بتتستخدم في الحجز والحساب. | Specialties, services, prices and diagnoses used in booking and checkout. |
+| `settings.desc.home_staff` | مين بيشتغل في العيادة: إضافة موظفين واختيار دورهم وتغيير كلمة السر. | Who works here: add people, choose their role, reset a password. |
+| `settings.desc.home_roles` | كل دور يقدر يشوف ويعمل إيه، وحدود الخصم والأيام اللي يرجع لها. | What each role may see and do, and its discount and days-back limits. |
+| `settings.desc.home_audit` | مين غيّر إيه في بيانات العيادة، وامتى. | Who changed what in the clinic's records, and when. |
+| `settings.desc.home_clinic` | القفل التلقائي، البلد والوقت، أسباب الحجز، وقواعد الزيارة والمتابعة. | Auto-lock, country and time, booking reasons, visit and follow-up rules. |
+| `settings.desc.home_review` | حاجات في الفلوس البرنامج علّم عليها علشان تتقرر، زي فرق كبير في الخزنة. | Money entries the app flagged for a decision, like a large cash difference. |
+| `settings.desc.home_money` | مبلغ الكشف وطرق الدفع والخصومات والإيصالات ويومية الخزنة. | Visit fees, payment methods, discounts, receipts and the cash day. |
+| `settings.desc.home_booking` | الحجز لكل دكتور ماشي إزاي: مواعيد ولا فترات، الحدود، التأخير وترتيب الدور. | How each doctor is booked: times or periods, limits, lateness, queue order. |
+| `settings.desc.home_policy` | طلبات الموافقة، حدود الخصم، الأيام اللي ينفع الرجوع لها، ومين يشوف سجل التغييرات. | Approval requests, discount limits, days back and who sees the change history. |
+| `settings.desc.home_patient_rules` | فحص الرقم القومي، سن البلوغ، التاريخ الهجري وأنواع جهات الدفع لملفات المرضى. | ID number check, adult age, Hijri dates and payer kinds for patient files. |
+| `settings.desc.home_payers` | شركات التأمين وجهات الشغل اللي بتدفع عن بعض المرضى. | Insurance companies and employers that pay for some patients. |
+| `settings.desc.home_flags` | علامات ملوّنة بيحطها الموظفين على ملف المريض، زي VIP. | Coloured tags staff put on patient files, like VIP. |
+| `settings.desc.idle` | بيتطبق على كل الأجهزة: الشاشة بتتقفل بعد الدقايق دي من غير استخدام. | Applies on every PC: the screen locks after this many idle minutes. |
+| `settings.desc.country` | بيتستخدم في مراجعة أرقام التليفون، وبيملا المنطقة الزمنية وأول الأسبوع والعملة. | Used to check phone numbers. Fills the time zone, week start and currency. |
+| `settings.desc.timezone` | بيتستخدم في مواعيد الحجز وفي بداية كل يوم شغل. | Used for appointment times and for when each working day starts. |
+| `settings.desc.week_start` | بيتستخدم في المواعيد وفي عرض الأسبوع بتاع الدكاترة. | Used in the calendar and in the doctors' week view. |
+| `settings.desc.clock` | بيغيّر شكل الوقت في كل البرنامج: 5:00 م أو 17:00. | Changes how times are written everywhere: 5:00 pm or 17:00. |
+| `settings.desc.currency` | بتتستخدم في كل الأسعار والفواتير والإيصالات. بتتقفل بعد حفظ أول سعر. | Used for all prices, invoices and receipts. Locked once a price is saved. |
+| `settings.desc.book_by` | بيتستخدم في الحجز وإضافة مريض من غير حجز: بنختار إيه الأول. | Used when booking and adding a walk-in: what is chosen first. |
+| `settings.desc.diagnosis` | بيتطبق وقت تسجيل الزيارة: هل التشخيص مطلوب ولا لأ. | Applies when the visit is recorded: whether a diagnosis is asked for. |
+| `settings.desc.ask_next` | بيتطبق بعد تسجيل الزيارة: بيعرض حجز الزيارة الجاية. | Applies after a visit is recorded: offers to book the next visit. |
+| `settings.desc.reasons_move` | بتظهر لما ميعاد يتنقل لوقت تاني. | Offered when an appointment is moved to another time. |
+| `settings.desc.reasons_cancel` | بتظهر لما ميعاد يتلغي. | Offered when an appointment is cancelled. |
+| `settings.desc.rules_country` | بيملا القواعد اللي تحت بالمعتاد في البلد دي. | Fills the rules below with the usual ones of that country. |
+| `settings.desc.id_check` | بيتطبق وقت تسجيل مريض أو تعديله: الرقم القومي بيتراجع إزاي. | Applies when a patient is registered or edited: how the ID number is checked. |
+| `settings.desc.id_label` | اسم خانة الرقم القومي في ملف المريض. | The ID field's name on the patient file. |
+| `settings.desc.adult_age` | بيتستخدم في ملف المريض: الأصغر من كده طفل ومحتاج ولي أمر. | Used on the patient file: younger patients are children and need a guardian. |
+| `settings.desc.hijri` | بيظهر التاريخ الهجري تحت التواريخ في ملف المريض. | Shows the Hijri date under dates on the patient file. |
+| `settings.desc.pregnancy` | بيتستخدم في تنبيه الحمل في ملف المريضة: امتى نسأل تاني. | Used by the pregnancy alert on the patient file: when to ask again. |
+| `settings.desc.payer_kinds` | بتظهر لما جهة دفع تتضاف من ملف مريض. | Offered when a payer is added from a patient file. |
+| `settings.desc.heard_from` | لسه مش مستخدمة: بتتحفظ، بس مفيش شاشة بتسأل السؤال ده دلوقتي. | Not used yet: saved, but no screen asks this question today. |
+| `settings.desc.flags` | بتظهر في ملف المريض علشان الكل ياخد باله. | Shown on the patient file so everyone notices. |
+| `settings.desc.flag_name` | الكلمة اللي بتتكتب على العلامة في ملف المريض. | The word written on the tag in the patient file. |
+| `settings.desc.flag_colour` | لون العلامة في ملف المريض. | The tag's colour in the patient file. |
+| `settings.desc.payers` | بتتختار في ملف المريض اللي حد تاني بيدفع عنه. | Picked on the patient file for patients someone else pays for. |
+| `settings.desc.payer_kind` | بيظهر جنب اسم جهة الدفع في ملف المريض. | Shown beside the payer's name on the patient file. |
+| `settings.desc.payer_name` | الاسم اللي الموظفين بيدوّروا عليه ويختاروه في ملف المريض. | The name staff search for and pick on the patient file. |
+| `money_settings.desc.billing` | بيتطبق وقت تسجيل وصول المريض ووقت دفع الزيارة. | Applies when a patient is checked in and when the visit is paid. |
+| `money_settings.desc.methods` | بتظهر بالترتيب ده وقت تحصيل الفلوس. | Offered in this order when money is collected. |
+| `money_settings.desc.roles` | صاحب العيادة وموظفة الاستقبال يقدروا يعملوا إيه في الفلوس، والأسباب الجاهزة. | What the owner and the receptionist may do with money, and the ready reasons. |
+| `money_settings.desc.receipts` | بيتستخدم كل مرة إيصال يتطبع. | Used every time a receipt is printed. |
+| `money_settings.desc.fee_due` | بيتطبق وقت الوصول أو تسجيل الزيارة: المبلغ بيبقى مستحق امتى. | Applies at check-in or when the visit is recorded: when the fee is owed. |
+| `money_settings.desc.ask_collect` | بيتطبق وقت تسجيل الوصول: بيسأل نحصّل المبلغ دلوقتي ولا لأ. | Applies at check-in: asks whether to collect the fee now. |
+| `money_settings.desc.print_slip` | بيتطبق وقت تسجيل الوصول: بيطبع الورقة اللي المريض بيدخل بيها للدكتور. | Applies at check-in: prints the slip the patient takes to the doctor. |
+| `money_settings.desc.method_name` | بيظهر وقت التحصيل وبيتطبع على الإيصال. | Shown when money is collected and printed on the receipt. |
+| `money_settings.desc.method_kind` | بيتستخدم وقت قفل يومية الخزنة: الكاش بس هو اللي بيتعد في الدرج. | Used when the cash day is closed: only Cash is counted in the drawer. |
+| `money_settings.desc.needs_ref` | بيتطبق وقت التحصيل: لازم يتكتب رقم مرجعي. | Applies when money is collected: a reference number must be typed. |
+| `money_settings.desc.method_active` | لو مقفولة، الطريقة دي مش هتظهر وقت التحصيل. | When off, this method is no longer offered when money is collected. |
+| `money_settings.desc.max_discount` | بيتطبق وقت الخصم: الخصم الأكبر محتاج موافقة. | Applies when a discount is given: a bigger one needs an approval. |
+| `money_settings.desc.perm_visits` | تسجيل الزيارة وخدماتها هو اللي بيعمل الفاتورة. | Recording the visit and its services is what makes the invoice. |
+| `money_settings.desc.perm_collect` | تحصيل المدفوعات، وعمل خصم لحد الحد اللي فوق. | Taking payments, and giving discounts up to the limit above. |
+| `money_settings.desc.perm_void` | إلغاء فاتورة مفيش عليها مدفوعات. السبب دايمًا مطلوب. | Cancelling an invoice with no payments on it. A reason is always asked. |
+| `money_settings.desc.perm_refund` | رجوع فلوس للمريض. بيظهر في يومية الخزنة. | Giving money back to a patient. It shows in the cash day. |
+| `money_settings.desc.perm_review` | فتح "محتاج مراجعة" والقرار في حاجات الفلوس اللي متعلّم عليها. | Opening "To review" and deciding the money entries flagged there. |
+| `money_settings.desc.reasons_discount` | بتظهر وقت عمل خصم. | Offered when a discount is given. |
+| `money_settings.desc.reasons_void` | بتظهر وقت إلغاء فاتورة. | Offered when an invoice is cancelled. |
+| `money_settings.desc.reasons_refund` | بتظهر وقت رجوع فلوس للمريض. | Offered when money is given back to a patient. |
+| `money_settings.desc.paper` | مقاس الورقة لكل إيصال بيتطبع. | The page size of every printed receipt. |
+| `money_settings.desc.copies` | عدد الإيصالات اللي بتتطبع كل مرة. | How many receipts print each time. |
+| `money_settings.desc.header` | بيتطبع فوق في كل إيصال. | Printed at the top of every receipt. |
+| `money_settings.desc.footer` | بيتطبع تحت في كل إيصال. | Printed at the bottom of every receipt. |
+| `money_settings.desc.logo` | بيتطبع على الإيصالات وعلى تقرير قفل يومية الخزنة. | Printed on receipts and on the cash day closing report. |
+| `money_settings.desc.show_balance` | بيتطبع على الإيصال: الباقي على المريض. | Printed on the receipt: what the patient still owes. |
+| `money_settings.desc.show_list_price` | بيتطبع على الإيصال لما خدمة تتحسب بسعر مختلف. | Printed on the receipt when a service was charged a different price. |
+| `cash.desc.settings` | بيتستخدم وقت فتح يومية الخزنة وعدّها وقفلها. | Used when the cash day is opened, counted and closed. |
+| `cash.desc.threshold` | بيتستخدم وقت القفل: الفرق الأكبر من كده بيروح لـ"محتاج مراجعة". | Used at closing: a bigger difference goes to "To review". |
+| `cash.desc.require_day` | بيتطبق وقت أخذ كاش: لازم يومية الخزنة تتفتح الأول. | Applies when cash is taken: the cash day must be opened first. |
+| `cash.desc.day_hour` | بيتستخدم في يومية الخزنة وطلبات الموافقة: اليوم الجديد بيبدأ امتى. | Used for the cash day and approval requests: when a new day starts. |
+| `cash.desc.float` | بيتستخدم وقت القفل: بيقترح تطليع الكاش اللي زيادة عن المبلغ ده. | Used at closing: suggests moving out the cash above this amount. |
+| `cash.desc.helper` | بيتستخدم وقت عدّ الدرج في الفتح والقفل. | Used when the drawer is counted at opening and closing. |
+| `cash.desc.hidden` | مش بتظهر في قايمة العدّ وقت عدّ الدرج. | Left out of the count list when the drawer is counted. |
+| `cash.desc.print_closing` | لسه مش مستخدم: بيتحفظ، بس التقرير مش بيتطبع لوحده. | Not used yet: saved, but the report does not print by itself. |
+| `cash.desc.check_methods` | بيتستخدم وقت القفل: بيطلب تأكيد إن المجاميع دي مطابقة للماكينة أو البنك. | Used at closing: asks to confirm these totals match the machine or bank. |
+| `cash.desc.home` | لسه مش مستخدم: بيتحفظ، بس مفيش حاجة بتتغير على الشاشة. | Not used yet: saved, but nothing changes on screen. |
+| `cash.desc.destinations` | بتظهر في "حوّلي كاش بره الدرج". | Offered in "Move cash out of the drawer". |
+| `cash.desc.dest_kind` | بيظهر جنب الاسم وقت تطليع الكاش. | Shown beside the name when cash is moved out. |
+| `cash.desc.dest_name` | الاسم اللي بيتختار وقت تطليع كاش من الدرج. | The name picked when cash is moved out of the drawer. |
+| `policy.desc.expiry_hours` | بيتستخدم لما الطلبات بتنتهي بعد عدد ساعات. | Used when requests end after a number of hours. |
+| `booking_policy.desc.policy` | بيتستخدم في الحجز والدور: مواعيد، فترات، أرقام، أو من غير حجز بس. | Used in booking and the queue: times, periods, numbers or walk-ins only. |
+| `booking_policy.desc.slot_minutes` | بيتستخدم في الحجز: الفرق بين المواعيد الفاضية اللي بتظهر. | Used in booking: the steps of the free times offered. |
+| `booking_policy.desc.period_max` | بيتستخدم في الحجز: الفترة لما تتملي مش بتاخد حجوزات تانية. | Used in booking: a full period takes no more bookings. |
+| `booking_policy.desc.allow_over` | بيتستخدم في الحجز واللي من غير حجز: بيخلي الفترة المليانة تاخد حالات زيادة. | Used in booking and walk-ins: lets a full period take extra patients. |
+| `booking_policy.desc.over_max` | بيتستخدم في الحجز: أقصى عدد حالات زيادة فوق حد الفترة. | Used in booking: the most extra patients above the period's limit. |
+| `booking_policy.desc.late_after_min` | بيتستخدم في الدور وفي قايمة "المطلوب دلوقتي" في الاستقبال. | Used in the queue and in Reception's "Do now" list. |
+| `booking_policy.desc.follow_up_days` | لسه مش مستخدم: المتابعة ماشية بقاعدة المتابعة بتاعة العيادة والتخصص. | Not used yet: follow-ups follow the clinic's and specialty's follow-up rule. |
+| `booking_policy.desc.queue_rule` | بيتستخدم في الدور: ترتيب المحجوزين واللي من غير حجز. | Used in the queue: the order of booked patients and walk-ins. |
+| `booking_policy.desc.walk_ins_between` | بيتستخدم لما تتضاف حالة من غير حجز: بيخلي الدكتور ده ياخد حالات من غير حجز كمان. | Used when a walk-in is added: lets this doctor take walk-ins too. |
+| `booking_policy.desc.work_mode` | بيتستخدم في شاشة الاستقبال: مين بيسجّل خدمات الزيارة. | Used on the Reception screen: who records the visit's services. |
+| `booking_policy.desc.wait_limit_min` | بيتستخدم في قايمة "المطلوب دلوقتي" في الاستقبال للي مستنيين كتير. | Used in Reception's "Do now" list for patients waiting too long. |
+| `roles.desc.name` | بيظهر في قايمة الموظفين وفي أي مكان بيتختار فيه دور. | Shown in the staff list and wherever a role is chosen. |
+| `roles.desc.discount` | بيتطبق وقت الخصم: الخصم الأكبر محتاج موافقة. | Applies when a discount is given: a bigger one needs an approval. |
+| `roles.desc.days_back` | بيتطبق وقت تعديل بيانات قديمة: الدور ده يقدر يرجع لحد امتى. | Applies when old records are changed: how far back this role may go. |
+| `roles.desc.approve` | بيتطبق على طلبات الموافقة: أكبر خصم الدور ده يقدر يوافق عليه. | Applies to approval requests: the biggest discount this role can approve. |
+| `roles.desc.branches` | الفروع اللي الدور ده يقدر يوافق فيها على الطلبات ويظبط سياسات الحجز. | Where this role can approve requests and set booking policies. |
+| `staff.desc.name` | بيظهر في قايمة الموظفين وعلى شاشة القفل وجنب الشغل اللي بيعمله. | Shown in the staff list, on the lock screen and beside their work. |
+| `staff.desc.role` | بيحدد الشخص ده يقدر يشوف ويعمل إيه في البرنامج. | Decides what this person may see and do in the app. |
+| `staff.desc.gender` | بيغيّر بس طريقة كلام البرنامج مع الشخص ده بالمصري. | Only changes how the app speaks to them in Egyptian Arabic. |
+| `staff.desc.doctor` | بيتستخدم في شاشة الأوضة: الحساب ده بيشتغل على يوم الدكتور ده. | Used on the room screen: this account works with that doctor's day. |
+| `staff.desc.reason` | بيتحفظ مع التغيير، علشان تعرفي بعدين الحساب اتقفل ليه. | Saved with the change, so you can see later why the account was turned off. |
+| `doctors.desc.name` | بيظهر في أي مكان بيتختار فيه دكتور: الحجز والدور والاستقبال. | Shown wherever a doctor is chosen: booking, the queue and Reception. |
+| `doctors.desc.specialty` | بيحدد خدمات الدكتور وبيظهر فين في الحجز. | Decides the doctor's services and where they appear in booking. |
+| `doctors.desc.phone` | بيظهر للموظفين في قايمة الدكاترة وصفحة الدكتور. | Shown to staff in the doctors list and on the doctor's page. |
+| `doctors.desc.notes` | بتظهر للموظفين في صفحة الدكتور. | Shown to staff on the doctor's page. |
+| `doctors.desc.offers_all` | بيتستخدم في الحجز: الدكتور ده بيقدّم أنهي خدمات. | Used in booking: which services this doctor offers. |
+| `doctors.desc.own_price` | بيتستخدم في الحساب للدكتور ده بدل سعر العيادة. | Used at checkout for this doctor instead of the clinic price. |
+| `doctors.desc.period_day` | بيتستخدم في الحجز: المرضى بيتحجزوا جوه فترات الدكتور بس. | Used in booking: patients are booked only inside the doctor's periods. |
+| `doctors.desc.period_start` | بيتستخدم في الحجز: أول وقت بيظهر في الفترة دي. | Used in booking: the first time offered in this period. |
+| `doctors.desc.period_end` | بيتستخدم في الحجز: مفيش مواعيد بتظهر بعده. | Used in booking: no time is offered after it. |
+| `doctors.desc.period_branch` | حجوزات الفترة دي بتبقى في الفرع ده. | Bookings for this period are made in this branch. |
+| `doctors.desc.period_room` | بتظهر جنب الدكتور في الاستقبال وفي دكاترة النهارده. | Shown beside the doctor on Reception and in today's doctors. |
+| `doctors.desc.period_label` | لسه مش مستخدم: بيتحفظ مع الفترة، بس مش بيظهر في أي مكان. | Not used yet: saved with the period, but not shown anywhere. |
+| `doctors.desc.schedule_from` | بيتستخدم في الحجز: من اليوم ده الجدول ده بياخد مكان الأسبوع العادي. | Used in booking: from this day the dated schedule replaces the regular week. |
+| `doctors.desc.schedule_to` | بيتستخدم في الحجز: آخر يوم، وبعده الأسبوع العادي بيرجع. | Used in booking: the last day; the regular week comes back after it. |
+| `doctors.desc.schedule_label` | لسه مش مستخدم: بيتحفظ مع الجدول، بس مش بيظهر في أي مكان. | Not used yet: saved with the schedule, but not shown anywhere. |
+| `catalog.desc.name` | بيظهر في الحجز وفي تسجيل الزيارة. | Shown when booking and when the visit is recorded. |
+| `catalog.desc.specialty` | دكاترة التخصص ده هم اللي بيقدّموا الخدمة. | Doctors of this specialty offer the service. |
+| `catalog.desc.minutes` | بيتستخدم في الحجز: قد إيه من وقت الدكتور بيتحجز. | Used in booking: how much of the doctor's time is reserved. |
+| `catalog.desc.price` | بيتستخدم في الحساب. سعر الفرع أو الدكتور ممكن ياخد مكانه. | Used at checkout. A branch or doctor price can replace it. |
+| `catalog.desc.other_name` | بيظهر لما البرنامج يتستخدم باللغة التانية. | Shown when the app is used in the other language. |
+| `catalog.desc.type` | بيتستخدم علشان يعرض كشف ولا متابعة لما المريض يرجع. | Used to offer Consultation or Follow-up when a patient comes back. |
+| `catalog.desc.code` | بيتستخدم في البحث: تقدري تلاقي الخدمة بالكود بتاعها. | Used in search: the service can be found by its code. |
+| `catalog.desc.specialty_name` | بيظهر في الحجز وفي القوايم. | Shown in booking and in the lists. |
+| `catalog.desc.color` | بيميّز التخصص في قايمة الخدمات والأسعار. | Marks the specialty in the Services and prices list. |
+| `catalog.desc.clinic_price` | بيتستخدم في الحساب لو مفيش سعر للفرع أو للدكتور. | Used at checkout when no branch or doctor price is set. |
+| `catalog.desc.branch_prices` | بيتستخدم في الحساب في الفرع ده بدل سعر العيادة. | Used at checkout in that branch instead of the clinic price. |
+| `catalog.desc.doctor_prices` | بيتستخدم في الحساب للدكتور ده. بيتظبط من صفحة الدكتور. | Used at checkout for that doctor. Set on the doctor's page. |
+| `catalog.desc.bulk_percent` | بتتطبق على سعر كل خدمة في القايمة اللي تحت. | Applied to the price of every service in the list below. |
+| `catalog.desc.bulk_rounding` | بيقرّب كل سعر جديد لرقم مظبوط. | Rounds each new price to a tidy number. |
+| `catalog.desc.bulk_note` | بتتحفظ في سجل أسعار كل خدمة اتغيرت. | Kept in the price history of every changed service. |
+| `catalog.desc.diag_name` | بيظهر كاختيار سريع وقت تسجيل الزيارة. | Offered as a quick choice when a visit is recorded. |
+| `setup.desc.follow_up` | بيتطبق وقت تسجيل الزيارة: هل الزيارة اللي راجعة متابعة ولا لأ. | Applies when the visit is recorded: whether a return visit is a follow-up. |
+| `setup.desc.follow_up_days` | بيتطبق وقت تسجيل الزيارة: الرجوع خلال الأيام دي بيتحسب متابعة. | Applies when the visit is recorded: a return within these days is a follow-up. |
+| `setup.desc.follow_up_fee` | بيتطبق وقت دفع المتابعة: ببلاش ولا بسعر خدمة المتابعة. | Applies when a follow-up is paid: free or the Follow-up price. |

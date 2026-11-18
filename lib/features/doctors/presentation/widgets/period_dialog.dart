@@ -212,10 +212,13 @@ class _PeriodFormState extends State<_PeriodForm> {
               placeholder: '',
               label: DoctorsStrings.periodDay.tr(),
               help: DoctorsStrings.infoPeriodDay.tr(),
+              description: DoctorsStrings.descPeriodDay.tr(),
               onChanged: (int d) => setState(() => _weekday = d),
             ),
             const SizedBox(height: AppSizes.s12),
             Row(
+              // The two fields line up even when one description wraps to a second line.
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: <Widget>[
                 Expanded(
                   child: AppTimeField(
@@ -223,6 +226,7 @@ class _PeriodFormState extends State<_PeriodForm> {
                     value: _starts,
                     label: DoctorsStrings.periodStart.tr(),
                     help: DoctorsStrings.infoPeriodStart.tr(),
+                    description: DoctorsStrings.descPeriodStart.tr(),
                     autofocus: true,
                     onChanged: (int? m) => setState(() => _starts = m),
                   ),
@@ -234,6 +238,7 @@ class _PeriodFormState extends State<_PeriodForm> {
                     value: _ends,
                     label: DoctorsStrings.periodEnd.tr(),
                     help: DoctorsStrings.infoPeriodEnd.tr(),
+                    description: DoctorsStrings.descPeriodEnd.tr(),
                     onChanged: (int? m) => setState(() => _ends = m),
                   ),
                 ),
@@ -248,6 +253,7 @@ class _PeriodFormState extends State<_PeriodForm> {
                 placeholder: '',
                 label: DoctorsStrings.periodBranch.tr(),
                 help: DoctorsStrings.infoPeriodBranch.tr(),
+                description: DoctorsStrings.descPeriodBranch.tr(),
                 onChanged: (PeriodBranch b) => setState(() => _branchId = b.id),
               ),
             ],
@@ -256,12 +262,14 @@ class _PeriodFormState extends State<_PeriodForm> {
               controller: _room,
               label: DoctorsStrings.periodRoom.tr(),
               help: DoctorsStrings.infoPeriodRoom.tr(),
+              description: DoctorsStrings.descPeriodRoom.tr(),
             ),
             const SizedBox(height: AppSizes.s12),
             AppTextField(
               controller: _label,
               label: DoctorsStrings.periodLabel.tr(),
               help: DoctorsStrings.infoPeriodLabel.tr(),
+              description: DoctorsStrings.descPeriodLabel.tr(),
             ),
             if (_error != null) ...<Widget>[const SizedBox(height: AppSizes.s12), Text(_error!)],
           ],
