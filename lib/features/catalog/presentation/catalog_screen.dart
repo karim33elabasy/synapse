@@ -527,6 +527,9 @@ class _ServicesPane extends StatelessWidget {
                     member: member,
                     createCubit: createManageCubit,
                     languageCode: lang,
+                    services: state.services,
+                    currency: currency,
+                    onPrice: onPrice,
                   ),
                 ),
                 AppButton(

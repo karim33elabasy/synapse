@@ -730,6 +730,7 @@ void registerDependencies({
   );
   getIt.registerLazySingleton(() => SaveDoctorUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorActiveUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetDoctorFollowUpUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetServiceRuleUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchOwnPricesUsecase(repo: getIt()));

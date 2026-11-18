@@ -1358,6 +1358,7 @@ abstract class AppRouter {
         watchDiagnoses: getIt(),
         watchMethods: getIt(),
         watchBalance: getIt(),
+        watchMoney: getIt(),
         resolvePrice: getIt(),
         record: getIt(),
         saveDiagnosis: getIt(),
@@ -1573,6 +1574,7 @@ abstract class AppRouter {
     watchTodayUsecase: getIt(),
     watchBranchWeekUsecase: getIt(),
     watchSyncStatusUsecase: getIt(),
+    setFollowUpUsecase: getIt(),
   );
 
   /// What the member working now may set up; the setup guide leaves the other pages out.

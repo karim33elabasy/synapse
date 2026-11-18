@@ -69,6 +69,11 @@ class _DoctorsRepo implements DoctorsRepo {
       const Right<Failure, Unit>(unit);
 
   @override
+  Future<Either<Failure, Unit>> setDoctorFollowUp({
+    required SetDoctorFollowUpParams params,
+  }) async => const Right<Failure, Unit>(unit);
+
+  @override
   Future<Either<Failure, Unit>> setServiceRule({required SetServiceRuleParams params}) async =>
       const Right<Failure, Unit>(unit);
 

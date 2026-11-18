@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -27,6 +28,7 @@ import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_sheet.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
+import 'package:synapse/features/doctors/presentation/widgets/doctor_follow_up_dialog.dart';
 import 'package:synapse/features/doctors/presentation/widgets/doctor_services_tab.dart';
 import 'package:synapse/features/doctors/presentation/widgets/working_hours_tab.dart';
 
@@ -140,6 +142,21 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           label: DoctorsStrings.detailsNotes.tr(),
           value: doctor.notes ?? AppFormat.emptyValue,
         ),
+        _InfoRow(
+          label: BookingStrings.fuSpecialtyButton.tr(),
+          value: doctorFollowUpSummary(doctor),
+        ),
+        if (widget.actions.canManageDoctors && widget.actions.setFollowUpUsecase != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton(
+              key: const ValueKey<String>('doctor_follow_up'),
+              label: BookingStrings.fuDoctorButton.tr(),
+              variant: AppButtonVariant.ghost,
+              onPressed: () =>
+                  showDoctorFollowUpDialog(context, doctor: doctor, actions: widget.actions),
+            ),
+          ),
         const SizedBox(height: AppSizes.s24),
         if (widget.actions.canManageDoctors)
           Align(

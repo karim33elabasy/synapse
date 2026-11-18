@@ -23,6 +23,8 @@ import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
+import 'package:synapse/features/booking/presentation/widgets/follow_up_fields.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 
@@ -75,6 +77,15 @@ class ClinicRulesSections extends StatelessWidget {
             _VisitSection(
               key: ValueKey<String>('visit_${rules.visit.toMap()}'),
               initial: rules.visit,
+              busy: s.busy,
+            ),
+            _FollowUpSection(
+              key: ValueKey<String>('follow_up_${rules.booking.toMap()['follow_up']}'),
+              initial:
+                  FollowUpPolicy.fromMap(
+                    Map<String, dynamic>.from(rules.booking.toMap()['follow_up'] as Map),
+                  ) ??
+                  const FollowUpPolicy(),
               busy: s.busy,
             ),
           ],
@@ -316,6 +327,65 @@ class _VisitSectionState extends State<_VisitSection> {
               onPressed: widget.busy || _v == widget.initial
                   ? null
                   : () => unawaited(cubit.save(<String, dynamic>{'visit': _v.toMap()})),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Follow-up visits ----------------------------------------------------------------------------
+
+/// The clinic's follow-up rule: every specialty and doctor without its own rule uses it (doctor →
+/// specialty → clinic, the first one set wins).
+class _FollowUpSection extends StatefulWidget {
+  const _FollowUpSection({required this.initial, required this.busy, super.key});
+
+  final FollowUpPolicy initial;
+  final bool busy;
+
+  @override
+  State<_FollowUpSection> createState() => _FollowUpSectionState();
+}
+
+class _FollowUpSectionState extends State<_FollowUpSection> {
+  late FollowUpPolicy _p = widget.initial;
+  bool _valid = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final ClinicRulesCubit cubit = context.read<ClinicRulesCubit>();
+    return AppSection(
+      title: SettingsStrings.followUpTitle.tr(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s16,
+        children: <Widget>[
+          Text(SettingsStrings.followUpIntro.tr(), style: context.type.caption),
+          FollowUpFields(
+            initial: widget.initial,
+            enabled: !widget.busy,
+            reducedInfo: SettingsStrings.followUpReducedClinic.tr(),
+            fullInfo: SettingsStrings.followUpFullClinic.tr(),
+            onChanged: (FollowUpPolicy? p, {required bool valid}) => setState(() {
+              _p = p ?? const FollowUpPolicy();
+              _valid = valid;
+            }),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: AppButton(
+              key: const ValueKey<String>('follow_up_save'),
+              label: SettingsStrings.visitSave.tr(),
+              isLoading: widget.busy,
+              onPressed: widget.busy || !_valid || _p == widget.initial
+                  ? null
+                  : () => unawaited(
+                      cubit.save(<String, dynamic>{
+                        'booking': <String, dynamic>{'follow_up': _p.toMap()},
+                      }),
+                    ),
             ),
           ),
         ],

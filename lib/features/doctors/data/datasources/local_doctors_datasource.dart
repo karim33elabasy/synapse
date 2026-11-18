@@ -154,6 +154,23 @@ class LocalDoctorsDatasource {
     });
   }
 
+  /// Saves the doctor's own follow-up rule as JSON (null = like the specialty).
+  Future<void> setDoctorFollowUp({required String id, required Map<String, Object?>? policy}) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? row = await tx.getOptional(
+        'SELECT id FROM ${Tables.doctors} WHERE id = ?',
+        <Object?>[id],
+      );
+      if (row == null) {
+        throw const NotFoundException();
+      }
+      await tx.update(Tables.doctors, id, <String, Object?>{
+        'follow_up': policy == null ? null : jsonEncode(policy),
+      });
+      await _audit(tx, 'doctor_changed', id, <String, Object?>{'follow_up': policy});
+    });
+  }
+
   /// Adds, changes or removes (null rule) one service exception of a doctor. The id is derived from the
   /// doctor and the service, so setting the same rule twice keeps one row.
   Future<void> setServiceRule({

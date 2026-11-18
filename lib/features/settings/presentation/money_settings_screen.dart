@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
@@ -156,6 +157,12 @@ class _BillingSectionState extends State<_BillingSection> {
               help: MoneySettingsStrings.infoAskCollect.tr(),
               onChanged: (bool v) => setState(() => _m = _m.copyWith(askCollectOnArrival: v)),
             ),
+          AppCheckbox(
+            key: const ValueKey<String>('old_dues_at_checkout'),
+            value: _m.oldDuesAtCheckout,
+            label: BillingStrings.oldDuesSetting.tr(),
+            onChanged: (bool v) => setState(() => _m = _m.copyWith(oldDuesAtCheckout: v)),
+          ),
           AppCheckbox(
             key: const ValueKey<String>('print_slip'),
             value: _m.printSlipOnArrival,

@@ -19,7 +19,21 @@ abstract class DoctorModel {
     departmentName: r['department_name'] as String?,
     departmentColorIndex: (r['department_color'] as int?) ?? 0,
     searchText: (r['search_text'] as String?) ?? '',
+    followUp: decodeFollowUp(r['follow_up'] as String?),
   );
+
+  /// The follow-up rule JSON; null when empty or not an object.
+  static Map<String, dynamic>? decodeFollowUp(String? raw) {
+    if (raw == null || raw.trim().isEmpty) {
+      return null;
+    }
+    try {
+      final Object? decoded = jsonDecode(raw);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } on FormatException {
+      return null;
+    }
+  }
 
   static List<String>? decodeBranches(String? raw) {
     if (raw == null || raw.trim().isEmpty) {

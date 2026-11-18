@@ -96,4 +96,8 @@ abstract class SettingsStrings {
   static const String infoPayers = 'settings.info.payers';
   static const String infoPayerKind = 'settings.info.payer_kind';
   static const String infoPayerName = 'settings.info.payer_name';
+  static const String followUpTitle = 'settings.follow_up.title';
+  static const String followUpIntro = 'settings.follow_up.intro';
+  static const String followUpReducedClinic = 'settings.follow_up.reduced_clinic';
+  static const String followUpFullClinic = 'settings.follow_up.full_clinic';
 }

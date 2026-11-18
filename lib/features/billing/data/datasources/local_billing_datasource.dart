@@ -441,7 +441,10 @@ class LocalBillingDatasource implements ArrivalHooks {
       final List<BilledLine> ticked = <BilledLine>[
         for (final VisitLineParams l in p.lines) BilledLine(l.itemId, l.qty),
       ];
-      final BillingDiff diff = VisitBillingDiff.of(invoices: existing, ticked: ticked);
+      // No line ticked never voids what was billed at arrival (a visit with nothing extra).
+      final BillingDiff diff = p.lines.isEmpty
+          ? const BillNothing()
+          : VisitBillingDiff.of(invoices: existing, ticked: ticked, keepBilled: p.keepBilled);
       if (diff is BillNeedsRefund) {
         throw NeedsRefundFailure(diff.itemIds);
       }
@@ -467,8 +470,9 @@ class LocalBillingDatasource implements ArrivalHooks {
           currency: currency,
           visitId: visitId,
           replacesId: diff is BillReplace ? diff.voidInvoiceIds.first : null,
-          // On an extra invoice the invoice discount is not repeated.
-          allowInvoiceDiscount: !extra,
+          // On an extra invoice the invoice discount is not repeated, unless what was billed before is
+          // kept as it is (the discount was never on it).
+          allowInvoiceDiscount: !extra || p.keepBilled,
         );
         newInvoiceIds.add(id);
       }
@@ -482,12 +486,9 @@ class LocalBillingDatasource implements ArrivalHooks {
       String? receipt;
       final CollectPart? c = p.collect;
       if (c != null && (c.amountMinor > 0 || c.useCreditMinor > 0)) {
-        final List<OpenInvoice> open = await _openOfAppointment(
-          tx,
-          p.contactId,
-          p.appointmentId,
-          newInvoiceIds,
-        );
+        final List<OpenInvoice> open = c.includeOldDues
+            ? await _openOf(tx, p.contactId)
+            : await _openOfAppointment(tx, p.contactId, p.appointmentId, newInvoiceIds);
         final ({String receiptNo, int paid}) done = await _collectInside(
           tx,
           contactId: p.contactId,
@@ -785,6 +786,31 @@ class LocalBillingDatasource implements ArrivalHooks {
       for (final DbRow p in pays)
         if (p['invoice_id'] != null) p['invoice_id'] as String,
     }.toList();
+    final Map<String, int> paidOn = <String, int>{};
+    for (final DbRow p in pays) {
+      final String? id = p['invoice_id'] as String?;
+      if (id != null) {
+        paidOn[id] = (paidOn[id] ?? 0) + _i(p['amount_minor']);
+      }
+    }
+    final List<DbRow> invoiceRows = <DbRow>[
+      for (final String id in invoiceIds)
+        ?await db.getOptional('SELECT * FROM ${Tables.invoices} WHERE id = ?', <Object?>[id]),
+    ];
+    // Old dues collected with today's visit: a bill issued on an earlier day is listed on its own, so the
+    // lines and totals stay today's. A receipt that pays only old bills keeps the usual layout.
+    final DateTime paidAt = DateTime.parse(pays.first['paid_at'] as String).toLocal();
+    bool earlier(DbRow inv) {
+      final DateTime at = DateTime.parse(inv['issued_at'] as String).toLocal();
+      return DateTime(
+        at.year,
+        at.month,
+        at.day,
+      ).isBefore(DateTime(paidAt.year, paidAt.month, paidAt.day));
+    }
+
+    final bool mixed = invoiceRows.any(earlier) && !invoiceRows.every(earlier);
+    final List<ReceiptEarlierBill> earlierBills = <ReceiptEarlierBill>[];
     final List<ReceiptLine> lines = <ReceiptLine>[];
     final List<String> numbers = <String>[];
     int subtotal = 0;
@@ -792,12 +818,16 @@ class LocalBillingDatasource implements ArrivalHooks {
     int invDisc = 0;
     int total = 0;
     String? invReason;
-    for (final String id in invoiceIds) {
-      final DbRow? inv = await db.getOptional(
-        'SELECT * FROM ${Tables.invoices} WHERE id = ?',
-        <Object?>[id],
-      );
-      if (inv == null) {
+    for (final DbRow inv in invoiceRows) {
+      final String id = inv['id'] as String;
+      if (mixed && earlier(inv)) {
+        earlierBills.add(
+          ReceiptEarlierBill(
+            number: inv['number'] as String,
+            issuedAt: DateTime.parse(inv['issued_at'] as String),
+            paidMinor: paidOn[id] ?? 0,
+          ),
+        );
         continue;
       }
       numbers.add(inv['number'] as String);
@@ -836,6 +866,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       lines: lines,
       payments: payments,
       invoiceNumbers: numbers,
+      earlierBills: earlierBills,
       subtotalMinor: subtotal,
       lineDiscountMinor: lineDisc,
       invoiceDiscountMinor: invDisc,
@@ -1300,18 +1331,11 @@ class LocalBillingDatasource implements ArrivalHooks {
       }
     }
     if (r.lineDiscountMinor + r.invoiceDiscountMinor > 0) {
-      await _audit(
-        tx,
-        'invoices',
-        'discount_given',
-        invoiceId,
-        <String, Object?>{
-          'line_discount_minor': r.lineDiscountMinor,
-          'invoice_discount_minor': r.invoiceDiscountMinor,
-          'subtotal_minor': r.subtotalMinor,
-        },
-        _blank(p.invoiceDiscountReasonText) ?? p.invoiceDiscountReasonCode,
-      );
+      await _audit(tx, 'invoices', 'discount_given', invoiceId, <String, Object?>{
+        'line_discount_minor': r.lineDiscountMinor,
+        'invoice_discount_minor': r.invoiceDiscountMinor,
+        'subtotal_minor': r.subtotalMinor,
+      }, _blank(p.invoiceDiscountReasonText) ?? p.invoiceDiscountReasonCode);
     }
     await tx.insertEvent(
       contactId: p.contactId,

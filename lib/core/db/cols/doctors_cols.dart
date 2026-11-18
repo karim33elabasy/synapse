@@ -10,6 +10,9 @@ abstract class DoctorsCols {
   static const String offersAllOfSpecialty = 'offers_all_of_specialty';
   static const String isActive = 'is_active';
   static const String searchText = 'search_text';
+
+  /// The doctor's own follow-up rule `{mode, days, fee, max_free}` as JSON; null = like the specialty.
+  static const String followUp = 'follow_up';
 }
 
 abstract class DoctorServicesCols {

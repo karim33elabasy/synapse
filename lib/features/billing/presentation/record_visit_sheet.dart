@@ -11,9 +11,11 @@ import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
+import 'package:synapse/core/widgets/app_alert_strip.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -68,12 +70,18 @@ class RecordVisitSheet extends StatelessWidget {
           closeTooltip: BillingStrings.closeSheet.tr(),
           onCloseRequested: () => Navigator.of(context).pop(),
           footer: _Footer(cur: cur),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Expanded(child: _ServicesPane(cur: cur)),
-              const SizedBox(width: AppSizes.s24),
-              Expanded(child: _BillPane(cur: cur)),
+              _MoneyStrips(cur: cur),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(child: _ServicesPane(cur: cur)),
+                  const SizedBox(width: AppSizes.s24),
+                  Expanded(child: _BillPane(cur: cur)),
+                ],
+              ),
             ],
           ),
         );
@@ -148,27 +156,26 @@ class _BillPane extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(child: Text(BillingStrings.billTitle.tr(), style: context.type.subtitle)),
-                if (s.balance.oweMinor > 0)
-                  AppStatusChip(
-                    label: BillingStrings.patientOwes.tr(
-                      args: <String>[_fmt(s.balance.oweMinor, cur)],
-                    ),
-                    tone: AppTone.danger,
-                  )
-                else if (s.balance.creditMinor > 0)
-                  AppStatusChip(
-                    label: BillingStrings.patientCredit.tr(
-                      args: <String>[_fmt(s.balance.creditMinor, cur)],
-                    ),
-                    tone: AppTone.success,
-                  ),
-              ],
-            ),
+            Text(BillingStrings.billTitle.tr(), style: context.type.subtitle),
             const SizedBox(height: AppSizes.s12),
-            if (s.picked.isEmpty)
+            for (final AlreadyBilled b in s.billed)
+              _BilledRow(key: ValueKey<String>('billed_${b.line.id}'), billed: b, cur: cur),
+            if (s.freeFollowUp && s.billed.isEmpty)
+              _ReadOnlyRow(
+                key: const ValueKey<String>('entry_free'),
+                label: BillingStrings.entryFreeFollowUp.tr(),
+                trailing: AppMoney(Money(0, cur)),
+              ),
+            if (s.billed.isNotEmpty || s.freeFollowUp)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+                child: Text(
+                  BillingStrings.entryNothingElse.tr(),
+                  key: const ValueKey<String>('entry_hint'),
+                  style: context.type.caption.copyWith(color: c.textSecondary),
+                ),
+              ),
+            if (s.picked.isEmpty && s.billed.isEmpty && !s.freeFollowUp)
               Text(
                 (context.read<RecordVisitCubit>().isFollowUpVisit
                         ? VisitStrings.fuIsFollowUp
@@ -220,15 +227,17 @@ class _BillPane extends StatelessWidget {
                   onPressed: () => _askApproval(context),
                 ),
             ],
-            Row(
-              children: <Widget>[
-                Expanded(child: Text(BillingStrings.total.tr(), style: context.type.subtitle)),
-                AppMoney(
-                  Money(s.subtotalMinor, cur),
-                  style: context.type.numeric(context.type.title),
-                ),
-              ],
-            ),
+            // With only what was billed before (or a free follow-up) there is no new total to show.
+            if (s.picked.isNotEmpty || (s.billed.isEmpty && !s.freeFollowUp))
+              Row(
+                children: <Widget>[
+                  Expanded(child: Text(BillingStrings.total.tr(), style: context.type.subtitle)),
+                  AppMoney(
+                    Money(s.subtotalMinor, cur),
+                    style: context.type.numeric(context.type.title),
+                  ),
+                ],
+              ),
             const SizedBox(height: AppSizes.s24),
             const _FollowUpBlock(),
           ],
@@ -365,10 +374,11 @@ class _FollowUpBlock extends StatelessWidget {
             Text(VisitStrings.fuTitle.tr(), style: context.type.subtitle),
             if (auto)
               Text(
-                (co.policy.fee == FollowUpFee.free
-                        ? VisitStrings.fuAutoFree
-                        : VisitStrings.fuAutoPaid)
-                    .tr(args: <String>['${co.policy.days}']),
+                switch (co.policy.fee) {
+                  FollowUpFee.free => VisitStrings.fuAutoFree,
+                  FollowUpFee.paid => BillingStrings.fuAutoReduced,
+                  FollowUpFee.full => BillingStrings.fuAutoFull,
+                }.tr(args: <String>['${co.policy.days}']),
                 key: const ValueKey<String>('fu_auto'),
                 style: context.type.body.copyWith(color: c.textSecondary),
               ),
@@ -394,7 +404,11 @@ class _FollowUpBlock extends StatelessWidget {
                         ),
                         AppSegment<FollowUpChoice>(
                           value: FollowUpChoice.paid,
-                          label: VisitStrings.fuPaid.tr(),
+                          label: BillingStrings.fuReduced.tr(),
+                        ),
+                        AppSegment<FollowUpChoice>(
+                          value: FollowUpChoice.full,
+                          label: BillingStrings.fuFull.tr(),
                         ),
                       ],
                     ),
@@ -639,51 +653,50 @@ class _Footer extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
                 child: FailureLine(failure: s.failure!),
               ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                SizedBox(
-                  width: 180,
-                  child: AppMoneyField(
-                    key: ValueKey<String>('amount_${s.subtotalMinor}_${s.useCredit}'),
-                    currency: cur,
-                    label: BillingStrings.amount.tr(),
-                    initial: Money(s.payMinor, cur),
-                    onChanged: (Money? v) => cubit.setAmount(v?.minor),
-                  ),
-                ),
-                const SizedBox(width: AppSizes.s12),
-                if (s.methods.isNotEmpty)
-                  Flexible(
-                    child: AppSegmented<String>(
-                      label: BillingStrings.method.tr(),
-                      segments: <AppSegment<String>>[
-                        for (final PaymentMethodEntity x in s.methods)
-                          AppSegment<String>(value: x.id, label: methodLabel(x, lang)),
-                      ],
-                      value: s.methodId ?? s.methods.first.id,
-                      onChanged: cubit.setMethod,
+            if (s.oldTakenMinor > 0 || s.creditUsableMinor > 0 || s.billedOwedMinor > 0)
+              _Breakdown(cur: cur),
+            // Nothing to pay (already paid, or a free follow-up): no amount to fill, just Save.
+            if (s.hasMoney) ...<Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  SizedBox(
+                    width: 180,
+                    child: AppMoneyField(
+                      key: ValueKey<String>(
+                        'amount_${s.totalDueMinor}_${s.useCredit}_${s.addOldDues}',
+                      ),
+                      currency: cur,
+                      label: BillingStrings.amount.tr(),
+                      initial: Money(s.payMinor, cur),
+                      onChanged: (Money? v) => cubit.setAmount(v?.minor),
                     ),
                   ),
+                  const SizedBox(width: AppSizes.s12),
+                  if (s.methods.isNotEmpty)
+                    Flexible(
+                      child: AppSegmented<String>(
+                        label: BillingStrings.method.tr(),
+                        segments: <AppSegment<String>>[
+                          for (final PaymentMethodEntity x in s.methods)
+                            AppSegment<String>(value: x.id, label: methodLabel(x, lang)),
+                        ],
+                        value: s.methodId ?? s.methods.first.id,
+                        onChanged: cubit.setMethod,
+                      ),
+                    ),
+                ],
+              ),
+              if (m != null && m.needsReference) ...<Widget>[
+                const SizedBox(height: AppSizes.s8),
+                AppTextField(label: BillingStrings.reference.tr(), onChanged: cubit.setReference),
               ],
-            ),
-            if (m != null && m.needsReference) ...<Widget>[
               const SizedBox(height: AppSizes.s8),
-              AppTextField(label: BillingStrings.reference.tr(), onChanged: cubit.setReference),
             ],
-            const SizedBox(height: AppSizes.s8),
             Row(
               children: <Widget>[
-                if (s.balance.creditMinor > 0)
-                  AppCheckbox(
-                    value: s.useCredit,
-                    label: BillingStrings.useCredit.tr(
-                      args: <String>[_fmt(s.balance.creditMinor, cur)],
-                    ),
-                    onChanged: cubit.setUseCredit,
-                  ),
                 const Spacer(),
-                if (s.picked.isNotEmpty)
+                if (s.hasMoney)
                   Text(
                     owedAfter > 0
                         ? BillingStrings.leavesOwed.tr(args: <String>[_fmt(owedAfter, cur)])
@@ -698,7 +711,7 @@ class _Footer extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: <Widget>[
-                if (s.picked.isNotEmpty)
+                if (s.hasMoney)
                   AppButton(
                     key: const ValueKey<String>('save_no_pay'),
                     label: BillingStrings.saveNoPay.tr(),
@@ -708,8 +721,11 @@ class _Footer extends StatelessWidget {
                 const SizedBox(width: AppSizes.s8),
                 AppButton(
                   key: const ValueKey<String>('save_print'),
-                  label: (s.picked.isEmpty ? VisitStrings.saveVisit : BillingStrings.saveAndPrint)
-                      .tr(),
+                  label:
+                      (s.payMinor > 0 || s.creditUsableMinor > 0
+                              ? BillingStrings.saveAndPrint
+                              : VisitStrings.saveVisit)
+                          .tr(),
                   isLoading: s.saving,
                   onPressed: cubit.canSave ? () => cubit.save(collect: true) : null,
                 ),
@@ -723,3 +739,187 @@ class _Footer extends StatelessWidget {
 }
 
 String _fmt(int minor, CurrencyCode cur) => MoneyFormat.amount(Money(minor, cur));
+
+/// Strips at the top of the sheet: old dues the patient owes (with the bills and "Add to today's
+/// payment"), and money paid ahead that is used for today. Nothing when there is neither.
+class _MoneyStrips extends StatelessWidget {
+  const _MoneyStrips({required this.cur});
+
+  final CurrencyCode cur;
+
+  @override
+  Widget build(BuildContext context) {
+    final RecordVisitCubit cubit = context.read<RecordVisitCubit>();
+    final AppColors c = context.colors;
+    final String lang = context.locale.languageCode;
+    return BlocBuilder<RecordVisitCubit, RecordVisitState>(
+      builder: (BuildContext context, RecordVisitState s) {
+        final List<InvoiceEntity> old = s.oldDues;
+        final bool credit = s.balance.creditMinor > 0;
+        if (old.isEmpty && !credit) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSizes.s8,
+            children: <Widget>[
+              if (old.isNotEmpty) ...<Widget>[
+                AppAlertStrip(
+                  key: const ValueKey<String>('old_dues'),
+                  tone: AppAlertTone.warning,
+                  message: oldDuesMessage(
+                    owedMinor: s.oldDuesMinor,
+                    bills: old.length,
+                    oldest: old.first.issuedAt,
+                    cur: cur,
+                    languageCode: lang,
+                  ),
+                ),
+                Wrap(
+                  spacing: AppSizes.s16,
+                  runSpacing: AppSizes.s4,
+                  children: <Widget>[
+                    for (final InvoiceEntity i in old)
+                      Text(
+                        '${i.number} · ${AppFormat.date(i.issuedAt.toLocal(), lang)} · '
+                        '${_fmt(i.owedMinor, cur)}',
+                        style: context.type.caption.copyWith(color: c.textSecondary),
+                      ),
+                  ],
+                ),
+                AppCheckbox(
+                  key: const ValueKey<String>('add_old_dues'),
+                  value: s.addOldDues,
+                  label: BillingStrings.oldDuesAdd.tr(),
+                  onChanged: cubit.setAddOldDues,
+                ),
+              ],
+              if (credit) ...<Widget>[
+                AppAlertStrip(
+                  key: const ValueKey<String>('credit_ahead'),
+                  message:
+                      (s.useCredit ? BillingStrings.creditUsedToday : BillingStrings.creditNotUsed)
+                          .tr(args: <String>[_fmt(s.balance.creditMinor, cur)]),
+                ),
+                AppCheckbox(
+                  key: const ValueKey<String>('use_credit'),
+                  value: s.useCredit,
+                  label: BillingStrings.useCredit.tr(
+                    args: <String>[_fmt(s.balance.creditMinor, cur)],
+                  ),
+                  onChanged: cubit.setUseCredit,
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// "Owes 350 from earlier visits (2 bills, oldest 12 Oct 2026)": the same words at arrival and checkout.
+String oldDuesMessage({
+  required int owedMinor,
+  required int bills,
+  required DateTime oldest,
+  required CurrencyCode cur,
+  required String languageCode,
+}) {
+  final String amount = _fmt(owedMinor, cur);
+  final String date = AppFormat.date(oldest.toLocal(), languageCode);
+  return bills == 1
+      ? BillingStrings.oldDuesOne.tr(args: <String>[amount, date])
+      : BillingStrings.oldDuesMany.tr(args: <String>[amount, '$bills', date]);
+}
+
+/// A service already billed for this appointment: read-only, with whether it is paid.
+class _BilledRow extends StatelessWidget {
+  const _BilledRow({required this.billed, required this.cur, super.key});
+
+  final AlreadyBilled billed;
+  final CurrencyCode cur;
+
+  @override
+  Widget build(BuildContext context) {
+    final InvoiceLineEntity l = billed.line;
+    return _ReadOnlyRow(
+      label: (billed.paid ? BillingStrings.entryPaid : BillingStrings.entryBilled).tr(
+        args: <String>[l.qty > 1 ? '${l.description} × ${l.qty}' : l.description],
+      ),
+      trailing: AppStatusChip(
+        label: (billed.paid ? BillingStrings.entryPaidChip : BillingStrings.entryOwedChip).tr(),
+        tone: billed.paid ? AppTone.success : AppTone.warning,
+      ),
+    );
+  }
+}
+
+class _ReadOnlyRow extends StatelessWidget {
+  const _ReadOnlyRow({required this.label, required this.trailing, super.key});
+
+  final String label;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(label, style: context.type.body.copyWith(color: c.textSecondary)),
+          ),
+          trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// What makes up "To pay": today's visit, the old dues added, and the money paid ahead used.
+class _Breakdown extends StatelessWidget {
+  const _Breakdown({required this.cur});
+
+  final CurrencyCode cur;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return BlocBuilder<RecordVisitCubit, RecordVisitState>(
+      builder: (BuildContext context, RecordVisitState s) {
+        Widget line(String label, int minor, {bool strong = false}) => Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                label,
+                style: (strong ? context.type.bodyStrong : context.type.body).copyWith(
+                  color: strong ? c.textPrimary : c.textSecondary,
+                ),
+              ),
+            ),
+            AppMoney(Money(minor, cur)),
+          ],
+        );
+        return Padding(
+          key: const ValueKey<String>('pay_breakdown'),
+          padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSizes.s4,
+            children: <Widget>[
+              line(BillingStrings.payToday.tr(), s.todayMinor),
+              if (s.oldTakenMinor > 0) line(BillingStrings.payOldDues.tr(), s.oldTakenMinor),
+              if (s.creditUsableMinor > 0)
+                line(BillingStrings.payCreditUsed.tr(), -s.creditUsableMinor),
+              line(BillingStrings.payToPay.tr(), s.dueMinor, strong: true),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
