@@ -1028,7 +1028,9 @@
       "walk_in_only": "This doctor sees patients in order of arrival and takes no booking ahead. Add the patient to the queue on the day instead.",
       "doctor_day_closed": "The doctor's bookings were closed for that day, or the doctor was marked not available.",
       "doctor_day_full": "The doctor's maximum for that day was already reached.",
-      "doctor_leaves_early": "The doctor leaves before that time on that day."
+      "doctor_leaves_early": "The doctor leaves before that time on that day.",
+      "branch_not_allowed": "This task is for a branch you do not work in.",
+      "assignee_not_in_branch": "The person or role chosen for this task does not work in its branch."
     },
     "sheet": {
       "title": "Change that was not accepted",
@@ -3630,7 +3632,10 @@
       "saved": "Call saved",
       "visit_on": "Visit {}",
       "change_why": "{} is not available",
-      "change_not_changed": "Not changed: book the patient again"
+      "change_not_changed": "Not changed: book the patient again",
+      "now_cancelled": "Cancelled",
+      "now_home": "Sent home",
+      "was": "Was: {}"
     },
     "reminders": {
       "title": "Reminder calls",

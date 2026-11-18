@@ -791,3 +791,25 @@ results so everything rolls back.
 - Money of moved / sent-home patients uses the existing money rows only (refund, refund to credit,
   void, deposit through `record_money`); reason code `doctor_absent`.
 | 2026-11-18 | 011 | Migration `20261124100000_doctor_day_late_offline` applied to dev: `doctor_day_status.late_min` + check, `merge_row` whitelist, guard accepts bookings made before the override. Checked as the receptionist in a rolled-back block: absent set at T-1 min → a booking made offline at T-10 min accepted, a booking made now refused `doctor_day_closed`, an urgent made now refused; status available with `late_min` 30 stored and a booking accepted; `late_min` 0 refused by the check. Deploy `powersync/sync-config.yaml` |
+
+## Call items rounds, task branch check (beta feedback)
+
+- `20261125200000_call_items_was_and_closed.sql`: `call_items.was_date` / `was_starts_min` (0–1439) —
+  the booking as it was before the change, for the call dialog's "Was: Dr X · 5:00 pm" (the booking row
+  itself has moved by then). Whitelisted in `merge_row` (exact-anchor patch of the live definition) and
+  in `powersync/sync-config.yaml`. Trigger `call_items_keep_closed`: a closed item never goes back to
+  open (a late `status: open` from a PC that had not seen "Back today" is kept closed, silently).
+  The app opens a NEW item per application of an absence: id `uuid v5(org, 'call_item|source|appointment')`
+  for the first, then `'…|appointment|<round>'` once the earlier one was closed, so a re-applied
+  absence starts with fresh tries.
+- `20261125200100_task_branch_guard.sql`: trigger `_task_branch_guard` on `staff_tasks` and
+  `task_routines` (before insert or update, only when the row is new or its branch / assignment
+  changes; a routine's day that keeps the routine's branch and assignment is not checked again).
+  The writer's role must reach the branch (`limits.branch_ids` "all" or holding it, or the owner):
+  else `branch_not_allowed`. A task for one member or a role at a branch: that member's role (or the
+  role) must reach it: else `assignee_not_in_branch`. Helpers `_member_in_branch`, `_role_in_branch`
+  (security definer, not callable by clients). Both codes have a sync reason in the app.
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-18 | beta | Migrations `20261125200000_call_items_was_and_closed` and `20261125200100_task_branch_guard` applied to dev. Checked in rolled-back blocks: as the receptionist (role limited to branch 1, `tasks.manage` given for the test) a task at branch 1 for self accepted, at branch 2 refused `branch_not_allowed`, moving it to branch 2 refused, marking it done accepted, a routine for the owner role at branch 1 accepted; as the owner a task at branch 2 for the receptionist and a routine at branch 2 for the receptionist role refused `assignee_not_in_branch`, a branch-wide task at branch 2 accepted. A call item written with `was_date` / `was_starts_min`, closed, then a later `status: open` — stays closed. Deploy `powersync/sync-config.yaml` (`call_items.was_date`, `was_starts_min`) |

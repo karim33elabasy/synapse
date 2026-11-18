@@ -63,7 +63,7 @@ streams:
       - SELECT id, org_id, branch_id, routine_id, title, note, assign_to, assignee_member_id, assignee_role_id, due_date, due_min, urgent, status, done_by, done_at, problem_note, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM staff_tasks WHERE org_id IN my_org
       - SELECT id, org_id, branch_id, appointment_id, contact_id, rule_key, outcome, note, called_by, called_at, call_item_id, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM reminder_calls WHERE org_id IN my_org
       # Calls after a change (a doctor not available): one row per patient to phone; attempts are reminder_calls rows.
-      - SELECT id, org_id, branch_id, appointment_id, contact_id, reason, source_id, doctor_id, date, change, new_doctor_id, new_date, new_starts_min, status, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM call_items WHERE org_id IN my_org
+      - SELECT id, org_id, branch_id, appointment_id, contact_id, reason, source_id, doctor_id, date, change, new_doctor_id, new_date, new_starts_min, was_date, was_starts_min, status, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM call_items WHERE org_id IN my_org
       # Slice 008: the licence periods. Never notes or created_by (they stay on the server). Download only.
       - SELECT id, org_id, plan, period, status, starts_on, ends_on, amount_minor, currency, created_at FROM subscriptions WHERE org_id IN my_org
 

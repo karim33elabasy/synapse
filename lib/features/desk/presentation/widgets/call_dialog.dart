@@ -35,6 +35,8 @@ Future<CallOutcome?> showCallDialog(
   bool afterVisit = false,
   TextEditingController? note,
   String? comingLabel,
+  String? headline,
+  String? was,
 }) {
   return showDialog<CallOutcome>(
     context: context,
@@ -49,6 +51,8 @@ Future<CallOutcome?> showCallDialog(
       afterVisit: afterVisit,
       note: note,
       comingLabel: comingLabel,
+      headline: headline,
+      was: was,
       onOutcome: (CallOutcome o) => Navigator.of(dialog).pop(o),
     ),
   );
@@ -66,6 +70,8 @@ class CallDialog extends StatefulWidget {
     this.afterVisit = false,
     this.note,
     this.comingLabel,
+    this.headline,
+    this.was,
     super.key,
   });
 
@@ -89,6 +95,13 @@ class CallDialog extends StatefulWidget {
 
   /// The first outcome's words instead of "Coming" (a call about a change: "Told").
   final String? comingLabel;
+
+  /// The line under the phone instead of the booking's day, time and doctor (a call about a
+  /// change: the patient and where they are now).
+  final String? headline;
+
+  /// The booking as it was, smaller, under [headline] ("Was: Dr X · 5:00 pm").
+  final String? was;
 
   @override
   State<CallDialog> createState() => _CallDialogState();
@@ -193,7 +206,17 @@ class _CallDialogState extends State<CallDialog> {
                 onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: phone))),
               ),
           ],
-          Text(when, style: context.type.subtitle.copyWith(color: c.textPrimary)),
+          Text(
+            widget.headline ?? when,
+            key: const ValueKey<String>('call_when'),
+            style: context.type.subtitle.copyWith(color: c.textPrimary),
+          ),
+          if (widget.was != null)
+            Text(
+              widget.was!,
+              key: const ValueKey<String>('call_was'),
+              style: context.type.caption.copyWith(color: c.textSecondary),
+            ),
           if (widget.reason != null)
             Text(
               widget.reason!,

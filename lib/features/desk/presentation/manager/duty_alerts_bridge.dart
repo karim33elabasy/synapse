@@ -112,6 +112,8 @@ class DutyAlertsBridge {
       return;
     }
     final (String day, ClinicNow now) = _today();
+    // Calls ring only for who phones the patients (reception), not for a doctor's room.
+    final bool phones = me.can(Permission.appointmentsManage);
     final DutyLists lists = dutyItems(
       d,
       now: clock.now(),
@@ -119,14 +121,13 @@ class DutyAlertsBridge {
       today: day,
       weekday: now.date.weekday,
       viewer: TaskViewer(memberId: me.memberId, branchId: _branch, roleId: d.myRoleId),
+      phones: phones,
     );
-    final bool phones = me.can(Permission.appointmentsManage);
     for (final DoNowItem i in lists.now) {
       final String? title = switch (i.kind) {
         DoNowKind.task => TaskStrings.alertTaskDue,
-        // Calls ring only for who phones the patients (reception), not for a doctor's room.
-        DoNowKind.reminderCall when phones => TaskStrings.alertCallDue,
-        DoNowKind.changeCall when phones => TaskStrings.alertChangeCallDue,
+        DoNowKind.reminderCall => TaskStrings.alertCallDue,
+        DoNowKind.changeCall => TaskStrings.alertChangeCallDue,
         _ => null,
       };
       // A call that comes back after "no answer" rings again (the tries so far are in the id).

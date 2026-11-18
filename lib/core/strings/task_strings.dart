@@ -93,4 +93,7 @@ abstract class TaskStrings {
   static const String fieldBranch = 'tasks.field_branch';
   static const String fieldBranchHelp = 'tasks.field_branch_help';
   static const String everyBranch = 'tasks.every_branch';
+  static const String changeCallNowCancelled = 'tasks.calls.now_cancelled';
+  static const String changeCallNowHome = 'tasks.calls.now_home';
+  static const String changeCallWas = 'tasks.calls.was';
 }

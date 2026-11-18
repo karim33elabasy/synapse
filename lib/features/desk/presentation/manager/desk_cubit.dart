@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/policy_repository.dart';
@@ -269,6 +270,7 @@ class DeskCubit extends Cubit<DeskState> {
           today: _day(now.date),
           weekday: now.date.weekday,
           viewer: TaskViewer(memberId: me, branchId: branchId, roleId: d.myRoleId),
+          phones: _phones,
         );
         items = <DoNowItem>[
           // Calls before the booking, once set, replace "confirm tomorrow's bookings".
@@ -287,6 +289,10 @@ class DeskCubit extends Cubit<DeskState> {
       );
     }
   }
+
+  /// Calls to patients (reminders, changes) are for who can manage the bookings, as the bell; with
+  /// no member lock every user of the PC is reception.
+  bool get _phones => member?.can(Permission.appointmentsManage) ?? true;
 
   static String _day(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'

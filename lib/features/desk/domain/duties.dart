@@ -136,7 +136,9 @@ int clinicAbs(String date, int minute) {
   return DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 60000 + minute;
 }
 
-/// The member's tasks and the reminder calls, split into "now" and "later today".
+/// The member's tasks and the reminder calls, split into "now" and "later today". The calls
+/// (reminders and changes) are only for who [phones] the patients: a member who can manage the
+/// bookings (the same permission the bell rings calls for); tasks follow their assignment.
 DutyLists dutyItems(
   DeskDuties d, {
   required DateTime now,
@@ -144,6 +146,7 @@ DutyLists dutyItems(
   required String today,
   required int weekday,
   required TaskViewer viewer,
+  required bool phones,
 }) {
   final int nowAbs = clinicAbs(today, clinicMinute);
   final int endOfToday = clinicAbs(today, 24 * 60);
@@ -190,7 +193,7 @@ DutyLists dutyItems(
     task(subject: '$kRoutinePrefix${r.id}', t: r, date: today, detail: r.note);
   }
 
-  if (d.reminders.isNotEmpty) {
+  if (phones && d.reminders.isNotEmpty) {
     final Map<String, List<ReminderCallLite>> callsOf = <String, List<ReminderCallLite>>{};
     for (final ReminderCallLite c in d.calls) {
       callsOf.putIfAbsent(reminderSubject(c.appointmentId, c.ruleKey), () => []).add(c);
@@ -242,7 +245,7 @@ DutyLists dutyItems(
     }
   }
   // Patients to tell about a change: due at once, again an hour after a "no answer".
-  for (final CallItem c in d.callItems) {
+  for (final CallItem c in phones ? d.callItems : const <CallItem>[]) {
     if (!c.needsCall) {
       continue;
     }

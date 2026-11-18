@@ -13,7 +13,8 @@ abstract class CallItemsSql {
 SELECT ci.id AS ci_id, ci.branch_id AS ci_branch_id, ci.source_id AS ci_source_id,
        ci.doctor_id AS ci_doctor_id, ci.date AS ci_date, ci.change AS ci_change,
        ci.new_doctor_id AS ci_new_doctor_id, ci.new_date AS ci_new_date,
-       ci.new_starts_min AS ci_new_starts_min, ci.status AS ci_status, ci.created_at AS ci_created_at,
+       ci.new_starts_min AS ci_new_starts_min, ci.was_date AS ci_was_date,
+       ci.was_starts_min AS ci_was_starts_min, ci.status AS ci_status, ci.created_at AS ci_created_at,
        ad.name AS ci_doctor_name, nd.name AS ci_new_doctor_name,
        a.id, a.branch_id, a.doctor_id, a.contact_id, a.item_id, a.kind, a.source, a.date, a.starts,
        a.ends, a.status, a.cancel_reason_code, a.cancel_reason_text, a.confirm_state, a.notes,
@@ -41,16 +42,19 @@ LEFT JOIN ${Tables.doctors} nd ON nd.id = ci.new_doctor_id
       'WHERE deleted_at IS NULL AND call_item_id IN (SELECT id FROM ${Tables.callItems} '
       "WHERE deleted_at IS NULL AND branch_id = ? AND status = 'open' AND date >= ?)";
 
-  /// Every item of one doctor's day override.
+  /// Every item of one doctor's day override: the closed ones (an earlier application, undone)
+  /// first, so the open item of a booking comes last.
   static const String ofSource =
-      '$_select WHERE ci.deleted_at IS NULL AND ci.source_id = ? ORDER BY ci.created_at';
+      '$_select WHERE ci.deleted_at IS NULL AND ci.source_id = ? '
+      "ORDER BY ci.status = 'open', ci.created_at";
 
   static const String triesOfSource =
       'SELECT call_item_id, outcome, called_at FROM ${Tables.reminderCalls} '
       'WHERE deleted_at IS NULL AND call_item_id IN (SELECT id FROM ${Tables.callItems} '
       'WHERE source_id = ?)';
 
-  static const String exists = 'SELECT id FROM ${Tables.callItems} WHERE id = ?';
+  /// The status of one item (null: no such item yet).
+  static const String statusOf = 'SELECT status FROM ${Tables.callItems} WHERE id = ?';
 
   static const String openIdsOfSource =
       "SELECT id FROM ${Tables.callItems} WHERE source_id = ? AND status = 'open' "
@@ -89,6 +93,8 @@ LEFT JOIN ${Tables.doctors} nd ON nd.id = ci.new_doctor_id
           newDoctorName: r['ci_new_doctor_name'] as String?,
           newDate: r['ci_new_date'] as String?,
           newStartsMin: (r['ci_new_starts_min'] as num?)?.toInt(),
+          wasDate: r['ci_was_date'] as String?,
+          wasStartsMin: (r['ci_was_starts_min'] as num?)?.toInt(),
           closed: r['ci_status'] == 'closed',
           tries: byItem[r['ci_id']] ?? const <CallTry>[],
         ),

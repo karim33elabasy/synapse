@@ -72,6 +72,12 @@ abstract class SyncReasons {
 
   /// A new booking after the time the doctor leaves today (specs/011).
   static const String doctorLeavesEarly = 'doctor_leaves_early';
+
+  /// A task or routine for a branch the writer has no access to.
+  static const String branchNotAllowed = 'branch_not_allowed';
+
+  /// A task given to a member (or a role) who does not work at the task's branch.
+  static const String assigneeNotInBranch = 'assignee_not_in_branch';
 }
 
 /// The app itself refuses to send a change (a delete of a patient, an update of insert-only
@@ -206,6 +212,8 @@ abstract class UploadClassifier {
         'doctor_day_closed' => SyncReasons.doctorDayClosed,
         'doctor_day_full' => SyncReasons.doctorDayFull,
         'doctor_leaves_early' => SyncReasons.doctorLeavesEarly,
+        'branch_not_allowed' => SyncReasons.branchNotAllowed,
+        'assignee_not_in_branch' => SyncReasons.assigneeNotInBranch,
         _ => '',
       };
       if (reason.isNotEmpty) {

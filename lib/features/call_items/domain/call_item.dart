@@ -64,6 +64,8 @@ class CallItem extends Equatable {
     this.newStartsMin,
     this.doctorName,
     this.newDoctorName,
+    this.wasDate,
+    this.wasStartsMin,
     this.closed = false,
     this.tries = const <CallTry>[],
   });
@@ -100,6 +102,11 @@ class CallItem extends Equatable {
   /// The doctors' names, for the words of the call.
   final String? doctorName;
   final String? newDoctorName;
+
+  /// The booking as it was before the change: its day (yyyy-MM-dd) and time. Null on items opened
+  /// before these were kept (the booking itself then still tells the old day when it was not moved).
+  final String? wasDate;
+  final int? wasStartsMin;
 
   /// The change was undone ("Back today"): nobody calls.
   final bool closed;
@@ -140,6 +147,8 @@ class CallItem extends Equatable {
     newStartsMin,
     doctorName,
     newDoctorName,
+    wasDate,
+    wasStartsMin,
     closed,
     tries,
   ];

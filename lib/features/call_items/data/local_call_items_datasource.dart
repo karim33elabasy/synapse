@@ -18,9 +18,17 @@ class LocalCallItemsDatasource {
   final CurrentIdentity identity;
   final ClockService clock;
 
-  /// The same id on every PC for the same change and booking, so two PCs write one row.
-  String idOf(String sourceId, String appointmentId) =>
-      DeterministicId.of(identity.orgId, 'call_item|$sourceId|$appointmentId');
+  /// The same id on every PC for the same change, booking and application [round], so two PCs
+  /// write one row. Round 0 is the first application; after "Back today" closed it, applying the
+  /// absence again opens round 1, and so on: a closed item is never opened again, and the new
+  /// round starts with no tries.
+  String idOf(String sourceId, String appointmentId, [int round = 0]) => DeterministicId.of(
+    identity.orgId,
+    round == 0 ? 'call_item|$sourceId|$appointmentId' : 'call_item|$sourceId|$appointmentId|$round',
+  );
+
+  /// Rounds looked at before giving up (an absence undone and applied again this many times).
+  static const int _maxRounds = 100;
 
   /// The doctor's day override the items belong to (the same id the doctor's day writes).
   String sourceOf(String branchId, String doctorId, String date) =>
@@ -44,7 +52,6 @@ class LocalCallItemsDatasource {
   Future<void> open(List<CallItemDraft> drafts) => db.writeTransaction((DbTransaction tx) async {
     for (final CallItemDraft d in drafts) {
       final String source = sourceOf(d.appointment.branchId, d.doctorId, d.date);
-      final String id = idOf(source, d.appointment.id);
       final DbRow row = <String, Object?>{
         CallItemsCols.branchId: d.appointment.branchId,
         CallItemsCols.appointmentId: d.appointment.id,
@@ -59,10 +66,25 @@ class LocalCallItemsDatasource {
         CallItemsCols.newStartsMin: d.newStartsMin,
         CallItemsCols.status: 'open',
       };
-      if (await tx.getOptional(CallItemsSql.exists, <Object?>[id]) == null) {
-        await tx.insert(Tables.callItems, <String, Object?>{CommonCols.id: id, ...row});
-      } else {
-        await tx.update(Tables.callItems, id, row);
+      // The first round whose item is not closed: still open (the same application, changed
+      // again) is updated; none yet is a new application with fresh tries.
+      for (int round = 0; round < _maxRounds; round++) {
+        final String id = idOf(source, d.appointment.id, round);
+        final DbRow? existing = await tx.getOptional(CallItemsSql.statusOf, <Object?>[id]);
+        if (existing == null) {
+          await tx.insert(Tables.callItems, <String, Object?>{
+            CommonCols.id: id,
+            ...row,
+            // The booking as it was, before the change moved it.
+            CallItemsCols.wasDate: d.appointment.date,
+            CallItemsCols.wasStartsMin: d.appointment.startsMin,
+          });
+          break;
+        }
+        if (existing[CallItemsCols.status] != 'closed') {
+          await tx.update(Tables.callItems, id, row);
+          break;
+        }
       }
     }
   });

@@ -74,6 +74,10 @@ abstract class CallItemsCols {
   static const String newDate = 'new_date';
   static const String newStartsMin = 'new_starts_min';
 
+  /// The booking as it was before the change (its day and time), for "Was: Dr X, 5:00 pm".
+  static const String wasDate = 'was_date';
+  static const String wasStartsMin = 'was_starts_min';
+
   /// `open` or `closed` (the absence was undone).
   static const String status = 'status';
 }

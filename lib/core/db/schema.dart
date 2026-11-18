@@ -975,6 +975,8 @@ const Schema appSchema = Schema(<Table>[
       Column.text(CallItemsCols.newDoctorId),
       Column.text(CallItemsCols.newDate),
       Column.integer(CallItemsCols.newStartsMin),
+      Column.text(CallItemsCols.wasDate),
+      Column.integer(CallItemsCols.wasStartsMin),
       Column.text(CallItemsCols.status),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),

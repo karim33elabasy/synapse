@@ -14,6 +14,7 @@ import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
@@ -544,10 +545,14 @@ class _DeskPageState extends State<DeskPage> {
     final CallOutcome? o = await showCallDialog(
       context,
       appointment: c.appointment,
-      dayLabel: DateFormat.MMMEd(
-        context.locale.toString(),
-      ).format(DateTime.tryParse(c.appointment.date) ?? widget.clock.now()),
-      reason: '${callItemWhy(c)} · ${callItemChange(context, c)}',
+      // The patient and where they are now on top; the booking as it was, smaller, under it.
+      headline: callItemHeadline(context, c),
+      was: callItemWas(
+        context,
+        c,
+        today: ClinicTime.at(widget.clock.now(), ClinicTime.clinicZone).date,
+      ),
+      reason: callItemWhy(c),
       canChangeTime: false,
       canCancel: false,
       note: note,

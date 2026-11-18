@@ -2895,3 +2895,8 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.day.money.collect` | ناخد {} زيادة دلوقتي | Take {} more now |
 | `doctors.day.money.give_back` | نرجّعله {} دلوقتي | Give back {} now |
 | `doctors.day.money.done` | الفلوس: تمام | Money: done |
+| `tasks.calls.now_cancelled` | اتلغى | Cancelled |
+| `tasks.calls.now_home` | روّح البيت | Sent home |
+| `tasks.calls.was` | كان: {} | Was: {} |
+| `sync.reason.branch_not_allowed` | المهمة دي لفرع إنتي مش شغالة فيه. | This task is for a branch you do not work in. |
+| `sync.reason.assignee_not_in_branch` | الشخص أو الدور اللي اتختار للمهمة دي مش شغال في الفرع بتاعها. | The person or role chosen for this task does not work in its branch. |

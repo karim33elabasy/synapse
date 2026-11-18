@@ -14,8 +14,8 @@ abstract class CallItemsRepo {
     String date,
   );
 
-  /// Opens one call item per draft; an item already there for the same booking is opened again
-  /// with the new change.
+  /// Opens one call item per draft. An open item already there for the same booking takes the new
+  /// change; one closed by "Back today" stays closed and a new item (fresh tries) is opened.
   Future<Either<Failure, Unit>> open(List<CallItemDraft> drafts);
 
   /// Keeps one phone call: who, when, what came of it.
