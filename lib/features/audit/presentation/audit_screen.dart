@@ -228,6 +228,8 @@ String auditActionText(AuditEntry e) {
       return AuditStrings.auditApprovalPinLocked.tr();
     case 'approval_policy_changed':
       return AuditStrings.auditApprovalPolicyChanged.tr();
+    case 'queue_step_undone':
+      return AuditStrings.auditQueueStepUndone.tr(args: <String>[n]);
     default:
       return e.action.replaceAll('_', ' ');
   }

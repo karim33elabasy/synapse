@@ -37,15 +37,20 @@ LEFT JOIN ${Tables.appointments} a ON a.id = t.appointment_id
   static const String doctorTickets =
       "$_tickets WHERE t.doctor_id = ? AND t.date = ? AND t.deleted_at IS NULL AND t.status <> 'undone'";
 
+  /// One ticket (every stage), for a correction.
+  static const String ticket = '$_tickets WHERE t.id = ?';
+
+  /// Today's changes to the queue, without the routine steps (called, went in, done): moves,
+  /// urgent, not here, left, doctor changes and corrections.
   static const String moves =
       '''
-SELECT m.id, m.ticket_id, m.action, m.reason_code, m.reason_text, m.moved_by, m.at,
+SELECT m.id, m.ticket_id, m.action, m.reason_code, m.reason_text, m.moved_by, m.at, m.undoes,
        t.ticket_no, c.full_name AS patient_name, mem.display_name AS moved_by_name
 FROM ${Tables.queueMoves} m
 JOIN ${Tables.queueTickets} t ON t.id = m.ticket_id
 LEFT JOIN ${Tables.contacts} c ON c.id = t.contact_id
 LEFT JOIN ${Tables.members} mem ON mem.id = m.moved_by
-WHERE t.branch_id = ? AND t.date = ?
+WHERE t.branch_id = ? AND t.date = ? AND m.action NOT IN ('called', 'went_in', 'done')
 ORDER BY m.at DESC
 ''';
 }

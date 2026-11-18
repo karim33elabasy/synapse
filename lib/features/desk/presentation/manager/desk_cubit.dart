@@ -30,6 +30,7 @@ import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart'
     show QueueLine, planNext, ticketLabel;
+import 'package:synapse/features/queue/domain/rules/step_history.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
@@ -168,6 +169,8 @@ class DeskCubit extends Cubit<DeskState> {
     this.watchFreeTimesUsecase,
     this.setTicketStageUsecase,
     this.notHereUsecase,
+    this.lastStepUsecase,
+    this.undoLastStepUsecase,
     this.memberId,
     this.watchDutiesUsecase,
     this.markTaskUsecase,
@@ -196,6 +199,12 @@ class DeskCubit extends Cubit<DeskState> {
   /// "Not here ✗" on the card and the call bar: back after N and the next one called. Null: the
   /// older "call later" is used.
   final NotHereUsecase? notHereUsecase;
+
+  /// "Undo last step" on a ticket, any time today. Null: not offered.
+  final LastStepUsecase? lastStepUsecase;
+  final UndoLastStepUsecase? undoLastStepUsecase;
+
+  bool get canUndoStep => lastStepUsecase != null && undoLastStepUsecase != null;
 
   /// The signed-in member (tasks for them, their role and their branch). Null leaves tasks out.
   final String? memberId;
@@ -636,6 +645,23 @@ class DeskCubit extends Cubit<DeskState> {
       },
     );
   }
+
+  /// The last step done on [ticketId] today (null when none, or on a failure).
+  Future<LastStep?> lastStepOf(String ticketId) async {
+    final LastStepUsecase? u = lastStepUsecase;
+    if (u == null) {
+      return null;
+    }
+    return (await u(params: ticketId)).getOrElse(() => null);
+  }
+
+  /// "Undo last step" on [ticketId]: reverts [step] if it is still the last one. False on a
+  /// failure (kept in the state for the page's toast).
+  Future<bool> undoStep(String ticketId, LastStep step) => _ok<LastStep>(
+    undoLastStepUsecase!(
+      params: UndoStepParams(member: member, ticketId: ticketId, expectedKey: step.key),
+    ),
+  );
 
   /// [Arrived] for a booked patient. A phone-booked contact must complete their profile first.
   Future<ArrivedOutcome> arrived(String appointmentId) async {

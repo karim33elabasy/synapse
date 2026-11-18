@@ -279,6 +279,25 @@ class NotCallableFailure extends Failure {
     : super(errorMessage: 'not_callable', messageKey: 'queue.errors.not_callable');
 }
 
+/// "Undo last step" would put a patient in the room while another one is inside (queue flow review).
+class RoomTakenFailure extends Failure {
+  const RoomTakenFailure()
+    : super(errorMessage: 'room_taken', messageKey: 'queue.errors.room_taken');
+}
+
+/// Undoing an arrival whose visit has money paid and not refunded: the refund (with its approval
+/// when needed) comes first; money is never removed silently. The server refuses it too.
+class MoneyOnVisitFailure extends Failure {
+  const MoneyOnVisitFailure()
+    : super(errorMessage: 'money_on_visit', messageKey: 'queue.errors.money_on_visit');
+}
+
+/// The ticket changed (on this PC or another) after the screen showed its last step.
+class StepChangedFailure extends Failure {
+  const StepChangedFailure()
+    : super(errorMessage: 'step_changed', messageKey: 'desk.already_changed');
+}
+
 /// Cash was about to be taken while this PC has no open cash day (slice 006). Billing raises it; the cash
 /// feature owns the dialog that opens the day.
 class CashDayNotOpenFailure extends Failure {

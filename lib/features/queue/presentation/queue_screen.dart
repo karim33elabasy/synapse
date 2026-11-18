@@ -20,6 +20,7 @@ import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
@@ -41,12 +42,14 @@ import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
+import 'package:synapse/features/queue/domain/rules/step_history.dart';
 import 'package:synapse/features/queue/presentation/manager/queue_cubit.dart';
 import 'package:synapse/features/queue/presentation/queue_factory.dart';
 import 'package:synapse/features/queue/presentation/queue_money.dart';
 import 'package:synapse/features/queue/presentation/walk_in_sheet.dart';
 import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
 import 'package:synapse/features/queue/presentation/widgets/ticket_status.dart';
+import 'package:synapse/features/queue/presentation/widgets/undo_step.dart';
 
 enum QueueTab { arrivals, queue, done }
 
@@ -474,6 +477,7 @@ class _QueueScreenState extends State<QueueScreen> {
           for (final TicketEntity t in inRoom)
             _row(context, t, null, <Widget>[
               _action('out', t, DeskStrings.deskOut, () => _cubit.out(t)),
+              _undo(t),
             ]),
         ]),
         _group(context, DeskStrings.deskStCalled.tr(), <Widget>[
@@ -488,6 +492,7 @@ class _QueueScreenState extends State<QueueScreen> {
                 ),
               _action('later', called[i], DeskStrings.deskNotHere, () => _notHereRow(called[i])),
               _action('left', called[i], DeskStrings.deskStLeft, () => _cubit.left(called[i])),
+              _undo(called[i]),
             ]),
         ]),
         _group(context, DeskStrings.deskStWaiting.tr(), <Widget>[
@@ -517,6 +522,7 @@ class _QueueScreenState extends State<QueueScreen> {
                   () => _cubit.sendIn(waiting[i]),
                 ),
               _action('left', waiting[i], DeskStrings.deskStLeft, () => _cubit.left(waiting[i])),
+              _undo(waiting[i]),
             ]),
         ]),
       ],
@@ -550,6 +556,26 @@ class _QueueScreenState extends State<QueueScreen> {
       list: 'move',
     );
     return r != null && await _cubit.setUrgent(t, true, r);
+  }
+
+  /// "Undo last step" on [t], any time today (audited; money waits for its refund).
+  Widget _undo(TicketEntity t) {
+    if (!widget.canManage || !_cubit.canUndoStep) {
+      return const SizedBox.shrink();
+    }
+    return AppIconButton(
+      key: ValueKey<String>('undo_step_${t.id}'),
+      icon: AppIcons.undo,
+      tooltip: DeskStrings.deskUndoLast.tr(),
+      onPressed: () => unawaited(
+        confirmUndoStep(
+          context,
+          t: t,
+          load: () => _cubit.lastStepOf(t.id),
+          undo: (LastStep step) => _cubit.undoStep(t, step),
+        ),
+      ),
+    );
   }
 
   Widget _action(String key, TicketEntity t, String label, Future<bool> Function() onPressed) {
@@ -646,6 +672,7 @@ class _QueueScreenState extends State<QueueScreen> {
                     ),
                   ),
                 TicketStatusChip(status: t.status),
+                _undo(t),
               ],
             ),
           ),
@@ -663,6 +690,13 @@ class _QueueScreenState extends State<QueueScreen> {
       QueueMoveAction.notUrgent => QueueStrings.moveNotUrgent,
       QueueMoveAction.calledLater => QueueStrings.moveCalledLater,
       QueueMoveAction.undoArrival => QueueStrings.moveUndo,
+      QueueMoveAction.called => QueueStrings.moveCalled,
+      QueueMoveAction.wentIn => QueueStrings.moveWentIn,
+      QueueMoveAction.done => QueueStrings.moveDone,
+      QueueMoveAction.notHere => QueueStrings.moveNotHere,
+      QueueMoveAction.left => QueueStrings.moveLeft,
+      QueueMoveAction.doctorChanged => QueueStrings.moveDoctorChanged,
+      QueueMoveAction.stepUndone => QueueStrings.moveStepUndone,
     }.tr();
     unawaited(
       showDialog<void>(

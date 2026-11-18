@@ -558,6 +558,8 @@ const Schema appSchema = Schema(<Table>[
     Column.text(QueueMovesCols.reasonText),
     Column.text(QueueMovesCols.movedBy),
     Column.text(QueueMovesCols.at),
+    Column.text(QueueMovesCols.snapshot),
+    Column.text(QueueMovesCols.undoes),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
   ], trackMetadata: true),

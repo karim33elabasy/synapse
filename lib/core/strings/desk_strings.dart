@@ -120,4 +120,23 @@ abstract class DeskStrings {
   static const String deskSecondMissTitle = 'desk.second_miss.title';
   static const String deskSecondMissEnd = 'desk.second_miss.end';
   static const String deskSecondMissLeft = 'desk.second_miss.left';
+  static const String deskUndoLast = 'desk.undo_last.button';
+  static const String deskUndoLastTitle = 'desk.undo_last.title';
+  static const String deskUndoLastBody = 'desk.undo_last.body';
+  static const String deskUndoLastConfirm = 'desk.undo_last.confirm';
+  static const String deskUndoLastDone = 'desk.undo_last.done';
+  static const String deskStepArrived = 'desk.undo_last.step.arrived';
+  static const String deskStepCalled = 'desk.undo_last.step.called';
+  static const String deskStepWentIn = 'desk.undo_last.step.went_in';
+  static const String deskStepDone = 'desk.undo_last.step.done';
+  static const String deskStepNotHere = 'desk.undo_last.step.not_here';
+  static const String deskStepLeft = 'desk.undo_last.step.left';
+  static const String deskStepCalledLater = 'desk.undo_last.step.called_later';
+  static const String deskStepDoctorChanged = 'desk.undo_last.step.doctor_changed';
+  static const String deskBackBooked = 'desk.undo_last.back.booked';
+  static const String deskBackWaiting = 'desk.undo_last.back.waiting';
+  static const String deskBackCalled = 'desk.undo_last.back.called';
+  static const String deskBackInRoom = 'desk.undo_last.back.in_room';
+  static const String deskBackDone = 'desk.undo_last.back.done';
+  static const String deskBackLeft = 'desk.undo_last.back.left';
 }

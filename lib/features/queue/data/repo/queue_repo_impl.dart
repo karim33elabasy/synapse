@@ -8,6 +8,7 @@ import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
+import 'package:synapse/features/queue/domain/rules/step_history.dart';
 
 class QueueRepoImpl with RepoExecutor implements QueueRepo {
   const QueueRepoImpl({required this.datasource});
@@ -79,4 +80,12 @@ class QueueRepoImpl with RepoExecutor implements QueueRepo {
   @override
   Future<Either<Failure, NextInResult>> notHere(NotHereParams params) =>
       execute(() => datasource.notHere(params));
+
+  @override
+  Future<Either<Failure, LastStep?>> lastStep(String ticketId) =>
+      execute(() => datasource.lastStepOf(ticketId));
+
+  @override
+  Future<Either<Failure, LastStep>> undoLastStep(UndoStepParams params) =>
+      execute(() => datasource.undoLastStep(params));
 }

@@ -25,6 +25,7 @@ import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
+import 'package:synapse/features/queue/domain/rules/step_history.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 
 /// The last arrival, shown in display size with its next-step line.
@@ -259,10 +260,34 @@ class QueueCubit extends Cubit<QueueState> {
     required this.undoRoomUsecase,
     this.watchDayBoardUsecase,
     this.notHereUsecase,
+    this.lastStepUsecase,
+    this.undoLastStepUsecase,
   }) : super(const QueueState());
 
   /// "Not here ✗": back after N and the next one called. Null: the older "call later".
   final NotHereUsecase? notHereUsecase;
+
+  /// "Undo last step" on a ticket, any time today. Null: not offered.
+  final LastStepUsecase? lastStepUsecase;
+  final UndoLastStepUsecase? undoLastStepUsecase;
+
+  bool get canUndoStep => lastStepUsecase != null && undoLastStepUsecase != null;
+
+  /// The last step done on [ticketId] today (null when none, or on a failure).
+  Future<LastStep?> lastStepOf(String ticketId) async {
+    final LastStepUsecase? u = lastStepUsecase;
+    if (u == null) {
+      return null;
+    }
+    return (await u(params: ticketId)).getOrElse(() => null);
+  }
+
+  /// "Undo last step" on [t]: reverts [step] if it is still the last one (any time today).
+  Future<bool> undoStep(TicketEntity t, LastStep step) => _run<LastStep>(
+    () => undoLastStepUsecase!(
+      params: UndoStepParams(member: member, ticketId: t.id, expectedKey: step.key),
+    ),
+  );
 
   final String branchId;
   final CurrentMember? member;

@@ -890,7 +890,19 @@ results so everything rolls back.
   patients (1..10; the app's default is 2), checked by `set_clinic_rules`.
 - Sync: `miss_count` added to the `queue_tickets` query in `powersync/sync-config.yaml` (the owner
   deploys it).
+- Step history (`20261127100100_queue_step_history`): every queue step (called, went in, done, not
+  here, left, called later, doctor changed) is an insert-only `queue_moves` row with
+  `snapshot = {"from": {ticket columns before}, "to": "<status after>"}`; a correction ("Undo last
+  step", any time today) is a `step_undone` row naming the step in `undoes` (unique: one correction
+  per step; a trigger checks it is a step of the same ticket and clinic) plus an `audit_log` row
+  `queue_step_undone`. The ticket write carries `undo_of`, so the existing done/left guard lets it
+  through. `merge_row` refuses a ticket going back to "booked" (`undone`) while money paid on its
+  visit is not refunded (`money_on_visit`); the refund uses the existing refund / approval flow.
+- Sync: `snapshot` and `undoes` added to the `queue_moves` query in `powersync/sync-config.yaml`
+  (the owner deploys it). **Apply the migration before shipping the app:** without the two columns
+  the server refuses the new `queue_moves` rows and they park in "Needs attention".
 
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-18 | beta | Migration `20261127100000_queue_not_here` applied to dev: `queue_tickets.miss_count`, `merge_row` accepts it, `set_clinic_rules` accepts `not_here_after`. Checked as the owner in a rolled-back block: `3` stored, `0` refused `invalid_value` |
+| 2026-11-18 | beta | Migration `20261127100100_queue_step_history` written, **not applied yet**: the Supabase tool asked for a confirmation (it drops and re-adds two check constraints) that nobody answered in the session. Apply it from the file (idempotent) |

@@ -40,8 +40,16 @@ class DoctorCard extends StatelessWidget {
     this.calledName,
     this.onWentIn,
     this.onNotHere,
+    this.onUndoInRoom,
+    this.onUndoCalled,
+    this.onUndoNext,
     super.key,
   });
+
+  /// "Undo last step" on the patient inside, the called one and the next one (any time today).
+  final VoidCallback? onUndoInRoom;
+  final VoidCallback? onUndoCalled;
+  final VoidCallback? onUndoNext;
 
   /// The patient called and not confirmed yet (`A-12 · Mona`), with the two answers.
   final String? calledName;
@@ -169,15 +177,23 @@ class DoctorCard extends StatelessWidget {
                 ),
             ],
           ),
-          Text(
-            inRoomName == null
-                ? DeskStrings.deskRoomFree.tr()
-                : '${DeskStrings.deskInRoom.tr()}: $inRoomName',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: inRoomName == null
-                ? context.type.body.copyWith(color: c.textSecondary)
-                : context.type.bodyStrong.copyWith(color: c.textPrimary),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  inRoomName == null
+                      ? DeskStrings.deskRoomFree.tr()
+                      : '${DeskStrings.deskInRoom.tr()}: $inRoomName',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: inRoomName == null
+                      ? context.type.body.copyWith(color: c.textSecondary)
+                      : context.type.bodyStrong.copyWith(color: c.textPrimary),
+                ),
+              ),
+              if (inRoomName != null && onUndoInRoom != null)
+                _UndoButton(id: 'in_room_$doctorId', onPressed: onUndoInRoom),
+            ],
           ),
           if (calledName != null)
             Wrap(
@@ -202,6 +218,8 @@ class DoctorCard extends StatelessWidget {
                   variant: AppButtonVariant.ghost,
                   onPressed: onNotHere,
                 ),
+                if (onUndoCalled != null)
+                  _UndoButton(id: 'called_$doctorId', onPressed: onUndoCalled),
               ],
             ),
           Wrap(
@@ -219,6 +237,8 @@ class DoctorCard extends StatelessWidget {
                   key: ValueKey<String>('doctor_next_called_$doctorId'),
                   status: TicketStatus.called,
                 ),
+              if (next.isNotEmpty && onUndoNext != null)
+                _UndoButton(id: 'next_$doctorId', onPressed: onUndoNext),
               Text(
                 DeskStrings.deskWaiting.tr(args: <String>['$waiting']),
                 style: context.type.caption.copyWith(color: c.textSecondary),
@@ -257,4 +277,20 @@ class DoctorCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Undo last step" on one patient of the card: a small icon with its words as the tooltip.
+class _UndoButton extends StatelessWidget {
+  const _UndoButton({required this.id, required this.onPressed});
+
+  final String id;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => AppIconButton(
+    key: ValueKey<String>('undo_step_$id'),
+    icon: AppIcons.undo,
+    tooltip: DeskStrings.deskUndoLast.tr(),
+    onPressed: onPressed,
+  );
 }

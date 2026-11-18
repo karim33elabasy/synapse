@@ -67,4 +67,13 @@ abstract class QueueStrings {
   static const String callTooLate = 'queue.call.too_late';
   static const String doctorAway = 'queue.doctor_away';
   static const String doctorClosedStopped = 'queue.doctor_closed_stopped';
+  static const String moveCalled = 'queue.moves.called';
+  static const String moveWentIn = 'queue.moves.went_in';
+  static const String moveDone = 'queue.moves.done';
+  static const String moveNotHere = 'queue.moves.not_here';
+  static const String moveLeft = 'queue.moves.left';
+  static const String moveDoctorChanged = 'queue.moves.doctor_changed';
+  static const String moveStepUndone = 'queue.moves.step_undone';
+  static const String errorRoomTaken = 'queue.errors.room_taken';
+  static const String errorMoneyOnVisit = 'queue.errors.money_on_visit';
 }

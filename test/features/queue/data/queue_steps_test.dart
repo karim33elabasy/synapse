@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -14,11 +15,12 @@ import 'package:synapse/features/queue/data/models/ticket_model.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
+import 'package:synapse/features/queue/domain/rules/step_history.dart';
 
 import '../../../helpers/test_database.dart';
 
 /// The queue flow review rules on a real local database: "Not here ✗" (back after N, misses
-/// counted, the next one called in the same step).
+/// counted, the next one called in the same step) and "Undo last step" any time today.
 void main() {
   late TestDatabase t;
   late LocalQueueDatasource queue;
@@ -48,16 +50,17 @@ void main() {
 
   int minute() => ClinicTime.at(t.clock.now(), ClinicTime.clinicZone).minutes;
 
-  /// Books and checks in a patient; arrivals a minute apart keep their order.
-  Future<TicketEntity> arrived(String who) async {
+  /// Books and checks in a patient; arrivals a minute apart keep their order. [walkIn] false: a
+  /// booked visit.
+  Future<TicketEntity> arrived(String who, {bool walkIn = true}) async {
     final String date = today();
     final String id = await t.db.writeTransaction(
       (DbTransaction tx) => tx.insert('appointments', <String, Object?>{
         'branch_id': 'b',
         'doctor_id': 'd',
         'contact_id': 'c$who',
-        'kind': 'walk_in',
-        'booking_mode': 'walk_in',
+        'kind': walkIn ? 'walk_in' : 'new',
+        'booking_mode': walkIn ? 'walk_in' : null,
         'source': 'desk',
         'date': date,
         'status': 'booked',
@@ -73,27 +76,28 @@ void main() {
           branchId: 'b',
           doctorId: 'd',
           contactId: 'c$who',
-          kind: AppointmentKind.walkIn,
+          kind: walkIn ? AppointmentKind.walkIn : AppointmentKind.newVisit,
           source: AppointmentSource.desk,
           date: date,
           status: AppointmentStatus.booked,
-          bookingMode: AppointmentBookingMode.walkIn,
+          bookingMode: walkIn ? AppointmentBookingMode.walkIn : AppointmentBookingMode.fixedTime,
         ),
         settings: const BookingSettings(),
       ),
     );
   }
 
-  Future<List<TicketEntity>> tickets() async =>
-      (await t.db.getAll(QueueSql.doctorTickets, <Object?>['d', today()]))
-          .map(TicketModel.fromRow)
-          .toList();
+  Future<List<TicketEntity>> tickets() async => (await t.db.getAll(
+    QueueSql.doctorTickets,
+    <Object?>['d', today()],
+  )).map(TicketModel.fromRow).toList();
 
   Future<TicketEntity> ticket(String id) async =>
       (await tickets()).firstWhere((TicketEntity x) => x.id == id);
 
-  /// "Next" for doctor d, as the Desk does it.
+  /// "Next" for doctor d, as the Desk does it (a few seconds after the last step).
   Future<void> next() async {
+    t.clock.current = t.clock.current.add(const Duration(seconds: 30));
     final List<TicketEntity> all = await tickets();
     await queue.applyRoomPlan(
       planNext(
@@ -107,6 +111,7 @@ void main() {
   }
 
   Future<NextInResult> notHere(TicketEntity x, NotHereChoice choice) async {
+    t.clock.current = t.clock.current.add(const Duration(seconds: 30));
     final List<TicketEntity> all = await tickets();
     return queue.notHere(
       NotHereParams(
@@ -169,5 +174,105 @@ void main() {
     expect(row!['status'], 'left');
     expect(row['miss_count'], 2);
     expect(row['appt'], 'no_show');
+  });
+
+  /// "Undo last step" on [id], as the screens do it: read the last step, then revert that one.
+  Future<LastStep> undoLast(String id) async {
+    final LastStep step = (await queue.lastStepOf(id))!;
+    return queue.undoLastStep(UndoStepParams(member: member, ticketId: id, expectedKey: step.key));
+  }
+
+  Future<String?> apptStatus(TicketEntity x) async =>
+      (await t.db.getOptional('SELECT status FROM appointments WHERE id = ?', <Object?>[
+            x.appointmentId,
+          ]))?['status']
+          as String?;
+
+  test('wrong patient marked arrived: one undo makes the booking "booked" again', () async {
+    final TicketEntity wrong = await arrived('a', walkIn: false);
+    expect((await queue.lastStepOf(wrong.id))!.kind, StepKind.arrived);
+    await undoLast(wrong.id);
+    final DbRow? row = await t.db.getOptional(
+      'SELECT status FROM queue_tickets WHERE id = ?',
+      <Object?>[wrong.id],
+    );
+    expect(row!['status'], 'undone');
+    expect(await apptStatus(wrong), 'booked');
+  });
+
+  test(
+    'called by mistake, then not here by mistake: each undo goes one step back, same place',
+    () async {
+      final TicketEntity a = await arrived('a');
+      await arrived('b');
+      await arrived('c');
+      await next();
+      await notHere(await ticket(a.id), NotHereChoice.backAfterN);
+      // "Not here" was a mistake: a is called again, in its original place, the miss forgotten.
+      expect((await undoLast(a.id)).kind, StepKind.notHere);
+      TicketEntity back = await ticket(a.id);
+      expect(back.status, TicketStatus.called);
+      expect(back.missCount, 0);
+      expect(back.dueKey, a.dueKey);
+      // The call was a mistake too: waiting again, still first in its own place.
+      expect((await undoLast(a.id)).kind, StepKind.called);
+      back = await ticket(a.id);
+      expect(back.status, TicketStatus.waiting);
+      expect(back.pinned, isFalse);
+      final DbRow? audit = await t.db.getOptional(
+        "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'queue_step_undone' AND entity_id = ?",
+        <Object?>[a.id],
+      );
+      expect(audit!['n'], 2);
+    },
+  );
+
+  test(
+    'marked done by mistake: back in the room; refused while another patient is inside',
+    () async {
+      final TicketEntity a = await arrived('a');
+      final TicketEntity b = await arrived('b');
+      Future<void> wentIn(TicketEntity x) async {
+        final List<TicketEntity> all = await tickets();
+        await queue.applyRoomPlan(
+          planRoom(
+            tickets: all,
+            doctorId: 'd',
+            expectedInRoomTicketId: QueueLine.inRoom(all, 'd')?.id,
+            rule: QueueRule.firstDue,
+            clinicMinute: minute(),
+            sendIn: x.id,
+          ),
+        );
+      }
+
+      await next(); // a called
+      await wentIn(a);
+      await next(); // a done (out), b called
+      await wentIn(b);
+      expect((await ticket(a.id)).status, TicketStatus.done);
+      await expectLater(undoLast(a.id), throwsA(isA<RoomTakenFailure>()));
+      expect((await undoLast(b.id)).kind, StepKind.wentIn); // b went in by mistake: called again
+      expect((await undoLast(a.id)).kind, StepKind.done);
+      expect((await ticket(a.id)).status, TicketStatus.inRoom);
+      expect(await apptStatus(a), 'in_room');
+    },
+  );
+
+  test('an arrival with money paid is not undone until the money is refunded', () async {
+    final TicketEntity a = await arrived('a');
+    await t.db.writeTransaction((DbTransaction tx) async {
+      final String inv = await tx.insert('invoices', <String, Object?>{
+        'appointment_id': a.appointmentId,
+        'contact_id': a.contactId,
+      });
+      await tx.insert('payments', <String, Object?>{
+        'invoice_id': inv,
+        'amount_minor': 30000,
+        'kind': 'payment',
+      });
+    });
+    await expectLater(undoLast(a.id), throwsA(isA<MoneyOnVisitFailure>()));
+    expect(await apptStatus(a), 'arrived');
   });
 }

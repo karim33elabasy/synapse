@@ -57,8 +57,10 @@ import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
+import 'package:synapse/features/queue/domain/rules/step_history.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
 import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
+import 'package:synapse/features/queue/presentation/widgets/undo_step.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 
 class _WalkInIntent extends Intent {
@@ -199,6 +201,21 @@ class _DeskPageState extends State<DeskPage> {
         AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
     }
   }
+
+  /// "Undo last step" on a patient of a card, any time today (wrong patient marked arrived, called
+  /// by mistake, marked done too early…).
+  Future<void> _undoStep(TicketEntity t) => confirmUndoStep(
+    context,
+    t: t,
+    load: () => _cubit.lastStepOf(t.id),
+    undo: (LastStep step) async {
+      final bool ok = await _cubit.undoStep(t.id, step);
+      if (!ok && mounted) {
+        _failed();
+      }
+      return ok;
+    },
+  );
 
   /// "Not here ✗" on a called patient (card or call bar): back after the clinic's N and the next
   /// one called; the second time, one question first.
@@ -855,6 +872,15 @@ class _DeskPageState extends State<DeskPage> {
         calledName: called == null ? null : ticketLabel(called),
         onWentIn: called == null ? null : () => _cubit.wentIn(called.id),
         onNotHere: called == null ? null : () => unawaited(_notHereTicket(called)),
+        onUndoInRoom: inRoom == null || !_cubit.canUndoStep
+            ? null
+            : () => unawaited(_undoStep(inRoom)),
+        onUndoCalled: called == null || !_cubit.canUndoStep
+            ? null
+            : () => unawaited(_undoStep(called)),
+        onUndoNext: after.isEmpty || !_cubit.canUndoStep
+            ? null
+            : () => unawaited(_undoStep(after.first)),
         waiting: waiting.length,
         ready: s.signalOf(d.id) != null,
         dayStatus: dayStatusLook(s.dayStatuses[d.id]),

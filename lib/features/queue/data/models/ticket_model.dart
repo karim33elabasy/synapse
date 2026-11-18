@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
@@ -49,5 +51,22 @@ abstract class TicketModel {
     ticketNo: r['ticket_no'] as String?,
     patientName: r['patient_name'] as String?,
     movedByName: r['moved_by_name'] as String?,
+    snapshot: _json(r[QueueMovesCols.snapshot]),
+    undoes: r[QueueMovesCols.undoes] as String?,
   );
+
+  static Map<String, Object?>? _json(Object? v) {
+    if (v is Map) {
+      return v.cast<String, Object?>();
+    }
+    if (v is! String || v.isEmpty) {
+      return null;
+    }
+    try {
+      final Object? d = jsonDecode(v);
+      return d is Map ? d.cast<String, Object?>() : null;
+    } on FormatException {
+      return null;
+    }
+  }
 }

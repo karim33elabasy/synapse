@@ -3030,3 +3030,32 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `settings.not_here.label` | ينادى تاني بعد | Call again after |
 | `settings.not_here.option` | {} مرضى | {} patients |
 | `settings.not_here.save` | حفظ | Save |
+| `queue.moves.called` | اتنادى | called |
+| `queue.moves.went_in` | دخل | went in |
+| `queue.moves.done` | خلص | done |
+| `queue.moves.not_here` | مكانش موجود ورجع للدور | not here, back in the line |
+| `queue.moves.left` | مشي | left |
+| `queue.moves.doctor_changed` | اتنقل لدكتور تاني | moved to another doctor |
+| `queue.moves.step_undone` | اترجعت آخر خطوة | last step undone |
+| `queue.errors.room_taken` | فيه مريض تاني جوه دلوقتي. رجّعي خطوته الأول. | Someone else is in the room now. Undo their step first. |
+| `queue.errors.money_on_visit` | فيه فلوس اتدفعت على الزيارة دي. رجّعيها الأول من فلوس المريض (المدير بيوافق لو محتاج). | Money was paid for this visit. Refund it first from the patient's money (a manager approves when needed). |
+| `desk.undo_last.button` | رجّعي آخر خطوة | Undo last step |
+| `desk.undo_last.title` | نرجّع آخر خطوة لـ {}؟ | Undo the last step for {}? |
+| `desk.undo_last.body` | آخر خطوة: {}. هيرجع: {}. | Last step: {}. Goes back to: {}. |
+| `desk.undo_last.confirm` | رجّعي | Undo |
+| `desk.undo_last.done` | {} رجع: {} | {} is back: {} |
+| `desk.undo_last.step.arrived` | اتسجل وصوله | marked arrived |
+| `desk.undo_last.step.called` | اتنادى | called |
+| `desk.undo_last.step.went_in` | دخل عند الدكتور | went in |
+| `desk.undo_last.step.done` | اتسجل إنه خلص | marked done |
+| `desk.undo_last.step.not_here` | مكانش موجود | not here |
+| `desk.undo_last.step.left` | اتسجل إنه مشي | marked left |
+| `desk.undo_last.step.called_later` | يتنادى بعدين | called again later |
+| `desk.undo_last.step.doctor_changed` | اتنقل لدكتور تاني | moved to another doctor |
+| `desk.undo_last.back.booked` | محجوز ولسه موصلش | booked, not arrived yet |
+| `desk.undo_last.back.waiting` | مستني في نفس مكانه | waiting, in the same place |
+| `desk.undo_last.back.called` | اتنادى | called |
+| `desk.undo_last.back.in_room` | جوه عند الدكتور | in the room |
+| `desk.undo_last.back.done` | خلص | done |
+| `desk.undo_last.back.left` | مشي | left |
+| `audit.queue_step_undone` | اترجعت خطوة في الدور لـ {} | Queue step undone for {} |

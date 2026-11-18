@@ -422,6 +422,8 @@ abstract class AppRouter {
                         watchFreeTimesUsecase: getIt(),
                         setTicketStageUsecase: getIt(),
                         notHereUsecase: getIt(),
+                        lastStepUsecase: getIt(),
+                        undoLastStepUsecase: getIt(),
                         memberId: getIt<CurrentIdentity>().memberId,
                         watchDutiesUsecase: getIt(),
                         markTaskUsecase: getIt(),
@@ -1464,6 +1466,8 @@ abstract class AppRouter {
     undoRoomUsecase: getIt(),
     watchDayBoardUsecase: getIt(),
     notHereUsecase: getIt(),
+    lastStepUsecase: getIt(),
+    undoLastStepUsecase: getIt(),
   );
 
   static BookCubit _bookCubit(BuildContext context, bool lock) => BookCubit(

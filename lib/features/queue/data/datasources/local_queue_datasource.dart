@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
+import 'package:synapse/core/db/queue_step_log.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_policy.dart';
@@ -30,6 +31,7 @@ import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
+import 'package:synapse/features/queue/domain/rules/step_history.dart';
 
 /// Arrivals, tickets and moves on this PC (specs/004 T039). Each action is one transaction with its
 /// event, move and audit rows.
@@ -98,6 +100,7 @@ class LocalQueueDatasource {
       QueueTicketsCols.arrivedAt: at,
       QueueTicketsCols.bookingNo: bookingNo,
       QueueTicketsCols.lateReason: lateReason,
+      QueueTicketsCols.missCount: 0,
     });
     await tx.insertEvent(
       contactId: a.contactId,
@@ -398,12 +401,36 @@ class LocalQueueDatasource {
   /// Undoes an arrival before the call: the number is retired, the appointment goes back.
   Future<void> undoArrival(TicketActionParams p) {
     return db.writeTransaction((DbTransaction tx) async {
-      final TicketEntity t = p.ticket;
+      if ((p.reasonCode ?? '').isEmpty) {
+        throw const ReasonRequiredFailure();
+      }
+      await _undoArrivalIn(tx, p.ticket, p.reasonCode, p.reasonText);
+    });
+  }
+
+  /// Net money paid on a visit's bills and not refunded (`[appointmentId]`).
+  static const String _paidOnVisit =
+      'SELECT COALESCE(SUM(p.amount_minor + COALESCE((SELECT SUM(r.amount_minor) '
+      'FROM ${Tables.payments} r WHERE r.reverses_payment_id = p.id), 0)), 0) AS net '
+      'FROM ${Tables.payments} p JOIN ${Tables.invoices} i ON i.id = p.invoice_id '
+      "WHERE i.appointment_id = ? AND p.kind = 'payment' "
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = i.id)';
+
+  /// The arrival was a mistake: the number is retired and the booking is "booked" again, inside
+  /// [tx]. Refused while money paid on the visit is not refunded (the refund has its own approval).
+  Future<void> _undoArrivalIn(
+    DbTransaction tx,
+    TicketEntity t,
+    String? reasonCode,
+    String? reasonText,
+  ) async {
+    {
       if (!QueueSteps.allowed(await _stored(tx, t.id), QueueStep.undoArrival)) {
         throw const NotCallableFailure();
       }
-      if ((p.reasonCode ?? '').isEmpty) {
-        throw const ReasonRequiredFailure();
+      final DbRow? paid = await tx.getOptional(_paidOnVisit, <Object?>[t.appointmentId]);
+      if (((paid?['net'] as num?) ?? 0) > 0) {
+        throw const MoneyOnVisitFailure();
       }
       await tx.update(Tables.queueTickets, t.id, <String, Object?>{
         QueueTicketsCols.status: TicketStatus.undone.value,
@@ -422,19 +449,71 @@ class LocalQueueDatasource {
               (confirmed ? AppointmentStatus.confirmed : AppointmentStatus.booked).value,
         });
       }
-      await _move(
-        tx,
-        t,
-        QueueMoveAction.undoArrival,
-        t.dueKey,
-        t.dueKey,
-        p.reasonCode,
-        p.reasonText,
-      );
+      await _move(tx, t, QueueMoveAction.undoArrival, t.dueKey, t.dueKey, reasonCode, reasonText);
       await _audit(tx, 'queue_arrival_undone', t.id, <String, Object?>{
         'ticket_no': t.ticketNo,
-      }, p.reasonText ?? p.reasonCode);
+      }, reasonText ?? reasonCode);
       await hooks?.undone(tx, t.appointmentId);
+    }
+  }
+
+  /// The last step done on [ticketId] today, for the "Undo last step" question; null when none.
+  Future<LastStep?> lastStepOf(String ticketId) async {
+    final DbRow? r = await db.getOptional(QueueSql.ticket, <Object?>[ticketId]);
+    if (r == null) {
+      return null;
+    }
+    final List<DbRow> moves = await db.getAll(QueueStepLog.stepsOf, <Object?>[ticketId]);
+    return lastStep(TicketModel.fromRow(r), moves.map(TicketModel.moveFromRow));
+  }
+
+  /// "Undo last step": reverts the step [UndoStepParams.expectedKey] names when it is still the
+  /// last one; the ticket gets its original place back. Audited (who, when, what).
+  Future<LastStep> undoLastStep(UndoStepParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? r = await tx.getOptional(QueueSql.ticket, <Object?>[p.ticketId]);
+      if (r == null) {
+        throw const StepChangedFailure();
+      }
+      final TicketEntity t = TicketModel.fromRow(r);
+      final List<DbRow> moves = await tx.getAll(QueueStepLog.stepsOf, <Object?>[t.id]);
+      final LastStep? step = lastStep(t, moves.map(TicketModel.moveFromRow));
+      if (step == null || step.key != p.expectedKey) {
+        throw const StepChangedFailure();
+      }
+      if (step.isArrival) {
+        await _undoArrivalIn(tx, t, 'mistake', null);
+        return step;
+      }
+      if (step.backTo == TicketStatus.inRoom) {
+        final String doctor = (step.restore[QueueTicketsCols.doctorId] as String?) ?? t.doctorId;
+        final DbRow? inside = await tx.getOptional(
+          'SELECT id FROM ${Tables.queueTickets} WHERE doctor_id = ? AND date = ? '
+          "AND status = 'in_room' AND id <> ? AND deleted_at IS NULL",
+          <Object?>[doctor, t.date, t.id],
+        );
+        if (inside != null) {
+          throw const RoomTakenFailure();
+        }
+      }
+      final DbRow before = (await tx.getOptional(QueueStepLog.ticketById, <Object?>[t.id]))!;
+      await QueueStepLog.restore(tx, t.id, t.appointmentId, step.restore);
+      await QueueStepLog.write(
+        tx,
+        before: before,
+        action: QueueMoveAction.stepUndone.value,
+        to: step.backTo.value,
+        at: _stamp,
+        undoes: step.moveId,
+      );
+      await _audit(tx, 'queue_step_undone', t.id, <String, Object?>{
+        'ticket_no': t.ticketNo,
+        'name': ticketLabel(t),
+        'step': step.kind.name,
+        'from': t.status.value,
+        'to': step.backTo.value,
+      }, null);
+      return step;
     });
   }
 
@@ -449,10 +528,18 @@ class LocalQueueDatasource {
       if (!QueueSteps.allowed(await _stored(tx, t.id), QueueStep.call)) {
         throw const NotCallableFailure();
       }
+      final DbRow before = (await tx.getOptional(QueueStepLog.ticketById, <Object?>[t.id]))!;
       await tx.update(Tables.queueTickets, t.id, <String, Object?>{
         QueueTicketsCols.status: TicketStatus.called.value,
         QueueTicketsCols.calledAt: _stamp,
       });
+      await QueueStepLog.write(
+        tx,
+        before: before,
+        action: QueueMoveAction.called.value,
+        to: TicketStatus.called.value,
+        at: _stamp,
+      );
       await tx.insertEvent(
         contactId: t.contactId,
         typeKey: 'patient_called',
@@ -484,12 +571,7 @@ class LocalQueueDatasource {
       NotHereChoice.end => QueueOrder.atEnd(p.ordered, t, p.rule, p.clinicMinute),
       NotHereChoice.left => null,
     };
-    return room.notHere(
-      ticketId: t.id,
-      placeKey: key,
-      movedBy: identity.memberId,
-      callNext: p.callNext,
-    );
+    return room.notHere(ticketId: t.id, placeKey: key, callNext: p.callNext);
   }
 
   static void _mustBeDone(NextInResult r) {
@@ -528,12 +610,20 @@ class LocalQueueDatasource {
             throw const NotCallableFailure();
           }
           final double key = QueueOrder.afterNext(p.ordered, t, p.rule, p.clinicMinute);
+          final DbRow before = (await tx.getOptional(QueueStepLog.ticketById, <Object?>[t.id]))!;
           await tx.update(Tables.queueTickets, t.id, <String, Object?>{
             QueueTicketsCols.status: TicketStatus.waiting.value,
             QueueTicketsCols.dueKey: key,
             QueueTicketsCols.pinned: 1,
           });
-          await _move(tx, t, QueueMoveAction.calledLater, t.dueKey, key, null, null);
+          await QueueStepLog.write(
+            tx,
+            before: before,
+            action: QueueMoveAction.calledLater.value,
+            to: TicketStatus.waiting.value,
+            at: _stamp,
+            toKey: key,
+          );
         });
     }
   }

@@ -74,4 +74,10 @@ abstract class QueueMovesCols {
   static const String reasonText = 'reason_text';
   static const String movedBy = 'moved_by';
   static const String at = 'at';
+
+  /// A step's "before": `{"from": {ticket columns}, "to": "<status after>"}` (queue flow review).
+  static const String snapshot = 'snapshot';
+
+  /// For `step_undone`: the step row it reverted.
+  static const String undoes = 'undoes';
 }

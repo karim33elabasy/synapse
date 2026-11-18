@@ -5,6 +5,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/doctor_day_status_cols.dart';
+import 'package:synapse/core/db/queue_step_log.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
@@ -225,6 +226,8 @@ class LocalDoctorDayDatasource {
       if (now != TicketStatus.waiting && now != TicketStatus.called) {
         throw const NotCallableFailure();
       }
+      // What the ticket and its booking were, so "Undo last step" can move the patient back.
+      final DbRow before = (await tx.getOptional(QueueStepLog.ticketById, <Object?>[ticket.id]))!;
       await tx.update(Tables.queueTickets, ticket.id, <String, Object?>{
         QueueTicketsCols.doctorId: toDoctorId,
         QueueTicketsCols.status: TicketStatus.waiting.value,
@@ -237,17 +240,15 @@ class LocalDoctorDayDatasource {
         AppointmentsCols.doctorId: toDoctorId,
         AppointmentsCols.periodId: periodId,
       });
-      await tx.insert(Tables.queueMoves, <String, Object?>{
-        QueueMovesCols.ticketId: ticket.id,
-        QueueMovesCols.appointmentId: ticket.appointmentId,
-        QueueMovesCols.action: QueueMoveAction.move.value,
-        QueueMovesCols.fromKey: ticket.dueKey,
-        QueueMovesCols.toKey: ticket.dueKey,
-        QueueMovesCols.reasonCode: reasonCode,
-        QueueMovesCols.reasonText: reasonText,
-        QueueMovesCols.movedBy: identity.memberId,
-        QueueMovesCols.at: _stamp,
-      });
+      await QueueStepLog.write(
+        tx,
+        before: before,
+        action: QueueMoveAction.doctorChanged.value,
+        to: TicketStatus.waiting.value,
+        at: _stamp,
+        reasonCode: reasonCode,
+        reasonText: reasonText,
+      );
       await tx.insert(Tables.auditLog, <String, Object?>{
         'actor_member_id': identity.memberId,
         'entity': Tables.queueTickets,

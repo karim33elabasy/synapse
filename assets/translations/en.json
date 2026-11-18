@@ -1988,7 +1988,9 @@
   },
   "queue": {
     "errors": {
-      "not_callable": "This can't be done at the patient's current stage."
+      "not_callable": "This can't be done at the patient's current stage.",
+      "room_taken": "Someone else is in the room now. Undo their step first.",
+      "money_on_visit": "Money was paid for this visit. Refund it first from the patient's money (a manager approves when needed)."
     },
     "title": "Queue",
     "tabs": {
@@ -2049,7 +2051,14 @@
       "urgent": "marked urgent",
       "not_urgent": "no longer urgent",
       "called_later": "called again later",
-      "undo_arrival": "arrival undone"
+      "undo_arrival": "arrival undone",
+      "called": "called",
+      "went_in": "went in",
+      "done": "done",
+      "not_here": "not here, back in the line",
+      "left": "left",
+      "doctor_changed": "moved to another doctor",
+      "step_undone": "last step undone"
     },
     "call": {
       "say_aloud": "Call out loud",
@@ -3139,7 +3148,8 @@
     "limits_after": "After",
     "details": "Details",
     "load_more": "Show more",
-    "visibility_switch": "See the audit log"
+    "visibility_switch": "See the audit log",
+    "queue_step_undone": "Queue step undone for {}"
   },
   "policy": {
     "title": "Approvals and limits policy",
@@ -3461,6 +3471,31 @@
       "title": "{} was called twice and was not here",
       "end": "Put at the end of the line",
       "left": "Mark as left"
+    },
+    "undo_last": {
+      "button": "Undo last step",
+      "title": "Undo the last step for {}?",
+      "body": "Last step: {}. Goes back to: {}.",
+      "confirm": "Undo",
+      "done": "{} is back: {}",
+      "step": {
+        "arrived": "marked arrived",
+        "called": "called",
+        "went_in": "went in",
+        "done": "marked done",
+        "not_here": "not here",
+        "left": "marked left",
+        "called_later": "called again later",
+        "doctor_changed": "moved to another doctor"
+      },
+      "back": {
+        "booked": "booked, not arrived yet",
+        "waiting": "waiting, in the same place",
+        "called": "called",
+        "in_room": "in the room",
+        "done": "done",
+        "left": "left"
+      }
     }
   },
   "room": {

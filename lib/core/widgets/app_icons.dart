@@ -48,6 +48,9 @@ abstract class AppIcons {
   static const IconData phone = LucideIcons.phone;
   static const IconData chat = LucideIcons.messageCircle;
   static const IconData history = LucideIcons.history;
+
+  /// "Undo last step" on a queue ticket (the arrow mirrors in RTL).
+  static const IconData undo = LucideIcons.undo2Dir;
   static const IconData lock = LucideIcons.lockKeyhole;
   static const IconData privacy = LucideIcons.shieldCheck;
   static const IconData pulse = LucideIcons.activity;

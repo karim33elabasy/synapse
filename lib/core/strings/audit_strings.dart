@@ -30,4 +30,5 @@ abstract class AuditStrings {
   static const String auditDetails = 'audit.details';
   static const String auditLoadMore = 'audit.load_more';
   static const String auditVisibilitySwitch = 'audit.visibility_switch';
+  static const String auditQueueStepUndone = 'audit.queue_step_undone';
 }

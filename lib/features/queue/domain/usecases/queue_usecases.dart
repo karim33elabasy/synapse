@@ -15,6 +15,7 @@ import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
+import 'package:synapse/features/queue/domain/rules/step_history.dart';
 
 bool _canQueue(CurrentMember? m) => m != null && m.can(Permission.queueManage);
 
@@ -206,6 +207,27 @@ class NotHereUsecase extends MainUsecase<NextInResult, NotHereParams> {
   @override
   Future<Either<Failure, NextInResult>> call({required NotHereParams params}) =>
       _guard(params.member, () => repo.notHere(params));
+}
+
+/// The last step done on a ticket today, for the "Undo last step" question.
+class LastStepUsecase extends MainUsecase<LastStep?, String> {
+  const LastStepUsecase({required this.repo});
+
+  final QueueRepo repo;
+
+  @override
+  Future<Either<Failure, LastStep?>> call({required String params}) => repo.lastStep(params);
+}
+
+/// "Undo last step" (any time today, audited).
+class UndoLastStepUsecase extends MainUsecase<LastStep, UndoStepParams> {
+  const UndoLastStepUsecase({required this.repo});
+
+  final QueueRepo repo;
+
+  @override
+  Future<Either<Failure, LastStep>> call({required UndoStepParams params}) =>
+      _guard(params.member, () => repo.undoLastStep(params));
 }
 
 class MoveTicketUsecase extends MainUsecase<Unit, MoveParams> {

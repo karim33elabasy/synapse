@@ -168,6 +168,15 @@ class NotHereParams {
   final NextInPlan? callNext;
 }
 
+/// "Undo last step" on one ticket: [expectedKey] is the step the screen showed ([LastStep.key]).
+class UndoStepParams {
+  const UndoStepParams({required this.member, required this.ticketId, required this.expectedKey});
+
+  final CurrentMember? member;
+  final String ticketId;
+  final String expectedKey;
+}
+
 class CallNextParams {
   const CallNextParams({required this.member, required this.ordered});
 
