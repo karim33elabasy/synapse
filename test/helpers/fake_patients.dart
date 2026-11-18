@@ -22,6 +22,7 @@ import 'package:synapse/features/patients/domain/entities/merge_preview.dart';
 import 'package:synapse/features/patients/domain/entities/merge_request.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/patients/domain/entities/patient_flag.dart';
 import 'package:synapse/features/patients/domain/entities/patient_history_entry_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
@@ -30,6 +31,7 @@ import 'package:synapse/features/patients/domain/entities/timeline_entry.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
 import 'package:synapse/features/patients/domain/params/update_patient_params.dart';
 import 'package:synapse/features/patients/domain/repo/merge_repo.dart';
+import 'package:synapse/features/patients/domain/repo/patient_filter_repo.dart';
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
 import 'package:synapse/features/patients/domain/repo/profile_repo.dart';
 import 'package:synapse/features/patients/domain/repo/timeline_repo.dart';
@@ -37,6 +39,7 @@ import 'package:synapse/features/patients/domain/usecases/family_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/find_patients_by_national_id_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/find_patients_by_phone_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/merge_usecases.dart';
+import 'package:synapse/features/patients/domain/usecases/patient_filter_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/profile_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/register_patient_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/timeline_usecases.dart';
@@ -330,6 +333,11 @@ FakePatientsRepo registerFakeLocator([FakePatientsRepo? repo]) {
   getIt.registerSingleton<ClockService>(clock);
   getIt.registerSingleton<PatientsRepo>(r);
   getIt.registerLazySingleton(() => WatchPatientsUsecase(repo: getIt()));
+  getIt.registerSingleton<PatientFilterRepo>(_PlainFilterRepo(r));
+  getIt.registerLazySingleton(() => WatchFilteredPatientsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadPatientFilterOptionsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchSavedPatientViewsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SavePatientViewsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchFamilyMembersUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchFamilyBalancesUsecase(repo: getIt()));
@@ -373,6 +381,50 @@ FakePatientsRepo registerFakeLocator([FakePatientsRepo? repo]) {
     () => ClinicClosedNotice(store: InMemorySecureStore()),
   );
   return r;
+}
+
+/// Filters are not applied here (the real query is tested on the database); the list is the
+/// plain search, no choices, and saved views live in memory.
+class _PlainFilterRepo implements PatientFilterRepo {
+  _PlainFilterRepo(this.patients);
+
+  final FakePatientsRepo patients;
+  final StreamController<List<SavedPatientView>> _views =
+      StreamController<List<SavedPatientView>>.broadcast();
+  List<SavedPatientView> _saved = const <SavedPatientView>[];
+
+  @override
+  Stream<Either<Failure, FilteredPatients>> watchFiltered({
+    required PatientFilter filter,
+    required String query,
+    required PatientSort sort,
+    int limit = 50,
+  }) {
+    return patients
+        .watchPatients(query: query, limit: limit)
+        .map(
+          (Either<Failure, List<PatientSummaryEntity>> r) => r.map(
+            (List<PatientSummaryEntity> l) => FilteredPatients(patients: l, total: l.length),
+          ),
+        );
+  }
+
+  @override
+  Future<Either<Failure, PatientFilterOptions>> loadOptions() async =>
+      const Right<Failure, PatientFilterOptions>(PatientFilterOptions());
+
+  @override
+  Stream<Either<Failure, List<SavedPatientView>>> watchSavedViews() async* {
+    yield Right<Failure, List<SavedPatientView>>(_saved);
+    yield* _views.stream.map(Right<Failure, List<SavedPatientView>>.new);
+  }
+
+  @override
+  Future<Either<Failure, Unit>> saveViews(List<SavedPatientView> views) async {
+    _saved = views;
+    _views.add(views);
+    return const Right<Failure, Unit>(unit);
+  }
 }
 
 /// A profile with nothing on it: no alerts, flags, payer or consents. Writes are not expected.

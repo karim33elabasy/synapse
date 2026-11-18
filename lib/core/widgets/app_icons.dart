@@ -64,6 +64,9 @@ abstract class AppIcons {
   static const IconData hint = LucideIcons.circleQuestionMark;
   static const IconData emptyPatients = LucideIcons.userRoundPlus;
   static const IconData comingSoon = LucideIcons.hammer;
+  static const IconData filter = LucideIcons.listFilter;
+  static const IconData sort = LucideIcons.arrowDownUp;
+  static const IconData savedView = LucideIcons.bookmark;
 
   static const IconData _back = LucideIcons.arrowLeft;
   static const IconData _next = LucideIcons.arrowRight;
