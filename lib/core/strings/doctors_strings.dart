@@ -234,4 +234,8 @@ abstract class DoctorsStrings {
   static const String dayMoneyCollect = 'doctors.day.money.collect';
   static const String dayMoneyGiveBack = 'doctors.day.money.give_back';
   static const String dayMoneyDone = 'doctors.day.money.done';
+  static const String dayDecOtherSameDay = 'doctors.day.dec.other_same_day';
+  static const String dayMoneyNeedsManager = 'doctors.day.money.needs_manager';
+  static const String dayMoneyWaiting = 'doctors.day.money.waiting';
+  static const String dayMoneyManagerSummary = 'doctors.day.money.manager_summary';
 }

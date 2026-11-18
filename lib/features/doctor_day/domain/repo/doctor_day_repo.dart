@@ -45,11 +45,13 @@ abstract class DoctorDayRepo {
   /// The credit (deposit) payments written with receipt [receiptNo] (a refund kept as credit).
   Future<Either<Failure, List<PaidPayment>>> depositsOf(String receiptNo);
 
-  /// Moves a waiting patient to another doctor's queue today, keeping the arrival order.
+  /// Moves a waiting patient to another doctor's queue today, keeping the arrival order; the booking
+  /// takes [periodId], the new doctor's period of now (null when none).
   Future<Either<Failure, Unit>> moveTicketToDoctor({
     required TicketEntity ticket,
     required String toDoctorId,
     required String reasonCode,
     required String reasonText,
+    String? periodId,
   });
 }

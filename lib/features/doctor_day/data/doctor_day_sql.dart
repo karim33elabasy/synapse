@@ -24,8 +24,9 @@ GROUP BY t.doctor_id
   /// One ticket's stored stage (inside a transaction).
   static const String ticketStatus = 'SELECT status FROM ${Tables.queueTickets} WHERE id = ?';
 
-  /// Whether a row already exists (`[id]`).
-  static const String statusRow = 'SELECT id FROM ${Tables.doctorDayStatus} WHERE id = ?';
+  /// Whether a row already exists, with its status and first blocking time (`[id]`).
+  static const String statusRow =
+      'SELECT id, status, blocked_since, deleted_at FROM ${Tables.doctorDayStatus} WHERE id = ?';
 
   /// The payments of a booking's bills that are not voided, with what was already given back
   /// (`[appointmentId]`).

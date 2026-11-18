@@ -825,3 +825,26 @@ results so everything rolls back.
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-18 | beta | Migration `20261125300000_when_closed_rule` applied to dev: `set_clinic_rules` accepts `when_closed` (`keep_booked`, `finish_waiting`, `stop`). Checked as an owner in a rolled-back block: `finish_waiting` stored, `never` and a number refused `invalid_value`. No sync config change (`organizations.settings` already syncs) |
+## Doctor absence, limits (specs/011)
+
+- `doctor_day_status.blocked_since` (timestamptz): when the day FIRST became closed or absent; kept
+  while it stays closed/absent (closed then absent keeps the closing time), cleared on available,
+  limited, leaves_at or delete. Owned by the before insert/update trigger
+  `doctor_day_status_blocked_since` (`_doctor_day_blocked_since`): least(old value while blocking, the
+  value sent, the status field time), never after now(). Backfilled for live closed/absent rows.
+  Whitelisted in `merge_row` (exact-anchor patch) and in `powersync/sync-config.yaml`; the app writes
+  it too. `_appointment_doctor_day_guard` compares an offline booking's time with it for closed/absent
+  days (exact-anchor patch), so a booking made between "closed" and "absent" is refused.
+- `merge_row` / `appointments`: `period_id` may change together with `doctor_id` (a waiting patient
+  moved to another doctor takes that doctor's period covering now, or none); a new period must be one
+  of the new doctor's live `doctor_periods` rows, else `immutable_field`. A period change alone is
+  still refused.
+- `record_money`: a refund (`payments.kind = 'refund'`) or a void citing a valid approval of the same
+  kind (`refund` / `void`) no longer gets the `no_permission` flag: the approval stands in for
+  `billing.refund` / `billing.void` (specs/007 T043). The app's "Ask a manager" on the money of moved
+  and sent-home patients asks one approval per payment (refund) and per bill (void); giving part of a
+  credit back names the credit row's id chosen ahead (`RefundParams.creditId`).
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-18 | 011 | Migrations `20261125100000_doctor_day_blocked_since`, `20261125100001_moved_patient_period`, `20261125100002_record_money_approved_permission` applied to dev. Checked as the receptionist in rolled-back blocks: closed at T-2h then absent at T-1h keeps `blocked_since` T-2h; a booking made offline at T-90 min refused `doctor_day_closed`, one made at T-3h accepted; available clears `blocked_since`. Appointment: period alone refused `immutable_field`; doctor B + another period of doctor A refused; doctor B + B's period accepted. A refund with an approved `refund` approval: no flags; the same without: `no_permission`. Deploy `powersync/sync-config.yaml` (`doctor_day_status.blocked_since`) |
