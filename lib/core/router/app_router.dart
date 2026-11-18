@@ -13,6 +13,7 @@ import 'package:synapse/core/approvals/presentation/approvals_inbox.dart';
 import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
@@ -41,6 +42,7 @@ import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
+import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
@@ -99,6 +101,11 @@ import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
+import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
+import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
+import 'package:synapse/features/my_panel/presentation/manager/my_panel_cubit.dart';
+import 'package:synapse/features/my_panel/presentation/my_panel_screen.dart';
+import 'package:synapse/features/my_panel/presentation/sign_out_flow.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
@@ -323,13 +330,12 @@ abstract class AppRouter {
                         ? () => context.read<SessionBloc>().add(const LockRequested())
                         : null,
                     onSwitchUser: lock ? () => switchUser(context) : null,
-                    onChangePin: lock
-                        ? () => showChangePinSheet(
+                    onOpenPanel: lock ? () => context.go(AppRoutes.myPanel) : null,
+                    onSignOut: lock
+                        ? () => confirmSignOutOfThisPc(
                             context,
-                            createCubit: () => ChangePinCubit(
-                              setPinUsecase: getIt(),
-                              memberId: _memberId(context),
-                            ),
+                            usecase: getIt(),
+                            memberId: _memberId(context),
                           )
                         : null,
                     child: SetupBanner(
@@ -993,6 +999,53 @@ abstract class AppRouter {
                   ),
                 ),
               ],
+            ),
+            GoRoute(
+              path: AppRoutes.myPanel,
+              pageBuilder: (_, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) {
+                    if (!lock) {
+                      return const SizedBox.shrink();
+                    }
+                    final String memberId = _memberId(c);
+                    return MultiBlocProvider(
+                      providers: <SingleChildWidget>[
+                        BlocProvider<MyPanelCubit>(
+                          create: (_) => MyPanelCubit(
+                            memberId: memberId,
+                            watchProfileUsecase: getIt(),
+                            setMyGenderUsecase: getIt(),
+                            onGenderSaved: (String id, MemberGender g) =>
+                                getIt<MemberLanguage>().setOwnGender(id, g),
+                          )..watch(),
+                        ),
+                        BlocProvider<SignOutCubit>(
+                          create: (_) => SignOutCubit(signOutUsecase: getIt(), memberId: memberId),
+                        ),
+                      ],
+                      child: MyPanelScreen(
+                        registration: registration,
+                        showSignOut: true,
+                        onSwitchUser: () => switchUser(c),
+                        onChangePin: () => showChangePinSheet(
+                          c,
+                          createCubit: () =>
+                              ChangePinCubit(setPinUsecase: getIt(), memberId: memberId),
+                        ),
+                        onChangePassword: () => showChangePasswordSheet(
+                          c,
+                          createCubit: () => ChangePasswordCubit(
+                            changeOwnPasswordUsecase: getIt(),
+                            memberId: memberId,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
             GoRoute(
               path: AppRoutes.syncAttention,

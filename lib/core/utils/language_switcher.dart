@@ -27,6 +27,19 @@ enum AppLanguage {
     _ => AppLanguage.standard,
   };
 
+  /// The stored code of this language (`ar-EG`, `ar-SA`, `ar`, `en`).
+  String get tag => locale.toLanguageTag();
+
+  /// The language stored as [tag], or null for nothing or an unknown code.
+  static AppLanguage? fromTag(String? tag) {
+    for (final AppLanguage l in AppLanguage.values) {
+      if (l.tag == tag) {
+        return l;
+      }
+    }
+    return null;
+  }
+
   /// The offered language for [locale]. Any other Arabic reads as standard Arabic.
   static AppLanguage fromLocale(Locale locale) {
     for (final AppLanguage l in AppLanguage.values) {
@@ -59,6 +72,7 @@ abstract class LanguageSwitcher {
   /// A person picked [locale] from the language list.
   static Future<void> choose(BuildContext context, Locale locale) async {
     await onUserChoice?.call();
+    await onMemberChoice?.call(locale);
     if (context.mounted) {
       await switchTo(context, locale);
     }
@@ -90,21 +104,29 @@ abstract class LanguageSwitcher {
     WidgetsBinding.instance.scheduleFrame();
   }
 
-  /// Applies the gender of the member who just unlocked. It only changes the Egyptian
-  /// Arabic wording; other languages are not affected. Reloads the words only when the
-  /// Egyptian form is shown and the gender really changed.
-  static Future<void> applyMemberGender(MemberGender? gender) async {
-    if (AppAssetLoader.gender == gender) {
-      return;
-    }
+  /// Remembers a language a person picked for the member working now (or the one chosen on the
+  /// lock screen), so each person on this PC keeps their own. Set once by the app.
+  static Future<void> Function(Locale locale)? onMemberChoice;
+
+  /// Applies a member's wording at once: their gender (only the Egyptian Arabic forms change)
+  /// and, when given, their own language. Reloads the words once, and only when something
+  /// shown changes.
+  static Future<void> applyMember({required MemberGender? gender, Locale? locale}) async {
+    final bool genderChanged = AppAssetLoader.gender != gender;
     AppAssetLoader.gender = gender;
     final BuildContext? context = contextProvider?.call();
     if (context == null || !context.mounted) {
       return;
     }
     final Locale current = context.locale;
-    if (AppLanguage.fromLocale(current) == AppLanguage.egyptian) {
-      await switchTo(context, current);
+    final Locale target = locale ?? current;
+    if (target != current ||
+        (genderChanged && AppLanguage.fromLocale(target) == AppLanguage.egyptian)) {
+      await switchTo(context, target);
     }
   }
+
+  /// Applies the gender of the member who is working. It only changes the Egyptian Arabic
+  /// wording; other languages are not affected.
+  static Future<void> applyMemberGender(MemberGender? gender) => applyMember(gender: gender);
 }

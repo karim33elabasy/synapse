@@ -22,4 +22,6 @@ abstract class ShellStrings {
   static const String alertsTestTitle = 'shell.alerts.test_title';
   static const String alertsTestBody = 'shell.alerts.test_body';
   static const String alertsMarkRead = 'shell.alerts.mark_read';
+  static const String menuMyPanel = 'shell.menu.my_panel';
+  static const String menuSignOut = 'shell.menu.sign_out';
 }

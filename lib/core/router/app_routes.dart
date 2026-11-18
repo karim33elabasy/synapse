@@ -64,6 +64,9 @@ abstract class AppRoutes {
   static const String clinicSettings = '/settings/clinic';
   static const String syncAttention = '/sync/attention';
 
+  /// "My panel": the member's own details, language, gender, PIN and password.
+  static const String myPanel = '/me';
+
   static String patient(String id) => '/patients/$id';
 
   /// The root of a merged file, remembering the code the user opened.

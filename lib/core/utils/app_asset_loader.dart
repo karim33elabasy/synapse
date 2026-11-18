@@ -8,14 +8,15 @@ import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 /// Loads the words for each language from `assets/translations/`.
 ///
 /// Each language has one file named like its locale (`ar.json`, `ar-SA.json`, `en.json`).
-/// Egyptian Arabic has `ar-EG.json` (the female forms, the wording the clinic already used)
-/// and, for a male signed-in member, `ar-EG-male.json`: only the words whose wording
-/// changes, merged over the base. With no gender set, the base is shown.
+/// Egyptian Arabic has `ar-EG.json` (spoken to a woman: "اختاري") and `ar-EG-male.json`
+/// (spoken to a man: "اختار"), a complete copy built by `tool/make_male_arabic.py`. The male
+/// file is read over the female one, so a key missing from it (work merged before the script
+/// was re-run) still shows in Egyptian Arabic. With no gender set, the female forms are shown.
 class AppAssetLoader extends AssetLoader {
   const AppAssetLoader();
 
-  /// The gender of the member who is signed in, set by `LanguageSwitcher`. Null shows the
-  /// base (female) forms, as before gender was recorded.
+  /// The gender of the member whose words are shown, set by `LanguageSwitcher` (and at start
+  /// from the last one used on this PC). Null shows the female forms.
   static MemberGender? gender;
 
   static const String _maleOverlay = 'ar-EG-male.json';

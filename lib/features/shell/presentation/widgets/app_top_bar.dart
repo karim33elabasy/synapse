@@ -19,18 +19,15 @@ import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/language_picker_button.dart';
 import 'package:synapse/features/shell/presentation/widgets/alerts_bell.dart';
 import 'package:synapse/features/shell/presentation/widgets/sync_status_slot.dart';
-import 'package:synapse/features/shell/presentation/widgets/user_menu.dart';
 
-/// Top bar: global search, "saved on this device" status, alerts, language, appearance.
+/// Top bar: global search, "saved on this device" status, alerts, appearance (and the language
+/// list when nobody is signed in). The account menu is at the bottom of the side menu.
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
     this.onSearch,
     this.alerts,
     this.registration,
-    this.userName,
-    this.onLock,
-    this.onSwitchUser,
-    this.onChangePin,
+    this.showLanguage = true,
     this.onOpenAttention,
     super.key,
   });
@@ -49,11 +46,9 @@ class AppTopBar extends StatelessWidget {
     }
   }
 
-  /// The member working now and the account menu actions (absent where there is no session).
-  final String? userName;
-  final VoidCallback? onLock;
-  final VoidCallback? onSwitchUser;
-  final VoidCallback? onChangePin;
+  /// The language list. Off when somebody is signed in: they change it in "My panel" (the
+  /// account menu at the bottom of the side menu).
+  final bool showLanguage;
 
   /// This PC's registration: the clinic and branch are shown at the start of the bar.
   final ValueListenable<DeviceRegistrationEntity?>? registration;
@@ -116,16 +111,9 @@ class AppTopBar extends StatelessWidget {
                     .tr(),
             onPressed: () => context.read<ThemeCubit>().toggle(),
           ),
-          const SizedBox(width: AppSizes.s4),
-          const LanguagePickerButton(),
-          if (userName != null && onLock != null) ...<Widget>[
-            const SizedBox(width: AppSizes.s8),
-            UserMenu(
-              name: userName!,
-              onLock: onLock!,
-              onSwitchUser: onSwitchUser,
-              onChangePin: onChangePin,
-            ),
+          if (showLanguage) ...<Widget>[
+            const SizedBox(width: AppSizes.s4),
+            const LanguagePickerButton(),
           ],
         ],
       ),
