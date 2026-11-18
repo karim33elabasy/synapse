@@ -40,7 +40,6 @@ import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
-import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/services_locator.dart';
@@ -1155,9 +1154,6 @@ abstract class AppRouter {
             GoRoute(
               path: AppRoutes.gallery,
               pageBuilder: (_, GoRouterState s) {
-                if (!DevTools.enabled) {
-                  return _page(s, const NotFoundScreen());
-                }
                 return _page(
                   s,
                   BlocProvider<SampleDataCubit>(
@@ -1173,8 +1169,7 @@ abstract class AppRouter {
             ),
             GoRoute(
               path: AppRoutes.speechTest,
-              pageBuilder: (_, GoRouterState s) =>
-                  _page(s, DevTools.enabled ? const SpeechTestScreen() : const NotFoundScreen()),
+              pageBuilder: (_, GoRouterState s) => _page(s, const SpeechTestScreen()),
             ),
             // Doctors (specs/003 T091-T094): the list, and one doctor's profile.
             GoRoute(

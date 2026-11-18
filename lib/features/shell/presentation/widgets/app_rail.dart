@@ -9,7 +9,6 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
-import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/brand_logo.dart';
@@ -97,14 +96,13 @@ List<RailDestination> railDestinations({bool tasks = false}) {
       route: AppRoutes.settings,
       isLive: true,
     ),
-    if (DevTools.enabled)
-      const RailDestination(
-        id: 'gallery',
-        labelKey: ShellStrings.navGallery,
-        icon: AppIcons.gallery,
-        route: AppRoutes.gallery,
-        isLive: true,
-      ),
+    const RailDestination(
+      id: 'gallery',
+      labelKey: ShellStrings.navGallery,
+      icon: AppIcons.gallery,
+      route: AppRoutes.gallery,
+      isLive: true,
+    ),
   ];
 }
 

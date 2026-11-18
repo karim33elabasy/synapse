@@ -9,6 +9,7 @@ import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -207,7 +208,8 @@ class SurfaceSections extends StatelessWidget {
                 runSpacing: AppSizes.s12,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  if (context.read<SampleDataCubit>().fillUsecase != null) ...<Widget>[
+                  if (DevTools.enabled &&
+                      context.read<SampleDataCubit>().fillUsecase != null) ...<Widget>[
                     AppButton(
                       key: const ValueKey<String>('gallery_fill_clinic'),
                       label: GalleryStrings.fillClinic.tr(),
@@ -222,20 +224,22 @@ class SurfaceSections extends StatelessWidget {
                       child: Text(GalleryStrings.fillClinicHint.tr(), style: context.type.caption),
                     ),
                   ],
-                  AppButton(
-                    key: const ValueKey<String>('gallery_load_samples'),
-                    label: working
-                        ? GalleryStrings.samplesWorking.tr()
-                        : GalleryStrings.loadSamples.tr(),
-                    isLoading: working,
-                    onPressed: () => context.read<SampleDataCubit>().load(20000),
-                  ),
-                  AppButton(
-                    key: const ValueKey<String>('gallery_clear_samples'),
-                    label: GalleryStrings.clearSamples.tr(),
-                    variant: AppButtonVariant.secondary,
-                    onPressed: working ? null : () => context.read<SampleDataCubit>().clear(),
-                  ),
+                  if (DevTools.enabled) ...<Widget>[
+                    AppButton(
+                      key: const ValueKey<String>('gallery_load_samples'),
+                      label: working
+                          ? GalleryStrings.samplesWorking.tr()
+                          : GalleryStrings.loadSamples.tr(),
+                      isLoading: working,
+                      onPressed: () => context.read<SampleDataCubit>().load(20000),
+                    ),
+                    AppButton(
+                      key: const ValueKey<String>('gallery_clear_samples'),
+                      label: GalleryStrings.clearSamples.tr(),
+                      variant: AppButtonVariant.secondary,
+                      onPressed: working ? null : () => context.read<SampleDataCubit>().clear(),
+                    ),
+                  ],
                   AppButton(
                     key: const ValueKey<String>('gallery_send_alert'),
                     label: GalleryStrings.sendAlert.tr(),

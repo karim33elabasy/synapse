@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/alerts/domain/alert_entity.dart';
 import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
+import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_shadows.dart';
@@ -135,7 +136,7 @@ class _AlertsPanel extends StatelessWidget {
                     ),
                   ),
                 AppButton(
-                  label: ShellStrings.comingSoonBack.tr(),
+                  label: CommonStrings.close.tr(),
                   variant: AppButtonVariant.ghost,
                   onPressed: () => Navigator.of(context).pop(),
                 ),

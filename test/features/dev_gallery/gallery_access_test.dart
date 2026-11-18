@@ -32,13 +32,22 @@ void main() {
     await getIt.reset();
   });
 
-  testWidgets('clinic build: the gallery route is not found and the rail has no entry', (
+  testWidgets('clinic build: the gallery opens, without the sample-data buttons', (
     WidgetTester tester,
   ) async {
     DevTools.debugOverride = false;
-    await pumpApp(tester, router: AppRouter.create(initialLocation: '/dev/gallery'));
-    expect(find.text('We could not find this page'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('rail_gallery')), findsNothing);
+    getIt
+      ..registerLazySingleton<LoadSamplePatientsUsecase>(
+        () => LoadSamplePatientsUsecase(repo: _SampleRepo()),
+      )
+      ..registerLazySingleton<ClearSamplePatientsUsecase>(
+        () => ClearSamplePatientsUsecase(repo: _SampleRepo()),
+      );
+    await pumpApp(tester, router: AppRouter.create(initialLocation: '/dev/gallery'), settle: false);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Design gallery'), findsWidgets);
+    expect(find.byKey(const ValueKey<String>('rail_gallery')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('gallery_clear_samples')), findsNothing);
   });
 
   testWidgets('review build: the gallery opens and its switches change the page', (
