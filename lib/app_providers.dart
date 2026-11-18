@@ -8,17 +8,15 @@ import 'package:synapse/core/approvals/manager/approval_alerts_bridge.dart';
 import 'package:synapse/core/auth/data/session_datasource.dart';
 import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
-import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/manager/idle_lock_cubit.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/db/app_database.dart';
-import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/licence/domain/licence_recheck.dart';
 import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
-import 'package:synapse/core/utils/language_switcher.dart';
+import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
@@ -70,8 +68,10 @@ class AppProviders extends StatelessWidget {
               if (member != null) {
                 getIt<NumberingService>().reconcile();
                 getIt<NumberingService>().reconcileMoney();
-                // The Egyptian Arabic forms follow this member's gender.
-                unawaited(_applyGender(member.memberId));
+                // This member's own language, and the Egyptian Arabic forms by their gender.
+                if (getIt.isRegistered<MemberLanguage>()) {
+                  unawaited(getIt<MemberLanguage>().follow(member.memberId));
+                }
               }
             },
           )..add(const Started()),
@@ -104,23 +104,4 @@ class AppProviders extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The gender of the member who is working decides the Egyptian Arabic forms. It is read from this PC's synced
-/// staff list, or from what was saved at sign-in when the list has not arrived yet, and it is followed live:
-/// an owner who sets the gender in Settings changes the wording at once, with no new unlock.
-StreamSubscription<List<DbRow>>? _genderSub;
-
-Future<void> _applyGender(String memberId) async {
-  await _genderSub?.cancel();
-  _genderSub = getIt<AppDatabase>()
-      .watch(
-        'SELECT COALESCE(m.gender, s.gender) AS gender FROM ${Tables.memberSessions} s '
-        'LEFT JOIN ${Tables.members} m ON m.id = s.id WHERE s.id = ?',
-        parameters: <Object?>[memberId],
-      )
-      .listen((List<DbRow> rows) {
-        final String? value = rows.isEmpty ? null : rows.first['gender'] as String?;
-        unawaited(LanguageSwitcher.applyMemberGender(MemberGender.fromValue(value)));
-      }, onError: (Object _) {});
 }

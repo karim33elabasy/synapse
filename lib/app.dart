@@ -11,6 +11,7 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/theme/density.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
+import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/sign_in/presentation/lock_layer.dart';
@@ -41,6 +42,10 @@ class _SynapseAppState extends State<SynapseApp> {
     if (getIt.isRegistered<RegionLanguage>()) {
       getIt<RegionLanguage>().start();
     }
+    // Each person on this PC keeps their own language.
+    if (getIt.isRegistered<MemberLanguage>()) {
+      getIt<MemberLanguage>().start();
+    }
   }
 
   @override
@@ -70,6 +75,9 @@ class _SynapseAppState extends State<SynapseApp> {
                 ? LockLayer(
                     navigatorContext: () => _router.routerDelegate.navigatorKey.currentContext,
                     backButtonDispatcher: _router.backButtonDispatcher,
+                    onPersonPicked: getIt.isRegistered<MemberLanguage>()
+                        ? (String id) => getIt<MemberLanguage>().follow(id)
+                        : null,
                     child: child ?? const SizedBox.shrink(),
                   )
                 : (child ?? const SizedBox.shrink()),

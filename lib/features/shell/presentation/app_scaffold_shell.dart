@@ -14,6 +14,7 @@ import 'package:synapse/features/queue/presentation/queue_screen.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_rail.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_top_bar.dart';
 import 'package:synapse/features/shell/presentation/widgets/global_search.dart';
+import 'package:synapse/features/shell/presentation/widgets/user_menu.dart';
 
 final ValueNotifier<int> _none = ValueNotifier<int>(0);
 
@@ -26,7 +27,8 @@ class AppScaffoldShell extends StatelessWidget {
     this.userName,
     this.onLock,
     this.onSwitchUser,
-    this.onChangePin,
+    this.onOpenPanel,
+    this.onSignOut,
     this.openConflicts,
     super.key,
   });
@@ -36,11 +38,13 @@ class AppScaffoldShell extends StatelessWidget {
   /// This PC's clinic and branch, shown in the top bar. Null in tests of single screens.
   final ValueListenable<DeviceRegistrationEntity?>? registration;
 
-  /// The member working now, and what the account menu can do (null in tests without a session).
+  /// The member working now, and what the account menu at the bottom of the rail can do (null
+  /// in tests without a session).
   final String? userName;
   final VoidCallback? onLock;
   final VoidCallback? onSwitchUser;
-  final VoidCallback? onChangePin;
+  final VoidCallback? onOpenPanel;
+  final VoidCallback? onSignOut;
 
   /// Open booking conflicts, shown as a badge on the Desk item.
   final ValueListenable<int>? openConflicts;
@@ -88,6 +92,16 @@ class AppScaffoldShell extends StatelessWidget {
                 expanded: wide,
                 badges: <String, int>{'desk': n},
                 onSelect: (RailDestination d) => context.go(d.route),
+                footer: userName != null && onLock != null
+                    ? (bool expanded) => UserMenu(
+                        name: userName!,
+                        onLock: onLock!,
+                        onSwitchUser: onSwitchUser,
+                        onOpenPanel: onOpenPanel,
+                        onSignOut: onSignOut,
+                        expanded: expanded,
+                      )
+                    : null,
               ),
             ),
             Expanded(
@@ -96,10 +110,9 @@ class AppScaffoldShell extends StatelessWidget {
                   AppTopBar(
                     onSearch: () => _openSearch(context),
                     registration: registration,
-                    userName: userName,
-                    onLock: onLock,
-                    onSwitchUser: onSwitchUser,
-                    onChangePin: onChangePin,
+                    // Without a session (development, plain tests) the bar keeps the language list;
+                    // a signed-in member changes it in "My panel".
+                    showLanguage: userName == null,
                     onOpenAttention: () => context.go(AppRoutes.syncAttention),
                   ),
                   const LicenceAppStrip(),

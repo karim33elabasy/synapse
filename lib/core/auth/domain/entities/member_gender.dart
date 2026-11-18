@@ -1,5 +1,5 @@
 /// A staff member's gender. Only chooses the Egyptian Arabic wording (male or female forms);
-/// null when not set, which reads as the male forms.
+/// null when not set, which reads as the female forms (the clinic's usual wording).
 enum MemberGender {
   male('male'),
   female('female');

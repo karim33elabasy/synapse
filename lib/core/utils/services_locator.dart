@@ -79,6 +79,7 @@ import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/secure_store.dart';
@@ -129,6 +130,8 @@ import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
+import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
+import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
 import 'package:synapse/features/patients/data/datasources/local_merge_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_patients_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_profile_datasource.dart';
@@ -445,6 +448,18 @@ void registerDependencies({
       settings: LocalDeviceSettingsDatasource(db: getIt()),
     ),
   );
+  getIt.registerLazySingleton(
+    () => MemberLanguage(
+      db: getIt(),
+      settings: LocalDeviceSettingsDatasource(db: getIt()),
+    ),
+  );
+  // "My panel" (the member's own details, language and gender).
+  getIt.registerLazySingleton<MyPanelRepo>(
+    () => MyPanelRepoImpl(db: getIt(), pool: getIt<MemberSessionPool>()),
+  );
+  getIt.registerLazySingleton(() => WatchMyProfileUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetMyGenderUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => LogoCache(
       db: getIt(),

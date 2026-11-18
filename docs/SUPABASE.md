@@ -712,3 +712,13 @@ results so everything rolls back.
 | 2026-11-18 | visit flow | Follow-up fee free / reduced / full, doctor's own follow-up rule, old dues at checkout: 1 migration (apply it), sync config extended |
 | 2026-11-18 | beta | Migration `follow_up_fee_full` applied to dev: follow-up fee `full`, `doctors.follow_up` (the doctor's own rule), `money.old_dues_at_checkout`. Deploy `powersync/sync-config.yaml` (doctors sync `follow_up`). Open: the server does not yet refuse an advance booking for a walk-in-only doctor (the app does) |
 | 2026-11-18 | beta | Migration `walk_in_only_guard` applied to dev (applied twice while refining: `walk_in_only_guard`, `walk_in_only_guard_follow_up`; the file holds the final body). A before-insert trigger on `appointments` refuses a booking ahead (P0001 `walk_in_only`) when the doctor's resolved policy is `walk_in`, with the clinic's old `settings.booking.mode` as the institution fallback. Walk-ins (`kind = 'walk_in'` or `booking_mode = 'walk_in'`, which a walk-in follow-up uses) and urgent visits pass. Checked as the receptionist in a rolled-back block: booking ahead refused, walk-in accepted. Note: the dev test clinic's `booking.mode` is `walk_in`, so phone booking is refused there until a policy is set |
+
+## Own gender from "My panel" (beta feedback)
+
+- `20261123400000_set_my_gender.sql`: `set_my_gender(p_gender text)` (`authenticated`, security definer).
+  The member sets the gender of their OWN `members` row(s), found by `auth.uid()` (never an id sent
+  by the app); `male` or `female` only (`invalid_gender`), `not_allowed` when no active row. Each real
+  change writes an `audit_log` row (`entity = 'members'`, `action = 'gender_changed'`, diff before/after).
+  The migration adds `gender_changed` to `audit_log_action_check` from the live list (no copy pasted).
+  Managers still set others' gender through `staff-admin` (`staff_set_gender`, unchanged).
+| 2026-11-18 | beta | Migration `set_my_gender` applied to dev. Checked as the receptionist in a rolled-back block: `set_my_gender('male')` twice sets the row once and writes one `gender_changed` audit row; `'x'` refused with `invalid_gender`; the owner's row is untouched |

@@ -7,19 +7,27 @@ rows.json is a list of rows, one per key:
 
     ["ConstName", "dotted.key", "English", {
         "ar-EG": "Egyptian, female voice (the base Egyptian wording)",
-        "ar-EG-male": "Egyptian, male voice (only when it differs from ar-EG)",
+        "ar-EG-male": "Egyptian, male voice (required when the wording changes for a man)",
         "ar-SA": "Saudi",
         "ar": "Standard Arabic (neutral, no gender)"
     }]
 
 "ar-EG", "ar-SA" and "ar" are required: every Arabic file must hold every key, or the screen falls back
-to English. "ar-EG-male" is optional: the male file only overlays words whose wording changes. Every
-value must keep the English text's {} placeholders. The glossary row uses the Egyptian wording.
+to English. ar-EG-male.json is complete too (every key, male voice), rebuilt from ar-EG.json by
+tool/make_male_arabic.py. Give "ar-EG-male" whenever the Egyptian text speaks to the user ("اختاري",
+"تقدري", "ليكي"); it is recorded in tool/ar_eg_male_overrides.json. Left out, the male text is taken
+from ar-EG only when the male rules leave it unchanged and no word looks female; otherwise the
+script stops and shows what it would write. Every value must keep the English text's {}
+placeholders. The glossary row uses the Egyptian wording.
 """
 import collections
 import json
+import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_male_arabic  # noqa: E402
 
 REQUIRED = ('ar-EG', 'ar-SA', 'ar')
 
@@ -32,6 +40,12 @@ for row in rows:
     missing = [k for k in REQUIRED if not row[3].get(k)]
     if missing:
         sys.exit(f'{row[0]}: missing {", ".join(missing)}')
+    if not row[3].get('ar-EG-male'):
+        guess = make_male_arabic.to_male(row[3]['ar-EG'])
+        odd = make_male_arabic.suspects(row[3]['ar-EG'])
+        if guess != row[3]['ar-EG'] or odd:
+            sys.exit(f'{row[0]}: give "ar-EG-male" (the male wording). The rules would write: {guess}'
+                     + (f' (unknown female-looking words: {", ".join(odd)})' if odd else ''))
     holes = row[2].count('{}')
     for lang, text in row[3].items():
         if text.count('{}') != holes:
@@ -57,11 +71,19 @@ def put(file_name, key, value):
     open(jp, 'w', encoding='utf-8').write(json.dumps(d, ensure_ascii=False, indent=2) + '\n')
 
 
+overrides = make_male_arabic.load_overrides()
 for name, key, en, ar in rows:
     put('en', key, en)
-    for lang in ('ar-EG', 'ar-SA', 'ar', 'ar-EG-male'):
-        if ar.get(lang):
-            put(lang, key, ar[lang])
+    for lang in ('ar-EG', 'ar-SA', 'ar'):
+        put(lang, key, ar[lang])
+    male = ar.get('ar-EG-male')
+    if male and male != make_male_arabic.to_male(ar['ar-EG']):
+        overrides[key] = {'female': ar['ar-EG'], 'male': male}
+    elif key in overrides:
+        del overrides[key]
+make_male_arabic.save_overrides(overrides)
+# The male file is rebuilt whole (every key, in ar-EG's order).
+make_male_arabic.generate(quiet=True)
 
 glossary = open('docs/glossary.md', encoding='utf-8').read()
 new_rows = [f'| `{key}` | {ar["ar-EG"]} | {en} |' for _, key, en, ar in rows if f'| `{key}` |' not in glossary]

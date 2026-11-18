@@ -10,6 +10,7 @@ import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/utils/app_asset_loader.dart';
 import 'package:synapse/core/utils/app_logger.dart';
+import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/shell/presentation/startup_failed_screen.dart';
 import 'package:synapse/features/shell/presentation/storage_locked_screen.dart';
@@ -28,6 +29,8 @@ Future<void> main() async {
       throw const _NotConfigured();
     }
     await setupLocator();
+    // The sign-in screen speaks like the person who used this PC last (male or female forms).
+    await getIt<MemberLanguage>().restoreLastGender();
   } on _NotConfigured {
     home = const _MessageApp(
       StartupFailedScreen(

@@ -76,4 +76,22 @@ abstract class AuthStrings {
   static const String lockRemoveMe = 'auth.lock.remove_me';
   static const String sessionEnded = 'auth.errors.session_ended';
   static const String lockSessionEndedBody = 'auth.lock.session_ended_body';
+  static const String panelTitle = 'auth.panel.title';
+  static const String panelIntro = 'auth.panel.intro';
+  static const String panelAboutTitle = 'auth.panel.about_title';
+  static const String panelName = 'auth.panel.name';
+  static const String panelLanguageTitle = 'auth.panel.language_title';
+  static const String panelLanguageLabel = 'auth.panel.language_label';
+  static const String panelLanguageHelp = 'auth.panel.language_help';
+  static const String panelAddressLabel = 'auth.panel.address_label';
+  static const String panelAddressHelp = 'auth.panel.address_help';
+  static const String panelAddressFemale = 'auth.panel.address_female';
+  static const String panelAddressMale = 'auth.panel.address_male';
+  static const String panelGenderSaved = 'auth.panel.gender_saved';
+  static const String panelSignInTitle = 'auth.panel.sign_in_title';
+  static const String panelChangePassword = 'auth.panel.change_password';
+  static const String panelPasswordHelp = 'auth.panel.password_help';
+  static const String panelPasswordSaved = 'auth.panel.password_saved';
+  static const String panelLeaveTitle = 'auth.panel.leave_title';
+  static const String panelLeaveHelp = 'auth.panel.leave_help';
 }

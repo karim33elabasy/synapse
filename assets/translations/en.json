@@ -67,6 +67,10 @@
       "test_title": "Test alert",
       "test_body": "This alert checks that notifications work on this device.",
       "mark_read": "Mark all as read"
+    },
+    "menu": {
+      "my_panel": "My panel",
+      "sign_out": "Sign out of this PC"
     }
   },
   "patients": {
@@ -570,6 +574,26 @@
       "offline": "Keeps working when the internet is down.",
       "private": "Each clinic's records stay private to it.",
       "pin": "Unlock with your own PIN on this PC."
+    },
+    "panel": {
+      "title": "My panel",
+      "intro": "Your details, your language and your sign-in. Changes apply at once.",
+      "about_title": "About me",
+      "name": "Name",
+      "language_title": "Language",
+      "language_label": "Screen language",
+      "language_help": "Each person keeps their own language on this PC. The sign-in screen shows the last language used.",
+      "address_label": "Address me as",
+      "address_help": "Only changes how the Egyptian Arabic speaks to you, for a woman or for a man. Nothing else changes.",
+      "address_female": "A woman",
+      "address_male": "A man",
+      "gender_saved": "Saved. The app speaks to you this way from now on.",
+      "sign_in_title": "Sign-in and security",
+      "change_password": "Change my password",
+      "password_help": "Needs the internet. You use the password to sign in on another PC, or when your PIN is blocked.",
+      "password_saved": "Your new password is saved.",
+      "leave_title": "Switch user or sign out",
+      "leave_help": "Switch user: the next person types their own PIN. Sign out: your name leaves this PC's sign-in list."
     }
   },
   "devices": {

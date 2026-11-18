@@ -23,10 +23,15 @@ class LockLayer extends StatefulWidget {
     required this.child,
     this.navigatorContext,
     this.backButtonDispatcher,
+    this.onPersonPicked,
     super.key,
   });
 
   final Widget child;
+
+  /// A person was picked on the lock screen (before their PIN): the app shows their language
+  /// and their male or female forms at once.
+  final void Function(String memberId)? onPersonPicked;
 
   /// The router's back button dispatcher. While locked, the system Back (Android) steps back on
   /// the lock screen and never reaches the hidden app underneath.
@@ -146,6 +151,15 @@ class _LockLayerState extends State<LockLayer> {
             _previous = state;
             _onSession(previous, state);
           },
+        ),
+        // A person picked on the lock screen: the PIN screen already speaks their language and
+        // uses their male or female forms.
+        BlocListener<LockCubit, LockScreenState>(
+          bloc: _lock,
+          listenWhen: (LockScreenState a, LockScreenState b) =>
+              b.memberId != null && a.memberId != b.memberId,
+          listener: (BuildContext context, LockScreenState state) =>
+              widget.onPersonPicked?.call(state.memberId!),
         ),
         BlocListener<IdleLockCubit, StreamState<int>>(
           listener: (BuildContext context, StreamState<int> state) {

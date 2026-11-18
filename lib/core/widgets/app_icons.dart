@@ -48,6 +48,9 @@ abstract class AppIcons {
   static const IconData pulse = LucideIcons.activity;
   static const IconData backspace = LucideIcons.delete;
   static const IconData userSwitch = LucideIcons.userRoundCog;
+  static const IconData myPanel = LucideIcons.circleUserRound;
+  static const IconData password = LucideIcons.keyRound;
+  static const IconData signOut = LucideIcons.logOut;
   static const IconData chevronDown = LucideIcons.chevronDown;
   static const IconData chevronUp = LucideIcons.chevronUp;
   static const IconData eye = LucideIcons.eye;

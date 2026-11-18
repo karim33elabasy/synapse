@@ -5,6 +5,19 @@ in everyday language a receptionist uses. A new label is added here in the same 
 adds it. Arabic is written for a female receptionist ("سجّلي") as the default voice of the
 product; the wording is plain Egyptian Arabic, not formal terms.
 
+**Male and female Egyptian.** The Arabic column below is `ar-EG.json`, spoken to a woman
+("اختاري"، "تقدري"، "ليكي"، "إنتي"). `ar-EG-male.json` is a complete copy spoken to a man
+("اختار"، "تقدر"، "ليك"، "إنت"), shown when the signed-in member's gender (`members.gender`, set
+by the owner in Settings, Users, or by the member in "My panel" › "Address me as") is male. Only
+words addressed to the user change: the patient and other people keep their own gender
+("المريضة"، "موظفة الاستقبال"). The male file is generated, never edited by hand:
+`python3 tool/make_male_arabic.py` rebuilds it from `ar-EG.json` with its word list plus the
+per-key wordings in `tool/ar_eg_male_overrides.json`; `--check` fails when it is out of date.
+`tool/add_strings.py` asks for an `"ar-EG-male"` value whenever the Egyptian text speaks to the
+user, records it as an override and rebuilds the file. After merging work that touched the
+Egyptian files, run `python3 tool/make_male_arabic.py --adopt`. Saudi (`ar-SA`) and standard
+Arabic (`ar`) stay neutral (the usual masculine/neutral address) for everybody.
+
 Generated from `assets/translations` for slice 001 and then edited by hand; the key column is
 the translation key. The design gallery's test texts are left out.
 
@@ -2414,3 +2427,23 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | Extra patient (over the limit) | حالة زيادة | حالة زيادة | حالة إضافية |
 | Cash day | يومية الخزنة | يومية الصندوق | يومية الصندوق |
 | Owner | صاحب العيادة | صاحب العيادة | المالك |
+| `shell.menu.my_panel` | حسابي | My panel |
+| `shell.menu.sign_out` | اخرجي من الجهاز ده | Sign out of this PC |
+| `auth.panel.title` | حسابي | My panel |
+| `auth.panel.intro` | بياناتك ولغتك وطريقة دخولك. أي تغيير بيتطبق على طول. | Your details, your language and your sign-in. Changes apply at once. |
+| `auth.panel.about_title` | بياناتي | About me |
+| `auth.panel.name` | الاسم | Name |
+| `auth.panel.language_title` | اللغة | Language |
+| `auth.panel.language_label` | لغة البرنامج | Screen language |
+| `auth.panel.language_help` | كل واحد ليه لغته على الجهاز ده. شاشة الدخول بتظهر بآخر لغة اتستخدمت. | Each person keeps their own language on this PC. The sign-in screen shows the last language used. |
+| `auth.panel.address_label` | البرنامج يكلّمني كـ | Address me as |
+| `auth.panel.address_help` | بيغيّر بس طريقة كلام البرنامج معاكي بالمصري: «اختاري» ولا «اختار». مفيش حاجة تانية بتتغيّر. | Only changes how the Egyptian Arabic speaks to you, for a woman or for a man. Nothing else changes. |
+| `auth.panel.address_female` | ست | A woman |
+| `auth.panel.address_male` | راجل | A man |
+| `auth.panel.gender_saved` | اتحفظ. البرنامج هيكلّمك كده من دلوقتي. | Saved. The app speaks to you this way from now on. |
+| `auth.panel.sign_in_title` | الدخول والأمان | Sign-in and security |
+| `auth.panel.change_password` | غيّري كلمة السر | Change my password |
+| `auth.panel.password_help` | محتاج نت. كلمة السر بتستخدميها علشان تدخلي من جهاز تاني، أو لما رقمك السري يتقفل. | Needs the internet. You use the password to sign in on another PC, or when your PIN is blocked. |
+| `auth.panel.password_saved` | اتحفظت كلمة السر الجديدة. | Your new password is saved. |
+| `auth.panel.leave_title` | تبديل المستخدم أو الخروج | Switch user or sign out |
+| `auth.panel.leave_help` | تبديل المستخدم: اللي بعدك يكتب رقمه السري. الخروج: اسمك يتشال من قايمة الدخول على الجهاز ده. | Switch user: the next person types their own PIN. Sign out: your name leaves this PC's sign-in list. |

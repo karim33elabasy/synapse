@@ -105,8 +105,12 @@ class AppRail extends StatelessWidget {
     required this.onSelect,
     required this.expanded,
     this.badges = const <String, int>{},
+    this.footer,
     super.key,
   });
+
+  /// Shown at the bottom of the rail (the account menu), told whether labels fit.
+  final Widget Function(bool expanded)? footer;
 
   /// A count shown on a destination (by id), e.g. open conflicts on the desk.
   final Map<String, int> badges;
@@ -196,6 +200,16 @@ class AppRail extends StatelessWidget {
               ],
             ),
           ),
+          if (footer != null)
+            Container(
+              padding: const EdgeInsets.all(AppSizes.s12),
+              decoration: BoxDecoration(
+                border: BorderDirectional(
+                  top: BorderSide(color: c.onRailStrong.withValues(alpha: 0.10)),
+                ),
+              ),
+              child: footer!(expanded),
+            ),
         ],
       ),
     );
