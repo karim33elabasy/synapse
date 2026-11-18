@@ -144,6 +144,7 @@ class _MemberBodyState extends State<_MemberBody> {
                 value: widget.roles.where((Role r) => r.id == _roleId).firstOrNull,
                 label: StaffStrings.fieldRole.tr(),
                 help: StaffStrings.infoRole.tr(),
+                description: StaffStrings.descRole.tr(),
                 placeholder: StaffStrings.fieldRole.tr(),
                 onChanged: (Role r) => setState(() => _roleId = r.id),
               )
@@ -173,6 +174,7 @@ class _MemberBodyState extends State<_MemberBody> {
                 value: widget.doctors.where((DoctorEntity d) => d.id == _doctorId).firstOrNull,
                 label: StaffStrings.doctorField.tr(),
                 help: StaffStrings.infoDoctor.tr(),
+                description: StaffStrings.descDoctor.tr(),
                 placeholder: StaffStrings.doctorNone.tr(),
                 onChanged: (DoctorEntity? d) => setState(() => _doctorId = d?.id),
               ),
@@ -260,6 +262,7 @@ class _MemberBodyState extends State<_MemberBody> {
               controller: _reason,
               label: StaffStrings.fieldReason.tr(),
               help: StaffStrings.infoReason.tr(),
+              description: StaffStrings.descReason.tr(),
               autofocus: true,
               errorText: fieldError(failure, AuthFields.reason),
             ),

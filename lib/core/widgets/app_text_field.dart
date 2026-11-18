@@ -7,6 +7,7 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/theme/density.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
+import 'package:synapse/core/widgets/app_description.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 
@@ -21,6 +22,7 @@ class AppTextField extends StatefulWidget {
     this.label,
     this.hint,
     this.help,
+    this.description,
     this.placeholder,
     this.errorText,
     this.kind = AppTextFieldKind.text,
@@ -47,6 +49,9 @@ class AppTextField extends StatefulWidget {
 
   /// The explanation behind the info icon beside the label: what the field does, with an example.
   final String? help;
+
+  /// The always-visible line under the label: what the setting is used for (see [AppDescription]).
+  final String? description;
   final String? placeholder;
   final String? errorText;
   final AppTextFieldKind kind;
@@ -95,6 +100,19 @@ class _AppTextFieldState extends State<AppTextField> {
     super.dispose();
   }
 
+  /// The label row, with the description under it when there is one.
+  Widget _labelBlock(Widget row) {
+    final String? description = widget.description;
+    if (description == null) {
+      return row;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[row, AppDescription(description)],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
@@ -120,21 +138,23 @@ class _AppTextFieldState extends State<AppTextField> {
         if (widget.label != null)
           Padding(
             padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4 + 2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Flexible(
-                  child: Text(widget.label!, style: t.label.copyWith(color: c.textSecondary)),
-                ),
-                if (widget.optionalTag != null) ...<Widget>[
-                  const SizedBox(width: AppSizes.s8),
-                  Text(widget.optionalTag!, style: t.caption.copyWith(color: c.textMuted)),
+            child: _labelBlock(
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Flexible(
+                    child: Text(widget.label!, style: t.label.copyWith(color: c.textSecondary)),
+                  ),
+                  if (widget.optionalTag != null) ...<Widget>[
+                    const SizedBox(width: AppSizes.s8),
+                    Text(widget.optionalTag!, style: t.caption.copyWith(color: c.textMuted)),
+                  ],
+                  if (widget.help != null) ...<Widget>[
+                    const SizedBox(width: AppSizes.s4),
+                    AppInfoTip(title: widget.label, body: widget.help!),
+                  ],
                 ],
-                if (widget.help != null) ...<Widget>[
-                  const SizedBox(width: AppSizes.s4),
-                  AppInfoTip(title: widget.label, body: widget.help!),
-                ],
-              ],
+              ),
             ),
           ),
         AnimatedContainer(

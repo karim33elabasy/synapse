@@ -205,6 +205,7 @@ class _DoctorFormState extends State<_DoctorForm> {
             controller: _name,
             label: DoctorsStrings.fieldName.tr(),
             help: DoctorsStrings.infoName.tr(),
+            description: DoctorsStrings.descName.tr(),
             autofocus: true,
           ),
           AppTextField(
@@ -222,6 +223,7 @@ class _DoctorFormState extends State<_DoctorForm> {
             placeholder: DoctorsStrings.fieldSpecialtyPlaceholder.tr(),
             label: DoctorsStrings.fieldSpecialty.tr(),
             help: DoctorsStrings.infoSpecialty.tr(),
+            description: DoctorsStrings.descSpecialty.tr(),
             onChanged: (DepartmentEntity d) => setState(() => _departmentId = d.id),
             addNewLabel: widget.actions.addSpecialty == null
                 ? null
@@ -233,6 +235,7 @@ class _DoctorFormState extends State<_DoctorForm> {
             controller: _phone,
             label: DoctorsStrings.fieldPhone.tr(),
             help: DoctorsStrings.infoPhone.tr(),
+            description: DoctorsStrings.descPhone.tr(),
             kind: AppTextFieldKind.phone,
           ),
           AppTextField(
@@ -240,12 +243,14 @@ class _DoctorFormState extends State<_DoctorForm> {
             controller: _notes,
             label: DoctorsStrings.fieldNotes.tr(),
             help: DoctorsStrings.infoNotes.tr(),
+            description: DoctorsStrings.descNotes.tr(),
             kind: AppTextFieldKind.multiline,
           ),
           AppCheckbox(
             value: _offersAll,
             label: DoctorsStrings.fieldOffersAll.tr(),
             help: DoctorsStrings.infoOffersAll.tr(),
+            description: DoctorsStrings.descOffersAll.tr(),
             onChanged: (bool v) => setState(() => _offersAll = v),
           ),
         ],

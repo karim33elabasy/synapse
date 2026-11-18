@@ -117,4 +117,7 @@ abstract class SetupStrings {
   static const String finishBookDone = 'setup.pages.finish.book_done';
   static const String bannerNext = 'setup.banner_next';
   static const String bannerMissing = 'setup.banner_missing';
+  static const String descFollowUp = 'setup.desc.follow_up';
+  static const String descFollowUpDays = 'setup.desc.follow_up_days';
+  static const String descFollowUpFee = 'setup.desc.follow_up_fee';
 }

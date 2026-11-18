@@ -16,6 +16,7 @@ class AppTimeField extends StatefulWidget {
     this.value,
     this.label,
     this.help,
+    this.description,
     this.autofocus = false,
     super.key,
   });
@@ -25,6 +26,9 @@ class AppTimeField extends StatefulWidget {
   final ValueChanged<int?> onChanged;
   final String? label;
   final String? help;
+
+  /// The always-visible line under the label: what the setting is used for.
+  final String? description;
   final bool autofocus;
 
   @override
@@ -89,6 +93,7 @@ class _AppTimeFieldState extends State<AppTimeField> {
       focusNode: _focus,
       label: widget.label,
       help: widget.help,
+      description: widget.description,
       ltr: true,
       autofocus: widget.autofocus,
       errorText: _errorKey?.tr(),

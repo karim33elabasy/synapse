@@ -66,4 +66,9 @@ abstract class RolesStrings {
   static const String rolesInfoDaysBack = 'roles.info.days_back';
   static const String rolesInfoApprove = 'roles.info.approve';
   static const String rolesInfoBranches = 'roles.info.branches';
+  static const String rolesDescName = 'roles.desc.name';
+  static const String rolesDescDiscount = 'roles.desc.discount';
+  static const String rolesDescDaysBack = 'roles.desc.days_back';
+  static const String rolesDescApprove = 'roles.desc.approve';
+  static const String rolesDescBranches = 'roles.desc.branches';
 }

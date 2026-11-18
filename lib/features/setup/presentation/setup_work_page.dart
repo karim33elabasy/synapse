@@ -157,6 +157,7 @@ class _PolicyChoice extends StatelessWidget {
                 key: ValueKey<String>('setup_${policyKey.wire}'),
                 label: question.tr(),
                 help: policyKeyInfoKey(policyKey).tr(),
+                description: policyKeyDescKey(policyKey).tr(),
                 placeholder: question.tr(),
                 items: options.keys.toList(),
                 labelOf: label,
@@ -168,6 +169,7 @@ class _PolicyChoice extends StatelessWidget {
                 key: ValueKey<String>('setup_${policyKey.wire}'),
                 label: question.tr(),
                 help: policyKeyInfoKey(policyKey).tr(),
+                description: policyKeyDescKey(policyKey).tr(),
                 segments: <AppSegment<String>>[
                   for (final String v in options.keys)
                     AppSegment<String>(value: v, label: label(v)),
@@ -237,6 +239,7 @@ class _FeeChoiceState extends State<_FeeChoice> {
               key: const ValueKey<String>('setup_fee_due'),
               label: SetupStrings.workFee.tr(),
               help: MoneySettingsStrings.infoFeeDue.tr(),
+              description: MoneySettingsStrings.descFeeDue.tr(),
               segments: <AppSegment<bool>>[
                 AppSegment<bool>(
                   value: false,
@@ -320,6 +323,7 @@ class _FollowUpChoiceState extends State<_FollowUpChoice> {
           key: const ValueKey<String>('setup_follow_up_mode'),
           label: SetupStrings.workFollowUp.tr(),
           help: SetupStrings.workFollowUpInfo.tr(),
+          description: SetupStrings.descFollowUp.tr(),
           segments: <AppSegment<String>>[
             AppSegment<String>(
               value: _auto,
@@ -339,6 +343,7 @@ class _FollowUpChoiceState extends State<_FollowUpChoice> {
               controller: _days,
               label: SetupStrings.workFollowUpDays.tr(),
               help: SetupStrings.workFollowUpDaysInfo.tr(),
+              description: SetupStrings.descFollowUpDays.tr(),
               kind: AppTextFieldKind.number,
               errorText: days == null ? SetupStrings.workDaysInvalid.tr() : null,
             ),
@@ -347,6 +352,7 @@ class _FollowUpChoiceState extends State<_FollowUpChoice> {
             key: const ValueKey<String>('setup_follow_up_fee'),
             label: BookingStrings.fuFee.tr(),
             help: SetupStrings.workFollowUpFeeInfo.tr(),
+            description: SetupStrings.descFollowUpFee.tr(),
             segments: <AppSegment<String>>[
               AppSegment<String>(
                 value: 'free',

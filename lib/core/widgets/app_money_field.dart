@@ -17,6 +17,7 @@ class AppMoneyField extends StatefulWidget {
     this.onChanged,
     this.label,
     this.help,
+    this.description,
     this.focusNode,
     this.autofocus = false,
     this.enabled = true,
@@ -34,6 +35,9 @@ class AppMoneyField extends StatefulWidget {
 
   /// The explanation behind the info icon beside the label.
   final String? help;
+
+  /// The always-visible line under the label: what the setting is used for.
+  final String? description;
   final FocusNode? focusNode;
   final bool autofocus;
   final bool enabled;
@@ -96,6 +100,7 @@ class _AppMoneyFieldState extends State<AppMoneyField> {
       focusNode: _node,
       label: widget.label,
       help: widget.help,
+      description: widget.description,
       kind: AppTextFieldKind.text,
       ltr: true,
       autofocus: widget.autofocus,

@@ -46,6 +46,21 @@ String policyKeyInfoKey(PolicyKey k) => switch (k) {
   PolicyKey.waitLimitMin => BookingPolicyStrings.bpInfoWaitLimit,
 };
 
+/// The short line under each rule: where the app uses it.
+String policyKeyDescKey(PolicyKey k) => switch (k) {
+  PolicyKey.policy => BookingPolicyStrings.bpDescPolicy,
+  PolicyKey.slotMinutes => BookingPolicyStrings.bpDescSlot,
+  PolicyKey.periodMax => BookingPolicyStrings.bpDescPeriodMax,
+  PolicyKey.allowOver => BookingPolicyStrings.bpDescAllowOver,
+  PolicyKey.overMax => BookingPolicyStrings.bpDescOverMax,
+  PolicyKey.lateAfterMin => BookingPolicyStrings.bpDescLate,
+  PolicyKey.followUpDays => BookingPolicyStrings.bpDescFollowUp,
+  PolicyKey.queueRule => BookingPolicyStrings.bpDescQueueRule,
+  PolicyKey.walkInsBetween => BookingPolicyStrings.bpDescWalkIns,
+  PolicyKey.workMode => BookingPolicyStrings.bpDescWorkMode,
+  PolicyKey.waitLimitMin => BookingPolicyStrings.bpDescWaitLimit,
+};
+
 /// Institution, then the branches, then each department with its doctors, then the doctors with no
 /// department. Each node lists the keys it sets itself.
 class PolicyTree extends StatelessWidget {

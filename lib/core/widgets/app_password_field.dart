@@ -15,6 +15,7 @@ class AppPasswordField extends StatefulWidget {
     this.focusNode,
     this.hint,
     this.help,
+    this.description,
     this.errorText,
     this.autofocus = false,
     this.enabled = true,
@@ -36,6 +37,9 @@ class AppPasswordField extends StatefulWidget {
 
   /// The explanation behind the info icon beside the label.
   final String? help;
+
+  /// The always-visible line under the label: what the setting is used for.
+  final String? description;
   final String? errorText;
   final bool autofocus;
   final bool enabled;
@@ -57,6 +61,7 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
       label: widget.label,
       hint: widget.hint,
       help: widget.help,
+      description: widget.description,
       errorText: widget.errorText,
       autofocus: widget.autofocus,
       enabled: widget.enabled,

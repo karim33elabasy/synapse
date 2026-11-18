@@ -95,6 +95,7 @@ class _BulkBody extends StatelessWidget {
             key: const ValueKey<String>('bulk_percent'),
             label: CatalogStrings.bulkPercent.tr(),
             help: CatalogStrings.infoBulkPercent.tr(),
+            description: CatalogStrings.descBulkPercent.tr(),
             kind: AppTextFieldKind.number,
             ltr: true,
             onChanged: cubit.setPercentText,
@@ -104,6 +105,7 @@ class _BulkBody extends StatelessWidget {
             key: const ValueKey<String>('bulk_rounding'),
             label: CatalogStrings.bulkRounding.tr(),
             help: CatalogStrings.infoBulkRounding.tr(),
+            description: CatalogStrings.descBulkRounding.tr(),
             value: state.step,
             onChanged: cubit.setStep,
             segments: <AppSegment<RoundingStep>>[
@@ -115,6 +117,7 @@ class _BulkBody extends StatelessWidget {
             key: const ValueKey<String>('bulk_note'),
             label: CatalogStrings.bulkNote.tr(),
             help: CatalogStrings.infoBulkNote.tr(),
+            description: CatalogStrings.descBulkNote.tr(),
             onChanged: cubit.setNote,
           ),
           for (final BulkRow r in state.rows)

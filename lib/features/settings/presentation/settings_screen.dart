@@ -44,132 +44,152 @@ class SettingsScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         AppPageHeader(title: SettingsStrings.title.tr()),
-        Align(
-          alignment: AlignmentDirectional.topStart,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
-            child: AppCard(
-              padding: const EdgeInsets.all(AppSizes.s8),
-              child: Column(
-                children: <Widget>[
-                  if (canEditClinic)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_setup'),
-                      title: SetupStrings.menuEntry.tr(),
-                      leading: const Icon(AppIcons.checkCircle, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.setup),
-                    ),
-                  AppListTile(
-                    key: const ValueKey<String>('settings_this_pc'),
-                    title: DevicesStrings.thisPcTitle.tr(),
-                    leading: const Icon(AppIcons.pc, size: 20),
-                    trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                    onPressed: () => context.go(AppRoutes.thisPc),
+        // Every entry carries a line saying what is inside, so the list scrolls on a short window.
+        Flexible(
+          child: SingleChildScrollView(
+            child: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
+                child: AppCard(
+                  padding: const EdgeInsets.all(AppSizes.s8),
+                  child: Column(
+                    children: <Widget>[
+                      if (canEditClinic)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_setup'),
+                          title: SetupStrings.menuEntry.tr(),
+                          description: SettingsStrings.descHomeSetup.tr(),
+                          leading: const Icon(AppIcons.checkCircle, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.setup),
+                        ),
+                      AppListTile(
+                        key: const ValueKey<String>('settings_this_pc'),
+                        title: DevicesStrings.thisPcTitle.tr(),
+                        description: SettingsStrings.descHomeThisPc.tr(),
+                        leading: const Icon(AppIcons.pc, size: 20),
+                        trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                        onPressed: () => context.go(AppRoutes.thisPc),
+                      ),
+                      AppListTile(
+                        key: const ValueKey<String>('settings_licence'),
+                        title: LicenceStrings.pageEntry.tr(),
+                        description: SettingsStrings.descHomeLicence.tr(),
+                        leading: const Icon(AppIcons.privacy, size: 20),
+                        trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                        onPressed: () => context.go(AppRoutes.settingsLicence),
+                      ),
+                      AppListTile(
+                        key: const ValueKey<String>('settings_catalog'),
+                        title: CatalogStrings.title.tr(),
+                        description: SettingsStrings.descHomeCatalog.tr(),
+                        leading: const Icon(AppIcons.settings, size: 20),
+                        trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                        onPressed: () => context.go(AppRoutes.catalog),
+                      ),
+                      if (canManageStaff)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_staff'),
+                          title: SettingsStrings.staff.tr(),
+                          description: SettingsStrings.descHomeStaff.tr(),
+                          leading: const Icon(AppIcons.family, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.staff),
+                        ),
+                      if (canManageStaff)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_roles'),
+                          title: RolesStrings.rolesTitle.tr(),
+                          description: SettingsStrings.descHomeRoles.tr(),
+                          leading: const Icon(AppIcons.checkCircle, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.settingsRoles),
+                        ),
+                      if (canViewAudit)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_audit'),
+                          title: AuditStrings.auditTitle.tr(),
+                          description: SettingsStrings.descHomeAudit.tr(),
+                          leading: const Icon(AppIcons.calendar, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.settingsAudit),
+                        ),
+                      if (canEditClinic)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_clinic'),
+                          title: SettingsStrings.clinic.tr(),
+                          description: SettingsStrings.descHomeClinic.tr(),
+                          leading: const Icon(AppIcons.settings, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.clinicSettings),
+                        ),
+                      if (canReview)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_review'),
+                          title: BillingStrings.reviewTitle.tr(),
+                          description: SettingsStrings.descHomeReview.tr(),
+                          leading: const Icon(AppIcons.checkCircle, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.review),
+                        ),
+                      if (canEditClinic)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_money'),
+                          title: MoneySettingsStrings.entry.tr(),
+                          description: SettingsStrings.descHomeMoney.tr(),
+                          leading: const Icon(AppIcons.wallet, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.moneySettings),
+                        ),
+                      if (canBookingSettings)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_booking'),
+                          title: BookingPolicyStrings.bpTitle.tr(),
+                          description: SettingsStrings.descHomeBooking.tr(),
+                          leading: const Icon(AppIcons.calendar, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.settingsBooking),
+                        ),
+                      if (canEditClinic)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_policy'),
+                          title: PolicyStrings.policyTitle.tr(),
+                          description: SettingsStrings.descHomePolicy.tr(),
+                          leading: const Icon(AppIcons.checkCircle, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.settingsPolicy),
+                        ),
+                      if (canEditClinic)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_patient_rules'),
+                          title: PatientsStrings.rulesEntry.tr(),
+                          description: SettingsStrings.descHomePatientRules.tr(),
+                          leading: const Icon(AppIcons.patients, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.patientRulesSettings),
+                        ),
+                      if (canEditClinic)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_payers'),
+                          title: PatientsStrings.payersEntry.tr(),
+                          description: SettingsStrings.descHomePayers.tr(),
+                          leading: const Icon(AppIcons.wallet, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.payersSettings),
+                        ),
+                      if (canEditClinic)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_flags'),
+                          title: PatientsStrings.flagsEntry.tr(),
+                          description: SettingsStrings.descHomeFlags.tr(),
+                          leading: const Icon(AppIcons.pulse, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.flagsSettings),
+                        ),
+                    ],
                   ),
-                  AppListTile(
-                    key: const ValueKey<String>('settings_licence'),
-                    title: LicenceStrings.pageEntry.tr(),
-                    leading: const Icon(AppIcons.privacy, size: 20),
-                    trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                    onPressed: () => context.go(AppRoutes.settingsLicence),
-                  ),
-                  AppListTile(
-                    key: const ValueKey<String>('settings_catalog'),
-                    title: CatalogStrings.title.tr(),
-                    leading: const Icon(AppIcons.settings, size: 20),
-                    trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                    onPressed: () => context.go(AppRoutes.catalog),
-                  ),
-                  if (canManageStaff)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_staff'),
-                      title: SettingsStrings.staff.tr(),
-                      leading: const Icon(AppIcons.family, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.staff),
-                    ),
-                  if (canManageStaff)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_roles'),
-                      title: RolesStrings.rolesTitle.tr(),
-                      leading: const Icon(AppIcons.checkCircle, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.settingsRoles),
-                    ),
-                  if (canViewAudit)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_audit'),
-                      title: AuditStrings.auditTitle.tr(),
-                      leading: const Icon(AppIcons.calendar, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.settingsAudit),
-                    ),
-                  if (canEditClinic)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_clinic'),
-                      title: SettingsStrings.clinic.tr(),
-                      leading: const Icon(AppIcons.settings, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.clinicSettings),
-                    ),
-                  if (canReview)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_review'),
-                      title: BillingStrings.reviewTitle.tr(),
-                      leading: const Icon(AppIcons.checkCircle, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.review),
-                    ),
-                  if (canEditClinic)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_money'),
-                      title: MoneySettingsStrings.entry.tr(),
-                      leading: const Icon(AppIcons.wallet, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.moneySettings),
-                    ),
-                  if (canBookingSettings)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_booking'),
-                      title: BookingPolicyStrings.bpTitle.tr(),
-                      leading: const Icon(AppIcons.calendar, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.settingsBooking),
-                    ),
-                  if (canEditClinic)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_policy'),
-                      title: PolicyStrings.policyTitle.tr(),
-                      leading: const Icon(AppIcons.checkCircle, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.settingsPolicy),
-                    ),
-                  if (canEditClinic)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_patient_rules'),
-                      title: PatientsStrings.rulesEntry.tr(),
-                      leading: const Icon(AppIcons.patients, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.patientRulesSettings),
-                    ),
-                  if (canEditClinic)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_payers'),
-                      title: PatientsStrings.payersEntry.tr(),
-                      leading: const Icon(AppIcons.wallet, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.payersSettings),
-                    ),
-                  if (canEditClinic)
-                    AppListTile(
-                      key: const ValueKey<String>('settings_flags'),
-                      title: PatientsStrings.flagsEntry.tr(),
-                      leading: const Icon(AppIcons.pulse, size: 20),
-                      trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                      onPressed: () => context.go(AppRoutes.flagsSettings),
-                    ),
-                ],
+                ),
               ),
             ),
           ),

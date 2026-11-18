@@ -15,6 +15,7 @@ class AppDateField extends StatefulWidget {
     this.label,
     this.hint,
     this.help,
+    this.description,
     this.placeholder,
     this.errorText,
     this.enabled = true,
@@ -31,6 +32,9 @@ class AppDateField extends StatefulWidget {
   final String? label;
   final String? hint;
   final String? help;
+
+  /// The always-visible line under the label: what the setting is used for.
+  final String? description;
   final String? placeholder;
   final String? errorText;
   final bool enabled;
@@ -86,6 +90,7 @@ class _AppDateFieldState extends State<AppDateField> {
       label: widget.label,
       hint: widget.hint,
       help: widget.help,
+      description: widget.description,
       placeholder: widget.placeholder,
       errorText: widget.errorText,
       enabled: widget.enabled,

@@ -284,6 +284,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                 controller: _name,
                 label: CatalogStrings.fieldName.tr(),
                 help: CatalogStrings.infoName.tr(),
+                description: CatalogStrings.descName.tr(),
                 autofocus: true,
                 onSubmitted: (_) => unawaited(cubit.saveService(_params())),
               ),
@@ -291,6 +292,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                 key: const ValueKey<String>('service_specialty'),
                 label: CatalogStrings.fieldSpecialty.tr(),
                 help: CatalogStrings.infoSpecialty.tr(),
+                description: CatalogStrings.descSpecialty.tr(),
                 items: _departments,
                 labelOf: (DepartmentEntity d) => d.displayName(widget.languageCode),
                 value: _selectedDepartment(),
@@ -308,6 +310,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                     child: AppInfoLabel(
                       label: CatalogStrings.fieldMinutes.tr(),
                       help: CatalogStrings.infoMinutes.tr(),
+                      description: CatalogStrings.descMinutes.tr(),
                     ),
                   ),
                   Wrap(
@@ -348,6 +351,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                   currency: widget.currency!,
                   label: CatalogStrings.priceOptional.tr(),
                   help: CatalogStrings.infoPrice.tr(),
+                  description: CatalogStrings.descPrice.tr(),
                   onChanged: (Money? m) => _price = m,
                 ),
               Align(
@@ -367,6 +371,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                     args: <String>[_otherCode.toUpperCase()],
                   ),
                   help: CatalogStrings.infoOtherName.tr(),
+                  description: CatalogStrings.descOtherName.tr(),
                   ltr: _otherCode == 'en',
                 ),
                 Column(
@@ -377,6 +382,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                     AppInfoLabel(
                       label: CatalogStrings.fieldType.tr(),
                       help: CatalogStrings.infoType.tr(),
+                      description: CatalogStrings.descType.tr(),
                       style: context.type.label,
                     ),
                     Wrap(
@@ -405,6 +411,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                   controller: _code,
                   label: CatalogStrings.fieldCode.tr(),
                   help: CatalogStrings.infoCode.tr(),
+                  description: CatalogStrings.descCode.tr(),
                   ltr: true,
                 ),
               ],
@@ -494,6 +501,7 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
                 controller: _name,
                 label: CatalogStrings.fieldName.tr(),
                 help: CatalogStrings.infoSpecialtyName.tr(),
+                description: CatalogStrings.descSpecialtyName.tr(),
                 autofocus: true,
                 onSubmitted: (_) => _save(cubit),
               ),
@@ -504,6 +512,7 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
                   args: <String>[_otherCode.toUpperCase()],
                 ),
                 help: CatalogStrings.infoOtherName.tr(),
+                description: CatalogStrings.descOtherName.tr(),
                 ltr: _otherCode == 'en',
               ),
               _ColorPicker(
@@ -549,6 +558,7 @@ class _ColorPicker extends StatelessWidget {
         AppInfoLabel(
           label: CatalogStrings.specialtyColor.tr(),
           help: CatalogStrings.infoColor.tr(),
+          description: CatalogStrings.descColor.tr(),
           style: context.type.label,
         ),
         Wrap(

@@ -179,6 +179,7 @@ class _IdleFormState extends State<_IdleForm> {
                         controller: _minutes,
                         label: SettingsStrings.idleLabel.tr(),
                         help: SettingsStrings.infoIdle.tr(),
+                        description: SettingsStrings.descIdle.tr(),
                         ltr: true,
                         enabled: online,
                         suffix: Text(

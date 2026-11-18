@@ -143,4 +143,17 @@ abstract class CashStrings {
   static const String infoDestinations = 'cash.info.destinations';
   static const String infoDestKind = 'cash.info.dest_kind';
   static const String infoDestName = 'cash.info.dest_name';
+  static const String descSettings = 'cash.desc.settings';
+  static const String descThreshold = 'cash.desc.threshold';
+  static const String descRequireDay = 'cash.desc.require_day';
+  static const String descDayHour = 'cash.desc.day_hour';
+  static const String descFloat = 'cash.desc.float';
+  static const String descHelper = 'cash.desc.helper';
+  static const String descHidden = 'cash.desc.hidden';
+  static const String descPrintClosing = 'cash.desc.print_closing';
+  static const String descCheckMethods = 'cash.desc.check_methods';
+  static const String descHome = 'cash.desc.home';
+  static const String descDestinations = 'cash.desc.destinations';
+  static const String descDestKind = 'cash.desc.dest_kind';
+  static const String descDestName = 'cash.desc.dest_name';
 }

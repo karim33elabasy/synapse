@@ -47,6 +47,7 @@ class PayersPage extends StatelessWidget {
             return AppSection(
               title: PatientsStrings.payersTitle.tr(),
               help: SettingsStrings.infoPayers.tr(),
+              description: SettingsStrings.descPayers.tr(),
               icon: AppIcons.wallet,
               child: Column(
                 children: <Widget>[
@@ -198,6 +199,7 @@ class _PayerEditDialogState extends State<_PayerEditDialog> {
             AppSelect<PayerKind>(
               label: PatientsStrings.payerKindLabel.tr(),
               help: SettingsStrings.infoPayerKind.tr(),
+              description: SettingsStrings.descPayerKind.tr(),
               placeholder: PatientsStrings.payerKindLabel.tr(),
               items: PayerKind.values,
               labelOf: payerKindLabel,
@@ -208,6 +210,7 @@ class _PayerEditDialogState extends State<_PayerEditDialog> {
               controller: _name,
               label: PatientsStrings.payersName.tr(),
               help: SettingsStrings.infoPayerName.tr(),
+              description: SettingsStrings.descPayerName.tr(),
               maxLength: 80,
               autofocus: true,
             ),

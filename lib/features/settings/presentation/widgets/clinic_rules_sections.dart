@@ -187,6 +187,7 @@ class _RegionSectionState extends State<ClinicRegionSection> {
             key: const ValueKey<String>('region_country'),
             label: SettingsStrings.regionCountry.tr(),
             help: SettingsStrings.infoCountry.tr(),
+            description: SettingsStrings.descCountry.tr(),
             items: <String>{...RegionDefaults.markets, _country}.toList(),
             labelOf: (String c) =>
                 RegionDefaults.markets.contains(c) ? 'settings.region.countries.$c'.tr() : c,
@@ -198,6 +199,7 @@ class _RegionSectionState extends State<ClinicRegionSection> {
             key: const ValueKey<String>('region_timezone'),
             label: SettingsStrings.regionTimezone.tr(),
             help: SettingsStrings.infoTimezone.tr(),
+            description: SettingsStrings.descTimezone.tr(),
             items: _zones,
             labelOf: (String z) => z,
             value: _timezone,
@@ -208,6 +210,7 @@ class _RegionSectionState extends State<ClinicRegionSection> {
             key: const ValueKey<String>('region_week_start'),
             label: SettingsStrings.regionWeekStart.tr(),
             help: SettingsStrings.infoWeekStart.tr(),
+            description: SettingsStrings.descWeekStart.tr(),
             items: const <int>[6, 7, 1, 2, 3, 4, 5],
             labelOf: (int d) => TimeStrings.weekday(d).tr(),
             value: _weekStart,
@@ -218,6 +221,7 @@ class _RegionSectionState extends State<ClinicRegionSection> {
             key: const ValueKey<String>('region_clock'),
             label: SettingsStrings.regionClock.tr(),
             help: SettingsStrings.infoClock.tr(),
+            description: SettingsStrings.descClock.tr(),
             value: _use24h,
             onChanged: (bool v) => setState(() => _use24h = v),
             segments: <AppSegment<bool>>[
@@ -229,6 +233,7 @@ class _RegionSectionState extends State<ClinicRegionSection> {
             key: const ValueKey<String>('region_currency'),
             label: SettingsStrings.regionCurrency.tr(),
             help: SettingsStrings.infoCurrency.tr(),
+            description: SettingsStrings.descCurrency.tr(),
             items: <String>{..._currencies, _currency}.toList(),
             labelOf: (String c) => c,
             value: _currency,
@@ -281,6 +286,7 @@ class _VisitSectionState extends State<_VisitSection> {
             key: const ValueKey<String>('visit_book_by'),
             label: SettingsStrings.visitBookBy.tr(),
             help: SettingsStrings.infoBookBy.tr(),
+            description: SettingsStrings.descBookBy.tr(),
             value: _v.bookBy,
             onChanged: (BookBy b) => setState(() => _v = _v.copyWith(bookBy: b)),
             segments: <AppSegment<BookBy>>[
@@ -299,6 +305,7 @@ class _VisitSectionState extends State<_VisitSection> {
             key: const ValueKey<String>('visit_diagnosis'),
             label: SettingsStrings.visitDiagnosis.tr(),
             help: SettingsStrings.infoDiagnosis.tr(),
+            description: SettingsStrings.descDiagnosis.tr(),
             value: _v.diagnosis,
             onChanged: (DiagnosisRule r) => setState(() => _v = _v.copyWith(diagnosis: r)),
             segments: <AppSegment<DiagnosisRule>>[
@@ -321,6 +328,7 @@ class _VisitSectionState extends State<_VisitSection> {
             value: _v.askNextAppointment,
             label: SettingsStrings.visitAskNext.tr(),
             help: SettingsStrings.infoAskNext.tr(),
+            description: SettingsStrings.descAskNext.tr(),
             onChanged: (bool? on) =>
                 setState(() => _v = _v.copyWith(askNextAppointment: on ?? false)),
           ),
@@ -424,6 +432,7 @@ class _BookingSection extends StatelessWidget {
             ),
             title: SettingsStrings.reasonsMove.tr(),
             help: SettingsStrings.infoReasonsMove.tr(),
+            description: SettingsStrings.descReasonsMove.tr(),
             list: 'move',
             initial: rules.moveReasons,
             onSave: (List<Reason> l) => cubit.save(<String, dynamic>{
@@ -441,6 +450,7 @@ class _BookingSection extends StatelessWidget {
             ),
             title: SettingsStrings.reasonsCancel.tr(),
             help: SettingsStrings.infoReasonsCancel.tr(),
+            description: SettingsStrings.descReasonsCancel.tr(),
             list: 'cancel',
             initial: rules.cancelReasons,
             onSave: (List<Reason> l) => cubit.save(<String, dynamic>{
@@ -464,6 +474,7 @@ class ReasonListEditor extends StatefulWidget {
     required this.initial,
     required this.onSave,
     this.help,
+    this.description,
     super.key,
   });
 
@@ -471,6 +482,9 @@ class ReasonListEditor extends StatefulWidget {
 
   /// The explanation behind the info icon after the title.
   final String? help;
+
+  /// The always-visible line under the title: where these reasons are offered.
+  final String? description;
   final String list;
   final List<Reason> initial;
   final Future<void> Function(List<Reason> reasons) onSave;
@@ -559,6 +573,7 @@ class _ReasonListEditorState extends State<ReasonListEditor> {
             child: AppInfoLabel(
               label: widget.title,
               help: widget.help,
+              description: widget.description,
               style: context.type.subtitle,
             ),
           ),

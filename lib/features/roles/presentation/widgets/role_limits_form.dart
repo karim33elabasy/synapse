@@ -97,6 +97,7 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
                             : RolesStrings.rolesLimitDiscount)
                         .tr(),
                 help: RolesStrings.rolesInfoDiscount.tr(),
+                description: RolesStrings.rolesDescDiscount.tr(),
                 enabled: widget.enabled,
                 errorText: err == 'max_discount_pct'
                     ? RolesStrings.rolesErrApproveLimit.tr()
@@ -113,6 +114,7 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
                 controller: _days,
                 label: RolesStrings.rolesLimitDaysBack.tr(),
                 help: RolesStrings.rolesInfoDaysBack.tr(),
+                description: RolesStrings.rolesDescDaysBack.tr(),
                 // What the typed number means, in words.
                 hint: _days.text.isEmpty
                     ? RolesStrings.rolesDaysUnlimited.tr()
@@ -133,6 +135,7 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
                   controller: _approve,
                   label: RolesStrings.rolesLimitApprove.tr(),
                   help: RolesStrings.rolesInfoApprove.tr(),
+                  description: RolesStrings.rolesDescApprove.tr(),
                   enabled: widget.enabled,
                   errorText: err == 'can_approve_up_to_pct'
                       ? RolesStrings.rolesErrApproveLimit.tr()
@@ -152,6 +155,7 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
               AppSegmented<bool>(
                 label: RolesStrings.rolesTabBranches.tr(),
                 help: RolesStrings.rolesInfoBranches.tr(),
+                description: RolesStrings.rolesDescBranches.tr(),
                 segments: <AppSegment<bool>>[
                   AppSegment<bool>(value: true, label: RolesStrings.rolesBranchesAll.tr()),
                   AppSegment<bool>(value: false, label: RolesStrings.rolesBranchesOnly.tr()),

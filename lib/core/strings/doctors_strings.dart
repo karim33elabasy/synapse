@@ -126,4 +126,19 @@ abstract class DoctorsStrings {
   static const String infoScheduleFrom = 'doctors.info.schedule_from';
   static const String infoScheduleTo = 'doctors.info.schedule_to';
   static const String infoScheduleLabel = 'doctors.info.schedule_label';
+  static const String descName = 'doctors.desc.name';
+  static const String descSpecialty = 'doctors.desc.specialty';
+  static const String descPhone = 'doctors.desc.phone';
+  static const String descNotes = 'doctors.desc.notes';
+  static const String descOffersAll = 'doctors.desc.offers_all';
+  static const String descOwnPrice = 'doctors.desc.own_price';
+  static const String descPeriodDay = 'doctors.desc.period_day';
+  static const String descPeriodStart = 'doctors.desc.period_start';
+  static const String descPeriodEnd = 'doctors.desc.period_end';
+  static const String descPeriodBranch = 'doctors.desc.period_branch';
+  static const String descPeriodRoom = 'doctors.desc.period_room';
+  static const String descPeriodLabel = 'doctors.desc.period_label';
+  static const String descScheduleFrom = 'doctors.desc.schedule_from';
+  static const String descScheduleTo = 'doctors.desc.schedule_to';
+  static const String descScheduleLabel = 'doctors.desc.schedule_label';
 }
