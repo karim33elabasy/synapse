@@ -1790,7 +1790,7 @@
         "follow_up_info": "A follow-up is a return visit to the same doctor soon after a visit, usually free or cheaper. \"Automatic\": a return within the days below is a follow-up. \"The doctor decides\": only when the doctor gives one while the visit is recorded. \"No follow-ups\": every visit is a new visit. A specialty can have its own rule in Services and prices.",
         "follow_up_days": "Days after the visit",
         "follow_up_days_info": "How many days after a visit a return still counts as a follow-up. From 1 to 365. Example: 14 means a patient seen on the 1st can come back as a follow-up until the 15th.",
-        "follow_up_fee_info": "\"Free\": the follow-up costs nothing. \"Paid (the follow-up service price)\": the patient pays the price of the specialty's Follow-up service.",
+        "follow_up_fee_info": "\"Free\": the follow-up costs nothing. \"Reduced fee\": the patient pays the price of the specialty's Follow-up service.",
         "follow_up_save": "Save the follow-up rule",
         "days_invalid": "Type a number of days from 1 to 365."
       },
@@ -3097,7 +3097,7 @@
     "booked_by": "Booked by {} on {} at {}"
   },
   "error": {
-    "overbook_forbidden": "You need \"Overbook\" or an approval to add an extra patient.",
+    "overbook_forbidden": "You need \"Add extra patients\" or an approval to add an extra patient.",
     "overbook_off": "Extra patients are off for this doctor.",
     "immutable_field": "This booking's type can't be changed. Move it instead.",
     "stale_transition": "Already changed — refreshed",
