@@ -109,6 +109,7 @@ import 'package:synapse/features/patients/presentation/manager/national_id_match
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/set_guardian_cubit.dart';
@@ -478,8 +479,22 @@ abstract class AppRouter {
                 final Map<String, String> q = s.uri.queryParameters;
                 return _page(
                   s,
-                  BlocProvider<WatchPatientsCubit>(
-                    create: (_) => WatchPatientsCubit(watchPatientsUsecase: getIt()),
+                  MultiBlocProvider(
+                    providers: <SingleChildWidget>[
+                      BlocProvider<WatchPatientsCubit>(
+                        create: (_) => WatchPatientsCubit(
+                          watchPatientsUsecase: getIt(),
+                          watchFilteredUsecase: getIt(),
+                        ),
+                      ),
+                      BlocProvider<PatientViewsCubit>(
+                        create: (_) => PatientViewsCubit(
+                          watchViewsUsecase: getIt(),
+                          saveViewsUsecase: getIt(),
+                          loadOptionsUsecase: getIt(),
+                        ),
+                      ),
+                    ],
                     child: PatientsScreen(
                       registerRequest: q['new'] == '1'
                           ? RegisterRequest(name: q['name'], phone: q['phone'])

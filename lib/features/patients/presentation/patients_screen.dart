@@ -14,19 +14,29 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
+import 'package:synapse/core/widgets/app_money.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
+import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_table.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
+import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_filter_bar.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_filter_sheet.dart';
 import 'package:synapse/features/patients/presentation/widgets/register_patient_sheet.dart';
 
 /// A request to open the register sheet, optionally with text carried over from a search.
@@ -55,11 +65,46 @@ class _PatientsScreenState extends State<PatientsScreen> {
   String? _highlightedId;
   bool _sheetOpen = false;
 
+  /// Saved views and filter choices; absent where the list cannot filter (tests, older routes).
+  PatientViewsCubit? _views;
+
   @override
   void initState() {
     super.initState();
     context.read<WatchPatientsCubit>().watch();
+    _views = _maybeViews(context);
+    if (_views != null && context.read<WatchPatientsCubit>().canFilter) {
+      _views!
+        ..start()
+        ..loadOptions();
+    } else {
+      _views = null;
+    }
     _handleRequest();
+  }
+
+  static PatientViewsCubit? _maybeViews(BuildContext context) {
+    try {
+      return context.read<PatientViewsCubit>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  Future<void> _openFilters() async {
+    final PatientViewsCubit? views = _views;
+    if (views == null) {
+      return;
+    }
+    final WatchPatientsCubit cubit = context.read<WatchPatientsCubit>();
+    final PatientFilterChoice? choice = await showPatientFilterSheet(
+      context,
+      current: cubit.filter,
+      views: views,
+    );
+    if (choice != null && mounted) {
+      cubit.applyFilter(choice.filter, sort: choice.sort);
+    }
   }
 
   @override
@@ -136,8 +181,14 @@ class _PatientsScreenState extends State<PatientsScreen> {
     _openRegister(name: looksLikePhone ? null : text, phone: looksLikePhone ? text : null);
   }
 
-  List<AppTableColumn<PatientSummaryEntity>> _columns(BuildContext context) {
+  List<AppTableColumn<PatientSummaryEntity>> _columns(
+    BuildContext context,
+    SuccessWatchPatientsState state,
+  ) {
     final AppColors c = context.colors;
+    final bool showLastVisit = state.sort == PatientSort.lastVisit || state.lastVisits.isNotEmpty;
+    final bool showBalance = state.sort == PatientSort.balance || state.balances.isNotEmpty;
+    final CurrencyCode currency = CurrencyCode.of(_views?.state.options?.currency ?? 'EGP');
     final DateTime now = context.read<ClockService>().now();
     return <AppTableColumn<PatientSummaryEntity>>[
       AppTableColumn<PatientSummaryEntity>(
@@ -194,12 +245,150 @@ class _PatientsScreenState extends State<PatientsScreen> {
           );
         },
       ),
-      AppTableColumn<PatientSummaryEntity>(
-        label: PatientsStrings.colChanged.tr(),
-        flex: 2,
-        cell: (_, PatientSummaryEntity p) => AppDateText(p.updatedAt, withTime: true),
-      ),
+      if (showLastVisit)
+        AppTableColumn<PatientSummaryEntity>(
+          label: PatientsStrings.colLastVisit.tr(),
+          flex: 2,
+          cell: (BuildContext context, PatientSummaryEntity p) {
+            final DateTime? at = state.lastVisits[p.id];
+            return at == null
+                ? Text(AppFormat.emptyValue, style: context.type.body.copyWith(color: c.textMuted))
+                : AppDateText(at);
+          },
+        ),
+      if (showBalance)
+        AppTableColumn<PatientSummaryEntity>(
+          label: PatientsStrings.colBalance.tr(),
+          flex: 2,
+          endAligned: true,
+          cell: (BuildContext context, PatientSummaryEntity p) {
+            final int minor = state.balances[p.id] ?? 0;
+            return FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: AppMoney(
+                Money(minor, currency),
+                style: context.type.body.copyWith(color: toneColors(c, balanceTone(minor)).fg),
+              ),
+            );
+          },
+        ),
+      if (!showLastVisit || !showBalance)
+        AppTableColumn<PatientSummaryEntity>(
+          label: PatientsStrings.colChanged.tr(),
+          flex: 2,
+          cell: (_, PatientSummaryEntity p) => AppDateText(p.updatedAt, withTime: true),
+        ),
     ];
+  }
+
+  Widget _table(BuildContext context, SuccessWatchPatientsState state) {
+    return AppTable<PatientSummaryEntity>(
+      columns: _columns(context, state),
+      items: state.patients,
+      idOf: (PatientSummaryEntity p) => p.id,
+      highlightedId: _highlightedId,
+      focusNode: _tableFocus,
+      onOpen: (PatientSummaryEntity p) => context.go(AppRoutes.patient(p.id)),
+    );
+  }
+
+  /// The search box first; then, where the list can filter, "Filters" and the order.
+  Widget _toolbar(BuildContext context) {
+    final WatchPatientsCubit cubit = context.read<WatchPatientsCubit>();
+    final Widget search = AppTextField(
+      key: const ValueKey<String>('patients_search'),
+      controller: _search,
+      focusNode: _searchFocus,
+      kind: AppTextFieldKind.search,
+      placeholder: PatientsStrings.searchPlaceholder.tr(),
+      textInputAction: TextInputAction.search,
+      onChanged: cubit.search,
+      onSubmitted: (_) => _tableFocus.requestFocus(),
+    );
+    if (_views == null) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: search),
+      );
+    }
+    return BlocBuilder<WatchPatientsCubit, WatchPatientsState>(
+      buildWhen: (WatchPatientsState a, WatchPatientsState b) =>
+          b is SuccessWatchPatientsState &&
+          (a is! SuccessWatchPatientsState || a.filter != b.filter || a.sort != b.sort),
+      builder: (BuildContext context, WatchPatientsState state) {
+        final PatientFilter filter = cubit.filter;
+        final PatientSort sort = cubit.sort;
+        final int count = filter.activeCount;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Wrap(
+              spacing: AppSizes.s12,
+              runSpacing: AppSizes.s12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: search),
+                AppButton(
+                  key: const ValueKey<String>('patients_filters'),
+                  label: count == 0
+                      ? PatientsStrings.filtersButton.tr()
+                      : PatientsStrings.filtersButtonCount.tr(args: <String>['$count']),
+                  icon: AppIcons.filter,
+                  variant: count == 0 ? AppButtonVariant.secondary : AppButtonVariant.soft,
+                  onPressed: _openFilters,
+                ),
+                SizedBox(
+                  width: 240,
+                  child: AppSelect<PatientSort>(
+                    key: const ValueKey<String>('patients_sort'),
+                    items: PatientSort.values,
+                    labelOf: (PatientSort s) => PatientsStrings.chipLabelValue.tr(
+                      args: <String>[PatientsStrings.sortLabel.tr(), patientSortKey(s).tr()],
+                    ),
+                    value: sort,
+                    label: PatientsStrings.sortLabel.tr(),
+                    placeholder: PatientsStrings.sortLabel.tr(),
+                    onChanged: cubit.setSort,
+                  ),
+                ),
+              ],
+            ),
+            SavedViewsRow(filter: filter, sort: sort),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The list with filters or an order on: chips and count above, "Show more" below.
+  Widget _filtered(BuildContext context, SuccessWatchPatientsState state) {
+    final int total = state.total ?? state.patients.length;
+    final Widget body = state.patients.isEmpty
+        ? AppEmptyState(
+            icon: AppIcons.filter,
+            title: PatientsStrings.filterNoMatches.tr(),
+            body: PatientsStrings.filterNoMatchesBody.tr(),
+            action: state.filter.isEmpty
+                ? null
+                : AppButton(
+                    label: PatientsStrings.filterClearAll.tr(),
+                    variant: AppButtonVariant.soft,
+                    onPressed: context.read<WatchPatientsCubit>().clearFilter,
+                  ),
+          )
+        : _table(context, state);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (_views != null) ...<Widget>[
+          ActiveFiltersBar(state: state),
+          const SizedBox(height: AppSizes.s12),
+        ],
+        Expanded(child: body),
+        if (total > state.patients.length) ShowMoreRow(shown: state.patients.length, total: total),
+      ],
+    );
   }
 
   @override
@@ -217,25 +406,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
             onPressed: _openRegister,
           ),
         ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: AppTextField(
-                key: const ValueKey<String>('patients_search'),
-                controller: _search,
-                focusNode: _searchFocus,
-                kind: AppTextFieldKind.search,
-                placeholder: PatientsStrings.searchPlaceholder.tr(),
-                textInputAction: TextInputAction.search,
-                onChanged: context.read<WatchPatientsCubit>().search,
-                onSubmitted: (_) => _tableFocus.requestFocus(),
-              ),
-            ),
-          ),
-        ),
+        _toolbar(context),
         const SizedBox(height: AppSizes.s16),
         Expanded(
           child: Padding(
@@ -251,6 +422,9 @@ class _PatientsScreenState extends State<PatientsScreen> {
                 }
                 if (state is! SuccessWatchPatientsState) {
                   return const AppSkeleton();
+                }
+                if (state.isFiltered) {
+                  return _filtered(context, state);
                 }
                 if (state.patients.isEmpty && state.query.isEmpty) {
                   return _WithUpdatingLine(
@@ -284,14 +458,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
                     ),
                   );
                 }
-                return AppTable<PatientSummaryEntity>(
-                  columns: _columns(context),
-                  items: state.patients,
-                  idOf: (PatientSummaryEntity p) => p.id,
-                  highlightedId: _highlightedId,
-                  focusNode: _tableFocus,
-                  onOpen: (PatientSummaryEntity p) => context.go(AppRoutes.patient(p.id)),
-                );
+                return _table(context, state);
               },
             ),
           ),

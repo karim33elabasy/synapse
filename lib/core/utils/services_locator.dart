@@ -130,6 +130,7 @@ import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart'
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/patients/data/datasources/local_merge_datasource.dart';
+import 'package:synapse/features/patients/data/datasources/local_patient_filter_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_patients_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_profile_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_timeline_datasource.dart';
@@ -138,10 +139,12 @@ import 'package:synapse/features/patients/data/datasources/main_patients_datasou
 import 'package:synapse/features/patients/data/datasources/main_profile_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_timeline_datasource.dart';
 import 'package:synapse/features/patients/data/repo/merge_repo_impl.dart';
+import 'package:synapse/features/patients/data/repo/patient_filter_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/patients_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/profile_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/timeline_repo_impl.dart';
 import 'package:synapse/features/patients/domain/repo/merge_repo.dart';
+import 'package:synapse/features/patients/domain/repo/patient_filter_repo.dart';
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
 import 'package:synapse/features/patients/domain/repo/profile_repo.dart';
 import 'package:synapse/features/patients/domain/repo/timeline_repo.dart';
@@ -149,6 +152,7 @@ import 'package:synapse/features/patients/domain/usecases/family_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/find_patients_by_national_id_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/find_patients_by_phone_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/merge_usecases.dart';
+import 'package:synapse/features/patients/domain/usecases/patient_filter_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/profile_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/register_patient_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/timeline_usecases.dart';
@@ -296,6 +300,9 @@ void registerDependencies({
   );
   getIt.registerLazySingleton<MainProfileDatasource>(
     () => LocalProfileDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<MainPatientFilterDatasource>(
+    () => LocalPatientFilterDatasource(db: getIt(), clock: getIt()),
   );
 
   // ====================== Repositories ====================
@@ -679,6 +686,7 @@ void registerDependencies({
   // Doctors (slice 003)
   getIt.registerLazySingleton<DoctorsRepo>(() => DoctorsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton<PatientFilterRepo>(() => PatientFilterRepoImpl(datasource: getIt()));
   // slice 009 patients
   getIt.registerLazySingleton<MergeRepo>(() => MergeRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<TimelineRepo>(() => TimelineRepoImpl(datasource: getIt()));
@@ -786,6 +794,10 @@ void registerDependencies({
   getIt.registerLazySingleton(() => FillTestClinicUsecase(repo: getIt()));
   // Patients
   getIt.registerLazySingleton(() => WatchPatientsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchFilteredPatientsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadPatientFilterOptionsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchSavedPatientViewsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SavePatientViewsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchFamilyMembersUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchFamilyBalancesUsecase(repo: getIt()));

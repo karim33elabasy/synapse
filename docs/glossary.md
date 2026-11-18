@@ -2414,3 +2414,81 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | Extra patient (over the limit) | حالة زيادة | حالة زيادة | حالة إضافية |
 | Cash day | يومية الخزنة | يومية الصندوق | يومية الصندوق |
 | Owner | صاحب العيادة | صاحب العيادة | المالك |
+| `patients.filter.button` | فلاتر | Filters |
+| `patients.filter.button_count` | فلاتر ({}) | Filters ({}) |
+| `patients.filter.title` | فلتري المرضى | Filter patients |
+| `patients.filter.apply` | اعرضي المرضى | Show patients |
+| `patients.filter.clear_all` | امسحي الكل | Clear all |
+| `patients.filter.result_count` | {} مريض | {} patients |
+| `patients.filter.show_more` | اعرضي أكتر | Show more |
+| `patients.filter.showing` | ظاهر {} من {} | Showing {} of {} |
+| `patients.filter.any` | الكل | Any |
+| `patients.filter.remove` | شيلي الفلتر ده | Remove this filter |
+| `patients.filter.sort.label` | الترتيب | Order |
+| `patients.filter.sort.recent` | آخر تعديل | Recently changed |
+| `patients.filter.sort.name` | الاسم (أ إلى ي) | Name (A to Z) |
+| `patients.filter.sort.newest` | الأحدث تسجيلاً | Newest registered |
+| `patients.filter.sort.last_visit` | آخر زيارة | Last visit |
+| `patients.filter.sort.balance` | الأكتر في الحساب | Owes the most |
+| `patients.filter.section.patient` | عن المريض | About the patient |
+| `patients.filter.section.visits` | الزيارات | Visits |
+| `patients.filter.section.bookings` | الحجوزات | Bookings |
+| `patients.filter.section.money` | الفلوس | Money |
+| `patients.filter.section.views` | الفلاتر المحفوظة | Saved views |
+| `patients.filter.views_help` | محفوظة على الجهاز ده بس. دوسي على الاسم علشان تستخدميه. | Saved on this PC only. Tap a name to use it. |
+| `patients.filter.age_from` | السن من | Age from |
+| `patients.filter.age_to` | السن لحد | Age to |
+| `patients.filter.age_estimated` | خلّي السن التقريبي معاهم | Include ages entered as "about" |
+| `patients.filter.age_estimated_help` | فيه مرضى اتكتب سنهم كرقم مش تاريخ ميلاد. اقفليها علشان تشوفي اللي تاريخ ميلادهم معروف بس. | Some ages were typed as a number of years, not a birth date. Turn this off to see only patients whose birth date is known. |
+| `patients.filter.age_bad` | اكتبي سن من 0 لـ 120. | Write an age from 0 to 120. |
+| `patients.filter.first_branch` | أول فرع جه فيه | Branch first seen |
+| `patients.filter.flags_help` | بيعرض المرضى اللي عليهم أي علامة من اللي اخترتيها. | Shows patients who have any of the chosen flags. |
+| `patients.filter.alerts_help` | بيعرض المرضى اللي عندهم أي نوع تنبيه من اللي اخترتيها. | Shows patients who have any of the chosen alert kinds. |
+| `patients.filter.payer_any` | ليه جهة دفع | Has a payer |
+| `patients.filter.incomplete` | بياناته لسه ناقصة | Details still incomplete |
+| `patients.filter.incomplete_help` | مرضى اتسجلوا بسرعة (زي اللي حجز بالتليفون) ولسه بياناتهم ماكملتش. | Patients registered quickly (for example booked by phone) whose details were not completed yet. |
+| `patients.filter.last_visit_from` | آخر زيارة من | Last visit from |
+| `patients.filter.last_visit_to` | آخر زيارة لحد | Last visit to |
+| `patients.filter.not_seen` | ماجاش من أكتر من | Not seen for more than |
+| `patients.filter.not_seen_help` | مرضى جم قبل كده بس مجوش في المدة دي. مفيدة علشان تكلّميهم. | Patients who came before but have had no visit in this time. Good for calling them back. |
+| `patients.filter.months` | {} شهور | {} months |
+| `patients.filter.doctor` | كشف عند الدكتور | Seen by doctor |
+| `patients.filter.specialty` | التخصص | Specialty |
+| `patients.filter.diagnosis` | عنده التشخيص | Has the diagnosis |
+| `patients.filter.min_visits` | عدد الزيارات على الأقل | Visits at least |
+| `patients.filter.registered_from` | اتسجل من | Registered from |
+| `patients.filter.registered_to` | اتسجل لحد | Registered to |
+| `patients.filter.number_bad` | اكتبي رقم صحيح من 1 لـ 999. | Write a whole number from 1 to 999. |
+| `patients.filter.booking_has` | عنده حجز جاي | Has an upcoming booking |
+| `patients.filter.booking_none` | مالوش حجز جاي | No upcoming booking |
+| `patients.filter.min_no_shows` | مجاش لحجوزات على الأقل | Missed bookings at least |
+| `patients.filter.owes` | عليه فلوس | Owes money |
+| `patients.filter.credit` | له رصيد | Has credit |
+| `patients.filter.owes_more_than` | عليه أكتر من (اختياري) | Owes more than (optional) |
+| `patients.filter.chip.age_range` | السن {}–{} | Age {}–{} |
+| `patients.filter.chip.age_from` | السن {} أو أكتر | Age {} or more |
+| `patients.filter.chip.age_to` | السن لحد {} | Age up to {} |
+| `patients.filter.chip.age_known` | تاريخ الميلاد المعروف بس | Known birth dates only |
+| `patients.filter.chip.label_value` | {}: {} | {}: {} |
+| `patients.filter.chip.date_range` | {} لـ {} | {} to {} |
+| `patients.filter.chip.date_from` | من {} | from {} |
+| `patients.filter.chip.date_to` | لحد {} | until {} |
+| `patients.filter.chip.last_visit` | آخر زيارة | Last visit |
+| `patients.filter.chip.registered` | اتسجل | Registered |
+| `patients.filter.chip.not_seen` | ماجاش من {}+ شهور | Not seen for {}+ months |
+| `patients.filter.chip.min_visits` | {}+ زيارات | {}+ visits |
+| `patients.filter.chip.min_no_shows` | مجاش لـ {}+ حجوزات | Missed {}+ bookings |
+| `patients.filter.chip.owes_more` | عليه أكتر من {} | Owes more than {} |
+| `patients.filter.save_view` | احفظي الفلتر | Save view |
+| `patients.filter.save_view_title` | احفظي الفلاتر دي | Save these filters |
+| `patients.filter.view_name` | الاسم | Name |
+| `patients.filter.view_name_hint` | مثلاً: مارجعوش من 6 شهور | For example: Didn't come back in 6 months |
+| `patients.filter.view_name_bad` | اكتبي اسم لحد 40 حرف. | Write a name of up to 40 letters. |
+| `patients.filter.view_saved` | اتحفظ على الجهاز ده | Saved on this PC |
+| `patients.filter.view_delete` | امسحي «{}» | Delete "{}" |
+| `patients.filter.view_deleted` | اتمسح الفلتر المحفوظ | Saved view deleted |
+| `patients.columns.last_visit` | آخر زيارة | Last visit |
+| `patients.columns.balance` | الحساب | Balance |
+| `patients.filter.no_matches` | مفيش مريض مطابق للفلاتر دي | No patient matches these filters |
+| `patients.filter.no_matches_body` | شيلي فلتر، أو امسحيهم كلهم. | Remove a filter, or clear them all. |
+| `patients.heard_from.import` | متنقل من نظام قديم | Imported |
