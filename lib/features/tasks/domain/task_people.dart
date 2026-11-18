@@ -1,0 +1,64 @@
+import 'package:equatable/equatable.dart';
+
+class TaskRole extends Equatable {
+  const TaskRole({required this.id, required this.name, this.key});
+
+  final String id;
+
+  /// `receptionist`, `branch_manager`… for the built-in roles; null for the clinic's own.
+  final String? key;
+  final String name;
+
+  @override
+  List<Object?> get props => <Object?>[id, key, name];
+}
+
+class TaskMember extends Equatable {
+  const TaskMember({required this.id, required this.name, this.roleId});
+
+  final String id;
+  final String name;
+  final String? roleId;
+
+  @override
+  List<Object?> get props => <Object?>[id, name, roleId];
+}
+
+/// The roles and people a task can be given to.
+class TaskPeople extends Equatable {
+  const TaskPeople({this.roles = const <TaskRole>[], this.members = const <TaskMember>[]});
+
+  final List<TaskRole> roles;
+  final List<TaskMember> members;
+
+  /// The receptionists' role: the default "assign to".
+  TaskRole? get reception {
+    for (final TaskRole r in roles) {
+      if (r.key == 'receptionist') {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  String? memberName(String? id) {
+    for (final TaskMember m in members) {
+      if (m.id == id) {
+        return m.name;
+      }
+    }
+    return null;
+  }
+
+  TaskRole? role(String? id) {
+    for (final TaskRole r in roles) {
+      if (r.id == id) {
+        return r;
+      }
+    }
+    return null;
+  }
+
+  @override
+  List<Object?> get props => <Object?>[roles, members];
+}

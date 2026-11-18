@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/region/call_reminders.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
 import 'package:synapse/core/region/visit_settings.dart';
@@ -28,6 +29,7 @@ import 'package:synapse/features/booking/presentation/widgets/follow_up_fields.d
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/calling_section.dart';
+import 'package:synapse/features/settings/presentation/widgets/call_reminders_section.dart';
 
 /// Region and calendar, and Booking and queue (specs/004 T057). Shown only when the route provides
 /// a [ClinicRulesCubit].
@@ -75,6 +77,13 @@ class ClinicRulesSections extends StatelessWidget {
               busy: s.busy,
             ),
             _BookingSection(rules: rules, busy: s.busy),
+            CallRemindersSection(
+              key: ValueKey<String>(
+                'call_reminders_${rules.callReminders.map((CallReminder r) => r.toMap()).toList()}',
+              ),
+              initial: rules.callReminders,
+              busy: s.busy,
+            ),
             _VisitSection(
               key: ValueKey<String>('visit_${rules.visit.toMap()}'),
               initial: rules.visit,

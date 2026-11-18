@@ -179,6 +179,8 @@ import 'package:synapse/features/sign_in/presentation/switch_user.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/issue_action_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/sync_issues_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/needs_attention_screen.dart';
+import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
+import 'package:synapse/features/tasks/presentation/tasks_screen.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:synapse/features/visits/presentation/documents/visit_slip_pdf.dart';
 
@@ -411,6 +413,10 @@ abstract class AppRouter {
                         rescheduleUsecase: getIt(),
                         watchFreeTimesUsecase: getIt(),
                         setTicketStageUsecase: getIt(),
+                        memberId: getIt<CurrentIdentity>().memberId,
+                        watchDutiesUsecase: getIt(),
+                        markTaskUsecase: getIt(),
+                        recordReminderCallUsecase: getIt(),
                       )..start(),
                       child: DeskPage(
                         clock: getIt(),
@@ -461,6 +467,41 @@ abstract class AppRouter {
                       child: ApprovalsInbox(
                         myDiscountLimitPct: _currentMember(c)?.limits.canApproveUpToPct ?? 0,
                       ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            GoRoute(
+              path: AppRoutes.tasks,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) {
+                    if (lock && !_can(c, Permission.tasksManage)) {
+                      return const NotFoundScreen();
+                    }
+                    final DateTime today = ClinicTime.at(
+                      getIt<ClockService>().now(),
+                      ClinicTime.clinicZone,
+                    ).date;
+                    final DateTime since = today.subtract(const Duration(days: 30));
+                    return BlocProvider<TasksCubit>(
+                      create: (_) => TasksCubit(
+                        member: lock ? _currentMember(c) : null,
+                        since:
+                            '${since.year.toString().padLeft(4, '0')}-'
+                            '${since.month.toString().padLeft(2, '0')}-'
+                            '${since.day.toString().padLeft(2, '0')}',
+                        watchRoutines: getIt(),
+                        watchTasks: getIt(),
+                        watchPeople: getIt(),
+                        saveTaskUsecase: getIt(),
+                        saveRoutineUsecase: getIt(),
+                        setRoutineActiveUsecase: getIt(),
+                        cancelTaskUsecase: getIt(),
+                      )..start(),
+                      child: TasksScreen(today: today, branchId: getIt<CurrentIdentity>().branchId),
                     );
                   },
                 ),
@@ -710,6 +751,9 @@ abstract class AppRouter {
                           ],
                           child: StaffScreen(
                             withRoles: true,
+                            onOpenTasks: !lock || _can(c, Permission.tasksManage)
+                                ? () => c.go(AppRoutes.tasks)
+                                : null,
                             createAction: () => StaffActionCubit(
                               createUsecase: getIt(),
                               resetUsecase: getIt(),

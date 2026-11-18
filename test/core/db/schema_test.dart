@@ -60,6 +60,9 @@ void main() {
       Tables.channelConsents,
       Tables.consentChanges,
       Tables.contactMerges,
+      Tables.taskRoutines,
+      Tables.staffTasks,
+      Tables.reminderCalls,
     });
   });
 

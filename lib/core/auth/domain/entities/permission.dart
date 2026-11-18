@@ -7,6 +7,7 @@ enum Permission {
   patientsMerge('patients.merge'),
   devicesRegister('devices.register'),
   staffManage('staff.manage'),
+  tasksManage('tasks.manage'),
   settingsClinic('settings.clinic'),
   syncDiscard('sync.discard'),
   catalogManage('catalog.manage'),
@@ -50,6 +51,7 @@ enum Permission {
     billingReview,
     cashManage,
     staffManage,
+    tasksManage,
     adminApproveRequests,
   };
 

@@ -2804,6 +2804,12 @@
         "title": "Use the room screen",
         "hint": "Open the doctor room screen to call the next patient."
       }
+    },
+    "tasks": {
+      "manage": {
+        "title": "Write tasks for the staff",
+        "hint": "Give one-off tasks and daily routines to reception and the team, and see what was done."
+      }
     }
   },
   "permission_groups": {
@@ -3423,6 +3429,103 @@
     },
     "overbook": {
       "subject": "Extra for Dr {} on {}"
+    }
+  },
+  "tasks": {
+    "title": "Tasks",
+    "subtitle": "Jobs for the staff: one-off tasks and daily routines. They show on the Desk under \"Do now\".",
+    "tab_open": "Open",
+    "tab_routines": "Daily routines",
+    "tab_history": "History",
+    "new_task": "New task",
+    "new_routine": "New daily routine",
+    "edit_task": "Change task",
+    "edit_routine": "Change daily routine",
+    "empty_open": "No open tasks",
+    "empty_routines": "No daily routines yet",
+    "empty_history": "Nothing marked in the last 30 days",
+    "field_title": "What to do",
+    "field_note": "Note (optional)",
+    "field_for": "For",
+    "field_for_help": "One person, everyone with a role, or everyone at this branch.",
+    "field_day": "Day",
+    "field_time": "Time (optional)",
+    "field_time_help": "Leave it empty for any time that day.",
+    "field_urgent": "Urgent",
+    "field_days": "Days",
+    "every_day": "Every day",
+    "some_days": "Some days",
+    "save": "Save",
+    "close": "Close",
+    "saved": "Saved",
+    "take_off": "Take off the list",
+    "turn_off": "Turn off",
+    "turn_on": "Turn on",
+    "off": "Off",
+    "status_done": "Done",
+    "status_problem": "Problem",
+    "status_taken_off": "Taken off",
+    "done_by": "{} · {}",
+    "for_everyone": "Everyone at this branch",
+    "role_receptionist": "Reception (all receptionists)",
+    "role_branch_manager": "All branch managers",
+    "role_doctor": "All doctors",
+    "role_accountant": "All accountants",
+    "role_owner": "Owners",
+    "role_other": "Everyone with role: {}",
+    "any_time": "Any time",
+    "urgent_chip": "Urgent",
+    "staff_link": "Tasks for the staff",
+    "staff_link_body": "Give tasks and daily routines to reception and the team.",
+    "errors": {
+      "title_missing": "Write what to do (up to 120 letters)",
+      "assignee_missing": "Choose who does it",
+      "note_missing": "Write what happened"
+    },
+    "desk": {
+      "upcoming": "Later today",
+      "done": "Done",
+      "problem": "Problem…",
+      "problem_title": "What happened?",
+      "problem_label": "Write what happened",
+      "cancel": "Cancel",
+      "at": "At {}",
+      "any_time": "Any time today",
+      "late": "Late · was due {}",
+      "marked_done": "Marked done",
+      "marked_problem": "Problem saved"
+    },
+    "alert_task_due": "A task is due on the Desk",
+    "alert_call_due": "A reminder call is due on the Desk",
+    "calls": {
+      "line": "Call {}",
+      "before_default": "Confirm the visit",
+      "after_default": "Ask how the patient is",
+      "no_answer_before": "No answer last time",
+      "answered": "Answered",
+      "note": "Note (optional)",
+      "saved": "Call saved",
+      "visit_on": "Visit {}"
+    },
+    "reminders": {
+      "title": "Reminder calls",
+      "help": "Reception phones patients before or after their booking. Each call shows on the Desk under \"Do now\" when it is due, and under \"Later today\" before that.",
+      "off": "Off: reception confirms tomorrow's bookings in the afternoon.",
+      "add": "Add a call",
+      "recommended": "Use the recommended: 1 day before",
+      "recommended_info": "Most clinics phone the day before to confirm. Fewer patients forget, and a cancelled place can be given to someone else.",
+      "before": "Before",
+      "after": "After",
+      "amount": "How many",
+      "unit_minutes": "Minutes",
+      "unit_hours": "Hours",
+      "unit_days": "Days",
+      "label": "Reason (optional)",
+      "remove": "Remove",
+      "line_before": "{} {} before the booking",
+      "line_after": "{} {} after the visit",
+      "after_note": "After-visit calls are for visits that took place.",
+      "too_much": "Up to 600 minutes, 72 hours or 60 days"
     }
   }
 }

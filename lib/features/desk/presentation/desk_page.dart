@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/alerts/domain/alert_entity.dart';
+import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/queue_strings.dart';
+import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -20,6 +23,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_reason_dialog.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/presentation/billing_actions.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
@@ -50,6 +54,7 @@ import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
 import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
+import 'package:synapse/features/tasks/domain/task_entities.dart';
 
 class _WalkInIntent extends Intent {
   const _WalkInIntent();
@@ -372,6 +377,12 @@ class _DeskPageState extends State<DeskPage> {
   /// The one action of a "Do now" row. Everything opens over the Desk; nothing navigates away
   /// except the three rare items that live on their own screen (approvals, sync, calendar).
   Future<void> _act(DoNowItem item) async {
+    if (item.kind == DoNowKind.task) {
+      return _markTask(item, TaskStatus.done);
+    }
+    if (item.kind == DoNowKind.reminderCall) {
+      return _reminderCall(item);
+    }
     final DoNowItem? open = await _cubit.act(item);
     if (open == null || !mounted) {
       return;
@@ -416,6 +427,135 @@ class _DeskPageState extends State<DeskPage> {
         context.go(AppRoutes.calendar);
       case DoNowAction.openApproval:
         context.go(AppRoutes.approvals);
+      case DoNowAction.taskDone:
+        await _markTask(open, TaskStatus.done);
+    }
+  }
+
+  // ---- tasks and reminder calls --------------------------------------------------------------
+
+  /// "Done", or "Problem…" with what happened (a short note is required).
+  Future<void> _markTask(DoNowItem item, TaskStatus status) async {
+    String? note;
+    if (status == TaskStatus.problem) {
+      note = await showAppReasonDialog(
+        context,
+        title: TaskStrings.deskProblemTitle.tr(),
+        body: item.label,
+        presets: const <String>[],
+        confirmLabel: TaskStrings.save.tr(),
+        cancelLabel: TaskStrings.deskCancel.tr(),
+        typedLabel: TaskStrings.deskProblemLabel.tr(),
+      );
+      if (note == null || !mounted) {
+        return;
+      }
+    }
+    await _said(
+      _cubit.markTask(item, status, note: note),
+      status == TaskStatus.done ? TaskStrings.deskMarkedDone : TaskStrings.deskMarkedProblem,
+    );
+  }
+
+  /// A reminder call: the same call dialog, and what came of it is kept so no PC calls again.
+  Future<void> _reminderCall(DoNowItem item) async {
+    final (AppointmentEntity, String)? found = _cubit.reminderOf(item);
+    if (found == null) {
+      return;
+    }
+    final AppointmentEntity a = found.$1;
+    final bool after = found.$2.startsWith('after_');
+    final TextEditingController note = TextEditingController();
+    final CallOutcome? o = await showCallDialog(
+      context,
+      appointment: a,
+      dayLabel: item.date == null
+          ? null
+          : DateFormat.MMMEd(
+              context.locale.toString(),
+            ).format(DateTime.tryParse(item.date!) ?? widget.clock.now()),
+      reason:
+          item.detail ??
+          (after ? TaskStrings.callAfterDefault : TaskStrings.callBeforeDefault).tr(),
+      afterVisit: after,
+      canChangeTime: _cubit.canChangeTime,
+      canCancel: _cubit.canCancel,
+      note: note,
+    );
+    final String text = note.text;
+    note.dispose();
+    if (o == null || !mounted) {
+      return;
+    }
+    switch (o) {
+      case CallOutcome.coming:
+        if (!after && a.confirmState != ConfirmState.confirmed) {
+          await _cubit.confirmCall(a, ConfirmOutcome.confirmed);
+        }
+        await _said(_cubit.recordReminderCall(item, 'reached', note: text), TaskStrings.callSaved);
+      case CallOutcome.noAnswer:
+        if (!after) {
+          await _cubit.confirmCall(a, ConfirmOutcome.noAnswer);
+        }
+        await _said(
+          _cubit.recordReminderCall(item, 'no_answer', note: text),
+          TaskStrings.callSaved,
+        );
+      case CallOutcome.changeTime:
+        if (await showChangeTime(context, cubit: _cubit, appointment: a) && mounted) {
+          await _said(
+            _cubit.recordReminderCall(item, 'changed', note: text),
+            DeskStrings.deskChangeDone,
+          );
+        }
+      case CallOutcome.cancel:
+        final PickedReason? r = await pickReason(
+          context,
+          title: DeskStrings.deskCallCancelWhy.tr(),
+          reasons: widget.cancelReasons?.call() ?? const <Reason>[],
+          list: 'cancel',
+        );
+        if (r != null && mounted && await _cubit.cancel(a, r)) {
+          await _said(
+            _cubit.recordReminderCall(item, 'cancelled', note: text),
+            DeskStrings.deskCallCancelled,
+          );
+        } else if (r != null && mounted) {
+          _failed();
+        }
+      case CallOutcome.openFile:
+        await context.push(AppRoutes.patient(a.contactId));
+    }
+  }
+
+  /// Items already sent to the bell this run (a task or call is announced once).
+  static final Set<String> _announced = <String>{};
+
+  /// A task or a reminder call that becomes due rings the bell once.
+  void _announce(BuildContext context, DeskState s) {
+    final AlertsCubit? alerts = context.read<AlertsCubit?>();
+    if (alerts == null) {
+      return;
+    }
+    final String day = DateFormat('yyyy-MM-dd').format(widget.clock.now());
+    for (final DoNowItem i in s.doNow) {
+      if (i.kind != DoNowKind.task && i.kind != DoNowKind.reminderCall) {
+        continue;
+      }
+      final String id = '${i.id}@$day';
+      if (_announced.add(id)) {
+        unawaited(
+          alerts.raise(
+            AlertEntity(
+              id: id,
+              titleKey: i.kind == DoNowKind.task
+                  ? TaskStrings.alertTaskDue
+                  : TaskStrings.alertCallDue,
+              createdAt: widget.clock.now(),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -464,15 +604,23 @@ class _DeskPageState extends State<DeskPage> {
         },
         child: Focus(
           autofocus: true,
-          child: BlocListener<DeskCubit, DeskState>(
-            // The patient just sent in goes on the call bar, for reception to call aloud.
-            listenWhen: (DeskState a, DeskState b) => a.sentInSeq != b.sentInSeq,
-            listener: (BuildContext context, DeskState s) {
-              final SentIn? sent = s.sentIn;
-              if (sent != null) {
-                announceCall(context, sent.ticket, undoToken: sent.undoToken);
-              }
-            },
+          child: MultiBlocListener(
+            listeners: <BlocListener<DeskCubit, DeskState>>[
+              // The patient just sent in goes on the call bar, for reception to call aloud.
+              BlocListener<DeskCubit, DeskState>(
+                listenWhen: (DeskState a, DeskState b) => a.sentInSeq != b.sentInSeq,
+                listener: (BuildContext context, DeskState s) {
+                  final SentIn? sent = s.sentIn;
+                  if (sent != null) {
+                    announceCall(context, sent.ticket, undoToken: sent.undoToken);
+                  }
+                },
+              ),
+              BlocListener<DeskCubit, DeskState>(
+                listenWhen: (DeskState a, DeskState b) => a.doNow != b.doNow,
+                listener: _announce,
+              ),
+            ],
             child: BlocConsumer<DeskCubit, DeskState>(
               listenWhen: (DeskState a, DeskState b) => a.noticeSeq != b.noticeSeq,
               listener: _onNotice,
@@ -543,7 +691,15 @@ class _DeskPageState extends State<DeskPage> {
       for (final DoctorLite d in s.doctors) d.id: d.name,
     };
     final List<Widget> work = <Widget>[
-      DoNowList(items: state.doNow, now: s.now, onAct: _act, fmt: _fmt),
+      DoNowList(
+        items: state.doNow,
+        now: s.now,
+        onAct: _act,
+        fmt: _fmt,
+        upcoming: state.upcoming,
+        onProblem: (DoNowItem i) => unawaited(_markTask(i, TaskStatus.problem)),
+        doctorName: (String id) => doctorNames[id],
+      ),
       ArrivingNow(
         items: arrivingNow(s.appts, s.clinicMinute),
         clinicMinute: s.clinicMinute,

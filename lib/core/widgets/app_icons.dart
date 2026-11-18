@@ -11,6 +11,7 @@ abstract class AppIcons {
   static const IconData doctors = LucideIcons.stethoscope;
   static const IconData chevronsUpDown = LucideIcons.chevronsUpDown;
   static const IconData queue = LucideIcons.listOrdered;
+  static const IconData tasks = LucideIcons.listChecks;
   static const IconData money = LucideIcons.coins;
   static const IconData reports = LucideIcons.chartColumn;
   static const IconData settings = LucideIcons.settings;

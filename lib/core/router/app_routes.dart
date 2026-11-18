@@ -62,6 +62,9 @@ abstract class AppRoutes {
   static const String thisPc = '/settings/this-pc';
   static const String staff = '/settings/staff';
   static const String clinicSettings = '/settings/clinic';
+
+  /// Staff tasks and daily routines (tasks.manage).
+  static const String tasks = '/tasks';
   static const String syncAttention = '/sync/attention';
 
   /// "My panel": the member's own details, language, gender, PIN and password.

@@ -2699,3 +2699,92 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `patients.filter.no_matches` | مفيش مريض مطابق للفلاتر دي | No patient matches these filters |
 | `patients.filter.no_matches_body` | شيلي فلتر، أو امسحيهم كلهم. | Remove a filter, or clear them all. |
 | `patients.heard_from.import` | متنقل من نظام قديم | Imported |
+| `tasks.title` | المهام | Tasks |
+| `tasks.subtitle` | شغل للفريق: مهام مرة واحدة ومهام كل يوم. بتظهر في الاستقبال تحت "المطلوب دلوقتي". | Jobs for the staff: one-off tasks and daily routines. They show on the Desk under "Do now". |
+| `tasks.tab_open` | مفتوحة | Open |
+| `tasks.tab_routines` | مهام كل يوم | Daily routines |
+| `tasks.tab_history` | اللي اتعمل | History |
+| `tasks.new_task` | مهمة جديدة | New task |
+| `tasks.new_routine` | مهمة يومية جديدة | New daily routine |
+| `tasks.edit_task` | تعديل المهمة | Change task |
+| `tasks.edit_routine` | تعديل المهمة اليومية | Change daily routine |
+| `tasks.empty_open` | مفيش مهام مفتوحة | No open tasks |
+| `tasks.empty_routines` | لسه مفيش مهام يومية | No daily routines yet |
+| `tasks.empty_history` | مفيش حاجة اتعلّمت في آخر 30 يوم | Nothing marked in the last 30 days |
+| `tasks.field_title` | المطلوب | What to do |
+| `tasks.field_note` | ملاحظة (اختياري) | Note (optional) |
+| `tasks.field_for` | لمين | For |
+| `tasks.field_for_help` | شخص واحد، أو كل اللي ليهم نفس الدور، أو كل اللي في الفرع ده. | One person, everyone with a role, or everyone at this branch. |
+| `tasks.field_day` | اليوم | Day |
+| `tasks.field_time` | الساعة (اختياري) | Time (optional) |
+| `tasks.field_time_help` | سيبيها فاضية لو أي وقت في اليوم. | Leave it empty for any time that day. |
+| `tasks.field_urgent` | مستعجل | Urgent |
+| `tasks.field_days` | الأيام | Days |
+| `tasks.every_day` | كل يوم | Every day |
+| `tasks.some_days` | أيام معيّنة | Some days |
+| `tasks.save` | احفظي | Save |
+| `tasks.close` | اقفلي | Close |
+| `tasks.saved` | اتحفظ | Saved |
+| `tasks.take_off` | شيليها من القايمة | Take off the list |
+| `tasks.turn_off` | وقّفيها | Turn off |
+| `tasks.turn_on` | شغّليها | Turn on |
+| `tasks.off` | متوقفة | Off |
+| `tasks.status_done` | اتعملت | Done |
+| `tasks.status_problem` | فيه مشكلة | Problem |
+| `tasks.status_taken_off` | اتشالت | Taken off |
+| `tasks.done_by` | {} · {} | {} · {} |
+| `tasks.for_everyone` | كل اللي في الفرع | Everyone at this branch |
+| `tasks.role_receptionist` | الاستقبال (كل موظفات الاستقبال) | Reception (all receptionists) |
+| `tasks.role_branch_manager` | كل مديرين الفروع | All branch managers |
+| `tasks.role_doctor` | كل الدكاترة | All doctors |
+| `tasks.role_accountant` | كل المحاسبين | All accountants |
+| `tasks.role_owner` | أصحاب العيادة | Owners |
+| `tasks.role_other` | كل اللي دورهم: {} | Everyone with role: {} |
+| `tasks.any_time` | أي وقت | Any time |
+| `tasks.urgent_chip` | مستعجل | Urgent |
+| `tasks.staff_link` | مهام للفريق | Tasks for the staff |
+| `tasks.staff_link_body` | ادّي مهام ومهام يومية للاستقبال وللفريق. | Give tasks and daily routines to reception and the team. |
+| `tasks.errors.title_missing` | اكتبي المطلوب (لحد 120 حرف) | Write what to do (up to 120 letters) |
+| `tasks.errors.assignee_missing` | اختاري مين يعملها | Choose who does it |
+| `tasks.errors.note_missing` | اكتبي اللي حصل | Write what happened |
+| `tasks.desk.upcoming` | بعدين النهارده | Later today |
+| `tasks.desk.done` | خلصت | Done |
+| `tasks.desk.problem` | فيه مشكلة… | Problem… |
+| `tasks.desk.problem_title` | إيه اللي حصل؟ | What happened? |
+| `tasks.desk.problem_label` | اكتبي اللي حصل | Write what happened |
+| `tasks.desk.cancel` | إلغاء | Cancel |
+| `tasks.desk.at` | الساعة {} | At {} |
+| `tasks.desk.any_time` | أي وقت النهارده | Any time today |
+| `tasks.desk.late` | متأخرة · كانت {} | Late · was due {} |
+| `tasks.desk.marked_done` | اتعلّمت إنها خلصت | Marked done |
+| `tasks.desk.marked_problem` | المشكلة اتحفظت | Problem saved |
+| `tasks.alert_task_due` | فيه مهمة مطلوبة في الاستقبال | A task is due on the Desk |
+| `tasks.alert_call_due` | فيه مكالمة تذكير مطلوبة في الاستقبال | A reminder call is due on the Desk |
+| `tasks.calls.line` | كلّمي {} | Call {} |
+| `tasks.calls.before_default` | تأكيد الزيارة | Confirm the visit |
+| `tasks.calls.after_default` | السؤال على المريض | Ask how the patient is |
+| `tasks.calls.no_answer_before` | مردّش المرة اللي فاتت | No answer last time |
+| `tasks.calls.answered` | ردّ | Answered |
+| `tasks.calls.note` | ملاحظة (اختياري) | Note (optional) |
+| `tasks.calls.saved` | المكالمة اتسجّلت | Call saved |
+| `tasks.calls.visit_on` | الزيارة {} | Visit {} |
+| `tasks.reminders.title` | مكالمات التذكير | Reminder calls |
+| `tasks.reminders.help` | الاستقبال بيكلّم المرضى قبل الحجز أو بعده. كل مكالمة بتظهر في الاستقبال تحت "المطلوب دلوقتي" لما ييجي وقتها، وتحت "بعدين النهارده" قبلها. | Reception phones patients before or after their booking. Each call shows on the Desk under "Do now" when it is due, and under "Later today" before that. |
+| `tasks.reminders.off` | مقفولة: الاستقبال بيأكّد حجوزات بكرة بعد الضهر. | Off: reception confirms tomorrow's bookings in the afternoon. |
+| `tasks.reminders.add` | زوّدي مكالمة | Add a call |
+| `tasks.reminders.recommended` | استخدمي المقترح: قبلها بيوم | Use the recommended: 1 day before |
+| `tasks.reminders.recommended_info` | أغلب العيادات بتكلّم المريض قبلها بيوم تأكّد. مرضى أقل بينسوا، والمكان اللي يتلغي ينفع يتدّى لحد تاني. | Most clinics phone the day before to confirm. Fewer patients forget, and a cancelled place can be given to someone else. |
+| `tasks.reminders.before` | قبل | Before |
+| `tasks.reminders.after` | بعد | After |
+| `tasks.reminders.amount` | كام | How many |
+| `tasks.reminders.unit_minutes` | دقايق | Minutes |
+| `tasks.reminders.unit_hours` | ساعات | Hours |
+| `tasks.reminders.unit_days` | أيام | Days |
+| `tasks.reminders.label` | السبب (اختياري) | Reason (optional) |
+| `tasks.reminders.remove` | شيلي | Remove |
+| `tasks.reminders.line_before` | قبل الحجز بـ{} {} | {} {} before the booking |
+| `tasks.reminders.line_after` | بعد الزيارة بـ{} {} | {} {} after the visit |
+| `tasks.reminders.after_note` | مكالمات بعد الزيارة للزيارات اللي اتعملت بس. | After-visit calls are for visits that took place. |
+| `tasks.reminders.too_much` | لحد 600 دقيقة أو 72 ساعة أو 60 يوم | Up to 600 minutes, 72 hours or 60 days |
+| `permissions.tasks.manage.title` | كتابة مهام للفريق | Write tasks for the staff |
+| `permissions.tasks.manage.hint` | إدّي مهام مرة واحدة ومهام يومية للاستقبال وللفريق، وشوف اللي اتعمل. | Give one-off tasks and daily routines to reception and the team, and see what was done. |

@@ -80,6 +80,43 @@ ORDER BY t.done_at
   static const String needsCompletion =
       'SELECT id FROM ${Tables.contacts} WHERE needs_completion = 1 AND deleted_at IS NULL';
 
+  /// Bookings a reminder call may be due for, between two days (cancelled and no-shows left out).
+  static const String reminderAppointments =
+      '''
+SELECT a.id, a.branch_id, a.doctor_id, a.contact_id, a.item_id, a.kind, a.source, a.date, a.starts,
+       a.ends, a.status, a.cancel_reason_code, a.cancel_reason_text, a.confirm_state, a.notes,
+       a.device_id, a.booking_mode, a.period_id, a.booking_no, a.is_extra,
+       c.full_name AS patient_name, c.phone_e164 AS patient_phone,
+       d.name AS doctor_name, i.name AS service_name, p.starts AS period_starts
+FROM ${Tables.appointments} a
+LEFT JOIN ${Tables.doctorPeriods} p ON p.id = a.period_id
+LEFT JOIN ${Tables.contacts} c ON c.id = a.contact_id
+LEFT JOIN ${Tables.doctors} d ON d.id = a.doctor_id
+LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
+WHERE a.branch_id = ? AND a.date BETWEEN ? AND ? AND a.status NOT IN ('cancelled', 'no_show')
+  AND a.deleted_at IS NULL
+ORDER BY a.date, COALESCE(a.starts, p.starts)
+''';
+
+  /// The calls already made for those bookings.
+  static const String reminderCalls =
+      'SELECT appointment_id, rule_key, outcome, called_at FROM ${Tables.reminderCalls} '
+      'WHERE branch_id = ? AND deleted_at IS NULL AND appointment_id IN '
+      '(SELECT id FROM ${Tables.appointments} WHERE branch_id = ? AND date BETWEEN ? AND ?)';
+
+  static const String orgSettings = 'SELECT settings FROM ${Tables.organizations} LIMIT 1';
+
+  static const String myRole = 'SELECT role_id FROM ${Tables.members} WHERE id = ?';
+
+  static const String routines =
+      'SELECT * FROM ${Tables.taskRoutines} WHERE deleted_at IS NULL AND is_active = 1';
+
+  /// Open one-off tasks up to today, and the routine days marked today.
+  static const String tasks =
+      'SELECT * FROM ${Tables.staffTasks} WHERE deleted_at IS NULL AND '
+      "((status = 'open' AND routine_id IS NULL AND due_date <= ?) "
+      'OR (routine_id IS NOT NULL AND due_date = ?))';
+
   static const String ticketById =
       'SELECT id, status, appointment_id, contact_id, doctor_id, date FROM ${Tables.queueTickets} WHERE id = ?';
 }
