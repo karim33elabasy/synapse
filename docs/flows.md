@@ -139,9 +139,9 @@ What the review found and did not fix (each needs a decision or more than a smal
 3. **Undoing a walk-in's arrival** retires the ticket but leaves the walk-in appointment "arrived"
    with no ticket (booked visits go back to "booked"). `_undoArrivalIn` in
    `lib/features/queue/data/datasources/local_queue_datasource.dart`.
-4. **Tickets of past days are never closed.** A patient left "called", "waiting" or "in room" at the
-   end of the day stays so; nothing closes or flags it at the day change.
-   `lib/features/queue/data/datasources/local_queue_datasource.dart` (no day-end step).
+4. ~~Tickets of past days are never closed.~~ Fixed: when the Desk opens, tickets of past days
+   still in the room or called are closed as seen, still waiting as did not come, and a toast says
+   how many (`QueueRoomWriter.closePastDays`).
 5. **Two PCs correcting the same step offline.** The second correction is refused by the server
    (one `step_undone` per step) and parks in "Needs attention", but its ticket change may already
    have been applied, because uploads are per row, not per transaction.
