@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/approvals/presentation/ask_approval.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
@@ -8,6 +10,9 @@ import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/widgets/register_patient_sheet.dart';
+import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/presentation/queue_factory.dart';
+import 'package:synapse/features/queue/presentation/walk_in_sheet.dart';
 
 /// What the booking screens need from the route: provided by the shell.
 class BookingFactory {
@@ -49,7 +54,32 @@ Future<void> openBookSheet(
     doctorId: doctorId,
     day: day,
     kind: kind,
+    onWalkIn: walkInOpener(context),
   );
+}
+
+/// Opens today's walk-in sheet for a doctor (a walk-in-only doctor takes no booking ahead), or null
+/// when the route cannot add walk-ins. Uses [context], which outlives the Book sheet.
+WalkInOpener? walkInOpener(BuildContext context) {
+  final QueueFactory? q = _read<QueueFactory>(context);
+  if (q == null || !q.canManage) {
+    return null;
+  }
+  return ({required String doctorId, PatientSummaryEntity? patient}) async {
+    if (!context.mounted) {
+      return;
+    }
+    final TicketEntity? t = await showWalkInSheet(
+      context,
+      createCubit: q.createWalkInCubit,
+      doctorId: doctorId,
+      patient: patient,
+      onNewPatient: newPatientCallback(context),
+    );
+    if (t != null && context.mounted) {
+      AppToast.show(context, message: t.ticketNo, tone: AppTone.success);
+    }
+  };
 }
 
 /// Opens the quick register and returns the new patient, or null when the route has no

@@ -31,7 +31,8 @@ String policyKeyLabelKey(PolicyKey k) => switch (k) {
   PolicyKey.waitLimitMin => BookingPolicyStrings.bpKeyWaitLimit,
 };
 
-/// Institution → Branch → Department → Doctor. Each node lists the keys it overrides.
+/// Institution, then the branches, then each department with its doctors, then the doctors with no
+/// department. Each node lists the keys it sets itself.
 class PolicyTree extends StatelessWidget {
   const PolicyTree({required this.state, required this.onSelect, super.key});
 
@@ -41,31 +42,68 @@ class PolicyTree extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    return ListView(
-      padding: const EdgeInsets.all(AppSizes.s8),
-      children: <Widget>[
-        for (final PolicyNode n in state.nodes)
-          _NodeTile(
-            node: n,
-            depth: _depth(n.level),
-            selected: state.selected?.key == n.key,
-            overridden: <PolicyKey>[
-              for (final PolicyKey k in PolicyKey.values)
-                if (state.overrides(n, k)) k,
-            ],
-            colors: c,
-            onTap: () => onSelect(n),
+    final Set<String> departments = <String>{
+      for (final PolicyNode n in state.nodes)
+        if (n.level == PolicyLevel.department) n.key,
+    };
+    bool underDepartment(PolicyNode n) =>
+        n.level == PolicyLevel.doctor && departments.contains(n.parentKey);
+    final List<Widget> children = <Widget>[];
+    String? group;
+    for (final PolicyNode n in state.nodes) {
+      // Group headings (not for a branch manager, whose tree is only their branches).
+      final String? g = state.scoped
+          ? null
+          : switch (n.level) {
+              PolicyLevel.institution => null,
+              PolicyLevel.branch => BookingPolicyStrings.bpGroupBranches,
+              PolicyLevel.department => BookingPolicyStrings.bpGroupDepartments,
+              PolicyLevel.doctor =>
+                underDepartment(n)
+                    ? BookingPolicyStrings.bpGroupDepartments
+                    : BookingPolicyStrings.bpGroupNoDepartment,
+            };
+      if (g != null && g != group) {
+        children.add(
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppSizes.s8,
+              AppSizes.s12,
+              AppSizes.s8,
+              AppSizes.s4,
+            ),
+            child: Text(g.tr(), style: context.type.caption.copyWith(color: c.textMuted)),
           ),
-      ],
-    );
+        );
+      }
+      group = g ?? group;
+      children.add(
+        _NodeTile(
+          node: n,
+          depth: _depth(n, state.scoped, underDepartment(n)),
+          selected: state.selected?.key == n.key,
+          overridden: <PolicyKey>[
+            for (final PolicyKey k in PolicyKey.values)
+              if (state.overrides(n, k)) k,
+          ],
+          colors: c,
+          onTap: () => onSelect(n),
+        ),
+      );
+    }
+    return ListView(padding: const EdgeInsets.all(AppSizes.s8), children: children);
   }
 
-  static int _depth(PolicyLevel l) => switch (l) {
-    PolicyLevel.institution => 0,
-    PolicyLevel.branch => 1,
-    PolicyLevel.department => 2,
-    PolicyLevel.doctor => 3,
-  };
+  static int _depth(PolicyNode n, bool scoped, bool underDepartment) {
+    if (scoped) {
+      return n.level == PolicyLevel.doctor ? 1 : 0;
+    }
+    return switch (n.level) {
+      PolicyLevel.institution => 0,
+      PolicyLevel.branch || PolicyLevel.department => 1,
+      PolicyLevel.doctor => underDepartment ? 2 : 1,
+    };
+  }
 }
 
 class _NodeTile extends StatelessWidget {
@@ -90,13 +128,11 @@ class _NodeTile extends StatelessWidget {
     final String name = node.level == PolicyLevel.institution
         ? policyLevelKey(node.level).tr()
         : node.name;
-    final String tags = overridden
-        .map(
-          (PolicyKey k) =>
-              '${BookingPolicyStrings.bpFrom.tr(args: <String>[policyLevelKey(node.level).tr()])}'
-              ' · ${policyKeyLabelKey(k).tr()}',
-        )
-        .join('\n');
+    final String tags = overridden.isEmpty
+        ? ''
+        : BookingPolicyStrings.bpOwnKeys.tr(
+            args: <String>[overridden.map((PolicyKey k) => policyKeyLabelKey(k).tr()).join(', ')],
+          );
     return Padding(
       padding: EdgeInsetsDirectional.only(start: depth * AppSizes.s12, bottom: AppSizes.s4),
       child: AppPressable(
@@ -113,7 +149,12 @@ class _NodeTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(name, style: context.type.label.copyWith(color: colors.textPrimary)),
+                Text(
+                  node.level == PolicyLevel.institution
+                      ? name
+                      : '$name · ${policyLevelKey(node.level).tr()}',
+                  style: context.type.label.copyWith(color: colors.textPrimary),
+                ),
                 if (tags.isNotEmpty)
                   Text(tags, style: context.type.caption.copyWith(color: colors.textSecondary)),
               ],

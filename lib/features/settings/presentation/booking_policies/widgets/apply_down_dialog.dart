@@ -52,7 +52,7 @@ class _ApplyDownDialogState extends State<_ApplyDownDialog> {
                 for (final PolicyNode n in widget.below)
                   AppCheckbox(
                     key: ValueKey<String>('choose_${n.key}'),
-                    label: '${policyLevelKey(n.level).tr()} · ${n.name}',
+                    label: _nodeLine(n),
                     value: _picked.contains(widget.rowIdOf(n)),
                     onChanged: (bool v) {
                       final String? id = widget.rowIdOf(n);
@@ -67,10 +67,7 @@ class _ApplyDownDialogState extends State<_ApplyDownDialog> {
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (final PolicyNode n in widget.below)
-                  Text('${policyLevelKey(n.level).tr()} · ${n.name}'),
-              ],
+              children: <Widget>[for (final PolicyNode n in widget.below) Text(_nodeLine(n))],
             ),
       actions: <Widget>[
         if (_choosing)
@@ -105,4 +102,7 @@ class _ApplyDownDialogState extends State<_ApplyDownDialog> {
       ],
     );
   }
+
+  /// "Doctor · Dr Sara": the level and the name of one node below.
+  static String _nodeLine(PolicyNode n) => '${policyLevelKey(n.level).tr()} · ${n.name}';
 }

@@ -11,7 +11,6 @@ import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/region/policy_resolver.dart';
 import 'package:synapse/core/region/policy_sql.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
-import 'package:synapse/core/usecases/combine_latest.dart';
 
 /// The online call that writes one policy value (`set_booking_policy`). Returns rows changed.
 abstract class PolicyRemote {
@@ -58,18 +57,8 @@ class PolicyRepositoryImpl implements PolicyRepository {
       db.watch(PolicySql.rows).map((List<DbRow> rows) => rows.map(PolicySql.row).toList());
 
   @override
-  Stream<BookingSettings> watchFor({required String? branchId, required String doctorId}) {
-    return combineLatest2(
-      db.watch(PolicySql.rows),
-      db.watch(PolicySql.doctorDepartment, parameters: <Object?>[doctorId]),
-      (List<DbRow> rows, List<DbRow> dep) => const PolicyResolver().resolve(
-        rows: rows.map(PolicySql.row).toList(),
-        branchId: branchId,
-        doctorId: doctorId,
-        departmentId: dep.isEmpty ? null : dep.first['department_id'] as String?,
-      ),
-    );
-  }
+  Stream<BookingSettings> watchFor({required String? branchId, required String doctorId}) =>
+      PolicySql.watchResolved(db, branchId: branchId, doctorId: doctorId);
 
   @override
   Future<Either<Failure, int>> set({

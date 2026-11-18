@@ -19,6 +19,7 @@ class PeriodList extends StatelessWidget {
     required this.onChoose,
     required this.onAddExtra,
     required this.clock,
+    this.nextNoOf,
     super.key,
   });
 
@@ -35,6 +36,9 @@ class PeriodList extends StatelessWidget {
 
   /// Formats a minute-of-day in the clinic's clock.
   final String Function(int minutes) clock;
+
+  /// Booking order: the turn number the next booking in a period gets; null for a plain period.
+  final int Function(PeriodDay d)? nextNoOf;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +74,11 @@ class PeriodList extends StatelessWidget {
     final String loadText = l.max == null
         ? '${l.active}'
         : BookingStrings.bookingPeriodLoad.tr(args: <String>['${l.active}', '${l.max}']);
-    return '$when · $loadText';
+    final int Function(PeriodDay d)? next = nextNoOf;
+    if (next == null) {
+      return '$when · $loadText';
+    }
+    return '$when · $loadText · ${BookingStrings.nextNo.tr(args: <String>['${next(d)}'])}';
   }
 
   Widget _decision() {

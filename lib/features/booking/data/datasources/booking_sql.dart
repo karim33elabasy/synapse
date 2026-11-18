@@ -43,13 +43,6 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
       '$_select WHERE a.branch_id = ? AND a.date > ? AND a.date <= ? AND a.deleted_at IS NULL '
       'ORDER BY a.date, a.starts';
 
-  /// Every live policy row; the resolver picks per doctor, so the stream reacts to any change.
-  static const String policyRows =
-      'SELECT level, branch_id, department_id, doctor_id, key, value, deleted_at '
-      'FROM ${Tables.bookingPolicySettings} WHERE deleted_at IS NULL';
-
-  static const String doctorDepartment = 'SELECT department_id FROM ${Tables.doctors} WHERE id = ?';
-
   /// One period's bookings of one doctor on one day (the partial index columns lead the filter).
   static const String periodAppts =
       '$_select WHERE a.doctor_id = ? AND a.branch_id = ? AND a.date = ? AND a.period_id = ? '

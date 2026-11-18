@@ -228,6 +228,12 @@ class PeriodFullFailure extends Failure {
     : super(errorMessage: 'period_full', messageKey: 'booking.errors.period_full');
 }
 
+/// The doctor sees patients in order of arrival ("walk-in only"): nobody is booked ahead.
+class WalkInOnlyFailure extends Failure {
+  const WalkInOnlyFailure()
+    : super(errorMessage: 'walk_in_only', messageKey: 'booking.errors.walk_in_only');
+}
+
 /// The patient already has a booking with this doctor on that day: asked once, then booked if
 /// confirmed.
 class SameDayBookingWarning extends Failure {

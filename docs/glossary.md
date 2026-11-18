@@ -1918,7 +1918,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.apply_down.none` | سيبي إعداداتهم | Keep theirs |
 | `booking_policy.apply_down.all` | طبّقي على الكل | Apply to all |
 | `booking_policy.apply_down.choose` | اختاري… | Choose… |
-| `booking_policy.follow` | ارجعي للمتابعة | Go back to following |
+| `booking_policy.follow` | ارجعي للمستوى اللي فوق | Go back to following |
 | `booking_policy.saved` | اتحفظت | Saved |
 | `booking_policy.key.policy` | طريقة الحجز | How patients book |
 | `booking_policy.policy.fixed_time` | المريض ياخد ميعاد | Patients get a time |
@@ -1997,3 +1997,50 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.spread.apply` | طبّق | Apply |
 | `booking_policy.spread.done` | اتظبط في {} فروع | Set in {} branches |
 | `booking_policy.scoped_note` | تقدر تظبط السياسات لفروعك ودكاترتها بس. | You can set policies only for your branches and their doctors. |
+| `booking.errors.walk_in_only` | الدكتور ده بيكشف بالدور حسب الحضور: مفيش حجز مسبق. | This doctor sees patients in order of arrival: there is no booking ahead. |
+| `booking.rules.title` | {} بيحجز إزاي | How {} takes bookings |
+| `booking.rules.fixed` | بميعاد محدد، كل كشف {} دقيقة | By exact time, {}-minute slots |
+| `booking.rules.mixed` | بميعاد محدد، كل كشف {} دقيقة، وبيكشف كمان على اللي ييجي من غير حجز | By exact time, {}-minute slots, and walk-ins are also seen |
+| `booking.rules.period` | بالفترة من غير ميعاد محدد: اللي ييجي الأول يدخل الأول | By period, no exact time: first come, first served |
+| `booking.rules.order` | بالفترة ورقم الدور: المرضى بيدخلوا بأرقامهم | By period and turn number: patients go in by their number |
+| `booking.rules.walk_in` | اللي ييجي الأول يدخل الأول: مفيش حجز مسبق | First come, first served: no booking ahead |
+| `booking.rules.max` | أقصى عدد {} مريض في الفترة | At most {} patients in a period |
+| `booking.rules.no_max` | مفيش حد لعدد المرضى في الفترة | No limit on patients in a period |
+| `booking.rules.extras_you` | مسموح بمرضى زيادة عن الحد، لحد {} | Extra patients over the limit allowed, up to {} |
+| `booking.rules.extras_approval` | مسموح بمرضى زيادة عن الحد، لحد {}، بموافقة المدير | Extra patients over the limit allowed, up to {}, with a manager's approval |
+| `booking.rules.extras_off` | مفيش مرضى زيادة عن الحد | No extra patients over the limit |
+| `booking.rules.late` | يعتبر متأخر بعد {} دقيقة | Counted late after {} minutes |
+| `booking.rules.walk_ins_yes` | اللي ييجي من غير حجز بيدخل بين الحجوزات | Walk-ins are seen between bookings |
+| `booking.rules.walk_ins_no` | مفيش كشف من غير حجز: المحجوزين بس | No walk-ins: booked patients only |
+| `booking.rules.from.doctor` | متحدد للدكتور ده | Set for this doctor |
+| `booking.rules.from.department` | من قسم {} | From the {} department |
+| `booking.rules.from.department_any` | من قسم الدكتور | From the doctor's department |
+| `booking.rules.from.branch` | من فرع {} | From the {} branch |
+| `booking.rules.from.branch_any` | من الفرع ده | From this branch |
+| `booking.rules.from.institution` | من المؤسسة | From the institution |
+| `booking.rules.from.default` | الافتراضي للعيادة | Clinic default |
+| `booking.rules.order_help` | كل قاعدة بتيجي من أقرب مكان متحددة فيه: الدكتور الأول، بعدين القسم، بعدين الفرع، بعدين المؤسسة. صاحب العيادة بيحددها من الإعدادات، قواعد الحجز. | Each rule comes from the most specific place that sets it: the doctor first, then the department, then the branch, then the institution. The owner sets them in Settings, Booking policies. |
+| `booking.rules.details` | التفاصيل | Details |
+| `booking.rules.less` | أقل | Less |
+| `booking.walk_in_only.body` | {} بيكشف بالدور حسب الحضور. مفيش حجز مسبق. | {} sees patients in order of arrival. There is no booking ahead. |
+| `booking.walk_in_only.add` | ضيفي المريض لدور النهارده دلوقتي | Add the patient to today's queue now |
+| `booking.walk_in_only.other_day` | ليوم تاني مفيش حاجة تتحجز: المريض ييجي اليوم ده ويدخل بالدور. | For another day there is nothing to book: the patient just comes that day and is seen in turn. |
+| `booking.walk_in_only.footer` | مفيش حجز مسبق للدكتور ده | No booking ahead for this doctor |
+| `booking.book.day_open` | متاح | Open |
+| `booking.next_no` | الرقم الجاي {} | next number {} |
+| `booking.order_hint` | المريض ياخد رقم الدور الجاي في الفترة اللي اخترتيها ويدخل بالرقم ده. | The patient gets the next turn number in the chosen period and goes in by that number. |
+| `booking.period_hint` | من غير ميعاد محدد: المريض ييجي في الفترة ويدخل بالدور حسب الحضور. | No exact time: the patient comes during the period and is seen in order of arrival. |
+| `booking.book.saved_period` | {} — {}، بين {} و{}، مع {} | {} — {}, between {} and {}, with {} |
+| `booking.book.saved_order` | {} — {}، رقم {}، ييجي من {}، مع {} | {} — {}, number {}, come from {}, with {} |
+| `queue.walk_in.no_walk_ins` | {} مش بيكشف من غير حجز: المحجوزين بس. احجزي للمريض بدل كده. | {} takes no walk-ins: booked patients only. Book the patient instead. |
+| `queue.walk_in.book_instead` | احجزي بدل كده | Book instead |
+| `booking_policy.order.line` | الدكتور، بعدين القسم، بعدين الفرع، بعدين المؤسسة: أقرب مستوى محدد فيه القيمة هو اللي بيتطبق. | Doctor, then Department, then Branch, then Institution: the most specific level that sets a value wins. |
+| `booking_policy.order.help` | حددي كل قاعدة مرة واحدة في المؤسسة للكل. الفرع أو القسم أو الدكتور يقدر يحدد قيمة خاصة بيه، وهي اللي بتتطبق بدل المستويات اللي فوقه. أي حاجة مش متحددة بتمشي على المستوى اللي فوقها. "ارجع للمستوى اللي فوق" بتشيل القيمة الخاصة. | Set each rule once at the institution for everyone. A branch, a department or a doctor can set its own value, which wins over the levels above it. Everything that sets nothing follows the level above. "Go back to following" removes a level's own value. |
+| `booking_policy.set_here` | متحدد هنا | Set here |
+| `booking_policy.from_named` | من {}: {} | From {}: {} |
+| `booking_policy.own_keys` | متحدد هنا: {} | Set here: {} |
+| `booking_policy.group.branches` | الفروع | Branches |
+| `booking_policy.group.departments` | الأقسام ودكاترتها | Departments and their doctors |
+| `booking_policy.group.no_department` | دكاترة من غير قسم | Doctors without a department |
+| `booking_policy.back_to_default` | ارجعي للافتراضي | Go back to the default |
+| `booking_policy.no_limit_help` | "من غير حد" هنا معناها إنك تمشي على المستوى اللي فوق، فبتتاح بس لما المستوى اللي فوق مالوش حد. | "No limit" here means following the level above, so it is open only when the level above has no limit. |

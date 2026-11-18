@@ -41,4 +41,14 @@ abstract class BookingPolicyStrings {
   static const String bpSpreadApply = 'booking_policy.spread.apply';
   static const String bpSpreadDone = 'booking_policy.spread.done';
   static const String bpScopedNote = 'booking_policy.scoped_note';
+  static const String bpOrderLine = 'booking_policy.order.line';
+  static const String bpOrderHelp = 'booking_policy.order.help';
+  static const String bpSetHere = 'booking_policy.set_here';
+  static const String bpFromNamed = 'booking_policy.from_named';
+  static const String bpOwnKeys = 'booking_policy.own_keys';
+  static const String bpGroupBranches = 'booking_policy.group.branches';
+  static const String bpGroupDepartments = 'booking_policy.group.departments';
+  static const String bpGroupNoDepartment = 'booking_policy.group.no_department';
+  static const String bpBackToDefault = 'booking_policy.back_to_default';
+  static const String bpNoLimitHelp = 'booking_policy.no_limit_help';
 }

@@ -9,6 +9,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_hint.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
@@ -34,9 +35,26 @@ class PolicyKeyEditor extends StatelessWidget {
   /// "Apply to other branches" with the value in force here (branch nodes only).
   final void Function(PolicyKey key, Object? value)? onSpread;
 
+  /// Where the value in force here comes from: "Set here", "From Branch: Nasr City", "From
+  /// Institution" or "default".
+  String _sourceText(String? source, bool overridden) {
+    final PolicyLevel? from = PolicyLevel.fromWire(source);
+    if (from == null) {
+      return BookingPolicyStrings.bpDefault.tr();
+    }
+    if (overridden && from == node.level) {
+      return BookingPolicyStrings.bpSetHere.tr();
+    }
+    final String? name = state.nameAbove(node, from);
+    return name == null || name.isEmpty
+        ? BookingPolicyStrings.bpFrom.tr(args: <String>[policyLevelKey(from).tr()])
+        : BookingPolicyStrings.bpFromNamed.tr(args: <String>[policyLevelKey(from).tr(), name]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final BookingSettings s = state.settingsAt(node);
+    final BookingSettings above = state.settingsAbove(node);
     return ListView(
       padding: const EdgeInsets.all(AppSizes.s16),
       children: <Widget>[
@@ -49,9 +67,10 @@ class PolicyKeyEditor extends StatelessWidget {
                   key: ValueKey<String>('policy_key_${k.wire}'),
                   keyId: k,
                   value: valueOf(s, k),
-                  source: s.from[k] ?? 'default',
+                  sourceText: _sourceText(s.from[k], state.overrides(node, k)),
                   ownLevel: node.level,
                   overridden: state.overrides(node, k),
+                  aboveHasNoLimit: above.periodMax == null,
                   busy: state.busy,
                   onSet: (Object v) => onSet(k, v),
                   onFollow: () => onFollow(k),
@@ -83,9 +102,10 @@ class _KeyRow extends StatelessWidget {
   const _KeyRow({
     required this.keyId,
     required this.value,
-    required this.source,
+    required this.sourceText,
     required this.ownLevel,
     required this.overridden,
+    required this.aboveHasNoLimit,
     required this.busy,
     required this.onSet,
     required this.onFollow,
@@ -95,9 +115,14 @@ class _KeyRow extends StatelessWidget {
 
   final PolicyKey keyId;
   final Object? value;
-  final String source;
+
+  /// Where the value in force comes from, in words.
+  final String sourceText;
   final PolicyLevel ownLevel;
   final bool overridden;
+
+  /// Following the level above gives "no limit" per period (so "No limit" can be chosen here).
+  final bool aboveHasNoLimit;
   final bool busy;
   final ValueChanged<Object> onSet;
   final VoidCallback onFollow;
@@ -106,10 +131,7 @@ class _KeyRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final PolicyLevel? from = PolicyLevel.fromWire(source);
-    final String tag = from == null
-        ? BookingPolicyStrings.bpDefault.tr()
-        : BookingPolicyStrings.bpFrom.tr(args: <String>[policyLevelKey(from).tr()]);
+    final String tag = sourceText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -133,7 +155,12 @@ class _KeyRow extends StatelessWidget {
               if (overridden)
                 AppButton(
                   key: ValueKey<String>('follow_${keyId.wire}'),
-                  label: BookingPolicyStrings.bpFollow.tr(),
+                  // The institution has no level above: its own value goes back to the default.
+                  label:
+                      (ownLevel == PolicyLevel.institution
+                              ? BookingPolicyStrings.bpBackToDefault
+                              : BookingPolicyStrings.bpFollow)
+                          .tr(),
                   variant: AppButtonVariant.ghost,
                   onPressed: busy ? null : onFollow,
                 ),
@@ -182,15 +209,19 @@ class _KeyRow extends StatelessWidget {
           ),
         );
       case PolicyKey.periodMax:
+        // "No limit" is stored as "follow the level above" (the server takes no explicit empty
+        // value), so it can be chosen only when the level above has no limit itself.
         return Row(
+          spacing: AppSizes.s8,
           children: <Widget>[
             Expanded(child: _stepper(1, 500, 1, fallback: 10)),
             AppChip(
               key: const ValueKey<String>('period_no_limit'),
               label: BookingPolicyStrings.bpNoLimit.tr(),
               selected: value == null,
-              onPressed: busy || !overridden ? null : onFollow,
+              onPressed: busy || !overridden || !aboveHasNoLimit ? null : onFollow,
             ),
+            AppHint(BookingPolicyStrings.bpNoLimitHelp.tr()),
           ],
         );
       case PolicyKey.slotMinutes:

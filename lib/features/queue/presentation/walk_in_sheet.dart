@@ -17,27 +17,43 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
+import 'package:synapse/features/booking/presentation/booking_factory.dart';
+import 'package:synapse/features/booking/presentation/widgets/booking_rules_card.dart';
 import 'package:synapse/features/booking/presentation/widgets/visit_advice_card.dart';
+import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
 import 'package:synapse/features/queue/presentation/manager/walk_in_cubit.dart';
 
-/// Opens the walk-in sheet; returns the new ticket when one was added.
+/// Opens the walk-in sheet; returns the new ticket when one was added. [doctorId] and [patient]
+/// prefill it.
 Future<TicketEntity?> showWalkInSheet(
   BuildContext context, {
   required WalkInCubit Function() createCubit,
   String? doctorId,
+  PatientSummaryEntity? patient,
   Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient,
 }) {
+  // A doctor who takes no walk-ins is booked instead: the Book sheet opens from this route.
+  final BookingFactory? booking = readOptional<BookingFactory>(context);
+  final void Function(String doctorId, PatientSummaryEntity? patient)? bookInstead =
+      booking == null || !booking.canBook
+      ? null
+      : (String doctorId, PatientSummaryEntity? p) {
+          if (context.mounted) {
+            unawaited(openBookSheet(context, doctorId: doctorId, patient: p));
+          }
+        };
   return showAppSideSheet<TicketEntity>(
     context,
     builder: (BuildContext sheet) => BlocProvider<WalkInCubit>(
-      create: (_) => createCubit()..start(doctorId: doctorId),
+      create: (_) => createCubit()..start(doctorId: doctorId, patient: patient),
       child: _WalkInSheet(
         onClose: (TicketEntity? t) => Navigator.of(sheet).pop(t),
         onNewPatient: onNewPatient,
+        onBookInstead: bookInstead,
       ),
     ),
   );
@@ -46,9 +62,12 @@ Future<TicketEntity?> showWalkInSheet(
 String _codeAndPhone(PatientSummaryEntity p) => '${p.code} · ${p.phone}';
 
 class _WalkInSheet extends StatefulWidget {
-  const _WalkInSheet({required this.onClose, this.onNewPatient});
+  const _WalkInSheet({required this.onClose, this.onNewPatient, this.onBookInstead});
 
   final void Function(TicketEntity? t) onClose;
+
+  /// Opens the Book sheet for the doctor and patient; null when this route cannot book.
+  final void Function(String doctorId, PatientSummaryEntity? patient)? onBookInstead;
   final Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient;
 
   @override
@@ -62,6 +81,54 @@ class _WalkInSheetState extends State<_WalkInSheet> {
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  /// The doctor's booking rules, as in the Book sheet (where each one comes from).
+  Widget _rules(BuildContext context, WalkInState state) {
+    final DoctorEntity d = state.doctor!;
+    final String lang = context.locale.languageCode;
+    return BookingRulesCard(
+      key: ValueKey<String>('walk_in_rules_${d.id}'),
+      doctorName: d.displayName,
+      settings: state.settings,
+      departmentName: state.departments
+          .where((DepartmentEntity x) => x.id == d.departmentId)
+          .firstOrNull
+          ?.displayName(lang),
+      branchName: state.branchName,
+      keyPrefix: 'walk_in',
+    );
+  }
+
+  /// A doctor who sees booked patients only: say so and offer the booking instead.
+  Widget _noWalkIns(BuildContext context, WalkInState state) {
+    final DoctorEntity d = state.doctor!;
+    final void Function(String doctorId, PatientSummaryEntity? patient)? book =
+        widget.onBookInstead;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        AppStatusChip(
+          key: const ValueKey<String>('walk_in_no_walk_ins'),
+          label: QueueStrings.walkInNoWalkIns.tr(args: <String>[d.displayName]),
+          tone: AppTone.warning,
+        ),
+        if (book != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton(
+              key: const ValueKey<String>('walk_in_book_instead'),
+              label: QueueStrings.walkInBookInstead.tr(),
+              variant: AppButtonVariant.secondary,
+              onPressed: () {
+                widget.onClose(null);
+                book(d.id, state.patient);
+              },
+            ),
+          ),
+      ],
+    );
   }
 
   String _busyText(DoctorBusy b) => QueueStrings.busyLine.tr(
@@ -79,7 +146,13 @@ class _WalkInSheetState extends State<_WalkInSheet> {
       listener: (BuildContext context, WalkInState state) => widget.onClose(state.added),
       builder: (BuildContext context, WalkInState state) {
         final WalkInCubit cubit = context.read<WalkInCubit>();
-        final bool ready = state.patient != null && state.doctor != null && !state.busy;
+        final bool noWalkIns = state.policyReady && !state.takesWalkIns;
+        final bool ready =
+            state.patient != null &&
+            state.doctor != null &&
+            state.policyReady &&
+            !noWalkIns &&
+            !state.busy;
         return AppSideSheet(
           title: QueueStrings.walkIn.tr(),
           closeTooltip: CommonStrings.back.tr(),
@@ -163,7 +236,9 @@ class _WalkInSheetState extends State<_WalkInSheet> {
                 placeholder: QueueStrings.doctor.tr(),
                 onChanged: cubit.chooseDoctor,
               ),
-              if (state.busyLine != null)
+              if (state.policyReady) _rules(context, state),
+              if (noWalkIns) _noWalkIns(context, state),
+              if (state.busyLine != null && !noWalkIns)
                 AppStatusChip(label: _busyText(state.busyLine!), tone: AppTone.info),
               if (state.advice != null && state.doctor != null) ...<Widget>[
                 AppSegmented<bool>(

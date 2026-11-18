@@ -7,7 +7,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/approvals/domain/entities/approval.dart';
 import 'package:synapse/core/approvals/presentation/ask_approval.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
+import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/approval_strings.dart';
@@ -37,6 +39,7 @@ import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
+import 'package:synapse/features/booking/presentation/widgets/booking_rules_card.dart';
 import 'package:synapse/features/booking/presentation/widgets/extra_reason_picker.dart';
 import 'package:synapse/features/booking/presentation/widgets/period_list.dart';
 import 'package:synapse/features/booking/presentation/widgets/visit_advice_card.dart';
@@ -60,6 +63,7 @@ Future<void> showBookSheet(
   DateTime? day,
   AppointmentKind? kind,
   ApprovalAsker? approvals,
+  WalkInOpener? onWalkIn,
 }) {
   return showAppSideSheet<void>(
     context,
@@ -70,10 +74,15 @@ Future<void> showBookSheet(
         onClose: () => Navigator.of(sheet).pop(),
         onNewPatient: onNewPatient,
         approvals: approvals,
+        onWalkIn: onWalkIn,
       ),
     ),
   );
 }
+
+/// Opens today's walk-in flow for a doctor (and the patient already chosen), from outside the sheet.
+typedef WalkInOpener =
+    Future<void> Function({required String doctorId, PatientSummaryEntity? patient});
 
 /// Time of day text in the clinic's clock.
 String clockText(int minutes) =>
@@ -103,10 +112,13 @@ class _DayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
     final bool off = !choice.works;
+    final bool full = choice.free == 0 && !choice.open;
     final String status = off
         ? BookingStrings.dayOff.tr()
-        : choice.free == 0
+        : full
         ? BookingStrings.dayFull.tr()
+        : choice.free == 0
+        ? BookingStrings.dayOpen.tr()
         : BookingStrings.dayFree.tr(args: <String>['${choice.free}']);
     final Color fg = selected ? c.primary : (off ? c.textMuted : c.textPrimary);
     return AppPressable(
@@ -135,7 +147,7 @@ class _DayCard extends StatelessWidget {
               Text(
                 status,
                 style: context.type.caption.copyWith(
-                  color: off ? c.textMuted : (choice.free == 0 ? c.warning : c.success),
+                  color: off ? c.textMuted : (full ? c.warning : c.success),
                 ),
               ),
             ],
@@ -147,10 +159,19 @@ class _DayCard extends StatelessWidget {
 }
 
 class BookSheet extends StatefulWidget {
-  const BookSheet({required this.onClose, this.onNewPatient, this.approvals, super.key});
+  const BookSheet({
+    required this.onClose,
+    this.onNewPatient,
+    this.approvals,
+    this.onWalkIn,
+    super.key,
+  });
 
   final VoidCallback onClose;
   final ApprovalAsker? approvals;
+
+  /// Opens today's walk-in flow; null when this route cannot add walk-ins.
+  final WalkInOpener? onWalkIn;
   final Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient;
 
   @override
@@ -177,17 +198,46 @@ class _BookSheetState extends State<BookSheet> {
     BookMissing.period => BookingStrings.bookingPeriod,
   }.tr();
 
-  /// Period policies save the chosen period; fixed time (and mixed with a time chosen) saves the time.
-  void _save(BookCubit cubit, {bool confirmed = false, bool overbook = false}) {
-    final BookState s = cubit.state;
-    final bool byPeriod = s.showsPeriods && (!s.showsTimes || s.time == null) && s.period != null;
-    if (byPeriod || (s.showsPeriods && !s.showsTimes)) {
-      unawaited(
-        cubit.savePeriod(notes: _notes.text, sameDayConfirmed: confirmed, overbook: overbook),
-      );
-    } else {
-      unawaited(cubit.save(notes: _notes.text, sameDayConfirmed: confirmed));
+  /// Saves by the doctor's system: a time (fixed time, mixed) or a period (period, booking order).
+  void _save(BookCubit cubit, {bool confirmed = false}) =>
+      unawaited(cubit.submit(notes: _notes.text, sameDayConfirmed: confirmed));
+
+  /// "Add the patient to today's queue now" for a walk-in-only doctor: the walk-in flow takes over.
+  void _walkIn(BookState s) {
+    final WalkInOpener? open = widget.onWalkIn;
+    final DoctorEntity? d = s.doctor;
+    if (open == null || d == null) {
+      return;
     }
+    widget.onClose();
+    unawaited(open(doctorId: d.id, patient: s.patient));
+  }
+
+  /// The confirmation in the doctor's own system: the time, the period's hours, or the number.
+  String _savedText(BookState state, String lang) {
+    final String patient = state.patient?.fullName ?? '';
+    final String day = _dayText(state.day!, lang);
+    final String doctor = state.doctor?.displayName ?? '';
+    final PeriodEntity? p = state.period;
+    if (state.showsPeriods && p != null) {
+      if (state.settings.policy == BookingPolicy.bookingOrder && state.savedNo != null) {
+        return BookingStrings.savedOrder.tr(
+          args: <String>[patient, day, '${state.savedNo}', clockText(p.startsMin), doctor],
+        );
+      }
+      return BookingStrings.savedPeriod.tr(
+        args: <String>[
+          patient,
+          day,
+          clockText(p.startsMin),
+          clockText(p.startsMin + p.lengthMin),
+          doctor,
+        ],
+      );
+    }
+    return BookingStrings.saved.tr(
+      args: <String>[patient, day, clockText(state.time?.startsMin ?? 0), doctor],
+    );
   }
 
   String? _extraId;
@@ -249,18 +299,7 @@ class _BookSheetState extends State<BookSheet> {
         final BookCubit cubit = context.read<BookCubit>();
         if (state.savedId != null) {
           widget.onClose();
-          AppToast.show(
-            context,
-            tone: AppTone.success,
-            message: BookingStrings.saved.tr(
-              args: <String>[
-                state.patient?.fullName ?? '',
-                _dayText(state.day!, lang),
-                clockText(state.time?.startsMin ?? state.period?.startsMin ?? 0),
-                state.doctor?.displayName ?? '',
-              ],
-            ),
-          );
+          AppToast.show(context, tone: AppTone.success, message: _savedText(state, lang));
           return;
         }
         if (state.sameDayAsked) {
@@ -278,6 +317,8 @@ class _BookSheetState extends State<BookSheet> {
       },
       builder: (BuildContext context, BookState state) {
         final BookCubit cubit = context.read<BookCubit>();
+        final bool ready = state.policyReady;
+        final bool walkInOnly = ready && state.walkInOnly;
         return CallbackShortcuts(
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.enter, control: true): () => _save(cubit),
@@ -298,17 +339,34 @@ class _BookSheetState extends State<BookSheet> {
                       tone: AppTone.warning,
                     ),
                   )
+                else if (walkInOnly)
+                  Expanded(
+                    child: AppStatusChip(
+                      key: const ValueKey<String>('book_walk_in_only_footer'),
+                      label: BookingStrings.walkInOnlyFooter.tr(),
+                      tone: AppTone.info,
+                    ),
+                  )
                 else
                   const Spacer(),
-                AppButton(
-                  key: const ValueKey<String>('book_save'),
-                  label: BookingStrings.save.tr(),
-                  isLoading: state.busy,
-                  shortcutHint: 'Ctrl+Enter',
-                  onPressed: state.busy || state.walkInOnly || !LicenceWriteScope.canWrite(context)
-                      ? null
-                      : () => _save(cubit),
-                ),
+                if (walkInOnly)
+                  AppButton(
+                    key: const ValueKey<String>('book_walk_in_now'),
+                    label: BookingStrings.walkInOnlyAdd.tr(),
+                    onPressed: widget.onWalkIn == null || !LicenceWriteScope.canWrite(context)
+                        ? null
+                        : () => _walkIn(state),
+                  )
+                else
+                  AppButton(
+                    key: const ValueKey<String>('book_save'),
+                    label: BookingStrings.save.tr(),
+                    isLoading: state.busy,
+                    shortcutHint: 'Ctrl+Enter',
+                    onPressed: state.busy || !LicenceWriteScope.canWrite(context)
+                        ? null
+                        : () => _save(cubit),
+                  ),
               ],
             ),
             child: Column(
@@ -339,68 +397,141 @@ class _BookSheetState extends State<BookSheet> {
                     onChanged: (DoctorBranchEntity b) => cubit.chooseBranch(b.id),
                   ),
                 _doctorField(cubit, state),
-                _dayField(context, cubit, state, lang),
-                if (state.walkInOnly && state.doctor != null)
-                  AppStatusChip(
-                    key: const ValueKey<String>('book_walk_in_only'),
-                    label: BookingStrings.walkInNoTime.tr(),
-                  ),
-                if (state.showsTimes) _timeField(cubit, state),
-                if (state.showsPeriods && state.doctor != null && state.day != null)
-                  PeriodList(
-                    periods: state.periods,
-                    max: state.settings.periodMax,
-                    selectedId: state.period?.id,
-                    decision: state.decision,
-                    clock: clockText,
-                    onChoose: cubit.choosePeriod,
-                    onAddExtra: () => unawaited(_addExtra(cubit)),
-                  ),
-                AppSegmented<AppointmentKind>(
-                  key: const ValueKey<String>('book_kind'),
-                  label: BookingStrings.fieldKind.tr(),
-                  value: state.kind,
-                  onChanged: cubit.chooseKind,
-                  segments: <AppSegment<AppointmentKind>>[
-                    AppSegment<AppointmentKind>(
-                      value: AppointmentKind.newVisit,
-                      label: BookingStrings.kindNew.tr(),
-                    ),
-                    AppSegment<AppointmentKind>(
-                      value: AppointmentKind.followUp,
-                      label: BookingStrings.kindFollowUp.tr(),
-                    ),
-                  ],
-                ),
-                _adviceLine(context, state, lang),
-                AppSegmented<AppointmentSource>(
-                  key: const ValueKey<String>('book_source'),
-                  label: BookingStrings.fieldSource.tr(),
-                  value: state.source,
-                  onChanged: cubit.chooseSource,
-                  segments: <AppSegment<AppointmentSource>>[
-                    AppSegment<AppointmentSource>(
-                      value: AppointmentSource.desk,
-                      label: BookingStrings.sourceDesk.tr(),
-                    ),
-                    AppSegment<AppointmentSource>(
-                      value: AppointmentSource.phone,
-                      label: BookingStrings.sourcePhone.tr(),
-                    ),
-                  ],
-                ),
-                AppTextField(
-                  key: const ValueKey<String>('book_notes'),
-                  controller: _notes,
-                  label: BookingStrings.fieldNotes.tr(),
-                  maxLength: 500,
-                ),
+                if (ready) _rulesCard(context, cubit, state, lang),
+                if (walkInOnly)
+                  _walkInOnlyCard(context, state)
+                else if (state.doctor == null || ready) ...<Widget>[
+                  _dayField(context, cubit, state, lang),
+                  if (ready && state.showsTimes) _timeField(cubit, state),
+                  if (ready && state.showsPeriods && state.day != null)
+                    _periodField(context, cubit, state),
+                ],
+                if (!walkInOnly) ..._visitFields(context, cubit, state, lang),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  /// "How Dr X takes bookings", with each rule's source (doctor > department > branch > institution).
+  Widget _rulesCard(BuildContext context, BookCubit cubit, BookState state, String lang) {
+    final DoctorEntity d = state.doctor!;
+    final String? dep = state.departments
+        .where((DepartmentEntity x) => x.id == d.departmentId)
+        .firstOrNull
+        ?.displayName(lang);
+    final String? branch = state.branches
+        .where((DoctorBranchEntity b) => b.id == state.branchId)
+        .firstOrNull
+        ?.name;
+    return BookingRulesCard(
+      key: ValueKey<String>('book_rules_${d.id}'),
+      doctorName: d.displayName,
+      settings: state.settings,
+      departmentName: dep,
+      branchName: branch,
+      canOverbook: cubit.member?.can(Permission.appointmentsOverbook) ?? false,
+    );
+  }
+
+  /// A walk-in-only doctor: no day and no time, only today's queue.
+  Widget _walkInOnlyCard(BuildContext context, BookState state) {
+    return AppCard(
+      key: const ValueKey<String>('book_walk_in_only'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s12,
+        children: <Widget>[
+          Text(
+            BookingStrings.walkInOnlyBody.tr(args: <String>[state.doctor?.displayName ?? '']),
+            style: context.type.bodyStrong,
+          ),
+          if (widget.onWalkIn != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton(
+                key: const ValueKey<String>('book_walk_in_card_action'),
+                label: BookingStrings.walkInOnlyAdd.tr(),
+                variant: AppButtonVariant.secondary,
+                onPressed: LicenceWriteScope.canWrite(context) ? () => _walkIn(state) : null,
+              ),
+            ),
+          Text(BookingStrings.walkInOnlyOtherDay.tr(), style: context.type.caption),
+        ],
+      ),
+    );
+  }
+
+  /// The period step (period, booking order): no exact time; booking order shows the next number.
+  Widget _periodField(BuildContext context, BookCubit cubit, BookState state) {
+    final bool numbered = state.settings.policy == BookingPolicy.bookingOrder;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        PeriodList(
+          periods: state.periods,
+          max: state.settings.periodMax,
+          selectedId: state.period?.id,
+          decision: state.decision,
+          clock: clockText,
+          nextNoOf: numbered ? state.nextNoIn : null,
+          onChoose: cubit.choosePeriod,
+          onAddExtra: () => unawaited(_addExtra(cubit)),
+        ),
+        Text(
+          (numbered ? BookingStrings.orderHint : BookingStrings.periodHint).tr(),
+          style: context.type.caption,
+        ),
+      ],
+    );
+  }
+
+  /// Visit type, how the booking came in and notes (every system that books ahead).
+  List<Widget> _visitFields(BuildContext context, BookCubit cubit, BookState state, String lang) {
+    return <Widget>[
+      AppSegmented<AppointmentKind>(
+        key: const ValueKey<String>('book_kind'),
+        label: BookingStrings.fieldKind.tr(),
+        value: state.kind,
+        onChanged: cubit.chooseKind,
+        segments: <AppSegment<AppointmentKind>>[
+          AppSegment<AppointmentKind>(
+            value: AppointmentKind.newVisit,
+            label: BookingStrings.kindNew.tr(),
+          ),
+          AppSegment<AppointmentKind>(
+            value: AppointmentKind.followUp,
+            label: BookingStrings.kindFollowUp.tr(),
+          ),
+        ],
+      ),
+      _adviceLine(context, state, lang),
+      AppSegmented<AppointmentSource>(
+        key: const ValueKey<String>('book_source'),
+        label: BookingStrings.fieldSource.tr(),
+        value: state.source,
+        onChanged: cubit.chooseSource,
+        segments: <AppSegment<AppointmentSource>>[
+          AppSegment<AppointmentSource>(
+            value: AppointmentSource.desk,
+            label: BookingStrings.sourceDesk.tr(),
+          ),
+          AppSegment<AppointmentSource>(
+            value: AppointmentSource.phone,
+            label: BookingStrings.sourcePhone.tr(),
+          ),
+        ],
+      ),
+      AppTextField(
+        key: const ValueKey<String>('book_notes'),
+        controller: _notes,
+        label: BookingStrings.fieldNotes.tr(),
+        maxLength: 500,
+      ),
+    ];
   }
 
   Widget _patientField(BuildContext context, BookCubit cubit, BookState state) {
@@ -629,6 +760,7 @@ class _BookSheetState extends State<BookSheet> {
     if (state.freeTimes.isEmpty) {
       return AppStatusChip(label: BookingStrings.noFreeTimes.tr());
     }
+    final bool mixed = state.settings.policy == BookingPolicy.mixed;
     final Map<PartOfDay, List<FreeTime>> groups = <PartOfDay, List<FreeTime>>{};
     for (final FreeTime t in state.freeTimes) {
       groups.putIfAbsent(t.part, () => <FreeTime>[]).add(t);
@@ -663,6 +795,12 @@ class _BookSheetState extends State<BookSheet> {
             ],
           ),
         ],
+        if (mixed)
+          Text(
+            BookingStrings.rulesWalkInsYes.tr(),
+            key: const ValueKey<String>('book_mixed_note'),
+            style: context.type.caption,
+          ),
       ],
     );
   }

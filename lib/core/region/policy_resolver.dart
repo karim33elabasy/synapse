@@ -30,6 +30,10 @@ class PolicyRow {
 /// Works out which policy applies to one doctor at one branch.
 ///
 /// Order: doctor, department, branch, institution, built-in default. Each key is resolved on its own.
+///
+/// [clinicPolicy] is the clinic's old `settings.booking.mode` (before slice 010). It only stands in
+/// for the institution's `policy` when no level stores one, so a clinic set to "walk-in only" the
+/// old way still books that way; it reports as coming from the institution.
 class PolicyResolver {
   const PolicyResolver();
 
@@ -38,6 +42,7 @@ class PolicyResolver {
     required String? branchId,
     required String doctorId,
     required String? departmentId,
+    BookingPolicy? clinicPolicy,
   }) {
     // Highest level wins, so index each key by level once, then walk the levels in order.
     final Map<PolicyKey, Map<PolicyLevel, PolicyRow>> byKey =
@@ -74,6 +79,10 @@ class PolicyResolver {
           }
         }
       }
+      if (k == PolicyKey.policy && clinicPolicy != null) {
+        from[k] = PolicyLevel.institution.wire;
+        return clinicPolicy.wire;
+      }
       from[k] = 'default';
       return k.defaultValue;
     }
@@ -81,11 +90,6 @@ class PolicyResolver {
     final BookingPolicy policy = BookingPolicy.fromWire(pick(PolicyKey.policy));
     return BookingSettings(
       policy: policy,
-      mode: switch (policy) {
-        BookingPolicy.fixedTime => BookingMode.fixedTime,
-        BookingPolicy.walkIn => BookingMode.walkIn,
-        _ => BookingMode.mixed,
-      },
       defaultMinutes: _int(pick(PolicyKey.slotMinutes), 30)!,
       maxPerPeriod: _int(pick(PolicyKey.periodMax), null),
       allowOver: pick(PolicyKey.allowOver) == true,

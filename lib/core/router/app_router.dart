@@ -271,6 +271,10 @@ abstract class AppRouter {
                       watchDoctorBusyUsecase: getIt(),
                       addWalkInUsecase: getIt(),
                       adviseVisitKindUsecase: getIt(),
+                      watchDepartmentsUsecase: getIt.isRegistered<WatchDepartmentsUsecase>()
+                          ? getIt()
+                          : null,
+                      watchBranchesUsecase: getIt(),
                     ),
                   ),
                 ),

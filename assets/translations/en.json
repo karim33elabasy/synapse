@@ -1203,7 +1203,8 @@
       "time_taken": "This time is already booked with this doctor.",
       "outside_hours": "The doctor doesn't work at this time.",
       "period_full": "The period is full.",
-      "same_day": "This patient is already booked today with this doctor."
+      "same_day": "This patient is already booked today with this doctor.",
+      "walk_in_only": "This doctor sees patients in order of arrival: there is no booking ahead."
     },
     "book": {
       "title": "Book an appointment",
@@ -1251,7 +1252,10 @@
       "doctor_next_free": "{} · free {}",
       "no_doctor_specialty": "No doctor of this specialty works at this branch.",
       "opens_with": "Opens with: {}",
-      "opens_with_none": "No consultation service is set for this doctor; services are added after the visit."
+      "opens_with_none": "No consultation service is set for this doctor; services are added after the visit.",
+      "day_open": "Open",
+      "saved_period": "{} — {}, between {} and {}, with {}",
+      "saved_order": "{} — {}, number {}, come from {}, with {}"
     },
     "kind": {
       "new": "New",
@@ -1429,7 +1433,44 @@
       "other_text": "Write the reason"
     },
     "arrived_late": "Arrived late",
-    "tell_patient": "Tell the patient: {}"
+    "tell_patient": "Tell the patient: {}",
+    "rules": {
+      "title": "How {} takes bookings",
+      "fixed": "By exact time, {}-minute slots",
+      "mixed": "By exact time, {}-minute slots, and walk-ins are also seen",
+      "period": "By period, no exact time: first come, first served",
+      "order": "By period and turn number: patients go in by their number",
+      "walk_in": "First come, first served: no booking ahead",
+      "max": "At most {} patients in a period",
+      "no_max": "No limit on patients in a period",
+      "extras_you": "Extra patients over the limit allowed, up to {}",
+      "extras_approval": "Extra patients over the limit allowed, up to {}, with a manager's approval",
+      "extras_off": "No extra patients over the limit",
+      "late": "Counted late after {} minutes",
+      "walk_ins_yes": "Walk-ins are seen between bookings",
+      "walk_ins_no": "No walk-ins: booked patients only",
+      "from": {
+        "doctor": "Set for this doctor",
+        "department": "From the {} department",
+        "department_any": "From the doctor's department",
+        "branch": "From the {} branch",
+        "branch_any": "From this branch",
+        "institution": "From the institution",
+        "default": "Clinic default"
+      },
+      "order_help": "Each rule comes from the most specific place that sets it: the doctor first, then the department, then the branch, then the institution. The owner sets them in Settings, Booking policies.",
+      "details": "Details",
+      "less": "Less"
+    },
+    "walk_in_only": {
+      "body": "{} sees patients in order of arrival. There is no booking ahead.",
+      "add": "Add the patient to today's queue now",
+      "other_day": "For another day there is nothing to book: the patient just comes that day and is seen in turn.",
+      "footer": "No booking ahead for this doctor"
+    },
+    "next_no": "next number {}",
+    "order_hint": "The patient gets the next turn number in the chosen period and goes in by that number.",
+    "period_hint": "No exact time: the patient comes during the period and is seen in order of arrival."
   },
   "queue": {
     "errors": {
@@ -1481,7 +1522,9 @@
       "add": "Add",
       "add_anyway": "Add anyway",
       "busy": "{} waiting · next free time {} · {} more booked today",
-      "no_free": "none"
+      "no_free": "none",
+      "no_walk_ins": "{} takes no walk-ins: booked patients only. Book the patient instead.",
+      "book_instead": "Book instead"
     },
     "moves": {
       "link": "Changes today ({})",
@@ -2609,7 +2652,21 @@
       "apply": "Apply",
       "done": "Set in {} branches"
     },
-    "scoped_note": "You can set policies only for your branches and their doctors."
+    "scoped_note": "You can set policies only for your branches and their doctors.",
+    "order": {
+      "line": "Doctor, then Department, then Branch, then Institution: the most specific level that sets a value wins.",
+      "help": "Set each rule once at the institution for everyone. A branch, a department or a doctor can set its own value, which wins over the levels above it. Everything that sets nothing follows the level above. \"Go back to following\" removes a level's own value."
+    },
+    "set_here": "Set here",
+    "from_named": "From {}: {}",
+    "own_keys": "Set here: {}",
+    "group": {
+      "branches": "Branches",
+      "departments": "Departments and their doctors",
+      "no_department": "Doctors without a department"
+    },
+    "back_to_default": "Go back to the default",
+    "no_limit_help": "\"No limit\" here means following the level above, so it is open only when the level above has no limit."
   },
   "conflict": {
     "title": "Conflicts",

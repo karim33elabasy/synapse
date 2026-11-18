@@ -94,6 +94,36 @@ class BookingPoliciesState extends Equatable {
     );
   }
 
+  /// Settings [n] would have if it set nothing itself: what "Go back to following" leads to.
+  BookingSettings settingsAbove(PolicyNode n) {
+    const PolicyResolver r = PolicyResolver();
+    return r.resolve(
+      rows: rows.where((PolicyRow row) => !_at(row, n)).toList(),
+      branchId: n.level == PolicyLevel.branch ? n.id : n.branchId,
+      doctorId: n.level == PolicyLevel.doctor ? (n.id ?? '') : '\u0000',
+      departmentId: n.level == PolicyLevel.department ? n.id : n.departmentId,
+    );
+  }
+
+  /// The name of the node at [level] that [n] inherits from (its department or its branch).
+  String? nameAbove(PolicyNode n, PolicyLevel level) {
+    final String? id = switch (level) {
+      PolicyLevel.branch => n.level == PolicyLevel.branch ? n.id : n.branchId,
+      PolicyLevel.department => n.level == PolicyLevel.department ? n.id : n.departmentId,
+      PolicyLevel.doctor => n.level == PolicyLevel.doctor ? n.id : null,
+      PolicyLevel.institution => null,
+    };
+    if (id == null) {
+      return null;
+    }
+    for (final PolicyNode x in nodes) {
+      if (x.level == level && x.id == id) {
+        return x.name;
+      }
+    }
+    return null;
+  }
+
   /// Does this node store its own value for [k]?
   bool overrides(PolicyNode n, PolicyKey k) => rows.any((PolicyRow r) => _at(r, n) && r.key == k);
 
@@ -278,6 +308,29 @@ class BookingPoliciesCubit extends Cubit<BookingPoliciesState> {
           parentKey: scoped ? 'branch:$home' : (dep == null ? 'institution:' : 'department:$dep'),
         ),
       );
+    }
+    if (!scoped) {
+      // Institution, the branches, then each department followed by its doctors, then the doctors
+      // with no department: the tree reads in the order the levels win (doctor > department).
+      final List<PolicyNode> ordered = <PolicyNode>[
+        ...nodes.where(
+          (PolicyNode n) => n.level != PolicyLevel.doctor && n.level != PolicyLevel.department,
+        ),
+      ];
+      for (final PolicyNode dep in nodes.where(
+        (PolicyNode n) => n.level == PolicyLevel.department,
+      )) {
+        ordered
+          ..add(dep)
+          ..addAll(nodes.where((PolicyNode n) => n.parentKey == dep.key));
+      }
+      // Doctors with no department (or one that is gone) come last.
+      ordered.addAll(
+        nodes.where((PolicyNode n) => n.level == PolicyLevel.doctor && !ordered.contains(n)),
+      );
+      nodes
+        ..clear()
+        ..addAll(ordered);
     }
     if (scoped) {
       // Each branch followed by its doctors.

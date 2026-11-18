@@ -7,7 +7,6 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
-import 'package:synapse/core/region/policy_resolver.dart';
 import 'package:synapse/core/region/policy_sql.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -96,19 +95,10 @@ class LocalBookingDatasource {
         AppointmentModel.day(DateTime(today.year, today.month, today.day + 14)),
       ]);
 
-  /// The settings in force for the doctor: the policy rows resolved doctor > department > branch > clinic.
-  Stream<BookingSettings?> watchDoctorSettings(String doctorId, BookingSettings fallback) {
-    return combineLatest2(
-      db.watch(BookingSql.policyRows),
-      db.watch(BookingSql.doctorDepartment, parameters: <Object?>[doctorId]),
-      (List<DbRow> rows, List<DbRow> dep) => const PolicyResolver().resolve(
-        rows: rows.map(PolicySql.row).toList(),
-        branchId: identity.branchId,
-        doctorId: doctorId,
-        departmentId: dep.isEmpty ? null : dep.first['department_id'] as String?,
-      ),
-    );
-  }
+  /// The settings in force for the doctor at this PC's branch: the same resolver every screen uses
+  /// (doctor > department > branch > institution > the clinic's old booking mode).
+  Stream<BookingSettings?> watchDoctorSettings(String doctorId, BookingSettings fallback) =>
+      PolicySql.watchResolved(db, branchId: identity.branchId, doctorId: doctorId);
 
   Stream<DoctorHours> watchDoctorHours(String doctorId) => combineLatest2(
     db.watch(BookingSql.schedules, parameters: <Object?>[doctorId]),
@@ -257,20 +247,29 @@ class LocalBookingDatasource {
     return ((row?['n'] as num?)?.toInt() ?? 0) + 1;
   }
 
-  /// Books a fixed time; returns the appointment id.
+  /// Books a fixed time, or a place in a period (period / booking order); returns the appointment id.
+  ///
+  /// A period booking has no clock time: it is stored without `starts`/`ends` (the server's
+  /// `appointments_times` check requires that) and is not checked against fixed-time clashes; the
+  /// period's maximum was already decided by the use case.
   Future<String> book(BookParams p) {
     return db.writeTransaction((DbTransaction tx) async {
+      final bool inPeriod =
+          p.bookingMode == AppointmentBookingMode.period ||
+          p.bookingMode == AppointmentBookingMode.bookingOrder;
       final int from = p.startsMin;
       final int to = p.startsMin + p.minutes;
-      await _checkTime(
-        tx,
-        doctorId: p.doctorId,
-        branchId: p.branchId,
-        day: p.date,
-        from: from,
-        to: to,
-        settings: p.settings,
-      );
+      if (!inPeriod) {
+        await _checkTime(
+          tx,
+          doctorId: p.doctorId,
+          branchId: p.branchId,
+          day: p.date,
+          from: from,
+          to: to,
+          settings: p.settings,
+        );
+      }
       if (!p.sameDayConfirmed) {
         final DbRow? same = await tx.getOptional(
           'SELECT id FROM ${Tables.appointments} WHERE contact_id = ? AND doctor_id = ? AND date = ? '
@@ -299,8 +298,8 @@ class LocalBookingDatasource {
         AppointmentsCols.kind: p.kind.value,
         AppointmentsCols.source: p.source.value,
         AppointmentsCols.date: AppointmentModel.day(p.date),
-        AppointmentsCols.starts: PeriodModel.formatClock(from),
-        AppointmentsCols.ends: PeriodModel.formatClock(to),
+        AppointmentsCols.starts: inPeriod ? null : PeriodModel.formatClock(from),
+        AppointmentsCols.ends: inPeriod ? null : PeriodModel.formatClock(to),
         AppointmentsCols.status: AppointmentStatus.booked.value,
         AppointmentsCols.confirmState: ConfirmState.none.value,
         AppointmentsCols.notes: (p.notes ?? '').trim().isEmpty ? null : p.notes!.trim(),

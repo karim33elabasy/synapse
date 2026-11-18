@@ -46,4 +46,6 @@ abstract class QueueStrings {
   static const String moveNotUrgent = 'queue.moves.not_urgent';
   static const String moveCalledLater = 'queue.moves.called_later';
   static const String moveUndo = 'queue.moves.undo_arrival';
+  static const String walkInNoWalkIns = 'queue.walk_in.no_walk_ins';
+  static const String walkInBookInstead = 'queue.walk_in.book_instead';
 }

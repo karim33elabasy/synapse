@@ -1,6 +1,8 @@
 import 'package:synapse/core/region/booking_policy.dart';
 
-/// How a doctor takes patients (specs/004 data-model §2). The clinic-wide defaults use the same type.
+/// The older three-way "way of taking patients" (specs/004), kept only to read the clinic's old
+/// `settings.booking.mode`. Since slice 010 the [BookingPolicy] is the one source of truth;
+/// [BookingSettings.mode] is a read-only view of it.
 enum BookingMode {
   fixedTime('fixed_time'),
   walkIn('walk_in'),
@@ -11,6 +13,23 @@ enum BookingMode {
 
   static BookingMode fromValue(Object? v) =>
       BookingMode.values.firstWhere((BookingMode m) => m.value == v, orElse: () => fixedTime);
+
+  /// The policy an old clinic `booking.mode` stands for (the institution fallback).
+  BookingPolicy get policy => switch (this) {
+    BookingMode.fixedTime => BookingPolicy.fixedTime,
+    BookingMode.walkIn => BookingPolicy.walkIn,
+    BookingMode.mixed => BookingPolicy.mixed,
+  };
+
+  /// The old clinic `booking.mode` of [m], or null when it is missing or unknown.
+  static BookingMode? tryParse(Object? m) {
+    for (final BookingMode b in values) {
+      if (b.value == m) {
+        return b;
+      }
+    }
+    return null;
+  }
 }
 
 /// The order of a doctor's waiting list (research R3).
@@ -28,7 +47,6 @@ enum QueueRule {
 
 class BookingSettings {
   const BookingSettings({
-    this.mode = BookingMode.fixedTime,
     this.queueRule = QueueRule.firstDue,
     this.defaultMinutes = 30,
     this.maxPerPeriod,
@@ -63,8 +81,14 @@ class BookingSettings {
     final Map<dynamic, dynamic>? f = rawPolicy is Map ? rawPolicy : null;
     final bool row = m.containsKey('follow_up_mode');
     final String? mode = oneOf(row ? m['follow_up_mode'] : f?['mode'], followUpModes);
+    // `policy` (slice 010 wire) wins over the old `mode`; both only feed the institution fallback.
+    final Object? wirePolicy = m['policy'];
+    final BookingPolicy? policy =
+        BookingPolicy.values.any((BookingPolicy p) => p.wire == wirePolicy)
+        ? BookingPolicy.fromWire(wirePolicy)
+        : BookingMode.tryParse(m['mode'])?.policy;
     return BookingSettings(
-      mode: m['mode'] == null ? fallback.mode : BookingMode.fromValue(m['mode']),
+      policy: policy ?? fallback.policy,
       queueRule: m['queue_rule'] == null
           ? fallback.queueRule
           : QueueRule.fromValue(m['queue_rule']),
@@ -87,11 +111,18 @@ class BookingSettings {
     );
   }
 
-  final BookingMode mode;
+  /// The older three-way view of [policy] (period and booking order read as mixed). Read-only:
+  /// every reader that decides how to book must use [policy].
+  BookingMode get mode => switch (policy) {
+    BookingPolicy.fixedTime => BookingMode.fixedTime,
+    BookingPolicy.walkIn => BookingMode.walkIn,
+    _ => BookingMode.mixed,
+  };
+
   final QueueRule queueRule;
   final int defaultMinutes;
 
-  /// The booking policy in effect (slice 010). [mode] is the older three-way view of it.
+  /// The booking policy in effect (slice 010): the one source of truth for how to book.
   final BookingPolicy policy;
 
   /// Extra bookings one period can take above its maximum.
@@ -134,6 +165,7 @@ class BookingSettings {
   /// The clinic's `settings.booking` object.
   Map<String, dynamic> toMap() => <String, dynamic>{
     'mode': mode.value,
+    'policy': policy.wire,
     'queue_rule': queueRule.value,
     'default_minutes': defaultMinutes,
     'max_per_period': maxPerPeriod,
@@ -149,7 +181,6 @@ class BookingSettings {
   };
 
   BookingSettings copyWith({
-    BookingMode? mode,
     QueueRule? queueRule,
     int? defaultMinutes,
     int? Function()? maxPerPeriod,
@@ -172,7 +203,6 @@ class BookingSettings {
     workMode: workMode ?? this.workMode,
     waitLimitMin: waitLimitMin ?? this.waitLimitMin,
     from: from ?? this.from,
-    mode: mode ?? this.mode,
     queueRule: queueRule ?? this.queueRule,
     defaultMinutes: defaultMinutes ?? this.defaultMinutes,
     maxPerPeriod: maxPerPeriod != null ? maxPerPeriod() : this.maxPerPeriod,

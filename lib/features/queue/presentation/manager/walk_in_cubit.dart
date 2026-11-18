@@ -5,14 +5,20 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
+import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
+import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
@@ -28,6 +34,9 @@ class WalkInState extends Equatable {
     this.doctor,
     this.busyLine,
     this.settings = const BookingSettings(),
+    this.settingsDoctorId,
+    this.departments = const <DepartmentEntity>[],
+    this.branchName,
     this.full = false,
     this.failure,
     this.busy = false,
@@ -42,6 +51,24 @@ class WalkInState extends Equatable {
   final DoctorEntity? doctor;
   final DoctorBusy? busyLine;
   final BookingSettings settings;
+
+  /// The doctor [settings] were resolved for (the rules shown never belong to the previous doctor).
+  final String? settingsDoctorId;
+
+  /// Specialties, to name where a rule comes from ("From the Dental department").
+  final List<DepartmentEntity> departments;
+
+  /// This PC's branch name, for the same purpose.
+  final String? branchName;
+
+  /// The chosen doctor's own policy has arrived.
+  bool get policyReady => doctor != null && settingsDoctorId == doctor!.id;
+
+  /// The doctor sees walk-ins: walk-in only, mixed, or any system with walk-ins between bookings.
+  bool get takesWalkIns =>
+      settings.policy == BookingPolicy.walkIn ||
+      settings.policy == BookingPolicy.mixed ||
+      settings.walkInsBetween;
 
   /// The period is full: "Add anyway" is offered when the doctor allows going over.
   final bool full;
@@ -62,6 +89,9 @@ class WalkInState extends Equatable {
     DoctorEntity? Function()? doctor,
     DoctorBusy? Function()? busyLine,
     BookingSettings? settings,
+    String? Function()? settingsDoctorId,
+    List<DepartmentEntity>? departments,
+    String? branchName,
     bool? full,
     Failure? Function()? failure,
     bool? busy,
@@ -75,6 +105,9 @@ class WalkInState extends Equatable {
     doctor: doctor != null ? doctor() : this.doctor,
     busyLine: busyLine != null ? busyLine() : this.busyLine,
     settings: settings ?? this.settings,
+    settingsDoctorId: settingsDoctorId != null ? settingsDoctorId() : this.settingsDoctorId,
+    departments: departments ?? this.departments,
+    branchName: branchName ?? this.branchName,
     full: full ?? this.full,
     failure: failure != null ? failure() : this.failure,
     busy: busy ?? this.busy,
@@ -91,6 +124,9 @@ class WalkInState extends Equatable {
     doctor,
     busyLine,
     settings,
+    settingsDoctorId,
+    departments,
+    branchName,
     full,
     failure,
     busy,
@@ -112,6 +148,8 @@ class WalkInCubit extends Cubit<WalkInState> {
     required this.watchDoctorBusyUsecase,
     required this.addWalkInUsecase,
     this.adviseVisitKindUsecase,
+    this.watchDepartmentsUsecase,
+    this.watchBranchesUsecase,
   }) : super(const WalkInState());
 
   final String branchId;
@@ -124,12 +162,50 @@ class WalkInCubit extends Cubit<WalkInState> {
   final AddWalkInUsecase addWalkInUsecase;
   final AdviseVisitKindUsecase? adviseVisitKindUsecase;
 
+  /// Optional: names the department and branch a rule comes from.
+  final WatchDepartmentsUsecase? watchDepartmentsUsecase;
+  final WatchBranchesUsecase? watchBranchesUsecase;
+
   StreamSubscription<dynamic>? _doctors;
   StreamSubscription<dynamic>? _patients;
   StreamSubscription<dynamic>? _busy;
   StreamSubscription<dynamic>? _settings;
+  final List<StreamSubscription<dynamic>> _names = <StreamSubscription<dynamic>>[];
 
-  void start({String? doctorId}) {
+  /// [doctorId] and [patient] prefill the sheet (for example from the Book sheet of a walk-in-only
+  /// doctor).
+  void start({String? doctorId, PatientSummaryEntity? patient}) {
+    if (patient != null) {
+      choosePatient(patient);
+    }
+    final WatchDepartmentsUsecase? deps = watchDepartmentsUsecase;
+    if (deps != null) {
+      _names.add(
+        deps(params: const NoParams()).listen((Either<Failure, List<DepartmentEntity>> r) {
+          if (!isClosed) {
+            r.fold((_) {}, (List<DepartmentEntity> l) => emit(state.copyWith(departments: l)));
+          }
+        }),
+      );
+    }
+    final WatchBranchesUsecase? branches = watchBranchesUsecase;
+    if (branches != null) {
+      _names.add(
+        branches(params: const NoParams()).listen((Either<Failure, List<DoctorBranchEntity>> r) {
+          if (!isClosed) {
+            r.fold((_) {}, (List<DoctorBranchEntity> l) {
+              final String? name = l
+                  .where((DoctorBranchEntity b) => b.id == branchId)
+                  .firstOrNull
+                  ?.name;
+              if (name != null) {
+                emit(state.copyWith(branchName: name));
+              }
+            });
+          }
+        }),
+      );
+    }
     _doctors = watchDoctorsUsecase(params: const WatchDoctorsParams()).listen((
       Either<Failure, List<DoctorEntity>> r,
     ) {
@@ -197,7 +273,15 @@ class WalkInCubit extends Cubit<WalkInState> {
   }
 
   void chooseDoctor(DoctorEntity d) {
-    emit(state.copyWith(doctor: () => d, busyLine: () => null, full: false));
+    emit(
+      state.copyWith(
+        doctor: () => d,
+        busyLine: () => null,
+        full: false,
+        failure: () => null,
+        settingsDoctorId: () => null,
+      ),
+    );
     unawaited(_advise());
     final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
     unawaited(_busy?.cancel());
@@ -219,7 +303,10 @@ class WalkInCubit extends Cubit<WalkInState> {
       Either<Failure, BookingSettings> r,
     ) {
       if (!isClosed) {
-        r.fold((_) {}, (BookingSettings s) => emit(state.copyWith(settings: s)));
+        r.fold(
+          (_) {},
+          (BookingSettings s) => emit(state.copyWith(settings: s, settingsDoctorId: () => d.id)),
+        );
       }
     });
   }
@@ -227,7 +314,8 @@ class WalkInCubit extends Cubit<WalkInState> {
   Future<void> add({bool anyway = false}) async {
     final PatientSummaryEntity? p = state.patient;
     final DoctorEntity? d = state.doctor;
-    if (p == null || d == null) {
+    // A doctor who takes no walk-ins is booked instead (the sheet offers it).
+    if (p == null || d == null || !state.policyReady || !state.takesWalkIns) {
       return;
     }
     emit(state.copyWith(busy: true, failure: () => null));
@@ -260,6 +348,9 @@ class WalkInCubit extends Cubit<WalkInState> {
     await _patients?.cancel();
     await _busy?.cancel();
     await _settings?.cancel();
+    for (final StreamSubscription<dynamic> s in _names) {
+      await s.cancel();
+    }
     return super.close();
   }
 }

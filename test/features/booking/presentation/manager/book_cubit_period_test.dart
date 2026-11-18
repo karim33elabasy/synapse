@@ -58,10 +58,11 @@ void main() {
       }
     });
 
-    test('mixed: both', () {
+    // Mixed is fixed time plus walk-ins (spec 010 FR-011): times only, no period list.
+    test('mixed: times, walk-ins are seen between them', () {
       final BookState s = _with(BookingPolicy.mixed);
       expect(s.showsTimes, isTrue);
-      expect(s.showsPeriods, isTrue);
+      expect(s.showsPeriods, isFalse);
     });
 
     test('walk_in: nothing to pick, the sheet points to the Walk-in action', () {

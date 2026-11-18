@@ -9,7 +9,9 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
+import 'package:synapse/core/widgets/app_hint.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
@@ -157,13 +159,36 @@ class BookingPoliciesScreen extends StatelessWidget {
                   bg: context.colors.surfaceSunken,
                 ),
               ),
+            // The four levels and which one wins, always in view.
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSizes.s16,
+                AppSizes.s12,
+                AppSizes.s16,
+                AppSizes.s8,
+              ),
+              child: Row(
+                spacing: AppSizes.s8,
+                children: <Widget>[
+                  Icon(AppIcons.info, size: 16, color: context.colors.info),
+                  Expanded(
+                    child: Text(
+                      BookingPolicyStrings.bpOrderLine.tr(),
+                      key: const ValueKey<String>('policy_order_line'),
+                      style: context.type.body.copyWith(color: context.colors.textPrimary),
+                    ),
+                  ),
+                  AppHint(BookingPolicyStrings.bpOrderHelp.tr()),
+                ],
+              ),
+            ),
             if (s.scoped)
               Padding(
-                padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s12, AppSizes.s16, 0),
+                padding: const EdgeInsetsDirectional.fromSTEB(AppSizes.s16, 0, AppSizes.s16, 0),
                 child: Text(
                   BookingPolicyStrings.bpScopedNote.tr(),
                   key: const ValueKey<String>('policy_scoped_note'),
-                  style: TextStyle(color: context.colors.textMuted),
+                  style: context.type.caption.copyWith(color: context.colors.textMuted),
                 ),
               ),
             if (s.failure != null)
@@ -171,7 +196,7 @@ class BookingPoliciesScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSizes.s16),
                 child: Text(
                   s.failure!.messageKey.tr(),
-                  style: TextStyle(color: context.colors.danger),
+                  style: context.type.body.copyWith(color: context.colors.danger),
                 ),
               ),
             Expanded(

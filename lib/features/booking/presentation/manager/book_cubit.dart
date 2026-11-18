@@ -16,6 +16,7 @@ import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/booking/domain/rules/booking_numbers.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
@@ -58,6 +59,7 @@ class BookState extends Equatable {
     this.kind = AppointmentKind.newVisit,
     this.source = AppointmentSource.desk,
     this.settings = const BookingSettings(),
+    this.settingsDoctorId,
     this.periods = const <PeriodDay>[],
     this.period,
     this.decision,
@@ -66,6 +68,7 @@ class BookState extends Equatable {
     this.busy = false,
     this.sameDayAsked = false,
     this.savedId,
+    this.savedNo,
     this.servicesLoaded = false,
     this.doctorsLoaded = false,
   });
@@ -101,7 +104,11 @@ class BookState extends Equatable {
   final AppointmentSource source;
   final BookingSettings settings;
 
-  /// The doctor's periods of the chosen day, each with its load (period / mixed / booking-order policies).
+  /// The doctor [settings] were resolved for; until it matches the chosen doctor, the sheet does not
+  /// show any booking step (no step of the previous doctor's system stays on screen).
+  final String? settingsDoctorId;
+
+  /// The doctor's periods of the chosen day, each with its load (period / booking-order policies).
   final List<PeriodDay> periods;
 
   /// The period chosen for the booking.
@@ -114,18 +121,25 @@ class BookState extends Equatable {
   final bool busy;
   final bool sameDayAsked;
   final String? savedId;
+
+  /// The turn number a booking-order booking was given (shown in the confirmation).
+  final int? savedNo;
   final bool servicesLoaded;
   final bool doctorsLoaded;
 
-  /// The times grid applies (fixed_time, or mixed alongside periods).
+  /// The times grid applies: fixed time, and mixed (times, with walk-ins seen between them).
   bool get showsTimes =>
       settings.policy == BookingPolicy.fixedTime || settings.policy == BookingPolicy.mixed;
 
-  /// The periods list applies (period, booking_order, or mixed alongside times).
+  /// The periods list applies: a period, or a period with a turn number (booking order).
   bool get showsPeriods =>
-      settings.policy == BookingPolicy.period ||
-      settings.policy == BookingPolicy.bookingOrder ||
-      settings.policy == BookingPolicy.mixed;
+      settings.policy == BookingPolicy.period || settings.policy == BookingPolicy.bookingOrder;
+
+  /// The chosen doctor's own policy has arrived: the booking steps can follow it.
+  bool get policyReady => doctor != null && settingsDoctorId == doctor!.id;
+
+  /// The turn number the next booking in [d] gets (booking order): 1 + the highest number held.
+  int nextNoIn(PeriodDay d) => nextBookingNo(d.lites, periodId: d.period.id);
 
   /// Walk-in-only doctors take no future booking: reception points to the Walk-in action.
   bool get walkInOnly => settings.policy == BookingPolicy.walkIn;
@@ -211,6 +225,7 @@ class BookState extends Equatable {
     AppointmentKind? kind,
     AppointmentSource? source,
     BookingSettings? settings,
+    String? Function()? settingsDoctorId,
     List<PeriodDay>? periods,
     PeriodEntity? Function()? period,
     BookDecision? Function()? decision,
@@ -219,6 +234,7 @@ class BookState extends Equatable {
     bool? busy,
     bool? sameDayAsked,
     String? savedId,
+    int? savedNo,
     bool? servicesLoaded,
     bool? doctorsLoaded,
   }) => BookState(
@@ -242,6 +258,7 @@ class BookState extends Equatable {
     kind: kind ?? this.kind,
     source: source ?? this.source,
     settings: settings ?? this.settings,
+    settingsDoctorId: settingsDoctorId != null ? settingsDoctorId() : this.settingsDoctorId,
     periods: periods ?? this.periods,
     period: period != null ? period() : this.period,
     decision: decision != null ? decision() : this.decision,
@@ -250,6 +267,7 @@ class BookState extends Equatable {
     busy: busy ?? this.busy,
     sameDayAsked: sameDayAsked ?? this.sameDayAsked,
     savedId: savedId ?? this.savedId,
+    savedNo: savedNo ?? this.savedNo,
     servicesLoaded: servicesLoaded ?? this.servicesLoaded,
     doctorsLoaded: doctorsLoaded ?? this.doctorsLoaded,
   );
@@ -276,6 +294,7 @@ class BookState extends Equatable {
     kind,
     source,
     settings,
+    settingsDoctorId,
     periods,
     period,
     decision,
@@ -284,6 +303,7 @@ class BookState extends Equatable {
     busy,
     sameDayAsked,
     savedId,
+    savedNo,
     servicesLoaded,
     doctorsLoaded,
   ];
@@ -404,12 +424,19 @@ class BookCubit extends Cubit<BookState> {
       );
     }
     _on(watchBranchesUsecase(params: const NoParams()), (List<DoctorBranchEntity> b) {
+      final String? before = state.branchId;
       emit(
         state.copyWith(
           branches: b,
           branchId: () => state.branchId ?? (b.isEmpty ? null : b.first.id),
         ),
       );
+      // A doctor prefilled before the branches arrived was resolved without a branch: resolve again
+      // so a branch-level policy is not missed.
+      final DoctorEntity? d = state.doctor;
+      if (before == null && state.branchId != null && d != null) {
+        chooseDoctor(d);
+      }
     });
   }
 
@@ -444,11 +471,16 @@ class BookCubit extends Cubit<BookState> {
     final DoctorEntity? d = state.doctor;
     emit(state.copyWith(departmentId: () => id, nextFree: const <String, DateTime>{}));
     if (d != null && id != null && d.departmentId != id) {
+      unawaited(_settings?.cancel());
       emit(
         state.copyWith(
           doctor: () => null,
           time: () => null,
+          period: () => null,
+          decision: () => null,
+          settingsDoctorId: () => null,
           freeTimes: const <FreeTime>[],
+          periods: const <PeriodDay>[],
           advice: () => null,
         ),
       );
@@ -496,8 +528,23 @@ class BookCubit extends Cubit<BookState> {
     }
   }
 
+  /// A new doctor (or the same one at another branch) starts the booking steps over: nothing chosen
+  /// for the previous doctor's system stays filled, and no step shows until this doctor's policy
+  /// (doctor > department > branch > institution) has arrived.
   void chooseDoctor(DoctorEntity d) {
-    emit(state.copyWith(doctor: () => d, missing: () => null, time: () => null));
+    emit(
+      state.copyWith(
+        doctor: () => d,
+        missing: () => null,
+        time: () => null,
+        period: () => null,
+        decision: () => null,
+        settingsDoctorId: () => null,
+        freeTimes: const <FreeTime>[],
+        periods: const <PeriodDay>[],
+        failure: () => null,
+      ),
+    );
     unawaited(_settings?.cancel());
     final WatchResolvedPolicyUsecase? resolved = watchResolvedPolicyUsecase;
     final Stream<Either<Failure, BookingSettings>> settings = resolved != null
@@ -506,7 +553,23 @@ class BookCubit extends Cubit<BookState> {
     _settings = settings.listen((Either<Failure, BookingSettings> r) {
       if (!isClosed) {
         r.fold((_) {}, (BookingSettings s) {
-          emit(state.copyWith(settings: s));
+          final BookingSettings before = state.settings;
+          final bool first = state.settingsDoctorId != d.id;
+          final bool systemChanged = before.policy != s.policy;
+          emit(
+            state.copyWith(
+              settings: s,
+              settingsDoctorId: () => d.id,
+              // The owner changed the system while the sheet is open: drop what no longer applies.
+              time: systemChanged && !first ? () => null : null,
+              period: systemChanged && !first ? () => null : null,
+            ),
+          );
+          // Slot length or system may differ from the previous doctor's: recount the free times.
+          if (first || systemChanged || before.defaultMinutes != s.defaultMinutes) {
+            _daysKey = null;
+            _watchFree();
+          }
           unawaited(_advise());
         });
       }
@@ -610,7 +673,16 @@ class BookCubit extends Cubit<BookState> {
       Either<Failure, List<PeriodDay>> r,
     ) {
       if (!isClosed) {
-        r.fold((_) {}, (List<PeriodDay> l) {
+        r.fold((_) {}, (List<PeriodDay> all) {
+          // Today, a period that is already over cannot be booked.
+          final int? nowMin = day == state.today
+              ? ClinicTime.at(clock.now(), _clinic.timezone).minutes
+              : null;
+          final List<PeriodDay> l = nowMin == null
+              ? all
+              : all
+                    .where((PeriodDay x) => x.period.startsMin + x.period.lengthMin > nowMin)
+                    .toList();
           final String? chosen = state.period?.id;
           final bool kept = chosen != null && l.any((PeriodDay x) => x.period.id == chosen);
           emit(state.copyWith(periods: l, period: kept ? null : () => null));
@@ -671,6 +743,18 @@ class BookCubit extends Cubit<BookState> {
         _watchFree();
       }
     });
+  }
+
+  /// Saves by the chosen doctor's system: a time (fixed time, mixed) or a place in a period (period,
+  /// booking order). A walk-in-only doctor takes no booking ahead, so nothing is saved.
+  Future<void> submit({String? notes, bool sameDayConfirmed = false}) {
+    if (state.policyReady && state.walkInOnly) {
+      return Future<void>.value();
+    }
+    if (state.policyReady && state.showsPeriods) {
+      return savePeriod(notes: notes, sameDayConfirmed: sameDayConfirmed);
+    }
+    return save(notes: notes, sameDayConfirmed: sameDayConfirmed);
   }
 
   Future<void> save({String? notes, bool sameDayConfirmed = false}) async {
@@ -745,6 +829,11 @@ class BookCubit extends Cubit<BookState> {
     emit(
       state.copyWith(busy: true, failure: () => null, sameDayAsked: false, decision: () => null),
     );
+    final bool numbered = state.settings.policy == BookingPolicy.bookingOrder;
+    final PeriodDay? chosenDay = state.periods
+        .where((PeriodDay x) => x.period.id == state.period!.id)
+        .firstOrNull;
+    final int? expectedNo = numbered && chosenDay != null ? state.nextNoIn(chosenDay) : null;
     final Either<Failure, BookPeriodOutcome> r = await u(
       params: BookPeriodParams(
         member: member,
@@ -753,9 +842,7 @@ class BookCubit extends Cubit<BookState> {
         branchId: state.branchId!,
         date: state.day!,
         period: state.period!,
-        mode: state.settings.policy == BookingPolicy.bookingOrder
-            ? AppointmentBookingMode.bookingOrder
-            : AppointmentBookingMode.period,
+        mode: numbered ? AppointmentBookingMode.bookingOrder : AppointmentBookingMode.period,
         itemId: state.kind == AppointmentKind.followUp && (state.advice?.free ?? false)
             ? null
             : state.entryService?.id,
@@ -780,7 +867,7 @@ class BookCubit extends Cubit<BookState> {
           ? emit(state.copyWith(busy: false, sameDayAsked: true))
           : emit(state.copyWith(busy: false, failure: () => f)),
       (BookPeriodOutcome o) => o.booked
-          ? emit(state.copyWith(busy: false, savedId: o.id))
+          ? emit(state.copyWith(busy: false, savedNo: expectedNo, savedId: o.id))
           : emit(state.copyWith(busy: false, decision: () => o.decision)),
     );
   }

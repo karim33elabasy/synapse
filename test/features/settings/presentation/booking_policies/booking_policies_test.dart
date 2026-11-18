@@ -138,7 +138,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(_k('policy_node_branch:b1')),
-        matching: find.textContaining('booking_policy.from'),
+        matching: find.textContaining('booking_policy.own_keys'),
       ),
       findsOneWidget,
     );
