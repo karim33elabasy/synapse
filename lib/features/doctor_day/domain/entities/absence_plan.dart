@@ -39,10 +39,19 @@ enum DecisionKind {
 
 /// A free place of a doctor: a clock time, or a period (period and booking-order doctors).
 class FreePlace extends Equatable {
-  const FreePlace({required this.day, required this.startsMin, this.period, this.left});
+  const FreePlace({
+    required this.day,
+    required this.startsMin,
+    this.period,
+    this.left,
+    this.branchId,
+  });
 
   final DateTime day;
   final int startsMin;
+
+  /// The branch of the place; null when any (a booking keeps its own branch).
+  final String? branchId;
 
   /// Set for a period or booking-order doctor.
   final PeriodEntity? period;
@@ -52,8 +61,11 @@ class FreePlace extends Equatable {
 
   bool get isPeriod => period != null;
 
+  /// Whether a booking of [branch] can move here.
+  bool fits(String branch) => branchId == null || branchId == branch;
+
   @override
-  List<Object?> get props => <Object?>[day, startsMin, period?.id, left];
+  List<Object?> get props => <Object?>[day, startsMin, period?.id, left, branchId];
 }
 
 class PatientDecision extends Equatable {
@@ -104,4 +116,68 @@ class AppliedChange extends Equatable {
 class NoPlaceFailure extends Failure {
   const NoPlaceFailure()
     : super(errorMessage: 'no_place', messageKey: 'doctors.day.absence.no_place');
+}
+
+/// One payment of a visit paid on arrival, with what was already given back.
+class PaidPayment extends Equatable {
+  const PaidPayment({
+    required this.id,
+    required this.invoiceId,
+    required this.amountMinor,
+    required this.refundedMinor,
+    this.methodId,
+  });
+
+  final String id;
+  final String invoiceId;
+  final int amountMinor;
+  final int refundedMinor;
+  final String? methodId;
+
+  /// What is left to give back.
+  int get netMinor => amountMinor - refundedMinor;
+
+  @override
+  List<Object?> get props => <Object?>[id, invoiceId, amountMinor, refundedMinor, methodId];
+}
+
+/// What a waiting patient already paid for this visit (specs/011): the bills of the booking that
+/// are not voided and their payments. Empty when nothing was paid.
+class PaidVisit extends Equatable {
+  const PaidVisit({
+    required this.appointmentId,
+    required this.currency,
+    this.contactId,
+    this.invoiceIds = const <String>[],
+    this.payments = const <PaidPayment>[],
+  });
+
+  final String appointmentId;
+  final String currency;
+
+  /// The patient the bills are for; null when nothing was billed.
+  final String? contactId;
+  final List<String> invoiceIds;
+  final List<PaidPayment> payments;
+
+  int get paidMinor => payments.fold<int>(0, (int a, PaidPayment p) => a + p.netMinor);
+  bool get isPaid => paidMinor > 0;
+
+  @override
+  List<Object?> get props => <Object?>[appointmentId, currency, contactId, invoiceIds, payments];
+}
+
+/// What reception does with the money of a moved or sent-home patient.
+enum MoneyChoice {
+  /// Give all the money back (cash or the way it was paid).
+  refund,
+
+  /// Keep all the money as the patient's credit (used at the next bill).
+  keepCredit,
+
+  /// Moved to a dearer doctor: keep the money as credit and take the difference now.
+  collectDifference,
+
+  /// Moved to a cheaper doctor: keep the money as credit and give the difference back now.
+  refundDifference,
 }

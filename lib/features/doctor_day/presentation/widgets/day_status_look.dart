@@ -5,9 +5,28 @@ import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/presentation/widgets/period_dialog.dart' show clockText;
 
-/// The chip of a doctor's override for today: "Bookings closed", "Max 20", "Leaves 3:00 pm",
-/// "Not available today". Null when there is none (the Desk card and the Doctors tab use it).
+/// The one chip of a doctor's day for the Desk card: the override, with "Late 30 min" added when
+/// the doctor comes late. Null when there is nothing to show.
 (String, AppTone)? dayStatusLook(DoctorDayStatus? s) {
+  final (String, AppTone)? kind = dayKindLook(s);
+  final (String, AppTone)? late = dayLateLook(s);
+  if (kind == null || late == null) {
+    return kind ?? late;
+  }
+  return ('${kind.$1} · ${late.$1}', kind.$2);
+}
+
+/// "Late 30 min" when the doctor comes late today; null otherwise.
+(String, AppTone)? dayLateLook(DoctorDayStatus? s) {
+  if (s == null || !s.isLate) {
+    return null;
+  }
+  return (DoctorsStrings.dayChipLate.tr(args: <String>['${s.lateMin}']), AppTone.warning);
+}
+
+/// The chip of a doctor's override for today: "Bookings closed", "Max 20", "Leaves 3:00 pm",
+/// "Not available today". Null when there is none.
+(String, AppTone)? dayKindLook(DoctorDayStatus? s) {
   if (s == null) {
     return null;
   }

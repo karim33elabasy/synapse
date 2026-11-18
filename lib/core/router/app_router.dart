@@ -1718,6 +1718,10 @@ abstract class AppRouter {
       nextPlaces: getIt(),
       apply: getIt(),
       dayChoices: getIt(),
+      setStatuses: getIt(),
+      paidFor: getIt(),
+      settleMoney: getIt(),
+      listPrice: getIt(),
     ),
   );
 

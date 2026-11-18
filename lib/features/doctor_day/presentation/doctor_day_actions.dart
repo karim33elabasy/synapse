@@ -1,5 +1,6 @@
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
 
@@ -16,6 +17,10 @@ class DoctorDayActions {
     required this.nextPlaces,
     required this.apply,
     required this.dayChoices,
+    required this.setStatuses,
+    required this.paidFor,
+    required this.settleMoney,
+    required this.listPrice,
   });
 
   final CurrentMember? member;
@@ -29,4 +34,12 @@ class DoctorDayActions {
   final NextFreePlacesUsecase nextPlaces;
   final ApplyAbsenceUsecase apply;
   final WatchDayChoicesUsecase dayChoices;
+
+  /// A longer absence: one override per branch and day.
+  final SetDoctorDayStatusesUsecase setStatuses;
+
+  /// What a waiting patient already paid, and what to do with it when he is moved or sent home.
+  final PaidForUsecase paidFor;
+  final SettleMoneyUsecase settleMoney;
+  final ResolveListPriceUsecase listPrice;
 }

@@ -1517,7 +1517,8 @@
       },
       "chip": {
         "max": "Max {}",
-        "leaves": "Leaves {}"
+        "leaves": "Leaves {}",
+        "late": "Late {} min"
       },
       "load": "{} booked · {} waiting",
       "act": {
@@ -1528,7 +1529,9 @@
         "absent": "Not coming today",
         "profile": "Open profile",
         "week": "Weekly schedule",
-        "back": "Back today: take patients again"
+        "back": "Back today: take patients again",
+        "late": "Coming late",
+        "late_hint": "Push his bookings later, then call the patients"
       },
       "stop": {
         "none": "No more bookings",
@@ -1581,6 +1584,42 @@
       "done": "Done",
       "absence": {
         "no_place": "No free time or place with that doctor"
+      },
+      "late": {
+        "how": "How late?",
+        "min": "{} min",
+        "other": "Other",
+        "minutes": "Minutes late",
+        "starts": "He will start at {}. Patients with a turn number keep their place.",
+        "moves": "Bookings moved later ({})",
+        "from_to": "{} → {}",
+        "no_fit": "No time left today ({})",
+        "no_fit_hint": "These would end after his last hour. Choose for them.",
+        "none": "No booking with a time to move.",
+        "apply": "Save and move {} bookings",
+        "written": "Doctor late – {} min"
+      },
+      "from_late": "From {} (late)",
+      "range": {
+        "how_long": "For how long?",
+        "today": "Today only",
+        "until": "Until a date",
+        "last_day": "Last day away",
+        "too_long": "Choose a day within 60 days",
+        "where": "Where?",
+        "this_branch": "This branch",
+        "all_branches": "All his branches"
+      },
+      "to_come_range": "Still to come ({})",
+      "money": {
+        "paid": "Paid {} on arrival.",
+        "ask": "What about his money?",
+        "refund": "Give money back",
+        "credit": "Keep as credit",
+        "diff": "The new doctor costs {}. Difference {}.",
+        "collect": "Take {} more now",
+        "give_back": "Give back {} now",
+        "done": "Money: done"
       }
     }
   },

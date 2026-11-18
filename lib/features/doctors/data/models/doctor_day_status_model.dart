@@ -11,7 +11,8 @@ abstract class DoctorDayStatusModel {
       'id, ${DoctorDayStatusCols.doctorId}, ${DoctorDayStatusCols.branchId}, '
       '${DoctorDayStatusCols.date}, ${DoctorDayStatusCols.status}, '
       '${DoctorDayStatusCols.maxBookings}, ${DoctorDayStatusCols.leavesAt}, '
-      '${DoctorDayStatusCols.reasonCode}, ${DoctorDayStatusCols.reasonText}';
+      '${DoctorDayStatusCols.reasonCode}, ${DoctorDayStatusCols.reasonText}, '
+      '${DoctorDayStatusCols.lateMin}';
 
   /// One doctor's overrides from a day on (`[doctorId, fromDate]`).
   static const String ofDoctorFrom =
@@ -51,10 +52,11 @@ abstract class DoctorDayStatusModel {
       leavesAtMin: leavesMin,
       reason: DayAbsenceReason.fromValue(r[DoctorDayStatusCols.reasonCode]),
       reasonText: r[DoctorDayStatusCols.reasonText] as String?,
+      lateMin: (r[DoctorDayStatusCols.lateMin] as num?)?.toInt(),
     );
   }
 
-  /// The columns a save writes ("Back today" clears the others).
+  /// The columns a save writes ("Back today" clears the others; absent clears the lateness).
   static DbRow toRow(DoctorDayStatus s) => <String, Object?>{
     DoctorDayStatusCols.branchId: s.branchId,
     DoctorDayStatusCols.doctorId: s.doctorId,
@@ -68,6 +70,7 @@ abstract class DoctorDayStatusModel {
     DoctorDayStatusCols.reasonText: s.kind == DayStatusKind.absent
         ? ((s.reasonText ?? '').trim().isEmpty ? null : s.reasonText!.trim())
         : null,
+    DoctorDayStatusCols.lateMin: s.kind == DayStatusKind.absent ? null : s.lateMin,
   };
 
   /// Today's date key, for the queries above.

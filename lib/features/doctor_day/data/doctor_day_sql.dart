@@ -26,4 +26,33 @@ GROUP BY t.doctor_id
 
   /// Whether a row already exists (`[id]`).
   static const String statusRow = 'SELECT id FROM ${Tables.doctorDayStatus} WHERE id = ?';
+
+  /// The payments of a booking's bills that are not voided, with what was already given back
+  /// (`[appointmentId]`).
+  static const String paidOfAppointment =
+      '''
+SELECT p.id, p.invoice_id, p.amount_minor, p.payment_method_id, p.currency,
+       (SELECT COALESCE(-SUM(r.amount_minor), 0) FROM ${Tables.payments} r
+        WHERE r.reverses_payment_id = p.id) AS refunded
+FROM ${Tables.payments} p
+JOIN ${Tables.invoices} i ON i.id = p.invoice_id
+WHERE i.appointment_id = ? AND p.kind = 'payment'
+  AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = i.id)
+ORDER BY p.paid_at
+''';
+
+  /// The bills of a booking that are not voided (`[appointmentId]`).
+  static const String liveInvoicesOfAppointment =
+      'SELECT i.id, i.currency, i.contact_id FROM ${Tables.invoices} i WHERE i.appointment_id = ? '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = i.id) '
+      'ORDER BY i.issued_at';
+
+  /// The credit rows written with one receipt (`[receiptNo]`), with what was already given back.
+  static const String depositsOfReceipt =
+      '''
+SELECT p.id, p.amount_minor, p.payment_method_id,
+       (SELECT COALESCE(-SUM(r.amount_minor), 0) FROM ${Tables.payments} r
+        WHERE r.reverses_payment_id = p.id) AS refunded
+FROM ${Tables.payments} p WHERE p.receipt_no = ? AND p.kind = 'deposit'
+''';
 }

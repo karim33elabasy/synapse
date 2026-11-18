@@ -57,6 +57,7 @@ class DoctorDayStatus extends Equatable {
     this.leavesAtMin,
     this.reason,
     this.reasonText,
+    this.lateMin,
   });
 
   factory DoctorDayStatus.fake({DayStatusKind kind = DayStatusKind.closed}) => DoctorDayStatus(
@@ -82,8 +83,15 @@ class DoctorDayStatus extends Equatable {
   final DayAbsenceReason? reason;
   final String? reasonText;
 
+  /// "Coming late": minutes late today (1–600), beside [kind]; null when on time.
+  final int? lateMin;
+
   bool get isAvailable => kind == DayStatusKind.available;
   bool get isAbsent => kind == DayStatusKind.absent;
+  bool get isLate => (lateMin ?? 0) > 0 && !isAbsent;
+
+  /// Something to show: an override, or the doctor coming late.
+  bool get hasNews => !isAvailable || isLate;
 
   DoctorDayStatus copyWith({
     DayStatusKind? kind,
@@ -91,6 +99,8 @@ class DoctorDayStatus extends Equatable {
     int? leavesAtMin,
     DayAbsenceReason? reason,
     String? reasonText,
+    int? lateMin,
+    bool clearLate = false,
   }) => DoctorDayStatus(
     id: id,
     doctorId: doctorId,
@@ -101,6 +111,7 @@ class DoctorDayStatus extends Equatable {
     leavesAtMin: leavesAtMin ?? this.leavesAtMin,
     reason: reason ?? this.reason,
     reasonText: reasonText ?? this.reasonText,
+    lateMin: clearLate ? null : (lateMin ?? this.lateMin),
   );
 
   @override
@@ -114,5 +125,6 @@ class DoctorDayStatus extends Equatable {
     leavesAtMin,
     reason,
     reasonText,
+    lateMin,
   ];
 }

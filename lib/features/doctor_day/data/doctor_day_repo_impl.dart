@@ -24,13 +24,23 @@ class DoctorDayRepoImpl with RepoExecutor implements DoctorDayRepo {
   });
 
   @override
-  Stream<Either<Failure, List<AffectedPatient>>> watchAffected(
-    String doctorId,
-    String branchId,
-    String date,
-  ) => executeStream<List<AffectedPatient>>(
-    () => datasource.watchAffected(doctorId, branchId, date),
-  );
+  Future<Either<Failure, Unit>> setStatuses(List<DoctorDayStatus> statuses) =>
+      execute<Unit>(() async {
+        await datasource.setStatuses(statuses);
+        return unit;
+      });
+
+  @override
+  Stream<Either<Failure, List<AffectedPatient>>> watchAffected(AffectedQuery query) =>
+      executeStream<List<AffectedPatient>>(() => datasource.watchAffected(query));
+
+  @override
+  Future<Either<Failure, PaidVisit>> paidFor(String appointmentId) =>
+      execute<PaidVisit>(() => datasource.paidFor(appointmentId));
+
+  @override
+  Future<Either<Failure, List<PaidPayment>>> depositsOf(String receiptNo) =>
+      execute<List<PaidPayment>>(() => datasource.depositsOf(receiptNo));
 
   @override
   Future<Either<Failure, Unit>> moveTicketToDoctor({
