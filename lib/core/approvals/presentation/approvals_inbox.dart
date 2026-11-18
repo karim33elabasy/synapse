@@ -122,6 +122,8 @@ String approvalSummary(Approval a, int myDiscountLimitPct) {
       return ApprovalStrings.approvalsLateChange.tr(args: const <String>['—']);
     case ApprovalKind.overbook:
       return ApprovalStrings.approvalKindOverbook.tr();
+    case ApprovalKind.collect:
+      return ApprovalStrings.approvalsCollectOver.tr(args: <String>[money(a.amountMinor)]);
   }
 }
 

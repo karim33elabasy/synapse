@@ -73,6 +73,10 @@ abstract class SyncReasons {
   /// A new booking after the time the doctor leaves today (specs/011).
   static const String doctorLeavesEarly = 'doctor_leaves_early';
 
+  /// A booked patient marked Arrived for a doctor whose bookings were closed, when the clinic's
+  /// rule takes no new arrivals then (`finish_waiting` or `stop`).
+  static const String arrivalsStopped = 'arrivals_stopped';
+
   /// A task or routine for a branch the writer has no access to.
   static const String branchNotAllowed = 'branch_not_allowed';
 
@@ -212,6 +216,7 @@ abstract class UploadClassifier {
         'doctor_day_closed' => SyncReasons.doctorDayClosed,
         'doctor_day_full' => SyncReasons.doctorDayFull,
         'doctor_leaves_early' => SyncReasons.doctorLeavesEarly,
+        'arrivals_stopped' => SyncReasons.arrivalsStopped,
         'branch_not_allowed' => SyncReasons.branchNotAllowed,
         'assignee_not_in_branch' => SyncReasons.assigneeNotInBranch,
         _ => '',

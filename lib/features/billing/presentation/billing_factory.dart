@@ -26,6 +26,7 @@ class BillingFactory {
     this.canVoid = false,
     this.canRefund = false,
     this.approvals,
+    this.moneySteps,
   });
 
   final PatientMoneyCubit Function(String contactId, String currency) createPatientMoneyCubit;
@@ -83,6 +84,10 @@ class BillingFactory {
   /// Turns a refused void, refund or discount into a manager's approval (T043); null when the
   /// route offers none (tests of one screen, or no member).
   final ApprovalAsker? approvals;
+
+  /// The patient's money kept for a manager after a doctor change ("Finish now"), shown on the
+  /// money screen. Null shows nothing.
+  final Widget Function(String contactId)? moneySteps;
 }
 
 /// The factory the route provides, or null when it does not (tests of one screen).

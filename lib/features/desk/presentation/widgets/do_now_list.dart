@@ -26,6 +26,8 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.completeOnArrival => DeskStrings.deskDoNowComplete,
   DoNowKind.conflictOpen => DeskStrings.deskDoNowConflict,
   DoNowKind.approvalPending => DeskStrings.deskDoNowApproval,
+  DoNowKind.finishRefund => DeskStrings.deskDoNowFinishRefund,
+  DoNowKind.collectDifference => DeskStrings.deskDoNowCollectDifference,
   DoNowKind.changeCall || DoNowKind.reminderCall => TaskStrings.callLine,
   DoNowKind.task => TaskStrings.deskDone,
   DoNowKind.confirmTomorrow => DeskStrings.deskDoNowConfirmTomorrow,
@@ -42,6 +44,7 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.completeProfile => DeskStrings.deskActComplete,
   DoNowAction.confirm => DeskStrings.deskActConfirm,
   DoNowAction.taskDone => TaskStrings.deskDone,
+  DoNowAction.finishMoney => DeskStrings.deskActFinish,
   DoNowAction.openConflict ||
   DoNowAction.openApproval ||
   DoNowAction.openCash => DeskStrings.deskActOpen,
@@ -120,6 +123,8 @@ class _DoNowListState extends State<DoNowList> {
           DoNowKind.completeOnArrival ||
           DoNowKind.conflictOpen ||
           DoNowKind.approvalPending ||
+          DoNowKind.finishRefund ||
+          DoNowKind.collectDifference ||
           DoNowKind.cashNotOpened:
         return doNowTextKey(i.kind).tr(args: <String>[name]);
     }
@@ -136,6 +141,12 @@ class _DoNowListState extends State<DoNowList> {
     switch (i.kind) {
       case DoNowKind.longWait:
         return null; // the line already says the minutes
+      case DoNowKind.finishRefund || DoNowKind.collectDifference:
+        return <String>[
+          DeskStrings.deskDoNowMoneyApproved.tr(),
+          ?_money(i),
+          deskAge(widget.now, i.since),
+        ].join(' · ');
       case DoNowKind.task:
         final String when;
         if (i.overdue) {

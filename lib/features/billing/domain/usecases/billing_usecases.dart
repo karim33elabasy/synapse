@@ -120,7 +120,8 @@ class TakeDepositUsecase extends MainUsecase<String, Acting<DepositParams>> {
   @override
   Future<Either<Failure, String>> call({required Acting<DepositParams> params}) => _needs(
     params.member,
-    const <Permission>[Permission.billingCollect],
+    // A manager's `collect` approval stands in for the permission; the server re-checks it.
+    <Permission>[if (params.params.approvalId == null) Permission.billingCollect],
     () => repo.deposit(params.params),
   );
 }

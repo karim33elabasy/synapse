@@ -237,6 +237,8 @@ class DepositParams extends Equatable {
     required this.amountMinor,
     required this.methodId,
     this.reference,
+    this.id,
+    this.approvalId,
   });
 
   final String contactId;
@@ -244,8 +246,15 @@ class DepositParams extends Equatable {
   final String methodId;
   final String? reference;
 
+  /// The row's id, chosen ahead so an approval can name it and a second run writes nothing. Null
+  /// makes a new one.
+  final String? id;
+
+  /// An approved `collect` request that stands in for billing.collect (the server re-checks it).
+  final String? approvalId;
+
   @override
-  List<Object?> get props => <Object?>[contactId, amountMinor, methodId, reference];
+  List<Object?> get props => <Object?>[contactId, amountMinor, methodId, reference, id, approvalId];
 }
 
 class VoidInvoiceParams extends Equatable {
@@ -254,6 +263,7 @@ class VoidInvoiceParams extends Equatable {
     required this.reasonCode,
     this.reasonText,
     this.approvalId,
+    this.id,
   });
 
   final String invoiceId;
@@ -263,8 +273,11 @@ class VoidInvoiceParams extends Equatable {
   /// An approved void (or late change) request that lets this void through.
   final String? approvalId;
 
+  /// The void row's id, chosen ahead so a second run writes nothing. Null makes a new one.
+  final String? id;
+
   @override
-  List<Object?> get props => <Object?>[invoiceId, reasonCode, reasonText, approvalId];
+  List<Object?> get props => <Object?>[invoiceId, reasonCode, reasonText, approvalId, id];
 }
 
 class RefundParams extends Equatable {
@@ -277,6 +290,7 @@ class RefundParams extends Equatable {
     this.methodId,
     this.approvalId,
     this.creditId,
+    this.id,
   });
 
   final String paymentId;
@@ -295,8 +309,12 @@ class RefundParams extends Equatable {
   /// for giving part of it back can name it before it exists. Null makes a new one.
   final String? creditId;
 
+  /// The refund row's id, chosen ahead so a second run writes nothing. Null makes a new one.
+  final String? id;
+
   @override
   List<Object?> get props => <Object?>[
+    id,
     paymentId,
     amountMinor,
     reasonCode,

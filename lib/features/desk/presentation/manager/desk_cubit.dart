@@ -23,6 +23,8 @@ import 'package:synapse/features/desk/domain/duties.dart';
 import 'package:synapse/features/desk/domain/duties_repository.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
+import 'package:synapse/features/doctor_day/domain/entities/money_task.dart';
+import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
@@ -52,6 +54,7 @@ class DeskState extends Equatable {
     this.sentInSeq = 0,
     this.duties,
     this.upcoming = const <DoNowItem>[],
+    this.moneyTasks = const <MoneyTask>[],
   });
 
   /// `null` until the first read of local data (the page shows a skeleton).
@@ -81,6 +84,9 @@ class DeskState extends Equatable {
   /// Tasks with a later time today and calls not due yet today.
   final List<DoNowItem> upcoming;
 
+  /// The branch's money steps waiting for (or approved by) a manager.
+  final List<MoneyTask> moneyTasks;
+
   bool get loaded => snapshot != null;
 
   BookingSettings settingsOf(String doctorId) => doctorSettings[doctorId] ?? branchSettings;
@@ -102,6 +108,7 @@ class DeskState extends Equatable {
     int? sentInSeq,
     DeskDuties? duties,
     List<DoNowItem>? upcoming,
+    List<MoneyTask>? moneyTasks,
   }) => DeskState(
     snapshot: snapshot ?? this.snapshot,
     doNow: doNow ?? this.doNow,
@@ -116,6 +123,7 @@ class DeskState extends Equatable {
     sentInSeq: sentInSeq ?? this.sentInSeq,
     duties: duties ?? this.duties,
     upcoming: upcoming ?? this.upcoming,
+    moneyTasks: moneyTasks ?? this.moneyTasks,
   );
 
   @override
@@ -133,6 +141,7 @@ class DeskState extends Equatable {
     sentInSeq,
     duties,
     upcoming,
+    moneyTasks,
   ];
 }
 
@@ -155,6 +164,8 @@ class DeskCubit extends Cubit<DeskState> {
     this.markTaskUsecase,
     this.recordReminderCallUsecase,
     this.recordCallTryUsecase,
+    this.watchMoneyTasksUsecase,
+    this.finishMoneyTaskUsecase,
   }) : super(const DeskState());
 
   final String branchId;
@@ -182,7 +193,12 @@ class DeskCubit extends Cubit<DeskState> {
   /// "Told" / "No answer" on a call about a change (a doctor not available).
   final RecordCallTryUsecase? recordCallTryUsecase;
 
+  /// A moved patient's money a manager approved: "Finish" on the Desk. Null leaves them out.
+  final WatchBranchMoneyTasksUsecase? watchMoneyTasksUsecase;
+  final FinishMoneyTaskUsecase? finishMoneyTaskUsecase;
+
   StreamSubscription<DeskSnapshot>? _snap;
+  StreamSubscription<Either<Failure, List<MoneyTask>>>? _money;
   StreamSubscription<Either<Failure, DeskDuties>>? _duties;
 
   /// Time moves: an upcoming task or call becomes due without any data changing.
@@ -207,6 +223,17 @@ class DeskCubit extends Cubit<DeskState> {
         _rebuild();
       }
     }, onError: (_) {});
+    final WatchBranchMoneyTasksUsecase? money = watchMoneyTasksUsecase;
+    if (money != null) {
+      _money = money(params: branchId).listen((Either<Failure, List<MoneyTask>> r) {
+        r.fold((_) {}, (List<MoneyTask> l) {
+          if (!isClosed) {
+            emit(state.copyWith(moneyTasks: l));
+            _rebuild();
+          }
+        });
+      }, onError: (_) {});
+    }
     final WatchDeskDutiesUsecase? duties = watchDutiesUsecase;
     final String? me = memberId ?? member?.memberId;
     if (duties != null && me != null) {
@@ -280,6 +307,10 @@ class DeskCubit extends Cubit<DeskState> {
         ]..sort(doNowOrder);
         upcoming = lists.upcoming;
       }
+      final List<DoNowItem> money = moneyItems(state.moneyTasks, member);
+      if (money.isNotEmpty) {
+        items = <DoNowItem>[...items, ...money]..sort(doNowOrder);
+      }
       emit(
         state.copyWith(
           doNow: items,
@@ -288,6 +319,33 @@ class DeskCubit extends Cubit<DeskState> {
         ),
       );
     }
+  }
+
+  /// The approved money steps [m] can finish: who asked, or a member with the permissions.
+  static List<DoNowItem> moneyItems(List<MoneyTask> tasks, CurrentMember? m) => <DoNowItem>[
+    for (final MoneyTask t in tasks)
+      if (MoneyTaskRules.canFinish(m, t))
+        DoNowItem(
+          kind: MoneyTaskRules.collects(t) ? DoNowKind.collectDifference : DoNowKind.finishRefund,
+          subjectId: t.id,
+          action: DoNowAction.finishMoney,
+          since: t.createdAt ?? DateTime.now(),
+          label: t.patientName,
+          amount: MoneyTaskRules.collects(t) ? t.differenceMinor : null,
+        ),
+  ];
+
+  /// "Finish": runs the approved money step once (its rows have their own ids).
+  Future<bool> finishMoney(DoNowItem item) async {
+    final FinishMoneyTaskUsecase? u = finishMoneyTaskUsecase;
+    if (u == null) {
+      return false;
+    }
+    final bool ok = await _ok<Unit>(u(params: (member: member, taskId: item.subjectId)));
+    if (ok && !isClosed) {
+      _notice(DeskNotice.done);
+    }
+    return ok;
   }
 
   /// Calls to patients (reminders, changes) are for who can manage the bookings, as the bell; with
@@ -511,6 +569,9 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.arrived:
         final ArrivedOutcome o = await arrived(item.subjectId);
         return o == ArrivedOutcome.needsProfile ? item : null;
+      case DoNowAction.finishMoney:
+        await finishMoney(item);
+        return null;
       case DoNowAction.collect:
       case DoNowAction.checkout:
       case DoNowAction.call:
@@ -616,6 +677,7 @@ class DeskCubit extends Cubit<DeskState> {
     _undoTimer?.cancel();
     _tick?.cancel();
     await _duties?.cancel();
+    await _money?.cancel();
     for (final StreamSubscription<BookingSettings> s in _perDoctor.values) {
       await s.cancel();
     }

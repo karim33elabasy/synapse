@@ -15,6 +15,12 @@ enum DoNowKind {
   conflictOpen('conflict_open'),
   approvalPending('approval_pending'),
 
+  /// A manager approved a moved patient's money: give it back now (a synced money step).
+  finishRefund('finish_refund'),
+
+  /// A manager approved taking the difference of a moved patient now.
+  collectDifference('collect_difference'),
+
   /// Tell a patient what changed (the doctor is not available): a synced call item.
   changeCall('change_call'),
 
@@ -54,6 +60,9 @@ enum DoNowAction {
 
   /// Mark a task done (its row also offers "Problem…").
   taskDone,
+
+  /// Run a money step a manager approved (give back, or take the difference) in one tap.
+  finishMoney,
 }
 
 class DoNowItem {

@@ -105,4 +105,8 @@ abstract class DeskStrings {
   static const String deskSendIn = 'desk.send_in';
   static const String deskMarkedLeft = 'desk.marked_left';
   static const String deskOpenQueue = 'desk.open_queue';
+  static const String deskDoNowFinishRefund = 'desk.do_now.finish_refund';
+  static const String deskDoNowCollectDifference = 'desk.do_now.collect_difference';
+  static const String deskDoNowMoneyApproved = 'desk.do_now.money_approved';
+  static const String deskActFinish = 'desk.act.finish';
 }

@@ -992,4 +992,31 @@ const Schema appSchema = Schema(<Table>[
       Index('call_items_source', <IndexedColumn>[IndexedColumn(CallItemsCols.sourceId)]),
     ],
   ),
+  Table(
+    Tables.moneyTasks,
+    <Column>[
+      Column.text(MoneyTasksCols.branchId),
+      Column.text(MoneyTasksCols.appointmentId),
+      Column.text(MoneyTasksCols.contactId),
+      Column.text(MoneyTasksCols.choice),
+      Column.integer(MoneyTasksCols.differenceMinor),
+      Column.text(MoneyTasksCols.plan),
+      Column.text(MoneyTasksCols.reasonText),
+      Column.text(MoneyTasksCols.requestedBy),
+      Column.text(MoneyTasksCols.status),
+      Column.text(MoneyTasksCols.doneBy),
+      Column.text(MoneyTasksCols.doneAt),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('money_tasks_branch', <IndexedColumn>[
+        IndexedColumn(MoneyTasksCols.branchId),
+        IndexedColumn(MoneyTasksCols.status),
+      ]),
+      Index('money_tasks_contact', <IndexedColumn>[IndexedColumn(MoneyTasksCols.contactId)]),
+    ],
+  ),
 ]);

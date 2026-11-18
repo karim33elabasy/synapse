@@ -5,6 +5,7 @@ import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/call_items/domain/call_items_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
+import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 
 /// What the "Dr X today" sheet may do (specs/011, first slice). The usecases check the permission
@@ -29,6 +30,8 @@ class DoctorDayActions {
     required this.listPrice,
     this.watchDoctors,
     this.approvals,
+    this.saveMoneyTask,
+    this.finishMoneyTask,
   });
 
   final CurrentMember? member;
@@ -64,4 +67,9 @@ class DoctorDayActions {
   /// "Ask a manager" for the money of a moved patient when the member may not give money back or
   /// cancel a bill (specs/007 T043). Null: the money buttons fail without the permission.
   final ApprovalAsker? approvals;
+
+  /// A money step sent to a manager is kept as a synced row, so once approved it can be finished
+  /// from any PC ("Do now") even after this sheet is closed. Null keeps it on this sheet only.
+  final SaveMoneyTaskUsecase? saveMoneyTask;
+  final FinishMoneyTaskUsecase? finishMoneyTask;
 }

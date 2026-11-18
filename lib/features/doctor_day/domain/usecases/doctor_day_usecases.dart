@@ -13,7 +13,9 @@ import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
+import 'package:synapse/features/doctor_day/domain/entities/money_task.dart';
 import 'package:synapse/features/doctor_day/domain/repo/doctor_day_repo.dart';
+import 'package:synapse/features/doctor_day/domain/repo/money_tasks_repo.dart';
 import 'package:synapse/features/doctor_day/domain/rules/money_approvals.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
@@ -576,9 +578,9 @@ class SettleMoneyParams {
     required this.paid,
     required this.choice,
     required this.reasonText,
+    required this.ids,
     this.differenceMinor = 0,
     this.approvals = const <String, String>{},
-    this.creditIds = const <String, String>{},
   });
 
   final CurrentMember? member;
@@ -592,28 +594,30 @@ class SettleMoneyParams {
   /// [MoneyChoice.refundDifference].
   final int differenceMinor;
 
-  /// A manager's approved requests, by the payment or bill they cover ([MoneyApprovals.asks]):
-  /// each refund and void cites its own, standing in for billing.refund / billing.void.
+  /// A manager's approved requests, by the payment, bill or row they cover ([MoneyApprovals.asks]):
+  /// each refund, void and deposit cites its own, standing in for the member's permission.
   final Map<String, String> approvals;
 
-  /// The ids the credit rows take (payment id → credit id), so an approval can name them before.
-  final Map<String, String> creditIds;
+  /// The ids of the rows this step writes: the same step run again writes nothing twice.
+  final MoneyRowIds ids;
 }
 
 /// The money of a waiting patient who paid on arrival and was sent home or moved to a doctor with
 /// another price (specs/011), with the clinic's money use cases so every row keeps its receipt,
 /// audit row and rules: each payment is given back (or kept as the patient's credit), then the
 /// visit's bill is voided. Moved patients keep their money as credit for the new doctor's bill, and
-/// the difference is taken now (a credit payment) or given back now (from that credit).
+/// the difference is taken now (a deposit) or given back now (from that credit). Every row takes
+/// its id from [SettleMoneyParams.ids] and a row already written is skipped, so running it again
+/// (another PC, a retry after a failure half-way) never moves the money twice.
 class SettleMoneyUsecase extends MainUsecase<Unit, SettleMoneyParams> {
   const SettleMoneyUsecase({
-    required this.repo,
+    required this.tasks,
     required this.refund,
     required this.voidInvoice,
     required this.deposit,
   });
 
-  final DoctorDayRepo repo;
+  final MoneyTasksRepo tasks;
   final RefundUsecase refund;
   final VoidInvoiceUsecase voidInvoice;
   final TakeDepositUsecase deposit;
@@ -621,16 +625,26 @@ class SettleMoneyUsecase extends MainUsecase<Unit, SettleMoneyParams> {
   @override
   Future<Either<Failure, Unit>> call({required SettleMoneyParams params}) async {
     final PaidVisit paid = params.paid;
+    final MoneyRowIds ids = params.ids;
     final bool toCredit = params.choice != MoneyChoice.refund;
-    final List<String> receipts = <String>[];
+    final Either<Failure, Set<String>> known = await tasks.existing(<String>[
+      for (final PaidPayment p in paid.payments) ids.refundOf(p.id),
+      for (final String id in paid.invoiceIds) ids.voidOf(id),
+      ids.deposit,
+    ]);
+    if (known.isLeft()) {
+      return known.map((_) => unit);
+    }
+    final Set<String> done = known.getOrElse(() => <String>{});
     for (final PaidPayment p in paid.payments) {
-      if (p.netMinor <= 0) {
+      if (p.netMinor <= 0 || done.contains(ids.refundOf(p.id))) {
         continue;
       }
       final Either<Failure, String> r = await refund(
         params: (
           member: params.member,
           params: RefundParams(
+            id: ids.refundOf(p.id),
             paymentId: p.id,
             amountMinor: p.netMinor,
             reasonCode: kDoctorAbsentReason,
@@ -638,20 +652,23 @@ class SettleMoneyUsecase extends MainUsecase<Unit, SettleMoneyParams> {
             toCredit: toCredit,
             methodId: p.methodId,
             approvalId: params.approvals[p.id],
-            creditId: toCredit ? params.creditIds[p.id] : null,
+            creditId: toCredit ? ids.creditOf(p.id) : null,
           ),
         ),
       );
       if (r.isLeft()) {
         return r.map((_) => unit);
       }
-      receipts.add(r.getOrElse(() => ''));
     }
     for (final String id in paid.invoiceIds) {
+      if (done.contains(ids.voidOf(id))) {
+        continue;
+      }
       final Either<Failure, Unit> v = await voidInvoice(
         params: (
           member: params.member,
           params: VoidInvoiceParams(
+            id: ids.voidOf(id),
             invoiceId: id,
             reasonCode: kDoctorAbsentReason,
             reasonText: params.reasonText,
@@ -667,9 +684,12 @@ class SettleMoneyUsecase extends MainUsecase<Unit, SettleMoneyParams> {
     if (diff <= 0) {
       return const Right<Failure, Unit>(unit);
     }
-    final String? contactId = paid.contactId;
     switch (params.choice) {
       case MoneyChoice.collectDifference:
+        if (done.contains(ids.deposit)) {
+          return const Right<Failure, Unit>(unit);
+        }
+        final String? contactId = paid.contactId;
         final String? method = paid.payments.isEmpty ? null : paid.payments.first.methodId;
         if (contactId == null || method == null) {
           return const Left<Failure, Unit>(NotFoundFailure());
@@ -677,42 +697,72 @@ class SettleMoneyUsecase extends MainUsecase<Unit, SettleMoneyParams> {
         final Either<Failure, String> d = await deposit(
           params: (
             member: params.member,
-            params: DepositParams(contactId: contactId, amountMinor: diff, methodId: method),
+            params: DepositParams(
+              id: ids.deposit,
+              contactId: contactId,
+              amountMinor: diff,
+              methodId: method,
+              approvalId: params.approvals[ids.deposit],
+            ),
           ),
         );
         return d.map((_) => unit);
       case MoneyChoice.refundDifference:
-        int left = diff;
-        for (final String receipt in receipts) {
-          final Either<Failure, List<PaidPayment>> credits = await repo.depositsOf(receipt);
-          for (final PaidPayment c in credits.getOrElse(() => const <PaidPayment>[])) {
-            final int take = left < c.netMinor ? left : c.netMinor;
-            if (take <= 0) {
-              continue;
-            }
-            final Either<Failure, String> r = await refund(
-              params: (
-                member: params.member,
-                params: RefundParams(
-                  paymentId: c.id,
-                  amountMinor: take,
-                  reasonCode: kDoctorAbsentReason,
-                  reasonText: params.reasonText,
-                  methodId: c.methodId,
-                  approvalId: params.approvals[c.id],
-                ),
-              ),
-            );
-            if (r.isLeft()) {
-              return r.map((_) => unit);
-            }
-            left -= take;
-          }
-        }
-        return const Right<Failure, Unit>(unit);
+        return _giveDifferenceBack(params, diff);
       case MoneyChoice.refund:
       case MoneyChoice.keepCredit:
         return const Right<Failure, Unit>(unit);
     }
+  }
+
+  /// Gives [diff] back from the credit rows this step wrote, less what an earlier run gave back.
+  Future<Either<Failure, Unit>> _giveDifferenceBack(SettleMoneyParams params, int diff) async {
+    final MoneyRowIds ids = params.ids;
+    final List<String> creditIds = <String>[
+      for (final PaidPayment p in params.paid.payments) ids.creditOf(p.id),
+    ];
+    final Either<Failure, List<PaidPayment>> credits = await tasks.payments(creditIds);
+    final Either<Failure, List<PaidPayment>> given = await tasks.payments(<String>[
+      for (final String c in creditIds) ids.differenceOf(c),
+    ]);
+    if (credits.isLeft() || given.isLeft()) {
+      return const Left<Failure, Unit>(NotFoundFailure());
+    }
+    final List<PaidPayment> before = given.getOrElse(() => const <PaidPayment>[]);
+    final Set<String> givenIds = <String>{for (final PaidPayment g in before) g.id};
+    int left = diff - before.fold<int>(0, (int a, PaidPayment g) => a + g.amountMinor);
+    // In the order of the payments, as the approvals were asked.
+    final Map<String, PaidPayment> byId = <String, PaidPayment>{
+      for (final PaidPayment c in credits.getOrElse(() => const <PaidPayment>[])) c.id: c,
+    };
+    for (final String id in creditIds) {
+      final PaidPayment? c = byId[id];
+      if (c == null || left <= 0 || givenIds.contains(ids.differenceOf(id))) {
+        continue;
+      }
+      final int take = left < c.netMinor ? left : c.netMinor;
+      if (take <= 0) {
+        continue;
+      }
+      final Either<Failure, String> r = await refund(
+        params: (
+          member: params.member,
+          params: RefundParams(
+            id: ids.differenceOf(id),
+            paymentId: c.id,
+            amountMinor: take,
+            reasonCode: kDoctorAbsentReason,
+            reasonText: params.reasonText,
+            methodId: c.methodId,
+            approvalId: params.approvals[c.id],
+          ),
+        ),
+      );
+      if (r.isLeft()) {
+        return r.map((_) => unit);
+      }
+      left -= take;
+    }
+    return const Right<Failure, Unit>(unit);
   }
 }

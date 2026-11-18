@@ -140,6 +140,7 @@ class _MoneyBody extends StatelessWidget {
                   ],
                 ),
                 if (s.failure != null) FailureLine(failure: s.failure!),
+                ?factory.moneySteps?.call(context.read<PatientMoneyCubit>().contactId),
                 if (m == null || (m.invoices.isEmpty && m.payments.isEmpty))
                   Text(
                     BillingStrings.timelineEmpty.tr(),
