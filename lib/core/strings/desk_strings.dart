@@ -101,4 +101,8 @@ abstract class DeskStrings {
   static const String deskWalkInFeeTake = 'desk.walk_in.fee_take';
   static const String deskWalkInFeeLater = 'desk.walk_in.fee_later';
   static const String deskClose = 'desk.close';
+  static const String deskStCalled = 'desk.st.called';
+  static const String deskSendIn = 'desk.send_in';
+  static const String deskMarkedLeft = 'desk.marked_left';
+  static const String deskOpenQueue = 'desk.open_queue';
 }

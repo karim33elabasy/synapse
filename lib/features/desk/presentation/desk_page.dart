@@ -45,6 +45,8 @@ import 'package:synapse/features/desk/presentation/widgets/doctor_day_sheet.dart
 import 'package:synapse/features/desk/presentation/widgets/to_pay_block.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
+import 'package:synapse/features/queue/presentation/queue_screen.dart';
 
 class _WalkInIntent extends Intent {
   const _WalkInIntent();
@@ -213,18 +215,10 @@ class _DeskPageState extends State<DeskPage> {
     return showCompleteOnArrival(context, patient: p, clock: widget.clock);
   }
 
-  Future<void> _walkIn() async {
-    final TicketEntity? t = await showDeskWalkIn(context, doctorId: _target);
-    if (t == null || !mounted) {
-      return;
-    }
-    AppToast.show(
-      context,
-      message: DeskStrings.deskWalkInAdded.tr(args: <String>[t.patientName ?? '', t.ticketNo]),
-      tone: AppTone.success,
-    );
-    await widget.onWalkInMoney(context, contactId: t.contactId, appointmentId: t.appointmentId);
-  }
+  /// The one walk-in flow of the app (the Queue tab and F4 run it too): the sheet, "Added", then
+  /// the walk-in's money step.
+  Future<void> _walkIn() =>
+      openWalkInSheet(context, doctorId: _target, money: widget.onWalkInMoney);
 
   Future<void> _phone() => showPhoneBooking(context, doctorId: _target);
 
@@ -577,6 +571,7 @@ class _DeskPageState extends State<DeskPage> {
   );
 
   Widget _card(DeskSnapshot s, DeskState state, DoctorLite d) {
+    // The doctor's line as the Queue tab shows it: called first, then waiting by the doctor's rule.
     final List<TicketEntity> waiting = planOrder(s, d.id, state.settingsOf(d.id).queueRule);
     final TicketEntity? inRoom = s.inRoomOf(d.id);
     return GestureDetector(
@@ -586,9 +581,10 @@ class _DeskPageState extends State<DeskPage> {
         doctorId: d.id,
         name: d.name,
         room: d.room,
-        inRoomName: inRoom == null ? null : (inRoom.patientName ?? inRoom.ticketNo),
+        inRoomName: inRoom == null ? null : ticketLabel(inRoom),
         nextTicketNo: waiting.isEmpty ? null : waiting.first.ticketNo,
         nextName: waiting.isEmpty ? null : waiting.first.patientName,
+        nextCalled: waiting.isNotEmpty && waiting.first.status == TicketStatus.called,
         waiting: waiting.length,
         ready: s.signalOf(d.id) != null,
         openConflicts: s.conflicts.where((c) => c.doctorId == d.id).length,
@@ -600,6 +596,7 @@ class _DeskPageState extends State<DeskPage> {
         selected: s.doctors.length > 1 && _target == d.id,
         enterHint: _target == d.id,
         onOpenDay: () => unawaited(_openDay(d.id)),
+        onOpenQueue: () => context.go(AppRoutes.queueOf(d.id)),
         onNextIn: () => _cubit.nextIn(d.id),
         onOut: () => _cubit.out(d.id),
       ),

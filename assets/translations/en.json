@@ -2850,7 +2850,8 @@
       "booked": "Not here yet",
       "done": "Done",
       "no_show": "Did not come",
-      "left": "Left"
+      "left": "Left",
+      "called": "Called"
     },
     "turn": "Turn {}",
     "waited_min": "waiting {} min",
@@ -2878,7 +2879,10 @@
       "no_times": "No free times on this day",
       "done": "Time changed"
     },
-    "close": "Close"
+    "close": "Close",
+    "send_in": "Send in",
+    "marked_left": "Marked as left — the booking counts as did not come",
+    "open_queue": "Open this doctor in the Queue screen"
   },
   "room": {
     "title": "Room",

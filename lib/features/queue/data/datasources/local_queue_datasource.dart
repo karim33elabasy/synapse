@@ -18,11 +18,13 @@ import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
 import 'package:synapse/features/queue/data/datasources/queue_sql.dart';
 import 'package:synapse/features/queue/data/models/ticket_model.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
 
 /// Arrivals, tickets and moves on this PC (specs/004 T039). Each action is one transaction with its
@@ -321,7 +323,7 @@ class LocalQueueDatasource {
   Future<void> undoArrival(TicketActionParams p) {
     return db.writeTransaction((DbTransaction tx) async {
       final TicketEntity t = p.ticket;
-      if (t.status != TicketStatus.waiting) {
+      if (!QueueSteps.allowed(await _stored(tx, t.id), QueueStep.undoArrival)) {
         throw const NotCallableFailure();
       }
       if ((p.reasonCode ?? '').isEmpty) {
@@ -364,6 +366,10 @@ class LocalQueueDatasource {
         throw const NotCallableFailure();
       }
       final TicketEntity t = p.ordered.first;
+      // Another PC (the Desk) may have sent this patient in already.
+      if (!QueueSteps.allowed(await _stored(tx, t.id), QueueStep.call)) {
+        throw const NotCallableFailure();
+      }
       await tx.update(Tables.queueTickets, t.id, <String, Object?>{
         QueueTicketsCols.status: TicketStatus.called.value,
         QueueTicketsCols.calledAt: _stamp,
@@ -377,51 +383,52 @@ class LocalQueueDatasource {
     });
   }
 
-  Future<void> setStage(StageParams p) {
-    return db.writeTransaction((DbTransaction tx) async {
-      final TicketEntity t = p.ticket;
-      final String at = _stamp;
-      switch (p.stage) {
-        case TicketStage.inRoom:
-          if (t.status != TicketStatus.waiting && t.status != TicketStatus.called) {
-            throw const NotCallableFailure();
-          }
-          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
-            QueueTicketsCols.status: TicketStatus.inRoom.value,
-            QueueTicketsCols.inRoomAt: at,
-          });
-          await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
-            AppointmentsCols.status: AppointmentStatus.inRoom.value,
-          });
-          await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_in_room');
-        case TicketStage.done:
-          if (t.status == TicketStatus.done || t.status == TicketStatus.left) {
-            throw const NotCallableFailure();
-          }
-          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
-            QueueTicketsCols.status: TicketStatus.done.value,
-            QueueTicketsCols.doneAt: at,
-          });
-          await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
-            AppointmentsCols.status: AppointmentStatus.done.value,
-          });
-          await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_done');
-        case TicketStage.left:
-          if (t.status == TicketStatus.done || t.status == TicketStatus.left) {
-            throw const NotCallableFailure();
-          }
-          await tx.update(Tables.queueTickets, t.id, <String, Object?>{
-            QueueTicketsCols.status: TicketStatus.left.value,
-            QueueTicketsCols.doneAt: at,
-          });
-          // The patient left without the visit: the appointment counts as "didn't come"
-          // (needs appointments.manage on the server; the receptionist role has it).
-          await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
-            AppointmentsCols.status: AppointmentStatus.noShow.value,
-          });
-          await tx.insertEvent(contactId: t.contactId, typeKey: 'patient_left');
-        case TicketStage.calledLater:
-          if (t.status != TicketStatus.called) {
+  /// The room writer: the one place that moves patients in and out of the room (the Desk uses it
+  /// too), so both screens always agree.
+  QueueRoomWriter get room => QueueRoomWriter(db: db, clock: clock);
+
+  /// "Next in" / "Send in" / "Out" as one plan (with a 5-second Undo token).
+  Future<NextInResult> applyRoomPlan(NextInPlan plan) => room.apply(plan);
+
+  Future<NextInResult> markOut(String doctorId, String ticketId) => room.out(doctorId, ticketId);
+
+  Future<NextInResult> markLeft(String ticketId) => room.left(ticketId);
+
+  Future<bool> undoRoom(String token) => room.undo(token);
+
+  static void _mustBeDone(NextInResult r) {
+    if (r is! Done) {
+      throw const NotCallableFailure();
+    }
+  }
+
+  Future<void> setStage(StageParams p) async {
+    final TicketEntity t = p.ticket;
+    switch (p.stage) {
+      case TicketStage.inRoom:
+        final List<TicketEntity> mine = (await db.getAll(QueueSql.doctorTickets, <Object?>[
+          t.doctorId,
+          t.date,
+        ])).map(TicketModel.fromRow).toList();
+        _mustBeDone(
+          await room.apply(
+            planRoom(
+              tickets: mine,
+              doctorId: t.doctorId,
+              expectedInRoomTicketId: QueueLine.inRoom(mine, t.doctorId)?.id,
+              rule: p.rule,
+              clinicMinute: p.clinicMinute,
+              sendIn: t.id,
+            ),
+          ),
+        );
+      case TicketStage.done:
+        _mustBeDone(await room.out(t.doctorId, t.id));
+      case TicketStage.left:
+        _mustBeDone(await room.left(t.id));
+      case TicketStage.calledLater:
+        await db.writeTransaction((DbTransaction tx) async {
+          if (!QueueSteps.allowed(t.status, QueueStep.callLater)) {
             throw const NotCallableFailure();
           }
           final double key = QueueOrder.afterNext(p.ordered, t, p.rule, p.clinicMinute);
@@ -431,14 +438,14 @@ class LocalQueueDatasource {
             QueueTicketsCols.pinned: 1,
           });
           await _move(tx, t, QueueMoveAction.calledLater, t.dueKey, key, null, null);
-      }
-    });
+        });
+    }
   }
 
   Future<void> move(MoveParams p) {
     return db.writeTransaction((DbTransaction tx) async {
       final TicketEntity t = p.ticket;
-      if (t.status != TicketStatus.waiting) {
+      if (!QueueSteps.allowed(await _stored(tx, t.id), QueueStep.move)) {
         throw const NotCallableFailure();
       }
       if ((p.reasonCode ?? '').isEmpty) {
@@ -484,6 +491,15 @@ class LocalQueueDatasource {
         'urgent': p.urgent,
       }, p.reasonText ?? p.reasonCode);
     });
+  }
+
+  /// The ticket's stage as stored now (inside the transaction), not as the screen last saw it.
+  Future<TicketStatus> _stored(DbTransaction tx, String id) async {
+    final DbRow? r = await tx.getOptional(
+      'SELECT status FROM ${Tables.queueTickets} WHERE id = ?',
+      <Object?>[id],
+    );
+    return r == null ? TicketStatus.undone : TicketStatus.fromValue(r['status']);
   }
 
   Future<void> _move(

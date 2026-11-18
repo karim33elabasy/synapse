@@ -7,6 +7,7 @@ import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
 class QueueRepoImpl with RepoExecutor implements QueueRepo {
   const QueueRepoImpl({required this.datasource});
@@ -59,4 +60,19 @@ class QueueRepoImpl with RepoExecutor implements QueueRepo {
   @override
   Future<Either<Failure, Unit>> setUrgent(UrgentParams params) =>
       _unit(() => datasource.setUrgent(params));
+
+  @override
+  Future<Either<Failure, NextInResult>> applyRoomPlan(NextInPlan plan) =>
+      execute(() => datasource.applyRoomPlan(plan));
+
+  @override
+  Future<Either<Failure, NextInResult>> markOut(String doctorId, String ticketId) =>
+      execute(() => datasource.markOut(doctorId, ticketId));
+
+  @override
+  Future<Either<Failure, NextInResult>> markLeft(String ticketId) =>
+      execute(() => datasource.markLeft(ticketId));
+
+  @override
+  Future<Either<Failure, bool>> undoRoom(String token) => execute(() => datasource.undoRoom(token));
 }

@@ -2,7 +2,7 @@ import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
-import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
 /// The doctor's signal: idle → (Ready) → ready → (Next in) → idle.
 enum RoomReadyState { idle, ready }
@@ -51,11 +51,8 @@ RoomPatient _p(TicketEntity t) => RoomPatient(
 /// Pure view of [doctorId]'s room from the desk snapshot (specs/010 US7).
 RoomView roomView(DeskSnapshot s, String doctorId, {QueueRule rule = QueueRule.firstDue}) {
   final TicketEntity? cur = s.inRoomOf(doctorId);
-  final List<TicketEntity> waiting = QueueOrder.of(
-    s.ticketsOf(doctorId, TicketStatus.waiting),
-    rule,
-    s.clinicMinute,
-  );
+  // The same line as the Desk and the Queue tab: called patients first, then the waiting list.
+  final List<TicketEntity> waiting = QueueLine.of(s.tickets, doctorId, rule, s.clinicMinute);
   return RoomView(
     current: cur == null ? null : _p(cur),
     next: <RoomPatient>[for (final TicketEntity t in waiting.take(3)) _p(t)],

@@ -8,18 +8,18 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
-import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
-import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 
 /// The last arrival, shown in display size with its next-step line.
@@ -33,6 +33,9 @@ class ArrivalResult extends Equatable {
   @override
   List<Object?> get props => <Object?>[ticket, doctorName, before];
 }
+
+/// What the screen should say after a room change; the same words as the Desk.
+enum QueueNotice { none, nextIn, out, left, changed, queueEmpty }
 
 class QueueState extends Equatable {
   const QueueState({
@@ -49,6 +52,9 @@ class QueueState extends Equatable {
     this.lastArrival,
     this.failure,
     this.busy = false,
+    this.notice = QueueNotice.none,
+    this.undoToken,
+    this.noticeSeq = 0,
   });
 
   final bool loaded;
@@ -66,6 +72,13 @@ class QueueState extends Equatable {
   final ArrivalResult? lastArrival;
   final Failure? failure;
   final bool busy;
+  final QueueNotice notice;
+
+  /// Present only while the 5-second Undo of a room change is offered.
+  final String? undoToken;
+
+  /// Bumps on every notice so the same notice shows twice.
+  final int noticeSeq;
 
   BookingSettings settingsOf(String doctorId) => settings[doctorId] ?? rules.booking;
 
@@ -91,10 +104,24 @@ class QueueState extends Equatable {
   List<TicketEntity> _of(String doctorId, TicketStatus s) =>
       tickets.where((TicketEntity t) => t.doctorId == doctorId && t.status == s).toList();
 
+  /// The waiting patients in the doctor's order (the list moves work on).
   List<TicketEntity> waiting(String doctorId) =>
-      QueueOrder.of(_of(doctorId, TicketStatus.waiting), settingsOf(doctorId).queueRule, nowMin);
+      QueueLine.waiting(tickets, doctorId, settingsOf(doctorId).queueRule, nowMin);
 
-  List<TicketEntity> called(String doctorId) => _of(doctorId, TicketStatus.called);
+  /// Called patients, earliest call first: they go in before anyone still waiting.
+  List<TicketEntity> called(String doctorId) => QueueLine.of(
+    tickets,
+    doctorId,
+    settingsOf(doctorId).queueRule,
+    nowMin,
+  ).where((TicketEntity t) => t.status == TicketStatus.called).toList();
+
+  /// Everyone still to go in, in the order "Next in" takes them (the same line as the Desk card).
+  List<TicketEntity> line(String doctorId) =>
+      QueueLine.of(tickets, doctorId, settingsOf(doctorId).queueRule, nowMin);
+
+  /// "Waiting N" (called or waiting), the same count as the Desk card.
+  int lineCount(String doctorId) => QueueLine.count(tickets, doctorId);
 
   /// Patients still to be seen by the doctor: waiting, called or in the room.
   int liveCount(String doctorId) => tickets
@@ -133,6 +160,9 @@ class QueueState extends Equatable {
     ArrivalResult? Function()? lastArrival,
     Failure? Function()? failure,
     bool? busy,
+    QueueNotice? notice,
+    String? Function()? undoToken,
+    int? noticeSeq,
   }) => QueueState(
     loaded: loaded ?? this.loaded,
     today: today ?? this.today,
@@ -147,6 +177,9 @@ class QueueState extends Equatable {
     lastArrival: lastArrival != null ? lastArrival() : this.lastArrival,
     failure: failure != null ? failure() : this.failure,
     busy: busy ?? this.busy,
+    notice: notice ?? this.notice,
+    undoToken: undoToken != null ? undoToken() : this.undoToken,
+    noticeSeq: noticeSeq ?? this.noticeSeq,
   );
 
   @override
@@ -164,6 +197,9 @@ class QueueState extends Equatable {
     lastArrival,
     failure,
     busy,
+    notice,
+    undoToken,
+    noticeSeq,
   ];
 }
 
@@ -178,7 +214,7 @@ class QueueCubit extends Cubit<QueueState> {
     required this.watchQueueUsecase,
     required this.watchQueueMovesUsecase,
     required this.watchDoctorsUsecase,
-    required this.watchBookingSettingsUsecase,
+    required this.policy,
     required this.reconcileTicketsUsecase,
     required this.arriveUsecase,
     required this.undoArrivalUsecase,
@@ -186,6 +222,8 @@ class QueueCubit extends Cubit<QueueState> {
     required this.setTicketStageUsecase,
     required this.moveTicketUsecase,
     required this.setUrgentUsecase,
+    required this.roomStepUsecase,
+    required this.undoRoomUsecase,
   }) : super(const QueueState());
 
   final String branchId;
@@ -196,7 +234,10 @@ class QueueCubit extends Cubit<QueueState> {
   final WatchQueueUsecase watchQueueUsecase;
   final WatchQueueMovesUsecase watchQueueMovesUsecase;
   final WatchDoctorsUsecase watchDoctorsUsecase;
-  final WatchBookingSettingsUsecase watchBookingSettingsUsecase;
+
+  /// The booking policy in force per doctor at this branch: the same source as the Desk, so both
+  /// order a doctor's line by the same `queue_rule`.
+  final PolicyRepository policy;
   final ReconcileTicketsUsecase reconcileTicketsUsecase;
   final ArriveUsecase arriveUsecase;
   final UndoArrivalUsecase undoArrivalUsecase;
@@ -204,11 +245,14 @@ class QueueCubit extends Cubit<QueueState> {
   final SetTicketStageUsecase setTicketStageUsecase;
   final MoveTicketUsecase moveTicketUsecase;
   final SetUrgentUsecase setUrgentUsecase;
+  final RoomStepUsecase roomStepUsecase;
+  final UndoRoomUsecase undoRoomUsecase;
 
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
   final List<StreamSubscription<dynamic>> _daySubs = <StreamSubscription<dynamic>>[];
   final Map<String, StreamSubscription<dynamic>> _settingsSubs =
       <String, StreamSubscription<dynamic>>{};
+  Timer? _undoTimer;
 
   void _on<T>(
     List<StreamSubscription<dynamic>> into,
@@ -275,15 +319,13 @@ class QueueCubit extends Cubit<QueueState> {
     if (_settingsSubs.containsKey(doctorId)) {
       return;
     }
-    _settingsSubs[doctorId] = watchBookingSettingsUsecase(params: doctorId).listen((
-      Either<Failure, BookingSettings> r,
+    _settingsSubs[doctorId] = policy.watchFor(branchId: branchId, doctorId: doctorId).listen((
+      BookingSettings s,
     ) {
-      if (!isClosed) {
-        r.fold((_) {}, (BookingSettings s) {
-          emit(state.copyWith(settings: <String, BookingSettings>{...state.settings, doctorId: s}));
-        });
+      if (!isClosed && state.settings[doctorId] != s) {
+        emit(state.copyWith(settings: <String, BookingSettings>{...state.settings, doctorId: s}));
       }
-    });
+    }, onError: (_) {});
   }
 
   void _ensureDoctor() {
@@ -333,9 +375,10 @@ class QueueCubit extends Cubit<QueueState> {
         ),
       ),
       (TicketEntity t) {
-        final List<TicketEntity> waiting = state.waiting(a.doctorId);
-        final List<TicketEntity> withNew = QueueOrder.of(
-          <TicketEntity>[...waiting.where((TicketEntity x) => x.id != t.id), t],
+        // The place in the same line the Desk shows (called patients go first).
+        final List<TicketEntity> withNew = QueueLine.of(
+          <TicketEntity>[...state.tickets.where((TicketEntity x) => x.id != t.id), t],
+          a.doctorId,
           state.settingsOf(a.doctorId).queueRule,
           state.nowMin,
         );
@@ -358,7 +401,7 @@ class QueueCubit extends Cubit<QueueState> {
 
   /// Shows a ticket just added elsewhere (the walk-in dialog) as the last arrival.
   void showArrival(TicketEntity t) {
-    final int before = state.waiting(t.doctorId).where((TicketEntity x) => x.id != t.id).length;
+    final int before = state.line(t.doctorId).where((TicketEntity x) => x.id != t.id).length;
     emit(
       state.copyWith(
         doctorId: () => t.doctorId,
@@ -374,6 +417,7 @@ class QueueCubit extends Cubit<QueueState> {
     ),
   );
 
+  /// "Call later" (the room changes go through [nextIn], [sendIn], [out] and [left]).
   Future<bool> stage(TicketEntity t, TicketStage s) => _run<Unit>(
     () => setTicketStageUsecase(
       params: StageParams(
@@ -438,8 +482,85 @@ class QueueCubit extends Cubit<QueueState> {
     ),
   );
 
+  // ---- the room: the same plan, writer and Undo as the Desk ---------------------------------
+
+  void _notice(QueueNotice n, {String? undo}) {
+    _undoTimer?.cancel();
+    emit(state.copyWith(notice: n, undoToken: () => undo, noticeSeq: state.noticeSeq + 1));
+    if (undo != null) {
+      _undoTimer = Timer(QueueSteps.undoWindow, () {
+        if (!isClosed && state.undoToken == undo) {
+          emit(state.copyWith(undoToken: () => null));
+        }
+      });
+    }
+  }
+
+  Future<bool> _room(RoomStepParams p, QueueNotice done) =>
+      _run<NextInResult>(() => roomStepUsecase(params: p), (NextInResult r) {
+        switch (r) {
+          case Done(:final String undo):
+            _notice(done, undo: undo);
+          case Changed():
+            _notice(QueueNotice.changed);
+          case QueueEmpty():
+            _notice(QueueNotice.queueEmpty);
+        }
+      });
+
+  NextInPlan _plan(String doctorId, {String? sendIn}) => planRoom(
+    tickets: state.tickets,
+    doctorId: doctorId,
+    expectedInRoomTicketId: QueueLine.inRoom(state.tickets, doctorId)?.id,
+    rule: state.settingsOf(doctorId).queueRule,
+    clinicMinute: state.nowMin,
+    sendIn: sendIn,
+  );
+
+  /// "Next in", exactly as on the Desk: the patient inside goes out (to "To pay") and the head of
+  /// the line (a called patient first) goes in.
+  Future<bool> nextIn(String doctorId) =>
+      _room(RoomStepParams.plan(member: member, plan: _plan(doctorId)), QueueNotice.nextIn);
+
+  /// "Send in" one chosen patient: like "Next in", but for this patient instead of the head.
+  Future<bool> sendIn(TicketEntity t) => _room(
+    RoomStepParams.plan(
+      member: member,
+      plan: _plan(t.doctorId, sendIn: t.id),
+    ),
+    QueueNotice.nextIn,
+  );
+
+  /// "Out", exactly as on the Desk: done, and listed in "To pay".
+  Future<bool> out(TicketEntity t) =>
+      _room(RoomStepParams.out(member: member, ticket: t), QueueNotice.out);
+
+  /// "Left": went home before going in; the booking counts as "did not come".
+  Future<bool> left(TicketEntity t) =>
+      _room(RoomStepParams.left(member: member, ticket: t), QueueNotice.left);
+
+  /// Undo of the last room change, within 5 seconds.
+  Future<bool> undoRoom() async {
+    final String? token = state.undoToken;
+    if (token == null) {
+      return false;
+    }
+    _undoTimer?.cancel();
+    emit(state.copyWith(undoToken: () => null));
+    final Either<Failure, bool> r = await undoRoomUsecase(params: (member: member, token: token));
+    if (isClosed) {
+      return false;
+    }
+    final bool ok = r.getOrElse(() => false);
+    if (!ok) {
+      _notice(QueueNotice.changed);
+    }
+    return ok;
+  }
+
   @override
   Future<void> close() async {
+    _undoTimer?.cancel();
     // Start every cancel at once, so the minute ticker stops at the same time as the lists.
     await Future.wait(<Future<void>>[
       for (final StreamSubscription<dynamic> s in <StreamSubscription<dynamic>>[

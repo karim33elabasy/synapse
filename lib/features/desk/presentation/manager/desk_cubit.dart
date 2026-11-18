@@ -177,7 +177,12 @@ class DeskCubit extends Cubit<DeskState> {
     if (s != null) {
       emit(
         state.copyWith(
-          doNow: doNow(s, state.branchSettings, workModeOf: state.workModeOf),
+          doNow: doNow(
+            s,
+            state.branchSettings,
+            workModeOf: state.workModeOf,
+            settingsOf: state.settingsOf,
+          ),
           toPay: toPay(s, workModeOf: state.workModeOf),
         ),
       );
@@ -214,7 +219,13 @@ class DeskCubit extends Cubit<DeskState> {
       return;
     }
     final String? shown = s.inRoomOf(doctorId)?.id;
-    final NextInPlan plan = planNextIn(s, doctorId, shown, rule: state.branchSettings.queueRule);
+    // The doctor's own queue_rule: the card shows this same next patient (and so does the Queue tab).
+    final NextInPlan plan = planNextIn(
+      s,
+      doctorId,
+      shown,
+      rule: state.settingsOf(doctorId).queueRule,
+    );
     _applyResult(await repo.applyNextIn(plan));
   }
 

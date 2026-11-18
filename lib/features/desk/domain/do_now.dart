@@ -2,6 +2,7 @@ import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
 /// The 11 kinds, in rank order (research R11).
 enum DoNowKind {
@@ -79,12 +80,15 @@ List<DoNowItem> doNow(
   DeskSnapshot s,
   BookingSettings settings, {
   String Function(String doctorId)? workModeOf,
+  BookingSettings Function(String doctorId)? settingsOf,
 }) {
+  BookingSettings of(String doctorId) => settingsOf?.call(doctorId) ?? settings;
   final List<DoNowItem> out = <DoNowItem>[];
   final Set<String> readyDoctors = <String>{};
 
   for (final DoctorLite d in s.doctors) {
-    final bool waiting = s.ticketsOf(d.id, TicketStatus.waiting).isNotEmpty;
+    // Called patients count: they are still to go in (the same line as the Queue tab).
+    final bool waiting = QueueLine.count(s.tickets, d.id) > 0;
     final signal = s.signalOf(d.id);
     if (signal != null && waiting) {
       readyDoctors.add(d.id);
@@ -103,8 +107,12 @@ List<DoNowItem> doNow(
     if (readyDoctors.contains(d.id) || s.inRoomOf(d.id) != null) {
       continue;
     }
-    final List<TicketEntity> waiting = s.ticketsOf(d.id, TicketStatus.waiting);
-    if (waiting.isNotEmpty && s.ticketsOf(d.id, TicketStatus.called).isEmpty) {
+    // Nobody inside and someone still to go in (waiting, or called by the Queue tab).
+    final List<TicketEntity> waiting = <TicketEntity>[
+      ...s.ticketsOf(d.id, TicketStatus.called),
+      ...s.ticketsOf(d.id, TicketStatus.waiting),
+    ];
+    if (waiting.isNotEmpty) {
       out.add(
         DoNowItem(
           kind: DoNowKind.roomEmpty,
@@ -138,7 +146,7 @@ List<DoNowItem> doNow(
     if (t.status != TicketStatus.waiting || t.arrivedAt == null) {
       continue;
     }
-    if (s.now.difference(t.arrivedAt!).inMinutes > settings.waitLimitMin) {
+    if (s.now.difference(t.arrivedAt!).inMinutes > of(t.doctorId).waitLimitMin) {
       out.add(
         DoNowItem(
           kind: DoNowKind.longWait,
@@ -155,7 +163,7 @@ List<DoNowItem> doNow(
     final int? start = a.startsMin;
     if ((a.status == AppointmentStatus.booked || a.status == AppointmentStatus.confirmed) &&
         start != null &&
-        s.clinicMinute > start + settings.lateAfterMin) {
+        s.clinicMinute > start + of(a.doctorId).lateAfterMin) {
       out.add(
         DoNowItem(
           kind: DoNowKind.lateArrival,

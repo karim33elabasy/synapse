@@ -1153,8 +1153,21 @@ abstract class AppRouter {
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
                 BlocProvider<QueueCubit>(
-                  create: (_) => _queueCubit(c, lock)..start(),
-                  child: QueueScreen(canManage: lock && _can(c, Permission.queueManage)),
+                  // `?doctor=<id>` (from a Desk card) opens that doctor's line.
+                  create: (_) {
+                    final QueueCubit q = _queueCubit(c, lock)..start();
+                    final String doctor = s.uri.queryParameters['doctor'] ?? '';
+                    if (doctor.isNotEmpty) {
+                      q.chooseDoctor(doctor);
+                    }
+                    return q;
+                  },
+                  child: QueueScreen(
+                    canManage: lock && _can(c, Permission.queueManage),
+                    initialTab: (s.uri.queryParameters['doctor'] ?? '').isEmpty
+                        ? QueueTab.arrivals
+                        : QueueTab.queue,
+                  ),
                 ),
               ),
             ),
@@ -1285,7 +1298,7 @@ abstract class AppRouter {
     watchQueueUsecase: getIt(),
     watchQueueMovesUsecase: getIt(),
     watchDoctorsUsecase: getIt(),
-    watchBookingSettingsUsecase: getIt(),
+    policy: getIt(),
     reconcileTicketsUsecase: getIt(),
     arriveUsecase: getIt(),
     undoArrivalUsecase: getIt(),
@@ -1293,6 +1306,8 @@ abstract class AppRouter {
     setTicketStageUsecase: getIt(),
     moveTicketUsecase: getIt(),
     setUrgentUsecase: getIt(),
+    roomStepUsecase: getIt(),
+    undoRoomUsecase: getIt(),
   );
 
   static BookCubit _bookCubit(BuildContext context, bool lock) => BookCubit(

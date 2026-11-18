@@ -2,10 +2,10 @@ import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
-import 'package:synapse/features/queue/domain/rules/queue_rules.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
 /// Where a patient of the doctor's day stands.
-enum DayStage { inRoom, waiting, booked, done, left, noShow }
+enum DayStage { inRoom, called, waiting, booked, done, left, noShow }
 
 /// One line of "Dr X today".
 class DayRow {
@@ -37,21 +37,18 @@ class DayRow {
 /// order, who is still to come by time, then who is finished.
 List<DayRow> doctorDay(DeskSnapshot s, String doctorId, {QueueRule rule = QueueRule.firstDue}) {
   final List<DayRow> out = <DayRow>[];
-  String nameOf(TicketEntity t) =>
-      (t.patientName ?? '').isEmpty ? t.ticketNo : '${t.ticketNo} · ${t.patientName}';
+  final String Function(TicketEntity t) nameOf = ticketLabel;
 
   for (final TicketEntity t in s.ticketsOf(doctorId, TicketStatus.inRoom)) {
     out.add(DayRow(id: t.id, stage: DayStage.inRoom, name: nameOf(t), ticket: t));
   }
-  final List<TicketEntity> line = <TicketEntity>[
-    ...s.ticketsOf(doctorId, TicketStatus.called),
-    ...QueueOrder.of(s.ticketsOf(doctorId, TicketStatus.waiting), rule, s.clinicMinute),
-  ];
+  // The same line, in the same order, as the Desk card and the Queue tab.
+  final List<TicketEntity> line = QueueLine.of(s.tickets, doctorId, rule, s.clinicMinute);
   for (int i = 0; i < line.length; i++) {
     out.add(
       DayRow(
         id: line[i].id,
-        stage: DayStage.waiting,
+        stage: line[i].status == TicketStatus.called ? DayStage.called : DayStage.waiting,
         name: nameOf(line[i]),
         ticket: line[i],
         turn: i + 1,
@@ -88,8 +85,12 @@ List<DayRow> doctorDay(DeskSnapshot s, String doctorId, {QueueRule rule = QueueR
       );
     }
   }
+  // A patient who left has a ticket row already ("Left"); only those who never came are added.
+  final Set<String> withTicket = <String>{for (final TicketEntity t in s.tickets) t.appointmentId};
   for (final AppointmentEntity a in s.appts) {
-    if (a.doctorId == doctorId && a.status == AppointmentStatus.noShow) {
+    if (a.doctorId == doctorId &&
+        a.status == AppointmentStatus.noShow &&
+        !withTicket.contains(a.id)) {
       out.add(DayRow(id: a.id, stage: DayStage.noShow, name: a.patientName ?? '', appointment: a));
     }
   }

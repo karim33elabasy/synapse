@@ -13,6 +13,8 @@ import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/doctor_day.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
+import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/presentation/widgets/ticket_status.dart';
 
 /// "Dr X today": everyone the doctor has today, in order, with the row's action. It answers
 /// "who does Dr X have today?" without leaving the Desk, and stays live while it is open.
@@ -47,21 +49,23 @@ class DoctorDaySheet extends StatelessWidget {
   final ValueChanged<AppointmentEntity> onArrived;
   final VoidCallback onClose;
 
+  /// A ticket's stage reads with the same word and colour as on the Queue tab.
   (String, AppTone) _chip(DayRow r) => switch (r.stage) {
-    DayStage.inRoom => (DeskStrings.deskInRoom, AppTone.primary),
-    DayStage.waiting => (DeskStrings.deskStWaiting, AppTone.info),
+    DayStage.inRoom => ticketStatusLook(TicketStatus.inRoom),
+    DayStage.called => ticketStatusLook(TicketStatus.called),
+    DayStage.waiting => ticketStatusLook(TicketStatus.waiting),
     DayStage.booked =>
       r.late
           ? (DeskStrings.deskLateChip, AppTone.warning)
           : (DeskStrings.deskStBooked, AppTone.neutral),
-    DayStage.done => (DeskStrings.deskStDone, AppTone.success),
-    DayStage.left => (DeskStrings.deskStLeft, AppTone.warning),
+    DayStage.done => ticketStatusLook(TicketStatus.done),
+    DayStage.left => ticketStatusLook(TicketStatus.left),
     DayStage.noShow => (DeskStrings.deskStNoShow, AppTone.danger),
   };
 
   String _lead(DayRow r) {
     final int? starts = r.appointment?.startsMin ?? r.ticket?.bookedStartsMin;
-    if (r.stage == DayStage.waiting && r.turn != null) {
+    if ((r.stage == DayStage.waiting || r.stage == DayStage.called) && r.turn != null) {
       return DeskStrings.deskTurn.tr(args: <String>['${r.turn}']);
     }
     if (starts != null) {
@@ -72,7 +76,8 @@ class DoctorDaySheet extends StatelessWidget {
   }
 
   String? _sub(DayRow r, DateTime now) {
-    if (r.stage == DayStage.waiting && r.ticket?.arrivedAt != null) {
+    if ((r.stage == DayStage.waiting || r.stage == DayStage.called) &&
+        r.ticket?.arrivedAt != null) {
       final int m = now.difference(r.ticket!.arrivedAt!).inMinutes;
       return m <= 0 ? null : DeskStrings.deskWaitedMin.tr(args: <String>['$m']);
     }

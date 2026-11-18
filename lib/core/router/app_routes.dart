@@ -22,6 +22,10 @@ abstract class AppRoutes {
   // Slice 004 (booking and queue).
   static const String calendar = '/calendar';
   static const String queue = '/queue';
+
+  /// The Queue tab on one doctor's line (from a Desk card).
+  static String queueOf(String doctorId) =>
+      Uri(path: queue, queryParameters: <String, String>{'doctor': doctorId}).toString();
   static const String setup = '/setup';
 
   // Slice 005 (visit, invoice and collection).

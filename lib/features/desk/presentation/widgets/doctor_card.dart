@@ -6,7 +6,10 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/presentation/widgets/ticket_status.dart';
 
 /// One doctor at the desk: who is in, who is next, and the two buttons that move the room.
 /// Neither button waits for paperwork: "Out" sends the patient to "To pay" and frees the room.
@@ -29,6 +32,8 @@ class DoctorCard extends StatelessWidget {
     this.onOpenDay,
     this.selected = false,
     this.enterHint = false,
+    this.nextCalled = false,
+    this.onOpenQueue,
     super.key,
   });
 
@@ -61,6 +66,12 @@ class DoctorCard extends StatelessWidget {
 
   /// Shows that Enter presses "Next in" on this card.
   final bool enterHint;
+
+  /// The next patient was already called (from the Queue tab) and is on the way in.
+  final bool nextCalled;
+
+  /// Opens this doctor's line in the Queue tab (moves, urgent, call later, undo arrival).
+  final VoidCallback? onOpenQueue;
 
   @override
   Widget build(BuildContext context) {
@@ -122,9 +133,16 @@ class DoctorCard extends StatelessWidget {
                 AppButton(
                   key: ValueKey<String>('doctor_day_$doctorId'),
                   label: DeskStrings.deskCardToday.tr(),
-                  icon: AppIcons.queue,
+                  icon: AppIcons.calendar,
                   variant: AppButtonVariant.ghost,
                   onPressed: onOpenDay,
+                ),
+              if (onOpenQueue != null)
+                AppIconButton(
+                  key: ValueKey<String>('doctor_queue_$doctorId'),
+                  icon: AppIcons.queue,
+                  tooltip: DeskStrings.deskOpenQueue.tr(),
+                  onPressed: onOpenQueue,
                 ),
             ],
           ),
@@ -140,11 +158,18 @@ class DoctorCard extends StatelessWidget {
           ),
           Wrap(
             spacing: AppSizes.s12,
+            runSpacing: AppSizes.s4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               if (next.isNotEmpty)
                 Text(
                   DeskStrings.deskNext.tr(args: <String>[next]),
                   style: context.type.caption.copyWith(color: c.textPrimary),
+                ),
+              if (next.isNotEmpty && nextCalled)
+                TicketStatusChip(
+                  key: ValueKey<String>('doctor_next_called_$doctorId'),
+                  status: TicketStatus.called,
                 ),
               Text(
                 DeskStrings.deskWaiting.tr(args: <String>['$waiting']),

@@ -2295,3 +2295,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `setup.pages.finish.book_done` | أول ميعاد اتحجز. | The first appointment is booked. |
 | `setup.banner_next` | اللي بعده: {} | Next: {} |
 | `setup.banner_missing` | لسه ناقص: {} | Still missing: {} |
+| `desk.st.called` | اتنادى | Called |
+| `desk.send_in` | دخّليه | Send in |
+| `desk.marked_left` | اتسجل إنه مشي — الحجز اتحسب ماجاش | Marked as left — the booking counts as did not come |
+| `desk.open_queue` | افتحي الدكتور ده في شاشة الدور | Open this doctor in the Queue screen |

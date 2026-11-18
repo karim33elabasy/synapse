@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/queue_strings.dart';
 import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -37,14 +38,25 @@ import 'package:synapse/features/patients/presentation/widgets/patient_alert_str
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
+import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/presentation/manager/queue_cubit.dart';
 import 'package:synapse/features/queue/presentation/queue_factory.dart';
+import 'package:synapse/features/queue/presentation/queue_money.dart';
 import 'package:synapse/features/queue/presentation/walk_in_sheet.dart';
+import 'package:synapse/features/queue/presentation/widgets/ticket_status.dart';
 
 enum QueueTab { arrivals, queue, done }
 
-/// Opens the walk-in sheet from anywhere a [QueueFactory] is provided (Ctrl+Shift+W).
-Future<TicketEntity?> openWalkInSheet(BuildContext context, {String? doctorId}) async {
+/// Adds a walk-in from anywhere a [QueueFactory] is provided: the Desk (F2), the Queue tab and the
+/// shell (F4, Ctrl+Shift+W) all run this one flow. The sheet, then "Added Mona — A-12", then the
+/// walk-in's money step ([money], the Desk injects its own for tests). [onAdded] runs before the
+/// money step, so the new ticket shows at once.
+Future<TicketEntity?> openWalkInSheet(
+  BuildContext context, {
+  String? doctorId,
+  MoneyPrompt money = promptWalkInMoney,
+  ValueChanged<TicketEntity>? onAdded,
+}) async {
   final QueueFactory? f = readOptional<QueueFactory>(context);
   if (f == null || !f.canManage) {
     return null;
@@ -55,24 +67,39 @@ Future<TicketEntity?> openWalkInSheet(BuildContext context, {String? doctorId}) 
     doctorId: doctorId,
     onNewPatient: newPatientCallback(context),
   );
-  if (t != null && context.mounted) {
-    AppToast.show(context, message: t.ticketNo, tone: AppTone.success);
+  if (t == null || !context.mounted) {
+    return t;
   }
+  onAdded?.call(t);
+  AppToast.show(
+    context,
+    message: DeskStrings.deskWalkInAdded.tr(args: <String>[t.patientName ?? '', t.ticketNo]),
+    tone: AppTone.success,
+  );
+  // A walk-in pays when added, the same way a booked patient pays on arrival.
+  await money(context, contactId: t.contactId, appointmentId: t.appointmentId);
   return t;
 }
 
 /// The queue: arrivals, each doctor's queue, and today's done list (specs/004 ui-contract "Queue").
+///
+/// The Desk is reception's main screen; this is the detailed per-doctor view (moves, urgent, call
+/// later, undo arrival). Both read the same line ([QueueLine]) and move the room through the same
+/// writer with the same words, so whatever is done here shows on the Desk at once and the other way.
 class QueueScreen extends StatefulWidget {
-  const QueueScreen({this.canManage = true, super.key});
+  const QueueScreen({this.canManage = true, this.initialTab = QueueTab.arrivals, super.key});
 
   final bool canManage;
+
+  /// The Queue tab opens from a Desk card on that doctor's line.
+  final QueueTab initialTab;
 
   @override
   State<QueueScreen> createState() => _QueueScreenState();
 }
 
 class _QueueScreenState extends State<QueueScreen> {
-  QueueTab _tab = QueueTab.arrivals;
+  late QueueTab _tab = widget.initialTab;
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
@@ -92,17 +119,48 @@ class _QueueScreenState extends State<QueueScreen> {
     }
   }
 
-  Future<void> _walkIn(QueueState s) async {
-    final TicketEntity? t = await openWalkInSheet(context, doctorId: s.doctorId);
-    if (t != null && mounted) {
-      _cubit.showArrival(t);
-      // A walk-in pays when added, the same way a booked patient pays on arrival.
-      await promptArrivalMoney(context, contactId: t.contactId, appointmentId: t.appointmentId);
+  Future<void> _walkIn(QueueState s) =>
+      openWalkInSheet(context, doctorId: s.doctorId, onAdded: _cubit.showArrival);
+
+  /// The same toast and the same 5-second Undo as the Desk after a room change.
+  void _onNotice(BuildContext context, QueueState s) {
+    void undoable(String message) {
+      if (s.undoToken != null) {
+        AppToast.show(
+          context,
+          message: message.tr(),
+          actionLabel: DeskStrings.deskUndo.tr(),
+          onAction: () => unawaited(_cubit.undoRoom()),
+        );
+      }
+    }
+
+    switch (s.notice) {
+      case QueueNotice.none:
+        return;
+      case QueueNotice.nextIn:
+        undoable(DeskStrings.deskNextIn);
+      case QueueNotice.out:
+        undoable(DeskStrings.deskMovedOut);
+      case QueueNotice.left:
+        undoable(DeskStrings.deskMarkedLeft);
+      case QueueNotice.changed:
+        AppToast.show(context, message: DeskStrings.deskAlreadyChanged.tr(), tone: AppTone.warning);
+      case QueueNotice.queueEmpty:
+        AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<QueueCubit, QueueState>(
+      listenWhen: (QueueState a, QueueState b) => a.noticeSeq != b.noticeSeq,
+      listener: _onNotice,
+      child: _screen(context),
+    );
+  }
+
+  Widget _screen(BuildContext context) {
     return BlocConsumer<QueueCubit, QueueState>(
       listenWhen: (QueueState a, QueueState b) => b.failure != null && a.failure != b.failure,
       listener: (BuildContext context, QueueState s) =>
@@ -115,6 +173,11 @@ class _QueueScreenState extends State<QueueScreen> {
                 unawaited(_cubit.callNext(s.doctorId!));
               }
             },
+            // The Desk's Undo key undoes the last room change here too.
+            const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () =>
+                unawaited(_cubit.undoRoom()),
+            const SingleActivator(LogicalKeyboardKey.keyZ, meta: true): () =>
+                unawaited(_cubit.undoRoom()),
           },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,11 +345,12 @@ class _QueueScreenState extends State<QueueScreen> {
     final List<DoctorEntity> doctors = s.queueDoctors;
     final String? id = s.doctorId;
     if (doctors.isEmpty || id == null) {
-      return AppEmptyState(icon: AppIcons.queue, title: QueueStrings.emptyQueue.tr());
+      return AppEmptyState(icon: AppIcons.queue, title: DeskStrings.deskQueueEmpty.tr());
     }
     final List<TicketEntity> waiting = s.waiting(id);
     final List<TicketEntity> called = s.called(id);
     final List<TicketEntity> inRoom = s.inRoom(id);
+    final bool canMoveRoom = called.isNotEmpty || waiting.isNotEmpty || inRoom.isNotEmpty;
     return ListView(
       children: <Widget>[
         Row(
@@ -297,9 +361,9 @@ class _QueueScreenState extends State<QueueScreen> {
                 key: const ValueKey<String>('queue_doctor'),
                 label: QueueStrings.doctor.tr(),
                 items: doctors,
-                // Each doctor's count, so patients in another doctor's queue are never out of sight.
+                // Each doctor's line count, the same number as "waiting N" on the Desk card.
                 labelOf: (DoctorEntity d) {
-                  final int n = s.liveCount(d.id);
+                  final int n = s.lineCount(d.id);
                   return n == 0 ? d.displayName : '${d.displayName} ($n)';
                 },
                 value: doctors.where((DoctorEntity d) => d.id == id).firstOrNull,
@@ -307,45 +371,49 @@ class _QueueScreenState extends State<QueueScreen> {
                 onChanged: (DoctorEntity d) => _cubit.chooseDoctor(d.id),
               ),
             ),
-            if (widget.canManage)
+            if (widget.canManage) ...<Widget>[
               AppButton(
                 key: const ValueKey<String>('call_next'),
                 label: QueueStrings.callNext.tr(),
+                variant: AppButtonVariant.secondary,
                 size: AppButtonSize.lg,
                 shortcutHint: 'Ctrl+Enter',
                 onPressed: waiting.isEmpty || s.busy ? null : () => unawaited(_cubit.callNext(id)),
               ),
+              // The Desk card's own button: the patient inside goes out, the next one goes in.
+              AppButton(
+                key: const ValueKey<String>('queue_next_in'),
+                label: DeskStrings.deskNextIn.tr(),
+                size: AppButtonSize.lg,
+                onPressed: !canMoveRoom || s.busy ? null : () => unawaited(_cubit.nextIn(id)),
+              ),
+            ],
           ],
         ),
         const SizedBox(height: AppSizes.s16),
-        _group(context, QueueStrings.groupCalled.tr(), <Widget>[
-          for (final TicketEntity t in called)
-            _row(context, t, null, <Widget>[
-              _action(
-                'in_room',
-                t,
-                QueueStrings.actionInRoom,
-                () => _cubit.stage(t, TicketStage.inRoom),
-              ),
-              _action(
-                'later',
-                t,
-                QueueStrings.actionCalledLater,
-                () => _cubit.stage(t, TicketStage.calledLater),
-              ),
-              _action('left', t, QueueStrings.actionLeft, () => _cubit.stage(t, TicketStage.left)),
-            ]),
-        ]),
-        _group(context, QueueStrings.groupInRoom.tr(), <Widget>[
+        _group(context, DeskStrings.deskInRoom.tr(), <Widget>[
           for (final TicketEntity t in inRoom)
             _row(context, t, null, <Widget>[
-              _action('done', t, QueueStrings.actionDone, () => _cubit.stage(t, TicketStage.done)),
+              _action('out', t, DeskStrings.deskOut, () => _cubit.out(t)),
             ]),
         ]),
-        _group(context, QueueStrings.groupWaiting.tr(), <Widget>[
-          if (waiting.isEmpty) Text(QueueStrings.emptyQueue.tr(), style: context.type.caption),
+        _group(context, DeskStrings.deskStCalled.tr(), <Widget>[
+          for (int i = 0; i < called.length; i++)
+            _row(context, called[i], i + 1, <Widget>[
+              _action('in_room', called[i], DeskStrings.deskSendIn, () => _cubit.sendIn(called[i])),
+              _action(
+                'later',
+                called[i],
+                QueueStrings.actionCalledLater,
+                () => _cubit.stage(called[i], TicketStage.calledLater),
+              ),
+              _action('left', called[i], DeskStrings.deskStLeft, () => _cubit.left(called[i])),
+            ]),
+        ]),
+        _group(context, DeskStrings.deskStWaiting.tr(), <Widget>[
+          if (waiting.isEmpty) Text(DeskStrings.deskQueueEmpty.tr(), style: context.type.caption),
           for (int i = 0; i < waiting.length; i++)
-            _row(context, waiting[i], i + 1, <Widget>[
+            _row(context, waiting[i], called.length + i + 1, <Widget>[
               if (i > 0)
                 _action('up', waiting[i], QueueStrings.actionMoveUp, () => _move(waiting[i], -1)),
               if (i < waiting.length - 1)
@@ -364,9 +432,10 @@ class _QueueScreenState extends State<QueueScreen> {
               _action(
                 'in_room',
                 waiting[i],
-                QueueStrings.actionInRoom,
-                () => _cubit.stage(waiting[i], TicketStage.inRoom),
+                DeskStrings.deskSendIn,
+                () => _cubit.sendIn(waiting[i]),
               ),
+              _action('left', waiting[i], DeskStrings.deskStLeft, () => _cubit.left(waiting[i])),
             ]),
         ]),
       ],
@@ -421,9 +490,11 @@ class _QueueScreenState extends State<QueueScreen> {
     );
   }
 
-  Widget _row(BuildContext context, TicketEntity t, int? place, List<Widget> actions) {
+  /// [turn] is the place in the line, counted as on the Desk (called patients first).
+  Widget _row(BuildContext context, TicketEntity t, int? turn, List<Widget> actions) {
     final String sub = <String>[
-      if (t.bookingNo != null) '#${t.bookingNo}' else if (place != null) '#$place',
+      if (turn != null) DeskStrings.deskTurn.tr(args: <String>['$turn']),
+      if (t.bookingNo != null) '#${t.bookingNo}',
       QueueStrings.dueAt.tr(args: <String>[clockText(t.dueKey.floor())]),
     ].join(' · ');
     return Padding(
@@ -466,7 +537,7 @@ class _QueueScreenState extends State<QueueScreen> {
         for (final TicketEntity t in done)
           AppListTile(
             key: ValueKey<String>('done_${t.id}'),
-            title: '${t.ticketNo} · ${t.patientName ?? ''}',
+            title: ticketLabel(t),
             subtitle: Text(s.doctorName(t.doctorId), style: context.type.caption),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -487,14 +558,7 @@ class _QueueScreenState extends State<QueueScreen> {
                       appointmentId: t.appointmentId,
                     ),
                   ),
-                AppStatusChip(
-                  label:
-                      (t.status == TicketStatus.left
-                              ? QueueStrings.actionLeft
-                              : BookingStrings.statusDone)
-                          .tr(),
-                  tone: t.status == TicketStatus.left ? AppTone.warning : AppTone.success,
-                ),
+                TicketStatusChip(status: t.status),
               ],
             ),
           ),

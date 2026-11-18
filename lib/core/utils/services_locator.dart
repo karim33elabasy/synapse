@@ -348,7 +348,13 @@ void registerDependencies({
   getIt.registerLazySingleton(() => LocalDeskDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton<DeskRepository>(() => DeskRepositoryImpl(getIt()));
   getIt.registerLazySingleton<RoomRepository>(
-    () => RoomRepositoryImpl(db: getIt(), desk: getIt(), identity: getIt(), clock: getIt()),
+    () => RoomRepositoryImpl(
+      db: getIt(),
+      desk: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      policy: getIt(),
+    ),
   );
   getIt.registerLazySingleton(
     () => LocalConflictsDatasource(
@@ -421,6 +427,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => UndoArrivalUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => CallNextUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetTicketStageUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RoomStepUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => UndoRoomUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MoveTicketUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetUrgentUsecase(repo: getIt()));
   getIt.registerLazySingleton(
