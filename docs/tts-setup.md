@@ -165,3 +165,13 @@ official onnxruntime 1.22.0 dylib, which `macos/Podfile` installs:
   still applies) and the log says `tts: automatic tashkeel is off on this device`.
 - To change the version: set `ORT_VERSION` and `:sha256` in the podspec
   (`sha256sum microsoft.ml.onnxruntime.<v>.nupkg`), then run `pod install` in `macos/`.
+
+## Android and iOS: onnxruntime for automatic tashkeel
+
+- **Android:** nothing extra. The sherpa-onnx Android packages ship `libonnxruntime.so` with a
+  public `OrtGetApiBase`, which `ort_tashkeel.dart` opens by name.
+- **iOS:** the sherpa-onnx iOS framework keeps its onnxruntime private, so `ios/Podfile` adds the
+  official static `onnxruntime-c` pod (1.20.0, iOS 13+). `ios/Runner/AppDelegate.swift` calls
+  `OrtGetApiBase()` once at launch (declared in `Runner-Bridging-Header.h`), which keeps it linked
+  and exported, and Dart finds it with `DynamicLibrary.process()`. If it can't be found, the voices
+  still speak without automatic tashkeel.

@@ -7,6 +7,9 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Keeps onnxruntime linked into the app (automatic Arabic tashkeel for voice calls); Dart
+    // looks it up by name at run time.
+    _ = OrtGetApiBase()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

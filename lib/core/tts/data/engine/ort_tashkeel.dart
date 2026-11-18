@@ -37,7 +37,7 @@ class OrtTashkeel {
       final String frameworks = File(Platform.resolvedExecutable).parent.parent.path;
       return DynamicLibrary.open('$frameworks/Frameworks/libonnxruntime.dylib');
     }
-    // iOS links onnxruntime into the app.
+    // iOS links the official onnxruntime into the app (ios/Podfile, AppDelegate.swift).
     return DynamicLibrary.process();
   }
 
