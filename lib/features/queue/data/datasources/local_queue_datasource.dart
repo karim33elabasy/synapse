@@ -85,10 +85,19 @@ class LocalQueueDatasource {
     String? lateReason,
   }) async {
     final String date = _today;
-    final int serial = await numbering.nextTicketSerial(tx, date);
-    final String no = TicketNumber.format(identity.deviceCode, serial);
     final String at = _stamp;
-    final String id = await tx.insert(Tables.queueTickets, <String, Object?>{
+    // One live ticket per booking (server key queue_tickets_appointment_live_key): a booking whose
+    // arrival was undone gets its old ticket back (same number when it is the same day) instead of
+    // a second one the server would refuse.
+    final DbRow? old = await tx.getOptional(
+      'SELECT id, date, ticket_no FROM ${Tables.queueTickets} '
+      "WHERE appointment_id = ? AND status = 'undone' AND deleted_at IS NULL",
+      <Object?>[a.id],
+    );
+    final String no = old != null && old['date'] == date
+        ? old['ticket_no']! as String
+        : TicketNumber.format(identity.deviceCode, await numbering.nextTicketSerial(tx, date));
+    final Map<String, Object?> row = <String, Object?>{
       QueueTicketsCols.appointmentId: a.id,
       QueueTicketsCols.branchId: a.branchId,
       QueueTicketsCols.doctorId: a.doctorId,
@@ -101,10 +110,20 @@ class LocalQueueDatasource {
       QueueTicketsCols.pinned: 0,
       QueueTicketsCols.status: TicketStatus.waiting.value,
       QueueTicketsCols.arrivedAt: at,
+      QueueTicketsCols.calledAt: null,
+      QueueTicketsCols.inRoomAt: null,
+      QueueTicketsCols.doneAt: null,
       QueueTicketsCols.bookingNo: bookingNo,
       QueueTicketsCols.lateReason: lateReason,
       QueueTicketsCols.missCount: 0,
-    });
+    };
+    final String id;
+    if (old != null) {
+      id = old['id']! as String;
+      await tx.update(Tables.queueTickets, id, row);
+    } else {
+      id = await tx.insert(Tables.queueTickets, row);
+    }
     await tx.insertEvent(
       contactId: a.contactId,
       typeKey: 'patient_arrived',
