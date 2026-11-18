@@ -198,9 +198,9 @@ class _Worker {
           ortLibrary: m['ort'] as String?,
         );
       } on Object catch (e) {
-        // Automatic tashkeel needs onnxruntime's C API, which the macOS and iOS sherpa-onnx
-        // library keeps private. The voices still speak: names and call words come fully marked
-        // from the names dictionary, and other words are read as written.
+        // Automatic tashkeel needs onnxruntime's C API. Where it cannot be opened (an iOS build, or
+        // a Mac older than 13.3 for the bundled dylib) the voices still speak: names and call
+        // words come fully marked from the names dictionary, and other words are read as written.
         _tashkeel = null;
         return <String, Object?>{'tashkeel': false, 'tashkeelError': '$e'};
       }

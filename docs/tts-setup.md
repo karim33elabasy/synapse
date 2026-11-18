@@ -149,3 +149,19 @@ The tool uses the same pipeline and engine as the app (it reads `assets/tts` dir
 - *Checksum* error: the download or the copied file is incomplete or not the expected archive.
 - No sound but status *ready*: check the Windows output device; SoLoud uses the default device.
 - The web build never speaks (by design).
+
+## macOS: onnxruntime for automatic tashkeel
+
+The sherpa-onnx macOS library has onnxruntime built in but keeps its C API private, so
+libtashkeel cannot use it. `macos/onnxruntime_mac/onnxruntime_mac.podspec` adds Microsoft's
+official onnxruntime 1.22.0 dylib, which `macos/Podfile` installs:
+
+- `pod install` downloads the `Microsoft.ML.OnnxRuntime` NuGet package (about 120 MB, once,
+  checked against its SHA-256 and then cached by CocoaPods). It joins the arm64 and x86_64
+  builds into one universal `libonnxruntime.dylib` (about 70 MB) and embeds it in
+  `SYNAPSE.app/Contents/Frameworks`.
+- `ort_tashkeel.dart` opens it from there. The dylib needs macOS 13.3 or later. On an older Mac,
+  or if it is missing, the voices still speak without automatic tashkeel (the names dictionary
+  still applies) and the log says `tts: automatic tashkeel is off on this device`.
+- To change the version: set `ORT_VERSION` and `:sha256` in the podspec
+  (`sha256sum microsoft.ml.onnxruntime.<v>.nupkg`), then run `pod install` in `macos/`.

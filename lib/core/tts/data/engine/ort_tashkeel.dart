@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:ffi';
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
@@ -31,7 +31,13 @@ class OrtTashkeel {
     if (Platform.isWindows) {
       return DynamicLibrary.open('onnxruntime.dll');
     }
-    // macOS and iOS link onnxruntime into the sherpa-onnx library of the app.
+    if (Platform.isMacOS) {
+      // The official onnxruntime dylib that the onnxruntime_mac pod embeds (macos/Podfile);
+      // the copy inside the sherpa-onnx library is private.
+      final String frameworks = File(Platform.resolvedExecutable).parent.parent.path;
+      return DynamicLibrary.open('$frameworks/Frameworks/libonnxruntime.dylib');
+    }
+    // iOS links onnxruntime into the app.
     return DynamicLibrary.process();
   }
 

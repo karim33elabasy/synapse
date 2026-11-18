@@ -30,6 +30,8 @@ target 'Runner' do
   use_frameworks!
 
   flutter_install_all_macos_pods File.dirname(File.realpath(__FILE__))
+  # Official onnxruntime for automatic Arabic tashkeel (see onnxruntime_mac/onnxruntime_mac.podspec).
+  pod 'onnxruntime_mac', :podspec => 'onnxruntime_mac/onnxruntime_mac.podspec'
   target 'RunnerTests' do
     inherit! :search_paths
   end
