@@ -712,3 +712,20 @@ results so everything rolls back.
 | 2026-11-18 | visit flow | Follow-up fee free / reduced / full, doctor's own follow-up rule, old dues at checkout: 1 migration (apply it), sync config extended |
 | 2026-11-18 | beta | Migration `follow_up_fee_full` applied to dev: follow-up fee `full`, `doctors.follow_up` (the doctor's own rule), `money.old_dues_at_checkout`. Deploy `powersync/sync-config.yaml` (doctors sync `follow_up`). Open: the server does not yet refuse an advance booking for a walk-in-only doctor (the app does) |
 | 2026-11-18 | beta | Migration `walk_in_only_guard` applied to dev (applied twice while refining: `walk_in_only_guard`, `walk_in_only_guard_follow_up`; the file holds the final body). A before-insert trigger on `appointments` refuses a booking ahead (P0001 `walk_in_only`) when the doctor's resolved policy is `walk_in`, with the clinic's old `settings.booking.mode` as the institution fallback. Walk-ins (`kind = 'walk_in'` or `booking_mode = 'walk_in'`, which a walk-in follow-up uses) and urgent visits pass. Checked as the receptionist in a rolled-back block: booking ahead refused, walk-in accepted. Note: the dev test clinic's `booking.mode` is `walk_in`, so phone booking is refused there until a policy is set |
+
+## Doctor absence, first slice (specs/011)
+
+- Table `doctor_day_status`: one live row per (org, branch, doctor, date) — `status` available / closed /
+  limited / leaves_at / absent, `max_bookings` (1–500, limited), `leaves_at` ("HH:MM", leaves_at),
+  `reason_code` emergency / sick / other (absent; `other` needs `reason_text`). The app makes the id
+  (`uuid v5(org, 'doctor_day|branch|doctor|date')`) so two PCs write the same row. RLS select by
+  `my_org_ids()`, no write policies: written only through `merge_row` (`appointments.manage`).
+  In the publication and in `powersync/sync-config.yaml` (the owner deploys it).
+- Trigger `appointments_doctor_day` (before insert on `appointments`, `_appointment_doctor_day_guard`):
+  a NEW appointment is refused with P0001 `doctor_day_closed` (closed or absent), `doctor_day_full`
+  (limited: the day's non-cancelled appointments ≥ max) or `doctor_leaves_early` (a clock time at or
+  after `leaves_at`, or a walk-in after it in clinic time). Urgent visits pass unless the doctor is
+  absent. Updates (moves, cancels) are never refused here.
+- Audit: entity `doctor_day_status`, actions `doctor_day_status_set` and `queue_doctor_changed` (a
+  waiting patient moved to another doctor's queue), added to the live checks by reading them.
+| 2026-11-18 | 011 | Migration `20261123300000_doctor_day_status` applied to dev: table `doctor_day_status` (RLS, publication, merge_row whitelist with `appointments.manage`), booking guard trigger `appointments_doctor_day`, audit entity/actions. Checked as the receptionist in a rolled-back block: closed → walk-in refused `doctor_day_closed`; limited at the day's count → `doctor_day_full`; absent → even urgent refused; absent without a reason refused by the check; back to available → walk-in accepted; audit rows `doctor_day_status_set` and `queue_doctor_changed` accepted. Deploy `powersync/sync-config.yaml` |

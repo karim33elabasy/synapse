@@ -13,6 +13,7 @@ import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/device_registration_cols.dart';
 import 'package:synapse/core/db/cols/device_settings_cols.dart';
 import 'package:synapse/core/db/cols/devices_cols.dart';
+import 'package:synapse/core/db/cols/doctor_day_status_cols.dart';
 import 'package:synapse/core/db/cols/doctors_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
 import 'package:synapse/core/db/cols/local_counters_cols.dart';
@@ -401,6 +402,29 @@ const Schema appSchema = Schema(<Table>[
       Index('room_signals_day', <IndexedColumn>[
         IndexedColumn(RoomSignalsCols.doctorId),
         IndexedColumn(RoomSignalsCols.date),
+      ]),
+    ],
+  ),
+  Table(
+    Tables.doctorDayStatus,
+    <Column>[
+      Column.text(DoctorDayStatusCols.branchId),
+      Column.text(DoctorDayStatusCols.doctorId),
+      Column.text(DoctorDayStatusCols.date),
+      Column.text(DoctorDayStatusCols.status),
+      Column.integer(DoctorDayStatusCols.maxBookings),
+      Column.text(DoctorDayStatusCols.leavesAt),
+      Column.text(DoctorDayStatusCols.reasonCode),
+      Column.text(DoctorDayStatusCols.reasonText),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('doctor_day_status_day', <IndexedColumn>[
+        IndexedColumn(DoctorDayStatusCols.doctorId),
+        IndexedColumn(DoctorDayStatusCols.date),
       ]),
     ],
   ),

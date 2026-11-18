@@ -217,6 +217,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.doctorSchedules:
       case Tables.doctorPeriods:
       case Tables.roomSignals:
+      case Tables.doctorDayStatus:
       case Tables.appointments:
       case Tables.queueTickets:
       case Tables.paymentMethods:

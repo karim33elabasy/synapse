@@ -2414,3 +2414,69 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | Extra patient (over the limit) | حالة زيادة | حالة زيادة | حالة إضافية |
 | Cash day | يومية الخزنة | يومية الصندوق | يومية الصندوق |
 | Owner | صاحب العيادة | صاحب العيادة | المالك |
+| `doctors.day.state.working_now` | شغال دلوقتي | Working now |
+| `doctors.day.state.not_started` | لسه مابدأش | Not started yet |
+| `doctors.day.state.left` | مشي | Left |
+| `doctors.day.state.unavailable` | مش متاح النهارده | Not available today |
+| `doctors.day.state.closed` | الحجز مقفول | Bookings closed |
+| `doctors.day.chip.max` | أقصى عدد {} | Max {} |
+| `doctors.day.chip.leaves` | هيمشي {} | Leaves {} |
+| `doctors.day.load` | {} محجوزين · {} مستنيين | {} booked · {} waiting |
+| `doctors.day.act.stop` | وقّفي الحجز النهارده | Stop new bookings today |
+| `doctors.day.act.stop_hint` | مفيش حجز تاني، أو أقصى عدد، أو ميعاد مشيه | No more bookings, a maximum, or a leaving time |
+| `doctors.day.act.leaving` | هيمشي دلوقتي (طارئ) | Leaving now (emergency) |
+| `doctors.day.act.leaving_hint` | ننقل أو نلغي مرضاه وبعدين نكلّمهم | Move or cancel his patients, then call them |
+| `doctors.day.act.absent` | مش جاي النهارده | Not coming today |
+| `doctors.day.act.profile` | افتحي صفحته | Open profile |
+| `doctors.day.act.week` | جدول الأسبوع | Weekly schedule |
+| `doctors.day.act.back` | رجّعي الحجز النهارده | Back today: take patients again |
+| `doctors.day.stop.none` | مفيش حجز تاني | No more bookings |
+| `doctors.day.stop.max` | أقصى عدد | A maximum |
+| `doctors.day.stop.leaves` | هيمشي الساعة | Leaves at |
+| `doctors.day.stop.max_label` | أقصى عدد مرضى النهارده | Patients today, at most |
+| `doctors.day.stop.max_hint` | عنده {} النهارده | He already has {} today |
+| `doctors.day.stop.help` | الحجز والكشف من غير حجز على كل الأجهزة هيمشوا على كده على طول. المحجوزين بيفضلوا محجوزين. | Booking and walk-ins on every PC follow this at once. Patients already booked stay booked. |
+| `doctors.day.reason` | ليه؟ | Why? |
+| `doctors.day.reason_emergency` | ظرف طارئ | Emergency |
+| `doctors.day.reason_sick` | تعبان | Sick |
+| `doctors.day.reason_other` | سبب تاني | Other |
+| `doctors.day.reason_text` | السبب في كلمتين | The reason in a few words |
+| `doctors.day.written` | الدكتور معتذر – {} | Doctor absent – {} |
+| `doctors.day.affected_none` | مفيش مرضى باقيين النهارده. هنعلّم بس إن الدكتور مش متاح. | No patients are left today. The doctor is only marked not available. |
+| `doctors.day.here_now` | موجودين دلوقتي ({}) | Here now ({}) |
+| `doctors.day.to_come` | لسه جايين النهارده ({}) | Still to come today ({}) |
+| `doctors.day.for_all` | للكل | For all of them |
+| `doctors.day.dec.other` | دكتور تاني النهارده | Another doctor today |
+| `doctors.day.dec.other_queue` | دور دكتور تاني | Another doctor's queue |
+| `doctors.day.dec.later` | نفس الدكتور يوم تاني | Same doctor, another day |
+| `doctors.day.dec.cancel` | إلغاء الحجز | Cancel the booking |
+| `doctors.day.dec.home` | يروّح | Send home |
+| `doctors.day.doctor_pick` | أنهي دكتور | Which doctor |
+| `doctors.day.doctor_free` | {} · فاضي {} | {} · free {} |
+| `doctors.day.doctor_waiting` | {} · {} مستنيين | {} · {} waiting |
+| `doctors.day.doctor_none` | مفيش دكتور تاني شغال النهارده | No other doctor works today |
+| `doctors.day.row_same` | زي الكل | As for all |
+| `doctors.day.row_to` | لـ {} | To {} |
+| `doctors.day.row_no_choice` | من غير قرار: المريض ده هيفضل زي ما هو | No decision: this patient stays as is |
+| `doctors.day.no_places` | مفيش مواعيد فاضية في الأسبوعين الجايين | He has no free time in the next two weeks |
+| `doctors.day.apply` | نفّذي على {} مريض | Apply to {} patients |
+| `doctors.day.apply_none` | علّمي إنه مش متاح | Mark not available |
+| `doctors.day.call_title` | كلّمي المرضى دول | Call these patients |
+| `doctors.day.call_hint` | قولي لكل مريض اللي اتغيّر، وبعدين علّمي على المكالمة. | Tell each patient what changed, then mark the call. |
+| `doctors.day.res.cancelled` | اتلغى: الدكتور مش موجود النهارده | Cancelled: the doctor is away today |
+| `doctors.day.res.home` | روّح: الدكتور مش موجود النهارده | Sent home: the doctor is away today |
+| `doctors.day.res.doctor` | بقى مع {} | Now with {} |
+| `doctors.day.res.doctor_at` | بقى مع {} الساعة {} | Now with {} at {} |
+| `doctors.day.res.later` | اتنقل لـ {} | Moved to {} |
+| `doctors.day.res.failed` | ماتغيّرش: {} | Not changed: {} |
+| `doctors.day.call` | اتصلي | Call |
+| `doctors.day.told` | اتقاله | Told |
+| `doctors.day.no_answer` | مابيردّش | No answer |
+| `doctors.day.done` | تمام | Done |
+| `doctors.day.absence.no_place` | مفيش ميعاد أو مكان فاضي مع الدكتور ده | No free time or place with that doctor |
+| `booking.errors.doctor_day_closed` | الدكتور مش هياخد مرضى تاني النهارده. | The doctor takes no more patients today. |
+| `booking.errors.doctor_day_full` | الدكتور وصل لأقصى عدد النهارده. | The doctor's maximum for today is reached. |
+| `booking.errors.doctor_leaves_early` | الدكتور هيمشي قبل الميعاد ده النهارده. | The doctor leaves before that time today. |
+| `sync.reason.doctor_day_closed` | الحجز مع الدكتور اتقفل اليوم ده، أو الدكتور اتعلّم إنه مش متاح. | The doctor's bookings were closed for that day, or the doctor was marked not available. |
+| `sync.reason.doctor_day_full` | الدكتور كان وصل لأقصى عدد في اليوم ده. | The doctor's maximum for that day was already reached. |
+| `sync.reason.doctor_leaves_early` | الدكتور بيمشي قبل الميعاد ده في اليوم ده. | The doctor leaves before that time on that day. |

@@ -1,5 +1,6 @@
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/conflicts/domain/booking_conflict.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 
 /// A doctor working now, as the desk card needs them.
@@ -94,7 +95,11 @@ class DeskSnapshot {
     this.tomorrowAppts = const <AppointmentEntity>[],
     this.cashNotOpened = false,
     this.feeDue = false,
+    this.dayStatuses = const <String, DoctorDayStatus>{},
   });
+
+  /// Today's override per doctor id (closed, a maximum, leaves at, absent: specs/011).
+  final Map<String, DoctorDayStatus> dayStatuses;
 
   final DateTime now;
 

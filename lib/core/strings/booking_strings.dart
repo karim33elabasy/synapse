@@ -270,4 +270,7 @@ abstract class BookingStrings {
   static const String fuInheritSpecialty = 'booking.settings.fu_inherit_specialty';
   static const String fuInheritSpecialtyHint = 'booking.settings.fu_inherit_specialty_hint';
   static const String fuSummaryDays = 'booking.settings.fu_summary_days';
+  static const String errDoctorDayClosed = 'booking.errors.doctor_day_closed';
+  static const String errDoctorDayFull = 'booking.errors.doctor_day_full';
+  static const String errDoctorLeavesEarly = 'booking.errors.doctor_leaves_early';
 }

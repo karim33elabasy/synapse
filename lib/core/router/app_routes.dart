@@ -59,6 +59,9 @@ abstract class AppRoutes {
   static String roleOf(String id) => '/settings/roles/$id';
 
   static String doctorOf(String id) => '/doctors/$id';
+
+  /// The doctor's page opened on Working hours (the week).
+  static String doctorHoursOf(String id) => '/doctors/$id?tab=hours';
   static const String thisPc = '/settings/this-pc';
   static const String staff = '/settings/staff';
   static const String clinicSettings = '/settings/clinic';

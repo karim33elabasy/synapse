@@ -843,7 +843,10 @@
       "overbook_off": "Extra bookings are turned off for this doctor.",
       "immutable_field": "The booking type cannot be changed after it is made.",
       "stale_transition": "Already changed — refreshed.",
-      "walk_in_only": "This doctor sees patients in order of arrival and takes no booking ahead. Add the patient to the queue on the day instead."
+      "walk_in_only": "This doctor sees patients in order of arrival and takes no booking ahead. Add the patient to the queue on the day instead.",
+      "doctor_day_closed": "The doctor's bookings were closed for that day, or the doctor was marked not available.",
+      "doctor_day_full": "The doctor's maximum for that day was already reached.",
+      "doctor_leaves_early": "The doctor leaves before that time on that day."
     },
     "sheet": {
       "title": "Change that was not accepted",
@@ -1286,6 +1289,82 @@
       "schedule_from": "A dated schedule replaces the regular week between two dates, for example Ramadan hours or a summer timetable. This is the first day it applies.",
       "schedule_to": "The last day of the dated schedule. From the next day the regular week is used again.",
       "schedule_label": "A name for this schedule so you recognise it later. Optional. Example: \"Ramadan\"."
+    },
+    "day": {
+      "state": {
+        "working_now": "Working now",
+        "not_started": "Not started yet",
+        "left": "Left",
+        "unavailable": "Not available today",
+        "closed": "Bookings closed"
+      },
+      "chip": {
+        "max": "Max {}",
+        "leaves": "Leaves {}"
+      },
+      "load": "{} booked · {} waiting",
+      "act": {
+        "stop": "Stop new bookings today",
+        "stop_hint": "No more bookings, a maximum, or a leaving time",
+        "leaving": "Leaving now (emergency)",
+        "leaving_hint": "Move or cancel his patients, then call them",
+        "absent": "Not coming today",
+        "profile": "Open profile",
+        "week": "Weekly schedule",
+        "back": "Back today: take patients again"
+      },
+      "stop": {
+        "none": "No more bookings",
+        "max": "A maximum",
+        "leaves": "Leaves at",
+        "max_label": "Patients today, at most",
+        "max_hint": "He already has {} today",
+        "help": "Booking and walk-ins on every PC follow this at once. Patients already booked stay booked."
+      },
+      "reason": "Why?",
+      "reason_emergency": "Emergency",
+      "reason_sick": "Sick",
+      "reason_other": "Other",
+      "reason_text": "The reason in a few words",
+      "written": "Doctor absent – {}",
+      "affected_none": "No patients are left today. The doctor is only marked not available.",
+      "here_now": "Here now ({})",
+      "to_come": "Still to come today ({})",
+      "for_all": "For all of them",
+      "dec": {
+        "other": "Another doctor today",
+        "other_queue": "Another doctor's queue",
+        "later": "Same doctor, another day",
+        "cancel": "Cancel the booking",
+        "home": "Send home"
+      },
+      "doctor_pick": "Which doctor",
+      "doctor_free": "{} · free {}",
+      "doctor_waiting": "{} · {} waiting",
+      "doctor_none": "No other doctor works today",
+      "row_same": "As for all",
+      "row_to": "To {}",
+      "row_no_choice": "No decision: this patient stays as is",
+      "no_places": "He has no free time in the next two weeks",
+      "apply": "Apply to {} patients",
+      "apply_none": "Mark not available",
+      "call_title": "Call these patients",
+      "call_hint": "Tell each patient what changed, then mark the call.",
+      "res": {
+        "cancelled": "Cancelled: the doctor is away today",
+        "home": "Sent home: the doctor is away today",
+        "doctor": "Now with {}",
+        "doctor_at": "Now with {} at {}",
+        "later": "Moved to {}",
+        "failed": "Not changed: {}"
+      },
+      "call": "Call",
+      "told": "Told",
+      "no_answer": "No answer",
+      "done": "Done",
+      "absence": {
+        "no_place": "No free time or place with that doctor"
+      }
     }
   },
   "booking": {
@@ -1294,7 +1373,10 @@
       "outside_hours": "The doctor doesn't work at this time.",
       "period_full": "The period is full.",
       "same_day": "This patient is already booked today with this doctor.",
-      "walk_in_only": "This doctor sees patients in order of arrival: there is no booking ahead."
+      "walk_in_only": "This doctor sees patients in order of arrival: there is no booking ahead.",
+      "doctor_day_closed": "The doctor takes no more patients today.",
+      "doctor_day_full": "The doctor's maximum for today is reached.",
+      "doctor_leaves_early": "The doctor leaves before that time today."
     },
     "book": {
       "title": "Book an appointment",

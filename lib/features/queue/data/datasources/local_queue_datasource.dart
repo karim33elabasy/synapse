@@ -16,8 +16,10 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/doctors/data/models/doctor_day_status_model.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
+import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
 import 'package:synapse/features/queue/data/datasources/queue_sql.dart';
 import 'package:synapse/features/queue/data/models/ticket_model.dart';
@@ -196,6 +198,7 @@ class LocalQueueDatasource {
   Future<TicketEntity> addWalkIn(WalkInParams p) {
     return db.writeTransaction((DbTransaction tx) async {
       final ClinicNow now = _now;
+      await _checkDayStatus(tx, p.doctorId, p.branchId, now);
       final int? max = p.settings.maxPerPeriod;
       if (max != null && !p.overConfirmed) {
         final int count = await _countInPeriod(tx, p.doctorId, p.branchId, now);
@@ -264,6 +267,44 @@ class LocalQueueDatasource {
       await hooks?.arrived(tx, id);
       return t;
     });
+  }
+
+  /// Refuses a walk-in when reception closed the doctor's day, its maximum is reached, the doctor
+  /// has left, or is not available (specs/011). The server checks the same.
+  Future<void> _checkDayStatus(
+    DbTransaction tx,
+    String doctorId,
+    String branchId,
+    ClinicNow now,
+  ) async {
+    final String date = ScheduleModel.formatDate(now.date);
+    final DbRow? row = await tx.getOptional(DoctorDayStatusModel.one, <Object?>[
+      doctorId,
+      branchId,
+      date,
+    ]);
+    if (row == null) {
+      return;
+    }
+    final DbRow? n = await tx.getOptional(
+      'SELECT COUNT(*) AS n FROM ${Tables.appointments} WHERE doctor_id = ? AND branch_id = ? '
+      "AND date = ? AND status NOT IN ('cancelled', 'no_show') AND deleted_at IS NULL",
+      <Object?>[doctorId, branchId, date],
+    );
+    switch (DayStatusRules.refuseNew(
+      DoctorDayStatusModel.fromRow(row),
+      liveCount: (n?['n'] as num?)?.toInt() ?? 0,
+      nowMin: now.minutes,
+    )) {
+      case null:
+        return;
+      case DayRefusal.closed:
+        throw const DoctorDayClosedFailure();
+      case DayRefusal.full:
+        throw const DoctorDayFullFailure();
+      case DayRefusal.leaves:
+        throw const DoctorLeavesEarlyFailure();
+    }
   }
 
   /// The service a walk-in visit opens with: the follow-up service of the doctor's specialty for a

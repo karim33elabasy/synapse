@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
+import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
@@ -29,7 +30,11 @@ class DoctorActions {
     required this.watchBranchWeekUsecase,
     required this.watchSyncStatusUsecase,
     this.setFollowUpUsecase,
+    this.dayActions,
   });
+
+  /// "Dr X today" from the Today view (specs/011); null hides it.
+  final DoctorDayActions? dayActions;
 
   /// Saves the doctor's own follow-up rule; null hides the "Follow-up rule" button.
   final SetDoctorFollowUpUsecase? setFollowUpUsecase;

@@ -1,0 +1,38 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/strings/doctors_strings.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
+import 'package:synapse/features/doctors/presentation/widgets/period_dialog.dart' show clockText;
+
+/// The chip of a doctor's override for today: "Bookings closed", "Max 20", "Leaves 3:00 pm",
+/// "Not available today". Null when there is none (the Desk card and the Doctors tab use it).
+(String, AppTone)? dayStatusLook(DoctorDayStatus? s) {
+  if (s == null) {
+    return null;
+  }
+  return switch (s.kind) {
+    DayStatusKind.available => null,
+    DayStatusKind.absent => (DoctorsStrings.dayStateUnavailable.tr(), AppTone.danger),
+    DayStatusKind.closed => (DoctorsStrings.dayStateClosed.tr(), AppTone.warning),
+    DayStatusKind.limited => (
+      DoctorsStrings.dayChipMax.tr(args: <String>['${s.maxBookings ?? ''}']),
+      AppTone.info,
+    ),
+    DayStatusKind.leavesAt => (
+      DoctorsStrings.dayChipLeaves.tr(
+        args: <String>[s.leavesAtMin == null ? '' : clockText(s.leavesAtMin!)],
+      ),
+      AppTone.info,
+    ),
+  };
+}
+
+/// Where the doctor stands today, as a chip.
+(String, AppTone) todayStateLook(TodayDoctorState s) => switch (s) {
+  TodayDoctorState.workingNow => (DoctorsStrings.dayStateWorkingNow.tr(), AppTone.success),
+  TodayDoctorState.notStarted => (DoctorsStrings.dayStateNotStarted.tr(), AppTone.neutral),
+  TodayDoctorState.left => (DoctorsStrings.dayStateLeft.tr(), AppTone.neutral),
+  TodayDoctorState.unavailable => (DoctorsStrings.dayStateUnavailable.tr(), AppTone.danger),
+  TodayDoctorState.bookingsClosed => (DoctorsStrings.dayStateClosed.tr(), AppTone.warning),
+};

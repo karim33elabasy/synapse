@@ -241,6 +241,24 @@ class WalkInOnlyFailure extends Failure {
     : super(errorMessage: 'walk_in_only', messageKey: 'booking.errors.walk_in_only');
 }
 
+/// Reception closed the doctor's bookings for the day, or marked the doctor not available (specs/011).
+class DoctorDayClosedFailure extends Failure {
+  const DoctorDayClosedFailure()
+    : super(errorMessage: 'doctor_day_closed', messageKey: 'booking.errors.doctor_day_closed');
+}
+
+/// The doctor's maximum for the day is reached (specs/011).
+class DoctorDayFullFailure extends Failure {
+  const DoctorDayFullFailure()
+    : super(errorMessage: 'doctor_day_full', messageKey: 'booking.errors.doctor_day_full');
+}
+
+/// The time is after the doctor leaves today (specs/011).
+class DoctorLeavesEarlyFailure extends Failure {
+  const DoctorLeavesEarlyFailure()
+    : super(errorMessage: 'doctor_leaves_early', messageKey: 'booking.errors.doctor_leaves_early');
+}
+
 /// The patient already has a booking with this doctor on that day: asked once, then booked if
 /// confirmed.
 class SameDayBookingWarning extends Failure {

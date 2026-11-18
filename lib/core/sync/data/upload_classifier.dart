@@ -63,6 +63,15 @@ abstract class SyncReasons {
 
   /// A booking ahead for a doctor who sees patients only in order of arrival.
   static const String walkInOnly = 'walk_in_only';
+
+  /// A new booking for a doctor whose day reception closed, or who is not available (specs/011).
+  static const String doctorDayClosed = 'doctor_day_closed';
+
+  /// A new booking over the doctor's maximum for the day (specs/011).
+  static const String doctorDayFull = 'doctor_day_full';
+
+  /// A new booking after the time the doctor leaves today (specs/011).
+  static const String doctorLeavesEarly = 'doctor_leaves_early';
 }
 
 /// The app itself refuses to send a change (a delete of a patient, an update of insert-only
@@ -194,6 +203,9 @@ abstract class UploadClassifier {
         'immutable_field' => SyncReasons.immutableField,
         'stale_transition' => SyncReasons.staleTransition,
         'walk_in_only' => SyncReasons.walkInOnly,
+        'doctor_day_closed' => SyncReasons.doctorDayClosed,
+        'doctor_day_full' => SyncReasons.doctorDayFull,
+        'doctor_leaves_early' => SyncReasons.doctorLeavesEarly,
         _ => '',
       };
       if (reason.isNotEmpty) {

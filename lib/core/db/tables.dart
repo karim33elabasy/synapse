@@ -22,6 +22,8 @@ abstract class Tables {
   // Slice 004: booking and the queue. queue_moves is insert-only.
   static const String bookingPolicySettings = 'booking_policy_settings';
   static const String roomSignals = 'room_signals';
+  // Doctor absence (specs/011): one doctor's override for one day (closed, limited, leaves, absent).
+  static const String doctorDayStatus = 'doctor_day_status';
   static const String bookingConflicts = 'booking_conflicts';
   static const String appointments = 'appointments';
   static const String queueTickets = 'queue_tickets';
@@ -82,6 +84,7 @@ abstract class Tables {
     doctorSchedules,
     doctorPeriods,
     roomSignals,
+    doctorDayStatus,
     appointments,
     queueTickets,
     queueMoves,

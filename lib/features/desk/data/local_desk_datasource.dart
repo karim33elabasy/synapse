@@ -11,7 +11,9 @@ import 'package:synapse/features/conflicts/domain/booking_conflict.dart';
 import 'package:synapse/features/desk/data/desk_sql.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
+import 'package:synapse/features/doctors/data/models/doctor_day_status_model.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
 import 'package:synapse/features/queue/data/models/ticket_model.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
@@ -46,6 +48,7 @@ class LocalDeskDatasource {
       'conflicts': (DeskSql.conflicts, <Object?>[branchId, day]),
       'approvals': (DeskSql.approvals, <Object?>[branchId]),
       'needs': (DeskSql.needsCompletion, const <Object?>[]),
+      'day_status': (DoctorDayStatusModel.ofBranchDay, <Object?>[branchId, day]),
     };
 
     void emit() {
@@ -123,6 +126,10 @@ class LocalDeskDatasource {
           ),
       ],
       needsCompletion: <String>{for (final DbRow c in r['needs']!) c['id']! as String},
+      dayStatuses: <String, DoctorDayStatus>{
+        for (final DbRow s in r['day_status']!)
+          s['doctor_id']! as String: DoctorDayStatusModel.fromRow(s),
+      },
       unconfirmedTomorrow: <String>[
         for (final AppointmentEntity a in appts)
           if (a.date == tomorrow && a.confirmState == ConfirmState.none) a.id,
