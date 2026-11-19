@@ -3491,3 +3491,116 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `audit.payment_destination_changed` | غيّر الحساب اللي بتروح له مدفوعات {} | Changed where {} payments go |
 | `setup.practice.receipt` | تجربة — مش إيصال | Practice — not a receipt |
 | `setup.practice.not_syncing` | تجربة · مش بيتبعت | Practice · not syncing |
+| `guide.panel.title` | الخطوات الجاية | Next steps |
+| `guide.panel.empty` | مفيش حاجة دلوقتي | Nothing to do now |
+| `guide.panel.progress` | {} من {} | {} of {} |
+| `guide.panel.skip` | فوّت | Skip |
+| `guide.panel.mark_done` | تم | Done |
+| `guide.panel.more` | +{} كمان | +{} more |
+| `guide.panel.show_all` | اعرض الكل | Show all |
+| `guide.panel.ask_role` | ده محتاج حد معاه صلاحية «{}» | Only someone with "{}" can do this |
+| `guide.panel.waiting_group` | {} عيان مستنيين كتير | {} patients waiting too long |
+| `guide.panel.card_closed` | الكارت اتقفل: {} مبقاش مستني | Card closed: {} is no longer waiting |
+| `guide.panel.sent_to_cashier` | اتبعت للخزنة | Sent to the cashier |
+| `guide.panel.send_toast` | قولي لـ{} يدفع في الخزنة. | Ask {} to pay at the cashier. |
+| `guide.help.title` | المساعدة: اشرح كل خطوة | Help: explain each step |
+| `guide.help.off_note` | المساعدة اتقفلت. تقدري تفتحيها تاني في أي وقت من لوحتك. | Help is now off. You can turn it on any time from your panel. |
+| `guide.help.keep_on` | خليها شغالة | Keep it on |
+| `guide.help.ok` | تمام | OK |
+| `guide.flows.practice.title` | تجربة بعيان وهمي | Practice with a pretend patient |
+| `guide.flows.practice.desc` | ست خطوات من الحجز للدفع وقت التجربة. | Six steps from booking to payment while practising. |
+| `guide.flows.day_start.title` | أول اليوم | Start of day |
+| `guide.flows.day_start.desc` | افتحي يوم الخزنة واعدّي الدرج، وبعدين مكالمات امبارح. | Open the cash day, count the drawer, then yesterday's calls. |
+| `guide.flows.shift_takeover.title` | استلام الشيفت | Taking over the shift |
+| `guide.flows.shift_takeover.desc` | لما شيفت بالليل يستلم درج اتفتح الصبح. | When the evening shift takes over a drawer opened in the morning. |
+| `guide.flows.patient_arrived.title` | {} وصل · {} · رقم {} | {} arrived · {} · No. {} |
+| `guide.flows.patient_arrived.desc` | من وصول العيان لحد ما يدخل الطابور والكشف يتدفع. | From arrival until the patient is in the queue and the fee is taken. |
+| `guide.flows.patient_left.title` | {} خرج من عند {} | {} left {} |
+| `guide.flows.patient_left.desc` | بعد الدكتور: الكشف، وباقي الفلوس، والزيارة الجاية. | After the doctor: the visit, the rest of the money, and the next visit. |
+| `guide.flows.doctor_absent.title` | {} مش موجود | {} is not available |
+| `guide.flows.doctor_absent.desc` | قرار لكل عيان حاجز، وبعدين مكالمة لكل واحد. | A decision for each booked patient, then a call to each. |
+| `guide.flows.day_end.title` | آخر اليوم | End of day |
+| `guide.flows.day_end.desc` | بيظهر قبل ميعاد القفل: مين لسه مستني، والكشوفات اللي ما اتدفعتش، والعد والقفل. | Shown before closing time: who is still waiting, unpaid visits, count and close. |
+| `guide.flows.doctor_late.title` | {} لسه ما وصلش | {} has not arrived |
+| `guide.flows.doctor_late.desc` | دكتور فترته بدأت ومحدش اتنادى والدكتور مش جوه. | A doctor whose period started with nobody called and the doctor not in. |
+| `guide.flows.sync_set_aside.title` | تغييرات اتركنت | Changes set aside |
+| `guide.flows.sync_set_aside.desc` | تغييرات العيادة ما قبلتهاش ومستنية قرار. | Changes the clinic did not take, waiting for a decision. |
+| `guide.flows.pc_offline.title` | الجهاز ده من غير نت | This PC is offline |
+| `guide.flows.pc_offline.desc` | بينبّه لما الجهاز ما يوصلش للعيادة كام ساعة. | Warns when this PC has not reached the clinic for some hours. |
+| `guide.flows.licence_ending.title` | الترخيص قرّب يخلص | Licence ending soon |
+| `guide.flows.licence_ending.desc` | قبل الترخيص ما يخلص بأسبوع، للي بيتابعه. | A week before the licence ends, for whoever manages it. |
+| `guide.steps.practice_register` | سجّل العيان الوهمي | Register the pretend patient |
+| `guide.steps.practice_book` | احجزله مع أي دكتور | Book them with any doctor |
+| `guide.steps.practice_check_in` | سجّل وصوله | Check them in |
+| `guide.steps.practice_call` | نادي عليه | Call them in |
+| `guide.steps.practice_visit` | سجّل الكشف | Record the visit |
+| `guide.steps.practice_collect` | حصّل واطبع الإيصال | Collect and print the receipt |
+| `guide.steps.practice_start_real` | ابدأ بجد | Start for real |
+| `guide.steps.open_day` | افتح يوم الخزنة | Open the cash day |
+| `guide.steps.count_open` | اعدّ الدرج | Count the drawer |
+| `guide.steps.calls_waiting` | {} مكالمات فاضلة من قبل | {} calls left from before |
+| `guide.steps.count_with` | اعدّوا الدرج مع {} قبل الاستلام | Count the drawer with {} before you take over |
+| `guide.steps.confirm_phone` | اتأكد من رقم التليفون | Confirm the phone number |
+| `guide.steps.complete_profile` | كمّل بيانات العيان | Complete the profile |
+| `guide.steps.collect_fee` | حصّل الكشف {} | Collect the {} fee |
+| `guide.steps.send_to_cashier` | ابعته للخزنة ({}) | Send to the cashier ({}) |
+| `guide.steps.queue_position` | رقم {} عند {} | Number {} for {} |
+| `guide.steps.record_visit` | اكتب اللي الدكتور كتبه | Enter what the doctor wrote |
+| `guide.steps.collect_rest` | حصّل الباقي ({}) | Collect the rest ({}) |
+| `guide.steps.book_next` | احجز الاستشارة | Book the follow-up visit |
+| `guide.steps.decide_each` | قرار لكل عيان (فاضل {}) | Decide for each patient ({} left) |
+| `guide.steps.call_each` | كلّم العيانين دول (فاضل {}) | Call these patients ({} left) |
+| `guide.steps.patients_waiting` | {} عيان لسه مستنيين | {} patients still waiting |
+| `guide.steps.visits_not_collected` | {} كشف ما اتحصّلش | {} visits not collected |
+| `guide.steps.count_close` | اعدّ الدرج | Count the drawer |
+| `guide.steps.close_day` | اقفل اليوم | Close the day |
+| `guide.steps.call_doctor` | كلّم {}: متأخر {} دقيقة | Call {}: {} minutes late |
+| `guide.steps.open_sync_issues` | {} تغيير محتاجين قرار | {} changes need a decision |
+| `guide.steps.check_internet` | مفيش نت من {} ساعات: شوف الاتصال | No internet for {} hours: check the connection |
+| `guide.steps.renew_licence` | الترخيص هيخلص بعد {} يوم | The licence ends in {} days |
+| `guide.hints.practice_register` | دوسي عيان جديد واكتبي أي اسم، مثلًا «عيان تجربة». | Press New patient and write any name, for example "Practice patient". |
+| `guide.hints.practice_book` | اختاري دكتور وميعاد واحفظي. | Choose a doctor and a time, then save. |
+| `guide.hints.practice_check_in` | من المكتب، دوسي وصل على الحجز. | On the desk, press Arrived on their booking. |
+| `guide.hints.practice_call` | دوسي اللي عليه الدور. الشاشة والصوت هينادوا عليه. | Press Next in. The waiting screen and the voice call them. |
+| `guide.hints.practice_visit` | اكتبي الدكتور عمل إيه واحفظي. | Write what the doctor did and save. |
+| `guide.hints.practice_collect` | الإيصال مكتوب عليه «تجربة». | The receipt says "Practice" on it. |
+| `guide.hints.practice_start_real` | نسخة التجربة هتتمسح والعيادة تبدأ. | The practice copy is thrown away and the clinic starts. |
+| `guide.hints.open_day` | مفيش فلوس تتاخد قبل ما يوم الخزنة يتفتح على الجهاز ده. | Nothing is taken until the cash day is open on this PC. |
+| `guide.hints.count_open` | اعدّي الفلوس اللي في الدرج دلوقتي، قبل أول عيان يدفع. | Count the cash in the drawer now, before the first patient pays. |
+| `guide.hints.calls_waiting` | عيانين العيادة لسه لازم تكلّمهم. | Patients the clinic still has to phone. |
+| `guide.hints.count_with` | اعدّوا سوا عشان كل شيفت يبقى مسؤول عن فلوسه. | Count together so each shift answers for its own money. |
+| `guide.hints.confirm_phone` | اسألي العيان يقول رقمه: الرقم الصح يعني التذكير يوصله. | Ask the patient to say their number: a right number means the reminder reaches them. |
+| `guide.hints.complete_profile` | اتحجزله بالاسم والتليفون بس، كمّلي الباقي دلوقتي. | They were booked with a name and phone only; add what is missing now. |
+| `guide.hints.collect_fee` | الكشف هو اللي العيان بيدفعه قبل الدكتور. عيادتك بتاخده عند الوصول. | The fee is what the patient pays before seeing the doctor. Your clinic takes it on arrival. |
+| `guide.hints.send_to_cashier` | في عيادتك الخزنة هي اللي بتحصّل، وجهاز الخزنة بيظهر المبلغ. | In your clinic the cashier takes the money; the cashier's PC shows the amount. |
+| `guide.hints.queue_position` | قولي للعيان رقمه. شاشة الانتظار هتنادي عليه. | Tell the patient their number. The waiting screen calls it. |
+| `guide.hints.record_visit` | انقلي الخدمات من ورقة الدكتور عشان الحساب يطلع صح. | Copy the services from the doctor's slip so the bill is right. |
+| `guide.hints.collect_rest` | تمن الكشف بعد اللي اتدفع قبل كده. | What the visit cost after the fee already paid. |
+| `guide.hints.book_next` | الدكتور ده بيدي استشارة، احجزيها قبل العيان ما يمشي. | This doctor gives a follow-up visit; book it before the patient leaves. |
+| `guide.hints.decide_each` | تأجيل، أو دكتور تاني، أو إلغاء: اختيار لكل عيان. | Move, give another doctor, or cancel: one choice per patient. |
+| `guide.hints.call_each` | بلّغي كل عيان إيه اللي اتغير قبل ما ييجي. | Tell each patient what changed before they come. |
+| `guide.hints.patients_waiting` | أجّليهم لبكرة أو علّمي إنهم ما اتكشفوش، قبل القفل. | Move them to tomorrow, or mark them not seen, before closing. |
+| `guide.hints.visits_not_collected` | عيانين مشيوا وعليهم فلوس. هيظهروا تاني بكرة الصبح. | Patients who left owing money. They show again tomorrow morning. |
+| `guide.hints.count_close` | اعدّي الفلوس اللي في الدرج، والبرنامج بيقولك المفروض يبقى فيه كام. | Count the cash in the drawer; the app shows what it should hold. |
+| `guide.hints.close_day` | القفل بيكتب تقرير اليوم، وأي دفع متأخر بيروح لليوم اللي بعده. | Closing writes the day's report. Late payments go to the next day. |
+| `guide.hints.call_doctor` | فيه عيانين مستنيين، كلّمي الدكتور وعلّمي إنه وصل لما ييجي. | Patients are waiting; call the doctor, then mark them in when they arrive. |
+| `guide.hints.open_sync_issues` | العيادة ما قبلتش التغييرات دي، وكل واحد بيوريكي الاختيارات. | The clinic did not take these changes; each one shows the choices. |
+| `guide.hints.check_internet` | الشغل ماشي من غير نت، وهيتبعت لما النت يرجع. | Work goes on offline; it is sent when the internet is back. |
+| `guide.hints.renew_licence` | بعد ما يخلص العيادة تقدر تقرا وتطبع وتصدّر بس. | After it ends the clinic can only read, print and export. |
+| `guide.hints.att_doctor_ready` | الدكتور داس جاهز: دخّلي اللي بعده. | The doctor pressed Ready: call the next patient in. |
+| `guide.hints.att_room_empty` | مفيش حد جوه عند الدكتور وفيه عيانين مستنيين. | Nobody is with the doctor and patients are waiting. |
+| `guide.hints.att_to_pay` | الكشف خلص ولسه فيه فلوس. | The visit is over and money is still owed. |
+| `guide.hints.att_long_wait` | استنى أكتر من المسموح، بصّي على الطابور. | Waited longer than the clinic allows; check the queue. |
+| `guide.hints.att_late_arrival` | ميعاده عدّى وما وصلش، كلّميه. | Their booked time passed and they have not arrived; call them. |
+| `guide.hints.att_complete_on_arrival` | اتحجز بالاسم والتليفون بس، كمّلي بياناته. | Booked with a name and phone only; complete the profile now. |
+| `guide.hints.att_conflict_open` | جهازين حجزوا نفس المكان من غير نت، اختاري مين ياخده. | Two PCs booked the same place while offline; choose who keeps it. |
+| `guide.hints.att_approval_pending` | فيه حد مستني موافقة. | Someone is waiting for an approval. |
+| `guide.hints.att_finish_refund` | المدير وافق على رد فلوس، رجّعيها دلوقتي. | A manager approved giving money back; give it now. |
+| `guide.hints.att_collect_difference` | المدير وافق على أخد الفرق، خديه دلوقتي. | A manager approved taking the difference; take it now. |
+| `guide.hints.att_absence_decide` | دكتور مش موجود، وكل عيان حاجز محتاج قرار. | A doctor is not available; each booked patient needs a choice. |
+| `guide.hints.att_absence_calls` | بلّغي كل عيان إيه اللي اتغير. | Tell each patient what changed. |
+| `guide.hints.att_change_call` | حجز اتغير، بلّغي العيان. | A booking changed; tell the patient. |
+| `guide.hints.att_reminder_call` | مكالمة تذكير العيادة طلبتها. | A reminder call the clinic asked for. |
+| `guide.hints.att_task` | مهمة متكلّفة بيها إنتي أو دورك. | A task given to you or your role. |
+| `guide.hints.att_confirm_tomorrow` | حجز بكرة لسه ما اتأكدش، والمكالمة بتقلل الغياب. | Tomorrow's booking is not confirmed yet; a call cuts no-shows. |
+| `guide.hints.att_cash_not_opened` | فيه كشف مستحق والدرج مقفول. | A fee is due but the drawer is closed. |

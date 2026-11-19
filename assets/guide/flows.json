@@ -1,0 +1,711 @@
+{
+ "version": 1,
+ "flows": [
+  {
+   "key": "practice",
+   "trigger": "practice",
+   "subject": "practice",
+   "title": "guide.flows.practice.title",
+   "desc": "guide.flows.practice.desc",
+   "urgency": 0,
+   "can_turn_off": true,
+   "steps": [
+    {
+     "key": "practice_register",
+     "text": "guide.steps.practice_register",
+     "hint": "guide.hints.practice_register",
+     "condition": "practice_registered",
+     "action": "practice_new_patient"
+    },
+    {
+     "key": "practice_book",
+     "text": "guide.steps.practice_book",
+     "hint": "guide.hints.practice_book",
+     "condition": "practice_booked",
+     "action": "practice_book"
+    },
+    {
+     "key": "practice_check_in",
+     "text": "guide.steps.practice_check_in",
+     "hint": "guide.hints.practice_check_in",
+     "condition": "practice_checked_in",
+     "action": "practice_desk"
+    },
+    {
+     "key": "practice_call",
+     "text": "guide.steps.practice_call",
+     "hint": "guide.hints.practice_call",
+     "condition": "practice_called",
+     "action": "practice_queue"
+    },
+    {
+     "key": "practice_visit",
+     "text": "guide.steps.practice_visit",
+     "hint": "guide.hints.practice_visit",
+     "condition": "practice_visit",
+     "action": "practice_desk"
+    },
+    {
+     "key": "practice_collect",
+     "text": "guide.steps.practice_collect",
+     "hint": "guide.hints.practice_collect",
+     "condition": "practice_paid",
+     "action": "practice_collect"
+    },
+    {
+     "key": "practice_start_real",
+     "text": "guide.steps.practice_start_real",
+     "hint": "guide.hints.practice_start_real",
+     "condition": "practice_ended",
+     "action": "start_for_real"
+    }
+   ]
+  },
+  {
+   "key": "day_start",
+   "trigger": "day_start",
+   "subject": "member_day",
+   "title": "guide.flows.day_start.title",
+   "desc": "guide.flows.day_start.desc",
+   "urgency": 1,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "open_day",
+     "text": "guide.steps.open_day",
+     "hint": "guide.hints.open_day",
+     "condition": "cash_day_open",
+     "action": "open_day",
+     "needs": "cash.manage",
+     "required": true
+    },
+    {
+     "key": "count_open",
+     "text": "guide.steps.count_open",
+     "hint": "guide.hints.count_open",
+     "condition": "cash_day_open",
+     "action": "open_day",
+     "needs": "cash.manage",
+     "required": true
+    },
+    {
+     "key": "calls_waiting",
+     "text": "guide.steps.calls_waiting",
+     "hint": "guide.hints.calls_waiting",
+     "condition": "calls_done",
+     "action": "open_calls_list",
+     "args": [
+      "count"
+     ],
+     "applies_when": "has_calls"
+    }
+   ]
+  },
+  {
+   "key": "shift_takeover",
+   "trigger": "shift_takeover",
+   "subject": "cash_day",
+   "title": "guide.flows.shift_takeover.title",
+   "desc": "guide.flows.shift_takeover.desc",
+   "urgency": 1,
+   "can_turn_off": true,
+   "steps": [
+    {
+     "key": "count_with",
+     "text": "guide.steps.count_with",
+     "hint": "guide.hints.count_with",
+     "condition": "manual",
+     "action": "tick",
+     "args": [
+      "name"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "patient_arrived",
+   "trigger": "tickets_arrived_today",
+   "subject": "ticket",
+   "title": "guide.flows.patient_arrived.title",
+   "desc": "guide.flows.patient_arrived.desc",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "confirm_phone",
+     "text": "guide.steps.confirm_phone",
+     "hint": "guide.hints.confirm_phone",
+     "condition": "manual",
+     "action": "open_file"
+    },
+    {
+     "key": "complete_profile",
+     "text": "guide.steps.complete_profile",
+     "hint": "guide.hints.complete_profile",
+     "condition": "profile_complete",
+     "action": "complete_profile",
+     "applies_when": "needs_completion"
+    },
+    {
+     "key": "collect_fee",
+     "text": "guide.steps.collect_fee",
+     "hint": "guide.hints.collect_fee",
+     "condition": "ticket_fee_paid",
+     "action": "collect",
+     "args": [
+      "amount"
+     ],
+     "needs": "billing.collect",
+     "alt": {
+      "key": "send_to_cashier",
+      "text": "guide.steps.send_to_cashier",
+      "hint": "guide.hints.send_to_cashier",
+      "condition": "manual",
+      "action": "send_to_cashier",
+      "args": [
+       "amount"
+      ]
+     },
+     "required": true,
+     "applies_when": "fee_on_arrival"
+    },
+    {
+     "key": "queue_position",
+     "text": "guide.steps.queue_position",
+     "hint": "guide.hints.queue_position",
+     "condition": "ticket_in_room",
+     "action": "open_queue",
+     "args": [
+      "ticket_no",
+      "doctor"
+     ]
+    }
+   ],
+   "title_args": [
+    "patient",
+    "doctor",
+    "ticket_no"
+   ]
+  },
+  {
+   "key": "patient_left",
+   "trigger": "tickets_left_doctor",
+   "subject": "ticket",
+   "title": "guide.flows.patient_left.title",
+   "desc": "guide.flows.patient_left.desc",
+   "urgency": 1,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "record_visit",
+     "text": "guide.steps.record_visit",
+     "hint": "guide.hints.record_visit",
+     "condition": "visit_recorded",
+     "action": "record_visit",
+     "needs": "visits.record",
+     "applies_when": "reception_records"
+    },
+    {
+     "key": "collect_rest",
+     "text": "guide.steps.collect_rest",
+     "hint": "guide.hints.collect_rest",
+     "condition": "visit_collected",
+     "action": "collect",
+     "args": [
+      "amount"
+     ],
+     "needs": "billing.collect",
+     "alt": {
+      "key": "send_to_cashier",
+      "text": "guide.steps.send_to_cashier",
+      "hint": "guide.hints.send_to_cashier",
+      "condition": "manual",
+      "action": "send_to_cashier",
+      "args": [
+       "amount"
+      ]
+     },
+     "required": true
+    },
+    {
+     "key": "book_next",
+     "text": "guide.steps.book_next",
+     "hint": "guide.hints.book_next",
+     "condition": "next_visit_booked",
+     "action": "book_next",
+     "needs": "appointments.manage",
+     "applies_when": "follow_up_offered"
+    }
+   ],
+   "title_args": [
+    "patient",
+    "doctor"
+   ]
+  },
+  {
+   "key": "doctor_absent",
+   "trigger": "absences_open",
+   "subject": "absence",
+   "title": "guide.flows.doctor_absent.title",
+   "desc": "guide.flows.doctor_absent.desc",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "decide_each",
+     "text": "guide.steps.decide_each",
+     "hint": "guide.hints.decide_each",
+     "condition": "absence_all_decided",
+     "action": "open_absence",
+     "args": [
+      "count"
+     ],
+     "required": true
+    },
+    {
+     "key": "call_each",
+     "text": "guide.steps.call_each",
+     "hint": "guide.hints.call_each",
+     "condition": "absence_all_called",
+     "action": "open_calls",
+     "args": [
+      "calls"
+     ],
+     "required": true
+    }
+   ],
+   "title_args": [
+    "doctor"
+   ]
+  },
+  {
+   "key": "day_end",
+   "trigger": "day_end",
+   "subject": "cash_day",
+   "title": "guide.flows.day_end.title",
+   "desc": "guide.flows.day_end.desc",
+   "urgency": 1,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "patients_waiting",
+     "text": "guide.steps.patients_waiting",
+     "hint": "guide.hints.patients_waiting",
+     "condition": "no_patients_waiting",
+     "action": "open_queue",
+     "args": [
+      "count"
+     ],
+     "applies_when": "patients_waiting"
+    },
+    {
+     "key": "visits_not_collected",
+     "text": "guide.steps.visits_not_collected",
+     "hint": "guide.hints.visits_not_collected",
+     "condition": "all_visits_collected",
+     "action": "collect",
+     "args": [
+      "unpaid"
+     ],
+     "applies_when": "visits_unpaid"
+    },
+    {
+     "key": "count_close",
+     "text": "guide.steps.count_close",
+     "hint": "guide.hints.count_close",
+     "condition": "cash_day_closed",
+     "action": "close_day",
+     "needs": "cash.manage",
+     "required": true
+    },
+    {
+     "key": "close_day",
+     "text": "guide.steps.close_day",
+     "hint": "guide.hints.close_day",
+     "condition": "cash_day_closed",
+     "action": "close_day",
+     "needs": "cash.manage",
+     "required": true
+    }
+   ]
+  },
+  {
+   "key": "doctor_late",
+   "trigger": "doctor_late",
+   "subject": "member_day",
+   "title": "guide.flows.doctor_late.title",
+   "desc": "guide.flows.doctor_late.desc",
+   "urgency": 2,
+   "can_turn_off": true,
+   "steps": [
+    {
+     "key": "call_doctor",
+     "text": "guide.steps.call_doctor",
+     "hint": "guide.hints.call_doctor",
+     "condition": "doctor_in",
+     "action": "call_doctor",
+     "args": [
+      "doctor",
+      "minutes"
+     ]
+    }
+   ],
+   "title_args": [
+    "doctor"
+   ]
+  },
+  {
+   "key": "sync_set_aside",
+   "trigger": "sync_set_aside",
+   "subject": "member_day",
+   "title": "guide.flows.sync_set_aside.title",
+   "desc": "guide.flows.sync_set_aside.desc",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "open_sync_issues",
+     "text": "guide.steps.open_sync_issues",
+     "hint": "guide.hints.open_sync_issues",
+     "condition": "sync_issue_resolved",
+     "action": "open_sync_issues",
+     "args": [
+      "count"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "pc_offline",
+   "trigger": "pc_offline",
+   "subject": "member_day",
+   "title": "guide.flows.pc_offline.title",
+   "desc": "guide.flows.pc_offline.desc",
+   "urgency": 3,
+   "can_turn_off": true,
+   "steps": [
+    {
+     "key": "check_internet",
+     "text": "guide.steps.check_internet",
+     "hint": "guide.hints.check_internet",
+     "condition": "pc_online",
+     "action": "open_sync_issues",
+     "args": [
+      "hours"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "licence_ending",
+   "trigger": "licence_ending",
+   "subject": "member_day",
+   "title": "guide.flows.licence_ending.title",
+   "desc": "guide.flows.licence_ending.desc",
+   "urgency": 5,
+   "can_turn_off": true,
+   "steps": [
+    {
+     "key": "renew_licence",
+     "text": "guide.steps.renew_licence",
+     "hint": "guide.hints.renew_licence",
+     "condition": "licence_renewed",
+     "action": "open_licence",
+     "args": [
+      "days"
+     ],
+     "needs": "settings.clinic"
+    }
+   ]
+  },
+  {
+   "key": "att_doctor_ready",
+   "trigger": "attention:doctor_ready",
+   "subject": "item",
+   "title": "desk.do_now.doctor_ready",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.doctor_ready",
+     "hint": "guide.hints.att_doctor_ready",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_room_empty",
+   "trigger": "attention:room_empty",
+   "subject": "item",
+   "title": "desk.do_now.room_empty",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.room_empty",
+     "hint": "guide.hints.att_room_empty",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_to_pay",
+   "trigger": "attention:to_pay",
+   "subject": "item",
+   "title": "desk.do_now.to_pay",
+   "urgency": 1,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.to_pay",
+     "hint": "guide.hints.att_to_pay",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_long_wait",
+   "trigger": "attention:long_wait",
+   "subject": "item",
+   "title": "desk.do_now.long_wait",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.long_wait",
+     "hint": "guide.hints.att_long_wait",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_late_arrival",
+   "trigger": "attention:late_arrival",
+   "subject": "item",
+   "title": "desk.do_now.late_arrival",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.late_arrival",
+     "hint": "guide.hints.att_late_arrival",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_complete_on_arrival",
+   "trigger": "attention:complete_on_arrival",
+   "subject": "item",
+   "title": "desk.do_now.complete_on_arrival",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.complete_on_arrival",
+     "hint": "guide.hints.att_complete_on_arrival",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_conflict_open",
+   "trigger": "attention:conflict_open",
+   "subject": "item",
+   "title": "desk.do_now.conflict_open",
+   "urgency": 1,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.conflict_open",
+     "hint": "guide.hints.att_conflict_open",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_approval_pending",
+   "trigger": "attention:approval_pending",
+   "subject": "item",
+   "title": "desk.do_now.approval_pending",
+   "urgency": 1,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.approval_pending",
+     "hint": "guide.hints.att_approval_pending",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_finish_refund",
+   "trigger": "attention:finish_refund",
+   "subject": "item",
+   "title": "desk.do_now.finish_refund",
+   "urgency": 1,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.finish_refund",
+     "hint": "guide.hints.att_finish_refund",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_collect_difference",
+   "trigger": "attention:collect_difference",
+   "subject": "item",
+   "title": "desk.do_now.collect_difference",
+   "urgency": 1,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.collect_difference",
+     "hint": "guide.hints.att_collect_difference",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_absence_decide",
+   "trigger": "attention:absence_decide",
+   "subject": "item",
+   "title": "desk.do_now.absence_decide",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.absence_decide",
+     "hint": "guide.hints.att_absence_decide",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_absence_calls",
+   "trigger": "attention:absence_calls",
+   "subject": "item",
+   "title": "desk.do_now.absence_calls",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.absence_calls",
+     "hint": "guide.hints.att_absence_calls",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_change_call",
+   "trigger": "attention:change_call",
+   "subject": "item",
+   "title": "tasks.calls.line",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "tasks.calls.line",
+     "hint": "guide.hints.att_change_call",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_reminder_call",
+   "trigger": "attention:reminder_call",
+   "subject": "item",
+   "title": "tasks.calls.line",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "tasks.calls.line",
+     "hint": "guide.hints.att_reminder_call",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_task",
+   "trigger": "attention:task",
+   "subject": "item",
+   "title": "tasks.desk.done",
+   "urgency": 4,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "tasks.desk.done",
+     "hint": "guide.hints.att_task",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_confirm_tomorrow",
+   "trigger": "attention:confirm_tomorrow",
+   "subject": "item",
+   "title": "desk.do_now.confirm_tomorrow",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.confirm_tomorrow",
+     "hint": "guide.hints.att_confirm_tomorrow",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_cash_not_opened",
+   "trigger": "attention:cash_not_opened",
+   "subject": "item",
+   "title": "desk.do_now.cash_not_opened",
+   "urgency": 1,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.cash_not_opened",
+     "hint": "guide.hints.att_cash_not_opened",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  }
+ ]
+}

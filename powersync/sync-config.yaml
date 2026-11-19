@@ -17,7 +17,7 @@ streams:
       - SELECT id, name, settings, currency, timezone, brand FROM organizations WHERE id IN my_org
       - SELECT id, org_id, name, code, is_active, address, phone, code_locked_at FROM branches WHERE org_id IN my_org
       - SELECT id, org_id, key, name, is_system, permissions, limits, copied_from, deleted_at FROM roles WHERE org_id IN my_org
-      - SELECT id, org_id, role_id, display_name, sign_in_name, pin_hash, must_change_password, is_active, gender, locale, doctor_id FROM members WHERE org_id IN my_org
+      - SELECT id, org_id, role_id, display_name, sign_in_name, pin_hash, must_change_password, is_active, gender, locale, doctor_id, help_mode, help_days, help_last_day FROM members WHERE org_id IN my_org
       - SELECT id, org_id, branch_id, name, code, last_seen_at FROM devices WHERE org_id IN my_org
       - SELECT id, org_id, code, full_name, phone_e164, phone2, gender, birth_date, birth_date_is_estimate, area, notes, family_id, source, lifecycle, first_branch_id, search_text, national_id, email, family_role, guardian_contact_id, guardian_name, guardian_phone_e164, guardian_relation, payer_id, payer_member_no, alert_kinds, merged_into_id, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at, needs_completion FROM contacts WHERE org_id IN my_org
       - SELECT id, org_id, contact_id, event_type_key, occurred_at, branch_id, actor_member_id, data, source, created_at, updated_at, created_by, updated_by, device_id, server_received_at FROM events WHERE org_id IN my_org
@@ -70,6 +70,8 @@ streams:
       - SELECT id, org_id, branch_id, appointment_id, contact_id, reason, source_id, doctor_id, date, change, new_doctor_id, new_date, new_starts_min, was_date, was_starts_min, status, absence_id, group_key, outcome, old_price_minor, new_price_minor, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM call_items WHERE org_id IN my_org
       # Doctor absence limits: a moved patient's money waiting for a manager (finished from any PC).
       - SELECT id, org_id, branch_id, appointment_id, contact_id, choice, difference_minor, plan, reason_text, requested_by, status, done_by, done_at, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM money_tasks WHERE org_id IN my_org
+      # Guided steps (specs/013): steps ticked by hand or skipped, shared by every PC.
+      - SELECT id, org_id, branch_id, flow, step, subject_kind, subject_id, state, reason, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM guide_marks WHERE org_id IN my_org
       # Slice 008: the licence periods. Never notes or created_by (they stay on the server). Download only.
       - SELECT id, org_id, plan, period, status, starts_on, ends_on, amount_minor, currency, created_at FROM subscriptions WHERE org_id IN my_org
 

@@ -68,6 +68,8 @@ abstract class Tables {
   // Calls after a change (a doctor not available): one row per patient to phone (merge_row).
   static const String callItems = 'call_items';
   static const String moneyTasks = 'money_tasks';
+  // Guided steps (specs/013): a step ticked by hand or skipped (merge_row).
+  static const String guideMarks = 'guide_marks';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -118,5 +120,6 @@ abstract class Tables {
     reminderCalls,
     callItems,
     moneyTasks,
+    guideMarks,
   };
 }

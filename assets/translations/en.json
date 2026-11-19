@@ -4370,5 +4370,152 @@
     "retry": "Try again",
     "pcs_title": "PCs",
     "name_separator": ", "
+  },
+  "guide": {
+    "panel": {
+      "title": "Next steps",
+      "empty": "Nothing to do now",
+      "progress": "{} of {}",
+      "skip": "Skip",
+      "mark_done": "Done",
+      "more": "+{} more",
+      "show_all": "Show all",
+      "ask_role": "Only someone with \"{}\" can do this",
+      "waiting_group": "{} patients waiting too long",
+      "card_closed": "Card closed: {} is no longer waiting",
+      "sent_to_cashier": "Sent to the cashier",
+      "send_toast": "Ask {} to pay at the cashier."
+    },
+    "help": {
+      "title": "Help: explain each step",
+      "off_note": "Help is now off. You can turn it on any time from your panel.",
+      "keep_on": "Keep it on",
+      "ok": "OK"
+    },
+    "flows": {
+      "practice": {
+        "title": "Practice with a pretend patient",
+        "desc": "Six steps from booking to payment while practising."
+      },
+      "day_start": {
+        "title": "Start of day",
+        "desc": "Open the cash day, count the drawer, then yesterday's calls."
+      },
+      "shift_takeover": {
+        "title": "Taking over the shift",
+        "desc": "When the evening shift takes over a drawer opened in the morning."
+      },
+      "patient_arrived": {
+        "title": "{} arrived · {} · No. {}",
+        "desc": "From arrival until the patient is in the queue and the fee is taken."
+      },
+      "patient_left": {
+        "title": "{} left {}",
+        "desc": "After the doctor: the visit, the rest of the money, and the next visit."
+      },
+      "doctor_absent": {
+        "title": "{} is not available",
+        "desc": "A decision for each booked patient, then a call to each."
+      },
+      "day_end": {
+        "title": "End of day",
+        "desc": "Shown before closing time: who is still waiting, unpaid visits, count and close."
+      },
+      "doctor_late": {
+        "title": "{} has not arrived",
+        "desc": "A doctor whose period started with nobody called and the doctor not in."
+      },
+      "sync_set_aside": {
+        "title": "Changes set aside",
+        "desc": "Changes the clinic did not take, waiting for a decision."
+      },
+      "pc_offline": {
+        "title": "This PC is offline",
+        "desc": "Warns when this PC has not reached the clinic for some hours."
+      },
+      "licence_ending": {
+        "title": "Licence ending soon",
+        "desc": "A week before the licence ends, for whoever manages it."
+      }
+    },
+    "steps": {
+      "practice_register": "Register the pretend patient",
+      "practice_book": "Book them with any doctor",
+      "practice_check_in": "Check them in",
+      "practice_call": "Call them in",
+      "practice_visit": "Record the visit",
+      "practice_collect": "Collect and print the receipt",
+      "practice_start_real": "Start for real",
+      "open_day": "Open the cash day",
+      "count_open": "Count the drawer",
+      "calls_waiting": "{} calls left from before",
+      "count_with": "Count the drawer with {} before you take over",
+      "confirm_phone": "Confirm the phone number",
+      "complete_profile": "Complete the profile",
+      "collect_fee": "Collect the {} fee",
+      "send_to_cashier": "Send to the cashier ({})",
+      "queue_position": "Number {} for {}",
+      "record_visit": "Enter what the doctor wrote",
+      "collect_rest": "Collect the rest ({})",
+      "book_next": "Book the follow-up visit",
+      "decide_each": "Decide for each patient ({} left)",
+      "call_each": "Call these patients ({} left)",
+      "patients_waiting": "{} patients still waiting",
+      "visits_not_collected": "{} visits not collected",
+      "count_close": "Count the drawer",
+      "close_day": "Close the day",
+      "call_doctor": "Call {}: {} minutes late",
+      "open_sync_issues": "{} changes need a decision",
+      "check_internet": "No internet for {} hours: check the connection",
+      "renew_licence": "The licence ends in {} days"
+    },
+    "hints": {
+      "practice_register": "Press New patient and write any name, for example \"Practice patient\".",
+      "practice_book": "Choose a doctor and a time, then save.",
+      "practice_check_in": "On the desk, press Arrived on their booking.",
+      "practice_call": "Press Next in. The waiting screen and the voice call them.",
+      "practice_visit": "Write what the doctor did and save.",
+      "practice_collect": "The receipt says \"Practice\" on it.",
+      "practice_start_real": "The practice copy is thrown away and the clinic starts.",
+      "open_day": "Nothing is taken until the cash day is open on this PC.",
+      "count_open": "Count the cash in the drawer now, before the first patient pays.",
+      "calls_waiting": "Patients the clinic still has to phone.",
+      "count_with": "Count together so each shift answers for its own money.",
+      "confirm_phone": "Ask the patient to say their number: a right number means the reminder reaches them.",
+      "complete_profile": "They were booked with a name and phone only; add what is missing now.",
+      "collect_fee": "The fee is what the patient pays before seeing the doctor. Your clinic takes it on arrival.",
+      "send_to_cashier": "In your clinic the cashier takes the money; the cashier's PC shows the amount.",
+      "queue_position": "Tell the patient their number. The waiting screen calls it.",
+      "record_visit": "Copy the services from the doctor's slip so the bill is right.",
+      "collect_rest": "What the visit cost after the fee already paid.",
+      "book_next": "This doctor gives a follow-up visit; book it before the patient leaves.",
+      "decide_each": "Move, give another doctor, or cancel: one choice per patient.",
+      "call_each": "Tell each patient what changed before they come.",
+      "patients_waiting": "Move them to tomorrow, or mark them not seen, before closing.",
+      "visits_not_collected": "Patients who left owing money. They show again tomorrow morning.",
+      "count_close": "Count the cash in the drawer; the app shows what it should hold.",
+      "close_day": "Closing writes the day's report. Late payments go to the next day.",
+      "call_doctor": "Patients are waiting; call the doctor, then mark them in when they arrive.",
+      "open_sync_issues": "The clinic did not take these changes; each one shows the choices.",
+      "check_internet": "Work goes on offline; it is sent when the internet is back.",
+      "renew_licence": "After it ends the clinic can only read, print and export.",
+      "att_doctor_ready": "The doctor pressed Ready: call the next patient in.",
+      "att_room_empty": "Nobody is with the doctor and patients are waiting.",
+      "att_to_pay": "The visit is over and money is still owed.",
+      "att_long_wait": "Waited longer than the clinic allows; check the queue.",
+      "att_late_arrival": "Their booked time passed and they have not arrived; call them.",
+      "att_complete_on_arrival": "Booked with a name and phone only; complete the profile now.",
+      "att_conflict_open": "Two PCs booked the same place while offline; choose who keeps it.",
+      "att_approval_pending": "Someone is waiting for an approval.",
+      "att_finish_refund": "A manager approved giving money back; give it now.",
+      "att_collect_difference": "A manager approved taking the difference; take it now.",
+      "att_absence_decide": "A doctor is not available; each booked patient needs a choice.",
+      "att_absence_calls": "Tell each patient what changed.",
+      "att_change_call": "A booking changed; tell the patient.",
+      "att_reminder_call": "A reminder call the clinic asked for.",
+      "att_task": "A task given to you or your role.",
+      "att_confirm_tomorrow": "Tomorrow's booking is not confirmed yet; a call cuts no-shows.",
+      "att_cash_not_opened": "A fee is due but the drawer is closed."
+    }
   }
 }

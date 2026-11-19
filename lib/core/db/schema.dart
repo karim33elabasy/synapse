@@ -17,6 +17,7 @@ import 'package:synapse/core/db/cols/devices_cols.dart';
 import 'package:synapse/core/db/cols/doctor_day_status_cols.dart';
 import 'package:synapse/core/db/cols/doctors_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
+import 'package:synapse/core/db/cols/guide_marks_cols.dart';
 import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
 import 'package:synapse/core/db/cols/members_cols.dart';
@@ -177,6 +178,9 @@ const Schema appSchema = Schema(<Table>[
     Column.text(MembersCols.gender),
     Column.text(MembersCols.locale),
     Column.text(MembersCols.doctorId),
+    Column.text(MembersCols.helpMode),
+    Column.integer(MembersCols.helpDays),
+    Column.text(MembersCols.helpLastDay),
   ]),
   Table(Tables.devices, <Column>[
     Column.text(CommonCols.orgId),
@@ -1085,6 +1089,25 @@ const Schema appSchema = Schema(<Table>[
       ]),
       Index('call_items_source', <IndexedColumn>[IndexedColumn(CallItemsCols.sourceId)]),
       Index('call_items_absence', <IndexedColumn>[IndexedColumn(CallItemsCols.absenceId)]),
+    ],
+  ),
+  Table(
+    Tables.guideMarks,
+    <Column>[
+      Column.text(GuideMarksCols.branchId),
+      Column.text(GuideMarksCols.flow),
+      Column.text(GuideMarksCols.step),
+      Column.text(GuideMarksCols.subjectKind),
+      Column.text(GuideMarksCols.subjectId),
+      Column.text(GuideMarksCols.state),
+      Column.text(GuideMarksCols.reason),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('guide_marks_subject', <IndexedColumn>[IndexedColumn(GuideMarksCols.subjectId)]),
     ],
   ),
   Table(

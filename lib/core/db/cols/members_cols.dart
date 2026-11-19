@@ -13,4 +13,11 @@ abstract class MembersCols {
 
   /// The doctor this member is (slice 010); null for non-doctors.
   static const String doctorId = 'doctor_id';
+
+  /// The Help switch (specs/013): null = automatic (on for the first 10 sign-in days), `on` or `off`.
+  static const String helpMode = 'help_mode';
+
+  /// Sign-in days counted for the automatic Help switch, and the last one counted.
+  static const String helpDays = 'help_days';
+  static const String helpLastDay = 'help_last_day';
 }

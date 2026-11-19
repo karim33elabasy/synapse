@@ -236,6 +236,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.reminderCalls:
       case Tables.callItems:
       case Tables.moneyTasks:
+      case Tables.guideMarks:
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');

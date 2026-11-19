@@ -58,6 +58,7 @@ flutter:
   assets:
     - assets/translations/
     - assets/presets/
+    - assets/guide/
     - assets/images/brand/
     - assets/tts/
 
