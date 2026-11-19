@@ -148,8 +148,12 @@ easy to use, above all for the receptionist.
     missing.
   - The shrinking uses the `image` package. It is already in the build (pulled in by `pdf`), so it is declared as a
     direct dependency at the locked version and no new code comes in.
-  - The photo is picked with `file_selector`, which is already used for the logo. On a tablet this opens the gallery or
-    files; taking a picture straight from the camera needs a new package and waits for slice 018 (attachments).
+  - **Camera now (owner, 2026-11-19: "do not defer it to 018").** On Android tablets and phones the photo is taken
+    straight from the camera with `image_picker` (Flutter team package, a new dependency approved by the owner), and
+    can also be picked from the gallery. On Windows, `image_picker` falls back to choosing a file, together with
+    `file_selector`, which is already used for the logo. A PC with a webcam takes no picture; a file is picked instead.
+    Android needs the camera permission in the manifest; the app asks for it on first use and explains why when it
+    is refused.
 - **Rationale.** Recording never waits (FR-021). Slice 018 can reuse the queue and the bucket for all attachments.
 
 ### R8. The month page

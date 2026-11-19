@@ -8,7 +8,8 @@
 - **Amount.** A large field with the clinic's digits and currency suffix. Enter saves.
 - **Paid to.** Optional, with the last 10 names used by this clinic suggested.
 - **Note.** Optional, behind "Add a note".
-- **Photo.** Optional, behind "Add a photo of the bill", using file_selector. It shows a thumbnail.
+- **Photo.** Optional, behind "Add a photo of the bill". On a tablet it offers "Take a photo" (camera) and "Choose
+  from gallery"; on a PC it offers "Choose a file". It shows a thumbnail with "Remove".
 - **Save.**
   - It is disabled with a reason ("Choose what it was for", "Write the amount").
   - It reads "Ask for approval (limit 500)" when the amount is above the role's limit, and then opens the approval

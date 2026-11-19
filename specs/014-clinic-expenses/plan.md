@@ -38,8 +38,9 @@ shares (slice 015).
 **Language/Version**: Dart 3.14 / Flutter 3.50 (Windows first, Android tablet)
 
 **Primary Dependencies**: flutter_bloc, get_it, dartz, easy_localization, go_router, PowerSync, supabase_flutter,
-file_selector (existing). `image` is already in the build through `pdf`; it is declared as a direct dependency at the
-locked version (no new code).
+file_selector (existing), and `image_picker` (new, approved by the owner) for taking the bill photo with the tablet
+camera. `image` is already in the build through `pdf`; it is declared as a direct dependency at the locked version (no
+new code).
 
 **Storage**: Local: SQLite through PowerSync, the new synced tables `expense_categories`, `expenses` and
 `expense_templates`, and the device-only `upload_queue`. Server: migrations X1–X3 and the private bucket `clinic-files`.

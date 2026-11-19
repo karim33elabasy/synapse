@@ -63,8 +63,8 @@ decided on that basis, following earlier slices:
   which can be changed before saving. Nothing is ever paid by itself.
 - **Q: Bill photo?** → A: Optional. It is taken with the camera on a tablet, or picked from a file on a PC. It is kept
   on the PC and uploaded when the internet is there, so recording an expense never waits for it. Viewing a photo needs
-  the internet unless it was taken on this PC. Photo management in general comes with slice 018 (attachments). Here a
-  photo belongs to one expense.
+  the internet unless it was taken on this PC. Here a photo belongs to one expense, and the camera works now on tablets
+  (the owner asked not to wait for slice 018).
 - **Q: "Net income for a test month"?** → A: A month page: income (payments − refunds) − expenses = net, per branch,
   with expenses split by category. Doctor shares are added in slice 015, and this page leaves a line for them. The
   full reports are slice 019.
