@@ -334,7 +334,8 @@ lib/core/widgets/        App* components
 lib/features/dev_gallery/  Every component in every state, switchable AR/EN and light/dark
 ```
 
-- The **component gallery** is a real screen in debug builds. A component is added to the gallery in
+- The **component gallery** is a real screen in every build (the clinic PCs need its Speech test);
+  its sample-data tools stay debug-only. A component is added to the gallery in
   the same task that creates it, so the design system can be seen running from slice 001.
 - Golden tests cover the core components in four combinations: light and dark, Arabic and English.
 - A lint check fails the build on `Color(0x…)`, `Colors.`, `EdgeInsets.only(left:` or `right:`, and

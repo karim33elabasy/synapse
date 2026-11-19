@@ -200,7 +200,8 @@ reception work are caught while they are cheap to fix.
   styles, left/right insets and literal text inside `lib/features`.
 - Light and dark themes, Arabic and English, desktop and tablet are supported by every shared
   component from the task that creates it.
-- The component gallery is a running screen in debug builds. Core components have golden tests in
+- The component gallery is a running screen, available in all builds; its sample-data tools (fill a
+  test clinic, sample data) are only in debug builds. Core components have golden tests in
   light and dark, Arabic and English.
 - Every colour pair meets WCAG AA contrast. Meaning is never carried by colour alone. Everything
   reachable by mouse is reachable by keyboard.
@@ -317,4 +318,4 @@ Releases 1B, 2A and 2B follow the slice list in Master Plan §12, cut the same w
 - `docs/ARCHITECTURE.md` is the day-to-day coding guide and `docs/DESIGN_SYSTEM.md` the day-to-day
   design guide. Both are subordinate to this file.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-17
+**Version**: 1.3.1 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-19
