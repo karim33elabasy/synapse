@@ -25,6 +25,9 @@ abstract class AppIcons {
   static const IconData add = LucideIcons.plus;
   static const IconData minus = LucideIcons.minus;
   static const IconData wallet = LucideIcons.wallet;
+
+  /// Expenses (money paid out): the rail entry and the empty list.
+  static const IconData receipt = LucideIcons.receipt;
   static const IconData close = LucideIcons.x;
   static const IconData megaphone = LucideIcons.megaphone;
   static const IconData pin = LucideIcons.pin;

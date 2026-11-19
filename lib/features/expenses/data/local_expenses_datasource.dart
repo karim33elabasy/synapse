@@ -130,7 +130,9 @@ class LocalExpensesDatasource {
   static const String _expenseSelect =
       'SELECT e.*, m.display_name AS recorded_by_name, '
       '(SELECT r.id FROM expenses r WHERE r.reverses_expense_id = e.id LIMIT 1) AS reversed_by, '
-      '(SELECT COUNT(*) FROM upload_queue q WHERE q.entity_id = e.id) AS photo_waiting '
+      '(SELECT COUNT(*) FROM upload_queue q WHERE q.entity_id = e.id) AS photo_waiting, '
+      "EXISTS (SELECT 1 FROM ${Tables.reviewFlags} f WHERE f.entity = 'expenses' AND f.entity_id = e.id "
+      "AND f.status = 'open') AS to_review "
       'FROM expenses e LEFT JOIN members m ON m.id = e.recorded_by';
 
   Stream<List<Expense>> watchExpenses(ExpenseFilter f) {
@@ -189,6 +191,7 @@ class LocalExpensesDatasource {
       reversedBy: r['reversed_by'] as String?,
       recordedByName: (r['recorded_by_name'] as String?) ?? '',
       deviceId: r[CommonCols.deviceId] as String?,
+      toReview: _bool(r['to_review']),
     );
   }
 

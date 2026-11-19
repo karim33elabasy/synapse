@@ -4,7 +4,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -29,7 +28,7 @@ import 'package:synapse/features/settings/presentation/manager/money_settings_cu
 import 'package:synapse/features/settings/presentation/search/settings_anchor.dart';
 import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/settings/presentation/widgets/cash_settings_section.dart';
-import 'package:synapse/features/settings/presentation/widgets/clinic_rules_sections.dart';
+import 'package:synapse/features/settings/presentation/widgets/money_reason_lists.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 import 'package:synapse/features/settings/presentation/widgets/payment_methods_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/receipts_section.dart';
@@ -236,35 +235,7 @@ class _RolesSection extends StatelessWidget {
               online: online,
               busy: s.busy,
             ),
-          ReasonListEditor(
-            key: ValueKey<String>(
-              'discount_${s.rules.discountReasons.map((r) => r.toMap()).toList()}',
-            ),
-            title: MoneySettingsStrings.reasonsDiscount.tr(),
-            help: MoneySettingsStrings.infoReasonsDiscount.tr(),
-            description: MoneySettingsStrings.descReasonsDiscount.tr(),
-            list: 'discount',
-            initial: s.rules.discountReasons,
-            onSave: (List<Reason> l) => cubit.saveReasons('discount', l),
-          ),
-          ReasonListEditor(
-            key: ValueKey<String>('void_${s.rules.voidReasons.map((r) => r.toMap()).toList()}'),
-            title: MoneySettingsStrings.reasonsVoid.tr(),
-            help: MoneySettingsStrings.infoReasonsVoid.tr(),
-            description: MoneySettingsStrings.descReasonsVoid.tr(),
-            list: 'void',
-            initial: s.rules.voidReasons,
-            onSave: (List<Reason> l) => cubit.saveReasons('void', l),
-          ),
-          ReasonListEditor(
-            key: ValueKey<String>('refund_${s.rules.refundReasons.map((r) => r.toMap()).toList()}'),
-            title: MoneySettingsStrings.reasonsRefund.tr(),
-            help: MoneySettingsStrings.infoReasonsRefund.tr(),
-            description: MoneySettingsStrings.descReasonsRefund.tr(),
-            list: 'refund',
-            initial: s.rules.refundReasons,
-            onSave: (List<Reason> l) => cubit.saveReasons('refund', l),
-          ),
+          MoneyReasonLists(rules: s.rules, onSave: cubit.saveReasons),
         ],
       ),
     );

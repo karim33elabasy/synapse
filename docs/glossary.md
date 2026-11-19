@@ -3687,3 +3687,88 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `expenses.err.reason` | اكتبي السبب، لحد 200 حرف. | Write why, in up to 200 letters. |
 | `expenses.err.already_reversed` | المصروف ده اتعكس قبل كده. | This expense was already reversed. |
 | `expenses.err.template` | راجعي المبلغ واليوم (1–28 أو آخر يوم) وطول الكلام. | Check the amount, the day (1–28 or the last day) and the lengths. |
+| `expenses.list.help` | الفلوس اللي خرجت من العيادة: إيجار ومرتبات ومستلزمات. اختاري التواريخ والفلاتر عشان تلاقي مصروف، وافتحيه تشوفي كل تفاصيله أو تعكسيه. | Money paid out of the clinic: rent, salaries, supplies. Pick dates and filters to find an expense; open one to see every detail or reverse it. |
+| `expenses.list.add` | إضافة مصروف | Add expense |
+| `expenses.list.this_month` | الشهر ده | This month |
+| `expenses.list.dates` | التواريخ | Dates |
+| `expenses.list.dates_help` | أيام العيادة اللي تتعرض. فترة تانية: اختاري أول يوم وآخر يوم. | Which clinic days to show. Custom range: pick the first and the last day. |
+| `expenses.list.today` | النهارده | Today |
+| `expenses.list.week` | الأسبوع ده | This week |
+| `expenses.list.month` | الشهر ده | This month |
+| `expenses.list.custom` | فترة تانية | Custom range |
+| `expenses.list.pick_range` | اختيار التواريخ | Pick dates |
+| `expenses.list.branch` | الفرع | Branch |
+| `expenses.list.branch_help` | مصروفات فرع واحد، أو كل الفروع. | Show one branch's expenses, or every branch. |
+| `expenses.list.all_branches` | كل الفروع | All branches |
+| `expenses.list.category` | البند | Category |
+| `expenses.list.category_help` | الفلوس اتصرفت على إيه. اختاري بند تشوفي مصروفاته بس. | What the money was for. Pick one to see only its expenses. |
+| `expenses.list.all_categories` | كل البنود | All categories |
+| `expenses.list.account` | اتدفع من | Paid from |
+| `expenses.list.account_help` | الحساب اللي الفلوس اتدفعت منه: درج جهاز أو الخزنة أو البنك أو صاحب العيادة. | The money account it was paid from: a PC's drawer, the safe, the bank or the owner. |
+| `expenses.list.all_accounts` | كل الحسابات | All accounts |
+| `expenses.list.recorded_by` | سجّله | Recorded by |
+| `expenses.list.recorded_by_help` | مين سجّل المصروف على الجهاز. | Who recorded the expense on a PC. |
+| `expenses.list.everyone` | الكل | Everyone |
+| `expenses.list.total` | إجمالي اللي ظاهر | Total of what is listed |
+| `expenses.list.empty` | مفيش مصروفات في التواريخ دي. | No expenses in these dates. |
+| `expenses.list.empty_body` | غيّري التواريخ أو الفلاتر، أو ضيفي مصروف. | Change the dates or the filters, or add an expense. |
+| `expenses.list.failed` | المصروفات مقدرتش تظهر. | The expenses could not be shown. |
+| `expenses.list.retry` | حاولي تاني | Try again |
+| `expenses.list.reversed` | اتعكس | Reversed |
+| `expenses.list.reversal` | عكس | Reversal |
+| `expenses.list.photo_waiting` | الصورة مستنية | Photo waiting |
+| `expenses.list.to_review` | للمراجعة | To review |
+| `expenses.list.details` | المصروف | Expense |
+| `expenses.list.amount` | المبلغ | Amount |
+| `expenses.list.day` | يوم العيادة | Clinic day |
+| `expenses.list.time` | وقت التسجيل | Recorded at |
+| `expenses.list.paid_to` | اتدفع لمين | Paid to |
+| `expenses.list.reference` | رقم الفاتورة | Reference |
+| `expenses.list.note` | ملاحظة | Note |
+| `expenses.list.vat` | الضريبة المضافة جواه | VAT included |
+| `expenses.list.tax_no` | الرقم الضريبي للمورد | Supplier's tax number |
+| `expenses.list.reason` | سبب العكس | Why it was reversed |
+| `expenses.list.photo` | صورة الفاتورة | Bill photo |
+| `expenses.list.photo_none` | مفيش صورة. | No photo. |
+| `expenses.list.photo_on_pc` | على الجهاز اللي سجّله، لسه متبعتتش. | On the PC that recorded it, not uploaded yet. |
+| `expenses.list.photo_uploaded` | اترفعت على مساحة العيادة. | Uploaded to the clinic's storage. |
+| `expenses.list.reverses` | الصف ده بيعكس مصروف قبله. | This row reverses an earlier expense. |
+| `expenses.list.open_original` | فتح الأصلي | Open the original |
+| `expenses.list.reversed_by` | المصروف ده اتعكس. | This expense was reversed. |
+| `expenses.list.open_reversal` | فتح العكس | Open the reversal |
+| `expenses.list.not_listed` | هو برّه التواريخ اللي ظاهرة. | It is outside the dates shown. |
+| `expenses.reverse.button` | عكس… | Reverse… |
+| `expenses.reverse.title` | عكس المصروف ده | Reverse this expense |
+| `expenses.reverse.body` | هيتضاف النهارده صف تاني بالمبلغ بالسالب والأصلي هيفضل زي ما هو. اختاري أو اكتبي السبب. | A second row with the negative amount is added today and the original stays. Pick or write why. |
+| `expenses.reverse.confirm` | اعكس | Reverse |
+| `expenses.reverse.typed` | سبب تاني | Another reason |
+| `expenses.reverse.done` | اتعكس. المبلغ اتشال من الإجمالي. | Reversed. The amount is taken off the totals. |
+| `expenses.reverse.needs_day` | اتدفع من درج: افتحي يوم الخزنة على الجهاز ده الأول. | It was paid from a drawer: open the cash day on this PC first. |
+| `expenses.reverse.reasons_title` | أسباب عكس مصروف | Reasons to reverse an expense |
+| `expenses.reverse.reasons_help` | الأسباب الجاهزة اللي بتظهر وقت عكس مصروف. مثال: "اتسجل مرتين". | The ready reasons offered when an expense is reversed. Example: "Entered twice". |
+| `expenses.reverse.reasons_desc` | بتظهر وقت عكس مصروف. | Offered when an expense is reversed. |
+| `booking.reasons.expense_reverse.entered_twice` | اتسجل مرتين | Entered twice |
+| `booking.reasons.expense_reverse.wrong_amount` | المبلغ غلط | Wrong amount |
+| `booking.reasons.expense_reverse.not_paid` | متدفعش في الآخر | Not paid after all |
+| `expenses.month.page_title` | الشهر | The month |
+| `expenses.month.help` | الدخل والمصروفات والصافي لشهر واحد، محسوبين من المدفوعات والمصروفات اللي على الجهاز ده. الشهر اللي فات جنب كل رقم. | Income, expenses and the net for one month, worked out from the payments and expenses on this PC. Last month is beside each figure. |
+| `expenses.month.back` | رجوع للمصروفات | Back to expenses |
+| `expenses.month.prev` | الشهر اللي قبله | Previous month |
+| `expenses.month.next` | الشهر اللي بعده | Next month |
+| `expenses.month.branch_help` | حساب فرع واحد بس، أو العيادة كلها. | Count one branch only, or the whole clinic. |
+| `expenses.month.income` | الدخل | Income |
+| `expenses.month.income_hint` | المدفوعات ناقص المرتجعات | Payments minus refunds |
+| `expenses.month.expenses` | المصروفات | Expenses |
+| `expenses.month.net` | الصافي | Net |
+| `expenses.month.net_hint` | الدخل ناقص المصروفات، قبل نصيب الدكاترة | Income minus expenses, before doctors' shares |
+| `expenses.month.doctors` | نصيب الدكاترة | Doctors' shares |
+| `expenses.month.doctors_soon` | جاي مع حسابات الدكاترة | Coming with doctor accounts |
+| `expenses.month.last` | الشهر اللي فات | Last month |
+| `expenses.month.by_category` | المصروفات حسب البند | Expenses by category |
+| `expenses.month.by_category_help` | كل شريط نصيبه من مصروفات الشهر، وجنبه الشهر اللي فات. افتحيه تشوفي مصروفاته. | Each bar is a share of this month's expenses, with last month beside it. Open one to see its expenses. |
+| `expenses.month.no_expenses` | مفيش مصروفات الشهر ده. | No expenses this month. |
+| `expenses.month.unknown_category` | بند لسه متزامنش | Category not synced yet |
+| `expenses.month.vat` | الضريبة المضافة على المصروفات | VAT on expenses |
+| `expenses.month.sync_note` | الأرقام لحد آخر مزامنة، {} | Figures as of the last sync, {} |
+| `expenses.month.never_synced` | الأرقام من الجهاز ده بس. لسه معملش مزامنة. | Figures from this PC only. It has not synced yet. |
+| `expenses.month.failed` | أرقام الشهر مقدرتش تتحسب. | The month's figures could not be worked out. |

@@ -111,6 +111,12 @@ import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
+import 'package:synapse/features/expenses/domain/expense_filter.dart';
+import 'package:synapse/features/expenses/domain/rules/expense_rules.dart';
+import 'package:synapse/features/expenses/presentation/expenses_screen.dart';
+import 'package:synapse/features/expenses/presentation/manager/expenses_cubit.dart';
+import 'package:synapse/features/expenses/presentation/manager/month_cubit.dart';
+import 'package:synapse/features/expenses/presentation/month_screen.dart';
 import 'package:synapse/features/guide/presentation/manager/guided_steps_settings_cubit.dart';
 import 'package:synapse/features/guide/presentation/settings/guided_steps_settings_screen.dart';
 import 'package:synapse/features/guide/presentation/manager/help_cubit.dart';
@@ -555,6 +561,72 @@ abstract class AppRouter {
               path: AppRoutes.cashDays,
               pageBuilder: (BuildContext c, GoRouterState s) =>
                   _page(s, CashDaysScreen(cash: _cashFactory(c, lock))),
+            ),
+            GoRoute(
+              path: AppRoutes.expenses,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) {
+                    final CurrentMember? member = lock ? _currentMember(c) : null;
+                    if (lock && !ExpenseRules.canRecord(member)) {
+                      return const NotFoundScreen();
+                    }
+                    final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
+                    final ({ExpenseFilter filter, ExpensePeriod period})? start = _expensesStart(
+                      s.uri.queryParameters,
+                      _clinicToday(),
+                    );
+                    return BlocProvider<ExpensesCubit>(
+                      // A new filter from the month page makes a new list.
+                      key: ValueKey<String>(s.uri.toString()),
+                      create: (_) => ExpensesCubit(
+                        member: member,
+                        today: _clinicToday,
+                        weekStart: rules.weekStart,
+                        watchExpenses: getIt(),
+                        watchCategories: getIt(),
+                        watchAccounts: getIt(),
+                        watchOpenDay: getIt(),
+                        watchBranches: getIt(),
+                        reverseUsecase: getIt(),
+                        initial: start?.filter,
+                        initialPeriod: start?.period ?? ExpensePeriod.today,
+                      )..start(),
+                      child: ExpensesScreen(
+                        currency: rules.currency,
+                        reverseReasons: rules.expenseReverseReasons,
+                        showMonth: !lock || _canOverseeMoney(member),
+                        // "Add expense" opens the full form (specs/014 US2), wired here once it exists.
+                        onAdd: null,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            GoRoute(
+              path: AppRoutes.expensesMonth,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) {
+                    if (lock && !_canOverseeMoney(_currentMember(c))) {
+                      return const NotFoundScreen();
+                    }
+                    return BlocProvider<MonthCubit>(
+                      create: (_) => MonthCubit(
+                        today: _clinicToday(),
+                        watchMonthRows: getIt(),
+                        watchCategories: getIt(),
+                        watchRecordVat: getIt(),
+                        watchBranches: getIt(),
+                      )..start(),
+                      child: MonthScreen(currency: getIt<ClinicRulesWatcher>().current.currency),
+                    );
+                  },
+                ),
+              ),
             ),
             GoRoute(
               path: AppRoutes.patientsNew,
@@ -1799,6 +1871,38 @@ abstract class AppRouter {
       return null;
     }
     return AppRoutes.room;
+  }
+
+  /// The clinic's calendar date now.
+  static DateTime _clinicToday() =>
+      ClinicTime.at(getIt<ClockService>().now(), ClinicTime.clinicZone).date;
+
+  /// The month page (specs/014 US5): `cash.oversee`, and always the owner.
+  static bool _canOverseeMoney(CurrentMember? m) =>
+      m != null && (ExpenseRules.isOwner(m) || m.can(Permission.cashOversee));
+
+  /// The list's starting filter from the month page's link (`category`, `month` as `yyyy-MM`,
+  /// `branch`); null opens today's expenses.
+  static ({ExpenseFilter filter, ExpensePeriod period})? _expensesStart(
+    Map<String, String> q,
+    DateTime today,
+  ) {
+    final List<String> ym = (q['month'] ?? '').split('-');
+    final int? y = ym.length == 2 ? int.tryParse(ym[0]) : null;
+    final int? m = ym.length == 2 ? int.tryParse(ym[1]) : null;
+    if (y == null || m == null || m < 1 || m > 12) {
+      return null;
+    }
+    final bool thisMonth = y == today.year && m == today.month;
+    return (
+      filter: ExpenseFilter(
+        fromDay: ExpenseFilter.day(DateTime(y, m)),
+        toDay: ExpenseFilter.day(thisMonth ? today : DateTime(y, m + 1, 0)),
+        categoryId: q['category'],
+        branchId: q['branch'],
+      ),
+      period: thisMonth ? ExpensePeriod.month : ExpensePeriod.custom,
+    );
   }
 
   static CurrentMember? _currentMember(BuildContext context) {
