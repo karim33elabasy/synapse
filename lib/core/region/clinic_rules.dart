@@ -67,6 +67,7 @@ class ClinicRules {
     this.discountReasons = defaultDiscountReasons,
     this.voidReasons = defaultVoidReasons,
     this.refundReasons = defaultRefundReasons,
+    this.expenseReverseReasons = defaultExpenseReverseReasons,
     this.callReminders = const <CallReminder>[],
     this.whenClosed = WhenClosed.recommended,
     this.notHereAfter = NotHereRule.recommended,
@@ -112,6 +113,7 @@ class ClinicRules {
       discountReasons: _list(reasons, 'discount') ?? defaultDiscountReasons,
       voidReasons: _list(reasons, 'void') ?? defaultVoidReasons,
       refundReasons: _list(reasons, 'refund') ?? defaultRefundReasons,
+      expenseReverseReasons: _list(reasons, 'expense_reverse') ?? defaultExpenseReverseReasons,
       callReminders: CallReminder.listFrom(settings['call_reminders']),
       whenClosed: WhenClosed.of(settings['when_closed']),
       notHereAfter: NotHereRule.of(settings['not_here_after']),
@@ -162,6 +164,11 @@ class ClinicRules {
     Reason(code: 'overcharged'),
     Reason(code: 'not_done'),
   ];
+  static const List<Reason> defaultExpenseReverseReasons = <Reason>[
+    Reason(code: 'entered_twice'),
+    Reason(code: 'wrong_amount'),
+    Reason(code: 'not_paid'),
+  ];
 
   final String country;
   final String timezone;
@@ -183,6 +190,9 @@ class ClinicRules {
   final List<Reason> discountReasons;
   final List<Reason> voidReasons;
   final List<Reason> refundReasons;
+
+  /// Why an expense is reversed (`settings.reasons.expense_reverse`, specs/014 R9).
+  final List<Reason> expenseReverseReasons;
 
   /// The calls reception makes before or after a booking (`settings.call_reminders`); empty = off,
   /// and the Desk keeps its "confirm tomorrow's bookings" item.

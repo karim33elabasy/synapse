@@ -72,6 +72,7 @@ class Expense extends Equatable {
     this.reversedBy,
     this.recordedByName = '',
     this.deviceId,
+    this.toReview = false,
   });
 
   final String id;
@@ -105,6 +106,9 @@ class Expense extends Equatable {
   final String recordedByName;
   final String? deviceId;
 
+  /// An open "To review" flag on this row (synced from the server's `review_flags`).
+  final bool toReview;
+
   bool get isReversal => reversesExpenseId != null;
 
   bool get isReversed => reversedBy != null;
@@ -135,6 +139,7 @@ class Expense extends Equatable {
     reversedBy,
     recordedByName,
     deviceId,
+    toReview,
   ];
 }
 

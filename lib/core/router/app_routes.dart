@@ -45,6 +45,20 @@ abstract class AppRoutes {
   // Slice 006 (cash day).
   static const String cashDays = '/settings/cash-days';
 
+  // Slice 014 (clinic expenses).
+  static const String expenses = '/expenses';
+  static const String expensesMonth = '/expenses/month';
+
+  /// The expenses list filtered by category, month (`yyyy-MM`) and branch (from the month page).
+  static String expensesOf({String? categoryId, String? month, String? branchId}) {
+    final Map<String, String> q = <String, String>{
+      'category': ?categoryId,
+      'month': ?month,
+      'branch': ?branchId,
+    };
+    return q.isEmpty ? expenses : Uri(path: expenses, queryParameters: q).toString();
+  }
+
   // Slice 007 (roles, limits and approvals).
   static const String settingsRoles = '/settings/roles';
   static const String settingsRoleEdit = '/settings/roles/:id';

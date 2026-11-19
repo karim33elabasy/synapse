@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_app_strip.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -88,6 +89,13 @@ class AppScaffoldShell extends StatelessWidget {
     return s is SessionUnlocked && s.member.can(Permission.tasksManage);
   }
 
+  /// "Expenses" in the rail: only for a member who records expenses (the owner always).
+  static bool _canRecordExpenses(BuildContext context) {
+    final SessionState? s = context.read<SessionBloc?>()?.state;
+    return s is SessionUnlocked &&
+        (s.member.roleKey == RoleKey.owner || s.member.can(Permission.expensesRecord));
+  }
+
   /// On a Settings page the search looks through the settings; elsewhere it finds patients.
   bool get _inSettings =>
       location == AppRoutes.settings ||
@@ -137,6 +145,7 @@ class AppScaffoldShell extends StatelessWidget {
                 expanded: wide,
                 badges: <String, int>{'desk': n},
                 showTasks: _canManageTasks(context),
+                showExpenses: _canRecordExpenses(context),
                 onSelect: (RailDestination d) => context.go(d.route),
                 footer: userName != null && onLock != null
                     ? (bool expanded) => UserMenu(

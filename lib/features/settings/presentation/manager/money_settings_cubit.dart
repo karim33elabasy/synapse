@@ -198,7 +198,7 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
   Future<void> saveDestination(SaveAccountParams p) =>
       _run(() => saveAccount(params: (member: member, params: p)));
 
-  /// Saves one reason list (`discount`, `void` or `refund`).
+  /// Saves one reason list (`discount`, `void`, `refund` or `expense_reverse`).
   Future<void> saveReasons(String list, List<Reason> reasons) => _run(
     () => saveRules(
       params: SaveClinicRulesParams(

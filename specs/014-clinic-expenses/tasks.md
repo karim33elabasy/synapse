@@ -247,7 +247,7 @@ above the limit, Undo and reversal.
 
 **Independent test**: Quickstart Q9.
 
-- [ ] T030 [US5] Create `lib/features/expenses/presentation/month_screen.dart` and its cubit:
+- [X] T030 [US5] Create `lib/features/expenses/presentation/month_screen.dart` and its cubit:
   - month ‹ › and branch;
   - the cards Income, Expenses, Net and Doctors' shares (shown as coming soon);
   - category bars with their percentages, and last month beside them;
@@ -255,14 +255,14 @@ above the limit, Undo and reversal.
   - "as of last sync";
   - each category opens the filtered list.
   - It is shown to `cash.oversee`.
-- [ ] T031 [US5] Create the list part of the expenses screen:
+- [X] T031 [US5] Create the list part of the expenses screen:
   - filters for date range, branch, category, account and recorded by;
   - rows with the marks Reversed, Reversal, Photo waiting and To review;
   - the total of what is listed;
   - a details side panel with "Reverse…" (the reasons come from the clinic's `expense_reverse` list, or are typed).
 
   Add the route `/expenses` and a rail entry for `expenses.record`.
-- [ ] T032 [US5] Add the reason list `expense_reverse` to the money settings reason editors, and the US5 strings.
+- [X] T032 [US5] Add the reason list `expense_reverse` to the money settings reason editors, and the US5 strings.
 
 ---
 
