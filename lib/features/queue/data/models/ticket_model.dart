@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/absence_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
@@ -37,6 +38,8 @@ abstract class TicketModel {
       lateReason: r[QueueTicketsCols.lateReason] as String?,
       bookingNo: (r[QueueTicketsCols.bookingNo] as num?)?.toInt(),
       missCount: (r[QueueTicketsCols.missCount] as num?)?.toInt() ?? 0,
+      coveredForDoctorId: r[CoveredForCols.coveredForDoctorId] as String?,
+      coveredForName: r['covered_for_name'] as String?,
     );
   }
 

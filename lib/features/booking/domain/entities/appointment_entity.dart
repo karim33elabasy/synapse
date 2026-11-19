@@ -116,6 +116,8 @@ class AppointmentEntity extends Equatable {
     this.extraApprovedBy,
     this.extraApprovalId,
     this.periodStartsMin,
+    this.coveredForDoctorId,
+    this.coveredForName,
   });
 
   final String id;
@@ -162,6 +164,14 @@ class AppointmentEntity extends Equatable {
   /// only by queries that join the period.
   final int? periodStartsMin;
 
+  /// The absent doctor a substitute ([doctorId]) covers for, in place (specs/011 R5); null when the
+  /// booking is seen by its own doctor. [coveredForName] is filled by queries that join it.
+  final String? coveredForDoctorId;
+  final String? coveredForName;
+
+  /// The doctor the booking belongs to: the covered doctor, else the one seeing it.
+  String get ownerDoctorId => coveredForDoctorId ?? doctorId;
+
   /// When the patient is expected: the booked time, else the start of the shift.
   int? get dueMin => startsMin ?? periodStartsMin;
 
@@ -177,6 +187,7 @@ class AppointmentEntity extends Equatable {
     bookingNo: bookingNo,
     contactId: contactId,
     isExtra: isExtra,
+    coveredForDoctorId: coveredForDoctorId,
   );
 
   /// True when [startsMin, endsMin) overlaps [from, to).
@@ -216,6 +227,8 @@ class AppointmentEntity extends Equatable {
     extraApprovedBy,
     extraApprovalId,
     periodStartsMin,
+    coveredForDoctorId,
+    coveredForName,
   ];
 }
 

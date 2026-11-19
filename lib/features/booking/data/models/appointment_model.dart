@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/absence_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
@@ -43,6 +44,8 @@ abstract class AppointmentModel {
       periodStartsMin: r['period_starts'] is String
           ? PeriodModel.parseClock(r['period_starts']! as String)
           : null,
+      coveredForDoctorId: r[CoveredForCols.coveredForDoctorId] as String?,
+      coveredForName: r['covered_for_name'] as String?,
     );
   }
 

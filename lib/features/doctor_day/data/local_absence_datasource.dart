@@ -11,10 +11,12 @@ import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/doctor_day/data/absence_sql.dart';
 import 'package:synapse/features/doctor_day/data/local_doctor_day_datasource.dart';
+import 'package:synapse/features/doctor_day/data/models/absence_decision_model.dart';
 import 'package:synapse/features/doctor_day/data/models/absence_model.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
 import 'package:synapse/features/doctor_day/domain/rules/affected_finder.dart';
+import 'package:synapse/features/doctor_day/domain/rules/decision_plan.dart';
 import 'package:synapse/features/doctors/data/models/doctor_day_status_model.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
@@ -123,6 +125,7 @@ class LocalAbsenceDatasource {
   Future<List<AffectedRow>> _affectedIn(DbTransaction tx, AbsenceEntity a) async {
     final List<DbRow> rows = await tx.getAll(AbsenceSql.candidates, <Object?>[
       a.doctorId,
+      a.doctorId,
       a.fromDate,
       a.toDate,
     ]);
@@ -149,8 +152,26 @@ class LocalAbsenceDatasource {
       .map((List<DbRow> r) => r.map(AbsenceModel.fromRow).toList(growable: false));
 
   /// The affected bookings of an absence, live on every PC: the absence row, the doctor's bookings
-  /// of its days (and any day it may be extended to) and his periods, through [AffectedFinder].
-  Stream<List<AffectedRow>> watchAffected(String absenceId) async* {
+  /// of its days (and any day it may be extended to) and his periods, through [AffectedFinder],
+  /// with each one's live choice (specs/011 US2) and whether the patient was told.
+  Stream<List<AffectedRow>> watchAffected(String absenceId) => combineLatest4(
+    _watchFound(absenceId),
+    db.watch(AbsenceSql.decided, parameters: <Object?>[absenceId]),
+    db.watch(AbsenceSql.decisions, parameters: <Object?>[absenceId]),
+    db.watch(AbsenceSql.toldOfAbsence, parameters: <Object?>[absenceId]),
+    (List<AffectedRow> found, List<DbRow> decided, List<DbRow> decisions, List<DbRow> told) =>
+        (DecisionPlan.attach(
+          found: found,
+          decided: decided.map(AbsenceModel.candidateOf).toList(),
+          decisions: decisions.map(AbsenceDecisionModel.fromRow).toList(),
+          told: <String>{
+            for (final DbRow t in told)
+              if (t['id'] is String) t['id']! as String,
+          },
+        )..sort(AffectedFinder.compare)),
+  );
+
+  Stream<List<AffectedRow>> _watchFound(String absenceId) async* {
     final DbRow? row = await db.getOptional(AbsenceSql.one, <Object?>[absenceId]);
     if (row == null) {
       throw const NotFoundFailure();
@@ -163,7 +184,10 @@ class LocalAbsenceDatasource {
     final String until = ScheduleModel.formatDate(DateTime(from.year, from.month, from.day + 120));
     yield* combineLatest3(
       watchAbsence(absenceId),
-      db.watch(AbsenceSql.candidates, parameters: <Object?>[first.doctorId, first.fromDate, until]),
+      db.watch(
+        AbsenceSql.candidates,
+        parameters: <Object?>[first.doctorId, first.doctorId, first.fromDate, until],
+      ),
       db.watch(AbsenceSql.periods, parameters: <Object?>[first.doctorId]),
       (AbsenceEntity? a, List<DbRow> rows, List<DbRow> periods) => a == null
           ? const <AffectedRow>[]

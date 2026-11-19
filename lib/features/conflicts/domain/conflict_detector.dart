@@ -37,7 +37,9 @@ String conflictId(
 }
 
 /// Finds every conflict among [appts]. Cancelled, no-show and deleted
-/// bookings are ignored. Groups are by (doctor, branch, date).
+/// bookings are ignored. Groups are by (doctor, branch, date), where the doctor is the one the
+/// booking belongs to: a booking a substitute covers stays in the absent doctor's group (specs/011
+/// R5), as `_booking_conflicts_found` on the server.
 List<BookingConflict> detect({
   required String orgId,
   required List<ApptLite> appts,
@@ -51,7 +53,7 @@ List<BookingConflict> detect({
   final groups = <String, List<ApptLite>>{};
   for (final a in appts) {
     if (!a.isActive) continue;
-    groups.putIfAbsent('${a.doctorId}|${a.branchId}|${a.date}', () => []).add(a);
+    groups.putIfAbsent('${a.ownerDoctorId}|${a.branchId}|${a.date}', () => []).add(a);
   }
   final out = <BookingConflict>[];
   for (final g in groups.values) {
@@ -64,9 +66,9 @@ List<BookingConflict> detect({
     }) {
       final ids = items.map((e) => e.id).toList()..sort();
       return BookingConflict(
-        id: conflictId(orgId, kind, first.doctorId, first.branchId, first.date, ids),
+        id: conflictId(orgId, kind, first.ownerDoctorId, first.branchId, first.date, ids),
         kind: kind,
-        doctorId: first.doctorId,
+        doctorId: first.ownerDoctorId,
         branchId: first.branchId,
         date: first.date,
         periodId: periodId,

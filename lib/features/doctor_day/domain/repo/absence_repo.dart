@@ -1,7 +1,9 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/doctor_day/domain/entities/absence_decision.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
+import 'package:synapse/features/doctor_day/domain/params/absence_decision_params.dart';
 
 /// Doctor absences (specs/011 US1).
 abstract class AbsenceRepo {
@@ -14,6 +16,18 @@ abstract class AbsenceRepo {
   /// A doctor's absences that end today or later, nearest first.
   Stream<Either<Failure, List<AbsenceEntity>>> watchOfDoctor(String doctorId);
 
-  /// The bookings an absence touches, live on every PC.
+  /// The bookings an absence touches, live on every PC, each with its live choice.
   Stream<Either<Failure, List<AffectedRow>>> watchAffected(String absenceId);
+
+  /// Saves one choice for one row: the booking change and the decision row, in one step (US2).
+  Future<Either<Failure, AbsenceDecision>> decide(DecisionWrite write);
+
+  /// "Change choice": puts the booking back and saves the reversal.
+  Future<Either<Failure, AbsenceDecision>> undo(UndoWrite write);
+
+  /// Who can cover each of [rows] (by appointment id), best first.
+  Future<Either<Failure, Map<String, SubstituteRanking>>> substitutes(
+    AbsenceEntity absence,
+    List<AffectedRow> rows,
+  );
 }

@@ -41,6 +41,8 @@ class TicketEntity extends Equatable {
     this.lateReason,
     this.bookingNo,
     this.missCount = 0,
+    this.coveredForDoctorId,
+    this.coveredForName,
   });
 
   final String id;
@@ -78,6 +80,10 @@ class TicketEntity extends Equatable {
   /// How many times today the patient was called and was not there ("Not here ✗").
   final int missCount;
 
+  /// The absent doctor a substitute ([doctorId]) sees this patient for (specs/011 R5).
+  final String? coveredForDoctorId;
+  final String? coveredForName;
+
   TicketEntity copyWith({double? dueKey, bool? urgent, bool? pinned, TicketStatus? status}) =>
       TicketEntity(
         id: id,
@@ -102,6 +108,8 @@ class TicketEntity extends Equatable {
         lateReason: lateReason,
         bookingNo: bookingNo,
         missCount: missCount,
+        coveredForDoctorId: coveredForDoctorId,
+        coveredForName: coveredForName,
       );
 
   @override
@@ -128,5 +136,7 @@ class TicketEntity extends Equatable {
     lateReason,
     bookingNo,
     missCount,
+    coveredForDoctorId,
+    coveredForName,
   ];
 }

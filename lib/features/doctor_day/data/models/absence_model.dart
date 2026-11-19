@@ -75,6 +75,7 @@ abstract class AbsenceModel {
   static AffectedRow candidateOf(DbRow r) => AffectedRow(
     appointmentId: (r['id'] as String?) ?? '',
     doctorId: (r['doctor_id'] as String?) ?? '',
+    coveredForDoctorId: r['covered_for_doctor_id'] as String?,
     branchId: (r['branch_id'] as String?) ?? '',
     date: _day(r['date']),
     status: (r['status'] as String?) ?? '',
@@ -96,6 +97,7 @@ abstract class AbsenceModel {
     branchName: r['branch_name'] as String?,
     paidMinor: (r['paid'] as num?)?.toInt() ?? 0,
     currency: (r['currency'] as String?) ?? '',
+    itemId: r['item_id'] as String?,
   );
 
   static int? _clock(Object? raw) {

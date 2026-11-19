@@ -273,6 +273,7 @@ class LocalConflictsDatasource {
   static ApptLite _lite(DbRow r) => ApptLite(
     id: r['id']! as String,
     doctorId: r['doctor_id']! as String,
+    coveredForDoctorId: r['covered_for_doctor_id'] as String?,
     branchId: r['branch_id']! as String,
     date: r['date']! as String,
     status: (r['status'] as String?) ?? 'booked',

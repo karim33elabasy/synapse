@@ -84,6 +84,7 @@ class RescheduleParams {
     required this.startsMin,
     required this.settings,
     this.doctorId,
+    this.reason,
   });
 
   final CurrentMember? member;
@@ -92,6 +93,9 @@ class RescheduleParams {
   final DateTime date;
   final int startsMin;
   final BookingSettings settings;
+
+  /// Why it moved (a reason code such as `doctor_absent`), kept on the audit row and the history.
+  final String? reason;
 }
 
 class CancelParams {

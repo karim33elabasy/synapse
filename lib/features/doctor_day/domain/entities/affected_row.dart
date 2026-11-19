@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/doctor_day/domain/entities/absence_decision.dart';
 
-/// Where an affected booking stands (specs/011 R4). US1 only knows [needsDecision]; decisions and
-/// calls come with US2 and US3.
+/// Where an affected booking stands (specs/011 R4): no choice yet, a choice saved, or the patient
+/// told about it.
 enum AffectedState { needsDecision, decided, told }
 
 /// One booking (or walk-in) an absence touches, with what reception needs to phone and decide:
@@ -30,7 +31,9 @@ class AffectedRow extends Equatable {
     this.branchName,
     this.paidMinor = 0,
     this.currency = '',
-    this.liveDecision,
+    this.itemId,
+    this.decision,
+    this.oldTimeTaken = false,
     this.told = false,
   });
 
@@ -89,8 +92,17 @@ class AffectedRow extends Equatable {
   final int paidMinor;
   final String currency;
 
-  /// The live decision's kind (US2); null while none.
-  final String? liveDecision;
+  /// The booked service (catalog item); null when none.
+  final String? itemId;
+
+  /// The live decision (US2); null while none.
+  final AbsenceDecision? decision;
+
+  /// The last choice was taken back but the booking could not go back to its old place.
+  final bool oldTimeTaken;
+
+  /// The live decision's kind (`substitute`, `new_time`, …); null while none.
+  String? get liveDecision => decision?.kind.value;
 
   /// A told call item exists (US3).
   final bool told;
@@ -105,15 +117,22 @@ class AffectedRow extends Equatable {
       ? AffectedState.told
       : (liveDecision == null ? AffectedState.needsDecision : AffectedState.decided);
 
-  AffectedRow copyWith({String? liveDecision, bool? told}) => AffectedRow(
+  AffectedRow copyWith({
+    AbsenceDecision? decision,
+    bool clearDecision = false,
+    bool? oldTimeTaken,
+    bool? told,
+    String? date,
+    int? startsMin,
+  }) => AffectedRow(
     appointmentId: appointmentId,
     doctorId: doctorId,
     coveredForDoctorId: coveredForDoctorId,
     branchId: branchId,
-    date: date,
+    date: date ?? this.date,
     status: status,
     contactId: contactId,
-    startsMin: startsMin,
+    startsMin: startsMin ?? this.startsMin,
     endsMin: endsMin,
     periodId: periodId,
     bookingNo: bookingNo,
@@ -127,7 +146,9 @@ class AffectedRow extends Equatable {
     branchName: branchName,
     paidMinor: paidMinor,
     currency: currency,
-    liveDecision: liveDecision ?? this.liveDecision,
+    itemId: itemId,
+    decision: clearDecision ? null : (decision ?? this.decision),
+    oldTimeTaken: oldTimeTaken ?? this.oldTimeTaken,
     told: told ?? this.told,
   );
 
@@ -154,7 +175,9 @@ class AffectedRow extends Equatable {
     branchName,
     paidMinor,
     currency,
-    liveDecision,
+    itemId,
+    decision,
+    oldTimeTaken,
     told,
   ];
 }

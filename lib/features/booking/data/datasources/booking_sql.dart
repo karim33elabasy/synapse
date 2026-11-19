@@ -9,11 +9,13 @@ SELECT a.id, a.branch_id, a.doctor_id, a.contact_id, a.item_id, a.kind, a.source
        a.ends, a.status, a.cancel_reason_code, a.cancel_reason_text, a.confirm_state, a.notes,
        a.device_id, a.booking_mode, a.period_id, a.booking_no, a.policy_snapshot, a.is_extra,
        a.extra_reason_code, a.extra_reason_text, a.extra_by, a.extra_approved_by, a.extra_approval_id,
+       a.covered_for_doctor_id, cf.name AS covered_for_name,
        c.full_name AS patient_name, c.phone_e164 AS patient_phone,
        d.name AS doctor_name, i.name AS service_name
 FROM ${Tables.appointments} a
 LEFT JOIN ${Tables.contacts} c ON c.id = a.contact_id
 LEFT JOIN ${Tables.doctors} d ON d.id = a.doctor_id
+LEFT JOIN ${Tables.doctors} cf ON cf.id = a.covered_for_doctor_id
 LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
 ''';
 
@@ -43,14 +45,16 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
       '$_select WHERE a.branch_id = ? AND a.date > ? AND a.date <= ? AND a.deleted_at IS NULL '
       'ORDER BY a.date, a.starts';
 
-  /// One period's bookings of one doctor on one day (the partial index columns lead the filter).
+  /// One period's bookings of one doctor on one day. A period belongs to its doctor, so a booking a
+  /// substitute covers stays in it (specs/011 R5).
   static const String periodAppts =
-      '$_select WHERE a.doctor_id = ? AND a.branch_id = ? AND a.date = ? AND a.period_id = ? '
+      '$_select WHERE COALESCE(a.covered_for_doctor_id, a.doctor_id) = ? AND a.branch_id = ? AND a.date = ? AND a.period_id = ? '
       'AND a.deleted_at IS NULL ORDER BY a.booking_no, a.starts';
 
-  /// One doctor's bookings in a branch on one day, with or without a period (the load of every period).
+  /// One doctor's bookings in a branch on one day, with or without a period (the load of every
+  /// period), covered ones included.
   static const String doctorBranchDay =
-      '$_select WHERE a.doctor_id = ? AND a.branch_id = ? AND a.date = ? AND a.deleted_at IS NULL '
+      '$_select WHERE COALESCE(a.covered_for_doctor_id, a.doctor_id) = ? AND a.branch_id = ? AND a.date = ? AND a.deleted_at IS NULL '
       'ORDER BY a.booking_no, a.starts';
 
   static const String schedules =

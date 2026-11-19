@@ -14,10 +14,18 @@ class ApptLite {
     this.endAt,
     this.isExtra = false,
     this.deletedAt,
+    this.coveredForDoctorId,
   });
 
   final String id;
+
+  /// The doctor seeing the booking; [coveredForDoctorId] the absent doctor a substitute covers for.
   final String doctorId;
+  final String? coveredForDoctorId;
+
+  /// The doctor the booking belongs to: periods, numbers and conflicts key on it (specs/011 R5,
+  /// the same as the server's `coalesce(covered_for_doctor_id, doctor_id)`).
+  String get ownerDoctorId => coveredForDoctorId ?? doctorId;
   final String branchId;
   final String date;
   final String? periodId;

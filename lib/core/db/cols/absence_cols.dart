@@ -37,8 +37,26 @@ abstract class AbsenceDecisionsCols {
   static const String contactId = 'contact_id';
   static const String kind = 'kind';
   static const String substituteDoctorId = 'substitute_doctor_id';
+  static const String newAppointmentId = 'new_appointment_id';
+  static const String newDoctorId = 'new_doctor_id';
+  static const String newDate = 'new_date';
+  static const String newStartsMin = 'new_starts_min';
+  static const String newPeriodId = 'new_period_id';
+  static const String newBookingNo = 'new_booking_no';
+  static const String oldPriceMinor = 'old_price_minor';
+  static const String newPriceMinor = 'new_price_minor';
+
+  /// Where the booking was before the choice (so "Change choice" can put it back).
+  static const String wasDoctorId = 'was_doctor_id';
+  static const String wasDate = 'was_date';
+  static const String wasStartsMin = 'was_starts_min';
+  static const String wasStatus = 'was_status';
+
+  /// `old_time_taken` on a reversal whose old place was gone.
+  static const String note = 'note';
   static const String reversesId = 'reverses_id';
   static const String round = 'round';
+  static const String decidedBy = 'decided_by';
   static const String decidedAt = 'decided_at';
 }
 

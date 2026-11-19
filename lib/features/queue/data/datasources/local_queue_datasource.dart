@@ -436,7 +436,7 @@ class LocalQueueDatasource {
       if ((p.reasonCode ?? '').isEmpty) {
         throw const ReasonRequiredFailure();
       }
-      await _undoArrivalIn(tx, p.ticket, p.reasonCode, p.reasonText);
+      await undoArrivalIn(tx, p.ticket, p.reasonCode, p.reasonText);
     });
   }
 
@@ -450,7 +450,7 @@ class LocalQueueDatasource {
 
   /// The arrival was a mistake: the number is retired and the booking is "booked" again, inside
   /// [tx]. Refused while money paid on the visit is not refunded (the refund has its own approval).
-  Future<void> _undoArrivalIn(
+  Future<void> undoArrivalIn(
     DbTransaction tx,
     TicketEntity t,
     String? reasonCode,
@@ -514,7 +514,7 @@ class LocalQueueDatasource {
         throw const StepChangedFailure();
       }
       if (step.isArrival) {
-        await _undoArrivalIn(tx, t, 'mistake', null);
+        await undoArrivalIn(tx, t, 'mistake', null);
         return step;
       }
       if (step.backTo == TicketStatus.inRoom) {

@@ -26,6 +26,8 @@ abstract class Tables {
   static const String doctorDayStatus = 'doctor_day_status';
   // One record per absence above its day rows (specs/011 US1), written through merge_row.
   static const String doctorAbsences = 'doctor_absences';
+  // The choice made for each affected booking (specs/011 US2): insert-only.
+  static const String absenceDecisions = 'absence_decisions';
   static const String bookingConflicts = 'booking_conflicts';
   static const String appointments = 'appointments';
   static const String queueTickets = 'queue_tickets';
@@ -95,6 +97,7 @@ abstract class Tables {
     roomSignals,
     doctorDayStatus,
     doctorAbsences,
+    absenceDecisions,
     appointments,
     queueTickets,
     queueMoves,

@@ -2,14 +2,24 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/features/doctor_day/data/local_absence_datasource.dart';
+import 'package:synapse/features/doctor_day/data/local_absence_decisions_datasource.dart';
+import 'package:synapse/features/doctor_day/data/local_substitutes_datasource.dart';
+import 'package:synapse/features/doctor_day/domain/entities/absence_decision.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
+import 'package:synapse/features/doctor_day/domain/params/absence_decision_params.dart';
 import 'package:synapse/features/doctor_day/domain/repo/absence_repo.dart';
 
 class AbsenceRepoImpl with RepoExecutor implements AbsenceRepo {
-  const AbsenceRepoImpl({required this.datasource});
+  const AbsenceRepoImpl({
+    required this.datasource,
+    required this.decisions,
+    required this.substitutesSource,
+  });
 
   final LocalAbsenceDatasource datasource;
+  final LocalAbsenceDecisionsDatasource decisions;
+  final LocalSubstitutesDatasource substitutesSource;
 
   @override
   Future<Either<Failure, RecordedAbsence>> record(AbsenceDraft draft) =>
@@ -26,4 +36,18 @@ class AbsenceRepoImpl with RepoExecutor implements AbsenceRepo {
   @override
   Stream<Either<Failure, List<AffectedRow>>> watchAffected(String absenceId) =>
       executeStream<List<AffectedRow>>(() => datasource.watchAffected(absenceId));
+
+  @override
+  Future<Either<Failure, AbsenceDecision>> decide(DecisionWrite write) =>
+      execute<AbsenceDecision>(() => decisions.decide(write));
+
+  @override
+  Future<Either<Failure, AbsenceDecision>> undo(UndoWrite write) =>
+      execute<AbsenceDecision>(() => decisions.undo(write));
+
+  @override
+  Future<Either<Failure, Map<String, SubstituteRanking>>> substitutes(
+    AbsenceEntity absence,
+    List<AffectedRow> rows,
+  ) => execute<Map<String, SubstituteRanking>>(() => substitutesSource.rank(absence, rows));
 }

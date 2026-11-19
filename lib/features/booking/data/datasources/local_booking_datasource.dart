@@ -369,7 +369,8 @@ class LocalBookingDatasource {
     }
     final DbRow? row = await tx.getOptional(
       'SELECT MAX(booking_no) AS n FROM ${Tables.appointments} '
-      'WHERE doctor_id = ? AND branch_id = ? AND date = ? AND period_id = ?',
+      'WHERE COALESCE(covered_for_doctor_id, doctor_id) = ? AND branch_id = ? AND date = ? '
+      'AND period_id = ?',
       <Object?>[p.doctorId, p.branchId, AppointmentModel.day(p.date), p.periodId],
     );
     return ((row?['n'] as num?)?.toInt() ?? 0) + 1;
@@ -380,8 +381,11 @@ class LocalBookingDatasource {
   /// A period booking has no clock time: it is stored without `starts`/`ends` (the server's
   /// `appointments_times` check requires that) and is not checked against fixed-time clashes; the
   /// period's maximum was already decided by the use case.
-  Future<String> book(BookParams p) {
-    return db.writeTransaction((DbTransaction tx) async {
+  Future<String> book(BookParams p) => db.writeTransaction((DbTransaction tx) => bookIn(tx, p));
+
+  /// [book] inside [tx], so another feature can book as one step of its own change.
+  Future<String> bookIn(DbTransaction tx, BookParams p) async {
+    {
       final bool inPeriod =
           p.bookingMode == AppointmentBookingMode.period ||
           p.bookingMode == AppointmentBookingMode.bookingOrder;
@@ -460,12 +464,16 @@ class LocalBookingDatasource {
         data: <String, Object?>{'appointment_id': id, 'doctor_id': p.doctorId},
       );
       return id;
-    });
+    }
   }
 
   /// Moves an appointment to another day, time or doctor (same length).
-  Future<void> reschedule(RescheduleParams p) {
-    return db.writeTransaction((DbTransaction tx) async {
+  Future<void> reschedule(RescheduleParams p) =>
+      db.writeTransaction((DbTransaction tx) => rescheduleIn(tx, p));
+
+  /// [reschedule] inside [tx].
+  Future<void> rescheduleIn(DbTransaction tx, RescheduleParams p) async {
+    {
       final AppointmentEntity a = p.appointment;
       final Failure? refused = AppointmentStatusRules.can(a.status, AppointmentAction.reschedule);
       if (refused != null) {
@@ -496,20 +504,21 @@ class LocalBookingDatasource {
       await _audit(tx, 'appointment_rescheduled', a.id, <String, Object?>{
         'from': <String, Object?>{'doctor_id': a.doctorId, 'date': a.date, 'starts': a.startsMin},
         'to': changes,
-      }, null);
+      }, p.reason);
       await tx.insertEvent(
         contactId: a.contactId,
         typeKey: 'appointment_rescheduled',
-        data: <String, Object?>{'appointment_id': a.id},
+        data: <String, Object?>{'appointment_id': a.id, 'reason_code': ?p.reason},
       );
-    });
+    }
   }
 
   Future<void> cancel(CancelParams p) {
-    return db.writeTransaction((DbTransaction tx) => _cancel(tx, p));
+    return db.writeTransaction((DbTransaction tx) => cancelIn(tx, p));
   }
 
-  Future<void> _cancel(DbTransaction tx, CancelParams p) async {
+  /// [cancel] inside [tx].
+  Future<void> cancelIn(DbTransaction tx, CancelParams p) async {
     final AppointmentEntity a = p.appointment;
     final Failure? refused = AppointmentStatusRules.can(a.status, AppointmentAction.cancel);
     if (refused != null) {
@@ -560,7 +569,7 @@ class LocalBookingDatasource {
     return db.writeTransaction((DbTransaction tx) async {
       final AppointmentEntity a = p.appointment;
       if (p.outcome == ConfirmOutcome.cancelled) {
-        await _cancel(
+        await cancelIn(
           tx,
           CancelParams(
             member: p.member,

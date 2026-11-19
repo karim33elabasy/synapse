@@ -281,6 +281,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.auditLog:
       case Tables.priceChanges:
       case Tables.queueMoves:
+      case Tables.absenceDecisions:
         if (e.op != UpdateType.put) {
           // History is insert-only: nothing else is ever sent for it.
           throw const ChangeNotSendable('insert_only');
