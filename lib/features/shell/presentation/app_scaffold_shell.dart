@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,11 +9,14 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_app_strip.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
+import 'package:synapse/features/settings/presentation/search/settings_search.dart';
+import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_rail.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_top_bar.dart';
 import 'package:synapse/features/shell/presentation/widgets/global_search.dart';
@@ -83,8 +87,40 @@ class AppScaffoldShell extends StatelessWidget {
     return s is SessionUnlocked && s.member.can(Permission.tasksManage);
   }
 
+  /// On a Settings page the search looks through the settings; elsewhere it finds patients.
+  bool get _inSettings =>
+      location == AppRoutes.settings ||
+      location.startsWith('${AppRoutes.settings}/') ||
+      location == AppRoutes.setup ||
+      location.startsWith('${AppRoutes.setup}?');
+
   void _openSearch(BuildContext context) {
+    if (_inSettings) {
+      showSettingsSearch(context, access: _settingsAccess(context));
+      return;
+    }
     showGlobalSearch(context, cubitFactory: context.read<GlobalSearchFactory>().create);
+  }
+
+  /// What the settings search may offer: the pages the Settings home shows this member.
+  static Set<SettingsSearchAccess> _settingsAccess(BuildContext context) {
+    final SessionBloc? bloc = context.read<SessionBloc?>();
+    if (bloc == null) {
+      // No session (development, plain tests): every page.
+      return SettingsSearchAccess.values.toSet();
+    }
+    final SessionState s = bloc.state;
+    if (s is! SessionUnlocked) {
+      return <SettingsSearchAccess>{SettingsSearchAccess.everyone};
+    }
+    return <SettingsSearchAccess>{
+      SettingsSearchAccess.everyone,
+      if (s.member.can(Permission.settingsClinic)) SettingsSearchAccess.clinic,
+      if (s.member.can(Permission.staffManage)) SettingsSearchAccess.staff,
+      if (s.member.can(Permission.billingReview)) SettingsSearchAccess.review,
+      if (s.member.can(Permission.adminViewAuditLog)) SettingsSearchAccess.audit,
+      if (s.member.can(Permission.bookingSettings)) SettingsSearchAccess.booking,
+    };
   }
 
   Widget _frame(BuildContext context, bool wide, double gutter) {
@@ -118,6 +154,7 @@ class AppScaffoldShell extends StatelessWidget {
                 children: <Widget>[
                   AppTopBar(
                     onSearch: () => _openSearch(context),
+                    searchHint: _inSettings ? ShellStrings.searchSettingsPlaceholder.tr() : null,
                     registration: registration,
                     // Without a session (development, plain tests) the bar keeps the language list;
                     // a signed-in member changes it in "My panel".

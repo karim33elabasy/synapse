@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -22,6 +23,7 @@ import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
 import 'package:synapse/features/cash/presentation/widgets/transfer_dialog.dart';
+import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 
 /// The clinic's cash days (specs/006 US5): date, PC, opening, expected, counted, difference and late entries.
 /// The owner sees every PC, reverses a transfer and can close the day of a PC that is gone.
@@ -70,7 +72,10 @@ class _CashDaysScreenState extends State<CashDaysScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AppPageHeader(title: CashStrings.daysTitle.tr()),
+        AppPageHeader(
+          leading: const SettingsBackButton(to: AppRoutes.moneySettings),
+          title: CashStrings.daysTitle.tr(),
+        ),
         Expanded(
           child: StreamBuilder<List<CashDayView>>(
             stream: _days,

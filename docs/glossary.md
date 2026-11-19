@@ -3060,3 +3060,5 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `desk.undo_last.back.left` | مشي | left |
 | `audit.queue_step_undone` | اترجعت خطوة في الدور لـ {} | Queue step undone for {} |
 | `desk.past_closed` | اتقفل {} مريض كانوا مفتوحين من أيام فاتت (اللي كان جوه أو اتنادى: اتكشف، واللي كان منتظر: مجاش). | {} patients left open from past days were closed (in or called: seen; waiting: did not come). |
+| `shell.search.settings_placeholder` | دوّري في الإعدادات | Search settings |
+| `settings.search.no_results` | مفيش إعداد بالاسم ده. جرّبي كلمة تانية. | No setting matches that. Try another word. |

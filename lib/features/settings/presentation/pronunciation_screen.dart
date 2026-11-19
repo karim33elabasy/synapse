@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/tts_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -20,6 +21,7 @@ import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 
 /// Settings › Calling patients › Name pronunciation: type a name, hear it, fix how it is said with
 /// tashkeel and keep the fix on this PC (it wins over the shipped Egyptian names list).
@@ -86,6 +88,7 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
             spacing: AppSizes.s16,
             children: <Widget>[
               AppPageHeader(
+                leading: const SettingsBackButton(to: AppRoutes.clinicSettings),
                 title: TtsStrings.pronTitle.tr(),
                 help: TtsStrings.pronunciationInfo.tr(),
               ),

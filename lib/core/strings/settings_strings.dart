@@ -175,4 +175,5 @@ abstract class SettingsStrings {
   static const String notHereLabel = 'settings.not_here.label';
   static const String notHereOption = 'settings.not_here.option';
   static const String notHereSave = 'settings.not_here.save';
+  static const String searchNoResults = 'settings.search.no_results';
 }

@@ -28,6 +28,7 @@ import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/clinic_rules_sections.dart';
+import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 import 'package:synapse/features/setup/presentation/setup_texts.dart';
@@ -127,6 +128,7 @@ class _SetupScreenState extends State<SetupScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             AppPageHeader(
+              leading: const SettingsBackButton(),
               title: SetupStrings.title.tr(),
               subtitle: SetupStrings.wizStepOf.tr(args: <String>['${at + 1}', '${pages.length}']),
               help: SetupStrings.finishHint.tr(),
@@ -164,13 +166,21 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
               ),
             ),
-            _Footer(
-              page: page,
-              status: s,
-              first: at == 0,
-              onBack: () => _goTo(pages[at - 1]),
-              onNext: () => _next(s, pages, page),
-              onFinish: () => unawaited(_finish()),
+            // As wide as the page card above it: Back under the card's start edge, Next under
+            // its end edge (not stranded at the far side of a wide window).
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppSizes.formMax + 160),
+                child: _Footer(
+                  page: page,
+                  status: s,
+                  first: at == 0,
+                  onBack: () => _goTo(pages[at - 1]),
+                  onNext: () => _next(s, pages, page),
+                  onFinish: () => unawaited(_finish()),
+                ),
+              ),
             ),
           ],
         );
@@ -517,7 +527,7 @@ class _Footer extends StatelessWidget {
     return Container(
       padding: const EdgeInsetsDirectional.only(top: AppSizes.s12),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: c.border)),
+        border: BorderDirectional(top: BorderSide(color: c.border)),
       ),
       child: Row(
         spacing: AppSizes.s12,

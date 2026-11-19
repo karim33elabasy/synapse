@@ -24,4 +24,5 @@ abstract class ShellStrings {
   static const String alertsMarkRead = 'shell.alerts.mark_read';
   static const String menuMyPanel = 'shell.menu.my_panel';
   static const String menuSignOut = 'shell.menu.sign_out';
+  static const String searchSettingsPlaceholder = 'shell.search.settings_placeholder';
 }

@@ -22,6 +22,8 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
+import 'package:synapse/features/settings/presentation/search/settings_anchor.dart';
+import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/settings/presentation/widgets/clinic_rules_sections.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
@@ -61,7 +63,7 @@ class ClinicSettingsScreen extends StatelessWidget {
                   alignment: AlignmentDirectional.topStart,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
-                    child: idle,
+                    child: SettingsAnchor(id: SettingsAnchors.clinicIdle, child: idle),
                   ),
                 );
               }
@@ -74,7 +76,10 @@ class ClinicSettingsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSizes.s16,
-                      children: <Widget>[idle, const ClinicRulesSections()],
+                      children: <Widget>[
+                        SettingsAnchor(id: SettingsAnchors.clinicIdle, child: idle),
+                        const ClinicRulesSections(),
+                      ],
                     ),
                   ),
                 ),

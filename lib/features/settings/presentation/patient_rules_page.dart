@@ -32,6 +32,8 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
+import 'package:synapse/features/settings/presentation/search/settings_anchor.dart';
+import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 
 /// Settings → Country and patient rules: how this clinic's patient records behave.
@@ -174,10 +176,22 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: AppSizes.s16,
                         children: <Widget>[
-                          _countrySection(context),
-                          _idSection(context),
-                          _datesSection(context),
-                          _listsSection(context),
+                          SettingsAnchor(
+                            id: SettingsAnchors.rulesCountry,
+                            child: _countrySection(context),
+                          ),
+                          SettingsAnchor(
+                            id: SettingsAnchors.rulesIdCheck,
+                            child: _idSection(context),
+                          ),
+                          SettingsAnchor(
+                            id: SettingsAnchors.rulesDates,
+                            child: _datesSection(context),
+                          ),
+                          SettingsAnchor(
+                            id: SettingsAnchors.rulesLists,
+                            child: _listsSection(context),
+                          ),
                           if (_invalid)
                             Text(
                               PatientsStrings.invalidRules.tr(),

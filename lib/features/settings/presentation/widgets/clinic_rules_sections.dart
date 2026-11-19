@@ -28,8 +28,10 @@ import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/presentation/widgets/follow_up_fields.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
-import 'package:synapse/features/settings/presentation/widgets/calling_section.dart';
+import 'package:synapse/features/settings/presentation/search/settings_anchor.dart';
+import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/settings/presentation/widgets/call_reminders_section.dart';
+import 'package:synapse/features/settings/presentation/widgets/calling_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/not_here_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/when_closed_section.dart';
 
@@ -71,49 +73,73 @@ class ClinicRulesSections extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSizes.s16,
           children: <Widget>[
-            ClinicRegionSection(
-              key: ValueKey<String>(
-                'region_${rules.country}_${rules.timezone}_${rules.weekStart}_${rules.use24h}_${rules.currency}',
+            SettingsAnchor(
+              id: SettingsAnchors.clinicRegion,
+              child: ClinicRegionSection(
+                key: ValueKey<String>(
+                  'region_${rules.country}_${rules.timezone}_${rules.weekStart}_${rules.use24h}_${rules.currency}',
+                ),
+                rules: rules,
+                busy: s.busy,
               ),
-              rules: rules,
-              busy: s.busy,
             ),
-            _BookingSection(rules: rules, busy: s.busy),
-            WhenClosedSection(
-              key: ValueKey<String>('when_closed_${rules.whenClosed.value}'),
-              initial: rules.whenClosed,
-              busy: s.busy,
+            SettingsAnchor(
+              id: SettingsAnchors.clinicBooking,
+              child: _BookingSection(rules: rules, busy: s.busy),
             ),
-            NotHereSection(
-              key: ValueKey<String>('not_here_${rules.notHereAfter}'),
-              initial: rules.notHereAfter,
-              busy: s.busy,
-            ),
-            CallRemindersSection(
-              key: ValueKey<String>(
-                'call_reminders_${rules.callReminders.map((CallReminder r) => r.toMap()).toList()}',
+            SettingsAnchor(
+              id: SettingsAnchors.clinicWhenClosed,
+              child: WhenClosedSection(
+                key: ValueKey<String>('when_closed_${rules.whenClosed.value}'),
+                initial: rules.whenClosed,
+                busy: s.busy,
               ),
-              initial: rules.callReminders,
-              busy: s.busy,
             ),
-            _VisitSection(
-              key: ValueKey<String>('visit_${rules.visit.toMap()}'),
-              initial: rules.visit,
-              busy: s.busy,
+            SettingsAnchor(
+              id: SettingsAnchors.clinicNotHere,
+              child: NotHereSection(
+                key: ValueKey<String>('not_here_${rules.notHereAfter}'),
+                initial: rules.notHereAfter,
+                busy: s.busy,
+              ),
             ),
-            _FollowUpSection(
-              key: ValueKey<String>('follow_up_${rules.booking.toMap()['follow_up']}'),
-              initial:
-                  FollowUpPolicy.fromMap(
-                    Map<String, dynamic>.from(rules.booking.toMap()['follow_up'] as Map),
-                  ) ??
-                  const FollowUpPolicy(),
-              busy: s.busy,
+            SettingsAnchor(
+              id: SettingsAnchors.clinicCallReminders,
+              child: CallRemindersSection(
+                key: ValueKey<String>(
+                  'call_reminders_${rules.callReminders.map((CallReminder r) => r.toMap()).toList()}',
+                ),
+                initial: rules.callReminders,
+                busy: s.busy,
+              ),
             ),
-            CallingSection(
-              key: ValueKey<String>('calling_${rules.calling.toMap()}'),
-              initial: rules.calling,
-              busy: s.busy,
+            SettingsAnchor(
+              id: SettingsAnchors.clinicVisit,
+              child: _VisitSection(
+                key: ValueKey<String>('visit_${rules.visit.toMap()}'),
+                initial: rules.visit,
+                busy: s.busy,
+              ),
+            ),
+            SettingsAnchor(
+              id: SettingsAnchors.clinicFollowUp,
+              child: _FollowUpSection(
+                key: ValueKey<String>('follow_up_${rules.booking.toMap()['follow_up']}'),
+                initial:
+                    FollowUpPolicy.fromMap(
+                      Map<String, dynamic>.from(rules.booking.toMap()['follow_up'] as Map),
+                    ) ??
+                    const FollowUpPolicy(),
+                busy: s.busy,
+              ),
+            ),
+            SettingsAnchor(
+              id: SettingsAnchors.clinicCalling,
+              child: CallingSection(
+                key: ValueKey<String>('calling_${rules.calling.toMap()}'),
+                initial: rules.calling,
+                busy: s.busy,
+              ),
             ),
           ],
         );
