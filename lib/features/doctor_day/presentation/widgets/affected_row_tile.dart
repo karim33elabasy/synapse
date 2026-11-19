@@ -25,6 +25,7 @@ class AffectedRowTile extends StatelessWidget {
     this.selected = false,
     this.onSelect,
     this.onChoose,
+    this.onMoney,
     super.key,
   });
 
@@ -40,6 +41,9 @@ class AffectedRowTile extends StatelessWidget {
 
   /// Opens the choices; null when the member may not decide.
   final VoidCallback? onChoose;
+
+  /// "What about his money?" after a choice that took the paid visit away (specs/011 US5).
+  final VoidCallback? onMoney;
 
   String _when() {
     final int? starts = row.startsMin;
@@ -146,6 +150,13 @@ class AffectedRowTile extends StatelessWidget {
                       ? AppButtonVariant.secondary
                       : AppButtonVariant.ghost,
                   onPressed: onChoose,
+                ),
+              if (onMoney != null)
+                AppButton(
+                  key: ValueKey<String>('affected_money_${row.appointmentId}'),
+                  label: DoctorsStrings.dayMoneyAsk.tr(),
+                  variant: AppButtonVariant.soft,
+                  onPressed: onMoney,
                 ),
             ],
           ),

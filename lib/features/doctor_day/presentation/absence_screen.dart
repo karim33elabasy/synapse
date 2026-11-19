@@ -23,6 +23,7 @@ import 'package:synapse/features/doctor_day/presentation/manager/absence_cubit.d
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_call_bar.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_header_actions.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_look.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/absence_money_step.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_select_bar.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/affected_row_tile.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/decision_menu.dart';
@@ -285,6 +286,9 @@ class _Tile extends StatelessWidget {
       onSelect: canDecide && row.decision == null ? (_) => cubit.toggle(row.appointmentId) : null,
       onChoose: canDecide && a != null && !state.busy
           ? () => showDecisionMenu(context, cubit: cubit, row: row, written: absenceWritten(a))
+          : null,
+      onMoney: canDecide && a != null && needsMoneyStep(row)
+          ? () => showAbsenceMoneyStep(context, actions: cubit.actions, row: row, absence: a)
           : null,
     );
   }

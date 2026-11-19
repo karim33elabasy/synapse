@@ -22,6 +22,7 @@ import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/doctors/data/models/doctor_day_status_model.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
@@ -313,7 +314,17 @@ class LocalQueueDatasource {
     final WhenClosed rule = WhenClosed.of(
       ClinicRulesRepoImpl.parseSettings(org?['settings'] as String?)['when_closed'],
     );
-    if (!DayStatusRules.canAddArrival(DoctorDayStatusModel.fromRow(row), rule)) {
+    final DoctorDayStatus s = DoctorDayStatusModel.fromRow(row);
+    if (s.absentAt(_now.minutes)) {
+      // specs/011 US5: the doctor is away now; a substitute must take the patient first.
+      throw await LocalBookingDatasource.awayFailure(
+        tx,
+        doctorId: doctorId,
+        branchId: branchId,
+        date: _now.date,
+      );
+    }
+    if (!DayStatusRules.canAddArrival(s, rule, nowMin: _now.minutes)) {
       throw const DoctorNoArrivalsFailure();
     }
   }

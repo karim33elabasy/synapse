@@ -31,6 +31,8 @@ class AbsenceActions {
     this.change,
     this.end,
     this.saveShift,
+    this.paidFor,
+    this.settleMoney,
   });
 
   final CurrentMember? member;
@@ -67,6 +69,10 @@ class AbsenceActions {
 
   /// "Late / leaves early…" on any day (US4); null hides it.
   final SaveShiftChangeUsecase? saveShift;
+
+  /// The money of a paid patient after a new time, a cancel or sent home (US5); null hides it.
+  final PaidForUsecase? paidFor;
+  final SettleMoneyUsecase? settleMoney;
 
   /// Whether the member may record, change and end an absence (`doctors.absence`).
   bool get canRecord => member?.can(Permission.doctorsAbsence) ?? false;

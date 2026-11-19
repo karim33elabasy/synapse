@@ -1028,6 +1028,14 @@ results so everything rolls back.
   replaced). Events `doctor_shift_changed` per patient need no server change. M7 (an end/shorten
   RPC) stays reserved: ending and shortening are local transactions through `merge_row`.
 - Sync: `doctor_absences` adds `kind` in `powersync/sync-config.yaml` (deploy after M8).
+- `20261129100800_arrivals_absent_guard.sql` (M9, US5): `_arrivals_stopped` (exact anchors on its
+  `declare` and on the `when_closed` read) first looks at the day row: a doctor `absent` all day, or
+  with the arrival's clinic time (organization timezone) inside `from_min`–`to_min`, takes no new
+  arrival (`arrivals_stopped`) whatever the "when closed" rule. As before it runs only on a
+  booked/confirmed -> arrived update and on a new ticket of a booking still booked, so an existing
+  ticket is never refused; an arrival made before the day became absent (`blocked_since`) passes;
+  urgent visits pass; a covered booking names the substitute and passes. The app mirrors it in
+  `DayStatusRules.canAddArrival(nowMin:)` and the queue's arrival check (`DoctorAwayFailure`).
 
 | Date | Slice | What changed |
 | --- | --- | --- |
@@ -1036,3 +1044,4 @@ results so everything rolls back.
 | 2026-11-19 | 011 | Migrations M1–M5 (`20261129100000`…`20261129100400`) **applied** on dev after the owner approved the confirmation. Deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migration `20261129100500_call_items_groups` (M6) **applied** on dev with `apply_migration` (M5 was already in `merge_row` by then; the M6 anchors do not touch it). Checked after: the patches are in `merge_row` and `set_clinic_rules`, one "Check phone" flag per clinic, the five columns on `call_items`. pgTAP `011_call_items` through `tool/pgtap_wrap.py`: 10/10 ok. Deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migration `20261129100700_shift_change_audit` (M8) **applied** on dev with `apply_migration` (a first try stopped on the `audit_log_action_check` read, which is an array literal since M1; the file was fixed and applied whole). Checked after: `kind` in `merge_row`'s doctor_absences list and in `_doctor_absence_guard`'s immutable list, `doctor_shift_changed` in the action check. Deploy `powersync/sync-config.yaml` |
+| 2026-11-19 | 011 | Migration `20261129100800_arrivals_absent_guard` (M9) verified in a rolled-back block (an absent whole day refuses; a window 18:00–22:00 Cairo refuses at 19:00 and lets 10:00 through under `keep_booked`), then **applied** on dev with `apply_migration` |

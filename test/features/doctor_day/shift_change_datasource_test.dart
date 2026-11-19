@@ -98,9 +98,7 @@ void main() {
     final ShiftSaved saved = await ds.save(change(startMin: 19 * 60), const BookingSettings());
     expect(saved.moved, 2);
     expect(saved.listed, 1);
-    final List<DbRow> rows = await t.db.getAll(
-      'SELECT id, starts FROM appointments ORDER BY id',
-    );
+    final List<DbRow> rows = await t.db.getAll('SELECT id, starts FROM appointments ORDER BY id');
     expect(rows.map((DbRow r) => r['starts']), <String>['19:00', '19:30', '21:00']);
     final DbRow? dayRow = await t.db.getOptional(
       'SELECT start_min FROM doctor_day_status WHERE doctor_id = ?',
@@ -124,9 +122,9 @@ void main() {
     final ShiftSaved again = await ds.save(change(startMin: 19 * 60), const BookingSettings());
     expect(again.listed, 1);
     expect(
-      (await t.db.getAll('SELECT starts FROM appointments ORDER BY id')).map(
-        (DbRow r) => r['starts'],
-      ),
+      (await t.db.getAll(
+        'SELECT starts FROM appointments ORDER BY id',
+      )).map((DbRow r) => r['starts']),
       <String>['19:00', '19:30', '21:00'],
     );
   });

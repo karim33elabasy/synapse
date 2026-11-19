@@ -3,6 +3,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/absence_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
+import 'package:synapse/core/db/queue_step_log.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_policy.dart';
@@ -26,6 +27,7 @@ import 'package:synapse/features/doctor_day/domain/rules/decision_plan.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart'
     show kDoctorAbsentReason;
 import 'package:synapse/features/queue/data/datasources/local_queue_datasource.dart';
+import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 
 /// The choices of an absence on this PC (specs/011 US2): each one changes the booking through the
@@ -78,17 +80,34 @@ class LocalAbsenceDecisionsDatasource {
       switch (p.choice.kind) {
         case AbsenceChoiceKind.substitute:
           final String to = p.choice.doctorId!;
+          // specs/011 US5: a waiting patient keeps the arrival time (`due_key`) and number, now in
+          // the substitute's line; one queue step (read before the booking changes) so "Undo last
+          // step" moves him back.
+          final bool waiting =
+              t != null &&
+              (t.status == TicketStatus.waiting || t.status == TicketStatus.called) &&
+              t.doctorId != to;
+          final DbRow? before = waiting
+              ? await tx.getOptional(QueueStepLog.ticketById, <Object?>[t.id])
+              : null;
           await tx.update(Tables.appointments, a.id, <String, Object?>{
             AppointmentsCols.doctorId: to,
             CoveredForCols.coveredForDoctorId: owner,
           });
-          if (t != null &&
-              (t.status == TicketStatus.waiting || t.status == TicketStatus.called) &&
-              t.doctorId != to) {
+          if (waiting && before != null) {
             await tx.update(Tables.queueTickets, t.id, <String, Object?>{
               QueueTicketsCols.doctorId: to,
               CoveredForCols.coveredForDoctorId: owner,
             });
+            await QueueStepLog.write(
+              tx,
+              before: before,
+              action: QueueMoveAction.doctorChanged.value,
+              to: t.status.value,
+              at: _stamp,
+              reasonCode: kDoctorAbsentReason,
+              reasonText: note,
+            );
           }
           newDoctorId = to;
         case AbsenceChoiceKind.newTime:

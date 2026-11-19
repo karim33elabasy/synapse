@@ -78,11 +78,17 @@ abstract class DayStatusRules {
     };
   }
 
-  /// Whether a booked patient may still be marked "Arrived" for the doctor today. Closed bookings
-  /// stop arrivals unless the clinic's [rule] keeps seeing the patients already booked. (A new
-  /// walk-in on a closed day is refused by [refuseNew] whatever the rule.)
-  static bool canAddArrival(DoctorDayStatus? s, WhenClosed rule) =>
-      s?.kind != DayStatusKind.closed || rule == WhenClosed.keepBooked;
+  /// Whether a booked patient may still be marked "Arrived" for the doctor today. A doctor absent
+  /// at [nowMin] (clinic minutes; null counts as inside a window) takes no arrival whatever the
+  /// rule (specs/011 US5, `_arrivals_stopped`). Closed bookings stop arrivals unless the clinic's
+  /// [rule] keeps seeing the patients already booked. (A new walk-in on a closed day is refused by
+  /// [refuseNew] whatever the rule.)
+  static bool canAddArrival(DoctorDayStatus? s, WhenClosed rule, {int? nowMin}) {
+    if (s != null && s.absentAt(nowMin)) {
+      return false;
+    }
+    return s?.kind != DayStatusKind.closed || rule == WhenClosed.keepBooked;
+  }
 
   /// The bookings are closed and the clinic's [rule] stops the doctor completely: the screens say
   /// "Bookings closed — not taking patients" (an absent doctor has its own words).

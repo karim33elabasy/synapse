@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/absence_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 
@@ -23,13 +24,16 @@ abstract class QueueStepLog {
     QueueTicketsCols.doctorId,
     QueueTicketsCols.bookingNo,
     QueueTicketsCols.missCount,
+    // specs/011 US5: a substitute covering a waiting patient; undone together with the doctor.
+    CoveredForCols.coveredForDoctorId,
   ];
 
   /// One ticket with its booking's status, doctor and period (`[ticketId]`).
   static const String ticketById =
       'SELECT t.id, t.status, t.appointment_id, t.contact_id, t.doctor_id, t.date, t.ticket_no, '
       't.called_at, t.in_room_at, t.done_at, t.due_key, t.pinned, t.booking_no, t.miss_count, '
-      'a.status AS appt_status, a.doctor_id AS appt_doctor_id, a.period_id AS appt_period_id '
+      't.covered_for_doctor_id, a.status AS appt_status, a.doctor_id AS appt_doctor_id, '
+      'a.period_id AS appt_period_id, a.covered_for_doctor_id AS appt_covered_for '
       'FROM ${Tables.queueTickets} t LEFT JOIN ${Tables.appointments} a ON a.id = t.appointment_id '
       'WHERE t.id = ?';
 
@@ -44,6 +48,7 @@ abstract class QueueStepLog {
     'appt_status': r['appt_status'],
     'appt_doctor_id': r['appt_doctor_id'],
     'appt_period_id': r['appt_period_id'],
+    'appt_covered_for': r['appt_covered_for'],
   };
 
   /// Puts back the columns [from] holds (a [snapshot], or part of one) on ticket [id].
@@ -63,7 +68,8 @@ abstract class QueueStepLog {
     // Only what differs: a booking's doctor needs appointments.manage on the server, its status
     // only queue.manage.
     final DbRow? now = await tx.getOptional(
-      'SELECT status, doctor_id, period_id FROM ${Tables.appointments} WHERE id = ?',
+      'SELECT status, doctor_id, period_id, covered_for_doctor_id FROM ${Tables.appointments} '
+      'WHERE id = ?',
       <Object?>[appointmentId],
     );
     final bool otherDoctor =
@@ -73,6 +79,9 @@ abstract class QueueStepLog {
         AppointmentsCols.status: from['appt_status'],
       if (otherDoctor) AppointmentsCols.doctorId: from['appt_doctor_id'],
       if (otherDoctor) AppointmentsCols.periodId: from['appt_period_id'],
+      // Older steps have no cover to put back (the key is missing).
+      if (otherDoctor && from.containsKey('appt_covered_for'))
+        CoveredForCols.coveredForDoctorId: from['appt_covered_for'],
     };
     if (appt.isNotEmpty) {
       await tx.update(Tables.appointments, appointmentId, appt);
