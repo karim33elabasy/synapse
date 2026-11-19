@@ -1,0 +1,51 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/strings/permission_strings.dart';
+import 'package:synapse/core/strings/staff_strings.dart';
+
+/// The role presets a member can be added with, in the order the role picker shows them. The
+/// receptionist comes first: it is the recommended choice (specs/012 ui-contract Page 8).
+const List<String> presetRoleKeys = <String>[
+  'receptionist',
+  'room_assistant',
+  'cashier',
+  'branch_manager',
+  'accountant',
+  'owner',
+];
+
+/// The recommended preset for a new member.
+const String recommendedRoleKey = 'receptionist';
+
+const Map<String, String> _names = <String, String>{
+  'owner': PermissionStrings.roleNameOwner,
+  'receptionist': PermissionStrings.roleNameReceptionist,
+  'room_assistant': PermissionStrings.roleNameRoomAssistant,
+  'cashier': PermissionStrings.roleNameCashier,
+  'branch_manager': PermissionStrings.roleNameBranchManager,
+  'accountant': PermissionStrings.roleNameAccountant,
+  'doctor': PermissionStrings.roleNameDoctor,
+};
+
+const Map<String, String> _lines = <String, String>{
+  'owner': StaffStrings.roleLineOwner,
+  'receptionist': StaffStrings.roleLineReceptionist,
+  'room_assistant': StaffStrings.roleLineRoomAssistant,
+  'cashier': StaffStrings.roleLineCashier,
+  'branch_manager': StaffStrings.roleLineBranchManager,
+  'accountant': StaffStrings.roleLineAccountant,
+};
+
+/// A role's name as people read it. Presets are stored with their key as the name ("cashier"), so
+/// they are shown translated while the name still equals the key; a renamed preset or a custom
+/// role shows the clinic's own name. [key] is the role's key when known (null for a custom role,
+/// or when only the name is at hand).
+String roleNameLabel(String name, {String? key}) {
+  final String? k = _names.containsKey(name) && (key == null || key == name) ? name : null;
+  return k == null ? name : _names[k]!.tr();
+}
+
+/// The translated name of a preset by its key ("Reception", "Room assistant"…).
+String presetRoleName(String key) => _names[key]?.tr() ?? key;
+
+/// What a preset may do, in one line ("Books, checks in, collects."); null for other roles.
+String? roleOneLiner(String? key) => key == null ? null : _lines[key]?.tr();

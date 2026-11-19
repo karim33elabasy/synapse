@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/role_names.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
@@ -136,8 +137,8 @@ class _RoleCard extends StatelessWidget {
                 spacing: AppSizes.s8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  Text(role.name, style: context.type.title),
-                  if (!role.isSystem)
+                  Text(roleNameLabel(role.name, key: role.key), style: context.type.title),
+                  if (role.key == null)
                     AppStatusChip(label: RolesStrings.rolesCustom.tr(), tone: AppTone.neutral),
                 ],
               ),

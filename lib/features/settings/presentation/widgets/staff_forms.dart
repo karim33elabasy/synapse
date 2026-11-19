@@ -4,11 +4,13 @@ import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
+import 'package:synapse/core/auth/role_names.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_password_field.dart';
@@ -18,8 +20,9 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 String roleLabel(RoleKey r) =>
     (r == RoleKey.owner ? StaffStrings.roleOwner : StaffStrings.roleReceptionist).tr();
 
-/// The member's role as shown in lists: a custom role by its name, a fixed role translated.
-String memberRoleLabel(MemberEntity m) => m.roleName ?? roleLabel(m.roleKey);
+/// The member's role as shown in lists: a custom role by its name, a preset translated.
+String memberRoleLabel(MemberEntity m) =>
+    m.roleName == null ? roleLabel(m.roleKey) : roleNameLabel(m.roleName!);
 
 /// The role choice (Owner or Receptionist).
 class RolePicker extends StatelessWidget {
@@ -154,6 +157,42 @@ class StaffNameFields extends StatelessWidget {
           errorText: failure is SignInNameTakenFailure
               ? failure!.messageKey.tr()
               : fieldError(failure, AuthFields.signInName),
+        ),
+      ],
+    );
+  }
+}
+
+/// The save button at the end of a staff sheet's footer.
+class SheetSaveFooter extends StatelessWidget {
+  const SheetSaveFooter({
+    required this.saveKey,
+    required this.label,
+    required this.busy,
+    required this.canAct,
+    required this.onSave,
+    this.danger = false,
+    super.key,
+  });
+
+  final String saveKey;
+  final String label;
+  final bool busy;
+  final bool canAct;
+  final VoidCallback onSave;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: <Widget>[
+        AppButton(
+          key: ValueKey<String>(saveKey),
+          label: label,
+          variant: danger ? AppButtonVariant.danger : AppButtonVariant.primary,
+          isLoading: busy,
+          onPressed: canAct ? onSave : null,
         ),
       ],
     );

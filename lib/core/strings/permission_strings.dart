@@ -66,4 +66,11 @@ abstract class PermissionStrings {
   static const String permissionsTasksManageHint = 'permissions.tasks.manage.hint';
   static const String permissionsDoctorsAbsenceTitle = 'permissions.doctors.absence.title';
   static const String permissionsDoctorsAbsenceHint = 'permissions.doctors.absence.hint';
+  static const String roleNameOwner = 'permissions.role_names.owner';
+  static const String roleNameReceptionist = 'permissions.role_names.receptionist';
+  static const String roleNameRoomAssistant = 'permissions.role_names.room_assistant';
+  static const String roleNameCashier = 'permissions.role_names.cashier';
+  static const String roleNameBranchManager = 'permissions.role_names.branch_manager';
+  static const String roleNameAccountant = 'permissions.role_names.accountant';
+  static const String roleNameDoctor = 'permissions.role_names.doctor';
 }

@@ -797,6 +797,43 @@
       "gender": "Only changes how the app speaks to them in Egyptian Arabic.",
       "doctor": "Used on the room screen: this account works with that doctor's day.",
       "reason": "Saved with the change, so you can see later why the account was turned off."
+    },
+    "role_lines": {
+      "owner": "Everything, including settings and staff.",
+      "receptionist": "Books, checks in, collects.",
+      "room_assistant": "Checks in, calls, records the visit. No money.",
+      "cashier": "Collects and closes the drawer.",
+      "branch_manager": "Everything in their branches.",
+      "accountant": "Money reports.",
+      "recommended": "Recommended"
+    },
+    "slip": {
+      "title": "Give them these to sign in",
+      "once": "Shown only now. Copy it or print the slip before you close.",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "print": "Print slip",
+      "print_failed": "The slip could not be printed. Copy the details instead.",
+      "done": "Done",
+      "heading": "Your sign-in",
+      "first_sign_in": "Choose your own password and PIN at first sign-in."
+    },
+    "setup": {
+      "question": "Who works at {}?",
+      "review_title": "Your team",
+      "suggest": "For a clinic like yours we suggest",
+      "suggest_count": "{} of {} added",
+      "add": "Add",
+      "add_other": "Add someone else",
+      "no_members": "Nobody added yet.",
+      "desk_warning": "Nobody but you can work the desk."
+    },
+    "ready": {
+      "yes": "Ready",
+      "not_yet": "Not signed in yet",
+      "unknown": "Not checked yet",
+      "last_checked": "Last checked {}",
+      "needs_internet": "Checking who has signed in needs the internet."
     }
   },
   "settings": {
@@ -3167,6 +3204,15 @@
         "title": "Write tasks for the staff",
         "hint": "Give one-off tasks and daily routines to reception and the team, and see what was done."
       }
+    },
+    "role_names": {
+      "owner": "Owner",
+      "receptionist": "Reception",
+      "room_assistant": "Room assistant",
+      "cashier": "Cashier",
+      "branch_manager": "Branch manager",
+      "accountant": "Accountant",
+      "doctor": "Doctor"
     }
   },
   "permission_groups": {

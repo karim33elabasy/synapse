@@ -83,7 +83,11 @@ class StaffScreen extends StatelessWidget {
                 label: StaffStrings.add.tr(),
                 icon: AppIcons.add,
                 onPressed: online
-                    ? () => showAddMemberSheet(context, createCubit: createAction)
+                    ? () => showAddMemberSheet(
+                        context,
+                        createCubit: createAction,
+                        roles: withRoles ? context.read<RolesCubit>().state.roles : const [],
+                      )
                     : null,
               ),
             ),

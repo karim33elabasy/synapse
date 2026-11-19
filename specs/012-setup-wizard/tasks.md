@@ -452,7 +452,7 @@ follow-up rule here, all writing the existing policy tree.
 
 **Independent Test**: quickstart Q9, plus Q10 and Q14 for the room assistant and cashier staff flows.
 
-- [ ] T059 [US8] Write migration `supabase/migrations/20261130100200_role_presets_assistant_cashier.sql` (M3):
+- [X] T059 [US8] Write migration `supabase/migrations/20261130100200_role_presets_assistant_cashier.sql` (M3):
   - insert the roles `room_assistant` (مساعد/ة غرفة الكشف / Room assistant) with permissions
     "`patients.view`, `patients.create`, `queue.manage`, `visits.record`";
   - insert `cashier` (خزنة / Cashier) with "`patients.view`, `billing.collect`, `cash.manage`" and `max_discount_pct`
@@ -461,28 +461,28 @@ follow-up rule here, all writing the existing policy tree.
   - patch the preset lists in `create_clinic` and `admin_create_clinic` by anchor.
 
   Record it in `docs/SUPABASE.md`.
-- [ ] T060 [US8] Write migration `supabase/migrations/20261130100300_staff_readiness.sql` (M4):
+- [X] T060 [US8] Write migration `supabase/migrations/20261130100300_staff_readiness.sql` (M4):
   - `staff_readiness() returns table(member_id uuid, ready boolean, first_device_at timestamptz)` for the caller's
     clinic;
   - ready = `must_change_password = false and exists(member_devices)`;
   - an empty set without `staff.manage`.
 
   Record it in `docs/SUPABASE.md`.
-- [ ] T061 [US8] Create `lib/features/setup/data/readiness_remote.dart` and `WatchStaffReadinessUsecase`:
+- [X] T061 [US8] Create `lib/features/setup/data/readiness_remote.dart` and `WatchStaffReadinessUsecase`:
   - online, it calls the RPC and caches the result in `device_settings` key `staff_readiness_cache` (JSON with
     `checked_at`);
   - offline, it emits the cache with its time.
-- [ ] T062 [US8] Add the role one-liners (Reception, Room assistant, Cashier, Branch manager, Accountant) to the role
+- [X] T062 [US8] Add the role one-liners (Reception, Room assistant, Cashier, Branch manager, Accountant) to the role
   picker in `lib/features/settings/presentation/widgets/member_sheet.dart`, with Reception marked recommended. Add a
   "Print slip" action next to "Copy" on the one-time temporary password panel: a small printout with the clinic name,
   username, temporary password and "Choose your own password and PIN at first sign-in", through the existing receipt
   printer service.
-- [ ] T063 [US8] Build `lib/features/setup/presentation/pages/staff_page.dart`:
+- [X] T063 [US8] Build `lib/features/setup/presentation/pages/staff_page.dart`:
   - the recipe suggestion line ("For a Dental centre with 4 doctors we suggest 1 receptionist and 2 room assistants",
     from `ClinicRecipe.staffFor`), with "Add" opening the member sheet with that role chosen;
   - the member list with "Ready" or "Not signed in yet" (and "last checked hh:mm" offline);
   - the warning "Nobody but you can work the desk." when `deskMembers == 0`, shown again on the ready page.
-- [ ] T064 [US8] Add the US8 strings with `tool/add_strings.py`, including the role names for the permission catalogue
+- [X] T064 [US8] Add the US8 strings with `tool/add_strings.py`, including the role names for the permission catalogue
   in `lib/core/strings/permission_strings.dart` where role labels are shown.
 
 **Checkpoint**: Q9 passes.

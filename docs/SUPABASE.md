@@ -1045,3 +1045,30 @@ results so everything rolls back.
 | 2026-11-19 | 011 | Migration `20261129100500_call_items_groups` (M6) **applied** on dev with `apply_migration` (M5 was already in `merge_row` by then; the M6 anchors do not touch it). Checked after: the patches are in `merge_row` and `set_clinic_rules`, one "Check phone" flag per clinic, the five columns on `call_items`. pgTAP `011_call_items` through `tool/pgtap_wrap.py`: 10/10 ok. Deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migration `20261129100700_shift_change_audit` (M8) **applied** on dev with `apply_migration` (a first try stopped on the `audit_log_action_check` read, which is an array literal since M1; the file was fixed and applied whole). Checked after: `kind` in `merge_row`'s doctor_absences list and in `_doctor_absence_guard`'s immutable list, `doctor_shift_changed` in the action check. Deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migration `20261129100800_arrivals_absent_guard` (M9) verified in a rolled-back block (an absent whole day refuses; a window 18:00–22:00 Cairo refuses at 19:00 and lets 10:00 through under `keep_booked`), then **applied** on dev with `apply_migration` |
+
+## Setup wizard: staff who can actually sign in (specs/012, US8)
+
+- `20261130100200_role_presets_assistant_cashier.sql` (M3): two more role presets.
+  - `room_assistant`: `patients.view`, `patients.create`, `queue.manage`, `visits.record` (no money).
+  - `cashier`: `patients.view`, `billing.collect`, `cash.manage`; `max_discount_pct` copied from the clinic's
+    receptionist (10 unless changed), nothing to approve, `edit_days_back` 0.
+  - Both `is_system = false` (the owner can rename, edit or delete them). Their stored `name` is the key; the
+    app shows "مساعد/ة غرفة الكشف" / "Room assistant" and "خزنة" / "Cashier" while the name equals the key.
+  - `roles_key_check` accepts both keys; `roles_system_key_check` becomes `key is not null or not is_system`
+    (custom roles still have no key, system roles still have one).
+  - Patched at exact anchors (raises when an anchor moved, skips when already patched): `role_templates()`
+    (the preset list `create_clinic` copies; `staff-admin` and `platform-admin` both create clinics through
+    `create_clinic`, there is no separate `admin_create_clinic`), `role_template_limits()` (cashier) and
+    `create_clinic` (the cashier gets the receptionist's explicit 10 %).
+  - Backfill: every clinic lacking the key (a soft-deleted preset counts: the key stays unique) gets both. A
+    custom role already named like the key makes the preset "<key> (2)".
+  - `staff-admin` `create_member` already takes any role key (`role_key: "cashier"`), no redeploy needed.
+- `20261130100300_staff_readiness.sql` (M4): `staff_readiness() returns table(member_id, ready,
+  first_device_at)`, `security definer`, `search_path ''`, actor and clinic from the session. One row per
+  active member: `ready = not must_change_password and exists(member_devices)`, `first_device_at =
+  min(enrolled_at)`. An empty set without `staff.manage`. Granted to `authenticated` only. The app keeps the
+  last answer in `device_settings` `staff_readiness_cache` (`{org_id, checked_at, members}`) for offline.
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-19 | 012 | M3 `20261130100200_role_presets_assistant_cashier` and M4 `20261130100300_staff_readiness` written, **not applied yet**. Apply M3 then M4, then run `get_advisors` (security and performance). No sync config change: the presets are `roles` rows |
