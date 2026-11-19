@@ -7,7 +7,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_description.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
-import 'package:synapse/features/desk/guided/today_entities.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/flow_def.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_engine.dart';
