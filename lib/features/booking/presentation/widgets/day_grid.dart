@@ -11,7 +11,9 @@ import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
+import 'package:synapse/features/booking/presentation/widgets/away_label.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 
@@ -108,6 +110,32 @@ class _DayGridState extends State<DayGrid> {
 
   List<PeriodEntity> _periods(String doctorId) =>
       hours[doctorId]?.on(day, branchId: null) ?? const <PeriodEntity>[];
+
+  /// The doctor's absence on [day] at any branch, when he is away.
+  DoctorDayStatus? _away(String doctorId) {
+    final DoctorDayStatus? s = hours[doctorId]?.statusOn(day);
+    return s != null && s.isAbsent ? s : null;
+  }
+
+  /// "Away · Sick" over the hours the doctor is away.
+  Widget _awayBlock(BuildContext context, DoctorDayStatus s, int start, int end) {
+    final AppColors c = context.colors;
+    final int from = s.hasWindow ? max(start, s.fromMin!) : start;
+    final int to = s.hasWindow ? min(end, s.toMin!) : end;
+    return PositionedDirectional(
+      key: ValueKey<String>('away_${s.doctorId}'),
+      top: _y(from, start),
+      height: max(slotHeight, _y(to, start) - _y(from, start)),
+      start: 0,
+      end: 0,
+      child: Container(
+        padding: const EdgeInsetsDirectional.all(AppSizes.s8),
+        color: c.dangerSoft,
+        alignment: AlignmentDirectional.topStart,
+        child: Text(awayText(s), style: context.type.caption.copyWith(color: c.danger)),
+      ),
+    );
+  }
 
   /// The hours shown: from the earliest period or booking to the latest, at least 09:00–21:00.
   (int, int) _range() {
@@ -294,6 +322,9 @@ class _DayGridState extends State<DayGrid> {
                       end: 0,
                       child: Container(height: 1, color: c.border),
                     ),
+                  // Away (specs/011): the whole day, or the part of it.
+                  if (_away(d.id) case final DoctorDayStatus away)
+                    _awayBlock(context, away, start, end),
                   // The bookings.
                   for (final AppointmentEntity a in mine) _block(context, a, start),
                 ],

@@ -64,6 +64,11 @@ abstract final class PermissionCatalogue {
       requires: <String>['patients.view'],
     ),
     PermissionDef(
+      'doctors.absence',
+      PermissionGroup.appointmentsQueue,
+      requires: <String>['appointments.manage'],
+    ),
+    PermissionDef(
       'queue.manage',
       PermissionGroup.appointmentsQueue,
       requires: <String>['patients.view'],

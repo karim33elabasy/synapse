@@ -274,4 +274,8 @@ abstract class BookingStrings {
   static const String errDoctorDayFull = 'booking.errors.doctor_day_full';
   static const String errDoctorLeavesEarly = 'booking.errors.doctor_leaves_early';
   static const String errDoctorNoArrivals = 'booking.errors.doctor_no_arrivals';
+  static const String errDoctorAway = 'booking.errors.doctor_away';
+  static const String errDoctorAwayNext = 'booking.errors.doctor_away_next';
+  static const String errDoctorStartsLate = 'booking.errors.doctor_starts_late';
+  static const String awayBlock = 'booking.calendar.away_block';
 }

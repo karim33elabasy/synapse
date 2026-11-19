@@ -4,4 +4,12 @@ abstract class EventKeys {
   static const String contactUpdated = 'contact_updated';
   static const String familyLeft = 'family_left';
   static const String balanceReminded = 'balance_reminded';
+
+  // Doctor absence (specs/011): written per affected contact.
+  static const String doctorAbsenceSet = 'doctor_absence_set';
+  static const String doctorAbsenceChanged = 'doctor_absence_changed';
+  static const String doctorAbsenceEnded = 'doctor_absence_ended';
+  static const String absenceDecision = 'absence_decision';
+  static const String absenceDecisionReversed = 'absence_decision_reversed';
+  static const String absenceCallOutcome = 'absence_call_outcome';
 }

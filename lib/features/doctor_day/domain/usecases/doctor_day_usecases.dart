@@ -27,6 +27,14 @@ const String kDoctorAbsentReason = 'doctor_absent';
 
 bool _canManage(CurrentMember? m) => m != null && m.can(Permission.appointmentsManage);
 
+/// Recording, changing and ending an absence needs `doctors.absence` (specs/011 R13); the other
+/// day statuses (closed, limited, leaving early, late) keep `appointments.manage`.
+bool _canSet(CurrentMember? m, DoctorDayStatus s) =>
+    m != null &&
+    m.can(
+      s.kind == DayStatusKind.absent ? Permission.doctorsAbsence : Permission.appointmentsManage,
+    );
+
 class WatchDayBoardUsecase extends StreamUsecase<DayBoard, ({String branchId, String date})> {
   const WatchDayBoardUsecase({required this.repo});
 
@@ -68,7 +76,7 @@ class SetDoctorDayStatusUsecase
   Future<Either<Failure, Unit>> call({
     required ({CurrentMember? member, DoctorDayStatus status}) params,
   }) async {
-    if (!_canManage(params.member)) {
+    if (!_canSet(params.member, params.status)) {
       return const Left<Failure, Unit>(NotAllowedFailure());
     }
     final Failure? invalid = _invalid(params.status);
@@ -93,7 +101,7 @@ class SetDoctorDayStatusesUsecase
   Future<Either<Failure, Unit>> call({
     required ({CurrentMember? member, List<DoctorDayStatus> statuses}) params,
   }) async {
-    if (!_canManage(params.member)) {
+    if (params.statuses.any((DoctorDayStatus st) => !_canSet(params.member, st))) {
       return const Left<Failure, Unit>(NotAllowedFailure());
     }
     if (params.statuses.isEmpty || params.statuses.length > maxRows) {

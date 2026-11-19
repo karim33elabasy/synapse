@@ -64,4 +64,6 @@ abstract class PermissionStrings {
   static const String permissionsRoomUseHint = 'permissions.room.use.hint';
   static const String permissionsTasksManageTitle = 'permissions.tasks.manage.title';
   static const String permissionsTasksManageHint = 'permissions.tasks.manage.hint';
+  static const String permissionsDoctorsAbsenceTitle = 'permissions.doctors.absence.title';
+  static const String permissionsDoctorsAbsenceHint = 'permissions.doctors.absence.hint';
 }

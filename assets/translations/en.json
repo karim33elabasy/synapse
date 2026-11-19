@@ -1056,7 +1056,10 @@
       "doctor_leaves_early": "The doctor leaves before that time on that day.",
       "branch_not_allowed": "This task is for a branch you do not work in.",
       "assignee_not_in_branch": "The person or role chosen for this task does not work in its branch.",
-      "arrivals_stopped": "The doctor's bookings were closed and the clinic takes no new arrivals then. The patient was not marked Arrived."
+      "arrivals_stopped": "The doctor's bookings were closed and the clinic takes no new arrivals then. The patient was not marked Arrived.",
+      "doctor_away": "The doctor is away at that time.",
+      "doctor_starts_late": "The doctor starts later than that time on that day.",
+      "absence_refused": "The absence could not be saved: a branch you do not work in, a start in the past, or dates that do not fit."
     },
     "sheet": {
       "title": "Change that was not accepted",
@@ -1660,6 +1663,75 @@
         "step_refused": "A manager said no. No money was moved.",
         "finish_now": "Finish now",
         "leave_it": "Close it"
+      },
+      "reason_travel": "Travel",
+      "reason_conference": "Conference",
+      "reason_personal": "Personal"
+    },
+    "absence": {
+      "act": {
+        "away": "Away…",
+        "away_hint": "A day, several days or part of a day, here or at all branches",
+        "list": "Absences"
+      },
+      "form": {
+        "title": "{} away",
+        "when": "When",
+        "one_day": "One day",
+        "several_days": "Several days",
+        "part_day": "Part of a day",
+        "day": "Day",
+        "first_day": "First day",
+        "last_day": "Last day",
+        "from_time": "From",
+        "to_time": "To",
+        "periods": "The doctor's periods that day",
+        "branches": "Branches",
+        "this_branch": "This branch",
+        "all_branches": "All the doctor's branches",
+        "pick_branches": "Pick",
+        "branch_out": "Branches you do not work in cannot be chosen; ask the owner for them.",
+        "reason": "Reason",
+        "note": "Note",
+        "substitute": "Default substitute",
+        "substitute_hint": "Optional. Suggested first when deciding for each patient.",
+        "substitute_none": "No default substitute",
+        "save": "Save absence"
+      },
+      "problem": {
+        "in_past": "It cannot start in the past.",
+        "to_before_from": "The last day is before the first.",
+        "too_long": "At most 90 days. A longer absence belongs in the schedule.",
+        "window_on_range": "Part of a day is for one day only.",
+        "window_order": "Pick a period, or an end after the start.",
+        "reason_note": "Write a note for “Other”.",
+        "substitute_self": "The substitute cannot be the same doctor."
+      },
+      "affected": "{} patients are affected",
+      "none_affected": "No patients are affected",
+      "screen": {
+        "title": "Absence of {}",
+        "range": "{} to {}",
+        "window": "{}, {} to {}"
+      },
+      "state": {
+        "needs": "Decisions needed",
+        "all_decided": "All decided",
+        "ended": "Ended"
+      },
+      "row": {
+        "needs": "Needs a decision",
+        "here_now": "Here now",
+        "paid": "Paid {}",
+        "number": "No. {}",
+        "walk_in": "Walk-in"
+      },
+      "day_count": "{} · {} patients",
+      "list": {
+        "none": "No absences ahead"
+      },
+      "chip": {
+        "away": "Away · {}"
       }
     }
   },
@@ -1673,7 +1745,10 @@
       "doctor_day_closed": "The doctor takes no more patients today.",
       "doctor_day_full": "The doctor's maximum for today is reached.",
       "doctor_leaves_early": "The doctor leaves before that time today.",
-      "doctor_no_arrivals": "This doctor's bookings are closed today: only the patients already waiting are seen."
+      "doctor_no_arrivals": "This doctor's bookings are closed today: only the patients already waiting are seen.",
+      "doctor_away": "{} is away on {}.",
+      "doctor_away_next": "{} is away on {}. Next working day: {}.",
+      "doctor_starts_late": "The doctor starts later than that time on that day."
     },
     "book": {
       "title": "Book an appointment",
@@ -1814,7 +1889,8 @@
       "week_doctor": "Doctor",
       "clash_hint": "Two PCs booked the same doctor at the same time. Open the calendar to move one of them.",
       "show_all": "Show all controls",
-      "show_less": "Show less"
+      "show_less": "Show less",
+      "away_block": "Away · {}"
     },
     "confirm": {
       "heading": "Bookings for {}",
@@ -2936,6 +3012,10 @@
       "manage": {
         "title": "Manage doctors",
         "hint": "Add doctors and their schedules."
+      },
+      "absence": {
+        "title": "Record doctor absence",
+        "hint": "Mark a doctor away for a day, several days or part of a day, change it and end it"
       }
     },
     "staff": {

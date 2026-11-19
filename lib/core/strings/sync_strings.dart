@@ -87,6 +87,9 @@ abstract class SyncStrings {
     'doctor_day_closed' => reasonDoctorDayClosed,
     'doctor_day_full' => reasonDoctorDayFull,
     'doctor_leaves_early' => reasonDoctorLeavesEarly,
+    'doctor_away' => reasonDoctorAway,
+    'doctor_starts_late' => reasonDoctorStartsLate,
+    'absence_refused' => reasonAbsenceRefused,
     'arrivals_stopped' => reasonArrivalsStopped,
     'branch_not_allowed' => reasonBranchNotAllowed,
     'assignee_not_in_branch' => reasonAssigneeNotInBranch,
@@ -111,4 +114,7 @@ abstract class SyncStrings {
   static const String reasonBranchNotAllowed = 'sync.reason.branch_not_allowed';
   static const String reasonAssigneeNotInBranch = 'sync.reason.assignee_not_in_branch';
   static const String reasonArrivalsStopped = 'sync.reason.arrivals_stopped';
+  static const String reasonDoctorAway = 'sync.reason.doctor_away';
+  static const String reasonDoctorStartsLate = 'sync.reason.doctor_starts_late';
+  static const String reasonAbsenceRefused = 'sync.reason.absence_refused';
 }

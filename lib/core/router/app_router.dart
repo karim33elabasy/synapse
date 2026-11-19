@@ -97,7 +97,10 @@ import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecase
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
 import 'package:synapse/features/dev_gallery/presentation/speech_test_screen.dart';
+import 'package:synapse/features/doctor_day/presentation/absence_actions.dart';
+import 'package:synapse/features/doctor_day/presentation/absence_screen.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
+import 'package:synapse/features/doctor_day/presentation/manager/absence_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/patient_money_steps_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/patient_money_steps.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
@@ -1188,6 +1191,21 @@ abstract class AppRouter {
               ),
             ),
             GoRoute(
+              path: AppRoutes.doctorAbsence,
+              pageBuilder: (_, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) => BlocProvider<AbsenceCubit>(
+                    create: (_) => AbsenceCubit(
+                      actions: _absenceActions(c, lock),
+                      absenceId: s.pathParameters['id'] ?? '',
+                    )..watch(),
+                    child: const AbsenceScreen(),
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(
               path: AppRoutes.doctorProfile,
               pageBuilder: (_, GoRouterState s) {
                 final String id = s.pathParameters['id'] ?? '';
@@ -1744,6 +1762,7 @@ abstract class AppRouter {
     dayActions: DoctorDayActions(
       member: lock ? _currentMember(c) : null,
       canManage: lock && _can(c, Permission.appointmentsManage),
+      canRecordAbsence: lock && _can(c, Permission.doctorsAbsence),
       clock: getIt(),
       watchBoard: getIt(),
       setStatus: getIt(),
@@ -1762,7 +1781,20 @@ abstract class AppRouter {
       approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
       saveMoneyTask: getIt(),
       finishMoneyTask: getIt(),
+      absence: _absenceActions(c, lock),
     ),
+  );
+
+  /// The absence form and screen (specs/011 US1).
+  static AbsenceActions _absenceActions(BuildContext c, bool lock) => AbsenceActions(
+    member: lock ? _currentMember(c) : null,
+    clock: getIt(),
+    record: getIt(),
+    watchAbsence: getIt(),
+    watchAffected: getIt(),
+    watchOfDoctor: getIt(),
+    periods: getIt(),
+    watchDoctors: getIt(),
   );
 
   /// What the member working now may set up; the setup guide leaves the other pages out.

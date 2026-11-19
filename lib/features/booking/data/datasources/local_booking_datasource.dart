@@ -21,6 +21,7 @@ import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/doctors/data/models/doctor_day_status_model.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 
@@ -263,11 +264,21 @@ class LocalBookingDatasource {
       "AND date = ? AND status NOT IN ('cancelled', 'no_show') AND deleted_at IS NULL",
       <Object?>[p.doctorId, p.branchId, day],
     );
+    PeriodEntity? period;
+    if (inPeriod && p.periodId != null) {
+      for (final PeriodEntity x in (await _hours(tx, p.doctorId)).periods) {
+        if (x.id == p.periodId) {
+          period = x;
+        }
+      }
+    }
     final DayRefusal? refusal = DayStatusRules.refuseNew(
       DoctorDayStatusModel.fromRow(row),
       liveCount: (n?['n'] as num?)?.toInt() ?? 0,
       startsMin: inPeriod ? null : p.startsMin,
       endsMin: inPeriod ? null : p.startsMin + p.minutes,
+      periodStartsMin: period?.startsMin,
+      periodEndsMin: period == null ? null : (period.endsNextDay ? 24 * 60 : period.endsMin),
       urgent: p.kind == AppointmentKind.urgent,
     );
     switch (refusal) {
@@ -279,7 +290,42 @@ class LocalBookingDatasource {
         throw const DoctorDayFullFailure();
       case DayRefusal.leaves:
         throw const DoctorLeavesEarlyFailure();
+      case DayRefusal.startsLate:
+        throw const DoctorStartsLateFailure();
+      case DayRefusal.away:
+        throw await awayFailure(tx, doctorId: p.doctorId, branchId: p.branchId, date: p.date);
     }
+  }
+
+  /// "Dr X is away on Tuesday. Next working day: Thursday 21 Nov" (specs/011 US1).
+  static Future<DoctorAwayFailure> awayFailure(
+    DbTransaction tx, {
+    required String doctorId,
+    required String branchId,
+    required DateTime date,
+  }) async {
+    final DateTime day = DateTime(date.year, date.month, date.day);
+    final DbRow? doc = await tx.getOptional(BookingSql.doctorName, <Object?>[doctorId]);
+    final String title = (doc?['title'] as String?) ?? '';
+    final String name = (doc?['name'] as String?) ?? '';
+    final List<DoctorDayStatus> statuses = (await tx.getAll(
+      DoctorDayStatusModel.ofDoctorFrom,
+      <Object?>[doctorId, AppointmentModel.day(day)],
+    )).map(DoctorDayStatusModel.fromRow).toList();
+    final DoctorHours hours = DoctorHours(
+      schedules: (await tx.getAll(BookingSql.schedules, <Object?>[
+        doctorId,
+      ])).map(ScheduleModel.fromRow).toList(),
+      periods: (await tx.getAll(BookingSql.periods, <Object?>[
+        doctorId,
+      ])).map(PeriodModel.fromRow).toList(),
+      dayStatuses: statuses,
+    );
+    return DoctorAwayFailure(
+      doctorName: title.isEmpty ? name : '$title $name',
+      date: day,
+      nextWorkingDate: hours.nextWorkingDay(day, branchId: branchId),
+    );
   }
 
   /// Checks a fixed time against the doctor's hours and day, inside [tx]. Throws the failure.

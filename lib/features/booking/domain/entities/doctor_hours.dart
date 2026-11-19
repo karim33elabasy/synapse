@@ -43,4 +43,23 @@ class DoctorHours {
         statusOn(day, branchId: branchId),
         liveCount: liveCount,
       );
+
+  /// The first day after [after], within [days] days, when the doctor works at [branchId] and is
+  /// not away or closed for the whole day ("Next working day", specs/011 US1). Mirrors the
+  /// server's `_next_working_date`.
+  DateTime? nextWorkingDay(DateTime after, {required String branchId, int days = 60}) {
+    for (int i = 1; i <= days; i++) {
+      final DateTime d = DateTime(after.year, after.month, after.day + i);
+      if (on(d, branchId: branchId).isEmpty) {
+        continue;
+      }
+      final DoctorDayStatus? s = statusOn(d, branchId: branchId);
+      final bool wholeDayOff =
+          s != null && (s.kind == DayStatusKind.closed || (s.isAbsent && !s.hasWindow));
+      if (!wholeDayOff) {
+        return d;
+      }
+    }
+    return null;
+  }
 }

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/approvals/domain/entities/approval.dart';
 import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -377,7 +378,10 @@ class _BookSheetState extends State<BookSheet> {
               spacing: AppSizes.s16,
               children: <Widget>[
                 if (state.failure != null)
-                  AppStatusChip(label: state.failure!.messageKey.tr(), tone: AppTone.danger),
+                  AppStatusChip(
+                    label: state.failure!.text(context.locale.languageCode),
+                    tone: AppTone.danger,
+                  ),
                 _patientField(context, cubit, state),
                 if (state.loadedLists && state.doctors.isEmpty)
                   _guide(

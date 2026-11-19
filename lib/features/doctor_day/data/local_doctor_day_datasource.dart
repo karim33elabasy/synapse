@@ -83,7 +83,11 @@ class LocalDoctorDayDatasource {
     });
   }
 
-  Future<void> _write(DbTransaction tx, DoctorDayStatus s) async {
+  Future<void> _write(DbTransaction tx, DoctorDayStatus s) => writeStatus(tx, s);
+
+  /// Writes one day row inside [tx] (the absence record writes its days through this too). With
+  /// [audit] false the caller writes one audit row for all of them.
+  Future<void> writeStatus(DbTransaction tx, DoctorDayStatus s, {bool audit = true}) async {
     final String id = _idOf(s);
     final DbRow? existing = await tx.getOptional(DoctorDaySql.statusRow, <Object?>[id]);
     final DbRow row = <String, Object?>{
@@ -98,6 +102,9 @@ class LocalDoctorDayDatasource {
     if (s.kind == DayStatusKind.available) {
       // "Back today": nobody needs to phone the patients about the absence any more.
       await LocalCallItemsDatasource.closeForSource(tx, id);
+    }
+    if (!audit) {
+      return;
     }
     await tx.insert(Tables.auditLog, <String, Object?>{
       'actor_member_id': identity.memberId,

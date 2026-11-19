@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
@@ -36,9 +37,11 @@ import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/manager/calendar_cubit.dart';
+import 'package:synapse/features/booking/presentation/widgets/away_label.dart';
 import 'package:synapse/features/booking/presentation/widgets/day_grid.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 
 enum CalendarTab { day, week, confirm }
@@ -200,7 +203,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
       listenWhen: (CalendarState a, CalendarState b) =>
           (b.failure != null && a.failure != b.failure) || a.done != b.done,
       listener: (BuildContext context, CalendarState s) => s.failure != null
-          ? AppToast.show(context, message: s.failure!.messageKey.tr(), tone: AppTone.danger)
+          ? AppToast.show(
+              context,
+              message: s.failure!.text(context.locale.languageCode),
+              tone: AppTone.danger,
+            )
           : AppToast.show(context, message: BookingStrings.changed.tr(), tone: AppTone.success),
       builder: (BuildContext context, CalendarState s) {
         return CallbackShortcuts(
@@ -679,7 +686,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
           start.day + (weekday - s.rules.weekStart + 7) % 7,
         );
         final String key = _dayKey(day);
+        final DoctorDayStatus? away = s.hours[d.id]?.statusOn(day);
         return <Widget>[
+          if (away != null && away.isAbsent)
+            AppStatusChip(
+              key: ValueKey<String>('week_away_$key'),
+              label: awayText(away, withHours: true),
+              tone: AppTone.danger,
+            ),
           for (final AppointmentEntity a in s.week.where(
             (AppointmentEntity x) => x.date == key && x.status.isLive,
           ))

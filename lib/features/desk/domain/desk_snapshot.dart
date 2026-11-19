@@ -114,7 +114,7 @@ class DeskSnapshot {
 
   /// [doctorId] takes the next patient in today (not absent, nor closed with "stop completely").
   bool canTakeNext(String doctorId) =>
-      DayStatusRules.canTakeNext(dayStatuses[doctorId], whenClosed);
+      DayStatusRules.canTakeNext(dayStatuses[doctorId], whenClosed, nowMin: clinicMinute);
 
   /// [doctorId]'s bookings are closed and the clinic stops such a doctor completely.
   bool closedAndStopped(String doctorId) =>

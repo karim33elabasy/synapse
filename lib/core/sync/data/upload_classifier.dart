@@ -73,6 +73,16 @@ abstract class SyncReasons {
   /// A new booking after the time the doctor leaves today (specs/011).
   static const String doctorLeavesEarly = 'doctor_leaves_early';
 
+  /// A new booking inside a doctor's absence (specs/011 US1).
+  static const String doctorAway = 'doctor_away';
+
+  /// A new booking before a late doctor's new start (specs/011).
+  static const String doctorStartsLate = 'doctor_starts_late';
+
+  /// An absence for a branch the writer cannot reach, starting in the past, with its dates in the
+  /// wrong order, over 90 days or with a wrong part of a day (specs/011 US1).
+  static const String absenceRefused = 'absence_refused';
+
   /// A booked patient marked Arrived for a doctor whose bookings were closed, when the clinic's
   /// rule takes no new arrivals then (`finish_waiting` or `stop`).
   static const String arrivalsStopped = 'arrivals_stopped';
@@ -216,6 +226,13 @@ abstract class UploadClassifier {
         'doctor_day_closed' => SyncReasons.doctorDayClosed,
         'doctor_day_full' => SyncReasons.doctorDayFull,
         'doctor_leaves_early' => SyncReasons.doctorLeavesEarly,
+        'doctor_away' => SyncReasons.doctorAway,
+        'doctor_starts_late' => SyncReasons.doctorStartsLate,
+        'absence_branch_scope' ||
+        'absence_in_past' ||
+        'absence_dates' ||
+        'absence_too_long' ||
+        'absence_window' => SyncReasons.absenceRefused,
         'arrivals_stopped' => SyncReasons.arrivalsStopped,
         'branch_not_allowed' => SyncReasons.branchNotAllowed,
         'assignee_not_in_branch' => SyncReasons.assigneeNotInBranch,

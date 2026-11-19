@@ -22,4 +22,17 @@ abstract class DoctorDayStatusCols {
   /// When the day first became closed or absent (UTC ISO); null when it is not blocking. The server
   /// trigger owns it; the booking guard compares an offline booking's time with it.
   static const String blockedSince = 'blocked_since';
+
+  /// The `doctor_absences` row that wrote this day row (specs/011 US1); null for older rows.
+  static const String absenceId = 'absence_id';
+
+  /// Part of a day (minutes after the clinic's midnight), only on `absent`. Both null: whole day.
+  static const String fromMin = 'from_min';
+  static const String toMin = 'to_min';
+
+  /// Late: the new start of the shift. Beside [status].
+  static const String startMin = 'start_min';
+
+  /// Leaving early: the new end of the shift. Replaces the `leaves_at` status.
+  static const String endsMin = 'ends_min';
 }

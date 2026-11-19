@@ -28,30 +28,30 @@ below.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the table and column constants `doctor_absences`, `absence_decisions`, `DoctorAbsencesCols`, `AbsenceDecisionsCols`, `covered_for_doctor_id` and the new `doctor_day_status` / `call_items` columns in `lib/core/db/tables.dart` and `lib/core/db/cols/` (new file `lib/core/db/cols/absence_cols.dart`)
-- [ ] T002 [P] Add the event type keys `doctor_absence_set`, `doctor_absence_changed`, `doctor_absence_ended`, `absence_decision`, `absence_decision_reversed` and `absence_call_outcome` in `lib/core/db/event_keys.dart`
-- [ ] T003 [P] Add `Permission.doctorsAbsence` (key `doctors.absence`) to `lib/core/auth/domain/entities/permission.dart` and to the catalogue `lib/core/auth/domain/entities/permission_catalogue.dart`; add its label and hint with `tool/add_strings.py` to `lib/core/strings/permission_strings.dart` ("Record doctor absence" / «تسجيل غياب الدكتور»)
+- [X] T001 Add the table and column constants `doctor_absences`, `absence_decisions`, `DoctorAbsencesCols`, `AbsenceDecisionsCols`, `covered_for_doctor_id` and the new `doctor_day_status` / `call_items` columns in `lib/core/db/tables.dart` and `lib/core/db/cols/` (new file `lib/core/db/cols/absence_cols.dart`) **(`call_items` columns come with US3, T048.)**
+- [X] T002 [P] Add the event type keys `doctor_absence_set`, `doctor_absence_changed`, `doctor_absence_ended`, `absence_decision`, `absence_decision_reversed` and `absence_call_outcome` in `lib/core/db/event_keys.dart`
+- [X] T003 [P] Add `Permission.doctorsAbsence` (key `doctors.absence`) to `lib/core/auth/domain/entities/permission.dart` and to the catalogue `lib/core/auth/domain/entities/permission_catalogue.dart`; add its label and hint with `tool/add_strings.py` to `lib/core/strings/permission_strings.dart` ("Record doctor absence" / «تسجيل غياب الدكتور»)
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 Write migration `supabase/migrations/20261129100000_doctor_absences.sql` (M1):
+- [ ] T004 Write migration `supabase/migrations/20261129100000_doctor_absences.sql` (M1): **(Written and verified on dev in a rolled-back block; not applied: the Supabase tool asked for a confirmation nobody could answer. Apply the file.)**
   - table `doctor_absences`, with exactly the columns and checks in data-model.md, quoted verbatim: "`to_date >= from_date`", "`0 <= from_min < to_min <= 1440`", "Part of a day only when `from_date = to_date`", reason in "`sick | travel | conference | personal | emergency | other`", "`reason_text` ≤ 200, required when the reason is `other`", "`default_substitute_id` must not be `doctor_id`", "state `open | ended`";
   - RLS through `(select my_org_ids())`; index `(org_id, doctor_id, from_date)`;
   - permission `doctors.absence` added to the owner and receptionist presets and to every role whose permissions contain `appointments.manage`;
   - `merge_row` support per contracts/server-contract.md: error keys `absence_branch_scope`, `absence_in_past`, `absence_dates`, `absence_too_long`, `absence_window`;
   - audit actions `doctor_absence_set`, `doctor_absence_changed`, `doctor_absence_ended`.
   Apply on dev `cusbnavrvygblecvqlcj`.
-- [ ] T005 Write migration `supabase/migrations/20261129100100_day_status_window.sql` (M2):
+- [ ] T005 Write migration `supabase/migrations/20261129100100_day_status_window.sql` (M2): **(Written and verified in a rolled-back block; not applied, as T004.)**
   - add `doctor_day_status.absence_id`, `from_min`, `to_min`, `start_min`, `ends_min`;
   - migrate rows with `status = 'leaves_at'` to `available` + `ends_min`;
   - `merge_row` accepts the new columns, allows a window only on `absent`, and requires `doctors.absence` for absent rows.
   Apply on dev.
-- [ ] T006 Add `doctor_absences` and the new `doctor_day_status` columns to `powersync/sync-config.yaml` and `lib/core/db/schema.dart`
-- [ ] T007 Extend `DoctorDayStatusEntity`, its model and `DayStatusKind` handling to the window, `start_min`, `ends_min` and `absence_id`. Keep reading the old `late_min` and `leaves_at`. Files: `lib/features/doctors/domain/entities/doctor_day_status_entity.dart`, `lib/features/doctors/data/models/doctor_day_status_model.dart`
-- [ ] T008 Update `DayStatusRules` (`openPeriods`, `refuseNew`, `canTakeNext`, `canAddArrival`) so an `absent` row with a window only acts inside the window, and `start_min` / `ends_min` bound the day, in `lib/features/doctors/domain/rules/day_status_rules.dart`; fix the existing tests in `test/features/doctors/`
-- [ ] T009 Replace `Permission.appointmentsManage` with `Permission.doctorsAbsence` for recording, changing and ending an absence in `lib/features/doctor_day/presentation/doctor_day_actions.dart` and the cubit `_canManage` guard in `lib/features/doctor_day/presentation/manager/doctor_today_cubit.dart`
+- [X] T006 Add `doctor_absences` and the new `doctor_day_status` columns to `powersync/sync-config.yaml` and `lib/core/db/schema.dart`
+- [X] T007 Extend `DoctorDayStatusEntity`, its model and `DayStatusKind` handling to the window, `start_min`, `ends_min` and `absence_id`. Keep reading the old `late_min` and `leaves_at`. Files: `lib/features/doctors/domain/entities/doctor_day_status_entity.dart`, `lib/features/doctors/data/models/doctor_day_status_model.dart`
+- [X] T008 Update `DayStatusRules` (`openPeriods`, `refuseNew`, `canTakeNext`, `canAddArrival`) so an `absent` row with a window only acts inside the window, and `start_min` / `ends_min` bound the day, in `lib/features/doctors/domain/rules/day_status_rules.dart`; fix the existing tests in `test/features/doctors/`
+- [X] T009 Replace `Permission.appointmentsManage` with `Permission.doctorsAbsence` for recording, changing and ending an absence in `lib/features/doctor_day/presentation/doctor_day_actions.dart` and the cubit `_canManage` guard in `lib/features/doctor_day/presentation/manager/doctor_today_cubit.dart`
 
 **Checkpoint**: the app runs. Existing "Away today", "Late" and "Back today" still work, now behind the new permission.
 
@@ -66,44 +66,44 @@ every-PC list of affected bookings.
 
 ### Tests
 
-- [ ] T010 [P] [US1] Unit tests for `AbsenceRules.validate` (`inPast`, `toBeforeFrom`, `tooLong` > 90 days, `windowOnRange`, `windowOrder`, `reasonNoteMissing`, `substituteIsSelf`) in `test/features/doctor_day/absence_rules_test.dart`
-- [ ] T011 [P] [US1] Case-file test running `specs/011-doctor-absence/contracts/affected-cases.json` through `AffectedFinder.find` in `test/features/doctor_day/affected_finder_test.dart`
-- [ ] T012 [P] [US1] pgTAP `supabase/tests/011_absence_rules.test.sql`: refused without `doctors.absence`; past start refused (`absence_in_past`); a receptionist of branch A cannot record for branch B only (`absence_branch_scope`)
+- [X] T010 [P] [US1] Unit tests for `AbsenceRules.validate` (`inPast`, `toBeforeFrom`, `tooLong` > 90 days, `windowOnRange`, `windowOrder`, `reasonNoteMissing`, `substituteIsSelf`) in `test/features/doctor_day/absence_rules_test.dart`
+- [X] T011 [P] [US1] Case-file test running `specs/011-doctor-absence/contracts/affected-cases.json` through `AffectedFinder.find` in `test/features/doctor_day/affected_finder_test.dart`
+- [X] T012 [P] [US1] pgTAP `supabase/tests/011_absence_rules.test.sql`: refused without `doctors.absence`; past start refused (`absence_in_past`); a receptionist of branch A cannot record for branch B only (`absence_branch_scope`) **(Run through `tool/pgtap_wrap.py` with M1-M3 in the same rolled-back block: 9/9 ok.)**
 
 ### Implementation
 
-- [ ] T013 [P] [US1] Create `AbsenceEntity` (fields per data-model `doctor_absences`, plus derived `state` `decisionsNeeded | allDecided | ended` and counts) in `lib/features/doctor_day/domain/entities/absence_entity.dart`
-- [ ] T014 [P] [US1] Create `AffectedRow` (booking or ticket, patient, phones, service, date, time or period and number, branch, paid minor, hereNow, live decision, told) in `lib/features/doctor_day/domain/entities/affected_row.dart`
-- [ ] T015 [P] [US1] Implement `AbsenceRules.validate(draft, clinicToday)` per contracts/domain-contract.md in `lib/features/doctor_day/domain/rules/absence_rules.dart`
-- [ ] T016 [US1] Implement `AffectedFinder.find`: covers `coalesce(covered_for, doctor_id)`, the window and period overlap, all-branches expansion, walk-ins and here-now first, excludes the patient in the room; order per contract. File: `lib/features/doctor_day/domain/rules/affected_finder.dart`
-- [ ] T017 [US1] Create `AbsenceModel` (row ↔ entity, `branch_ids` jsonb text ↔ list) in `lib/features/doctor_day/data/models/absence_model.dart`
-- [ ] T018 [US1] Create `LocalAbsenceDatasource`:
+- [X] T013 [P] [US1] Create `AbsenceEntity` (fields per data-model `doctor_absences`, plus derived `state` `decisionsNeeded | allDecided | ended` and counts) in `lib/features/doctor_day/domain/entities/absence_entity.dart`
+- [X] T014 [P] [US1] Create `AffectedRow` (booking or ticket, patient, phones, service, date, time or period and number, branch, paid minor, hereNow, live decision, told) in `lib/features/doctor_day/domain/entities/affected_row.dart`
+- [X] T015 [P] [US1] Implement `AbsenceRules.validate(draft, clinicToday)` per contracts/domain-contract.md in `lib/features/doctor_day/domain/rules/absence_rules.dart`
+- [X] T016 [US1] Implement `AffectedFinder.find`: covers `coalesce(covered_for, doctor_id)`, the window and period overlap, all-branches expansion, walk-ins and here-now first, excludes the patient in the room; order per contract. File: `lib/features/doctor_day/domain/rules/affected_finder.dart`
+- [X] T017 [US1] Create `AbsenceModel` (row ↔ entity, `branch_ids` jsonb text ↔ list) in `lib/features/doctor_day/data/models/absence_model.dart`
+- [X] T018 [US1] Create `LocalAbsenceDatasource`:
   - `record(draft)`: writes the `doctor_absences` row plus one `doctor_day_status` row per branch and day, with `absence_id` and the window, in one transaction, using the existing deterministic ids `statusIdOf`;
   - writes one `audit_log` `doctor_absence_set` row and one `events` `doctor_absence_set` row per affected contact;
   - `watchAbsence(id)`, `watchAbsencesOfDoctor(doctorId)`;
   - `watchAffected(absenceId)`, joining appointments, tickets, contacts (phones), services, `PaidFor` totals and live decisions.
   File: `lib/features/doctor_day/data/local_absence_datasource.dart` (under 400 lines).
-- [ ] T019 [US1] Add `AbsenceRepo` with an implementation (Either / Stream<Either>) in `lib/features/doctor_day/domain/repo/absence_repo.dart` and `lib/features/doctor_day/data/absence_repo_impl.dart`; register in `lib/core/utils/services_locator.dart`
-- [ ] T020 [US1] Add the use cases `RecordAbsenceUsecase`, `WatchAbsenceUsecase`, `WatchAffectedUsecase` and `WatchDoctorAbsencesUsecase` in `lib/features/doctor_day/domain/usecases/absence_usecases.dart`; register them
-- [ ] T021 [US1] Create `AbsenceFormCubit` (draft, validation problems, save → absence id and affected count) in `lib/features/doctor_day/presentation/manager/absence_form_cubit.dart`
-- [ ] T022 [US1] Build the absence form sheet per contracts/ui-contract.md in `lib/features/doctor_day/presentation/absence_form_sheet.dart`:
+- [X] T019 [US1] Add `AbsenceRepo` with an implementation (Either / Stream<Either>) in `lib/features/doctor_day/domain/repo/absence_repo.dart` and `lib/features/doctor_day/data/absence_repo_impl.dart`; register in `lib/core/utils/services_locator.dart`
+- [X] T020 [US1] Add the use cases `RecordAbsenceUsecase`, `WatchAbsenceUsecase`, `WatchAffectedUsecase` and `WatchDoctorAbsencesUsecase` in `lib/features/doctor_day/domain/usecases/absence_usecases.dart`; register them
+- [X] T021 [US1] Create `AbsenceFormCubit` (draft, validation problems, save → absence id and affected count) in `lib/features/doctor_day/presentation/manager/absence_form_cubit.dart`
+- [X] T022 [US1] Build the absence form sheet per contracts/ui-contract.md in `lib/features/doctor_day/presentation/absence_form_sheet.dart`:
   - one day / several days / part of a day (period chips + from–to);
   - branches (this / all / pick, with unreachable branches disabled and a hint);
   - reason + note;
   - default substitute: leave the picker as a placeholder until T040; the field is optional.
   Strings via `tool/add_strings.py` under `doctors.absence.*`.
-- [ ] T023 [US1] Create `AbsenceCubit` (watch absence + affected rows, grouping by day) in `lib/features/doctor_day/presentation/manager/absence_cubit.dart`
-- [ ] T024 [US1] Build `AbsenceScreen` per ui-contract in `lib/features/doctor_day/presentation/absence_screen.dart`, with the row widget in `lib/features/doctor_day/presentation/widgets/affected_row_tile.dart`:
+- [X] T023 [US1] Create `AbsenceCubit` (watch absence + affected rows, grouping by day) in `lib/features/doctor_day/presentation/manager/absence_cubit.dart`
+- [X] T024 [US1] Build `AbsenceScreen` per ui-contract in `lib/features/doctor_day/presentation/absence_screen.dart`, with the row widget in `lib/features/doctor_day/presentation/widgets/affected_row_tile.dart`:
   - header: doctor, dates, reason, state chip;
   - rows grouped by day with counts, here now first;
   - each row: name, phone, time or number, service, branch, paid amount, state chip "Needs a decision".
   Add the route in `lib/core/router/app_router.dart`.
-- [ ] T025 [US1] Wire the entry points: Doctors › Dr X "Away…" and the desk card menu "Away…" open the form; after saving, open the absence screen or show "No patients are affected"; slim `lib/features/doctor_day/presentation/doctor_today_sheet.dart` (today actions only) under 300 lines
-- [ ] T026 [US1] Write migration `supabase/migrations/20261129100200_day_guard_window.sql` (M3): the booking guard respects the window and `start_min`/`ends_min`, and raises `doctor_away` with detail `{doctor_id, date, next_working_date}`. Map it in the booking failure to "Dr X is away on Tuesday. Next working day: Thursday 21 Nov". Files: `lib/features/booking/` failure mapping + strings.
-- [ ] T027 [US1] Show "Away · reason" blocks:
+- [X] T025 [US1] Wire the entry points: Doctors › Dr X "Away…" and the desk card menu "Away…" open the form; after saving, open the absence screen or show "No patients are affected"; slim `lib/features/doctor_day/presentation/doctor_today_sheet.dart` (today actions only) under 300 lines **(Done for Doctors > Today > Dr X; the Desk card has no doctor menu yet, so its "Away..." entry is not added.)**
+- [ ] T026 [US1] Write migration `supabase/migrations/20261129100200_day_guard_window.sql` (M3): the booking guard respects the window and `start_min`/`ends_min`, and raises `doctor_away` with detail `{doctor_id, date, next_working_date}`. Map it in the booking failure to "Dr X is away on Tuesday. Next working day: Thursday 21 Nov". Files: `lib/features/booking/` failure mapping + strings. **(Migration written and verified in a rolled-back block, not applied, as T004. App side done: `DayRefusal.away` gives `DoctorAwayFailure` with the next working day, shown by the book and walk-in sheets and the calendar.)**
+- [X] T027 [US1] Show "Away · reason" blocks:
   - the calendar and the doctor's week view (`lib/features/booking/presentation/calendar_screen.dart` and its widgets);
   - the desk card chip, with the reason, in `lib/features/doctor_day/presentation/widgets/day_status_look.dart`.
-- [ ] T028 [US1] Record migrations M1–M3 in `docs/SUPABASE.md` (new section "Doctor absence, ranges and windows (specs/011)")
+- [X] T028 [US1] Record migrations M1–M3 in `docs/SUPABASE.md` (new section "Doctor absence, ranges and windows (specs/011)")
 
 **Checkpoint**: Q1 and Q2 pass in Arabic and English.
 

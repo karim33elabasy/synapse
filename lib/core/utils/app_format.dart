@@ -14,6 +14,12 @@ abstract class AppFormat {
     return '${d.day} $month ${d.year}';
   }
 
+  /// Tuesday 25 Nov / الثلاثاء 25 نوفمبر.
+  static String weekdayDate(DateTime d, String languageCode) {
+    final String l = languageCode == 'ar' ? 'ar' : 'en';
+    return '${DateFormat.EEEE(l).format(d)} ${d.day} ${DateFormat.MMM(l).format(d)}';
+  }
+
   /// 11 Nov 2026, 14:05.
   static String dateTime(DateTime utc, String languageCode) {
     final DateTime l = utc.toLocal();

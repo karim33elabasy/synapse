@@ -57,6 +57,9 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
       'SELECT id, doctor_id, kind, valid_from, valid_to, label FROM ${Tables.doctorSchedules} '
       'WHERE doctor_id = ? AND deleted_at IS NULL';
 
+  /// A doctor's name and title, for the words of a refusal (`[doctorId]`).
+  static const String doctorName = 'SELECT name, title FROM ${Tables.doctors} WHERE id = ?';
+
   static const String periods =
       'SELECT id, schedule_id, doctor_id, branch_id, weekday, starts, ends, room, label '
       'FROM ${Tables.doctorPeriods} WHERE doctor_id = ? AND deleted_at IS NULL';

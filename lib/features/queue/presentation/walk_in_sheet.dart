@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/queue_strings.dart';
@@ -192,7 +193,10 @@ class _WalkInSheetState extends State<_WalkInSheet> {
             spacing: AppSizes.s16,
             children: <Widget>[
               if (state.failure != null)
-                AppStatusChip(label: state.failure!.messageKey.tr(), tone: AppTone.danger),
+                AppStatusChip(
+                  label: state.failure!.text(context.locale.languageCode),
+                  tone: AppTone.danger,
+                ),
               if (state.patient != null)
                 AppListTile(
                   key: const ValueKey<String>('walk_in_patient_chosen'),

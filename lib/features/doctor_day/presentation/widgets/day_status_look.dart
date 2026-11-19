@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/features/doctor_day/domain/entities/day_board.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/absence_look.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/presentation/widgets/period_dialog.dart' show clockText;
 
@@ -25,14 +26,17 @@ import 'package:synapse/features/doctors/presentation/widgets/period_dialog.dart
 }
 
 /// The chip of a doctor's override for today: "Bookings closed", "Max 20", "Leaves 3:00 pm",
-/// "Not available today". Null when there is none.
+/// "Away · Sick" (specs/011). Null when there is none.
 (String, AppTone)? dayKindLook(DoctorDayStatus? s) {
   if (s == null) {
     return null;
   }
   return switch (s.kind) {
     DayStatusKind.available => null,
-    DayStatusKind.absent => (DoctorsStrings.dayStateUnavailable.tr(), AppTone.danger),
+    DayStatusKind.absent => (
+      awayLabel(s.reason, fromMin: s.fromMin, toMin: s.toMin),
+      AppTone.danger,
+    ),
     DayStatusKind.closed => (DoctorsStrings.dayStateClosed.tr(), AppTone.warning),
     DayStatusKind.limited => (
       DoctorsStrings.dayChipMax.tr(args: <String>['${s.maxBookings ?? ''}']),

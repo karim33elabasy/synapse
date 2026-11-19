@@ -247,6 +247,26 @@ class DoctorDayClosedFailure extends Failure {
     : super(errorMessage: 'doctor_day_closed', messageKey: 'booking.errors.doctor_day_closed');
 }
 
+/// The doctor is away at that time (specs/011 US1): "Dr X is away on Tuesday. Next working day:
+/// Thursday 21 Nov". [nextWorkingDate] is null when none was found in the next 60 days.
+class DoctorAwayFailure extends Failure {
+  const DoctorAwayFailure({this.doctorName = '', this.date, this.nextWorkingDate})
+    : super(errorMessage: 'doctor_away', messageKey: 'booking.errors.doctor_away');
+
+  final String doctorName;
+  final DateTime? date;
+  final DateTime? nextWorkingDate;
+
+  @override
+  List<Object?> get props => <Object?>[...super.props, doctorName, date, nextWorkingDate];
+}
+
+/// The time is before a late doctor's new start (specs/011).
+class DoctorStartsLateFailure extends Failure {
+  const DoctorStartsLateFailure()
+    : super(errorMessage: 'doctor_starts_late', messageKey: 'booking.errors.doctor_starts_late');
+}
+
 /// The doctor's bookings are closed today and the clinic takes no new arrivals then
 /// (`settings.when_closed`): a booked patient cannot be marked "Arrived".
 class DoctorNoArrivalsFailure extends Failure {

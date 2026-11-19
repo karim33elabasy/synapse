@@ -3062,3 +3062,63 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `desk.past_closed` | اتقفل {} مريض كانوا مفتوحين من أيام فاتت (اللي كان جوه أو اتنادى: اتكشف، واللي كان منتظر: مجاش). | {} patients left open from past days were closed (in or called: seen; waiting: did not come). |
 | `shell.search.settings_placeholder` | دوّري في الإعدادات | Search settings |
 | `settings.search.no_results` | مفيش إعداد بالاسم ده. جرّبي كلمة تانية. | No setting matches that. Try another word. |
+| `permissions.doctors.absence.title` | تسجيل غياب الدكتور | Record doctor absence |
+| `permissions.doctors.absence.hint` | تسجيل غياب الدكتور يوم أو كذا يوم أو جزء من اليوم، وتعديله وإنهاؤه | Mark a doctor away for a day, several days or part of a day, change it and end it |
+| `sync.reason.doctor_away` | الدكتور غايب في الوقت ده. | The doctor is away at that time. |
+| `sync.reason.doctor_starts_late` | الدكتور بيبدأ بعد الوقت ده في اليوم ده. | The doctor starts later than that time on that day. |
+| `sync.reason.absence_refused` | الغياب ماتسجلش: فرع مش بتشتغل فيه، أو بداية في الماضي، أو تواريخ مش مظبوطة. | The absence could not be saved: a branch you do not work in, a start in the past, or dates that do not fit. |
+| `booking.errors.doctor_away` | {} غايب يوم {}. | {} is away on {}. |
+| `booking.errors.doctor_away_next` | {} غايب يوم {}. أقرب يوم شغل: {}. | {} is away on {}. Next working day: {}. |
+| `booking.errors.doctor_starts_late` | الدكتور بيبدأ بعد الوقت ده في اليوم ده. | The doctor starts later than that time on that day. |
+| `booking.calendar.away_block` | غايب · {} | Away · {} |
+| `doctors.day.reason_travel` | سفر | Travel |
+| `doctors.day.reason_conference` | مؤتمر | Conference |
+| `doctors.day.reason_personal` | ظرف شخصي | Personal |
+| `doctors.absence.act.away` | غياب… | Away… |
+| `doctors.absence.act.away_hint` | يوم أو كذا يوم أو جزء من اليوم، هنا أو في كل الفروع | A day, several days or part of a day, here or at all branches |
+| `doctors.absence.act.list` | الغيابات | Absences |
+| `doctors.absence.form.title` | غياب {} | {} away |
+| `doctors.absence.form.when` | إمتى | When |
+| `doctors.absence.form.one_day` | يوم واحد | One day |
+| `doctors.absence.form.several_days` | كذا يوم | Several days |
+| `doctors.absence.form.part_day` | جزء من اليوم | Part of a day |
+| `doctors.absence.form.day` | اليوم | Day |
+| `doctors.absence.form.first_day` | أول يوم | First day |
+| `doctors.absence.form.last_day` | آخر يوم | Last day |
+| `doctors.absence.form.from_time` | من | From |
+| `doctors.absence.form.to_time` | لحد | To |
+| `doctors.absence.form.periods` | فترات الدكتور في اليوم ده | The doctor's periods that day |
+| `doctors.absence.form.branches` | الفروع | Branches |
+| `doctors.absence.form.this_branch` | الفرع ده | This branch |
+| `doctors.absence.form.all_branches` | كل فروع الدكتور | All the doctor's branches |
+| `doctors.absence.form.pick_branches` | اختيار | Pick |
+| `doctors.absence.form.branch_out` | الفروع اللي مش بتشتغلي فيها ماينفعش تتختار؛ اطلبيها من صاحب العيادة. | Branches you do not work in cannot be chosen; ask the owner for them. |
+| `doctors.absence.form.reason` | السبب | Reason |
+| `doctors.absence.form.note` | ملاحظة | Note |
+| `doctors.absence.form.substitute` | البديل المقترح | Default substitute |
+| `doctors.absence.form.substitute_hint` | اختياري. بيتقترح الأول وانتي بتقرري لكل مريض. | Optional. Suggested first when deciding for each patient. |
+| `doctors.absence.form.substitute_none` | من غير بديل مقترح | No default substitute |
+| `doctors.absence.form.save` | حفظ الغياب | Save absence |
+| `doctors.absence.problem.in_past` | ماينفعش يبدأ في الماضي. | It cannot start in the past. |
+| `doctors.absence.problem.to_before_from` | آخر يوم قبل أول يوم. | The last day is before the first. |
+| `doctors.absence.problem.too_long` | 90 يوم بالكتير. الغياب الأطول مكانه في المواعيد. | At most 90 days. A longer absence belongs in the schedule. |
+| `doctors.absence.problem.window_on_range` | جزء من اليوم ليوم واحد بس. | Part of a day is for one day only. |
+| `doctors.absence.problem.window_order` | اختاري فترة، أو نهاية بعد البداية. | Pick a period, or an end after the start. |
+| `doctors.absence.problem.reason_note` | اكتبي ملاحظة لـ «سبب تاني». | Write a note for “Other”. |
+| `doctors.absence.problem.substitute_self` | البديل ماينفعش يكون نفس الدكتور. | The substitute cannot be the same doctor. |
+| `doctors.absence.affected` | {} مريض متأثرين | {} patients are affected |
+| `doctors.absence.none_affected` | مفيش مرضى متأثرين | No patients are affected |
+| `doctors.absence.screen.title` | غياب {} | Absence of {} |
+| `doctors.absence.screen.range` | من {} لـ {} | {} to {} |
+| `doctors.absence.screen.window` | {}، من {} لـ {} | {}, {} to {} |
+| `doctors.absence.state.needs` | محتاج قرارات | Decisions needed |
+| `doctors.absence.state.all_decided` | كله اتقرر | All decided |
+| `doctors.absence.state.ended` | انتهى | Ended |
+| `doctors.absence.row.needs` | محتاج قرار | Needs a decision |
+| `doctors.absence.row.here_now` | موجود دلوقتي | Here now |
+| `doctors.absence.day_count` | {} · {} مريض | {} · {} patients |
+| `doctors.absence.row.paid` | دافع {} | Paid {} |
+| `doctors.absence.row.number` | رقم {} | No. {} |
+| `doctors.absence.row.walk_in` | من غير حجز | Walk-in |
+| `doctors.absence.list.none` | مفيش غيابات جاية | No absences ahead |
+| `doctors.absence.chip.away` | غايب · {} | Away · {} |

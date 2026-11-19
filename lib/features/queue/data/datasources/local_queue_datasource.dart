@@ -14,6 +14,7 @@ import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/features/booking/data/datasources/booking_sql.dart';
+import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
@@ -352,6 +353,15 @@ class LocalQueueDatasource {
         throw const DoctorDayFullFailure();
       case DayRefusal.leaves:
         throw const DoctorLeavesEarlyFailure();
+      case DayRefusal.startsLate:
+        throw const DoctorStartsLateFailure();
+      case DayRefusal.away:
+        throw await LocalBookingDatasource.awayFailure(
+          tx,
+          doctorId: doctorId,
+          branchId: branchId,
+          date: now.date,
+        );
     }
   }
 

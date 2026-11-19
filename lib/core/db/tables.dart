@@ -24,6 +24,8 @@ abstract class Tables {
   static const String roomSignals = 'room_signals';
   // Doctor absence (specs/011): one doctor's override for one day (closed, limited, leaves, absent).
   static const String doctorDayStatus = 'doctor_day_status';
+  // One record per absence above its day rows (specs/011 US1), written through merge_row.
+  static const String doctorAbsences = 'doctor_absences';
   static const String bookingConflicts = 'booking_conflicts';
   static const String appointments = 'appointments';
   static const String queueTickets = 'queue_tickets';
@@ -92,6 +94,7 @@ abstract class Tables {
     doctorPeriods,
     roomSignals,
     doctorDayStatus,
+    doctorAbsences,
     appointments,
     queueTickets,
     queueMoves,

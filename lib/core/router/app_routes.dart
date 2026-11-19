@@ -22,6 +22,9 @@ abstract class AppRoutes {
   static const String doctors = '/doctors';
   static const String doctorProfile = '/doctors/:id';
 
+  /// One doctor absence and its affected patients (specs/011 US1).
+  static const String doctorAbsence = '/doctors/absences/:id';
+
   // Slice 004 (booking and queue).
   static const String calendar = '/calendar';
   static const String queue = '/queue';
@@ -65,6 +68,8 @@ abstract class AppRoutes {
 
   /// The doctor's page opened on Working hours (the week).
   static String doctorHoursOf(String id) => '/doctors/$id?tab=hours';
+
+  static String doctorAbsenceOf(String absenceId) => '/doctors/absences/$absenceId';
   static const String thisPc = '/settings/this-pc';
 
   /// Listen to and fix how names are said by the announcer (this PC).

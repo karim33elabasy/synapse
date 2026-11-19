@@ -1,4 +1,5 @@
 import 'package:powersync/powersync.dart';
+import 'package:synapse/core/db/cols/absence_cols.dart';
 import 'package:synapse/core/db/cols/approvals_cols.dart';
 import 'package:synapse/core/db/cols/audit_log_cols.dart';
 import 'package:synapse/core/db/cols/billing_cols.dart';
@@ -421,6 +422,11 @@ const Schema appSchema = Schema(<Table>[
       Column.text(DoctorDayStatusCols.reasonText),
       Column.integer(DoctorDayStatusCols.lateMin),
       Column.text(DoctorDayStatusCols.blockedSince),
+      Column.text(DoctorDayStatusCols.absenceId),
+      Column.integer(DoctorDayStatusCols.fromMin),
+      Column.integer(DoctorDayStatusCols.toMin),
+      Column.integer(DoctorDayStatusCols.startMin),
+      Column.integer(DoctorDayStatusCols.endsMin),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -430,6 +436,37 @@ const Schema appSchema = Schema(<Table>[
       Index('doctor_day_status_day', <IndexedColumn>[
         IndexedColumn(DoctorDayStatusCols.doctorId),
         IndexedColumn(DoctorDayStatusCols.date),
+      ]),
+      Index('doctor_day_status_absence', <IndexedColumn>[
+        IndexedColumn(DoctorDayStatusCols.absenceId),
+      ]),
+    ],
+  ),
+  Table(
+    Tables.doctorAbsences,
+    <Column>[
+      Column.text(DoctorAbsencesCols.doctorId),
+      Column.text(DoctorAbsencesCols.branchIds),
+      Column.text(DoctorAbsencesCols.fromDate),
+      Column.text(DoctorAbsencesCols.toDate),
+      Column.integer(DoctorAbsencesCols.fromMin),
+      Column.integer(DoctorAbsencesCols.toMin),
+      Column.text(DoctorAbsencesCols.periodId),
+      Column.text(DoctorAbsencesCols.reasonCode),
+      Column.text(DoctorAbsencesCols.reasonText),
+      Column.text(DoctorAbsencesCols.defaultSubstituteId),
+      Column.text(DoctorAbsencesCols.state),
+      Column.text(DoctorAbsencesCols.endedAt),
+      Column.text(DoctorAbsencesCols.endedReason),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('doctor_absences_doctor', <IndexedColumn>[
+        IndexedColumn(DoctorAbsencesCols.doctorId),
+        IndexedColumn(DoctorAbsencesCols.fromDate),
       ]),
     ],
   ),

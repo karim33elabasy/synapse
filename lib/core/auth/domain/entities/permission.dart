@@ -13,6 +13,9 @@ enum Permission {
   catalogManage('catalog.manage'),
   doctorsManage('doctors.manage'),
   appointmentsManage('appointments.manage'),
+
+  /// Record, change and end a doctor's absence (specs/011).
+  doctorsAbsence('doctors.absence'),
   appointmentsOverbook('appointments.overbook'),
   bookingSettings('booking.settings'),
   roomUse('room.use'),
@@ -40,6 +43,7 @@ enum Permission {
     catalogManage,
     doctorsManage,
     appointmentsManage,
+    doctorsAbsence,
     appointmentsOverbook,
     bookingSettings,
     roomUse,

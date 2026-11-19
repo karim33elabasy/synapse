@@ -26,10 +26,13 @@ enum DayStatusKind {
   );
 }
 
-/// Why the doctor is not available.
+/// Why the doctor is not available (the day row and the absence record share the codes).
 enum DayAbsenceReason {
-  emergency('emergency'),
   sick('sick'),
+  travel('travel'),
+  conference('conference'),
+  personal('personal'),
+  emergency('emergency'),
   other('other');
 
   const DayAbsenceReason(this.value);
@@ -58,6 +61,11 @@ class DoctorDayStatus extends Equatable {
     this.reason,
     this.reasonText,
     this.lateMin,
+    this.absenceId,
+    this.fromMin,
+    this.toMin,
+    this.startMin,
+    this.endsMin,
   });
 
   factory DoctorDayStatus.fake({DayStatusKind kind = DayStatusKind.closed}) => DoctorDayStatus(
@@ -86,6 +94,46 @@ class DoctorDayStatus extends Equatable {
   /// "Coming late": minutes late today (1–600), beside [kind]; null when on time.
   final int? lateMin;
 
+  /// The absence record that wrote this row (specs/011 US1); null for rows written before it.
+  final String? absenceId;
+
+  /// Part of a day of an [DayStatusKind.absent] row, in clinic minutes; both null: the whole day.
+  final int? fromMin;
+  final int? toMin;
+
+  /// Late: the shift starts at this minute. Leaving early: it ends at [endsMin]. Beside [kind].
+  final int? startMin;
+  final int? endsMin;
+
+  /// Absent for only part of the day.
+  bool get hasWindow => isAbsent && fromMin != null && toMin != null;
+
+  /// Absent at clinic minute [m]: always for a whole-day absence, inside the window otherwise.
+  /// A null [m] (time unknown) counts as absent.
+  bool absentAt(int? m) {
+    if (!isAbsent) {
+      return false;
+    }
+    if (!hasWindow || m == null) {
+      return true;
+    }
+    return m >= fromMin! && m < toMin!;
+  }
+
+  /// Absent during any part of [from]–[to] (clinic minutes, [to] exclusive).
+  bool absentDuring(int from, int to) {
+    if (!isAbsent) {
+      return false;
+    }
+    if (!hasWindow) {
+      return true;
+    }
+    return from < toMin! && to > fromMin!;
+  }
+
+  /// The end of the doctor's day: [endsMin], or the old "leaves at" time.
+  int? get dayEndMin => endsMin ?? (kind == DayStatusKind.leavesAt ? leavesAtMin : null);
+
   bool get isAvailable => kind == DayStatusKind.available;
   bool get isAbsent => kind == DayStatusKind.absent;
   bool get isLate => (lateMin ?? 0) > 0 && !isAbsent;
@@ -101,6 +149,11 @@ class DoctorDayStatus extends Equatable {
     String? reasonText,
     int? lateMin,
     bool clearLate = false,
+    String? absenceId,
+    int? fromMin,
+    int? toMin,
+    int? startMin,
+    int? endsMin,
   }) => DoctorDayStatus(
     id: id,
     doctorId: doctorId,
@@ -112,6 +165,11 @@ class DoctorDayStatus extends Equatable {
     reason: reason ?? this.reason,
     reasonText: reasonText ?? this.reasonText,
     lateMin: clearLate ? null : (lateMin ?? this.lateMin),
+    absenceId: absenceId ?? this.absenceId,
+    fromMin: fromMin ?? this.fromMin,
+    toMin: toMin ?? this.toMin,
+    startMin: startMin ?? this.startMin,
+    endsMin: endsMin ?? this.endsMin,
   );
 
   @override
@@ -126,5 +184,10 @@ class DoctorDayStatus extends Equatable {
     reason,
     reasonText,
     lateMin,
+    absenceId,
+    fromMin,
+    toMin,
+    startMin,
+    endsMin,
   ];
 }

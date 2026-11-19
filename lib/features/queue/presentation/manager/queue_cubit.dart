@@ -99,7 +99,7 @@ class QueueState extends Equatable {
   /// [doctorId] takes nobody in today: marked "Not available today", or the bookings are closed and
   /// the clinic's rule is to stop completely. Nobody is called or sent in.
   bool isAway(String doctorId) =>
-      !DayStatusRules.canTakeNext(dayStatuses[doctorId], rules.whenClosed);
+      !DayStatusRules.canTakeNext(dayStatuses[doctorId], rules.whenClosed, nowMin: nowMin);
 
   /// [isAway] because the bookings are closed and the clinic stops such a doctor completely.
   bool isClosedStopped(String doctorId) =>

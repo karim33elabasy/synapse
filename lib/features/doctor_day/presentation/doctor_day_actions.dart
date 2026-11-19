@@ -6,6 +6,7 @@ import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/call_items/domain/call_items_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
+import 'package:synapse/features/doctor_day/presentation/absence_actions.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 
 /// What the "Dr X today" sheet may do (specs/011, first slice). The usecases check the permission
@@ -14,6 +15,7 @@ class DoctorDayActions {
   const DoctorDayActions({
     required this.member,
     required this.canManage,
+    this.canRecordAbsence = false,
     required this.clock,
     required this.watchBoard,
     required this.setStatus,
@@ -32,12 +34,16 @@ class DoctorDayActions {
     this.approvals,
     this.saveMoneyTask,
     this.finishMoneyTask,
+    this.absence,
   });
 
   final CurrentMember? member;
 
   /// appointments.manage: stop bookings, mark not available, move and cancel patients.
   final bool canManage;
+
+  /// doctors.absence: record, change and end a doctor's absence (specs/011 R13).
+  final bool canRecordAbsence;
   final ClockService clock;
   final WatchDayBoardUsecase watchBoard;
   final SetDoctorDayStatusUsecase setStatus;
@@ -72,4 +78,7 @@ class DoctorDayActions {
   /// from any PC ("Do now") even after this sheet is closed. Null keeps it on this sheet only.
   final SaveMoneyTaskUsecase? saveMoneyTask;
   final FinishMoneyTaskUsecase? finishMoneyTask;
+
+  /// The absence form and screen (specs/011 US1); null hides "Away…".
+  final AbsenceActions? absence;
 }
