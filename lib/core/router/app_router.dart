@@ -360,8 +360,20 @@ abstract class AppRouter {
                               memberId: _memberId(context),
                             )
                           : null,
-                      access: _setupAccess(context, lock),
-                      child: child,
+                      child: SetupBanner(
+                        location: state.uri.path,
+                        watchUsecase:
+                            lock &&
+                                _can(context, Permission.settingsClinic) &&
+                                getIt.isRegistered<WatchSetupStatusUsecase>()
+                            ? getIt()
+                            : null,
+                        finishUsecase: getIt.isRegistered<SetSetupDismissedUsecase>()
+                            ? getIt()
+                            : null,
+                        access: _setupAccess(context, lock),
+                        child: child,
+                      ),
                     ),
                   ),
                 ),
@@ -449,7 +461,10 @@ abstract class AppRouter {
                             watchMarks: getIt(),
                             watchSettings: getIt(),
                             watchOthers: getIt(),
-                            markUsecase: MarkStepUsecase(repo: getIt(), requiredSteps: () => cubit.requiredSteps),
+                            markUsecase: MarkStepUsecase(
+                              repo: getIt(),
+                              requiredSteps: () => cubit.requiredSteps,
+                            ),
                             watchToday: getIt(),
                             watchMoney: getIt(),
                             watchPractice: getIt(),

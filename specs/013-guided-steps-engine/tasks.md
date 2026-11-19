@@ -370,11 +370,11 @@ description: "Tasks for 013 Guided Steps Engine"
   branches and checks that `build` takes under 20 ms on average over 50 runs (SC-007).
 - [X] T072 Create the pgTAP file `supabase/tests/013_guide.test.sql` with cases 1–7 of contracts/server-contract.md.
   Run the same checks on dev through MCP in a block that rolls back, and record the result in `docs/SUPABASE.md`.
-- [ ] T073 Do an accessibility and keyboard pass on "Next steps" and the settings page:
+- [X] T073 Do an accessibility and keyboard pass on "Next steps" and the settings page:
   - semantic labels on each step, including its state;
   - the focus order;
   - Enter, Escape and F7.
-- [ ] T074 Final gate:
+- [X] T074 Final gate:
   - `flutter analyze lib test` is clean;
   - `dart run tool/check_ui_rules.dart` passes;
   - `bash tool/check_no_stubs.sh` passes;

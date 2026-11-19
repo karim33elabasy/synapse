@@ -68,6 +68,7 @@ void main() {
       Tables.reminderCalls,
       Tables.callItems,
       Tables.moneyTasks,
+      Tables.guideMarks,
     });
   });
 

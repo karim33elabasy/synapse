@@ -316,8 +316,6 @@ class _NextStepsHostState extends State<NextStepsHost> {
         trailing: PracticeSandbox.active.value
             ? AppStatusChip(label: GuideStrings.flowPracticeTitle.tr(), tone: AppTone.warning)
             : const HelpSwitch(compact: true),
-            ? AppStatusChip(label: GuideStrings.flowPracticeTitle.tr(), tone: AppTone.warning)
-            : null,
       ),
     );
     Widget body = help == null
