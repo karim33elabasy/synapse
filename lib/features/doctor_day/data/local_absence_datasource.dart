@@ -66,7 +66,7 @@ class LocalAbsenceDatasource {
             fromMin: d.fromMin,
             toMin: d.toMin,
           );
-          if (d.hasWindow && await _wholeDayAway(tx, s)) {
+          if (d.hasWindow && await wholeDayAway(tx, s)) {
             // Already away all day: a part of the day changes nothing.
             continue;
           }
@@ -77,7 +77,7 @@ class LocalAbsenceDatasource {
         'id': id,
         ...AbsenceModel.toRow(d),
       });
-      final List<AffectedRow> affected = await _affectedIn(tx, absence);
+      final List<AffectedRow> affected = await affectedIn(tx, absence);
       await tx.insert(Tables.auditLog, <String, Object?>{
         'actor_member_id': identity.memberId,
         'entity': Tables.doctorAbsences,
@@ -111,7 +111,9 @@ class LocalAbsenceDatasource {
     });
   }
 
-  Future<bool> _wholeDayAway(DbTransaction tx, DoctorDayStatus s) async {
+  /// Whether the doctor is already away all day on [s]'s day and branch (a part of a day then
+  /// changes nothing).
+  Future<bool> wholeDayAway(DbTransaction tx, DoctorDayStatus s) async {
     final DbRow? row = await tx.getOptional(DoctorDayStatusModel.one, <Object?>[
       s.doctorId,
       s.branchId,
@@ -122,7 +124,8 @@ class LocalAbsenceDatasource {
         row[DoctorDayStatusCols.fromMin] == null;
   }
 
-  Future<List<AffectedRow>> _affectedIn(DbTransaction tx, AbsenceEntity a) async {
+  /// The bookings [a] touches, read inside [tx].
+  Future<List<AffectedRow>> affectedIn(DbTransaction tx, AbsenceEntity a) async {
     final List<DbRow> rows = await tx.getAll(AbsenceSql.candidates, <Object?>[
       a.doctorId,
       a.doctorId,
@@ -189,7 +192,9 @@ class LocalAbsenceDatasource {
         parameters: <Object?>[first.doctorId, first.doctorId, first.fromDate, until],
       ),
       db.watch(AbsenceSql.periods, parameters: <Object?>[first.doctorId]),
-      (AbsenceEntity? a, List<DbRow> rows, List<DbRow> periods) => a == null
+      // An ended absence keeps only the bookings already decided ([DecisionPlan.attach]): the
+      // others went back to normal.
+      (AbsenceEntity? a, List<DbRow> rows, List<DbRow> periods) => a == null || a.isEnded
           ? const <AffectedRow>[]
           : AffectedFinder.find(
               absence: a,

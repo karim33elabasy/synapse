@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/rules/absence_rules.dart';
+import 'package:synapse/features/doctor_day/presentation/manager/absence_form_cubit.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 
 void main() {
@@ -88,5 +89,83 @@ void main() {
       AbsenceProblem.substituteIsSelf,
     ]);
     expect(AbsenceRules.validate(draft(substitute: 'mona'), today), isEmpty);
+  });
+
+  group('change (US6)', () {
+    const AbsenceEntity started = AbsenceEntity(
+      id: 'a',
+      doctorId: 'hany',
+      fromDate: '2026-11-22',
+      toDate: '2026-11-28',
+      reason: DayAbsenceReason.sick,
+    );
+    test('shorten or extend the end, never before today', () {
+      expect(
+        AbsenceRules.validateChange(started, DateTime(2026, 11, 22), DateTime(2026, 11, 24), today),
+        isEmpty,
+      );
+      expect(
+        AbsenceRules.validateChange(started, DateTime(2026, 11, 22), DateTime(2026, 11, 23), today),
+        <AbsenceProblem>[AbsenceProblem.inPast],
+      );
+    });
+    test('the first day moves only later, only while ahead', () {
+      expect(
+        AbsenceRules.validateChange(started, DateTime(2026, 11, 25), DateTime(2026, 11, 28), today),
+        <AbsenceProblem>[AbsenceProblem.inPast],
+      );
+      const AbsenceEntity ahead = AbsenceEntity(
+        id: 'b',
+        doctorId: 'hany',
+        fromDate: '2026-11-26',
+        toDate: '2026-11-28',
+        reason: DayAbsenceReason.sick,
+      );
+      expect(
+        AbsenceRules.validateChange(ahead, DateTime(2026, 11, 27), DateTime(2026, 11, 28), today),
+        isEmpty,
+      );
+      expect(
+        AbsenceRules.validateChange(ahead, DateTime(2026, 11, 25), DateTime(2026, 11, 28), today),
+        <AbsenceProblem>[AbsenceProblem.inPast],
+      );
+    });
+  });
+
+  test('join (US6): the form offers an open absence the new days follow, same branches', () {
+    const AbsenceEntity open = AbsenceEntity(
+      id: 'a',
+      doctorId: 'hany',
+      fromDate: '2026-11-25',
+      toDate: '2026-11-26',
+      reason: DayAbsenceReason.sick,
+      branchIds: <String>['b1'],
+    );
+    AbsenceDraft d(DateTime from, DateTime to, {List<String>? branches = const <String>['b1']}) =>
+        AbsenceDraft(
+          doctorId: 'hany',
+          from: from,
+          to: to,
+          reason: DayAbsenceReason.sick,
+          branchIds: branches,
+        );
+    final List<AbsenceEntity> all = <AbsenceEntity>[open];
+    expect(AbsenceFormCubit.joinable(d(DateTime(2026, 11, 27), DateTime(2026, 11, 28)), all), open);
+    expect(AbsenceFormCubit.joinable(d(DateTime(2026, 11, 26), DateTime(2026, 11, 26)), all), open);
+    expect(
+      AbsenceFormCubit.joinable(d(DateTime(2026, 11, 28), DateTime(2026, 11, 29)), all),
+      isNull,
+    );
+    expect(
+      AbsenceFormCubit.joinable(d(DateTime(2026, 11, 24), DateTime(2026, 11, 26)), all),
+      isNull,
+    );
+    expect(
+      AbsenceFormCubit.joinable(
+        d(DateTime(2026, 11, 27), DateTime(2026, 11, 28), branches: null),
+        all,
+      ),
+      isNull,
+    );
   });
 }

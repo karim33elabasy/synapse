@@ -30,11 +30,10 @@ class MoneyTasksRepoImpl with RepoExecutor implements MoneyTasksRepo {
   });
 
   @override
-  Future<Either<Failure, Unit>> mark(String id, MoneyTaskStatus status) =>
-      execute<Unit>(() async {
-        await datasource.mark(id, status);
-        return unit;
-      });
+  Future<Either<Failure, Unit>> mark(String id, MoneyTaskStatus status) => execute<Unit>(() async {
+    await datasource.mark(id, status);
+    return unit;
+  });
 
   @override
   Future<Either<Failure, Set<String>>> existing(List<String> ids) =>

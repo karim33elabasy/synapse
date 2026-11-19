@@ -1,4 +1,3 @@
-
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/absence_cols.dart';

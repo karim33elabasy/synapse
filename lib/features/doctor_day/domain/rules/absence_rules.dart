@@ -61,4 +61,35 @@ abstract final class AbsenceRules {
 
   static bool _windowOk(int? from, int? to) =>
       from != null && to != null && from >= 0 && from < to && to <= 24 * 60;
+
+  /// What "Change dates" may do to a recorded absence [a] (specs/011 US6, the same as
+  /// `_doctor_absence_guard` on an update): the first day moves only later and only while it is
+  /// still ahead, the last day never before today, the dates in order and at most [maxDays] days,
+  /// and a part of a day stays on one day.
+  static List<AbsenceProblem> validateChange(
+    AbsenceEntity a,
+    DateTime from,
+    DateTime to,
+    DateTime clinicToday,
+  ) {
+    final DateTime today = DateTime(clinicToday.year, clinicToday.month, clinicToday.day);
+    final DateTime f = DateTime(from.year, from.month, from.day);
+    final DateTime t = DateTime(to.year, to.month, to.day);
+    final DateTime oldFrom = DateTime.parse(a.fromDate);
+    final bool fromMoved = f != DateTime(oldFrom.year, oldFrom.month, oldFrom.day);
+    final int days =
+        DateTime.utc(
+          t.year,
+          t.month,
+          t.day,
+        ).difference(DateTime.utc(f.year, f.month, f.day)).inDays +
+        1;
+    return <AbsenceProblem>[
+      if ((fromMoved && (f.isBefore(oldFrom) || oldFrom.isBefore(today))) || t.isBefore(today))
+        AbsenceProblem.inPast,
+      if (t.isBefore(f)) AbsenceProblem.toBeforeFrom,
+      if (days > maxDays) AbsenceProblem.tooLong,
+      if (a.hasWindow && days > 1) AbsenceProblem.windowOnRange,
+    ];
+  }
 }

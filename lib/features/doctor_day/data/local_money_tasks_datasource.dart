@@ -31,15 +31,11 @@ class LocalMoneyTasksDatasource {
       "SELECT json_extract(j.value, '\$.entity_id') FROM ${Tables.moneyTasks} t, "
       "json_each(t.plan, '\$.asks') j WHERE t.deleted_at IS NULL AND t.status = 'waiting')";
 
-  Stream<List<MoneyTask>> watchBranch(String branchId) => _watch(
-    '$_select AND t.branch_id = ? ORDER BY t.created_at',
-    <Object?>[branchId],
-  );
+  Stream<List<MoneyTask>> watchBranch(String branchId) =>
+      _watch('$_select AND t.branch_id = ? ORDER BY t.created_at', <Object?>[branchId]);
 
-  Stream<List<MoneyTask>> watchPatient(String contactId) => _watch(
-    '$_select AND t.contact_id = ? ORDER BY t.created_at',
-    <Object?>[contactId],
-  );
+  Stream<List<MoneyTask>> watchPatient(String contactId) =>
+      _watch('$_select AND t.contact_id = ? ORDER BY t.created_at', <Object?>[contactId]);
 
   Stream<List<MoneyTask>> _watch(String sql, List<Object?> params) => combineLatest2(
     db.watch(sql, parameters: params),
@@ -186,15 +182,17 @@ class LocalMoneyTasksDatasource {
               )
               .toList()
             ..sort(
-              (DbRow x, DbRow y) =>
-                  ((y['created_at'] as String?) ?? '').compareTo((x['created_at'] as String?) ?? ''),
+              (DbRow x, DbRow y) => ((y['created_at'] as String?) ?? '').compareTo(
+                (x['created_at'] as String?) ?? '',
+              ),
             );
       final DbRow? ok = mine
           .where((DbRow x) => x['status'] == ApprovalStatus.approved.value)
           .firstOrNull;
       if (ok != null) {
         approved[a.entityId] = ok['id']! as String;
-      } else if (mine.isEmpty || mine.any((DbRow x) => x['status'] == ApprovalStatus.pending.value)) {
+      } else if (mine.isEmpty ||
+          mine.any((DbRow x) => x['status'] == ApprovalStatus.pending.value)) {
         waiting = true;
       } else {
         refused = true;

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_decision.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
@@ -24,6 +25,23 @@ class AffectedDay {
   final List<AffectedRow> rows;
 }
 
+/// What the last "Change dates" or "End absence" did (shown once by the screen).
+sealed class AbsenceNotice {
+  const AbsenceNotice();
+}
+
+/// The days changed; the absence now touches [affected] bookings.
+class AbsenceDatesChanged extends AbsenceNotice {
+  const AbsenceDatesChanged(this.affected);
+
+  final int affected;
+}
+
+/// The absence ended.
+class AbsenceEndedNotice extends AbsenceNotice {
+  const AbsenceEndedNotice();
+}
+
 class AbsenceViewState {
   const AbsenceViewState({
     this.absence,
@@ -38,6 +56,7 @@ class AbsenceViewState {
     this.actionFailure,
     this.outcome,
     this.lastChoice,
+    this.notice,
   });
 
   final AbsenceEntity? absence;
@@ -68,6 +87,9 @@ class AbsenceViewState {
 
   /// The choice [outcome] is about.
   final RowChoice? lastChoice;
+
+  /// The last change of dates or ending (shown once by the screen).
+  final AbsenceNotice? notice;
 
   /// The rows grouped by day, in order; patients here now open the first group.
   List<AffectedDay> get days {
@@ -104,6 +126,8 @@ class AbsenceViewState {
     SameForAllOutcome? outcome,
     bool clearOutcome = false,
     RowChoice? lastChoice,
+    AbsenceNotice? notice,
+    bool clearNotice = false,
   }) => AbsenceViewState(
     absence: absence ?? this.absence,
     rows: rows ?? this.rows,
@@ -117,6 +141,7 @@ class AbsenceViewState {
     actionFailure: clearActionFailure ? null : (actionFailure ?? this.actionFailure),
     outcome: clearOutcome ? null : (outcome ?? this.outcome),
     lastChoice: lastChoice ?? this.lastChoice,
+    notice: clearNotice ? null : (notice ?? this.notice),
   );
 }
 
@@ -346,8 +371,56 @@ class AbsenceCubit extends Cubit<AbsenceViewState> {
     emit(state.copyWith(busy: false, actionFailure: r.fold((Failure f) => f, (_) => null)));
   }
 
+  /// The clinic's date now.
+  DateTime get clinicToday => ClinicTime.at(actions.clock.now(), ClinicTime.clinicZone).date;
+
+  /// "Change dates" (specs/011 US6): every day and branch in one step.
+  Future<void> changeDates(DateTime from, DateTime to) async {
+    final AbsenceEntity? a = state.absence;
+    final ChangeAbsenceUsecase? change = actions.change;
+    if (a == null || change == null || state.busy) {
+      return;
+    }
+    emit(state.copyWith(busy: true, clearActionFailure: true, clearNotice: true));
+    final Either<Failure, int> r = await change(
+      params: ChangeAbsenceParams(
+        member: actions.member,
+        absence: a,
+        from: from,
+        to: to,
+        clinicToday: clinicToday,
+      ),
+    );
+    if (!isClosed) {
+      r.fold(
+        (Failure f) => emit(state.copyWith(busy: false, actionFailure: f)),
+        (int n) => emit(state.copyWith(busy: false, notice: AbsenceDatesChanged(n))),
+      );
+    }
+  }
+
+  /// "End absence" with [reason]: the days from today go back to normal.
+  Future<void> end(String reason) async {
+    final AbsenceEntity? a = state.absence;
+    final EndAbsenceUsecase? end = actions.end;
+    if (a == null || end == null || state.busy) {
+      return;
+    }
+    emit(state.copyWith(busy: true, clearActionFailure: true, clearNotice: true));
+    final Either<Failure, Unit> r = await end(
+      params: (member: actions.member, absenceId: a.id, reason: reason),
+    );
+    if (!isClosed) {
+      r.fold(
+        (Failure f) => emit(state.copyWith(busy: false, actionFailure: f)),
+        (_) => emit(state.copyWith(busy: false, notice: const AbsenceEndedNotice())),
+      );
+    }
+  }
+
   /// The screen showed the last result or failure.
-  void shown() => emit(state.copyWith(clearActionFailure: true, clearOutcome: true));
+  void shown() =>
+      emit(state.copyWith(clearActionFailure: true, clearOutcome: true, clearNotice: true));
 
   @override
   Future<void> close() async {

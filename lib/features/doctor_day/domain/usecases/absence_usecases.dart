@@ -84,6 +84,70 @@ class WatchDoctorAbsencesUsecase extends StreamUsecase<List<AbsenceEntity>, Stri
       repo.watchOfDoctor(params);
 }
 
+/// "Change dates" of a recorded absence.
+class ChangeAbsenceParams {
+  const ChangeAbsenceParams({
+    required this.member,
+    required this.absence,
+    required this.from,
+    required this.to,
+    required this.clinicToday,
+  });
+
+  final CurrentMember? member;
+  final AbsenceEntity absence;
+  final DateTime from;
+  final DateTime to;
+  final DateTime clinicToday;
+}
+
+/// Extends or shortens an absence (specs/011 US6, R11): never before today, the first day only
+/// later while it is ahead. Needs `doctors.absence`. Returns how many bookings it now touches.
+class ChangeAbsenceUsecase extends MainUsecase<int, ChangeAbsenceParams> {
+  const ChangeAbsenceUsecase({required this.repo});
+
+  final AbsenceRepo repo;
+
+  @override
+  Future<Either<Failure, int>> call({required ChangeAbsenceParams params}) async {
+    final CurrentMember? m = params.member;
+    if (m == null || !m.can(Permission.doctorsAbsence)) {
+      return const Left<Failure, int>(NotAllowedFailure());
+    }
+    if (params.absence.isEnded ||
+        AbsenceRules.validateChange(
+          params.absence,
+          params.from,
+          params.to,
+          params.clinicToday,
+        ).isNotEmpty) {
+      return const Left<Failure, int>(
+        ValidationFailure(field: 'absence', messageKey: 'errors.required'),
+      );
+    }
+    return repo.change(params.absence.id, params.from, params.to);
+  }
+}
+
+/// Ends an absence for all its days and branches at once (specs/011 US6). Needs `doctors.absence`.
+class EndAbsenceUsecase
+    extends MainUsecase<Unit, ({CurrentMember? member, String absenceId, String reason})> {
+  const EndAbsenceUsecase({required this.repo});
+
+  final AbsenceRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({
+    required ({CurrentMember? member, String absenceId, String reason}) params,
+  }) async {
+    final CurrentMember? m = params.member;
+    if (m == null || !m.can(Permission.doctorsAbsence)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.end(params.absenceId, params.reason);
+  }
+}
+
 bool _canDecide(CurrentMember? m) => m != null && m.can(Permission.appointmentsManage);
 
 /// Saves one choice for one affected row (specs/011 US2): substitute in place, new time, cancel or

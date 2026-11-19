@@ -22,6 +22,7 @@ import 'package:synapse/core/widgets/app_time_field.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/rules/absence_rules.dart';
 import 'package:synapse/features/doctor_day/presentation/absence_actions.dart';
+import 'package:synapse/features/doctor_day/presentation/absence_flow.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/absence_form_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_look.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
@@ -63,8 +64,11 @@ class AbsenceFormSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final AbsenceFormCubit cubit = context.read<AbsenceFormCubit>();
     return BlocConsumer<AbsenceFormCubit, AbsenceFormState>(
-      listenWhen: (AbsenceFormState a, AbsenceFormState b) => a.saved == null && b.saved != null,
-      listener: (BuildContext context, AbsenceFormState s) => Navigator.of(context).pop(s.saved),
+      listenWhen: (AbsenceFormState a, AbsenceFormState b) =>
+          (a.saved == null && b.saved != null) || (a.joinOffer == null && b.joinOffer != null),
+      listener: (BuildContext context, AbsenceFormState s) => s.saved != null
+          ? Navigator.of(context).pop(s.saved)
+          : unawaited(askJoinAbsence(context, cubit, s.joinOffer!)),
       builder: (BuildContext context, AbsenceFormState s) {
         final AppColors c = context.colors;
         final DateTime today = cubit.today;

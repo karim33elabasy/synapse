@@ -26,6 +26,10 @@ abstract class DoctorAbsencesCols {
   static const String state = 'state';
   static const String endedAt = 'ended_at';
   static const String endedReason = 'ended_reason';
+
+  /// `absence` (the doctor is away) or `shift` (late or leaving early on one day, specs/011 US4:
+  /// the record the listed bookings' choices and the "starts later" calls hang off).
+  static const String kind = 'kind';
 }
 
 /// `absence_decisions` (US2): the insert-only ledger of choices per affected booking.

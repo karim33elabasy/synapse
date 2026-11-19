@@ -19,6 +19,13 @@ abstract class AbsenceRepo {
   /// The bookings an absence touches, live on every PC, each with its live choice.
   Stream<Either<Failure, List<AffectedRow>>> watchAffected(String absenceId);
 
+  /// "Change dates" (specs/011 US6): the new first and last days, for every day and branch in one
+  /// step; returns how many bookings the absence now touches.
+  Future<Either<Failure, int>> change(String absenceId, DateTime from, DateTime to);
+
+  /// "End absence": the days from today on go back to normal, the calls not told yet close.
+  Future<Either<Failure, Unit>> end(String absenceId, String reason);
+
   /// Saves one choice for one row: the booking change and the decision row, in one step (US2).
   Future<Either<Failure, AbsenceDecision>> decide(DecisionWrite write);
 

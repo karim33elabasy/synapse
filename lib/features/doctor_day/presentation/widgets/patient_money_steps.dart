@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/money_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -27,10 +27,8 @@ class PatientMoneySteps extends StatelessWidget {
   final PatientMoneyStepsCubit Function() create;
 
   @override
-  Widget build(BuildContext context) => BlocProvider<PatientMoneyStepsCubit>(
-    create: (_) => create()..start(),
-    child: const _Steps(),
-  );
+  Widget build(BuildContext context) =>
+      BlocProvider<PatientMoneyStepsCubit>(create: (_) => create()..start(), child: const _Steps());
 }
 
 class _Steps extends StatelessWidget {

@@ -337,4 +337,23 @@ abstract class DoctorsStrings {
   static const String absAllSubstitute = 'doctors.absence.select.substitute';
   static const String coveringFor = 'doctors.covering_for';
   static const String absCallThese = 'doctors.absence.screen.call_these';
+  static const String absChangeDates = 'doctors.absence.change.action';
+  static const String absChangeTitle = 'doctors.absence.change.title';
+  static const String absChangeHint = 'doctors.absence.change.hint';
+  static const String absChangeSave = 'doctors.absence.change.save';
+  static const String absChanged = 'doctors.absence.change.done';
+  static const String absEnd = 'doctors.absence.end.action';
+  static const String absEndTitle = 'doctors.absence.end.title';
+  static const String absEndBody = 'doctors.absence.end.body';
+  static const String absEndBack = 'doctors.absence.end.back';
+  static const String absEndCancelled = 'doctors.absence.end.cancelled';
+  static const String absEndOther = 'doctors.absence.end.other';
+  static const String absEnded = 'doctors.absence.end.done';
+  static const String dayActBackOnly = 'doctors.day.act.back_only';
+  static const String dayActBackOnlyHint = 'doctors.day.act.back_only_hint';
+  static const String dayActEndHint = 'doctors.day.act.end_hint';
+  static const String absJoinTitle = 'doctors.absence.join.title';
+  static const String absJoinBody = 'doctors.absence.join.body';
+  static const String absJoinYes = 'doctors.absence.join.yes';
+  static const String absJoinNo = 'doctors.absence.join.no';
 }

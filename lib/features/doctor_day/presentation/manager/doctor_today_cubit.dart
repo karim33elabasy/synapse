@@ -418,10 +418,9 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
       if (day == null) {
         continue;
       }
-      final DayBoard dayBoard = (await actions
-              .watchBoard(params: (branchId: branch, date: key.substring(0, bar)))
-              .first)
-          .getOrElse(() => const DayBoard());
+      final DayBoard dayBoard =
+          (await actions.watchBoard(params: (branchId: branch, date: key.substring(0, bar))).first)
+              .getOrElse(() => const DayBoard());
       final List<DoctorOption> free = <DoctorOption>[];
       for (final DoctorEntity d in all) {
         if (!d.worksIn(branch) ||

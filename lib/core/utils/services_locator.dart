@@ -143,6 +143,7 @@ import 'package:synapse/features/dev_gallery/data/datasources/test_clinic_dataso
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
+import 'package:synapse/features/doctor_day/data/absence_change_writer.dart';
 import 'package:synapse/features/doctor_day/data/absence_repo_impl.dart';
 import 'package:synapse/features/doctor_day/data/doctor_day_repo_impl.dart';
 import 'package:synapse/features/doctor_day/data/local_absence_datasource.dart';
@@ -343,6 +344,15 @@ void registerDependencies({
   );
   getIt.registerLazySingleton<LocalAbsenceDatasource>(
     () => LocalAbsenceDatasource(db: getIt(), identity: getIt(), clock: getIt(), days: getIt()),
+  );
+  getIt.registerLazySingleton<AbsenceChangeWriter>(
+    () => AbsenceChangeWriter(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      absences: getIt(),
+      days: getIt(),
+    ),
   );
   getIt.registerLazySingleton<LocalAbsenceDecisionsDatasource>(
     () => LocalAbsenceDecisionsDatasource(
@@ -822,7 +832,12 @@ void registerDependencies({
   getIt.registerLazySingleton<DoctorsRepo>(() => DoctorsRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<DoctorDayRepo>(() => DoctorDayRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<AbsenceRepo>(
-    () => AbsenceRepoImpl(datasource: getIt(), decisions: getIt(), substitutesSource: getIt()),
+    () => AbsenceRepoImpl(
+      datasource: getIt(),
+      decisions: getIt(),
+      substitutesSource: getIt(),
+      changes: getIt(),
+    ),
   );
   getIt.registerLazySingleton<MoneyTasksRepo>(() => MoneyTasksRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton<PatientsRepo>(() => PatientsRepoImpl(datasource: getIt()));
@@ -897,6 +912,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchAbsenceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAbsenceAffectedUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchDoctorAbsencesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ChangeAbsenceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => EndAbsenceUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => DecideAbsenceRowUsecase(repo: getIt(), policy: getIt(), price: getIt()),
   );

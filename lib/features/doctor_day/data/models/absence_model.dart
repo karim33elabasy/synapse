@@ -24,6 +24,7 @@ abstract class AbsenceModel {
     reasonText: r[DoctorAbsencesCols.reasonText] as String?,
     defaultSubstituteId: r[DoctorAbsencesCols.defaultSubstituteId] as String?,
     isEnded: r[DoctorAbsencesCols.state] == 'ended',
+    isShift: r[DoctorAbsencesCols.kind] == 'shift',
     endedAt: DateTime.tryParse((r[DoctorAbsencesCols.endedAt] as String?) ?? ''),
     endedReason: r[DoctorAbsencesCols.endedReason] as String?,
     createdAt: DateTime.tryParse((r[CommonCols.createdAt] as String?) ?? ''),

@@ -62,3 +62,12 @@ String absenceDatesText(AbsenceEntity a, String languageCode) {
   }
   return DoctorsStrings.absRange.tr(args: <String>[first, AppFormat.weekdayDate(to, languageCode)]);
 }
+
+/// The words kept on every booking a choice changes ("Doctor absent – sick").
+String absenceWritten(AbsenceEntity a) {
+  final String note = (a.reasonText ?? '').trim();
+  final String out = DoctorsStrings.dayWritten.tr(
+    args: <String>[note.isEmpty ? absenceReasonLabel(a.reason) : note],
+  );
+  return out.length > 200 ? out.substring(0, 200) : out;
+}

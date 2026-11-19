@@ -30,6 +30,7 @@ class AbsenceEntity extends Equatable {
     this.reasonText,
     this.defaultSubstituteId,
     this.isEnded = false,
+    this.isShift = false,
     this.endedAt,
     this.endedReason,
     this.createdAt,
@@ -60,6 +61,10 @@ class AbsenceEntity extends Equatable {
   final String? reasonText;
   final String? defaultSubstituteId;
   final bool isEnded;
+
+  /// A late start or an early end of one day (specs/011 US4), not an absence: its bookings are the
+  /// ones the shift change lists, and it has no "away" day rows.
+  final bool isShift;
   final DateTime? endedAt;
   final String? endedReason;
 
@@ -112,6 +117,7 @@ class AbsenceEntity extends Equatable {
     reasonText,
     defaultSubstituteId,
     isEnded,
+    isShift,
     endedAt,
     endedReason,
     createdAt,

@@ -69,8 +69,7 @@ class WatchPatientMoneyTasksUsecase extends StreamUsecase<List<MoneyTask>, Strin
 /// "Finish": runs the money step once approved (the asker with the manager's approvals, or a member
 /// with the permissions), then marks it done. Every money row has its own id from the step, so a
 /// second run (another PC, a double tap) writes nothing new.
-class FinishMoneyTaskUsecase
-    extends MainUsecase<Unit, ({CurrentMember? member, String taskId})> {
+class FinishMoneyTaskUsecase extends MainUsecase<Unit, ({CurrentMember? member, String taskId})> {
   const FinishMoneyTaskUsecase({required this.repo, required this.settle});
 
   final MoneyTasksRepo repo;

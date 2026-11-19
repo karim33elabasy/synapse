@@ -28,6 +28,8 @@ class AbsenceActions {
     required this.nextPlaces,
     required this.price,
     this.calls,
+    this.change,
+    this.end,
   });
 
   final CurrentMember? member;
@@ -57,6 +59,13 @@ class AbsenceActions {
 
   /// The call list of the absence (US3); null hides it.
   final CallListActions? calls;
+
+  /// "Change dates" and "End absence" (US6); null hides them.
+  final ChangeAbsenceUsecase? change;
+  final EndAbsenceUsecase? end;
+
+  /// Whether the member may record, change and end an absence (`doctors.absence`).
+  bool get canRecord => member?.can(Permission.doctorsAbsence) ?? false;
 
   /// Whether the member may decide for the patients (`appointments.manage`).
   bool get canDecide => member?.can(Permission.appointmentsManage) ?? false;

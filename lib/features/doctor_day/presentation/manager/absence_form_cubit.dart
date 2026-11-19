@@ -35,6 +35,8 @@ class AbsenceFormState {
     this.saving = false,
     this.failure,
     this.saved,
+    this.joinOffer,
+    this.joinAsked = false,
   });
 
   final AbsenceDraft draft;
@@ -56,6 +58,13 @@ class AbsenceFormState {
   /// Set once saved.
   final ({String absenceId, int affected})? saved;
 
+  /// An open absence of the same doctor these days overlap or follow (specs/011 US6): the form
+  /// offers to add the days to it instead of a second list.
+  final AbsenceEntity? joinOffer;
+
+  /// The offer was answered ("Record separately" saves a new absence).
+  final bool joinAsked;
+
   bool get canSave => problems.isEmpty && draft.dayBranchIds.isNotEmpty && !saving && saved == null;
 
   AbsenceFormState copyWith({
@@ -70,6 +79,9 @@ class AbsenceFormState {
     Failure? failure,
     bool clearFailure = false,
     ({String absenceId, int affected})? saved,
+    AbsenceEntity? joinOffer,
+    bool clearJoin = false,
+    bool? joinAsked,
   }) => AbsenceFormState(
     draft: draft ?? this.draft,
     span: span ?? this.span,
@@ -81,6 +93,8 @@ class AbsenceFormState {
     saving: saving ?? this.saving,
     failure: clearFailure ? null : (failure ?? this.failure),
     saved: saved ?? this.saved,
+    joinOffer: clearJoin ? null : (joinOffer ?? this.joinOffer),
+    joinAsked: joinAsked ?? this.joinAsked,
   );
 }
 
@@ -328,9 +342,97 @@ class AbsenceFormCubit extends Cubit<AbsenceFormState> {
         : state.draft.copyWith(defaultSubstituteId: id),
   );
 
+  /// The open absence of the doctor [d] can be added to: whole days, the same branches, starting
+  /// on or after its first day and at most one day after its last, within [AbsenceRules.maxDays].
+  static AbsenceEntity? joinable(AbsenceDraft d, List<AbsenceEntity> open) {
+    if (d.hasWindow) {
+      return null;
+    }
+    final DateTime from = DateTime(d.from.year, d.from.month, d.from.day);
+    final DateTime to = DateTime(d.to.year, d.to.month, d.to.day);
+    for (final AbsenceEntity a in open) {
+      final DateTime f = DateTime.parse(a.fromDate);
+      final DateTime t = DateTime.parse(a.toDate);
+      final bool sameBranches =
+          (a.branchIds == null && d.branchIds == null) ||
+          (a.branchIds != null &&
+              d.branchIds != null &&
+              a.branchIds!.toSet().containsAll(d.branchIds!) &&
+              d.branchIds!.toSet().containsAll(a.branchIds!));
+      final DateTime end = to.isAfter(t) ? to : t;
+      if (a.isEnded ||
+          a.isShift ||
+          a.hasWindow ||
+          !sameBranches ||
+          from.isBefore(f) ||
+          from.isAfter(DateTime(t.year, t.month, t.day + 1)) ||
+          DateTime.utc(
+                end.year,
+                end.month,
+                end.day,
+              ).difference(DateTime.utc(f.year, f.month, f.day)).inDays >=
+              AbsenceRules.maxDays) {
+        continue;
+      }
+      return a;
+    }
+    return null;
+  }
+
+  /// "Add to that absence": its last day moves to the new last day; no second record.
+  Future<void> join() async {
+    final AbsenceEntity? a = state.joinOffer;
+    final ChangeAbsenceUsecase? change = actions.change;
+    if (a == null || change == null || state.saving) {
+      return;
+    }
+    emit(state.copyWith(saving: true, clearFailure: true, joinAsked: true));
+    final DateTime t = DateTime.parse(a.toDate);
+    final DateTime to = state.draft.to.isAfter(t) ? state.draft.to : t;
+    final Either<Failure, int> r = await change(
+      params: ChangeAbsenceParams(
+        member: actions.member,
+        absence: a,
+        from: DateTime.parse(a.fromDate),
+        to: to,
+        clinicToday: today,
+      ),
+    );
+    if (isClosed) {
+      return;
+    }
+    r.fold(
+      (Failure f) => emit(state.copyWith(saving: false, failure: f, clearJoin: true)),
+      (int n) => emit(
+        state.copyWith(saving: false, saved: (absenceId: a.id, affected: n), clearJoin: true),
+      ),
+    );
+  }
+
+  /// The offer was closed without an answer: nothing is saved.
+  void dismissJoin() => emit(state.copyWith(clearJoin: true));
+
+  /// "Record separately".
+  Future<void> recordSeparately() async {
+    emit(state.copyWith(joinAsked: true, clearJoin: true));
+    await save();
+  }
+
   Future<void> save() async {
     if (!state.canSave) {
       return;
+    }
+    if (!state.joinAsked && actions.change != null) {
+      final List<AbsenceEntity> open = (await actions.watchOfDoctor(params: doctor.id).first)
+          .getOrElse(() => const <AbsenceEntity>[]);
+      final AbsenceEntity? join = joinable(state.draft, open);
+      if (isClosed) {
+        return;
+      }
+      if (join != null) {
+        emit(state.copyWith(joinOffer: join));
+        return;
+      }
     }
     emit(state.copyWith(saving: true, clearFailure: true));
     final Either<Failure, ({String absenceId, int affected})> r = await actions.record(

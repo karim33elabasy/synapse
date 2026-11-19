@@ -81,5 +81,4 @@ abstract class TtsStrings {
   static const String genderMixed = 'tts.gender_mixed';
   static const String nonCommercial = 'tts.non_commercial';
   static const String testPlayAs = 'tts.test_page.play_as';
-
 }

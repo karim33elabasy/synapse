@@ -1573,7 +1573,10 @@
         "week": "Weekly schedule",
         "back": "Back today: take patients again",
         "late": "Coming late",
-        "late_hint": "Push his bookings later, then call the patients"
+        "late_hint": "Push his bookings later, then call the patients",
+        "back_only": "Back today only",
+        "back_only_hint": "Today at this branch. The rest of the absence stays.",
+        "end_hint": "Every day and branch of the absence, in one step."
       },
       "stop": {
         "none": "No more bookings",
@@ -1793,6 +1796,28 @@
         "already_decided": "This patient already has a choice",
         "patient_told": "The patient was already told, so the choice stays",
         "not_reversible": "A patient sent home cannot be brought back from here"
+      },
+      "change": {
+        "action": "Change dates",
+        "title": "Change the days of Dr {}'s absence",
+        "hint": "Days taken off go back to normal and their calls close as \"Not needed\". Days added are blocked like the others.",
+        "save": "Save the days",
+        "done": "Days changed: {} patients affected"
+      },
+      "end": {
+        "action": "End absence",
+        "title": "End Dr {}'s absence?",
+        "body": "Every day from today, at every branch, goes back to normal. Patients already decided stay as they are. Calls not made yet close as \"Not needed\".",
+        "back": "The doctor is back",
+        "cancelled": "The absence was cancelled",
+        "other": "Other reason",
+        "done": "Absence ended"
+      },
+      "join": {
+        "title": "Dr {} is already away: {}",
+        "body": "Add these days to that absence, so the patients are on one list?",
+        "yes": "Add to that absence",
+        "no": "Record separately"
       }
     },
     "covered_for": "{} (for {})",

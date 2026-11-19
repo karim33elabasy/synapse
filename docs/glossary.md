@@ -3192,3 +3192,22 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `settings.patient_msg.bad` | الرقم لازم يبقى بكود الدولة، مثلاً +201001234567. | Write the number with the country code, for example +201001234567. |
 | `settings.patient_msg.save` | حفظ الرقم | Save number |
 | `doctors.absence.screen.call_these` | مكالمة المرضى ({}) | Call these patients ({}) |
+| `doctors.absence.change.action` | تغيير الأيام | Change dates |
+| `doctors.absence.change.title` | تغيير أيام غياب {} | Change the days of Dr {}'s absence |
+| `doctors.absence.change.hint` | الأيام اللي هتتشال ترجع عادي ومكالماتها تتقفل «مش محتاجة». والأيام اللي هتتزاد تتقفل زي الباقي. | Days taken off go back to normal and their calls close as "Not needed". Days added are blocked like the others. |
+| `doctors.absence.change.save` | احفظي الأيام | Save the days |
+| `doctors.absence.change.done` | الأيام اتغيرت: {} مريض متأثرين | Days changed: {} patients affected |
+| `doctors.absence.end.action` | إنهاء الغياب | End absence |
+| `doctors.absence.end.title` | ننهي غياب {}؟ | End Dr {}'s absence? |
+| `doctors.absence.end.body` | كل الأيام من النهارده، في كل الفروع، ترجع عادي. المرضى اللي اتقرر لهم يفضلوا زي ما هم. والمكالمات اللي لسه متعملتش تتقفل «مش محتاجة». | Every day from today, at every branch, goes back to normal. Patients already decided stay as they are. Calls not made yet close as "Not needed". |
+| `doctors.absence.end.back` | الدكتور رجع | The doctor is back |
+| `doctors.absence.end.cancelled` | الغياب اتلغى | The absence was cancelled |
+| `doctors.absence.end.other` | سبب تاني | Other reason |
+| `doctors.absence.end.done` | الغياب انتهى | Absence ended |
+| `doctors.day.act.back_only` | راجع النهارده بس | Back today only |
+| `doctors.day.act.back_only_hint` | النهارده في الفرع ده بس، وباقي الغياب زي ما هو. | Today at this branch. The rest of the absence stays. |
+| `doctors.day.act.end_hint` | كل أيام وفروع الغياب مرة واحدة. | Every day and branch of the absence, in one step. |
+| `doctors.absence.join.title` | {} غايب أصلًا: {} | Dr {} is already away: {} |
+| `doctors.absence.join.body` | نضيف الأيام دي للغياب ده عشان المرضى يبقوا في قايمة واحدة؟ | Add these days to that absence, so the patients are on one list? |
+| `doctors.absence.join.yes` | ضيفيها للغياب ده | Add to that absence |
+| `doctors.absence.join.no` | سجّليه لوحده | Record separately |

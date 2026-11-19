@@ -225,20 +225,22 @@ branches.
 
 **Independent test**: quickstart Q6 and Q9.
 
-- [ ] T056 [P] [US6] Offline two-device test: PC 1 records an absence and PC 2 books inside it, both offline; after sync the booking is listed as "Needs a decision" and the summary appears. Use the two-device harness in `test/features/sync_issues` / `test/core/sync`. New file `test/features/doctor_day/absence_offline_test.dart`.
-- [ ] T057 [US6] `ChangeAbsenceUsecase` (extend or shorten, never before today) in `lib/features/doctor_day/domain/usecases/absence_usecases.dart` + datasource, all in one transaction:
+- [X] T056 [P] [US6] Offline two-device test: PC 1 records an absence and PC 2 books inside it, both offline; after sync the booking is listed as "Needs a decision" and the summary appears. Use the two-device harness in `test/features/sync_issues` / `test/core/sync`. New file `test/features/doctor_day/absence_offline_test.dart`. **(The live harness `test/sync/two_devices_test.dart` needs the dev servers and is not part of a plain run, so the test uses two local databases and copies each PC's rows into the other, as a sync would; it checks the list on both PCs and the Desk's `absenceNeeds` count. The same file covers Q9: shorten, then end.)**
+- [X] T057 [US6] `ChangeAbsenceUsecase` (extend or shorten, never before today) in `lib/features/doctor_day/domain/usecases/absence_usecases.dart` + datasource, all in one transaction:
   - writes added day rows and sets removed ones to `available`;
   - closes open, untold call items of removed days with outcome `not_needed`;
   - audit `doctor_absence_changed` + events.
-- [ ] T058 [US6] `EndAbsenceUsecase`, all in one transaction:
+  **(`AbsenceChangeWriter.change` in `lib/features/doctor_day/data/absence_change_writer.dart`; rules `AbsenceRules.validateChange` (the same as the server guard: the first day only later and only while ahead).)**
+- [X] T058 [US6] `EndAbsenceUsecase`, all in one transaction:
   - every today and future day row of the absence → `available`;
   - absence `state = ended` with `ended_reason`;
   - untold call items → `not_needed`; decided bookings unchanged;
   - audit `doctor_absence_ended` + events.
   Replace "Back today" in `lib/features/doctor_day/presentation/doctor_today_sheet.dart` with "End absence" / "Back today only".
-- [ ] T059 [US6] Absence screen header actions "Change dates" (reuses the form in edit mode) and "End absence" (asks for a reason), in `lib/features/doctor_day/presentation/absence_screen.dart`
-- [ ] T060 [US6] Same-doctor overlap: the form offers to join a new absence into an overlapping one, and `AffectedFinder` never lists a booking twice, in `lib/features/doctor_day/presentation/manager/absence_form_cubit.dart`
-- [ ] T061 [US6] Substitute's own absence: covered bookings appear on it (`coalesce(covered_for, doctor_id)`), verified by the affected-cases "covered booking" case. No code if T016 is correct; add a test case only if it fails.
+  **(`AbsenceChangeWriter.end`. An ended absence lists only its decided rows. In "Dr X today" a day row of a recorded absence shows "End absence" and "Back today only" (an absence starting today then starts tomorrow, one of one day ends; one that started earlier clears today's row only). Rows written by the old Apply flow keep "Back today". The menu moved to `widgets/doctor_today_menu.dart` (the sheet is now under 300 lines). The old Apply path ("Leaving now", "Not available") is kept: it is the only flow for patients here now with money steps, so it was not retired.)**
+- [X] T059 [US6] Absence screen header actions "Change dates" (reuses the form in edit mode) and "End absence" (asks for a reason), in `lib/features/doctor_day/presentation/absence_screen.dart` **(`widgets/absence_header_actions.dart`: a small dialog with the first / last day instead of the whole form in edit mode, since only the dates may change after recording; End asks a reason with two presets.)**
+- [X] T060 [US6] Same-doctor overlap: the form offers to join a new absence into an overlapping one, and `AffectedFinder` never lists a booking twice, in `lib/features/doctor_day/presentation/manager/absence_form_cubit.dart` **(`AbsenceFormCubit.joinable`: whole days, same branches, starting on or after the open absence's first day and at most a day after its last. The server never lets the first day move earlier, so an earlier start is recorded separately.)**
+- [X] T061 [US6] Substitute's own absence: covered bookings appear on it (`coalesce(covered_for, doctor_id)`), verified by the affected-cases "covered booking" case. No code if T016 is correct; add a test case only if it fails. **(The case passes in `affected_finder_test.dart`; no code.)**
 
 **Checkpoint**: Q6 and Q9 pass.
 

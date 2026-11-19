@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/features/doctor_day/data/absence_change_writer.dart';
 import 'package:synapse/features/doctor_day/data/local_absence_datasource.dart';
 import 'package:synapse/features/doctor_day/data/local_absence_decisions_datasource.dart';
 import 'package:synapse/features/doctor_day/data/local_substitutes_datasource.dart';
@@ -15,11 +16,23 @@ class AbsenceRepoImpl with RepoExecutor implements AbsenceRepo {
     required this.datasource,
     required this.decisions,
     required this.substitutesSource,
+    required this.changes,
   });
 
   final LocalAbsenceDatasource datasource;
   final LocalAbsenceDecisionsDatasource decisions;
   final LocalSubstitutesDatasource substitutesSource;
+  final AbsenceChangeWriter changes;
+
+  @override
+  Future<Either<Failure, int>> change(String absenceId, DateTime from, DateTime to) =>
+      execute<int>(() => changes.change(absenceId, from, to));
+
+  @override
+  Future<Either<Failure, Unit>> end(String absenceId, String reason) => execute<Unit>(() async {
+    await changes.end(absenceId, reason);
+    return unit;
+  });
 
   @override
   Future<Either<Failure, RecordedAbsence>> record(AbsenceDraft draft) =>

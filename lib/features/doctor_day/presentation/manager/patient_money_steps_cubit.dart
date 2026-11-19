@@ -75,11 +75,8 @@ class PatientMoneyStepsCubit extends Cubit<PatientMoneyStepsState> {
       member != null &&
       (member!.memberId == t.requestedBy || MoneyTaskRules.needs(t).every(member!.can));
 
-  Future<void> finishOne(MoneyTask t) => _run(
-    t,
-    () => finish(params: (member: member, taskId: t.id)),
-    done: true,
-  );
+  Future<void> finishOne(MoneyTask t) =>
+      _run(t, () => finish(params: (member: member, taskId: t.id)), done: true);
 
   Future<void> dropOne(MoneyTask t) => _run(t, () => drop(params: t.id));
 

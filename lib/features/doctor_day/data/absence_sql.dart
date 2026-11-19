@@ -10,7 +10,8 @@ abstract class AbsenceSql {
       '${DoctorAbsencesCols.fromMin}, ${DoctorAbsencesCols.toMin}, ${DoctorAbsencesCols.periodId}, '
       '${DoctorAbsencesCols.reasonCode}, ${DoctorAbsencesCols.reasonText}, '
       '${DoctorAbsencesCols.defaultSubstituteId}, ${DoctorAbsencesCols.state}, '
-      '${DoctorAbsencesCols.endedAt}, ${DoctorAbsencesCols.endedReason}, ${CommonCols.createdAt}';
+      '${DoctorAbsencesCols.endedAt}, ${DoctorAbsencesCols.endedReason}, ${DoctorAbsencesCols.kind}, '
+      '${CommonCols.createdAt}';
 
   /// One absence (`[id]`).
   static const String one =
@@ -20,7 +21,7 @@ abstract class AbsenceSql {
   static const String ofDoctor =
       'SELECT $_cols FROM ${Tables.doctorAbsences} '
       'WHERE ${DoctorAbsencesCols.doctorId} = ? AND ${DoctorAbsencesCols.toDate} >= ? '
-      'AND ${CommonCols.deletedAt} IS NULL '
+      "AND ${CommonCols.deletedAt} IS NULL AND COALESCE(${DoctorAbsencesCols.kind}, 'absence') = 'absence' "
       'ORDER BY ${DoctorAbsencesCols.fromDate}, ${DoctorAbsencesCols.fromMin} LIMIT 50';
 
   /// The columns of a candidate booking: the patient, phones, service, branch, ticket and what was
@@ -119,4 +120,15 @@ WHERE rc.outcome = 'reached' AND rc.deleted_at IS NULL AND ci.deleted_at IS NULL
 
   /// Every active branch of the clinic.
   static const String allBranches = 'SELECT id FROM ${Tables.branches} WHERE is_active = 1';
+
+  /// The open calls of an absence (`[absenceId]`).
+  static const String openCallsOf =
+      'SELECT id FROM ${Tables.callItems} WHERE absence_id = ? '
+      "AND status = 'open' AND deleted_at IS NULL";
+
+  /// The open calls of an absence about a day outside a new range, from today on
+  /// (`[absenceId, from, to, today]`).
+  static const String openCallsOutside =
+      'SELECT id FROM ${Tables.callItems} WHERE absence_id = ? '
+      "AND status = 'open' AND deleted_at IS NULL AND (date < ? OR date > ?) AND date >= ?";
 }

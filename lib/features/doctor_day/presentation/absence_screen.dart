@@ -21,6 +21,7 @@ import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart'
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/absence_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_call_bar.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/absence_header_actions.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_look.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_select_bar.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/affected_row_tile.dart';
@@ -52,7 +53,7 @@ class AbsenceScreen extends StatelessWidget {
   Widget _content() {
     return BlocConsumer<AbsenceCubit, AbsenceViewState>(
       listenWhen: (AbsenceViewState a, AbsenceViewState b) =>
-          b.outcome != null || b.actionFailure != null,
+          b.outcome != null || b.actionFailure != null || b.notice != null,
       listener: (BuildContext context, AbsenceViewState s) {
         final AbsenceCubit cubit = context.read<AbsenceCubit>();
         if (s.outcome != null) {
@@ -62,6 +63,17 @@ class AbsenceScreen extends StatelessWidget {
             tone: s.outcome!.notFit.isEmpty && s.outcome!.failed.isEmpty
                 ? AppTone.success
                 : AppTone.warning,
+          );
+        } else if (s.notice != null) {
+          AppToast.show(
+            context,
+            message: switch (s.notice!) {
+              AbsenceDatesChanged(:final int affected) => DoctorsStrings.absChanged.tr(
+                args: <String>['$affected'],
+              ),
+              AbsenceEndedNotice() => DoctorsStrings.absEnded.tr(),
+            },
+            tone: AppTone.success,
           );
         } else if (s.actionFailure != null) {
           AppToast.show(context, message: s.actionFailure!.messageKey.tr(), tone: AppTone.danger);
@@ -119,6 +131,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
+    final AbsenceCubit cubit = context.read<AbsenceCubit>();
     final String doctor = state.doctorNames[absence.doctorId] ?? '';
     final (String, AppTone) look = absenceStateLook(state.absenceState ?? AbsenceState.allDecided);
     final String note = (absence.reasonText ?? '').trim();
@@ -148,6 +161,8 @@ class _Header extends StatelessWidget {
             AppStatusChip(label: absenceReasonLabel(absence.reason), tone: AppTone.neutral),
             if (note.isNotEmpty)
               Text(note, style: context.type.body.copyWith(color: c.textSecondary)),
+            if ((absence.endedReason ?? '').isNotEmpty)
+              Text(absence.endedReason!, style: context.type.body.copyWith(color: c.textSecondary)),
             Text(
               state.rows.isEmpty
                   ? DoctorsStrings.absNoneAffected.tr()
@@ -157,6 +172,8 @@ class _Header extends StatelessWidget {
             ),
           ],
         ),
+        if (!absence.isEnded && !absence.isShift && cubit.actions.canRecord)
+          AbsenceHeaderActions(cubit: cubit, absence: absence, doctorName: doctor),
       ],
     );
   }
@@ -276,13 +293,4 @@ class _Tile extends StatelessWidget {
           : null,
     );
   }
-}
-
-/// The words kept on every booking a choice changes ("Doctor absent – sick").
-String absenceWritten(AbsenceEntity a) {
-  final String note = (a.reasonText ?? '').trim();
-  final String out = DoctorsStrings.dayWritten.tr(
-    args: <String>[note.isEmpty ? absenceReasonLabel(a.reason) : note],
-  );
-  return out.length > 200 ? out.substring(0, 200) : out;
 }
