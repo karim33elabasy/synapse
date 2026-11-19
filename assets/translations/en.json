@@ -1111,7 +1111,8 @@
       "department_name_length": "The name must be 2 to 60 characters.",
       "duration": "Minutes: 5 to 480, in steps of 5.",
       "code_length": "The code can be up to 12 characters.",
-      "name_exists": "A service with this name already exists in this specialty."
+      "name_exists": "A service with this name already exists in this specialty.",
+      "price_positive": "The price must be more than zero."
     },
     "title": "Services and prices",
     "search_hint": "Search services",
@@ -1164,7 +1165,12 @@
       "done": "Prices changed for {} services.",
       "skip_unpriced": "no price yet",
       "skip_zero": "would be zero",
-      "column_new": "New price"
+      "column_new": "New price",
+      "set_all": "Set all to…",
+      "by_percent": "Raise / lower by %",
+      "new_price": "New price for all",
+      "skip_same": "same price",
+      "preview": "Old price → new price"
     },
     "round": {
       "none": "Exact",
@@ -1305,7 +1311,9 @@
       "bulk_note": "Why the prices are changing. It is kept in the price history of every changed service. Example: \"Yearly increase\".",
       "diag_name": "A diagnosis the doctors of this specialty give often. It appears as a quick choice when a visit is recorded. Example: \"Tooth decay\".",
       "diag_active": "Untick to stop offering this diagnosis without deleting it. Visits that already use it keep it.",
-      "show_off": "Also lists the services and specialties you turned off, so you can turn one back on."
+      "show_off": "Also lists the services and specialties you turned off, so you can turn one back on.",
+      "bulk_set_all": "Every service in this group gets this price, including the ones without a price. You see the old and new prices before anything is saved.",
+      "exceptions_doctor": "A doctor's own price is used in every branch and wins over the branch and clinic prices."
     },
     "desc": {
       "name": "Shown when booking and when the visit is recorded.",
@@ -1324,6 +1332,47 @@
       "bulk_rounding": "Rounds each new price to a tidy number.",
       "bulk_note": "Kept in the price history of every changed service.",
       "diag_name": "Offered as a quick choice when a visit is recorded."
+    },
+    "exceptions": {
+      "title": "Prices of {}",
+      "order": "The doctor's own price comes first, then the branch price, then the clinic price.",
+      "branch_wins": "Used in this branch, unless the doctor has an own price.",
+      "add_branch": "Branch price",
+      "doctor_wins": "Used for this doctor in every branch.",
+      "add_doctor": "Doctor price"
+    },
+    "prices": {
+      "unpriced": "{} without a price",
+      "exceptions": "Exceptions ({})",
+      "empty_title": "No services yet",
+      "empty_body": "Tick your specialties first; their services come here to be priced.",
+      "all_set": "All {} services have a price"
+    },
+    "try_again": "Try again",
+    "specialties": {
+      "counts": "{} services · {} diagnoses",
+      "review_title": "What came with your specialties",
+      "review_hint": "Untick what you don't offer, rename anything, or add your own. Nothing is deleted.",
+      "tab_services": "Services",
+      "tab_diagnoses": "Diagnoses",
+      "group_services": "{} of {} services in use",
+      "group_diagnoses": "{} of {} diagnoses in use",
+      "rename": "Rename",
+      "group_empty": "Nothing here yet.",
+      "add_service": "Add a service",
+      "add_diagnosis": "Add a diagnosis",
+      "add_diagnosis_title": "New diagnosis in {}",
+      "added": "{} services and {} diagnoses added.",
+      "turned_on": "{} items are in use again.",
+      "used_one": "{} was used in {} visits. It is turned off, not deleted.",
+      "used_many": "{} items were used before. They are turned off, not deleted.",
+      "turned_off": "{} unused items turned off.",
+      "kept_for_doctors": "{} stays on: {} doctors work in it.",
+      "nothing_new": "Nothing new: it was all there already.",
+      "other_title": "Another specialty",
+      "other_help": "Type the specialty's name as patients know it, for example Nutrition.",
+      "summary": "{} specialties · {} services · {} diagnoses",
+      "pick": "Tick each specialty the clinic has. Its common services and diagnoses come with it."
     }
   },
   "money": {

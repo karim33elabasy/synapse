@@ -12,6 +12,9 @@ enum BulkSkip {
 
   /// Lowering it would make the price zero or less.
   zero,
+
+  /// It already costs the new price: nothing to write.
+  same,
 }
 
 /// One service in a bulk change: what it costs now and what it would cost.
@@ -51,6 +54,30 @@ abstract class BulkChangePlan {
     }
     return Right<ValidationFailure, List<BulkRow>>(<BulkRow>[
       for (final ServiceEntity s in services) _row(s, percent, step),
+    ]);
+  }
+
+  /// "Set all to…": every service gets [price] rounded by [step], unpriced ones included. A price
+  /// already equal to the new one is listed but not changed. [price] must be above zero.
+  static Either<ValidationFailure, List<BulkRow>> setAll({
+    required List<ServiceEntity> services,
+    required Money price,
+    required RoundingStep step,
+  }) {
+    final Money rounded = price.percent(0, step);
+    if (price.minor <= 0 || rounded.minor <= 0) {
+      return const Left<ValidationFailure, List<BulkRow>>(
+        ValidationFailure(field: 'price', messageKey: 'catalog.validation.price_positive'),
+      );
+    }
+    return Right<ValidationFailure, List<BulkRow>>(<BulkRow>[
+      for (final ServiceEntity s in services)
+        BulkRow(
+          service: s,
+          oldPrice: s.clinicPrice,
+          newPrice: rounded,
+          skip: s.clinicPrice?.minor == rounded.minor ? BulkSkip.same : BulkSkip.none,
+        ),
     ]);
   }
 

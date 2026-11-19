@@ -3225,3 +3225,46 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.shift.away` | الدكتور غايب اليوم ده كله | The doctor is away all that day |
 | `doctors.shift.screen_title` | {}: متأخر أو هيمشي بدري | Dr {}: late or leaving early |
 | `doctors.day.chip.arrives` | جاي الساعة {} | Arrives {} |
+| `catalog.validation.price_positive` | السعر لازم يكون أكبر من صفر. | The price must be more than zero. |
+| `catalog.bulk.set_all` | سعر واحد للكل… | Set all to… |
+| `catalog.bulk.by_percent` | زيادة / تخفيض بنسبة % | Raise / lower by % |
+| `catalog.bulk.new_price` | السعر الجديد للكل | New price for all |
+| `catalog.info.bulk_set_all` | كل خدمة في المجموعة دي هتاخد السعر ده، حتى اللي مالهاش سعر. هتشوفي السعر القديم والجديد قبل ما يتحفظ أي حاجة. | Every service in this group gets this price, including the ones without a price. You see the old and new prices before anything is saved. |
+| `catalog.bulk.skip_same` | نفس السعر | same price |
+| `catalog.bulk.preview` | السعر القديم ← السعر الجديد | Old price → new price |
+| `catalog.exceptions.title` | أسعار {} | Prices of {} |
+| `catalog.exceptions.order` | سعر الدكتور الخاص بيتطبق الأول، بعده سعر الفرع، وبعدين سعر العيادة. | The doctor's own price comes first, then the branch price, then the clinic price. |
+| `catalog.exceptions.branch_wins` | بيتطبق في الفرع ده، إلا لو الدكتور ليه سعر خاص. | Used in this branch, unless the doctor has an own price. |
+| `catalog.exceptions.add_branch` | سعر لفرع | Branch price |
+| `catalog.info.exceptions_doctor` | سعر الدكتور الخاص بيتطبق في كل الفروع، وبيتقدم على سعر الفرع وسعر العيادة. | A doctor's own price is used in every branch and wins over the branch and clinic prices. |
+| `catalog.exceptions.doctor_wins` | بيتطبق للدكتور ده في كل الفروع. | Used for this doctor in every branch. |
+| `catalog.exceptions.add_doctor` | سعر لدكتور | Doctor price |
+| `catalog.prices.unpriced` | {} من غير سعر | {} without a price |
+| `catalog.prices.exceptions` | استثناءات ({}) | Exceptions ({}) |
+| `catalog.prices.empty_title` | مفيش خدمات لسه | No services yet |
+| `catalog.prices.empty_body` | علّمي على تخصصاتك الأول، وخدماتها هتظهر هنا عشان تحطي أسعارها. | Tick your specialties first; their services come here to be priced. |
+| `catalog.prices.all_set` | كل الخدمات ({}) ليها سعر | All {} services have a price |
+| `catalog.try_again` | جرّبي تاني | Try again |
+| `catalog.specialties.counts` | {} خدمة · {} تشخيص | {} services · {} diagnoses |
+| `catalog.specialties.review_title` | اللي اتضاف مع تخصصاتك | What came with your specialties |
+| `catalog.specialties.review_hint` | شيلي العلامة من اللي مش بتقدميه، غيّري أي اسم، أو أضيفي بنفسك. مفيش حاجة بتتمسح. | Untick what you don't offer, rename anything, or add your own. Nothing is deleted. |
+| `catalog.specialties.tab_services` | الخدمات | Services |
+| `catalog.specialties.tab_diagnoses` | التشخيصات | Diagnoses |
+| `catalog.specialties.group_services` | {} من {} خدمة شغّالة | {} of {} services in use |
+| `catalog.specialties.group_diagnoses` | {} من {} تشخيص شغّال | {} of {} diagnoses in use |
+| `catalog.specialties.rename` | تغيير الاسم | Rename |
+| `catalog.specialties.group_empty` | مفيش حاجة هنا لسه. | Nothing here yet. |
+| `catalog.specialties.add_service` | إضافة خدمة | Add a service |
+| `catalog.specialties.add_diagnosis` | إضافة تشخيص | Add a diagnosis |
+| `catalog.specialties.add_diagnosis_title` | تشخيص جديد في {} | New diagnosis in {} |
+| `catalog.specialties.added` | اتضافت {} خدمة و{} تشخيص. | {} services and {} diagnoses added. |
+| `catalog.specialties.turned_on` | رجع {} عنصر للشغل. | {} items are in use again. |
+| `catalog.specialties.used_one` | «{}» اتستخدم في {} زيارة، فاتقفل ومتمسحش. | {} was used in {} visits. It is turned off, not deleted. |
+| `catalog.specialties.used_many` | {} عنصر اتستخدموا قبل كده، فاتقفلوا ومتمسحوش. | {} items were used before. They are turned off, not deleted. |
+| `catalog.specialties.turned_off` | اتقفل {} عنصر مش مستخدم. | {} unused items turned off. |
+| `catalog.specialties.kept_for_doctors` | {} فاضل شغّال: فيه {} دكتور بيشتغلوا فيه. | {} stays on: {} doctors work in it. |
+| `catalog.specialties.nothing_new` | مفيش جديد: كله موجود قبل كده. | Nothing new: it was all there already. |
+| `catalog.specialties.other_title` | تخصص تاني | Another specialty |
+| `catalog.specialties.other_help` | اكتبي اسم التخصص زي ما المرضى عارفينه، مثلًا تغذية علاجية. | Type the specialty's name as patients know it, for example Nutrition. |
+| `catalog.specialties.summary` | {} تخصص · {} خدمة · {} تشخيص | {} specialties · {} services · {} diagnoses |
+| `catalog.specialties.pick` | علّمي على كل تخصص في العيادة، وخدماته وتشخيصاته الشائعة هتتضاف معاه. | Tick each specialty the clinic has. Its common services and diagnoses come with it. |

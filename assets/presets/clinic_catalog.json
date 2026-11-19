@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "vertical": "clinic",
   "specialties": [
     {
@@ -281,6 +281,204 @@
           "service_type": "consultation",
           "duration_min": 30
         }
+      ],
+      "diagnoses": [
+        {
+          "key": "dentistry.dental_caries",
+          "names": {
+            "ar": "تسوس الأسنان",
+            "en": "Dental caries"
+          }
+        },
+        {
+          "key": "dentistry.reversible_pulpitis",
+          "names": {
+            "ar": "التهاب عصب قابل للشفاء",
+            "en": "Reversible pulpitis"
+          }
+        },
+        {
+          "key": "dentistry.irreversible_pulpitis",
+          "names": {
+            "ar": "التهاب عصب غير قابل للشفاء",
+            "en": "Irreversible pulpitis"
+          }
+        },
+        {
+          "key": "dentistry.pulp_necrosis",
+          "names": {
+            "ar": "موت العصب",
+            "en": "Pulp necrosis"
+          }
+        },
+        {
+          "key": "dentistry.periapical_abscess",
+          "names": {
+            "ar": "خراج حول جذر السنة",
+            "en": "Periapical abscess"
+          }
+        },
+        {
+          "key": "dentistry.gingivitis",
+          "names": {
+            "ar": "التهاب اللثة",
+            "en": "Gingivitis"
+          }
+        },
+        {
+          "key": "dentistry.chronic_periodontitis",
+          "names": {
+            "ar": "التهاب دواعم السن المزمن",
+            "en": "Chronic periodontitis"
+          }
+        },
+        {
+          "key": "dentistry.dental_calculus",
+          "names": {
+            "ar": "جير على الأسنان",
+            "en": "Dental calculus"
+          }
+        },
+        {
+          "key": "dentistry.dentine_hypersensitivity",
+          "names": {
+            "ar": "حساسية الأسنان",
+            "en": "Dentine hypersensitivity"
+          }
+        },
+        {
+          "key": "dentistry.impacted_wisdom_tooth",
+          "names": {
+            "ar": "ضرس عقل مدفون",
+            "en": "Impacted wisdom tooth"
+          }
+        },
+        {
+          "key": "dentistry.pericoronitis",
+          "names": {
+            "ar": "التهاب اللثة حول ضرس العقل",
+            "en": "Pericoronitis"
+          }
+        },
+        {
+          "key": "dentistry.fractured_tooth",
+          "names": {
+            "ar": "كسر في السنة",
+            "en": "Fractured tooth"
+          }
+        },
+        {
+          "key": "dentistry.failed_restoration",
+          "names": {
+            "ar": "حشو ساقط أو مكسور",
+            "en": "Failed or lost filling"
+          }
+        },
+        {
+          "key": "dentistry.partial_edentulism",
+          "names": {
+            "ar": "فقد بعض الأسنان",
+            "en": "Partial edentulism (missing teeth)"
+          }
+        },
+        {
+          "key": "dentistry.complete_edentulism",
+          "names": {
+            "ar": "فقد كل الأسنان",
+            "en": "Complete edentulism"
+          }
+        },
+        {
+          "key": "dentistry.malocclusion",
+          "names": {
+            "ar": "سوء إطباق الأسنان",
+            "en": "Malocclusion"
+          }
+        },
+        {
+          "key": "dentistry.dental_crowding",
+          "names": {
+            "ar": "تزاحم الأسنان",
+            "en": "Dental crowding"
+          }
+        },
+        {
+          "key": "dentistry.bruxism",
+          "names": {
+            "ar": "صرير الأسنان (الطحن)",
+            "en": "Bruxism (teeth grinding)"
+          }
+        },
+        {
+          "key": "dentistry.tmj_disorder",
+          "names": {
+            "ar": "اضطراب مفصل الفك",
+            "en": "Temporomandibular joint disorder"
+          }
+        },
+        {
+          "key": "dentistry.dry_socket",
+          "names": {
+            "ar": "التهاب مكان الخلع (السوكت الجاف)",
+            "en": "Dry socket"
+          }
+        },
+        {
+          "key": "dentistry.aphthous_ulcer",
+          "names": {
+            "ar": "قرحة فم (آفتا)",
+            "en": "Aphthous ulcer"
+          }
+        },
+        {
+          "key": "dentistry.oral_candidiasis",
+          "names": {
+            "ar": "فطريات الفم",
+            "en": "Oral candidiasis"
+          }
+        },
+        {
+          "key": "dentistry.tooth_discolouration",
+          "names": {
+            "ar": "تصبغ الأسنان",
+            "en": "Tooth discolouration"
+          }
+        },
+        {
+          "key": "dentistry.enamel_erosion",
+          "names": {
+            "ar": "تآكل المينا",
+            "en": "Enamel erosion"
+          }
+        },
+        {
+          "key": "dentistry.dental_trauma",
+          "names": {
+            "ar": "إصابة في الأسنان",
+            "en": "Dental trauma"
+          }
+        },
+        {
+          "key": "dentistry.halitosis",
+          "names": {
+            "ar": "رائحة الفم الكريهة",
+            "en": "Halitosis (bad breath)"
+          }
+        },
+        {
+          "key": "dentistry.teething",
+          "names": {
+            "ar": "التسنين",
+            "en": "Teething"
+          }
+        },
+        {
+          "key": "dentistry.retained_primary_tooth",
+          "names": {
+            "ar": "سنة لبنية متأخرة في السقوط",
+            "en": "Retained primary tooth"
+          }
+        }
       ]
     },
     {
@@ -472,6 +670,232 @@
           "service_type": "consultation",
           "duration_min": 20
         }
+      ],
+      "diagnoses": [
+        {
+          "key": "dermatology.acne_vulgaris",
+          "names": {
+            "ar": "حب الشباب",
+            "en": "Acne vulgaris"
+          }
+        },
+        {
+          "key": "dermatology.rosacea",
+          "names": {
+            "ar": "الوردية",
+            "en": "Rosacea"
+          }
+        },
+        {
+          "key": "dermatology.atopic_dermatitis",
+          "names": {
+            "ar": "إكزيما تأتبية (حساسية جلد)",
+            "en": "Atopic dermatitis"
+          }
+        },
+        {
+          "key": "dermatology.contact_dermatitis",
+          "names": {
+            "ar": "التهاب الجلد التلامسي",
+            "en": "Contact dermatitis"
+          }
+        },
+        {
+          "key": "dermatology.seborrhoeic_dermatitis",
+          "names": {
+            "ar": "التهاب الجلد الدهني (قشرة)",
+            "en": "Seborrhoeic dermatitis"
+          }
+        },
+        {
+          "key": "dermatology.psoriasis",
+          "names": {
+            "ar": "الصدفية",
+            "en": "Psoriasis"
+          }
+        },
+        {
+          "key": "dermatology.vitiligo",
+          "names": {
+            "ar": "البهاق",
+            "en": "Vitiligo"
+          }
+        },
+        {
+          "key": "dermatology.urticaria",
+          "names": {
+            "ar": "الأرتيكاريا (حساسية جلد)",
+            "en": "Urticaria"
+          }
+        },
+        {
+          "key": "dermatology.tinea_corporis",
+          "names": {
+            "ar": "فطريات الجلد (تينيا)",
+            "en": "Tinea corporis"
+          }
+        },
+        {
+          "key": "dermatology.tinea_pedis",
+          "names": {
+            "ar": "فطريات القدم",
+            "en": "Tinea pedis"
+          }
+        },
+        {
+          "key": "dermatology.tinea_capitis",
+          "names": {
+            "ar": "فطريات فروة الرأس",
+            "en": "Tinea capitis"
+          }
+        },
+        {
+          "key": "dermatology.onychomycosis",
+          "names": {
+            "ar": "فطريات الأظافر",
+            "en": "Onychomycosis"
+          }
+        },
+        {
+          "key": "dermatology.pityriasis_versicolor",
+          "names": {
+            "ar": "النخالية المبرقشة",
+            "en": "Pityriasis versicolor"
+          }
+        },
+        {
+          "key": "dermatology.scabies",
+          "names": {
+            "ar": "الجرب",
+            "en": "Scabies"
+          }
+        },
+        {
+          "key": "dermatology.viral_warts",
+          "names": {
+            "ar": "ثآليل (سنط)",
+            "en": "Viral warts"
+          }
+        },
+        {
+          "key": "dermatology.molluscum_contagiosum",
+          "names": {
+            "ar": "المليساء المعدية",
+            "en": "Molluscum contagiosum"
+          }
+        },
+        {
+          "key": "dermatology.herpes_simplex",
+          "names": {
+            "ar": "هربس بسيط",
+            "en": "Herpes simplex"
+          }
+        },
+        {
+          "key": "dermatology.herpes_zoster",
+          "names": {
+            "ar": "الحزام الناري",
+            "en": "Herpes zoster (shingles)"
+          }
+        },
+        {
+          "key": "dermatology.impetigo",
+          "names": {
+            "ar": "القوباء",
+            "en": "Impetigo"
+          }
+        },
+        {
+          "key": "dermatology.folliculitis",
+          "names": {
+            "ar": "التهاب بصيلات الشعر",
+            "en": "Folliculitis"
+          }
+        },
+        {
+          "key": "dermatology.melasma",
+          "names": {
+            "ar": "الكلف",
+            "en": "Melasma"
+          }
+        },
+        {
+          "key": "dermatology.post_inflammatory_pigmentation",
+          "names": {
+            "ar": "تصبغات بعد الالتهاب",
+            "en": "Post-inflammatory hyperpigmentation"
+          }
+        },
+        {
+          "key": "dermatology.alopecia_areata",
+          "names": {
+            "ar": "الثعلبة",
+            "en": "Alopecia areata"
+          }
+        },
+        {
+          "key": "dermatology.androgenetic_alopecia",
+          "names": {
+            "ar": "الصلع الوراثي",
+            "en": "Androgenetic alopecia"
+          }
+        },
+        {
+          "key": "dermatology.telogen_effluvium",
+          "names": {
+            "ar": "تساقط الشعر المؤقت",
+            "en": "Telogen effluvium"
+          }
+        },
+        {
+          "key": "dermatology.hirsutism",
+          "names": {
+            "ar": "الشعر الزائد (الشعرانية)",
+            "en": "Hirsutism"
+          }
+        },
+        {
+          "key": "dermatology.miliaria",
+          "names": {
+            "ar": "حمو النيل",
+            "en": "Miliaria (heat rash)"
+          }
+        },
+        {
+          "key": "dermatology.primary_hyperhidrosis",
+          "names": {
+            "ar": "فرط التعرق",
+            "en": "Primary hyperhidrosis"
+          }
+        },
+        {
+          "key": "dermatology.lichen_planus",
+          "names": {
+            "ar": "الحزاز المسطح",
+            "en": "Lichen planus"
+          }
+        },
+        {
+          "key": "dermatology.pityriasis_rosea",
+          "names": {
+            "ar": "النخالية الوردية",
+            "en": "Pityriasis rosea"
+          }
+        },
+        {
+          "key": "dermatology.intertrigo",
+          "names": {
+            "ar": "التهاب ثنايا الجلد",
+            "en": "Intertrigo"
+          }
+        },
+        {
+          "key": "dermatology.melanocytic_naevus",
+          "names": {
+            "ar": "شامة",
+            "en": "Melanocytic naevus (mole)"
+          }
+        }
       ]
     },
     {
@@ -618,6 +1042,176 @@
           "service_type": "other",
           "duration_min": 60
         }
+      ],
+      "diagnoses": [
+        {
+          "key": "physiotherapy.mechanical_low_back_pain",
+          "names": {
+            "ar": "آلام أسفل الظهر الميكانيكية",
+            "en": "Mechanical low back pain"
+          }
+        },
+        {
+          "key": "physiotherapy.lumbar_disc_herniation",
+          "names": {
+            "ar": "انزلاق غضروفي قطني",
+            "en": "Lumbar disc herniation"
+          }
+        },
+        {
+          "key": "physiotherapy.sciatica",
+          "names": {
+            "ar": "عرق النسا",
+            "en": "Sciatica"
+          }
+        },
+        {
+          "key": "physiotherapy.cervical_spondylosis",
+          "names": {
+            "ar": "خشونة الفقرات العنقية",
+            "en": "Cervical spondylosis"
+          }
+        },
+        {
+          "key": "physiotherapy.cervical_disc_herniation",
+          "names": {
+            "ar": "انزلاق غضروفي عنقي",
+            "en": "Cervical disc herniation"
+          }
+        },
+        {
+          "key": "physiotherapy.mechanical_neck_pain",
+          "names": {
+            "ar": "تيبس وآلام الرقبة",
+            "en": "Mechanical neck pain"
+          }
+        },
+        {
+          "key": "physiotherapy.knee_osteoarthritis",
+          "names": {
+            "ar": "خشونة الركبة",
+            "en": "Knee osteoarthritis"
+          }
+        },
+        {
+          "key": "physiotherapy.frozen_shoulder",
+          "names": {
+            "ar": "تيبس الكتف (الكتف المتجمد)",
+            "en": "Frozen shoulder"
+          }
+        },
+        {
+          "key": "physiotherapy.rotator_cuff_tendinopathy",
+          "names": {
+            "ar": "التهاب أوتار الكتف",
+            "en": "Rotator cuff tendinopathy"
+          }
+        },
+        {
+          "key": "physiotherapy.tennis_elbow",
+          "names": {
+            "ar": "التهاب الكوع (كوع التنس)",
+            "en": "Lateral epicondylitis (tennis elbow)"
+          }
+        },
+        {
+          "key": "physiotherapy.plantar_fasciitis",
+          "names": {
+            "ar": "التهاب أسفل القدم (اللفافة الأخمصية)",
+            "en": "Plantar fasciitis"
+          }
+        },
+        {
+          "key": "physiotherapy.ankle_sprain",
+          "names": {
+            "ar": "التواء الكاحل",
+            "en": "Ankle sprain"
+          }
+        },
+        {
+          "key": "physiotherapy.post_acl_reconstruction",
+          "names": {
+            "ar": "تأهيل بعد الرباط الصليبي",
+            "en": "After ACL reconstruction"
+          }
+        },
+        {
+          "key": "physiotherapy.post_knee_replacement",
+          "names": {
+            "ar": "تأهيل بعد تغيير مفصل الركبة",
+            "en": "After knee replacement"
+          }
+        },
+        {
+          "key": "physiotherapy.post_fracture_stiffness",
+          "names": {
+            "ar": "تيبس بعد الكسر",
+            "en": "Post-fracture stiffness"
+          }
+        },
+        {
+          "key": "physiotherapy.stroke_hemiplegia",
+          "names": {
+            "ar": "شلل نصفي بعد جلطة",
+            "en": "Hemiplegia after stroke"
+          }
+        },
+        {
+          "key": "physiotherapy.bells_palsy",
+          "names": {
+            "ar": "شلل العصب السابع",
+            "en": "Bell's palsy"
+          }
+        },
+        {
+          "key": "physiotherapy.carpal_tunnel_syndrome",
+          "names": {
+            "ar": "متلازمة النفق الرسغي",
+            "en": "Carpal tunnel syndrome"
+          }
+        },
+        {
+          "key": "physiotherapy.de_quervain",
+          "names": {
+            "ar": "التهاب أوتار الإبهام (دي كيرفان)",
+            "en": "De Quervain's tenosynovitis"
+          }
+        },
+        {
+          "key": "physiotherapy.myofascial_pain",
+          "names": {
+            "ar": "آلام عضلية ليفية",
+            "en": "Myofascial pain syndrome"
+          }
+        },
+        {
+          "key": "physiotherapy.muscle_strain",
+          "names": {
+            "ar": "شد عضلي",
+            "en": "Muscle strain"
+          }
+        },
+        {
+          "key": "physiotherapy.postural_dysfunction",
+          "names": {
+            "ar": "مشاكل القوام",
+            "en": "Postural dysfunction"
+          }
+        },
+        {
+          "key": "physiotherapy.scoliosis",
+          "names": {
+            "ar": "انحناء العمود الفقري (الجنف)",
+            "en": "Scoliosis"
+          }
+        },
+        {
+          "key": "physiotherapy.cerebral_palsy",
+          "names": {
+            "ar": "شلل دماغي",
+            "en": "Cerebral palsy"
+          }
+        }
       ]
     },
     {
@@ -719,6 +1313,246 @@
           "service_type": "consultation",
           "duration_min": 20
         }
+      ],
+      "diagnoses": [
+        {
+          "key": "internal_medicine.type2_diabetes",
+          "names": {
+            "ar": "مرض السكر (النوع الثاني)",
+            "en": "Type 2 diabetes"
+          }
+        },
+        {
+          "key": "internal_medicine.type1_diabetes",
+          "names": {
+            "ar": "مرض السكر (النوع الأول)",
+            "en": "Type 1 diabetes"
+          }
+        },
+        {
+          "key": "internal_medicine.diabetic_neuropathy",
+          "names": {
+            "ar": "التهاب الأعصاب الطرفية السكري",
+            "en": "Diabetic neuropathy"
+          }
+        },
+        {
+          "key": "internal_medicine.hypertension",
+          "names": {
+            "ar": "ارتفاع ضغط الدم",
+            "en": "Hypertension"
+          }
+        },
+        {
+          "key": "internal_medicine.dyslipidaemia",
+          "names": {
+            "ar": "ارتفاع الدهون في الدم",
+            "en": "Dyslipidaemia"
+          }
+        },
+        {
+          "key": "internal_medicine.hypothyroidism",
+          "names": {
+            "ar": "قصور الغدة الدرقية",
+            "en": "Hypothyroidism"
+          }
+        },
+        {
+          "key": "internal_medicine.hyperthyroidism",
+          "names": {
+            "ar": "نشاط زائد في الغدة الدرقية",
+            "en": "Hyperthyroidism"
+          }
+        },
+        {
+          "key": "internal_medicine.iron_deficiency_anaemia",
+          "names": {
+            "ar": "أنيميا نقص الحديد",
+            "en": "Iron deficiency anaemia"
+          }
+        },
+        {
+          "key": "internal_medicine.vitamin_b12_deficiency",
+          "names": {
+            "ar": "نقص فيتامين ب12",
+            "en": "Vitamin B12 deficiency"
+          }
+        },
+        {
+          "key": "internal_medicine.vitamin_d_deficiency",
+          "names": {
+            "ar": "نقص فيتامين د",
+            "en": "Vitamin D deficiency"
+          }
+        },
+        {
+          "key": "internal_medicine.obesity",
+          "names": {
+            "ar": "السمنة",
+            "en": "Obesity"
+          }
+        },
+        {
+          "key": "internal_medicine.gerd",
+          "names": {
+            "ar": "ارتجاع المريء",
+            "en": "Gastro-oesophageal reflux disease"
+          }
+        },
+        {
+          "key": "internal_medicine.gastritis",
+          "names": {
+            "ar": "التهاب المعدة",
+            "en": "Gastritis"
+          }
+        },
+        {
+          "key": "internal_medicine.peptic_ulcer",
+          "names": {
+            "ar": "قرحة المعدة أو الاثنى عشر",
+            "en": "Peptic ulcer"
+          }
+        },
+        {
+          "key": "internal_medicine.h_pylori",
+          "names": {
+            "ar": "جرثومة المعدة",
+            "en": "H. pylori infection"
+          }
+        },
+        {
+          "key": "internal_medicine.irritable_bowel",
+          "names": {
+            "ar": "القولون العصبي",
+            "en": "Irritable bowel syndrome"
+          }
+        },
+        {
+          "key": "internal_medicine.gastroenteritis",
+          "names": {
+            "ar": "نزلة معوية",
+            "en": "Acute gastroenteritis"
+          }
+        },
+        {
+          "key": "internal_medicine.chronic_constipation",
+          "names": {
+            "ar": "إمساك مزمن",
+            "en": "Chronic constipation"
+          }
+        },
+        {
+          "key": "internal_medicine.fatty_liver",
+          "names": {
+            "ar": "الكبد الدهني",
+            "en": "Fatty liver disease"
+          }
+        },
+        {
+          "key": "internal_medicine.hepatitis_c",
+          "names": {
+            "ar": "فيروس سي مزمن",
+            "en": "Chronic hepatitis C"
+          }
+        },
+        {
+          "key": "internal_medicine.hepatitis_b",
+          "names": {
+            "ar": "فيروس بي مزمن",
+            "en": "Chronic hepatitis B"
+          }
+        },
+        {
+          "key": "internal_medicine.urinary_tract_infection",
+          "names": {
+            "ar": "التهاب المسالك البولية",
+            "en": "Urinary tract infection"
+          }
+        },
+        {
+          "key": "internal_medicine.renal_colic",
+          "names": {
+            "ar": "مغص كلوي",
+            "en": "Renal colic"
+          }
+        },
+        {
+          "key": "internal_medicine.chronic_kidney_disease",
+          "names": {
+            "ar": "قصور مزمن في وظائف الكلى",
+            "en": "Chronic kidney disease"
+          }
+        },
+        {
+          "key": "internal_medicine.bronchial_asthma",
+          "names": {
+            "ar": "حساسية الصدر (ربو)",
+            "en": "Bronchial asthma"
+          }
+        },
+        {
+          "key": "internal_medicine.copd",
+          "names": {
+            "ar": "انسداد رئوي مزمن",
+            "en": "Chronic obstructive pulmonary disease"
+          }
+        },
+        {
+          "key": "internal_medicine.acute_bronchitis",
+          "names": {
+            "ar": "التهاب شعبي حاد",
+            "en": "Acute bronchitis"
+          }
+        },
+        {
+          "key": "internal_medicine.pneumonia",
+          "names": {
+            "ar": "التهاب رئوي",
+            "en": "Pneumonia"
+          }
+        },
+        {
+          "key": "internal_medicine.upper_respiratory_infection",
+          "names": {
+            "ar": "نزلة برد (التهاب الجهاز التنفسي العلوي)",
+            "en": "Upper respiratory tract infection"
+          }
+        },
+        {
+          "key": "internal_medicine.influenza",
+          "names": {
+            "ar": "إنفلونزا",
+            "en": "Influenza"
+          }
+        },
+        {
+          "key": "internal_medicine.typhoid_fever",
+          "names": {
+            "ar": "حمى التيفود",
+            "en": "Typhoid fever"
+          }
+        },
+        {
+          "key": "internal_medicine.gout",
+          "names": {
+            "ar": "النقرس",
+            "en": "Gout"
+          }
+        },
+        {
+          "key": "internal_medicine.tension_headache",
+          "names": {
+            "ar": "صداع توتري",
+            "en": "Tension-type headache"
+          }
+        },
+        {
+          "key": "internal_medicine.migraine",
+          "names": {
+            "ar": "صداع نصفي",
+            "en": "Migraine"
+          }
+        }
       ]
     },
     {
@@ -819,6 +1653,232 @@
           },
           "service_type": "consultation",
           "duration_min": 20
+        }
+      ],
+      "diagnoses": [
+        {
+          "key": "paediatrics.common_cold",
+          "names": {
+            "ar": "دور برد",
+            "en": "Common cold"
+          }
+        },
+        {
+          "key": "paediatrics.acute_tonsillitis",
+          "names": {
+            "ar": "التهاب اللوز",
+            "en": "Acute tonsillitis"
+          }
+        },
+        {
+          "key": "paediatrics.pharyngitis",
+          "names": {
+            "ar": "التهاب الحلق",
+            "en": "Pharyngitis"
+          }
+        },
+        {
+          "key": "paediatrics.acute_otitis_media",
+          "names": {
+            "ar": "التهاب الأذن الوسطى",
+            "en": "Acute otitis media"
+          }
+        },
+        {
+          "key": "paediatrics.bronchiolitis",
+          "names": {
+            "ar": "التهاب الشعيبات الهوائية",
+            "en": "Bronchiolitis"
+          }
+        },
+        {
+          "key": "paediatrics.pneumonia",
+          "names": {
+            "ar": "التهاب رئوي",
+            "en": "Pneumonia"
+          }
+        },
+        {
+          "key": "paediatrics.croup",
+          "names": {
+            "ar": "الخانوق (كروب)",
+            "en": "Croup"
+          }
+        },
+        {
+          "key": "paediatrics.childhood_asthma",
+          "names": {
+            "ar": "حساسية الصدر (ربو)",
+            "en": "Childhood asthma"
+          }
+        },
+        {
+          "key": "paediatrics.allergic_rhinitis",
+          "names": {
+            "ar": "حساسية الأنف",
+            "en": "Allergic rhinitis"
+          }
+        },
+        {
+          "key": "paediatrics.fever",
+          "names": {
+            "ar": "سخونية",
+            "en": "Fever"
+          }
+        },
+        {
+          "key": "paediatrics.febrile_convulsion",
+          "names": {
+            "ar": "تشنج حراري",
+            "en": "Febrile seizure"
+          }
+        },
+        {
+          "key": "paediatrics.gastroenteritis",
+          "names": {
+            "ar": "نزلة معوية",
+            "en": "Acute gastroenteritis"
+          }
+        },
+        {
+          "key": "paediatrics.dehydration",
+          "names": {
+            "ar": "جفاف",
+            "en": "Dehydration"
+          }
+        },
+        {
+          "key": "paediatrics.infantile_colic",
+          "names": {
+            "ar": "مغص الرضع",
+            "en": "Infantile colic"
+          }
+        },
+        {
+          "key": "paediatrics.infant_reflux",
+          "names": {
+            "ar": "ارتجاع عند الرضع",
+            "en": "Infant reflux"
+          }
+        },
+        {
+          "key": "paediatrics.constipation",
+          "names": {
+            "ar": "إمساك",
+            "en": "Constipation"
+          }
+        },
+        {
+          "key": "paediatrics.pinworm",
+          "names": {
+            "ar": "الدودة الدبوسية (الأكسيورس)",
+            "en": "Pinworm (threadworm) infection"
+          }
+        },
+        {
+          "key": "paediatrics.neonatal_jaundice",
+          "names": {
+            "ar": "صفرا حديثي الولادة",
+            "en": "Neonatal jaundice"
+          }
+        },
+        {
+          "key": "paediatrics.nappy_rash",
+          "names": {
+            "ar": "التهاب الحفاض (تسلخات)",
+            "en": "Nappy rash"
+          }
+        },
+        {
+          "key": "paediatrics.atopic_eczema",
+          "names": {
+            "ar": "إكزيما الأطفال",
+            "en": "Atopic eczema"
+          }
+        },
+        {
+          "key": "paediatrics.oral_thrush",
+          "names": {
+            "ar": "فطريات الفم (السلاق)",
+            "en": "Oral thrush"
+          }
+        },
+        {
+          "key": "paediatrics.conjunctivitis",
+          "names": {
+            "ar": "التهاب الملتحمة (رمد)",
+            "en": "Conjunctivitis"
+          }
+        },
+        {
+          "key": "paediatrics.urinary_tract_infection",
+          "names": {
+            "ar": "التهاب المسالك البولية",
+            "en": "Urinary tract infection"
+          }
+        },
+        {
+          "key": "paediatrics.iron_deficiency_anaemia",
+          "names": {
+            "ar": "أنيميا نقص الحديد",
+            "en": "Iron deficiency anaemia"
+          }
+        },
+        {
+          "key": "paediatrics.faltering_growth",
+          "names": {
+            "ar": "ضعف زيادة الوزن",
+            "en": "Faltering growth"
+          }
+        },
+        {
+          "key": "paediatrics.short_stature",
+          "names": {
+            "ar": "قصر القامة",
+            "en": "Short stature"
+          }
+        },
+        {
+          "key": "paediatrics.rickets",
+          "names": {
+            "ar": "لين العظام (الكساح)",
+            "en": "Rickets"
+          }
+        },
+        {
+          "key": "paediatrics.chickenpox",
+          "names": {
+            "ar": "جديري مائي",
+            "en": "Chickenpox"
+          }
+        },
+        {
+          "key": "paediatrics.measles",
+          "names": {
+            "ar": "حصبة",
+            "en": "Measles"
+          }
+        },
+        {
+          "key": "paediatrics.hand_foot_mouth",
+          "names": {
+            "ar": "مرض اليد والقدم والفم",
+            "en": "Hand, foot and mouth disease"
+          }
+        },
+        {
+          "key": "paediatrics.umbilical_hernia",
+          "names": {
+            "ar": "فتق سري",
+            "en": "Umbilical hernia"
+          }
+        },
+        {
+          "key": "paediatrics.undescended_testis",
+          "names": {
+            "ar": "خصية معلقة",
+            "en": "Undescended testis"
+          }
         }
       ]
     },
@@ -939,6 +1999,218 @@
           "service_type": "consultation",
           "duration_min": 20
         }
+      ],
+      "diagnoses": [
+        {
+          "key": "obstetrics_gynaecology.normal_pregnancy",
+          "names": {
+            "ar": "حمل طبيعي (متابعة)",
+            "en": "Normal pregnancy (routine care)"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.hyperemesis",
+          "names": {
+            "ar": "قيء الحمل الشديد",
+            "en": "Hyperemesis gravidarum"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.threatened_miscarriage",
+          "names": {
+            "ar": "تهديد بالإجهاض",
+            "en": "Threatened miscarriage"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.missed_miscarriage",
+          "names": {
+            "ar": "حمل متوقف (إجهاض فائت)",
+            "en": "Missed miscarriage"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.recurrent_miscarriage",
+          "names": {
+            "ar": "إجهاض متكرر",
+            "en": "Recurrent miscarriage"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.ectopic_pregnancy",
+          "names": {
+            "ar": "حمل خارج الرحم",
+            "en": "Ectopic pregnancy"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.gestational_diabetes",
+          "names": {
+            "ar": "سكر الحمل",
+            "en": "Gestational diabetes"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.gestational_hypertension",
+          "names": {
+            "ar": "ضغط الحمل",
+            "en": "Gestational hypertension"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.pre_eclampsia",
+          "names": {
+            "ar": "تسمم الحمل",
+            "en": "Pre-eclampsia"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.anaemia_in_pregnancy",
+          "names": {
+            "ar": "أنيميا الحمل",
+            "en": "Anaemia in pregnancy"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.placenta_praevia",
+          "names": {
+            "ar": "مشيمة نازلة (منزاحة)",
+            "en": "Placenta praevia"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.uti_in_pregnancy",
+          "names": {
+            "ar": "التهاب مسالك بولية أثناء الحمل",
+            "en": "Urinary tract infection in pregnancy"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.postnatal_check",
+          "names": {
+            "ar": "متابعة بعد الولادة",
+            "en": "Postnatal check"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.pcos",
+          "names": {
+            "ar": "تكيس المبايض",
+            "en": "Polycystic ovary syndrome"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.ovarian_cyst",
+          "names": {
+            "ar": "كيس على المبيض",
+            "en": "Ovarian cyst"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.uterine_fibroids",
+          "names": {
+            "ar": "ألياف الرحم (ورم ليفي)",
+            "en": "Uterine fibroids"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.endometriosis",
+          "names": {
+            "ar": "بطانة الرحم المهاجرة",
+            "en": "Endometriosis"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.dysmenorrhoea",
+          "names": {
+            "ar": "آلام الدورة الشهرية",
+            "en": "Dysmenorrhoea"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.irregular_menstruation",
+          "names": {
+            "ar": "اضطراب الدورة الشهرية",
+            "en": "Irregular menstruation"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.amenorrhoea",
+          "names": {
+            "ar": "انقطاع الدورة",
+            "en": "Amenorrhoea"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.heavy_menstrual_bleeding",
+          "names": {
+            "ar": "نزيف الدورة الغزير",
+            "en": "Heavy menstrual bleeding"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.vaginal_candidiasis",
+          "names": {
+            "ar": "فطريات مهبلية",
+            "en": "Vaginal candidiasis"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.bacterial_vaginosis",
+          "names": {
+            "ar": "التهاب مهبلي بكتيري",
+            "en": "Bacterial vaginosis"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.cervicitis",
+          "names": {
+            "ar": "التهاب عنق الرحم",
+            "en": "Cervicitis"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.cervical_ectropion",
+          "names": {
+            "ar": "قرحة عنق الرحم (إكتروبيون)",
+            "en": "Cervical ectropion"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.pelvic_inflammatory_disease",
+          "names": {
+            "ar": "التهاب الحوض",
+            "en": "Pelvic inflammatory disease"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.primary_infertility",
+          "names": {
+            "ar": "تأخر الإنجاب (أولي)",
+            "en": "Primary infertility"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.secondary_infertility",
+          "names": {
+            "ar": "تأخر الإنجاب (ثانوي)",
+            "en": "Secondary infertility"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.menopausal_symptoms",
+          "names": {
+            "ar": "أعراض سن اليأس",
+            "en": "Menopausal symptoms"
+          }
+        },
+        {
+          "key": "obstetrics_gynaecology.contraception",
+          "names": {
+            "ar": "تنظيم الأسرة",
+            "en": "Contraception counselling"
+          }
+        }
       ]
     },
     {
@@ -1016,7 +2288,7 @@
         {
           "key": "ophthalmology.cataract_consult",
           "names": {
-            "ar": "استشارة الماء الأزرق",
+            "ar": "استشارة المياه البيضاء",
             "en": "Cataract consultation"
           },
           "service_type": "consultation",
@@ -1039,6 +2311,197 @@
           },
           "service_type": "consultation",
           "duration_min": 20
+        }
+      ],
+      "diagnoses": [
+        {
+          "key": "ophthalmology.myopia",
+          "names": {
+            "ar": "قصر النظر",
+            "en": "Myopia"
+          }
+        },
+        {
+          "key": "ophthalmology.hypermetropia",
+          "names": {
+            "ar": "طول النظر",
+            "en": "Hypermetropia"
+          }
+        },
+        {
+          "key": "ophthalmology.astigmatism",
+          "names": {
+            "ar": "استجماتيزم",
+            "en": "Astigmatism"
+          }
+        },
+        {
+          "key": "ophthalmology.presbyopia",
+          "names": {
+            "ar": "طول النظر الشيخوخي (ضعف نظر القراءة)",
+            "en": "Presbyopia"
+          }
+        },
+        {
+          "key": "ophthalmology.allergic_conjunctivitis",
+          "names": {
+            "ar": "حساسية العين",
+            "en": "Allergic conjunctivitis"
+          }
+        },
+        {
+          "key": "ophthalmology.bacterial_conjunctivitis",
+          "names": {
+            "ar": "رمد بكتيري",
+            "en": "Bacterial conjunctivitis"
+          }
+        },
+        {
+          "key": "ophthalmology.viral_conjunctivitis",
+          "names": {
+            "ar": "رمد فيروسي",
+            "en": "Viral conjunctivitis"
+          }
+        },
+        {
+          "key": "ophthalmology.dry_eye",
+          "names": {
+            "ar": "جفاف العين",
+            "en": "Dry eye"
+          }
+        },
+        {
+          "key": "ophthalmology.blepharitis",
+          "names": {
+            "ar": "التهاب الجفون",
+            "en": "Blepharitis"
+          }
+        },
+        {
+          "key": "ophthalmology.stye",
+          "names": {
+            "ar": "دمل الجفن (شحاذ)",
+            "en": "Stye (hordeolum)"
+          }
+        },
+        {
+          "key": "ophthalmology.chalazion",
+          "names": {
+            "ar": "كيس دهني بالجفن (بردة)",
+            "en": "Chalazion"
+          }
+        },
+        {
+          "key": "ophthalmology.cataract",
+          "names": {
+            "ar": "المياه البيضاء",
+            "en": "Cataract"
+          }
+        },
+        {
+          "key": "ophthalmology.glaucoma",
+          "names": {
+            "ar": "المياه الزرقاء (جلوكوما)",
+            "en": "Glaucoma"
+          }
+        },
+        {
+          "key": "ophthalmology.ocular_hypertension",
+          "names": {
+            "ar": "ارتفاع ضغط العين",
+            "en": "Ocular hypertension"
+          }
+        },
+        {
+          "key": "ophthalmology.diabetic_retinopathy",
+          "names": {
+            "ar": "اعتلال الشبكية السكري",
+            "en": "Diabetic retinopathy"
+          }
+        },
+        {
+          "key": "ophthalmology.macular_degeneration",
+          "names": {
+            "ar": "ضمور الشبكية المرتبط بالسن",
+            "en": "Age-related macular degeneration"
+          }
+        },
+        {
+          "key": "ophthalmology.retinal_detachment",
+          "names": {
+            "ar": "انفصال الشبكية",
+            "en": "Retinal detachment"
+          }
+        },
+        {
+          "key": "ophthalmology.amblyopia",
+          "names": {
+            "ar": "كسل العين",
+            "en": "Amblyopia (lazy eye)"
+          }
+        },
+        {
+          "key": "ophthalmology.strabismus",
+          "names": {
+            "ar": "الحول",
+            "en": "Strabismus"
+          }
+        },
+        {
+          "key": "ophthalmology.pterygium",
+          "names": {
+            "ar": "الظفرة (لحمية العين)",
+            "en": "Pterygium"
+          }
+        },
+        {
+          "key": "ophthalmology.keratoconus",
+          "names": {
+            "ar": "القرنية المخروطية",
+            "en": "Keratoconus"
+          }
+        },
+        {
+          "key": "ophthalmology.corneal_foreign_body",
+          "names": {
+            "ar": "جسم غريب في العين",
+            "en": "Corneal foreign body"
+          }
+        },
+        {
+          "key": "ophthalmology.corneal_abrasion",
+          "names": {
+            "ar": "خدش في القرنية",
+            "en": "Corneal abrasion"
+          }
+        },
+        {
+          "key": "ophthalmology.uveitis",
+          "names": {
+            "ar": "التهاب القزحية",
+            "en": "Uveitis"
+          }
+        },
+        {
+          "key": "ophthalmology.vitreous_floaters",
+          "names": {
+            "ar": "عتامات طائرة (ذباب طائر)",
+            "en": "Vitreous floaters"
+          }
+        },
+        {
+          "key": "ophthalmology.nasolacrimal_obstruction",
+          "names": {
+            "ar": "انسداد القناة الدمعية",
+            "en": "Nasolacrimal duct obstruction"
+          }
+        },
+        {
+          "key": "ophthalmology.trachoma",
+          "names": {
+            "ar": "التراكوما",
+            "en": "Trachoma"
+          }
         }
       ]
     },
@@ -1141,6 +2604,197 @@
           "service_type": "consultation",
           "duration_min": 20
         }
+      ],
+      "diagnoses": [
+        {
+          "key": "ent.acute_tonsillitis",
+          "names": {
+            "ar": "التهاب اللوز الحاد",
+            "en": "Acute tonsillitis"
+          }
+        },
+        {
+          "key": "ent.recurrent_tonsillitis",
+          "names": {
+            "ar": "التهاب اللوز المتكرر",
+            "en": "Recurrent tonsillitis"
+          }
+        },
+        {
+          "key": "ent.pharyngitis",
+          "names": {
+            "ar": "التهاب البلعوم",
+            "en": "Pharyngitis"
+          }
+        },
+        {
+          "key": "ent.laryngitis",
+          "names": {
+            "ar": "التهاب الحنجرة",
+            "en": "Laryngitis"
+          }
+        },
+        {
+          "key": "ent.laryngopharyngeal_reflux",
+          "names": {
+            "ar": "ارتجاع حنجري",
+            "en": "Laryngopharyngeal reflux"
+          }
+        },
+        {
+          "key": "ent.acute_sinusitis",
+          "names": {
+            "ar": "التهاب الجيوب الأنفية الحاد",
+            "en": "Acute sinusitis"
+          }
+        },
+        {
+          "key": "ent.chronic_sinusitis",
+          "names": {
+            "ar": "التهاب الجيوب الأنفية المزمن",
+            "en": "Chronic sinusitis"
+          }
+        },
+        {
+          "key": "ent.allergic_rhinitis",
+          "names": {
+            "ar": "حساسية الأنف",
+            "en": "Allergic rhinitis"
+          }
+        },
+        {
+          "key": "ent.deviated_septum",
+          "names": {
+            "ar": "انحراف الحاجز الأنفي",
+            "en": "Deviated nasal septum"
+          }
+        },
+        {
+          "key": "ent.turbinate_hypertrophy",
+          "names": {
+            "ar": "تضخم قرينات الأنف",
+            "en": "Turbinate hypertrophy"
+          }
+        },
+        {
+          "key": "ent.adenoid_hypertrophy",
+          "names": {
+            "ar": "تضخم اللحمية",
+            "en": "Adenoid hypertrophy"
+          }
+        },
+        {
+          "key": "ent.nasal_polyps",
+          "names": {
+            "ar": "زوائد لحمية بالأنف",
+            "en": "Nasal polyps"
+          }
+        },
+        {
+          "key": "ent.epistaxis",
+          "names": {
+            "ar": "رعاف (نزيف من الأنف)",
+            "en": "Epistaxis (nosebleed)"
+          }
+        },
+        {
+          "key": "ent.otitis_externa",
+          "names": {
+            "ar": "التهاب الأذن الخارجية",
+            "en": "Otitis externa"
+          }
+        },
+        {
+          "key": "ent.acute_otitis_media",
+          "names": {
+            "ar": "التهاب الأذن الوسطى الحاد",
+            "en": "Acute otitis media"
+          }
+        },
+        {
+          "key": "ent.otitis_media_effusion",
+          "names": {
+            "ar": "ارتشاح الأذن الوسطى",
+            "en": "Otitis media with effusion"
+          }
+        },
+        {
+          "key": "ent.chronic_otitis_media",
+          "names": {
+            "ar": "التهاب الأذن الوسطى المزمن (ثقب الطبلة)",
+            "en": "Chronic suppurative otitis media"
+          }
+        },
+        {
+          "key": "ent.ear_wax",
+          "names": {
+            "ar": "شمع الأذن",
+            "en": "Impacted ear wax"
+          }
+        },
+        {
+          "key": "ent.otomycosis",
+          "names": {
+            "ar": "فطريات الأذن",
+            "en": "Otomycosis"
+          }
+        },
+        {
+          "key": "ent.sensorineural_hearing_loss",
+          "names": {
+            "ar": "ضعف سمع عصبي",
+            "en": "Sensorineural hearing loss"
+          }
+        },
+        {
+          "key": "ent.conductive_hearing_loss",
+          "names": {
+            "ar": "ضعف سمع توصيلي",
+            "en": "Conductive hearing loss"
+          }
+        },
+        {
+          "key": "ent.tinnitus",
+          "names": {
+            "ar": "طنين الأذن",
+            "en": "Tinnitus"
+          }
+        },
+        {
+          "key": "ent.bppv",
+          "names": {
+            "ar": "دوار الوضعة (دوخة مع الحركة)",
+            "en": "Benign paroxysmal positional vertigo"
+          }
+        },
+        {
+          "key": "ent.menieres_disease",
+          "names": {
+            "ar": "مرض مينيير",
+            "en": "Ménière's disease"
+          }
+        },
+        {
+          "key": "ent.vestibular_neuritis",
+          "names": {
+            "ar": "التهاب العصب الدهليزي",
+            "en": "Vestibular neuritis"
+          }
+        },
+        {
+          "key": "ent.snoring_sleep_apnoea",
+          "names": {
+            "ar": "شخير وانقطاع النفس أثناء النوم",
+            "en": "Snoring and sleep apnoea"
+          }
+        },
+        {
+          "key": "ent.foreign_body",
+          "names": {
+            "ar": "جسم غريب في الأذن أو الأنف",
+            "en": "Foreign body in ear or nose"
+          }
+        }
       ]
     },
     {
@@ -1242,6 +2896,211 @@
           "service_type": "consultation",
           "duration_min": 20
         }
+      ],
+      "diagnoses": [
+        {
+          "key": "orthopaedics.knee_osteoarthritis",
+          "names": {
+            "ar": "خشونة الركبة",
+            "en": "Knee osteoarthritis"
+          }
+        },
+        {
+          "key": "orthopaedics.hip_osteoarthritis",
+          "names": {
+            "ar": "خشونة مفصل الفخذ",
+            "en": "Hip osteoarthritis"
+          }
+        },
+        {
+          "key": "orthopaedics.meniscal_tear",
+          "names": {
+            "ar": "قطع في الغضروف الهلالي",
+            "en": "Meniscal tear"
+          }
+        },
+        {
+          "key": "orthopaedics.acl_tear",
+          "names": {
+            "ar": "قطع الرباط الصليبي",
+            "en": "Anterior cruciate ligament tear"
+          }
+        },
+        {
+          "key": "orthopaedics.ankle_sprain",
+          "names": {
+            "ar": "التواء الكاحل (ملخ)",
+            "en": "Ankle sprain"
+          }
+        },
+        {
+          "key": "orthopaedics.low_back_pain",
+          "names": {
+            "ar": "آلام أسفل الظهر",
+            "en": "Low back pain"
+          }
+        },
+        {
+          "key": "orthopaedics.lumbar_disc_herniation",
+          "names": {
+            "ar": "انزلاق غضروفي قطني",
+            "en": "Lumbar disc herniation"
+          }
+        },
+        {
+          "key": "orthopaedics.cervical_spondylosis",
+          "names": {
+            "ar": "خشونة الفقرات العنقية",
+            "en": "Cervical spondylosis"
+          }
+        },
+        {
+          "key": "orthopaedics.frozen_shoulder",
+          "names": {
+            "ar": "تيبس الكتف (الكتف المتجمد)",
+            "en": "Frozen shoulder"
+          }
+        },
+        {
+          "key": "orthopaedics.rotator_cuff_tear",
+          "names": {
+            "ar": "قطع أوتار الكتف",
+            "en": "Rotator cuff tear"
+          }
+        },
+        {
+          "key": "orthopaedics.shoulder_dislocation",
+          "names": {
+            "ar": "خلع الكتف",
+            "en": "Shoulder dislocation"
+          }
+        },
+        {
+          "key": "orthopaedics.tennis_elbow",
+          "names": {
+            "ar": "التهاب الكوع (كوع التنس)",
+            "en": "Lateral epicondylitis (tennis elbow)"
+          }
+        },
+        {
+          "key": "orthopaedics.carpal_tunnel_syndrome",
+          "names": {
+            "ar": "متلازمة النفق الرسغي",
+            "en": "Carpal tunnel syndrome"
+          }
+        },
+        {
+          "key": "orthopaedics.trigger_finger",
+          "names": {
+            "ar": "الإصبع الزنادي",
+            "en": "Trigger finger"
+          }
+        },
+        {
+          "key": "orthopaedics.de_quervain",
+          "names": {
+            "ar": "التهاب أوتار الإبهام (دي كيرفان)",
+            "en": "De Quervain's tenosynovitis"
+          }
+        },
+        {
+          "key": "orthopaedics.ganglion_cyst",
+          "names": {
+            "ar": "كيس زلالي (جانجليون)",
+            "en": "Ganglion cyst"
+          }
+        },
+        {
+          "key": "orthopaedics.bursitis",
+          "names": {
+            "ar": "التهاب الكيس الزلالي",
+            "en": "Bursitis"
+          }
+        },
+        {
+          "key": "orthopaedics.plantar_fasciitis",
+          "names": {
+            "ar": "التهاب أسفل القدم (اللفافة الأخمصية)",
+            "en": "Plantar fasciitis"
+          }
+        },
+        {
+          "key": "orthopaedics.calcaneal_spur",
+          "names": {
+            "ar": "شوكة عظمية في الكعب",
+            "en": "Calcaneal spur"
+          }
+        },
+        {
+          "key": "orthopaedics.flat_foot",
+          "names": {
+            "ar": "القدم المسطحة (فلات فوت)",
+            "en": "Flat foot"
+          }
+        },
+        {
+          "key": "orthopaedics.osteoporosis",
+          "names": {
+            "ar": "هشاشة العظام",
+            "en": "Osteoporosis"
+          }
+        },
+        {
+          "key": "orthopaedics.distal_radius_fracture",
+          "names": {
+            "ar": "كسر الرسغ (كسر كوليس)",
+            "en": "Distal radius fracture"
+          }
+        },
+        {
+          "key": "orthopaedics.ankle_fracture",
+          "names": {
+            "ar": "كسر الكاحل",
+            "en": "Ankle fracture"
+          }
+        },
+        {
+          "key": "orthopaedics.clavicle_fracture",
+          "names": {
+            "ar": "كسر الترقوة",
+            "en": "Clavicle fracture"
+          }
+        },
+        {
+          "key": "orthopaedics.hip_fracture",
+          "names": {
+            "ar": "كسر عنق الفخذ",
+            "en": "Hip fracture"
+          }
+        },
+        {
+          "key": "orthopaedics.rheumatoid_arthritis",
+          "names": {
+            "ar": "الروماتويد",
+            "en": "Rheumatoid arthritis"
+          }
+        },
+        {
+          "key": "orthopaedics.gout",
+          "names": {
+            "ar": "النقرس",
+            "en": "Gout"
+          }
+        },
+        {
+          "key": "orthopaedics.scoliosis",
+          "names": {
+            "ar": "انحناء العمود الفقري (الجنف)",
+            "en": "Scoliosis"
+          }
+        },
+        {
+          "key": "orthopaedics.hip_dysplasia",
+          "names": {
+            "ar": "خلع الورك الولادي",
+            "en": "Developmental dysplasia of the hip"
+          }
+        }
       ]
     },
     {
@@ -1325,7 +3184,548 @@
           "service_type": "consultation",
           "duration_min": 20
         }
+      ],
+      "diagnoses": [
+        {
+          "key": "general_practice.common_cold",
+          "names": {
+            "ar": "دور برد",
+            "en": "Common cold"
+          }
+        },
+        {
+          "key": "general_practice.influenza",
+          "names": {
+            "ar": "إنفلونزا",
+            "en": "Influenza"
+          }
+        },
+        {
+          "key": "general_practice.acute_tonsillitis",
+          "names": {
+            "ar": "التهاب اللوز",
+            "en": "Acute tonsillitis"
+          }
+        },
+        {
+          "key": "general_practice.pharyngitis",
+          "names": {
+            "ar": "التهاب الحلق",
+            "en": "Pharyngitis"
+          }
+        },
+        {
+          "key": "general_practice.acute_sinusitis",
+          "names": {
+            "ar": "التهاب الجيوب الأنفية",
+            "en": "Acute sinusitis"
+          }
+        },
+        {
+          "key": "general_practice.acute_bronchitis",
+          "names": {
+            "ar": "التهاب شعبي حاد",
+            "en": "Acute bronchitis"
+          }
+        },
+        {
+          "key": "general_practice.allergic_rhinitis",
+          "names": {
+            "ar": "حساسية الأنف",
+            "en": "Allergic rhinitis"
+          }
+        },
+        {
+          "key": "general_practice.conjunctivitis",
+          "names": {
+            "ar": "التهاب الملتحمة (رمد)",
+            "en": "Conjunctivitis"
+          }
+        },
+        {
+          "key": "general_practice.gastroenteritis",
+          "names": {
+            "ar": "نزلة معوية",
+            "en": "Acute gastroenteritis"
+          }
+        },
+        {
+          "key": "general_practice.food_poisoning",
+          "names": {
+            "ar": "تسمم غذائي",
+            "en": "Food poisoning"
+          }
+        },
+        {
+          "key": "general_practice.gastritis",
+          "names": {
+            "ar": "التهاب المعدة",
+            "en": "Gastritis"
+          }
+        },
+        {
+          "key": "general_practice.gerd",
+          "names": {
+            "ar": "ارتجاع المريء",
+            "en": "Gastro-oesophageal reflux disease"
+          }
+        },
+        {
+          "key": "general_practice.irritable_bowel",
+          "names": {
+            "ar": "القولون العصبي",
+            "en": "Irritable bowel syndrome"
+          }
+        },
+        {
+          "key": "general_practice.urinary_tract_infection",
+          "names": {
+            "ar": "التهاب المسالك البولية",
+            "en": "Urinary tract infection"
+          }
+        },
+        {
+          "key": "general_practice.hypertension",
+          "names": {
+            "ar": "ارتفاع ضغط الدم",
+            "en": "Hypertension"
+          }
+        },
+        {
+          "key": "general_practice.type2_diabetes",
+          "names": {
+            "ar": "مرض السكر (النوع الثاني)",
+            "en": "Type 2 diabetes"
+          }
+        },
+        {
+          "key": "general_practice.dyslipidaemia",
+          "names": {
+            "ar": "ارتفاع الدهون في الدم",
+            "en": "Dyslipidaemia"
+          }
+        },
+        {
+          "key": "general_practice.iron_deficiency_anaemia",
+          "names": {
+            "ar": "أنيميا نقص الحديد",
+            "en": "Iron deficiency anaemia"
+          }
+        },
+        {
+          "key": "general_practice.vitamin_d_deficiency",
+          "names": {
+            "ar": "نقص فيتامين د",
+            "en": "Vitamin D deficiency"
+          }
+        },
+        {
+          "key": "general_practice.tension_headache",
+          "names": {
+            "ar": "صداع توتري",
+            "en": "Tension-type headache"
+          }
+        },
+        {
+          "key": "general_practice.migraine",
+          "names": {
+            "ar": "صداع نصفي",
+            "en": "Migraine"
+          }
+        },
+        {
+          "key": "general_practice.low_back_pain",
+          "names": {
+            "ar": "آلام أسفل الظهر",
+            "en": "Low back pain"
+          }
+        },
+        {
+          "key": "general_practice.muscle_strain",
+          "names": {
+            "ar": "شد عضلي",
+            "en": "Muscle strain"
+          }
+        },
+        {
+          "key": "general_practice.urticaria",
+          "names": {
+            "ar": "الأرتيكاريا (حساسية جلد)",
+            "en": "Urticaria"
+          }
+        },
+        {
+          "key": "general_practice.skin_abscess",
+          "names": {
+            "ar": "خراج أو دمل جلدي",
+            "en": "Skin abscess or boil"
+          }
+        },
+        {
+          "key": "general_practice.fungal_skin_infection",
+          "names": {
+            "ar": "فطريات جلدية",
+            "en": "Fungal skin infection"
+          }
+        },
+        {
+          "key": "general_practice.minor_wound",
+          "names": {
+            "ar": "جرح سطحي",
+            "en": "Minor wound"
+          }
+        },
+        {
+          "key": "general_practice.minor_burn",
+          "names": {
+            "ar": "حرق بسيط",
+            "en": "Minor burn"
+          }
+        },
+        {
+          "key": "general_practice.insomnia",
+          "names": {
+            "ar": "أرق",
+            "en": "Insomnia"
+          }
+        },
+        {
+          "key": "general_practice.anxiety",
+          "names": {
+            "ar": "قلق وتوتر",
+            "en": "Anxiety"
+          }
+        }
       ]
+    },
+    {
+      "key": "cardiology",
+      "names": {
+        "ar": "قلب وأوعية دموية",
+        "en": "Cardiology"
+      },
+      "color_index": 2,
+      "reviewed": false,
+      "services": [
+        {
+          "key": "cardiology.examination",
+          "names": {
+            "ar": "كشف",
+            "en": "Examination"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        },
+        {
+          "key": "cardiology.follow_up",
+          "names": {
+            "ar": "زيارة متابعة",
+            "en": "Follow-up visit"
+          },
+          "service_type": "follow_up",
+          "duration_min": 15
+        },
+        {
+          "key": "cardiology.ecg",
+          "names": {
+            "ar": "رسم قلب",
+            "en": "ECG"
+          },
+          "service_type": "other",
+          "duration_min": 15
+        },
+        {
+          "key": "cardiology.echo",
+          "names": {
+            "ar": "إيكو على القلب",
+            "en": "Echocardiogram"
+          },
+          "service_type": "other",
+          "duration_min": 30
+        },
+        {
+          "key": "cardiology.stress_test",
+          "names": {
+            "ar": "رسم قلب بالمجهود",
+            "en": "Exercise stress test"
+          },
+          "service_type": "other",
+          "duration_min": 45
+        },
+        {
+          "key": "cardiology.holter",
+          "names": {
+            "ar": "هولتر رسم قلب 24 ساعة",
+            "en": "24-hour Holter monitor"
+          },
+          "service_type": "other",
+          "duration_min": 20
+        },
+        {
+          "key": "cardiology.bp_monitor",
+          "names": {
+            "ar": "هولتر ضغط 24 ساعة",
+            "en": "24-hour blood pressure monitor"
+          },
+          "service_type": "other",
+          "duration_min": 20
+        },
+        {
+          "key": "cardiology.vascular_doppler",
+          "names": {
+            "ar": "دوبلر على الشرايين والأوردة",
+            "en": "Vascular Doppler"
+          },
+          "service_type": "other",
+          "duration_min": 30
+        },
+        {
+          "key": "cardiology.pacemaker_check",
+          "names": {
+            "ar": "متابعة منظم ضربات القلب",
+            "en": "Pacemaker check"
+          },
+          "service_type": "follow_up",
+          "duration_min": 20
+        },
+        {
+          "key": "cardiology.inr_check",
+          "names": {
+            "ar": "متابعة سيولة الدم",
+            "en": "INR (blood thinner) check"
+          },
+          "service_type": "follow_up",
+          "duration_min": 10
+        },
+        {
+          "key": "cardiology.pre_op_assessment",
+          "names": {
+            "ar": "تقييم القلب قبل العمليات",
+            "en": "Pre-operative cardiac assessment"
+          },
+          "service_type": "consultation",
+          "duration_min": 30
+        },
+        {
+          "key": "cardiology.emergency",
+          "names": {
+            "ar": "كشف طوارئ",
+            "en": "Emergency visit"
+          },
+          "service_type": "consultation",
+          "duration_min": 20
+        }
+      ],
+      "diagnoses": [
+        {
+          "key": "cardiology.hypertension",
+          "names": {
+            "ar": "ارتفاع ضغط الدم",
+            "en": "Hypertension"
+          }
+        },
+        {
+          "key": "cardiology.coronary_artery_disease",
+          "names": {
+            "ar": "مرض الشريان التاجي (قصور الشرايين)",
+            "en": "Coronary artery disease"
+          }
+        },
+        {
+          "key": "cardiology.stable_angina",
+          "names": {
+            "ar": "ذبحة صدرية مستقرة",
+            "en": "Stable angina"
+          }
+        },
+        {
+          "key": "cardiology.unstable_angina",
+          "names": {
+            "ar": "ذبحة صدرية غير مستقرة",
+            "en": "Unstable angina"
+          }
+        },
+        {
+          "key": "cardiology.previous_mi",
+          "names": {
+            "ar": "جلطة قلب سابقة",
+            "en": "Previous myocardial infarction"
+          }
+        },
+        {
+          "key": "cardiology.after_stent",
+          "names": {
+            "ar": "متابعة بعد تركيب دعامة",
+            "en": "After coronary stent (PCI)"
+          }
+        },
+        {
+          "key": "cardiology.heart_failure",
+          "names": {
+            "ar": "ضعف عضلة القلب (هبوط القلب)",
+            "en": "Heart failure"
+          }
+        },
+        {
+          "key": "cardiology.dilated_cardiomyopathy",
+          "names": {
+            "ar": "اعتلال عضلة القلب التمددي",
+            "en": "Dilated cardiomyopathy"
+          }
+        },
+        {
+          "key": "cardiology.atrial_fibrillation",
+          "names": {
+            "ar": "رجفان أذيني",
+            "en": "Atrial fibrillation"
+          }
+        },
+        {
+          "key": "cardiology.supraventricular_tachycardia",
+          "names": {
+            "ar": "تسارع فوق بطيني",
+            "en": "Supraventricular tachycardia"
+          }
+        },
+        {
+          "key": "cardiology.palpitations",
+          "names": {
+            "ar": "خفقان",
+            "en": "Palpitations"
+          }
+        },
+        {
+          "key": "cardiology.ventricular_ectopics",
+          "names": {
+            "ar": "ضربات بطينية زائدة",
+            "en": "Ventricular ectopic beats"
+          }
+        },
+        {
+          "key": "cardiology.bradycardia",
+          "names": {
+            "ar": "بطء ضربات القلب",
+            "en": "Bradycardia"
+          }
+        },
+        {
+          "key": "cardiology.heart_block",
+          "names": {
+            "ar": "إحصار قلبي (بلوك)",
+            "en": "Heart block"
+          }
+        },
+        {
+          "key": "cardiology.syncope",
+          "names": {
+            "ar": "إغماء",
+            "en": "Syncope"
+          }
+        },
+        {
+          "key": "cardiology.rheumatic_heart_disease",
+          "names": {
+            "ar": "روماتيزم القلب",
+            "en": "Rheumatic heart disease"
+          }
+        },
+        {
+          "key": "cardiology.mitral_stenosis",
+          "names": {
+            "ar": "ضيق الصمام الميترالي",
+            "en": "Mitral stenosis"
+          }
+        },
+        {
+          "key": "cardiology.mitral_regurgitation",
+          "names": {
+            "ar": "ارتجاع الصمام الميترالي",
+            "en": "Mitral regurgitation"
+          }
+        },
+        {
+          "key": "cardiology.aortic_stenosis",
+          "names": {
+            "ar": "ضيق الصمام الأورطي",
+            "en": "Aortic stenosis"
+          }
+        },
+        {
+          "key": "cardiology.aortic_regurgitation",
+          "names": {
+            "ar": "ارتجاع الصمام الأورطي",
+            "en": "Aortic regurgitation"
+          }
+        },
+        {
+          "key": "cardiology.prosthetic_valve",
+          "names": {
+            "ar": "صمام صناعي (متابعة)",
+            "en": "Prosthetic heart valve (follow-up)"
+          }
+        },
+        {
+          "key": "cardiology.pericarditis",
+          "names": {
+            "ar": "التهاب غشاء القلب (التامور)",
+            "en": "Pericarditis"
+          }
+        },
+        {
+          "key": "cardiology.congenital_heart_disease",
+          "names": {
+            "ar": "عيب خلقي في القلب",
+            "en": "Congenital heart disease"
+          }
+        },
+        {
+          "key": "cardiology.dyslipidaemia",
+          "names": {
+            "ar": "ارتفاع الدهون في الدم",
+            "en": "Dyslipidaemia"
+          }
+        },
+        {
+          "key": "cardiology.deep_vein_thrombosis",
+          "names": {
+            "ar": "جلطة في أوردة الساق",
+            "en": "Deep vein thrombosis"
+          }
+        },
+        {
+          "key": "cardiology.peripheral_arterial_disease",
+          "names": {
+            "ar": "ضيق شرايين الساقين",
+            "en": "Peripheral arterial disease"
+          }
+        },
+        {
+          "key": "cardiology.varicose_veins",
+          "names": {
+            "ar": "دوالي الساقين",
+            "en": "Varicose veins"
+          }
+        },
+        {
+          "key": "cardiology.non_cardiac_chest_pain",
+          "names": {
+            "ar": "ألم صدر غير قلبي",
+            "en": "Non-cardiac chest pain"
+          }
+        }
+      ]
+    },
+    {
+      "key": "other",
+      "names": {
+        "ar": "تخصص آخر",
+        "en": "Another specialty"
+      },
+      "color_index": 3,
+      "reviewed": false,
+      "typed_name": true,
+      "services": [],
+      "diagnoses": []
     }
   ]
 }
