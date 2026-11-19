@@ -159,6 +159,7 @@ import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
 import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
+import 'package:synapse/features/my_panel/domain/my_profile.dart';
 import 'package:synapse/features/patients/data/datasources/local_merge_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_patient_filter_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_patients_datasource.dart';
@@ -550,6 +551,10 @@ void registerDependencies({
     () => MemberLanguage(
       db: getIt(),
       settings: LocalDeviceSettingsDatasource(db: getIt()),
+      // The language is saved with the member's account, so it follows them to every PC.
+      saveToAccount: (String memberId, String? tag) async => (await getIt<SetMyLanguageUsecase>()(
+        params: SetMyLanguageParams(memberId: memberId, tag: tag),
+      )).isRight(),
     ),
   );
   // "My panel" (the member's own details, language and gender).
@@ -558,6 +563,7 @@ void registerDependencies({
   );
   getIt.registerLazySingleton(() => WatchMyProfileUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetMyGenderUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetMyLanguageUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => LogoCache(
       db: getIt(),

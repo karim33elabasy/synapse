@@ -4,20 +4,41 @@ import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/utils/app_asset_loader.dart';
 
 /// The languages the app offers. Arabic comes in three forms: Egyptian (the clinic's
-/// everyday wording, male or female forms by the signed-in member's gender), Saudi, and
-/// standard (professional) Arabic.
+/// everyday wording, spoken to a woman or to a man), Saudi, and standard (professional) Arabic.
+///
+/// A member who never chose gets Egyptian in the forms of their gender; picking one of the two
+/// Egyptian entries fixes the forms whatever the gender. The choice is kept with the member's
+/// account (`members.locale`, see `MemberLanguage`).
 ///
 /// The labels are each language's own name, so they never change with the screen language.
 enum AppLanguage {
-  egyptian(Locale('ar', 'EG'), 'عربي مصري'),
+  egyptian(Locale('ar', 'EG'), 'عربي مصري (مؤنث)'),
+  egyptianMale(Locale('ar', 'EG'), 'عربي مصري (مذكر)', 'ar-EG-male'),
   saudi(Locale('ar', 'SA'), 'عربي سعودي'),
   standard(Locale('ar'), 'العربية الفصحى'),
   english(Locale('en'), 'English');
 
-  const AppLanguage(this.locale, this.label);
+  const AppLanguage(this.locale, this.label, [this._tag]);
 
   final Locale locale;
   final String label;
+  final String? _tag;
+
+  /// True for the two Egyptian Arabic entries (same words file, female or male forms).
+  bool get isEgyptian => this == egyptian || this == egyptianMale;
+
+  /// The Egyptian forms this entry fixes: male, female, or null for any other language.
+  MemberGender? get form => switch (this) {
+    egyptian => MemberGender.female,
+    egyptianMale => MemberGender.male,
+    _ => null,
+  };
+
+  /// The entry showing now for [locale]: Egyptian in male forms reads as [egyptianMale].
+  static AppLanguage shown(Locale locale) {
+    final AppLanguage l = fromLocale(locale);
+    return l == egyptian && AppAssetLoader.gender == MemberGender.male ? egyptianMale : l;
+  }
 
   /// The language a clinic in [country] (ISO code, e.g. `EG`, `SA`) starts with: Egyptian for Egypt,
   /// Saudi for Saudi Arabia, standard Arabic for every other country (the Gulf and the rest).
@@ -27,8 +48,8 @@ enum AppLanguage {
     _ => AppLanguage.standard,
   };
 
-  /// The stored code of this language (`ar-EG`, `ar-SA`, `ar`, `en`).
-  String get tag => locale.toLanguageTag();
+  /// The stored code of this language (`ar-EG`, `ar-EG-male`, `ar-SA`, `ar`, `en`).
+  String get tag => _tag ?? locale.toLanguageTag();
 
   /// The language stored as [tag], or null for nothing or an unknown code.
   static AppLanguage? fromTag(String? tag) {
@@ -69,19 +90,29 @@ abstract class LanguageSwitcher {
   /// longer chooses it. Set once by the app.
   static Future<void> Function()? onUserChoice;
 
-  /// A person picked [locale] from the language list.
-  static Future<void> choose(BuildContext context, Locale locale) async {
+  /// A person picked [language] from the language list. For the member working (or picked on
+  /// the lock screen) it is saved to their account by [onMemberChoice].
+  static Future<void> choose(BuildContext context, AppLanguage language) async {
     await onUserChoice?.call();
-    await onMemberChoice?.call(locale);
+    await onMemberChoice?.call(language);
+    final MemberGender? form = language.form;
+    if (form != null) {
+      AppAssetLoader.gender = form;
+    }
     if (context.mounted) {
-      await switchTo(context, locale);
+      // Changing only the Egyptian forms keeps the locale: reload the words all the same.
+      await switchTo(context, language.locale);
     }
   }
+
+  /// True while a member's own (account) language is shown: the clinic's country no longer
+  /// picks the Arabic. Set by `MemberLanguage`.
+  static bool memberLanguageActive = false;
 
   /// Follows the clinic's country until a person picks a language on this PC: Egyptian for an
   /// Egyptian clinic, Saudi for a Saudi one, standard Arabic elsewhere.
   static Future<void> applyCountry(String? country, {required bool userChose}) async {
-    if (userChose || country == null || country.isEmpty) {
+    if (userChose || memberLanguageActive || country == null || country.isEmpty) {
       return;
     }
     final BuildContext? context = contextProvider?.call();
@@ -106,7 +137,7 @@ abstract class LanguageSwitcher {
 
   /// Remembers a language a person picked for the member working now (or the one chosen on the
   /// lock screen), so each person on this PC keeps their own. Set once by the app.
-  static Future<void> Function(Locale locale)? onMemberChoice;
+  static Future<void> Function(AppLanguage language)? onMemberChoice;
 
   /// Applies a member's wording at once: their gender (only the Egyptian Arabic forms change)
   /// and, when given, their own language. Reloads the words once, and only when something

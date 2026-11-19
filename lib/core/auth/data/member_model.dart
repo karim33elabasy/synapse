@@ -18,6 +18,7 @@ class MemberModel extends MemberEntity {
     required this.permissions,
     this.pinHash,
     this.orgId,
+    this.locale,
     super.gender,
     super.doctorId,
   });
@@ -47,6 +48,7 @@ class MemberModel extends MemberEntity {
           ? member['pin_hash'] as String
           : null,
       orgId: member['org_id'] as String?,
+      locale: member['locale'] as String?,
       gender: MemberGender.fromValue(member['gender'] as String?),
       doctorId: member['doctor_id'] as String?,
     );
@@ -59,6 +61,9 @@ class MemberModel extends MemberEntity {
 
   /// The member's clinic. Null only for rows saved before it was recorded.
   final String? orgId;
+
+  /// The member's account language (`members.locale`); null when never chosen.
+  final String? locale;
 
   CurrentMember toCurrent() => CurrentMember(
     memberId: id,

@@ -212,8 +212,9 @@ LEFT JOIN roles r ON r.id = m.role_id
         '${MemberSessionsCols.failedPinAttempts}, ${MemberSessionsCols.pinBlocked}, '
         '${MemberSessionsCols.needsPasswordChange}, ${MemberSessionsCols.signInName}, '
         '${MemberSessionsCols.roleKey}, ${MemberSessionsCols.permissions}, '
-        '${MemberSessionsCols.pinHash}, ${MemberSessionsCols.orgId}, ${MemberSessionsCols.gender}) '
-        'VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?)',
+        '${MemberSessionsCols.pinHash}, ${MemberSessionsCols.orgId}, ${MemberSessionsCols.gender}, '
+        '${MemberSessionsCols.locale}) '
+        'VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?)',
         <Object?>[
           member.id,
           member.id,
@@ -227,6 +228,7 @@ LEFT JOIN roles r ON r.id = m.role_id
           member.pinHash,
           member.orgId,
           member.gender?.value,
+          member.locale,
         ],
       );
     });

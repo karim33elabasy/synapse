@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
@@ -75,6 +76,9 @@ class _SynapseAppState extends State<SynapseApp> {
                 ? LockLayer(
                     navigatorContext: () => _router.routerDelegate.navigatorKey.currentContext,
                     backButtonDispatcher: _router.backButtonDispatcher,
+                    registration: getIt.isRegistered<RegistrationGate>()
+                        ? getIt<RegistrationGate>()
+                        : null,
                     onPersonPicked: getIt.isRegistered<MemberLanguage>()
                         ? (String id) => getIt<MemberLanguage>().follow(id)
                         : null,

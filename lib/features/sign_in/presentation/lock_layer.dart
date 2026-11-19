@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/manager/activity_monitor.dart';
 import 'package:synapse/core/auth/manager/draft_registry.dart';
 import 'package:synapse/core/auth/manager/idle_lock_cubit.dart';
+import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/widgets/app_activity_detector.dart';
@@ -24,10 +25,18 @@ class LockLayer extends StatefulWidget {
     this.navigatorContext,
     this.backButtonDispatcher,
     this.onPersonPicked,
+    this.registration,
     super.key,
   });
 
   final Widget child;
+
+  /// Whether this PC belongs to a clinic. While it is known not to (a new PC), the welcome
+  /// screens underneath do the first sign-in and the PC setup, so the lock screen stays away:
+  /// otherwise a new PC asked for the password on the lock screen, then a PIN, and then again
+  /// on the welcome screen. After the setup the person who signed in only chooses their PIN.
+  /// Null (tests) always locks.
+  final RegistrationGate? registration;
 
   /// A person was picked on the lock screen (before their PIN): the app shows their language
   /// and their male or female forms at once.
@@ -99,7 +108,7 @@ class _LockLayerState extends State<LockLayer> {
       return false;
     }
     final SessionState s = context.read<SessionBloc>().state;
-    if (s is SessionUnlocked) {
+    if (s is SessionUnlocked || _newPc) {
       return false;
     }
     _lock?.back(s is SessionLocked ? s.members : const []);
@@ -141,6 +150,12 @@ class _LockLayerState extends State<LockLayer> {
 
   SessionState? _previous;
 
+  /// A PC known not to belong to a clinic yet: the welcome screens are showing.
+  bool get _newPc {
+    final RegistrationGate? gate = widget.registration;
+    return gate != null && gate.isKnown && !gate.isRegistered;
+  }
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocListener(
@@ -169,56 +184,66 @@ class _LockLayerState extends State<LockLayer> {
           },
         ),
       ],
-      child: BlocBuilder<SessionBloc, SessionState>(
-        builder: (BuildContext context, SessionState state) {
-          final bool locked = state is! SessionUnlocked;
-          return DraftScope(
-            registry: _drafts,
-            child: CallbackShortcuts(
-              // Lock and switch user work from anywhere, also with a sheet open.
-              bindings: <ShortcutActivator, VoidCallback>{
-                const SingleActivator(LogicalKeyboardKey.keyL, control: true): () {
-                  if (!locked) {
-                    context.read<SessionBloc>().add(const LockRequested());
-                  }
-                },
-                const SingleActivator(LogicalKeyboardKey.keyL, control: true, shift: true): () {
-                  final BuildContext? nav = widget.navigatorContext?.call();
-                  if (!locked && nav != null) {
-                    switchUser(nav);
-                  }
-                },
+      child: ListenableBuilder(
+        listenable: widget.registration ?? _noGate,
+        builder: (BuildContext context, Widget? _) => _layer(context),
+      ),
+    );
+  }
+
+  static final Listenable _noGate = ValueNotifier<int>(0);
+
+  Widget _layer(BuildContext context) {
+    return BlocBuilder<SessionBloc, SessionState>(
+      builder: (BuildContext context, SessionState state) {
+        final bool unlocked = state is SessionUnlocked;
+        final bool locked = !unlocked && !_newPc;
+        return DraftScope(
+          registry: _drafts,
+          child: CallbackShortcuts(
+            // Lock and switch user work from anywhere, also with a sheet open.
+            bindings: <ShortcutActivator, VoidCallback>{
+              const SingleActivator(LogicalKeyboardKey.keyL, control: true): () {
+                if (unlocked) {
+                  context.read<SessionBloc>().add(const LockRequested());
+                }
               },
-              child: AppActivityDetector(
-                onActivity: _monitor.poke,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    ExcludeSemantics(excluding: locked, child: widget.child),
-                    if (locked)
-                      Positioned.fill(
-                        child: BlocProvider<LockCubit>.value(
-                          value: _lock!,
-                          // The app's navigator (and its overlay) is below this layer, so the
-                          // lock screen brings its own navigator, and with it an overlay, for
-                          // menus (the language picker), tooltips and text selection.
-                          child: Navigator(
-                            onGenerateRoute: (RouteSettings settings) => PageRouteBuilder<void>(
-                              settings: settings,
-                              transitionDuration: Duration.zero,
-                              reverseTransitionDuration: Duration.zero,
-                              pageBuilder: (_, _, _) => const LockOverlay(),
-                            ),
+              const SingleActivator(LogicalKeyboardKey.keyL, control: true, shift: true): () {
+                final BuildContext? nav = widget.navigatorContext?.call();
+                if (unlocked && nav != null) {
+                  switchUser(nav);
+                }
+              },
+            },
+            child: AppActivityDetector(
+              onActivity: _monitor.poke,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  ExcludeSemantics(excluding: locked, child: widget.child),
+                  if (locked)
+                    Positioned.fill(
+                      child: BlocProvider<LockCubit>.value(
+                        value: _lock!,
+                        // The app's navigator (and its overlay) is below this layer, so the
+                        // lock screen brings its own navigator, and with it an overlay, for
+                        // menus (the language picker), tooltips and text selection.
+                        child: Navigator(
+                          onGenerateRoute: (RouteSettings settings) => PageRouteBuilder<void>(
+                            settings: settings,
+                            transitionDuration: Duration.zero,
+                            reverseTransitionDuration: Duration.zero,
+                            pageBuilder: (_, _, _) => const LockOverlay(),
                           ),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

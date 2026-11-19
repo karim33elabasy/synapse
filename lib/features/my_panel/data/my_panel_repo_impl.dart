@@ -72,4 +72,24 @@ class MyPanelRepoImpl with RepoExecutor implements MyPanelRepo {
       return unit;
     });
   }
+
+  @override
+  Future<Either<Failure, Unit>> setMyLanguage({required SetMyLanguageParams params}) {
+    return execute<Unit>(() async {
+      final SupabaseClient? client = pool.clientFor(params.memberId);
+      if (client == null) {
+        throw const NoActiveMemberException();
+      }
+      await client
+          .rpc('set_my_language', params: <String, dynamic>{'p_language': params.tag})
+          .timeout(timeout);
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal(
+          'UPDATE ${Tables.memberSessions} SET ${MemberSessionsCols.locale} = ? WHERE id = ?',
+          <Object?>[params.tag, params.memberId],
+        );
+      });
+      return unit;
+    });
+  }
 }

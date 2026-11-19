@@ -140,7 +140,7 @@ class MyPanelScreen extends StatelessWidget {
   }
 
   Widget _language(BuildContext context, MyPanelState state, MyProfile p) {
-    final AppLanguage current = AppLanguage.fromLocale(context.locale);
+    final AppLanguage current = AppLanguage.shown(context.locale);
     final MemberGender? shown = state.savingGender ?? p.gender;
     return _section(context, AuthStrings.panelLanguageTitle.tr(), <Widget>[
       AppSelect<AppLanguage>(
@@ -153,7 +153,7 @@ class MyPanelScreen extends StatelessWidget {
         help: AuthStrings.panelLanguageHelp.tr(),
         onChanged: (AppLanguage l) {
           if (l != current) {
-            LanguageSwitcher.choose(context, l.locale);
+            LanguageSwitcher.choose(context, l);
           }
         },
       ),
