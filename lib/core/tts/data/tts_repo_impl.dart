@@ -43,12 +43,23 @@ abstract class TtsAssets {
   static const String tashkeelMaps = 'assets/tts/libtashkeel.maps.json';
 }
 
+/// Automatic tashkeel through the engine. It never stops a call: when it fails or takes too long
+/// the text is read as written (names come fully marked from the names dictionary anyway).
 class _EngineDiacritizer implements Diacritizer {
   const _EngineDiacritizer(this.engine);
   final TtsEngine engine;
 
+  static const Duration _limit = Duration(seconds: 8);
+
   @override
-  Future<String> diacritize(String text) => engine.diacritize(text);
+  Future<String> diacritize(String text) async {
+    try {
+      return await engine.diacritize(text).timeout(_limit);
+    } on Object catch (e) {
+      AppLogger.warn('tts: tashkeel skipped (${e.runtimeType}: $e)');
+      return text;
+    }
+  }
 }
 
 class TtsRepoImpl with RepoExecutor implements TtsRepo {
@@ -78,6 +89,9 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
   Future<void>? _starting;
   bool _hasTashkeel = false;
   bool _cancel = false;
+
+  /// Tries of one voice package before giving up (with waits of 3–15 s: about 10 minutes).
+  static const int _maxDownloadAttempts = 45;
 
   // Built once from the assets; the dictionary again after a correction.
   String? _namesJson;
@@ -206,20 +220,41 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
             clearMessage: true,
           ),
         );
-        await store.download(
-          v,
-          cancelled: () => _cancel,
-          onInstalling: () {
-            AppLogger.warn('tts: ${v.id} downloaded, checking and unpacking');
-            _emit(_status.copyWith(phase: TtsPhase.installing, clearMessage: true));
-          },
-          onProgress: (double p) => _emit(
-            _status.copyWith(
-              phase: TtsPhase.downloading,
-              progress: total == 0 ? 0 : (done + p * v.archiveBytes) / total,
-            ),
-          ),
-        );
+        // A dropped connection (Wi-Fi lost, the app sent to the background) is retried: the
+        // download continues from the bytes it already has, so nothing is downloaded twice.
+        for (int attempt = 1; ; attempt++) {
+          try {
+            await store.download(
+              v,
+              cancelled: () => _cancel,
+              onInstalling: () {
+                AppLogger.warn('tts: ${v.id} downloaded, checking and unpacking');
+                _emit(_status.copyWith(phase: TtsPhase.installing, clearMessage: true));
+              },
+              onProgress: (double p) => _emit(
+                _status.copyWith(
+                  phase: TtsPhase.downloading,
+                  progress: total == 0 ? 0 : (done + p * v.archiveBytes) / total,
+                ),
+              ),
+            );
+            break;
+          } on Object catch (e) {
+            final bool net = e is SocketException || e is HttpException || e is TimeoutException;
+            if (!net || _cancel || attempt >= _maxDownloadAttempts) {
+              rethrow;
+            }
+            final Duration wait = Duration(seconds: (attempt * 3).clamp(3, 15));
+            AppLogger.warn(
+              'tts: ${v.id} download stopped ($e), continuing in ${wait.inSeconds} s '
+              '(${await store.partialBytes(v) ~/ 1048576} MB kept)',
+            );
+            await Future<void>.delayed(wait);
+            if (_cancel) {
+              throw const VoiceDownloadCancelled();
+            }
+          }
+        }
         done += v.archiveBytes;
       }
     } on VoiceDownloadCancelled {
@@ -337,6 +372,31 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
     return AudioMix.wav(mixed, volume: s.volume);
   }
 
+  Uint8List _chimeOnly(TtsSettings s) =>
+      AudioMix.wav(AudioMix.announcement(phrases: const <Pcm>[], chime: true), volume: s.volume);
+
+  /// Renders [phrases]; when the voice fails the chime still plays (people look at the screen)
+  /// and the reason goes to the log and the voice card.
+  Future<Uint8List?> _renderOrChime(
+    List<SpeechPhrase> phrases,
+    TtsSettings s, {
+    required bool chime,
+    required int repeat,
+  }) async {
+    final Stopwatch watch = Stopwatch()..start();
+    try {
+      final Uint8List? wav = await _render(phrases, s, chime: chime, repeat: repeat);
+      AppLogger.warn(
+        'tts: announcement ready in ${watch.elapsedMilliseconds} ms '
+        '(${wav?.length ?? 0} bytes)',
+      );
+      return wav;
+    } on Object catch (e, trace) {
+      _onSpeakError(e, trace);
+      return chime ? _chimeOnly(s) : null;
+    }
+  }
+
   /// A queued call failed to render or play: log the real reason and show it on the voice card,
   /// instead of going quiet after the chime.
   void _onSpeakError(Object e, StackTrace trace) {
@@ -358,21 +418,26 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       if (!s.enabled || !engine.isSupported) {
         return const Right<Failure, void>(null);
       }
+      AppLogger.warn('tts: call ${facts.ticket} (voice ${_status.phase.name})');
       if (!_status.isReady) {
         // No voice yet: the chime still makes people look at the screen.
         if (s.chime) {
-          unawaited(
-            announcer.enqueue(
-              () async => AudioMix.wav(
-                AudioMix.announcement(phrases: const <Pcm>[], chime: true),
-                volume: s.volume,
-              ),
-            ),
-          );
+          unawaited(announcer.enqueue(() async => _chimeOnly(s)).catchError(_onSpeakError));
         }
         return const Left<Failure, void>(TtsFailure(TtsErrorKeys.noVoice));
       }
-      final SpeechPipeline pipeline = await _pipeline(s);
+      final SpeechPipeline pipeline;
+      try {
+        pipeline = await _pipeline(s);
+      } on Object catch (e, trace) {
+        _onSpeakError(e, trace);
+        if (s.chime) {
+          unawaited(announcer.enqueue(() async => _chimeOnly(s)).catchError(_onSpeakError));
+        }
+        return Left<Failure, void>(
+          TtsFailure(TtsErrorKeys.speak, detail: e.runtimeType.toString()),
+        );
+      }
       // Genders the file does not give are guessed from the first names (الأستاذة, دكتورة).
       final CallFacts f = facts.copyWith(
         gender: facts.gender == SpokenGender.unknown ? _dictionary!.genderOf(facts.name) : null,
@@ -389,14 +454,21 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       _clearSpeakError();
       unawaited(
         announcer
-            .enqueue(
-              () async => _render(await pipeline.plan(text), s, chime: s.chime, repeat: s.repeat),
-              key: 'call:${f.ticket}:${f.name}',
-            )
+            .enqueue(() async {
+              final List<SpeechPhrase> phrases;
+              try {
+                phrases = await pipeline.plan(text);
+              } on Object catch (e, trace) {
+                _onSpeakError(e, trace);
+                return s.chime ? _chimeOnly(s) : null;
+              }
+              return _renderOrChime(phrases, s, chime: s.chime, repeat: s.repeat);
+            }, key: 'call:${f.ticket}:${f.name}')
             .catchError(_onSpeakError),
       );
       return const Right<Failure, void>(null);
-    } on Object catch (e) {
+    } on Object catch (e, trace) {
+      _onSpeakError(e, trace);
       return Left<Failure, void>(TtsFailure(TtsErrorKeys.speak, detail: e.runtimeType.toString()));
     }
   }
@@ -425,13 +497,18 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       unawaited(
         announcer
             .enqueue(
-              () =>
-                  _render(phrases, s, chime: options.chime ?? s.chime, repeat: options.repeat ?? 1),
+              () => _renderOrChime(
+                phrases,
+                s,
+                chime: options.chime ?? s.chime,
+                repeat: options.repeat ?? 1,
+              ),
             )
             .catchError(_onSpeakError),
       );
       return Right<Failure, SpokenText>(_spokenOf(phrases));
-    } on Object catch (e) {
+    } on Object catch (e, trace) {
+      _onSpeakError(e, trace);
       return Left<Failure, SpokenText>(
         TtsFailure(TtsErrorKeys.speak, detail: e.runtimeType.toString()),
       );

@@ -29,24 +29,78 @@ class SherpaTtsEngine implements TtsEngine {
   @override
   bool get isSupported => true;
 
+  /// Replies still awaited; failed at once when the worker dies (a native crash or an uncaught
+  /// error), so a call never waits forever with no sound and no log.
+  final Set<Completer<Object?>> _pending = <Completer<Object?>>{};
+  ReceivePort? _deaths;
+
   Future<SendPort> _ensure() {
     if (_port != null) {
       return Future<SendPort>.value(_port);
     }
     return _starting ??= () async {
       final ReceivePort ready = ReceivePort();
-      _isolate = await Isolate.spawn<SendPort>(_main, ready.sendPort, debugName: 'tts');
+      final ReceivePort deaths = ReceivePort();
+      _deaths = deaths;
+      deaths.listen(
+        (Object? why) => _died(why is List && why.isNotEmpty ? '${why.first}' : 'exited'),
+      );
+      _isolate = await Isolate.spawn<SendPort>(
+        _main,
+        ready.sendPort,
+        debugName: 'tts',
+        onError: deaths.sendPort,
+        onExit: deaths.sendPort,
+      );
       final SendPort p = await ready.first as SendPort;
       _port = p;
       return p;
     }();
   }
 
+  void _died(String why) {
+    warn?.call('tts: the voice worker stopped ($why)');
+    _isolate = null;
+    _port = null;
+    _starting = null;
+    _deaths?.close();
+    _deaths = null;
+    for (final Completer<Object?> c in _pending.toList()) {
+      if (!c.isCompleted) {
+        c.completeError(TtsEngineException('the voice worker stopped: $why'));
+      }
+    }
+    _pending.clear();
+  }
+
+  /// How long one request may take before it is treated as failed.
+  static Duration _limitOf(Object? op) => switch (op) {
+    'load' => const Duration(minutes: 3),
+    'synth' => const Duration(seconds: 60),
+    _ => const Duration(seconds: 20),
+  };
+
   Future<Object?> _call(Map<String, Object?> msg) async {
     final SendPort p = await _ensure();
     final ReceivePort reply = ReceivePort();
+    final Completer<Object?> done = Completer<Object?>();
+    _pending.add(done);
+    reply.listen((Object? v) {
+      if (!done.isCompleted) {
+        done.complete(v);
+      }
+    });
     p.send(<String, Object?>{...msg, 'reply': reply.sendPort});
-    final Object? r = await reply.first;
+    final Object? r;
+    try {
+      r = await done.future.timeout(
+        _limitOf(msg['op']),
+        onTimeout: () => throw TtsEngineException('the voice took too long (${msg['op']})'),
+      );
+    } finally {
+      _pending.remove(done);
+      reply.close();
+    }
     if (r is Map && r['error'] != null) {
       // Only a missing voice or empty text is a skip (StateError); anything else is a real
       // failure that must reach the screen and the log, not be skipped silently.
@@ -129,6 +183,8 @@ class SherpaTtsEngine implements TtsEngine {
         // The isolate is killed below anyway.
       }
     }
+    _deaths?.close();
+    _deaths = null;
     _isolate?.kill(priority: Isolate.immediate);
     _isolate = null;
     _port = null;

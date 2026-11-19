@@ -51,7 +51,12 @@ class ModelStore {
         : VoiceFiles(files: files, kind: v.kind, speaker: v.speaker, tuning: v.tuning);
   }
 
-  /// Downloads [pack] with progress (0–1), checks it and installs it.
+  /// No data for this long means the connection is dead (the tablet slept or the app was paused).
+  static const Duration idleLimit = Duration(seconds: 30);
+
+  /// Downloads [pack] with progress (0–1), checks it and installs it. A download that stops
+  /// (network lost, app sent to the background) keeps what it got: the next call continues from
+  /// there with an HTTP Range request instead of starting again from zero.
   Future<void> download(
     TtsVoicePack pack, {
     void Function(double progress)? onProgress,
@@ -61,19 +66,32 @@ class ModelStore {
     final Directory base = await root();
     await base.create(recursive: true);
     final File tmp = File(p.join(base.path, '${pack.folder}.download'));
-    final HttpClient http = _client();
+    final HttpClient http = _client()..connectionTimeout = idleLimit;
+    bool keepPart = true;
     try {
+      int have = await tmp.exists() ? await tmp.length() : 0;
+      if (have >= pack.archiveBytes) {
+        have = 0; // a stale or oversized part: start again
+      }
       final HttpClientRequest req = await http.getUrl(pack.url);
+      if (have > 0) {
+        req.headers.set(HttpHeaders.rangeHeader, 'bytes=$have-');
+      }
       final HttpClientResponse res = await req.close();
-      if (res.statusCode != HttpStatus.ok) {
+      final bool resumed = have > 0 && res.statusCode == HttpStatus.partialContent;
+      if (res.statusCode != HttpStatus.ok && !resumed) {
         throw HttpException('HTTP ${res.statusCode}', uri: pack.url);
       }
-      final int total = res.contentLength > 0 ? res.contentLength : pack.archiveBytes;
-      final IOSink sink = tmp.openWrite();
-      int got = 0;
+      if (!resumed) {
+        have = 0;
+      }
+      final int total = pack.archiveBytes;
+      final IOSink sink = tmp.openWrite(mode: resumed ? FileMode.append : FileMode.write);
+      int got = have;
       try {
-        await for (final List<int> chunk in res) {
+        await for (final List<int> chunk in res.timeout(idleLimit)) {
           if (cancelled?.call() ?? false) {
+            keepPart = false;
             throw const VoiceDownloadCancelled();
           }
           sink.add(chunk);
@@ -81,18 +99,29 @@ class ModelStore {
           onProgress?.call(total == 0 ? 0 : (got / total).clamp(0, 1).toDouble());
         }
       } finally {
+        await sink.flush();
         await sink.close();
+      }
+      if (got < total) {
+        throw HttpException('download stopped at $got of $total bytes', uri: pack.url);
       }
       // Checking and unpacking a large archive takes a while on a tablet: say so instead of
       // leaving the bar at 100%.
       onInstalling?.call();
+      keepPart = false;
       await installArchive(pack, tmp.path);
     } finally {
       http.close(force: true);
-      if (await tmp.exists()) {
+      if (!keepPart && await tmp.exists()) {
         await tmp.delete();
       }
     }
+  }
+
+  /// Bytes of [pack] already downloaded by an earlier, interrupted download.
+  Future<int> partialBytes(TtsVoicePack pack) async {
+    final File tmp = File(p.join((await root()).path, '${pack.folder}.download'));
+    return await tmp.exists() ? tmp.length() : 0;
   }
 
   /// Checks [archivePath] against [pack] and unpacks the files it lists (off the UI thread).

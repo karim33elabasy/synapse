@@ -222,3 +222,23 @@ official onnxruntime 1.22.0 dylib, which `macos/Podfile` installs:
   `OrtGetApiBase()` once at launch (declared in `Runner-Bridging-Header.h`), which keeps it linked
   and exported, and Dart finds it with `DynamicLibrary.process()`. If it can't be found, the voices
   still speak without automatic tashkeel.
+
+## Putting the voice on a test tablet from the Mac (no download on the tablet)
+
+The voice (about 120 MB) is downloaded once on the Mac into `~/.cache/synapse-tts`, checked, unpacked,
+and copied into the app on the device already unpacked. It needs a debug build on the device
+(`flutter run`), because it copies with `adb shell run-as`.
+
+```bash
+dart run tool/push_tts_voice.dart -s R52N80B5KRY
+```
+
+`--all` copies every voice package, `--mac` also puts it in this Mac's own app (macOS build). Run it
+again after the app is uninstalled (a reinstall wipes the app's files). Then restart the app.
+
+## Download on the clinic's PCs
+
+A download that stops (Wi-Fi lost, the app sent to the background) keeps what it got and
+continues from there (HTTP Range), retrying by itself for about ten minutes; after that the voice
+card's Download button continues it. The download runs inside the app: on Android it pauses while the
+app is in the background and continues when the app is back on screen.

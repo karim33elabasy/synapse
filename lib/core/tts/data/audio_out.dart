@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_soloud/flutter_soloud.dart';
+import 'package:synapse/core/utils/app_logger.dart';
 
 /// Plays a finished WAV on the PC's speaker and completes when it has finished (or was stopped).
 abstract class AudioOut {
@@ -21,7 +22,13 @@ class SoloudAudioOut implements AudioOut {
   Future<SoLoud> _engine() async {
     final SoLoud s = SoLoud.instance;
     if (!s.isInitialized) {
-      await s.init();
+      final Stopwatch w = Stopwatch()..start();
+      // A speaker that cannot be opened must fail the call with a reason, not hang the queue.
+      await s.init().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw TimeoutException('the speaker did not open'),
+      );
+      AppLogger.warn('tts: speaker opened in ${w.elapsedMilliseconds} ms');
     }
     return s;
   }
@@ -36,6 +43,7 @@ class SoloudAudioOut implements AudioOut {
     _done = done;
     _handle = s.play(src);
     final Duration length = s.getLength(src);
+    AppLogger.warn('tts: playing ${length.inMilliseconds} ms (volume ${s.getGlobalVolume()})');
     // Ends at the sound's length (plus a little for the device buffer), or earlier on stop().
     final Timer t = Timer(length + const Duration(milliseconds: 150), () {
       if (!done.isCompleted) {

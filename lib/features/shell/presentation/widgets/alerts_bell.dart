@@ -230,7 +230,16 @@ class _VoiceDownloadRow extends StatelessWidget {
                 style: context.type.bodyStrong.copyWith(color: c.textPrimary),
               ),
               const SizedBox(height: AppSizes.s8),
-              LinearProgressIndicator(value: downloading ? st.progress : null),
+              // Explicit colours: the theme's default track is close to the bar's colour, so a
+              // determinate bar read as full from the start.
+              LinearProgressIndicator(
+                key: const ValueKey<String>('voice_download_progress'),
+                value: downloading ? st.progress.clamp(0, 1).toDouble() : null,
+                minHeight: AppSizes.s4,
+                color: c.primary,
+                backgroundColor: c.surfaceSunken,
+                borderRadius: BorderRadius.circular(AppSizes.s4),
+              ),
               if (downloading && cubit.canCancelDownload)
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
