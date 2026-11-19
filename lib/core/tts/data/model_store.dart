@@ -56,6 +56,7 @@ class ModelStore {
     TtsVoicePack pack, {
     void Function(double progress)? onProgress,
     bool Function()? cancelled,
+    void Function()? onInstalling,
   }) async {
     final Directory base = await root();
     await base.create(recursive: true);
@@ -82,6 +83,9 @@ class ModelStore {
       } finally {
         await sink.close();
       }
+      // Checking and unpacking a large archive takes a while on a tablet: say so instead of
+      // leaving the bar at 100%.
+      onInstalling?.call();
       await installArchive(pack, tmp.path);
     } finally {
       http.close(force: true);

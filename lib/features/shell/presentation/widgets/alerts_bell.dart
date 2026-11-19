@@ -50,8 +50,8 @@ class AlertsBell extends StatelessWidget {
         ),
         if (unread == 0 && busy)
           PositionedDirectional(
-            top: 4,
-            end: 4,
+            top: 10,
+            end: 11,
             child: IgnorePointer(
               child: Container(
                 key: const ValueKey<String>('voice_download_badge'),
@@ -224,6 +224,8 @@ class _VoiceDownloadRow extends StatelessWidget {
                     ? TtsStrings.statusDownloading.tr(
                         args: <String>['${(st.progress * 100).round()}'],
                       )
+                    : st.phase == TtsPhase.installing
+                    ? TtsStrings.statusInstalling.tr()
                     : TtsStrings.statusLoading.tr(),
                 style: context.type.bodyStrong.copyWith(color: c.textPrimary),
               ),

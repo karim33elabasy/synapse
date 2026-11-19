@@ -150,6 +150,8 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       final VoiceFiles? ar = await _voiceFiles(TtsLang.ar, s.arabicVoice, installed);
       final VoiceFiles? en = await _voiceFiles(TtsLang.en, s.englishVoice, installed);
       _emit(_status.copyWith(phase: TtsPhase.loading, installed: installed, clearMessage: true));
+      final Stopwatch loadTime = Stopwatch()..start();
+      AppLogger.warn('tts: loading voices (ar: ${ar != null}, en: ${en != null})');
       await engine.load(
         EngineFiles(
           arabic: ar,
@@ -159,6 +161,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
         ),
       );
       _hasTashkeel = true;
+      AppLogger.warn('tts: voices loaded in ${loadTime.elapsedMilliseconds} ms');
       _emit(
         _status.copyWith(
           phase: ar == null ? TtsPhase.missing : TtsPhase.ready,
@@ -205,6 +208,10 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
         await store.download(
           v,
           cancelled: () => _cancel,
+          onInstalling: () {
+            AppLogger.warn('tts: ${v.id} downloaded, checking and unpacking');
+            _emit(_status.copyWith(phase: TtsPhase.installing, clearMessage: true));
+          },
           onProgress: (double p) => _emit(
             _status.copyWith(
               phase: TtsPhase.downloading,
