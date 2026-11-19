@@ -50,8 +50,17 @@ against the Master Plan.
 
 ## Clarifications
 
-None yet. Items that would normally need a question are decided in Assumptions, with sensible defaults for
-Egyptian clinics.
+### Session 2026-11-19 (planning brief)
+
+- Q: How does one guide suit every kind of Egyptian clinic? → A: Page 1 ends with "What kind of clinic is this?":
+  one doctor, polyclinic, dental centre, sessions (physio, laser), big centre with a cashier, charity clinic, or
+  something else. The answer only pre-selects the recommended answer on later pages (when the patient pays, who
+  collects, booking style, who records the visit, follow-ups, arrival slip, staff to add). Every value stays
+  changeable (FR-032).
+- Q: Which staff flows must work without hand-built roles? → A: Two role presets are added, room assistant (checks in,
+  calls, records the visit, no money) and cashier (collects and closes the drawer only) (FR-033).
+- Q: Does "Start for real" need the internet? → A: No. Practice runs on a copy of the PC's own data that never syncs,
+  so nothing reaches the server or other PCs, and "Start for real" works offline.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -326,8 +335,8 @@ booking, ticket, visit, invoice, payment or cash entry remains, and no human num
 - **Two people set up at once** on two PCs (for example the owner on prices and the manager on staff): pages are
   independent and both are saved. Progress shows the union after sync.
 - **Setup done offline:** every page that only writes clinic data works offline and syncs later.
-  - These steps need the internet: adding staff (it creates accounts), adding a branch over the licence check, and the
-    final "Start for real" cleanup on the server.
+  - These steps need the internet: adding staff (it creates accounts), branch changes (the licence and code checks),
+    and the logo upload. "Start for real" works offline.
   - When they are offline the page says "Needs the internet" and keeps the input.
 - **A clinic migrated from another system** with data already imported: setup checks show those pages as done. The
   practice run is offered but not required.
@@ -339,8 +348,8 @@ booking, ticket, visit, invoice, payment or cash entry remains, and no human num
   collecting follow the licence rules (slice 008).
 - **A member opens the guide on a PC whose branch is turned off:** the guide shows only clinic-wide pages and explains
   why.
-- **Practice data on a PC that goes offline** before "Start for real": the cleanup runs on that PC when it comes back,
-  before any real work is shown.
+- **Practice data on a PC that goes offline** before "Start for real": practice never leaves the PC, so there is
+  nothing to clean elsewhere. A PC that closes during practice opens on the real data next time and drops the copy.
 - **The old pre-registration test patients** (the one-time notice that existed before this slice) are handled by the
   same practice cleanup, so there is one way to clear test data.
 
@@ -436,11 +445,16 @@ booking, ticket, visit, invoice, payment or cash entry remains, and no human num
 - **FR-028**: Every page MUST work in Arabic (Egyptian male and female address, Saudi, standard) and English, in RTL
   and LTR, on desktop and tablet. All text MUST come from the approved glossary.
 - **FR-029**: Pages that write clinic data MUST work offline and sync. Steps that need the server must say "Needs the
-  internet" and keep the input: creating staff accounts, the licence check for a new branch, and the final server
-  clean-up.
+  internet" and keep the input: creating staff accounts, branch changes, and the logo upload.
 - **FR-030**: Every setting chosen in the guide MUST be the same setting shown in Settings. The guide MUST NOT create a
   second copy of any setting.
 - **FR-031**: Every page MUST be findable by the Settings search (existing) under its plain name.
+- **FR-032**: The identity page MUST ask "What kind of clinic is this?" with seven picture choices. The answer MUST
+  pre-select the recommended answer on later pages when the clinic has not saved its own, MUST NOT overwrite a saved
+  value, and MUST be changeable later.
+- **FR-033**: The system MUST offer two more role presets, room assistant (no money permissions) and cashier (money
+  only), described in one line each on the staff page, and the staff page MUST suggest which roles to add for the
+  chosen kind of clinic.
 
 ### Key Entities
 

@@ -1,0 +1,92 @@
+{
+  "comment": "Clinic situation recipes (research.md §1.3, R4). Dart ClinicRecipe and the quickstart read the same file. A value here is only what a page pre-selects when the clinic has not saved its own.",
+  "kinds": ["solo", "polyclinic", "dental", "sessions", "with_cashier", "charity", "other"],
+  "recipes": {
+    "solo": {
+      "fee_due": "arrival",
+      "collector": "front",
+      "policy": "booking_order",
+      "period_max": 30,
+      "periods": [{"key": "evening", "from": "17:00", "to": "22:00"}],
+      "work_mode": "reception_all",
+      "follow_up": {"mode": "auto", "days": 14, "fee": "free"},
+      "print_slip_on_arrival": true,
+      "staff": [{"role": "room_assistant", "count": 1}]
+    },
+    "polyclinic": {
+      "fee_due": "arrival",
+      "collector": "front",
+      "policy": "period",
+      "period_max": 20,
+      "periods": [
+        {"key": "morning", "from": "10:00", "to": "14:00"},
+        {"key": "evening", "from": "17:00", "to": "22:00"}
+      ],
+      "work_mode": "reception_all",
+      "follow_up": {"mode": "auto", "days": 14, "fee": "free"},
+      "print_slip_on_arrival": true,
+      "staff": [{"role": "receptionist", "count": 2}, {"role": "branch_manager", "per_extra_branch": 1}]
+    },
+    "dental": {
+      "fee_due": "visit",
+      "collector": "front",
+      "policy": "fixed_time",
+      "slot_minutes": 30,
+      "work_mode": "doctor_records",
+      "follow_up": {"mode": "doctor_decides", "days": 30, "fee": "paid"},
+      "print_slip_on_arrival": false,
+      "staff": [{"role": "receptionist", "count": 1}, {"role": "room_assistant", "per_doctors": 2}]
+    },
+    "sessions": {
+      "fee_due": "arrival",
+      "collector": "front",
+      "policy": "fixed_time",
+      "slot_minutes": 45,
+      "work_mode": "reception_all",
+      "follow_up": {"mode": "none"},
+      "print_slip_on_arrival": false,
+      "staff": [{"role": "receptionist", "count": 1}]
+    },
+    "with_cashier": {
+      "fee_due": "arrival",
+      "collector": "cashier",
+      "policy": "period",
+      "period_max": 25,
+      "periods": [
+        {"key": "morning", "from": "09:00", "to": "14:00"},
+        {"key": "evening", "from": "17:00", "to": "21:00"}
+      ],
+      "work_mode": "doctor_records",
+      "follow_up": {"mode": "auto", "days": 7, "fee": "free"},
+      "print_slip_on_arrival": true,
+      "staff": [{"role": "receptionist", "count": 1}, {"role": "cashier", "count": 1}]
+    },
+    "charity": {
+      "fee_due": "arrival",
+      "collector": "front",
+      "policy": "walk_in",
+      "work_mode": "reception_all",
+      "follow_up": {"mode": "none"},
+      "print_slip_on_arrival": true,
+      "staff": [{"role": "receptionist", "count": 1}]
+    },
+    "other": {
+      "fee_due": "arrival",
+      "collector": "front",
+      "policy": "fixed_time",
+      "slot_minutes": 30,
+      "work_mode": "reception_all",
+      "follow_up": {"mode": "auto", "days": 14, "fee": "free"},
+      "print_slip_on_arrival": true,
+      "staff": [{"role": "receptionist", "count": 1}]
+    }
+  },
+  "cases": [
+    {"name": "saved value wins over the recipe", "kind": "dental", "saved": {"fee_due": "arrival"}, "expect": {"fee_due": {"value": "arrival", "recommended": false}}},
+    {"name": "recipe pre-selects when nothing saved", "kind": "dental", "saved": {}, "expect": {"fee_due": {"value": "visit", "recommended": true}}},
+    {"name": "no kind yet uses other", "kind": null, "saved": {}, "expect": {"policy": {"value": "fixed_time", "recommended": true}}},
+    {"name": "polyclinic with three branches suggests two branch managers", "kind": "polyclinic", "branches": 3, "doctors": 6, "expect_staff": [{"role": "receptionist", "count": 2}, {"role": "branch_manager", "count": 2}]},
+    {"name": "dental with five doctors suggests three room assistants", "kind": "dental", "branches": 1, "doctors": 5, "expect_staff": [{"role": "receptionist", "count": 1}, {"role": "room_assistant", "count": 3}]},
+    {"name": "with_cashier flags reception without billing.collect", "kind": "with_cashier", "expect_collector_role": "cashier"}
+  ]
+}
