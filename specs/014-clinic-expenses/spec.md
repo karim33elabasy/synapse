@@ -184,7 +184,7 @@ income, expenses, net, and per-category totals, per branch and in total.
    counted.
 4. **Given** slice 015 is not built yet, **When** the page shows, **Then** a "Doctors' shares" line says "Coming with
    doctor accounts" instead of a number, so nobody mistakes the figure for profit after doctors.
-5. **Given** a member without `reports.view` (or `cash.oversee`), **When** she opens the app, **Then** the month page is
+5. **Given** a member without `cash.oversee`, **When** she opens the app, **Then** the month page is
    not offered.
 
 ---
@@ -314,7 +314,7 @@ the photo uploads by itself, and another PC can open it.
   - net income;
   - the same figures for last month.
 
-  It MUST be shown to members with `reports.view` or `cash.oversee`.
+  It MUST be shown to members with `cash.oversee` (the owner has every permission).
 - **FR-023**: The month page MUST show a "Doctors' shares" line marked as coming with doctor accounts (slice 015), so
   the net is not read as profit after doctors.
 - **FR-024**: Every total MUST be worked out from the rows (never stored) and MUST match the sum of the expenses listed
