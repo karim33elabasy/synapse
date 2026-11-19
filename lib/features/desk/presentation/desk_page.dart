@@ -870,32 +870,63 @@ class _DeskPageState extends State<DeskPage> {
         // As many cards per row as fit at a readable width; one doctor fills a narrow screen.
         final int perRow = (box.maxWidth / _cardMinWidth).floor().clamp(1, s.doctors.length);
         final double cardWidth = (box.maxWidth - AppSizes.s12 * (perRow - 1)) / perRow;
+        // Three named zones (reception feedback: "everything runs into everything"): the doctors,
+        // the receptionist's work, and the money of the day.
+        final Widget doctors = _Zone(
+          key: const ValueKey<String>('desk_zone_doctors'),
+          title: DeskStrings.deskZoneDoctors.tr(),
+          icon: AppIcons.doctors,
+          child: Wrap(
+            spacing: AppSizes.s12,
+            runSpacing: AppSizes.s12,
+            children: <Widget>[
+              for (final DoctorLite d in s.doctors)
+                SizedBox(
+                  width: cardWidth.clamp(0, _cardMaxWidth).toDouble(),
+                  child: _card(s, state, d),
+                ),
+            ],
+          ),
+        );
+        final Widget workZone = _Zone(
+          key: const ValueKey<String>('desk_zone_work'),
+          title: DeskStrings.deskZoneWork.tr(),
+          icon: AppIcons.tasks,
+          child: _column(work),
+        );
+        final Widget moneyZone = _Zone(
+          key: const ValueKey<String>('desk_zone_money'),
+          title: DeskStrings.deskZoneMoney.tr(),
+          icon: AppIcons.money,
+          child: _column(money),
+        );
         return ListView(
+          padding: const EdgeInsets.only(bottom: AppSizes.s24),
           children: <Widget>[
-            Wrap(
-              spacing: AppSizes.s12,
-              runSpacing: AppSizes.s12,
-              children: <Widget>[
-                for (final DoctorLite d in s.doctors)
-                  SizedBox(
-                    width: cardWidth.clamp(0, _cardMaxWidth).toDouble(),
-                    child: _card(s, state, d),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSizes.s16),
+            doctors,
+            const SizedBox(height: AppSizes.s24),
             if (wide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: AppSizes.s16,
+                spacing: AppSizes.s24,
                 children: <Widget>[
-                  Expanded(flex: 5, child: _column(work)),
-                  Expanded(flex: 4, child: _column(money)),
+                  Expanded(flex: 5, child: workZone),
+                  Expanded(flex: 4, child: moneyZone),
                 ],
               )
             else
               // One column: money to take comes right after what to do now.
-              _column(<Widget>[work.first, money.first, ...work.skip(1), ...money.skip(1)]),
+              _Zone(
+                key: const ValueKey<String>('desk_zone_work'),
+                title: DeskStrings.deskZoneWork.tr(),
+                icon: AppIcons.tasks,
+                child: _column(<Widget>[
+                  work.first,
+                  money.first,
+                  ...work.skip(1),
+                  ...money.skip(1),
+                ]),
+              ),
           ],
         );
       },
@@ -1064,6 +1095,38 @@ class _Skeleton extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppSizes.r12),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// A named part of the Desk: a clear title over its cards, so the receptionist sees at once where
+/// the doctors, her work and the money are.
+class _Zone extends StatelessWidget {
+  const _Zone({required this.title, required this.icon, required this.child, super.key});
+
+  final String title;
+  final IconData icon;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: AppSizes.s4, bottom: AppSizes.s12),
+          child: Row(
+            spacing: AppSizes.s8,
+            children: <Widget>[
+              Icon(icon, size: AppSizes.iconDesktop, color: c.primary),
+              Text(title, style: context.type.title.copyWith(color: c.textPrimary)),
+            ],
+          ),
+        ),
+        child,
       ],
     );
   }

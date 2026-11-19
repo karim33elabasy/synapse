@@ -1,9 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 
@@ -71,6 +73,8 @@ class ToPayBlock extends StatelessWidget {
     return DeskBlock(
       key: const ValueKey<String>('desk_to_pay'),
       title: DeskStrings.deskToPay.tr(),
+      icon: AppIcons.money,
+      iconTone: context.colors.tag(3),
       emptyText: DeskStrings.deskToPayEmpty.tr(),
       emptyKey: const ValueKey<String>('desk_to_pay_empty'),
       tone: AppTone.warning,

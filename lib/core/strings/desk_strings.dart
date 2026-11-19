@@ -145,4 +145,8 @@ abstract class DeskStrings {
   static const String deskDoNowAbsenceCalls = 'desk.do_now.absence_calls';
   static const String deskDoNowAbsenceCallsOne = 'desk.do_now.absence_calls_one';
   static const String callNoteHelp = 'desk.help.call_note';
+  static const String deskZoneDoctors = 'desk.zone.doctors';
+  static const String deskZoneWork = 'desk.zone.work';
+  static const String deskZoneMoney = 'desk.zone.money';
+  static const String deskDayStripHint = 'desk.day_strip_hint';
 }

@@ -3950,3 +3950,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `roles.info_expense` | المصروف اللي فوق المبلغ ده محتاج موافقة مدير: رقم سري على نفس الجهاز أو طلب. سيبيه فاضي أو 0 من غير حد. | An expense above this amount needs a manager's approval: a PIN on the same PC or a request. Leave it empty or 0 for no limit. |
 | `roles.desc_expense` | بعملة العيادة؛ فاضي أو 0 يعني من غير حد | In the clinic's currency; empty or 0 means no limit |
 | `roles.expense_no_limit` | من غير حد | no limit |
+| `desk.zone.doctors` | الدكاترة والعيادات | Doctors and rooms |
+| `desk.zone.work` | شغل الاستقبال | Reception work |
+| `desk.zone.money` | الفلوس واليوم | Money and the day |
+| `desk.day_strip_hint` | كل نقطة ميعاد النهارده؛ الرمادي خلص، واللي عليه دايرة زيادة. | Each dot is an appointment today; grey ones are done, ringed ones are extras. |

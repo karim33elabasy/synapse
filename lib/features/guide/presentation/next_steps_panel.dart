@@ -97,6 +97,8 @@ class _NextStepsPanelState extends State<NextStepsPanel> {
     return DeskBlock(
       key: const ValueKey<String>('next_steps'),
       title: GuideStrings.panelTitle.tr(),
+      icon: AppIcons.hint,
+      iconTone: context.colors.tag(2),
       emptyText: GuideStrings.panelEmpty.tr(),
       emptyKey: const ValueKey<String>('next_steps_empty'),
       tone: s.cards.isEmpty ? AppTone.neutral : AppTone.warning,

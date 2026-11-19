@@ -21,7 +21,6 @@ QuickExpenseFactory buildQuickExpenseFactory({
   required bool canWrite,
   required bool canOpenDay,
 }) {
-  final CurrentIdentity identity = getIt<CurrentIdentity>();
   final UploadQueue? uploads = getIt.isRegistered<UploadQueue>() ? getIt<UploadQueue>() : null;
   return QuickExpenseFactory(
     canRecord: canWrite && ExpenseRules.canRecord(member),
@@ -32,10 +31,12 @@ QuickExpenseFactory buildQuickExpenseFactory({
         (await getIt<LoadClinicCurrencyUsecase>()(params: const NoParams())).getOrElse(() => 'EGP'),
     undo: (QuickExpenseSaved saved, String reason) =>
         undoQuickExpense(saved, reason, watchOpenDay: getIt(), reverse: getIt()),
+    // Read when the sheet opens, not when the frame is built: the identity is set at sign-in and
+    // the frame is built before it (and in screen tests that never sign in).
     createCubit: () => QuickExpenseCubit(
       member: member,
-      branchId: identity.branchId,
-      orgId: identity.orgId,
+      branchId: getIt<CurrentIdentity>().branchId,
+      orgId: getIt<CurrentIdentity>().orgId,
       clock: getIt(),
       watchCategories: getIt(),
       watchOpenDay: getIt(),

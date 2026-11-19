@@ -5,6 +5,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
@@ -44,6 +45,8 @@ class ArrivingNow extends StatelessWidget {
     return DeskBlock(
       key: const ValueKey<String>('arriving_now'),
       title: DeskStrings.deskArrivingNow.tr(),
+      icon: AppIcons.clock,
+      iconTone: context.colors.tag(1),
       emptyText: DeskStrings.deskArrivingEmpty.tr(),
       emptyKey: const ValueKey<String>('arriving_now_empty'),
       children: <Widget>[

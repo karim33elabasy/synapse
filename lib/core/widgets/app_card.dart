@@ -4,7 +4,62 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 
-/// A flat surface with a border (depth level 0).
+/// The coloured square behind a section's icon: tells the sections apart at a glance.
+class AppSectionIcon extends StatelessWidget {
+  const AppSectionIcon(this.icon, {this.tone, super.key});
+
+  final IconData icon;
+
+  /// Icon colour on its soft fill; null is the primary colour.
+  final TagColors? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    final TagColors t = tone ?? (fg: c.primary, bg: c.primarySoft);
+    return Container(
+      width: AppSizes.s32,
+      height: AppSizes.s32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: t.bg, borderRadius: BorderRadius.circular(AppSizes.r8)),
+      child: Icon(icon, size: AppSizes.iconDesktop, color: t.fg),
+    );
+  }
+}
+
+/// A section's header: icon badge, title, what is beside it, and a line under it, so where one
+/// section starts and what it is about is clear from across the desk.
+class AppSectionHeader extends StatelessWidget {
+  const AppSectionHeader({required this.title, this.icon, this.tone, this.trailing, super.key});
+
+  final Widget title;
+  final IconData? icon;
+  final TagColors? tone;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Row(
+          spacing: AppSizes.s12,
+          children: <Widget>[
+            if (icon != null) AppSectionIcon(icon!, tone: tone),
+            Expanded(child: title),
+            ?trailing,
+          ],
+        ),
+        const SizedBox(height: AppSizes.s12),
+        Container(height: 1, color: c.border),
+      ],
+    );
+  }
+}
+
+/// A surface with a border and a soft shadow (depth level 1), raised off the page.
 class AppCard extends StatelessWidget {
   const AppCard({
     required this.child,
@@ -24,6 +79,13 @@ class AppCard extends StatelessWidget {
         color: c.surface,
         borderRadius: BorderRadius.circular(AppSizes.r12),
         border: Border.all(color: c.border),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: c.shadow.withValues(alpha: 0.06),
+            blurRadius: AppSizes.s12,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: child,
     );
@@ -61,25 +123,18 @@ class AppSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              if (icon != null) ...<Widget>[
-                Icon(icon, size: 18, color: c.textMuted),
-                const SizedBox(width: AppSizes.s8),
-              ],
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: AppInfoLabel(
-                    label: title,
-                    help: help,
-                    description: description,
-                    style: context.type.subtitle.copyWith(color: c.textPrimary),
-                  ),
-                ),
+          AppSectionHeader(
+            icon: icon,
+            trailing: action,
+            title: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppInfoLabel(
+                label: title,
+                help: help,
+                description: description,
+                style: context.type.subtitle.copyWith(color: c.textPrimary),
               ),
-              ?action,
-            ],
+            ),
           ),
           const SizedBox(height: AppSizes.s16),
           child,

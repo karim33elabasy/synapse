@@ -81,11 +81,12 @@ class AppColors extends ThemeExtension<AppColors> {
   TagColors tag(int index) => tagPalette[index.abs() % tagPalette.length];
 
   static const AppColors light = AppColors(
-    canvas: Color(0xFFF5F6F8),
+    // Darker than the cards so each card stands out from the page (reception feedback, Nov 2026).
+    canvas: Color(0xFFEDF0F4),
     surface: Color(0xFFFFFFFF),
     surfaceSunken: Color(0xFFEEF0F3),
     surfaceRaised: Color(0xFFFFFFFF),
-    border: Color(0xFFE3E6EB),
+    border: Color(0xFFDCE1E8),
     borderControl: Color(0xFF8A93A3),
     textPrimary: Color(0xFF101828),
     textSecondary: Color(0xFF475467),

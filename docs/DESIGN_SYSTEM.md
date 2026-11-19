@@ -370,3 +370,16 @@ A screen is not done until every line is true:
 - [ ] Edges align to the 4-point grid; no orphan gaps; text never truncates a name without a tooltip.
 - [ ] Words come from the glossary; a new receptionist understands each label without help.
 - [ ] Sensitive actions ask for a reason; destructive ones repeat the object name.
+
+## Sections that stand apart (reception feedback, Nov 2026)
+
+Reception said the PC screens "run into each other". From now on:
+
+- The page (`canvas`, light `#EDF0F4`) is clearly darker than the cards (`surface`, white). Borders
+  are `#DCE1E8`.
+- `AppCard` is depth level 1: border plus a soft shadow (`shadow` at 6%, blur 12, y 2).
+- Every section header is `AppSectionHeader`: an icon on a soft coloured square (`AppSectionIcon`,
+  primary by default or a `tag()` colour), the title, what is beside it, and a line under it.
+  `AppSection` and the Desk's `DeskBlock` use it; give each block its own icon and colour.
+- A screen with several groups names them: the Desk has three zones, Doctors and rooms, Reception
+  work, and Money and the day, each a `title` heading with a primary icon over its cards, 24 apart.

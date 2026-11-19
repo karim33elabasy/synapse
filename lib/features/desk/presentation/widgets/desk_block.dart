@@ -35,10 +35,16 @@ class DeskBlock extends StatelessWidget {
     this.footer,
     this.trailing,
     this.gap = false,
+    this.icon,
+    this.iconTone,
     super.key,
   });
 
   final String title;
+
+  /// The block's icon badge, so each block is told apart at a glance.
+  final IconData? icon;
+  final TagColors? iconTone;
   final String emptyText;
 
   /// Beside the title (for example the Help switch of "Next steps").
@@ -62,20 +68,24 @@ class DeskBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Row(
-            spacing: AppSizes.s8,
-            children: <Widget>[
-              Flexible(
-                child: Text(title, style: context.type.subtitle.copyWith(color: c.textPrimary)),
-              ),
-              if (children.isNotEmpty) AppStatusChip(label: '${children.length}', tone: tone),
-              if (trailing != null) ...<Widget>[const Spacer(), trailing!],
-            ],
+          AppSectionHeader(
+            icon: icon,
+            tone: iconTone,
+            trailing: trailing,
+            title: Row(
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                Flexible(
+                  child: Text(title, style: context.type.subtitle.copyWith(color: c.textPrimary)),
+                ),
+                if (children.isNotEmpty) AppStatusChip(label: '${children.length}', tone: tone),
+              ],
+            ),
           ),
           if (children.isEmpty)
             Padding(
               key: emptyKey,
-              padding: const EdgeInsets.only(top: AppSizes.s8),
+              padding: const EdgeInsets.only(top: AppSizes.s12),
               child: Row(
                 spacing: AppSizes.s8,
                 children: <Widget>[
@@ -91,7 +101,9 @@ class DeskBlock extends StatelessWidget {
             )
           else
             for (int i = 0; i < children.length; i++) ...<Widget>[
-              if (i == 0 || gap)
+              if (i == 0)
+                const SizedBox(height: AppSizes.s4)
+              else if (gap)
                 const SizedBox(height: AppSizes.s8)
               else
                 Container(height: 1, color: c.border),

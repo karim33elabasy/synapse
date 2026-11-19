@@ -170,6 +170,7 @@ class _DoNowListState extends State<DoNowList> {
     return DeskBlock(
       key: const ValueKey<String>('do_now_list'),
       title: DeskStrings.deskDoNow.tr(),
+      icon: AppIcons.tasks,
       emptyText: DeskStrings.deskDoNowEmpty.tr(),
       emptyKey: const ValueKey<String>('do_now_empty'),
       tone: AppTone.warning,
