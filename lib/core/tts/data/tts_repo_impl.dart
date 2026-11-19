@@ -4,6 +4,7 @@ import 'dart:io' show HttpException, SocketException, gzip;
 import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/core/tts/data/announcer.dart';
@@ -325,6 +326,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       repeat: repeat,
     );
     if (mixed == null) {
+      AppLogger.warn('tts: no phrase could be spoken (${phrases.length} phrases), chime only');
       return chime
           ? AudioMix.wav(
               AudioMix.announcement(phrases: const <Pcm>[], chime: true),
@@ -333,6 +335,20 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
           : null;
     }
     return AudioMix.wav(mixed, volume: s.volume);
+  }
+
+  /// A queued call failed to render or play: log the real reason and show it on the voice card,
+  /// instead of going quiet after the chime.
+  void _onSpeakError(Object e, StackTrace trace) {
+    AppLogger.error('tts: speaking failed (${e.runtimeType}: $e)', e, trace);
+    debugPrint('tts: speaking failed (${e.runtimeType}: $e)');
+    _emit(_status.copyWith(messageKey: TtsErrorKeys.speak, detail: '$e'));
+  }
+
+  void _clearSpeakError() {
+    if (_status.messageKey == TtsErrorKeys.speak) {
+      _emit(_status.copyWith(clearMessage: true));
+    }
   }
 
   @override
@@ -370,13 +386,14 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
         englishTemplate: s.englishTemplate,
         english: s.english,
       );
+      _clearSpeakError();
       unawaited(
         announcer
             .enqueue(
               () async => _render(await pipeline.plan(text), s, chime: s.chime, repeat: s.repeat),
               key: 'call:${f.ticket}:${f.name}',
             )
-            .catchError((Object _) {}),
+            .catchError(_onSpeakError),
       );
       return const Right<Failure, void>(null);
     } on Object catch (e) {
@@ -404,13 +421,14 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       final TtsSettings base = await local.readSettings();
       final TtsSettings s = base.copyWith(speed: options.speed, volume: options.volume);
       final List<SpeechPhrase> phrases = await (await _pipeline(s)).plan(text);
+      _clearSpeakError();
       unawaited(
         announcer
             .enqueue(
               () =>
                   _render(phrases, s, chime: options.chime ?? s.chime, repeat: options.repeat ?? 1),
             )
-            .catchError((Object _) {}),
+            .catchError(_onSpeakError),
       );
       return Right<Failure, SpokenText>(_spokenOf(phrases));
     } on Object catch (e) {

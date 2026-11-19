@@ -85,8 +85,12 @@ class VoiceStatusBar extends StatelessWidget {
                   ),
                 ),
               ),
-            if (st.messageKey != null && st.phase == TtsPhase.failed)
-              Text(st.messageKey!.tr(), style: context.type.caption.copyWith(color: c.danger)),
+            if (st.messageKey != null &&
+                (st.phase == TtsPhase.failed || st.detail != null))
+              Text(
+                st.detail == null ? st.messageKey!.tr() : '${st.messageKey!.tr()} (${st.detail})',
+                style: context.type.caption.copyWith(color: c.danger),
+              ),
             if (canFetch)
               Wrap(
                 spacing: AppSizes.s8,

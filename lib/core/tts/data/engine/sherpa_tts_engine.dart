@@ -48,7 +48,12 @@ class SherpaTtsEngine implements TtsEngine {
     p.send(<String, Object?>{...msg, 'reply': reply.sendPort});
     final Object? r = await reply.first;
     if (r is Map && r['error'] != null) {
-      throw StateError(r['error'] as String);
+      // Only a missing voice or empty text is a skip (StateError); anything else is a real
+      // failure that must reach the screen and the log, not be skipped silently.
+      if (r['skip'] == true) {
+        throw StateError(r['error'] as String);
+      }
+      throw TtsEngineException(r['error'] as String);
     }
     return r;
   }
@@ -107,7 +112,12 @@ class SherpaTtsEngine implements TtsEngine {
     });
     final Map<dynamic, dynamic> m = r! as Map<dynamic, dynamic>;
     final TransferableTypedData data = m['samples'] as TransferableTypedData;
-    return Pcm(data.materialize().asFloat32List(), m['rate'] as int);
+    final Pcm pcm = Pcm(data.materialize().asFloat32List(), m['rate'] as int);
+    warn?.call(
+      'tts: ${lang.value} synth ${pcm.samples.length} samples at ${pcm.sampleRate} Hz '
+      'in ${m['ms']} ms',
+    );
+    return pcm;
   }
 
   @override
@@ -126,7 +136,23 @@ class SherpaTtsEngine implements TtsEngine {
   }
 }
 
+/// The voice failed to make sound (not a missing voice, which is skipped).
+class TtsEngineException implements Exception {
+  const TtsEngineException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 // ---- the isolate -------------------------------------------------------------------------------
+
+class _Skip implements Exception {
+  const _Skip(this.message);
+
+  final String message;
+}
 
 void _main(SendPort ready) {
   final ReceivePort inbox = ReceivePort();
@@ -137,8 +163,10 @@ void _main(SendPort ready) {
     final SendPort reply = msg['reply'] as SendPort;
     try {
       reply.send(w.handle(msg));
+    } on _Skip catch (e) {
+      reply.send(<String, Object?>{'error': e.message, 'skip': true});
     } on Object catch (e) {
-      reply.send(<String, Object?>{'error': '$e'});
+      reply.send(<String, Object?>{'error': '${e.runtimeType}: $e'});
     }
   });
 }
@@ -172,8 +200,9 @@ class _Worker {
         final String lang = m['lang'] as String;
         final _Voice? v = _voices[lang];
         if (v == null) {
-          throw StateError('no voice for $lang');
+          throw _Skip('no voice for $lang');
         }
+        final Stopwatch watch = Stopwatch()..start();
         final double speed = (m['speed'] as num).toDouble() * v.speed;
         final sherpa.GeneratedAudio a;
         if (v.kind == VoiceKind.supertonic.name) {
@@ -182,7 +211,7 @@ class _Worker {
           // included) are clearer (docs/tts-research.md §10).
           final String text = (m['text'] as String).replaceAll(RegExp('[ً-ْٰـ]'), '').trim();
           if (text.isEmpty) {
-            throw StateError('nothing to say');
+            throw const _Skip('nothing to say');
           }
           a = v.tts.generateWithConfig(
             text: text,
@@ -196,7 +225,7 @@ class _Worker {
         } else {
           final String ph = m['phonemes'] as String;
           if (ph.isEmpty) {
-            throw StateError('nothing to say');
+            throw const _Skip('nothing to say');
           }
           a = v.tts.generateWithConfig(
             text: '',
@@ -207,9 +236,15 @@ class _Worker {
             ),
           );
         }
+        if (a.samples.isEmpty || a.sampleRate <= 0) {
+          // sherpa-onnx returns empty audio instead of throwing when the model fails; its
+          // reason is in the device log under the tag "sherpa-onnx".
+          throw StateError('the $lang ${v.kind} voice returned no sound');
+        }
         return <String, Object?>{
           'samples': TransferableTypedData.fromList(<Float32List>[a.samples]),
           'rate': a.sampleRate,
+          'ms': watch.elapsedMilliseconds,
         };
       case 'dispose':
         _free();

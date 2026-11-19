@@ -24,6 +24,7 @@ class TtsStatus extends Equatable {
     this.installed = const <String>{},
     this.messageKey,
     this.speaking = false,
+    this.detail,
   });
 
   final TtsPhase phase;
@@ -38,6 +39,9 @@ class TtsStatus extends Equatable {
   final String? messageKey;
   final bool speaking;
 
+  /// The technical reason behind [messageKey] (shown small, for support).
+  final String? detail;
+
   bool get isReady => phase == TtsPhase.ready;
   bool get isBusy =>
       phase == TtsPhase.downloading || phase == TtsPhase.installing || phase == TtsPhase.loading;
@@ -49,16 +53,18 @@ class TtsStatus extends Equatable {
     String? messageKey,
     bool clearMessage = false,
     bool? speaking,
+    String? detail,
   }) => TtsStatus(
     phase: phase ?? this.phase,
     progress: progress ?? this.progress,
     installed: installed ?? this.installed,
     messageKey: clearMessage ? null : (messageKey ?? this.messageKey),
     speaking: speaking ?? this.speaking,
+    detail: clearMessage ? null : (detail ?? this.detail),
   );
 
   @override
-  List<Object?> get props => <Object?>[phase, progress, installed, messageKey, speaking];
+  List<Object?> get props => <Object?>[phase, progress, installed, messageKey, speaking, detail];
 }
 
 /// A speech step failed; [messageKey] says why in words for the screen.
