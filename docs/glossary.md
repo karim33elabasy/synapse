@@ -3631,3 +3631,43 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `guide.settings.offline` | محتاج نت. اللي غيرتيه محفوظ. | Needs the internet. What you changed is kept. |
 | `guide.settings.read_only` | اللي يقدر يغيّر إعدادات العيادة بس هو اللي يعدّل الصفحة دي. | Only someone who can change clinic settings can edit this page. |
 | `guide.settings.saved` | الخطوات المرشدة اتحفظت | Guided steps saved |
+| `licence.read_only.save_reason` | العيادة للقراءة بس، فمفيش حفظ دلوقتي. | The clinic is read-only, so nothing can be saved. |
+| `cash.help.days` | كل يومية خزنة: اللي دخل واللي خرج والعدّ وقت القفل. | Every cash day: what came in, what went out, and the count at closing. |
+| `cash.help.count` | عدد الورق أو الفكة من الفئة دي في الدرج. مثال: 3 ورقات فئة 100. | How many notes or coins of this value are in the drawer. Example: 3 notes of 100. |
+| `cash.help.reason` | ليه العدّ مختلف عن اللي اتساب في آخر قفل. مثال: 20 اتاخدوا فكة. | Why the count is not what was left at the last closing. Example: 20 taken for change. |
+| `cash.help.open_reason_missing` | اكتبي سبب الفرق علشان تفتحي اليومية. | Write why the count differs to open the day. |
+| `cash.help.transfer_note` | كلمتين عن سبب نقل الفلوس. مثال: دفع فاتورة الكهربا. | A few words on why the money moved. Example: Paid the electricity bill. |
+| `cash.help.transfer_pick_to` | اختاري الفلوس رايحة فين. | Choose where the money goes. |
+| `cash.help.transfer_amount` | اكتبي المبلغ اللي هيتنقل. | Enter the amount to move. |
+| `cash.help.transfer_no_day` | افتحي يومية الخزنة الأول. | Open the cash day first. |
+| `patients.help.name` | اسم المريض كامل زي البطاقة، علشان ملفه يتلاقى بسهولة. مثال: أحمد محمد علي. | The patient's full name as on their ID, so the file is easy to find. Example: Ahmed Mohamed Ali. |
+| `desk.help.call_note` | اللي اتقال في المكالمة، علشان اللي يتصل بعد كده يعرف. مثال: هييجي يوم الحد. | What was said on the call, for whoever calls next. Example: Will come on Sunday. |
+| `booking.help.calendar` | حجوزات كل دكتور باليوم. دوسي على ميعاد فاضي علشان تحجزيه. | Each doctor's bookings by day. Click a free time to book it. |
+| `booking.help.pick_time` | اختاري ميعاد جديد علشان تحفظي. | Pick a new time to save. |
+| `booking.help.notes` | أي حاجة الاستقبال لازم يعرفها يوم الميعاد. مثال: جاي مع والدته. | Anything the desk should know on the day. Example: Coming with his mother. |
+| `booking.help.patient_search` | اكتبي اسم المريض أو تليفونه أو رقم ملفه علشان تلاقيه. | Type the patient's name, phone or file number to find them. |
+| `booking.help.extra_other` | قولي في كلمتين ليه الحجز ده زيادة. مثال: ألم شديد. | Say in a few words why this booking is extra. Example: Severe pain. |
+| `booking.help.extra_pick_reason` | اختاري سبب علشان تحفظي. | Choose a reason to save. |
+| `booking.help.extra_write_reason` | اكتبي السبب علشان تحفظي. | Write the reason to save. |
+| `booking.help.doctor_search` | اكتبي جزء من اسم الدكتور علشان القايمة تقصر. | Type part of the doctor's name to shorten the list. |
+| `queue.help.title` | مين مستني كل دكتور بالدور. سجّلي الوصول ودخّلي اللي عليه الدور. | Who is waiting for each doctor, in turn order. Mark arrivals and send the next patient in. |
+| `queue.help.arrivals_search` | اكتبي الاسم أو التليفون علشان تلاقي مريض حاجز النهارده. | Type a name or phone to find a patient booked for today. |
+| `queue.help.busy` | بيتحفظ آخر تغيير… | Saving the last change… |
+| `queue.help.nobody` | مفيش حد مستني الدكتور ده. | Nobody is waiting for this doctor. |
+| `queue.help.no_walk_ins` | مفيش كشف من غير حجز هنا: احجزي للمريض. | Walk-ins are not taken here: book the patient instead. |
+| `billing.help.services_search` | اكتبي جزء من اسم الخدمة علشان تلاقيها. مثال: أشعة. | Type part of a service name to find it. Example: x-ray. |
+| `billing.help.reference` | الرقم اللي على إيصال الكارت أو التحويل، علشان يتطابق بعدين. مثال: 482913. | The number on the card slip or transfer, to match it later. Example: 482913. |
+| `billing.help.save_need_service` | اختاري خدمة علشان تحفظي. | Pick a service to save. |
+| `billing.help.save_need_price` | حطي سعر لكل خدمة علشان تحفظي. | Give every service a price to save. |
+| `billing.help.save_need_approval` | الخصم أكبر من المسموح ليكي: اطلبي موافقة علشان تحفظي. | The discount is over your limit: ask for approval to save. |
+| `billing.help.save_site_long` | قصّري المكان لـ 40 حرف علشان تحفظي. | Shorten the site to 40 letters to save. |
+| `billing.help.save_discount_reason` | اختاري سبب الخصم علشان تحفظي. | Choose the discount reason to save. |
+| `billing.help.entry_amount` | اكتبي المبلغ علشان تكملي. | Enter the amount to continue. |
+| `billing.help.entry_method` | اختاري طريقة الدفع. | Choose how the patient pays. |
+| `billing.help.entry_reference` | اكتبي الرقم المرجعي علشان تكملي. | Add the reference number to continue. |
+| `billing.help.refund_too_much` | المبلغ المرتجع أكبر من المدفوع. | The refund is more than was paid. |
+| `billing.help.refund_method` | اختاري الفلوس هترجع إزاي. | Choose how the money goes back. |
+| `visits.help.dx_search` | اكتبي اسم التشخيص أو كوده علشان تضيفيه. مثال: التهاب لوز. | Type a diagnosis name or code to add it. Example: tonsillitis. |
+| `visits.help.dx_notes` | كلام الدكتور عن الزيارة، لما مفيش تشخيص مناسب. | The doctor's own words about the visit, when no diagnosis fits. |
+| `visits.help.fu_within` | عدد الأيام اللي الزيارة الجاية فيها تتحسب متابعة. مثال: 14. | Days in which the next visit counts as a follow-up. Example: 14. |
+| `visits.help.site` | المكان في الجسم أو رقم السنة. مثال: الركبة الشمال. | Where on the body, or which tooth. Example: left knee. |

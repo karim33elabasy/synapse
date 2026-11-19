@@ -88,4 +88,5 @@ abstract class LicenceStrings {
   static const String errorReadOnly = 'licence.error.read_only';
   static const String printOff = 'licence.print_off';
   static const String pageNoAmount = 'licence.page_no_amount';
+  static const String readOnlySaveReason = 'licence.read_only.save_reason';
 }

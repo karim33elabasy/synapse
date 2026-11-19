@@ -307,6 +307,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       children: <Widget>[
         AppPageHeader(
           title: BookingStrings.calendarTitle.tr(),
+          help: BookingStrings.calendarHelp.tr(),
           primaryAction: _bookButton(context),
         ),
         Row(
@@ -857,6 +858,7 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
         child: AppButton(
           key: const ValueKey<String>('reschedule_save'),
           label: BookingStrings.rescheduleSave.tr(),
+          disabledReason: BookingStrings.pickTimeToSave.tr(),
           onPressed: _time == null
               ? null
               : () async {

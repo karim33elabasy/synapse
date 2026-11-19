@@ -167,4 +167,16 @@ abstract class BillingStrings {
   static const String fuFull = 'billing.follow_up.full';
   static const String fuAutoReduced = 'billing.follow_up.auto_reduced';
   static const String fuAutoFull = 'billing.follow_up.auto_full';
+  static const String servicesSearchHelp = 'billing.help.services_search';
+  static const String referenceHelp = 'billing.help.reference';
+  static const String saveNeedService = 'billing.help.save_need_service';
+  static const String saveNeedPrice = 'billing.help.save_need_price';
+  static const String saveNeedApproval = 'billing.help.save_need_approval';
+  static const String saveSiteTooLong = 'billing.help.save_site_long';
+  static const String saveNeedDiscountReason = 'billing.help.save_discount_reason';
+  static const String entryNeedAmount = 'billing.help.entry_amount';
+  static const String entryNeedMethod = 'billing.help.entry_method';
+  static const String entryNeedReference = 'billing.help.entry_reference';
+  static const String refundTooMuch = 'billing.help.refund_too_much';
+  static const String refundNeedMethod = 'billing.help.refund_method';
 }

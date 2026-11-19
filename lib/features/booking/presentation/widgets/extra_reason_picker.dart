@@ -103,6 +103,7 @@ class _ExtraReasonDialogState extends State<_ExtraReasonDialog> {
             key: const ValueKey<String>('extra_reason_text'),
             controller: _text,
             label: BookingStrings.bookingExtraOtherText.tr(),
+            help: BookingStrings.extraOtherHelp.tr(),
             maxLength: extraReasonMaxLength + 1,
             errorText: tooLong ? BookingStrings.bookingExtraOtherText.tr() : null,
           ),
@@ -117,6 +118,9 @@ class _ExtraReasonDialogState extends State<_ExtraReasonDialog> {
         AppButton(
           key: const ValueKey<String>('extra_reason_confirm'),
           label: CommonStrings.save.tr(),
+          disabledReason: _code == null
+              ? BookingStrings.extraPickReason.tr()
+              : (tooLong ? null : BookingStrings.extraWriteReason.tr()),
           onPressed: valid
               ? () {
                   final String t = _text.text.trim();

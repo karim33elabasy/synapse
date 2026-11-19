@@ -258,7 +258,10 @@ final GetIt getIt = GetIt.instance;
 ///
 /// [databaseFile] opens another file with the same key (the practice copy, specs/012 R12); with
 /// [connectSync] false nothing is ever sent to or received from the clinic.
-Future<void> setupLocator({String databaseFile = DatabaseOpener.fileName, bool connectSync = true}) async {
+Future<void> setupLocator({
+  String databaseFile = DatabaseOpener.fileName,
+  bool connectSync = true,
+}) async {
   AppLogger.init();
   const ClockService clock = SystemClockService();
   // The acting identity is the registered PC plus the member who is unlocked; nobody writes

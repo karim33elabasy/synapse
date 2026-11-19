@@ -315,6 +315,7 @@ class _CloseDaySheetState extends State<CloseDaySheet> {
               label: CashStrings.closeButton.tr(),
               expand: true,
               isLoading: s.busy,
+              disabledReason: CashStrings.diffReasonNeeded.tr(),
               onPressed: (diff != 0 && _reason.trim().isEmpty) ? null : () => _close(cubit, view),
             ),
           ),

@@ -23,6 +23,8 @@ import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/guide/presentation/manager/help_cubit.dart';
+import 'package:synapse/features/guide/presentation/widgets/help_switch.dart';
 import 'package:synapse/features/my_panel/domain/my_profile.dart';
 import 'package:synapse/features/my_panel/presentation/manager/my_panel_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/sign_out_section.dart';
@@ -181,6 +183,11 @@ class MyPanelScreen extends StatelessWidget {
           ),
         ],
       ),
+      // "Help: explain each step" (specs/013 US5), where the signed-in session provides it.
+      if (context.read<HelpCubit?>() != null) ...<Widget>[
+        const SizedBox(height: AppSizes.s16),
+        const HelpSwitch(),
+      ],
       if (state.failure != null) ...<Widget>[
         const SizedBox(height: AppSizes.s12),
         FailureBanner(failure: state.failure!),

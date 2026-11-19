@@ -34,6 +34,7 @@ import 'package:synapse/features/guide/domain/guide_facts.dart';
 import 'package:synapse/features/guide/presentation/close_day_check.dart';
 import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
 import 'package:synapse/features/guide/presentation/next_steps_panel.dart';
+import 'package:synapse/features/guide/presentation/widgets/help_switch.dart';
 import 'package:synapse/features/setup/presentation/practice/practice_launcher.dart';
 
 /// Hosts "Next steps" on the desk: owns its cubit and this PC's cash day, feeds them the desk,
@@ -313,6 +314,8 @@ class _NextStepsHostState extends State<NextStepsHost> {
         changeText: widget.changeText,
         upcoming: desk?.state.upcoming ?? const <DoNowItem>[],
         trailing: PracticeSandbox.active.value
+            ? AppStatusChip(label: GuideStrings.flowPracticeTitle.tr(), tone: AppTone.warning)
+            : const HelpSwitch(compact: true),
             ? AppStatusChip(label: GuideStrings.flowPracticeTitle.tr(), tone: AppTone.warning)
             : null,
       ),

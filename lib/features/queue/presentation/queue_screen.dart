@@ -259,6 +259,7 @@ class _QueueScreenState extends State<QueueScreen> {
             children: <Widget>[
               AppPageHeader(
                 title: QueueStrings.title.tr(),
+                help: QueueStrings.titleHelp.tr(),
                 primaryAction: Row(
                   mainAxisSize: MainAxisSize.min,
                   spacing: AppSizes.s8,
@@ -335,6 +336,7 @@ class _QueueScreenState extends State<QueueScreen> {
           key: const ValueKey<String>('arrivals_search'),
           controller: _search,
           placeholder: QueueStrings.searchArrivals.tr(),
+          help: QueueStrings.arrivalsSearchHelp.tr(),
           prefixIcon: AppIcons.search,
           onChanged: (String v) => setState(() => _query = v),
         ),
@@ -352,6 +354,7 @@ class _QueueScreenState extends State<QueueScreen> {
                   ? AppButton(
                       key: ValueKey<String>('arrive_${a.id}'),
                       label: QueueStrings.arrived.tr(),
+                      disabledReason: QueueStrings.busyReason.tr(),
                       onPressed: s.busy ? null : () => unawaited(_arrive(context, a)),
                     )
                   : null,
@@ -469,6 +472,8 @@ class _QueueScreenState extends State<QueueScreen> {
                 label: DeskStrings.deskCallNext.tr(),
                 size: AppButtonSize.lg,
                 shortcutHint: 'Ctrl+Enter',
+                disabledReason: (canMoveRoom ? QueueStrings.busyReason : QueueStrings.nobodyWaiting)
+                    .tr(),
                 onPressed: !canMoveRoom || s.busy ? null : () => unawaited(_cubit.nextIn(id)),
               ),
           ],

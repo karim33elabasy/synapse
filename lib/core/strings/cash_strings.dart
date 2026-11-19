@@ -156,4 +156,12 @@ abstract class CashStrings {
   static const String descDestinations = 'cash.desc.destinations';
   static const String descDestKind = 'cash.desc.dest_kind';
   static const String descDestName = 'cash.desc.dest_name';
+  static const String daysHelp = 'cash.help.days';
+  static const String countHelp = 'cash.help.count';
+  static const String reasonHelp = 'cash.help.reason';
+  static const String openReasonMissing = 'cash.help.open_reason_missing';
+  static const String transferNoteHelp = 'cash.help.transfer_note';
+  static const String transferPickTo = 'cash.help.transfer_pick_to';
+  static const String transferNeedAmount = 'cash.help.transfer_amount';
+  static const String transferNoDay = 'cash.help.transfer_no_day';
 }

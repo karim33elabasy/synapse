@@ -21,6 +21,7 @@ import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/licence/domain/clinic_day.dart';
 import 'package:synapse/core/licence/domain/trusted_clock.dart';
 import 'package:synapse/core/licence/domain/usecases/check_reminder.dart';
@@ -112,6 +113,8 @@ import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
 import 'package:synapse/features/guide/presentation/manager/guided_steps_settings_cubit.dart';
 import 'package:synapse/features/guide/presentation/settings/guided_steps_settings_screen.dart';
+import 'package:synapse/features/guide/presentation/manager/help_cubit.dart';
+import 'package:synapse/features/guide/presentation/widgets/help_scope.dart';
 import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
 import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
 import 'package:synapse/features/my_panel/presentation/manager/my_panel_cubit.dart';
@@ -327,43 +330,35 @@ abstract class AppRouter {
                   ),
                 ),
               ],
-              child: _graceReminder(
+              child: _helpScope(
+                context,
                 lock: lock,
-                child: SetupAutoOpen(
-                  watchUsecase:
-                      lock &&
-                          _can(context, Permission.settingsClinic) &&
-                          getIt.isRegistered<WatchSetupStatusUsecase>()
-                      ? getIt()
-                      : null,
-                  finishUsecase: getIt.isRegistered<FinishSetupUsecase>() ? getIt() : null,
-                  child: AppScaffoldShell(
-                    location: state.uri.path,
-                    registration: registration,
-                    openConflicts: lock ? _openConflicts() : null,
-                    userName: lock ? _userName(context) : null,
-                    onLock: lock
-                        ? () => context.read<SessionBloc>().add(const LockRequested())
+                child: _graceReminder(
+                  lock: lock,
+                  child: SetupAutoOpen(
+                    watchUsecase:
+                        lock &&
+                            _can(context, Permission.settingsClinic) &&
+                            getIt.isRegistered<WatchSetupStatusUsecase>()
+                        ? getIt()
                         : null,
-                    onSwitchUser: lock ? () => switchUser(context) : null,
-                    onOpenPanel: lock ? () => context.go(AppRoutes.myPanel) : null,
-                    onSignOut: lock
-                        ? () => confirmSignOutOfThisPc(
-                            context,
-                            usecase: getIt(),
-                            memberId: _memberId(context),
-                          )
-                        : null,
-                    child: SetupBanner(
+                    finishUsecase: getIt.isRegistered<FinishSetupUsecase>() ? getIt() : null,
+                    child: AppScaffoldShell(
                       location: state.uri.path,
-                      watchUsecase:
-                          lock &&
-                              _can(context, Permission.settingsClinic) &&
-                              getIt.isRegistered<WatchSetupStatusUsecase>()
-                          ? getIt()
+                      registration: registration,
+                      openConflicts: lock ? _openConflicts() : null,
+                      userName: lock ? _userName(context) : null,
+                      onLock: lock
+                          ? () => context.read<SessionBloc>().add(const LockRequested())
                           : null,
-                      finishUsecase: getIt.isRegistered<SetSetupDismissedUsecase>()
-                          ? getIt()
+                      onSwitchUser: lock ? () => switchUser(context) : null,
+                      onOpenPanel: lock ? () => context.go(AppRoutes.myPanel) : null,
+                      onSignOut: lock
+                          ? () => confirmSignOutOfThisPc(
+                              context,
+                              usecase: getIt(),
+                              memberId: _memberId(context),
+                            )
                           : null,
                       access: _setupAccess(context, lock),
                       child: child,
@@ -1425,6 +1420,27 @@ abstract class AppRouter {
   }
 
   /// The once-a-day "licence is ending" reminder, after a member unlocks (needs a session).
+  /// The member's Help switch for the signed-in session (specs/013 US5).
+  static Widget _helpScope(BuildContext context, {required bool lock, required Widget child}) {
+    if (!lock || !getIt.isRegistered<WatchHelpUsecase>()) {
+      return child;
+    }
+    return BlocSelector<SessionBloc, SessionState, String>(
+      selector: (SessionState s) => s is SessionUnlocked ? s.member.memberId : '',
+      builder: (BuildContext _, String memberId) => HelpScope(
+        memberId: memberId,
+        create: () => HelpCubit(
+          watchHelpUsecase: getIt(),
+          setHelpUsecase: getIt(),
+          noteHelpDayUsecase: getIt(),
+          helpNoteShownUsecase: getIt(),
+          helpMode: getIt<HelpMode>(),
+        ),
+        child: child,
+      ),
+    );
+  }
+
   static Widget _graceReminder({required bool lock, required Widget child}) {
     if (!lock || !getIt.isRegistered<CheckReminder>()) {
       return child;

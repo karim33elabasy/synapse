@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -103,6 +104,7 @@ class _ChangeTimeSheetState extends State<_ChangeTimeSheet> {
         size: AppButtonSize.lg,
         expand: true,
         isLoading: _saving,
+        disabledReason: BookingStrings.pickTimeToSave.tr(),
         onPressed: _time == null ? null : () => unawaited(_save()),
       ),
       child: Column(

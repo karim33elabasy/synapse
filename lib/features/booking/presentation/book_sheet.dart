@@ -15,6 +15,7 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -357,6 +358,9 @@ class _BookSheetState extends State<BookSheet> {
                   AppButton(
                     key: const ValueKey<String>('book_walk_in_now'),
                     label: BookingStrings.walkInOnlyAdd.tr(),
+                    disabledReason: LicenceWriteScope.canWrite(context)
+                        ? null
+                        : LicenceStrings.readOnlySaveReason.tr(),
                     onPressed: widget.onWalkIn == null || !LicenceWriteScope.canWrite(context)
                         ? null
                         : () => _walkIn(state),
@@ -367,6 +371,9 @@ class _BookSheetState extends State<BookSheet> {
                     label: BookingStrings.save.tr(),
                     isLoading: state.busy,
                     shortcutHint: 'Ctrl+Enter',
+                    disabledReason: LicenceWriteScope.canWrite(context)
+                        ? null
+                        : LicenceStrings.readOnlySaveReason.tr(),
                     onPressed: state.busy || !LicenceWriteScope.canWrite(context)
                         ? null
                         : () => _save(cubit),
@@ -556,6 +563,7 @@ class _BookSheetState extends State<BookSheet> {
         key: const ValueKey<String>('book_notes'),
         controller: _notes,
         label: BookingStrings.fieldNotes.tr(),
+        help: BookingStrings.notesHelp.tr(),
         maxLength: 500,
       ),
     ];
@@ -595,6 +603,7 @@ class _BookSheetState extends State<BookSheet> {
           controller: _search,
           label: BookingStrings.fieldPatient.tr(),
           placeholder: BookingStrings.searchPatient.tr(),
+          help: BookingStrings.patientSearchHelp.tr(),
           autofocus: true,
           onChanged: cubit.searchPatients,
         ),

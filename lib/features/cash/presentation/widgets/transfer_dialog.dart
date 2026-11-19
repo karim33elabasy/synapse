@@ -148,6 +148,7 @@ class _TransferDialogState extends State<TransferDialog> {
                     ),
                     AppTextField(
                       label: CashStrings.transferNote.tr(),
+                      help: CashStrings.transferNoteHelp.tr(),
                       onChanged: (String v) => _note = v,
                     ),
                     if (_failure != null)
@@ -169,6 +170,13 @@ class _TransferDialogState extends State<TransferDialog> {
               key: const ValueKey<String>('transfer_confirm'),
               label: CashStrings.transferButton.tr(),
               isLoading: s.busy,
+              disabledReason:
+                  (s.day == null
+                          ? CashStrings.transferNoDay
+                          : (_to == null
+                                ? CashStrings.transferPickTo
+                                : CashStrings.transferNeedAmount))
+                      .tr(),
               onPressed: valid ? () => _submit(cubit) : null,
             ),
           ],

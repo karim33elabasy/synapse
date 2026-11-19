@@ -144,4 +144,5 @@ abstract class DeskStrings {
   static const String deskDoNowAbsenceDecideOne = 'desk.do_now.absence_decide_one';
   static const String deskDoNowAbsenceCalls = 'desk.do_now.absence_calls';
   static const String deskDoNowAbsenceCallsOne = 'desk.do_now.absence_calls_one';
+  static const String callNoteHelp = 'desk.help.call_note';
 }
