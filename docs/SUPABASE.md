@@ -991,9 +991,35 @@ results so everything rolls back.
   and the booking keeps period and number 3; no conflict for the substitute; a duplicate number in
   Dr Hany's period found under Dr Hany; a decision in the member's branch saved; another branch
   `decision_branch_scope`).
+- `20261129100500_call_items_groups.sql` (M6, US3): the call list, one call per patient.
+  `call_items` gains `absence_id` (FK to `doctor_absences`), `group_key` (`<absence>|<contact>`,
+  ≤ 120), `outcome` (`told | no_answer | wrong_number | could_not_reach | not_needed`, null while
+  open), `old_price_minor` / `new_price_minor` (≥ 0, copied from the decision); `change` gains
+  `substitute` and `starts_later` (the live check is compared before it is replaced). Absence calls
+  leave `source_id` empty (the absence, not one day row, is what they are about); the old "Dr X
+  today" calls keep `source_id`. `_call_items_keep_closed` also keeps a final outcome: a late
+  `no_answer` never replaces `told`, `wrong_number`, `could_not_reach` or `not_needed`, and only
+  `told` replaces the other three. `reminder_calls.outcome` gains `wrong_number`. `merge_row` (exact
+  anchors): the new columns are whitelisted; working the call list (`call_items`, and
+  `reminder_calls` with rule `doctor_absent` or a `call_item_id`) needs the internal permission
+  `call_list` = `appointments.manage` **or** `queue.manage` (lowered from manage; the catalogue has
+  no `appointments.view` key, so "the reception that books or runs the queue" stands for it), plus
+  the branch in the member's reach (`call_branch_scope`, same helper `_member_in_branch` as tasks).
+  A `contact_flags` row for the built-in flag `check_phone` may be written under `call_list` by a
+  member without `patients.edit` (any other flag still needs it). `seed_patient_flags` seeds
+  "Check phone" / «مراجعة رقم التليفون» (id `_uuid_v5(org || 'flag' || 'check_phone')`, also for new
+  clinics) and was run for every clinic. `set_clinic_rules` accepts `patient_whatsapp` (E.164
+  `^\+[1-9][0-9]{7,14}$`, or null) stored in `organizations.settings`.
+- Sync: `call_items` adds `absence_id, group_key, outcome, old_price_minor, new_price_minor` in
+  `powersync/sync-config.yaml` (deploy after M6; no new jsonb column).
+- Tests: `supabase/tests/011_call_items.test.sql` (10 checks: the flag is seeded; a member with
+  `queue.manage` only writes a call of branch A, branch B `call_branch_scope`; an attempt is kept;
+  Told closes and a later `no_answer` leaves it told; "Check phone" without `patients.edit`, VIP
+  still `not_allowed`; a WhatsApp number without `+` `invalid_value`).
 
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-19 | 011 | Migrations `20261129100000_doctor_absences`, `20261129100100_day_status_window`, `20261129100200_day_guard_window` written, **not applied yet**: `apply_migration` asked for a confirmation (M1 and M2 drop and re-add check constraints: `audit_log_entity_check`, `audit_log_action_check`, `doctor_day_status_reason_code_check`) that nobody could answer in the session. Verified on dev in rolled-back blocks instead (everything except those constraint swaps): as the receptionist an absence tomorrow accepted, yesterday `absence_in_past`, to before from `absence_dates`, 91 days `absence_too_long` (90 accepted), a window over two days `absence_window`, `other` without a note refused by the check, extend accepted, a doctor change `immutable_field`, ended then reopened `bad_transition`; with the role limited to branch A, branch B only and "all" `absence_branch_scope`, branch A accepted; without `doctors.absence` `not_allowed` (absence and absent day row), closed day row still accepted. Day rows: an absent window 18:00–22:00 accepted, a window on `closed` refused by `doctor_day_status_window_absent`; a 10:00 booking passed the absence guard (then stopped by that test doctor's own walk-in-only rule), 19:00 `doctor_away` with `{"date","doctor_id","next_working_date"}`, an urgent overlapping booking `doctor_away`; `ends_min` 15:00: 14:00 accepted, 14:50–15:10 `doctor_leaves_early`; no `leaves_at` rows left. pgTAP `011_absence_rules` run the same way: 9/9 ok. Apply the three files in order, then deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migrations `20261129100300_absence_decisions` (M4) and `20261129100400_covered_for` (M5) written, **not applied yet**: `apply_migration` asked a question nobody could answer in the session. Verified on dev in one rolled-back block (M4 and M5 together, then pgTAP `011_covered_for`): 8/8 ok. Apply M4 then M5, then deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migrations M1–M5 (`20261129100000`…`20261129100400`) **applied** on dev after the owner approved the confirmation. Deploy `powersync/sync-config.yaml` |
+| 2026-11-19 | 011 | Migration `20261129100500_call_items_groups` (M6) **applied** on dev with `apply_migration` (M5 was already in `merge_row` by then; the M6 anchors do not touch it). Checked after: the patches are in `merge_row` and `set_clinic_rules`, one "Check phone" flag per clinic, the five columns on `call_items`. pgTAP `011_call_items` through `tool/pgtap_wrap.py`: 10/10 ok. Deploy `powersync/sync-config.yaml` |

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/core/region/call_reminders.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/call_items/domain/call_grouping.dart';
 import 'package:synapse/features/call_items/domain/call_item.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
@@ -25,6 +26,24 @@ class ReminderCallLite extends Equatable {
   List<Object?> get props => <Object?>[appointmentId, ruleKey, outcome, calledAt];
 }
 
+/// An open absence at the branch with bookings still without a choice (specs/011 R16).
+class AbsenceNeed extends Equatable {
+  const AbsenceNeed({
+    required this.absenceId,
+    required this.doctorId,
+    required this.doctorName,
+    required this.undecided,
+  });
+
+  final String absenceId;
+  final String doctorId;
+  final String doctorName;
+  final int undecided;
+
+  @override
+  List<Object?> get props => <Object?>[absenceId, doctorId, doctorName, undecided];
+}
+
 /// The member's own work on the Desk besides the patients: tasks, routines and reminder calls.
 class DeskDuties extends Equatable {
   const DeskDuties({
@@ -35,6 +54,7 @@ class DeskDuties extends Equatable {
     this.reminderAppts = const <AppointmentEntity>[],
     this.calls = const <ReminderCallLite>[],
     this.callItems = const <CallItem>[],
+    this.absenceNeeds = const <AbsenceNeed>[],
   });
 
   /// Open one-off tasks up to today, and today's marked routine days.
@@ -51,6 +71,9 @@ class DeskDuties extends Equatable {
 
   /// Patients to tell about a change (a doctor not available), open at the branch.
   final List<CallItem> callItems;
+
+  /// Open absences at the branch with patients still without a choice.
+  final List<AbsenceNeed> absenceNeeds;
 
   CallItem? callItem(String id) {
     for (final CallItem c in callItems) {
@@ -100,6 +123,7 @@ class DeskDuties extends Equatable {
     reminderAppts,
     calls,
     callItems,
+    absenceNeeds,
   ];
 }
 
@@ -139,6 +163,10 @@ int clinicAbs(String date, int minute) {
 /// The member's tasks and the reminder calls, split into "now" and "later today". The calls
 /// (reminders and changes) are only for who [phones] the patients: a member who can manage the
 /// bookings (the same permission the bell rings calls for); tasks follow their assignment.
+///
+/// An absence's calls are not listed one by one: for who works the call list ([absences]) each
+/// absence gives two summary lines (specs/011 R16), "N patients need a decision" and "Call N
+/// patients".
 DutyLists dutyItems(
   DeskDuties d, {
   required DateTime now,
@@ -147,6 +175,7 @@ DutyLists dutyItems(
   required int weekday,
   required TaskViewer viewer,
   required bool phones,
+  bool absences = false,
 }) {
   final int nowAbs = clinicAbs(today, clinicMinute);
   final int endOfToday = clinicAbs(today, 24 * 60);
@@ -246,7 +275,7 @@ DutyLists dutyItems(
   }
   // Patients to tell about a change: due at once, again an hour after a "no answer".
   for (final CallItem c in phones ? d.callItems : const <CallItem>[]) {
-    if (!c.needsCall) {
+    if (!c.needsCall || c.absenceId != null) {
       continue;
     }
     final DateTime when = c.dueAt;
@@ -264,6 +293,58 @@ DutyLists dutyItems(
     );
     (when.isAfter(now) ? later : due).add(item);
   }
+  if (absences) {
+    due.addAll(absenceSummaries(d, now: now));
+  }
   later.sort((DoNowItem a, DoNowItem b) => a.since.compareTo(b.since));
   return DutyLists(now: due, upcoming: later);
+}
+
+/// The two lines per absence (specs/011 R16): the patients still without a choice, and the
+/// patients still to phone (one per patient, not per booking).
+List<DoNowItem> absenceSummaries(DeskDuties d, {required DateTime now}) {
+  final List<DoNowItem> out = <DoNowItem>[
+    for (final AbsenceNeed n in d.absenceNeeds)
+      if (n.undecided > 0)
+        DoNowItem(
+          kind: DoNowKind.absenceDecide,
+          subjectId: n.absenceId,
+          action: DoNowAction.openAbsence,
+          since: now,
+          label: n.doctorName,
+          doctorId: n.doctorId,
+          count: n.undecided,
+        ),
+  ];
+  final Map<String, List<CallGroup>> open = <String, List<CallGroup>>{};
+  for (final CallGroup g in CallGrouping.group(
+    d.callItems.where((CallItem c) => c.absenceId != null),
+  )) {
+    if (g.needsCall) {
+      open.putIfAbsent(g.absenceId!, () => <CallGroup>[]).add(g);
+    }
+  }
+  for (final MapEntry<String, List<CallGroup>> e in open.entries) {
+    DateTime since = now;
+    for (final CallGroup g in e.value) {
+      for (final CallItem c in g.openItems) {
+        if (c.createdAt.isBefore(since)) {
+          since = c.createdAt;
+        }
+      }
+    }
+    final CallGroup first = e.value.first;
+    out.add(
+      DoNowItem(
+        kind: DoNowKind.absenceCalls,
+        subjectId: e.key,
+        action: DoNowAction.openCalls,
+        since: since,
+        label: first.doctorName,
+        doctorId: first.doctorId,
+        count: e.value.length,
+      ),
+    );
+  }
+  return out;
 }

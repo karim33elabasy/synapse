@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/builtin_flags.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
@@ -52,7 +53,7 @@ class LocalProfileDatasource implements MainProfileDatasource {
   @override
   Stream<List<PatientFlag>> watchFlagCatalogue() => db
       .watch(ProfileSql.flagCatalogue)
-      .map((List<DbRow> r) => r.map(ProfileMappers.flag).toList(growable: false));
+      .map((List<DbRow> r) => r.map(_flag).toList(growable: false));
 
   @override
   Stream<List<ContactFlag>> watchFlagsOf({required String contactId}) => db
@@ -141,7 +142,15 @@ class LocalProfileDatasource implements MainProfileDatasource {
   @override
   Stream<List<PatientFlag>> watchAllFlags() => db
       .watch(ProfileSql.allFlags)
-      .map((List<DbRow> r) => r.map(ProfileMappers.flag).toList(growable: false));
+      .map((List<DbRow> r) => r.map(_flag).toList(growable: false));
+
+  /// A flag row, with the built-in "Check phone" recognised by its id (specs/011 US3).
+  PatientFlag _flag(DbRow r) {
+    final PatientFlag f = ProfileMappers.flag(r);
+    return f.id == BuiltinFlags.checkPhoneIdOf(identity.orgId)
+        ? f.withBuiltInKey(BuiltinFlags.checkPhone)
+        : f;
+  }
 
   static String? _i18nText(Map<String, String> m) {
     final Map<String, String> clean = <String, String>{

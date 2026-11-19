@@ -140,4 +140,8 @@ abstract class DeskStrings {
   static const String deskBackDone = 'desk.undo_last.back.done';
   static const String deskBackLeft = 'desk.undo_last.back.left';
   static const String deskPastClosed = 'desk.past_closed';
+  static const String deskDoNowAbsenceDecide = 'desk.do_now.absence_decide';
+  static const String deskDoNowAbsenceDecideOne = 'desk.do_now.absence_decide_one';
+  static const String deskDoNowAbsenceCalls = 'desk.do_now.absence_calls';
+  static const String deskDoNowAbsenceCallsOne = 'desk.do_now.absence_calls_one';
 }

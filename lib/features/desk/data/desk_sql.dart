@@ -117,6 +117,36 @@ ORDER BY a.date, COALESCE(a.starts, p.starts)
       "((status = 'open' AND routine_id IS NULL AND due_date <= ?) "
       'OR (routine_id IS NOT NULL AND due_date = ?))';
 
+  /// specs/011 R16: per open absence at the branch, the bookings still without a choice
+  /// (`[today, branchId, today]`). The same rule as `AffectedFinder`, read from the day rows: the
+  /// doctor (or the doctor a substitute covers for) is absent that day, inside the window (a clock
+  /// time in it, or a period that overlaps it), booked or confirmed (here now only today).
+  static const String absenceNeeds =
+      '''
+SELECT ds.absence_id AS absence_id, ab.doctor_id AS doctor_id, d.name AS doctor_name,
+       COUNT(DISTINCT a.id) AS n
+FROM ${Tables.doctorDayStatus} ds
+JOIN ${Tables.doctorAbsences} ab ON ab.id = ds.absence_id AND ab.state = 'open' AND ab.deleted_at IS NULL
+JOIN ${Tables.appointments} a ON a.branch_id = ds.branch_id AND a.date = ds.date
+  AND COALESCE(a.covered_for_doctor_id, a.doctor_id) = ds.doctor_id AND a.deleted_at IS NULL
+  AND (a.status IN ('booked', 'confirmed') OR (a.status = 'arrived' AND a.date = ?))
+LEFT JOIN ${Tables.doctorPeriods} p ON p.id = a.period_id
+LEFT JOIN ${Tables.doctors} d ON d.id = ab.doctor_id
+WHERE ds.branch_id = ? AND ds.date >= ? AND ds.status = 'absent' AND ds.deleted_at IS NULL
+  AND (ds.from_min IS NULL OR ds.to_min IS NULL
+       OR (a.starts IS NOT NULL
+           AND CAST(substr(a.starts, 1, 2) AS INTEGER) * 60 + CAST(substr(a.starts, 4, 2) AS INTEGER) >= ds.from_min
+           AND CAST(substr(a.starts, 1, 2) AS INTEGER) * 60 + CAST(substr(a.starts, 4, 2) AS INTEGER) < ds.to_min)
+       OR (a.starts IS NULL AND (p.id IS NULL
+           OR (CAST(substr(p.starts, 1, 2) AS INTEGER) * 60 + CAST(substr(p.starts, 4, 2) AS INTEGER) < ds.to_min
+               AND CAST(substr(p.ends, 1, 2) AS INTEGER) * 60 + CAST(substr(p.ends, 4, 2) AS INTEGER) > ds.from_min))))
+  AND NOT EXISTS (
+    SELECT 1 FROM ${Tables.absenceDecisions} x
+    WHERE x.absence_id = ds.absence_id AND x.appointment_id = a.id AND x.kind <> 'keep'
+      AND NOT EXISTS (SELECT 1 FROM ${Tables.absenceDecisions} r WHERE r.reverses_id = x.id))
+GROUP BY ds.absence_id, ab.doctor_id, d.name
+''';
+
   static const String ticketById =
       'SELECT id, status, appointment_id, contact_id, doctor_id, date FROM ${Tables.queueTickets} WHERE id = ?';
 }

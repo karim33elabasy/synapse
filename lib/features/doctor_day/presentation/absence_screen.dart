@@ -20,6 +20,7 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/absence_cubit.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/absence_call_bar.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_look.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_select_bar.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/affected_row_tile.dart';
@@ -28,10 +29,27 @@ import 'package:synapse/features/doctor_day/presentation/widgets/decision_menu.d
 /// One absence and every booking it touches, grouped by day, here now first (specs/011 US1). The
 /// list is a live query: every PC sees it, and a booking that syncs in later joins it.
 class AbsenceScreen extends StatelessWidget {
-  const AbsenceScreen({super.key});
+  const AbsenceScreen({this.openCalls = false, super.key});
+
+  /// Open the call list as soon as the absence is read (the Desk's "Call N patients").
+  final bool openCalls;
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<AbsenceCubit, AbsenceViewState>(
+      listenWhen: (AbsenceViewState a, AbsenceViewState b) =>
+          openCalls && a.absence == null && b.absence != null,
+      listener: (BuildContext context, AbsenceViewState s) => AbsenceCallBar.open(
+        context,
+        context.read<AbsenceCubit>().actions.calls,
+        s.absence,
+        s.doctorNames,
+      ),
+      child: _content(),
+    );
+  }
+
+  Widget _content() {
     return BlocConsumer<AbsenceCubit, AbsenceViewState>(
       listenWhen: (AbsenceViewState a, AbsenceViewState b) =>
           b.outcome != null || b.actionFailure != null,
@@ -77,6 +95,13 @@ class AbsenceScreen extends StatelessWidget {
                 state: s,
                 cubit: context.read<AbsenceCubit>(),
                 written: absenceWritten(a),
+              )
+            else if (context.read<AbsenceCubit>().actions.calls != null && s.rows.isNotEmpty)
+              AbsenceCallBar(
+                rows: s.rows,
+                actions: context.read<AbsenceCubit>().actions.calls!,
+                absenceId: a.id,
+                doctorName: s.doctorNames[a.doctorId] ?? '',
               ),
           ],
         );

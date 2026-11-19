@@ -13,6 +13,8 @@ import 'package:synapse/features/booking/data/datasources/local_booking_datasour
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/call_items/data/local_call_items_datasource.dart';
+import 'package:synapse/features/call_items/domain/call_item.dart';
 import 'package:synapse/features/doctor_day/data/absence_sql.dart';
 import 'package:synapse/features/doctor_day/data/absence_tx_reads.dart';
 import 'package:synapse/features/doctor_day/data/absence_undo_writer.dart';
@@ -180,9 +182,34 @@ class LocalAbsenceDecisionsDatasource {
           'new_price_minor': ?d.newPriceMinor,
         },
       );
+      // specs/011 US3: the patient's call, in the same write.
+      await LocalCallItemsDatasource.openForAbsenceIn(
+        tx,
+        orgId: identity.orgId,
+        d: AbsenceCallDraft(
+          absenceId: p.absence.id,
+          appointment: a,
+          doctorId: p.absence.doctorId,
+          change: _callChange(d.kind, newDoctorId == null || newDoctorId == owner),
+          newDoctorId: newDoctorId,
+          newDate: newDate,
+          newStartsMin: newStartsMin,
+          oldPriceMinor: d.oldPriceMinor,
+          newPriceMinor: d.newPriceMinor,
+        ),
+      );
       return d;
     });
   }
+
+  /// What the call tells the patient for a choice.
+  static CallChange _callChange(AbsenceChoiceKind kind, bool sameDoctor) => switch (kind) {
+    AbsenceChoiceKind.substitute => CallChange.substitute,
+    AbsenceChoiceKind.newTime => sameDoctor ? CallChange.later : CallChange.otherDoctor,
+    AbsenceChoiceKind.cancel => CallChange.cancelled,
+    AbsenceChoiceKind.sendHome => CallChange.sentHome,
+    AbsenceChoiceKind.keep => CallChange.notChanged,
+  };
 
   /// A new time: a clock-time booking moving to a clock time is rescheduled in place (the same
   /// booking); any other move books the new place first, then cancels the old booking. Returns the

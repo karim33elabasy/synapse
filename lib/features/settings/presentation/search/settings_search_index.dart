@@ -27,6 +27,7 @@ abstract class SettingsAnchors {
   static const String clinicWhenClosed = 'clinic.when_closed';
   static const String clinicNotHere = 'clinic.not_here';
   static const String clinicCallReminders = 'clinic.call_reminders';
+  static const String clinicPatientMessages = 'clinic.patient_messages';
   static const String clinicVisit = 'clinic.visit';
   static const String clinicFollowUp = 'clinic.follow_up';
   static const String clinicCalling = 'clinic.calling';
@@ -284,6 +285,15 @@ abstract class SettingsSearchIndex {
       trail: <String>[_clinic],
       access: SettingsSearchAccess.clinic,
       keywords: <String>['مش موجود', 'غايب', 'مجاش', 'غياب', 'absent', 'no-show', 'skip'],
+    ),
+    SettingsSearchEntry(
+      id: 'clinic.patient_messages',
+      route: AppRoutes.clinicSettings,
+      anchor: SettingsAnchors.clinicPatientMessages,
+      labelKey: SettingsStrings.patientMsgTitle,
+      trail: <String>[_clinic],
+      access: SettingsSearchAccess.clinic,
+      keywords: <String>['واتساب', 'واتس', 'رسالة', 'رسائل', 'whatsapp', 'message', 'wa.me'],
     ),
     SettingsSearchEntry(
       id: 'clinic.call_reminders',

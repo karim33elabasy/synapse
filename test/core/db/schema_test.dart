@@ -34,6 +34,7 @@ void main() {
       Tables.roomSignals,
       Tables.doctorDayStatus,
       Tables.doctorAbsences,
+      Tables.absenceDecisions,
       Tables.bookingConflicts,
       Tables.appointments,
       Tables.queueTickets,

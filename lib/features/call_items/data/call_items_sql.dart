@@ -15,6 +15,9 @@ SELECT ci.id AS ci_id, ci.branch_id AS ci_branch_id, ci.source_id AS ci_source_i
        ci.new_doctor_id AS ci_new_doctor_id, ci.new_date AS ci_new_date,
        ci.new_starts_min AS ci_new_starts_min, ci.was_date AS ci_was_date,
        ci.was_starts_min AS ci_was_starts_min, ci.status AS ci_status, ci.created_at AS ci_created_at,
+       ci.absence_id AS ci_absence_id, ci.group_key AS ci_group_key, ci.outcome AS ci_outcome,
+       ci.old_price_minor AS ci_old_price_minor, ci.new_price_minor AS ci_new_price_minor,
+       c.phone2 AS ci_phone2,
        ad.name AS ci_doctor_name, nd.name AS ci_new_doctor_name,
        a.id, a.branch_id, a.doctor_id, a.contact_id, a.item_id, a.kind, a.source, a.date, a.starts,
        a.ends, a.status, a.cancel_reason_code, a.cancel_reason_text, a.confirm_state, a.notes,
@@ -53,8 +56,29 @@ LEFT JOIN ${Tables.doctors} nd ON nd.id = ci.new_doctor_id
       'WHERE deleted_at IS NULL AND call_item_id IN (SELECT id FROM ${Tables.callItems} '
       'WHERE source_id = ?)';
 
-  /// The status of one item (null: no such item yet).
-  static const String statusOf = 'SELECT status FROM ${Tables.callItems} WHERE id = ?';
+  /// The status and outcome of one item (null: no such item yet).
+  static const String statusOf = 'SELECT status, outcome FROM ${Tables.callItems} WHERE id = ?';
+
+  /// Every item of an absence (specs/011 US3), open or closed (`[absenceId]`).
+  static const String ofAbsence =
+      '$_select WHERE ci.deleted_at IS NULL AND ci.absence_id = ? ORDER BY ci.created_at';
+
+  static const String triesOfAbsence =
+      'SELECT call_item_id, outcome, called_at FROM ${Tables.reminderCalls} '
+      'WHERE deleted_at IS NULL AND call_item_id IN (SELECT id FROM ${Tables.callItems} '
+      'WHERE absence_id = ?)';
+
+  /// The open items of one booking in an absence (`[absenceId, appointmentId]`).
+  static const String openOfAbsenceBooking =
+      'SELECT id FROM ${Tables.callItems} WHERE absence_id = ? AND appointment_id = ? '
+      "AND status = 'open' AND deleted_at IS NULL";
+
+  /// A built-in flag, when it has synced to this PC (`[flagId]`).
+  static const String flag = 'SELECT id FROM ${Tables.patientFlags} WHERE id = ?';
+
+  /// The patient's link to a flag, on or off (`[contactId, flagId]`).
+  static const String flagLink =
+      'SELECT id, deleted_at FROM ${Tables.contactFlags} WHERE contact_id = ? AND flag_id = ?';
 
   static const String openIdsOfSource =
       "SELECT id FROM ${Tables.callItems} WHERE source_id = ? AND status = 'open' "
@@ -97,6 +121,12 @@ LEFT JOIN ${Tables.doctors} nd ON nd.id = ci.new_doctor_id
           wasStartsMin: (r['ci_was_starts_min'] as num?)?.toInt(),
           closed: r['ci_status'] == 'closed',
           tries: byItem[r['ci_id']] ?? const <CallTry>[],
+          absenceId: r['ci_absence_id'] as String?,
+          groupKey: r['ci_group_key'] as String?,
+          outcome: CallItemOutcome.fromWire(r['ci_outcome']),
+          oldPriceMinor: (r['ci_old_price_minor'] as num?)?.toInt(),
+          newPriceMinor: (r['ci_new_price_minor'] as num?)?.toInt(),
+          patientPhone2: r['ci_phone2'] as String?,
         ),
     ];
   }

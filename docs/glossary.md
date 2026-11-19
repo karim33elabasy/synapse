@@ -3164,3 +3164,31 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `gallery.own_doctor` | دكتوره | Own doctor |
 | `gallery.substitute` | بديل | Substitute |
 | `doctors.covering_for` | بدل {} | For {} |
+| `tasks.calls.ch_cancelled` | اتلغى: {} مش موجود | Cancelled: {} is away |
+| `tasks.calls.ch_substitute` | {} هيكشف بدل {} في نفس المعاد ونفس الرقم | {} sees you instead of {}, same time and number |
+| `tasks.calls.ch_starts_later` | {} هيبدأ الساعة {} | {} starts at {} |
+| `tasks.calls.ch_moved_doctor` | اتنقل لـ {} مع {} | Moved to {} with {} |
+| `tasks.calls.new_price` | السعر الجديد: {} (كان {}). | New price: {} (was {}). |
+| `tasks.calls.script` | أهلاً {}، إحنا من العيادة: {} مش موجود يوم {}. {} | Hello {}, this is the clinic: {} is away on {}. {} |
+| `tasks.calls.no_answer_n` | مردّش ({}) | No answer ({}) |
+| `tasks.calls.could_not_reach` | ماقدرناش نوصله | Could not reach |
+| `tasks.calls.wrong_number` | الرقم غلط | Wrong number |
+| `tasks.calls.wrong_number_ask` | رقم {} غلط؟ المكالمة هتتقفل وملف المريض هيظهر عليه «مراجعة رقم التليفون». | Is {}'s number wrong? The call ends and the patient's file shows "Check phone". |
+| `tasks.calls.wrong_number_yes` | أيوه، الرقم غلط | Yes, wrong number |
+| `tasks.calls.whatsapp` | واتساب | WhatsApp |
+| `tasks.calls.state_to_call` | محتاج مكالمة | To call |
+| `tasks.calls.state_not_needed` | مش محتاج | Not needed |
+| `tasks.calls.list_title` | مكالمات غياب {} | Calls about {}'s absence |
+| `tasks.calls.list_hint` | صف لكل مريض: الجملة اللي تتقال، وبعدها اللي حصل. أي علامة من أي جهاز بتظهر عند الكل. | One row per patient: read the line, then mark what happened. A mark on any PC counts everywhere. |
+| `tasks.calls.list_empty` | مفيش مكالمات لسه: بتظهر أول ما يتحفظ اختيار. | No calls yet: they appear once a choice is saved. |
+| `desk.do_now.absence_decide` | {} مريض محتاجين قرار في غياب {} | {} patients need a decision about {}'s absence |
+| `desk.do_now.absence_decide_one` | مريض واحد محتاج قرار في غياب {} | 1 patient needs a decision about {}'s absence |
+| `desk.do_now.absence_calls` | مكالمة {} مريض بخصوص غياب {} | Call {} patients about {}'s absence |
+| `desk.do_now.absence_calls_one` | مكالمة مريض واحد بخصوص غياب {} | Call 1 patient about {}'s absence |
+| `settings.patient_msg.title` | رسائل المرضى | Patient messages |
+| `settings.patient_msg.intro` | مع رقم واتساب العيادة، كل مكالمة عن تغيير فيها رسالة واتساب جاهزة. بتتفتح في واتساب الجهاز ده، ومفيش حاجة بتتبعت لوحدها. | With the clinic's WhatsApp number, each call about a change offers a ready WhatsApp message. It opens in this PC's WhatsApp; nothing is sent by itself. |
+| `settings.patient_msg.label` | رقم واتساب العيادة | Clinic WhatsApp number |
+| `settings.patient_msg.hint` | بكود الدولة، مثلاً +201001234567. فاضي: من غير زرار واتساب. | With the country code, for example +201001234567. Empty: no WhatsApp button. |
+| `settings.patient_msg.bad` | الرقم لازم يبقى بكود الدولة، مثلاً +201001234567. | Write the number with the country code, for example +201001234567. |
+| `settings.patient_msg.save` | حفظ الرقم | Save number |
+| `doctors.absence.screen.call_these` | مكالمة المرضى ({}) | Call these patients ({}) |

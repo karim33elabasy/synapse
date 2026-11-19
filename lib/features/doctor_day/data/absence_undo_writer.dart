@@ -12,6 +12,7 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/call_items/data/local_call_items_datasource.dart';
 import 'package:synapse/features/doctor_day/data/absence_sql.dart';
 import 'package:synapse/features/doctor_day/data/absence_tx_reads.dart';
 import 'package:synapse/features/doctor_day/data/models/absence_decision_model.dart';
@@ -106,6 +107,8 @@ class AbsenceUndoWriter {
         Tables.absenceDecisions,
         AbsenceDecisionModel.toRow(d, decidedBy: identity.memberId, decidedAt: _stamp),
       );
+      // Nobody calls about a choice that is gone (specs/011 US3).
+      await LocalCallItemsDatasource.closeForAbsenceBookingIn(tx, p.absence.id, a.id);
       await tx.insertEvent(
         contactId: live.contactId,
         typeKey: EventKeys.absenceDecisionReversed,

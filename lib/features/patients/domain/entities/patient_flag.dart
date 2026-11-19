@@ -9,9 +9,26 @@ class PatientFlag extends Equatable {
     this.colorIndex = 0,
     this.isActive = true,
     this.sort = 0,
+    this.builtInKey,
   });
 
   final String id;
+
+  /// The key of a flag every clinic has from the start (`check_phone`); null for the clinic's own.
+  final String? builtInKey;
+
+  /// "Check phone": a call found the patient's number wrong (specs/011 US3).
+  bool get isCheckPhone => builtInKey == 'check_phone';
+
+  PatientFlag withBuiltInKey(String? key) => PatientFlag(
+    id: id,
+    name: name,
+    nameI18n: nameI18n,
+    colorIndex: colorIndex,
+    isActive: isActive,
+    sort: sort,
+    builtInKey: key,
+  );
 
   /// 1 to 30 characters.
   final String name;
@@ -28,7 +45,7 @@ class PatientFlag extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[id, name, nameI18n, colorIndex, isActive, sort];
+  List<Object?> get props => <Object?>[id, name, nameI18n, colorIndex, isActive, sort, builtInKey];
 }
 
 /// A flag put on one patient.
