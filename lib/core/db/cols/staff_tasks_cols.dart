@@ -68,7 +68,8 @@ abstract class CallItemsCols {
   static const String doctorId = 'doctor_id';
   static const String date = 'date';
 
-  /// `cancelled`, `sent_home`, `other_doctor`, `later` or `not_changed`.
+  /// `cancelled`, `sent_home`, `other_doctor`, `later`, `not_changed`, `substitute` or
+  /// `starts_later`.
   static const String change = 'change';
   static const String newDoctorId = 'new_doctor_id';
   static const String newDate = 'new_date';
@@ -78,8 +79,21 @@ abstract class CallItemsCols {
   static const String wasDate = 'was_date';
   static const String wasStartsMin = 'was_starts_min';
 
-  /// `open` or `closed` (the absence was undone).
+  /// `open` or `closed` (the absence was undone, or the call is over).
   static const String status = 'status';
+
+  /// specs/011 US3: the absence the call is about (null for the old "Dr X today" calls).
+  static const String absenceId = 'absence_id';
+
+  /// `<absence>|<contact>`: one call per patient for all their bookings in the absence.
+  static const String groupKey = 'group_key';
+
+  /// `told`, `no_answer`, `wrong_number`, `could_not_reach` or `not_needed`; null while open.
+  static const String outcome = 'outcome';
+
+  /// The list price with the absent doctor and with the new one (piastres), from the decision.
+  static const String oldPriceMinor = 'old_price_minor';
+  static const String newPriceMinor = 'new_price_minor';
 }
 
 /// `money_tasks`: the money of a moved or sent-home patient waiting for a manager (specs/011).
