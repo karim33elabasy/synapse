@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/auth/domain/entities/branch_entity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
@@ -18,6 +21,7 @@ import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/manager/idle_lock_cubit.dart';
+import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_router.dart';
@@ -29,24 +33,29 @@ import '../../helpers/fake_patients.dart';
 import '../../helpers/fake_session_repo.dart';
 import '../../helpers/pump_app.dart';
 
+final DeviceRegistrationEntity _registration = DeviceRegistrationEntity(
+  orgId: 'o',
+  branchId: 'b',
+  branchCode: 'MD',
+  deviceId: 'd',
+  deviceCode: 'A',
+  deviceName: 'Reception 1',
+  registeredAt: DateTime.utc(2026, 11, 12),
+  orgName: 'Nile Dental',
+  branchName: 'Maadi',
+);
+
 class _Device implements DeviceRepo {
+  _Device([this.registrations]);
+
+  final Stream<Either<Failure, DeviceRegistrationEntity?>>? registrations;
+
   @override
   Stream<Either<Failure, DeviceRegistrationEntity?>> watchRegistration() {
-    return Stream<Either<Failure, DeviceRegistrationEntity?>>.value(
-      Right<Failure, DeviceRegistrationEntity?>(
-        DeviceRegistrationEntity(
-          orgId: 'o',
-          branchId: 'b',
-          branchCode: 'MD',
-          deviceId: 'd',
-          deviceCode: 'A',
-          deviceName: 'Reception 1',
-          registeredAt: DateTime.utc(2026, 11, 12),
-          orgName: 'Nile Dental',
-          branchName: 'Maadi',
-        ),
-      ),
-    );
+    return registrations ??
+        Stream<Either<Failure, DeviceRegistrationEntity?>>.value(
+          Right<Failure, DeviceRegistrationEntity?>(_registration),
+        );
   }
 
   @override
@@ -121,6 +130,7 @@ void main() {
     List<SignedInMemberEntity> people, {
     int idleMinutes = 5,
     Locale locale = const Locale('en'),
+    RegistrationGate? gate,
   }) async {
     // Built inside the test body so its event loop runs under the test's clock.
     final SessionBloc session = SessionBloc(
@@ -147,13 +157,12 @@ void main() {
         ),
       ),
     ];
-    await pumpApp(
-      tester,
-      router: AppRouter.create(lock: true),
-      providers: providers,
-      lockEnabled: true,
-      locale: locale,
-    );
+    final GoRouter router = AppRouter.create(lock: true);
+    if (gate != null) {
+      // Only the lock layer follows it here; the router stays ungated.
+      getIt.registerSingleton<RegistrationGate>(gate);
+    }
+    await pumpApp(tester, router: router, providers: providers, lockEnabled: true, locale: locale);
     await tester.pump();
     repo.emit(people);
     await tester.pumpAndSettle();
@@ -335,6 +344,29 @@ void main() {
     await open(tester, <SignedInMemberEntity>[]);
     expect(find.byKey(const ValueKey<String>('sign_in_name')), findsOneWidget);
     expect(find.text('Who is working?'), findsNothing);
+  });
+
+  testWidgets('a new PC: no lock screen over the welcome screens; after the setup only the PIN', (
+    WidgetTester tester,
+  ) async {
+    final StreamController<Either<Failure, DeviceRegistrationEntity?>> reg =
+        StreamController<Either<Failure, DeviceRegistrationEntity?>>.broadcast();
+    final RegistrationGate gate = RegistrationGate(
+      watchRegistrationUsecase: WatchRegistrationUsecase(repo: _Device(reg.stream)),
+    );
+    final Future<void> known = gate.start();
+    reg.add(const Right<Failure, DeviceRegistrationEntity?>(null));
+    await known;
+    await open(tester, <SignedInMemberEntity>[], gate: gate);
+    expect(find.byKey(const ValueKey<String>('sign_in_name')), findsNothing);
+    // The Owner signed in on the welcome screen and set the PC up.
+    repo.emit(<SignedInMemberEntity>[_person('mona', 'Mona Ali', hasPin: false)]);
+    reg.add(Right<Failure, DeviceRegistrationEntity?>(_registration));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose your PIN'), findsWidgets);
+    expect(find.byKey(const ValueKey<String>('sign_in_name')), findsNothing);
+    gate.dispose();
+    await reg.close();
   });
 
   testWidgets('Ctrl+L locks; unlocking returns to the same screen', (WidgetTester tester) async {
