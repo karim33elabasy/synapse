@@ -35,16 +35,16 @@ description: "Tasks for 013 Guided Steps Engine"
 
 ## Phase 1: Setup
 
-- [ ] T001 Add column constants in `lib/core/db/cols/`, then add the same columns to `lib/core/db/schema.dart`:
+- [X] T001 Add column constants in `lib/core/db/cols/`, then add the same columns to `lib/core/db/schema.dart`:
   - create `guide_marks_cols.dart` (`GuideMarksCols`) with the columns `id, org_id, branch_id, flow, step,
     subject_kind, subject_id, state, reason, created_by, updated_by, created_at, updated_at, server_received_at,
     deleted_at, device_id`;
   - add `helpMode`, `helpDays` and `helpLastDay` to `members_cols.dart`;
   - add `Tables.guideMarks` to `lib/core/db/tables.dart`.
-- [ ] T002 [P] Create the folders `lib/features/guide/{domain/registry,data,presentation/{manager,widgets,settings}}`
+- [X] T002 [P] Create the folders `lib/features/guide/{domain/registry,data,presentation/{manager,widgets,settings}}`
   and the asset `assets/guide/flows.json` with `{"version": 1, "flows": []}`. Register `assets/guide/` in
   `pubspec.yaml`.
-- [ ] T003 [P] Create `lib/core/strings/guide_strings.dart` (class `GuideStrings`) with the first batch: the panel
+- [X] T003 [P] Create `lib/core/strings/guide_strings.dart` (class `GuideStrings`) with the first batch: the panel
   header "Next steps", "{done} of {n}", "Skip", "+{n} more", "Nothing to do now", "Card closed: {reason}", "Only a {}
   can do this" and "Ask {}". Use `add_strings.py` with all five variants.
 
@@ -52,7 +52,7 @@ description: "Tasks for 013 Guided Steps Engine"
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 Write migration `supabase/migrations/20261201100000_guide_marks.sql` (G1, contracts/server-contract.md):
+- [X] T004 Write migration `supabase/migrations/20261201100000_guide_marks.sql` (G1, contracts/server-contract.md):
   - `create table public.guide_marks`:
     - `id uuid primary key`;
     - `org_id uuid not null references organizations`;
@@ -73,7 +73,7 @@ description: "Tasks for 013 Guided Steps Engine"
     - `guide_marks` is whitelisted with the columns in contracts/server-contract.md;
     - the writer is an active member whose branches include `branch_id` (`not_permitted` otherwise);
     - `state = 'skipped'` on a required step returns `invalid_value`.
-- [ ] T005 Write migration `supabase/migrations/20261201100100_help_and_guide_rules.sql` (G2):
+- [X] T005 Write migration `supabase/migrations/20261201100100_help_and_guide_rules.sql` (G2):
   - add to `members`:
     - `help_mode text check (help_mode in ('on','off'))`;
     - `help_days smallint not null default 0 check (help_days between 0 and 999)`;
@@ -95,10 +95,10 @@ description: "Tasks for 013 Guided Steps Engine"
 
     Any failed check returns `invalid_input`.
   - Grant both RPCs to authenticated.
-- [ ] T006 Update `powersync/sync-config.yaml`: add a `guide_marks` stream with every column (`WHERE org_id IN
+- [X] T006 Update `powersync/sync-config.yaml`: add a `guide_marks` stream with every column (`WHERE org_id IN
   my_org`), and add `help_mode, help_days, help_last_day` to the `members` query. Record G1 and G2 in
   `docs/SUPABASE.md` under "Slice 013".
-- [ ] T007 Create the domain types:
+- [X] T007 Create the domain types:
   - `lib/features/guide/domain/flow_def.dart`:
     - `FlowDef` (key, trigger, subjectKind, titleKey, urgency, canTurnOff, steps);
     - `StepDef` (key, textKey, hintKey, condition, action, needs, alt, required, appliesWhen, urgency);
@@ -109,7 +109,7 @@ description: "Tasks for 013 Guided Steps Engine"
     - `GuideCard` (id `flow:subject`, flow, titleKey, titleArgs, branchId, steps, urgency, since, `progress`);
     - `GuideStep` (key, textKey, args, hintKey, action, actionArgs, state);
     - `enum GuideStepState { todo, done, skipped, askRole, hidden }`, with the role name kept for `askRole`.
-- [ ] T008 Create the registries, moving the logic that exists today:
+- [X] T008 Create the registries, moving the logic that exists today:
   - `lib/features/guide/domain/guide_facts.dart` (`GuideFacts`). It holds:
     - `DeskSnapshot`, the booking settings resolver `settingsOf(doctorId)` and `workModeOf`;
     - `TodayData`;
@@ -128,11 +128,11 @@ description: "Tasks for 013 Guided Steps Engine"
     `lib/features/desk/guided/guided_flows.dart` become conditions.
   - `registry/applies_when.dart`: the seven keys. They read the doctor's resolved settings (research P3).
   - `registry/actions.dart`: `enum GuideAction` with every key in the contract, which includes every `DoNowAction`.
-- [ ] T009 [P] Write `test/features/guide/flow_def_loader_test.dart`:
+- [X] T009 [P] Write `test/features/guide/flow_def_loader_test.dart`:
   - the shipped `assets/guide/flows.json` loads;
   - every text and hint key has an English string;
   - a broken file (unknown condition, required plus manual, duplicate step) is refused.
-- [ ] T010 Write `lib/features/guide/domain/guide_engine.dart`, a pure function `GuideEngine.build(defs, facts,
+- [X] T010 Write `lib/features/guide/domain/guide_engine.dart`, a pure function `GuideEngine.build(defs, facts,
   access, now) → List<GuideCard>`:
   - it evaluates step states in the order of data-model.md, "State of a step";
   - it closes a card when every shown step is done or skipped;
@@ -144,7 +144,7 @@ description: "Tasks for 013 Guided Steps Engine"
   `GuideAccess` holds the member's permissions, the member's branches, and which permissions are held by others on
   duty today (from today's sign-ins). Write `test/features/guide/guide_engine_test.dart` with one case per polyclinic
   situation P1–P12 in research §2, and the clinic kinds solo, dental, sessions, with_cashier and charity (SC-008).
-- [ ] T011 Create `lib/features/guide/data/guide_marks_datasource.dart`:
+- [X] T011 Create `lib/features/guide/data/guide_marks_datasource.dart`:
   - `watchMarks(today)`;
   - `mark(flow, step, subjectKind, subjectId, branchId, state, reason)`, which writes through the local table so it
     uploads by `merge_row`, with the id = uuid v5 of `org|guide_mark|flow|step|subject`;
@@ -153,7 +153,7 @@ description: "Tasks for 013 Guided Steps Engine"
   Then create `lib/features/guide/data/guide_facts_source.dart`. It joins the existing streams: the desk snapshot of
   `local_desk_datasource.dart`, the today data, the absences, the cash day, the sync status, the licence, the practice
   counts, the guide settings and the marks. It debounces to 150 ms and adds no new SQL besides the marks.
-- [ ] T012 Create `lib/features/guide/domain/guide_settings.dart` (`GuideSettings.fromJson` with the defaults in
+- [X] T012 Create `lib/features/guide/domain/guide_settings.dart` (`GuideSettings.fromJson` with the defaults in
   research R10) and the repo:
   - `lib/features/guide/domain/guide_repo.dart`, with watchCards, mark, unmark, watchHelp, setHelp, noteHelpDay and
     saveSettings;
@@ -163,7 +163,7 @@ description: "Tasks for 013 Guided Steps Engine"
 
   Register everything in `services_locator.dart`. Saving the settings goes through `ClinicRulesRepo.saveClinicRules`
   (`{"guide": ...}`).
-- [ ] T013 Apply G1 and G2 on Supabase dev through MCP. Verify them with a block that rolls back. Run `get_advisors`
+- [X] T013 Apply G1 and G2 on Supabase dev through MCP. Verify them with a block that rolls back. Run `get_advisors`
   for security and performance.
 
 **Checkpoint**: the engine builds cards from facts in tests, and marks sync.
@@ -176,33 +176,33 @@ description: "Tasks for 013 Guided Steps Engine"
 
 **Independent test**: Quickstart Q2–Q5 and Q15.
 
-- [ ] T014 [US1] Add the flows `patient_arrived` and `patient_left` to `assets/guide/flows.json`, exactly as in
+- [X] T014 [US1] Add the flows `patient_arrived` and `patient_left` to `assets/guide/flows.json`, exactly as in
   contracts/flow-definition.md, "The flows shipped in version 1":
   - `collect_fee` is required, with `applies_when: doctor_fee_on_arrival` and `alt: send_to_cashier`;
   - `book_next` has `applies_when: follow_up_offered`;
   - `record_visit` has `applies_when: reception_records`.
-- [ ] T015 [US1] Add the US1 strings to `GuideStrings`:
+- [X] T015 [US1] Add the US1 strings to `GuideStrings`:
   - card titles: "{name} arrived · Dr {doctor} · No. {n}" and "{name} left Dr {doctor}";
   - steps: "Confirm the phone number", "Complete the profile", "Collect the {amount} fee", "Send to the cashier
     ({amount})", "Collect {amount} from {name}", "Number {n} for Dr {doctor}", "Enter what the doctor wrote", "Collect
     the rest ({amount})", "Book the follow-up (free until {date})", "Book the next visit";
   - one hint line for each step.
-- [ ] T016 [US1] Create `lib/features/guide/presentation/guide_action_runner.dart`. It maps `GuideAction` to the
+- [X] T016 [US1] Create `lib/features/guide/presentation/guide_action_runner.dart`. It maps `GuideAction` to the
   existing handlers that `lib/features/desk/presentation/widgets/do_now_list.dart` and the desk sheets use today
   (collect, checkout, record visit, booking with the follow-up date, open file, open queue). `send_to_cashier` writes a
   mark `patient_arrived.send_to_cashier`, and the cashier's trigger shows "Collect {amount} from {name}" until it is
   paid.
-- [ ] T017 [US1] Create `lib/features/guide/presentation/manager/next_steps_cubit.dart`, which streams
+- [X] T017 [US1] Create `lib/features/guide/presentation/manager/next_steps_cubit.dart`, which streams
   `WatchNextStepsUsecase` and handles mark, skip and unmark.
-- [ ] T018 [US1] Create the widgets, following contracts/ui-contract.md:
+- [X] T018 [US1] Create the widgets, following contracts/ui-contract.md:
   - `presentation/widgets/guide_card_view.dart`: title, progress, and steps, where the next step is shown in full and
     done steps collapse;
   - `presentation/widgets/guide_step_tile.dart`: one primary button, "Skip" on optional steps, "Ask {role}" greyed;
   - `presentation/next_steps_panel.dart`: header, list, cap with "+{n} more", closed-card notes, empty, loading and
     error states, and the keyboard keys F7, ↑/↓, Enter and Ctrl+Enter.
-- [ ] T019 [US1] In `lib/features/desk/presentation/desk_page.dart`, put `NextStepsPanel` where `ColleaguePanel` is
+- [X] T019 [US1] In `lib/features/desk/presentation/desk_page.dart`, put `NextStepsPanel` where `ColleaguePanel` is
   today. Keep `DoNowList` alongside it until T041. Wire it in `app_router.dart` the same way the desk cubits are wired.
-- [ ] T020 [US1] Guard against duplicates (FR-028): when the collect action opens for a ticket whose fee was already
+- [X] T020 [US1] Guard against duplicates (FR-028): when the collect action opens for a ticket whose fee was already
   paid on another PC, the collect sheet shows "Already collected by {name} at {time}" and saves nothing. Use the
   existing balance query in the collect sheet.
 
@@ -216,19 +216,19 @@ description: "Tasks for 013 Guided Steps Engine"
 
 **Independent test**: Quickstart Q1, Q6 and Q7.
 
-- [ ] T021 [US2] Add the flows `day_start`, `shift_takeover` and `day_end` to `flows.json`, per the contract. The
+- [X] T021 [US2] Add the flows `day_start`, `shift_takeover` and `day_end` to `flows.json`, per the contract. The
   required steps are open_day, count_open, count_close and close_day. `balances_follow_up` uses yesterday's unpaid
   visits.
-- [ ] T022 [US2] Implement the conditions and triggers they need in `registry/conditions.dart` and
+- [X] T022 [US2] Implement the conditions and triggers they need in `registry/conditions.dart` and
   `registry/triggers.dart`:
   - `cash_day_open`, `drawer_counted_open`, `drawer_counted_takeover` (manual), `yesterday_calls_done`,
     `today_confirmed`, `no_patients_waiting`, `all_visits_collected`, `drawer_counted_close`, `cash_day_closed`;
   - the `day_end` trigger at the closing time minus `close_warn_min`. The closing time is `GuideSettings.closeAt`, or
     else the end of the last doctor period in the branch (the `lastEnd` already read in `local_today_datasource.dart`).
-- [ ] T023 [US2] "Close the day" with patients still waiting (spec US2, scenario 4). The close-day action first shows a
+- [X] T023 [US2] "Close the day" with patients still waiting (spec US2, scenario 4). The close-day action first shows a
   plain dialog with "Move to tomorrow", "Mark not seen" and "Close anyway". It reuses the existing queue actions and
   the cash-day close sheet in `lib/features/cash/presentation/`, and it never refuses.
-- [ ] T024 [US2] Add the US2 strings: titles, steps, hints and the dialog texts.
+- [X] T024 [US2] Add the US2 strings: titles, steps, hints and the dialog texts.
 
 ---
 
@@ -238,7 +238,7 @@ description: "Tasks for 013 Guided Steps Engine"
 
 **Independent test**: Quickstart Q8, Q10 and Q12, and the parity test.
 
-- [ ] T025 [US4] Add one `attention` flow per Do now kind to `flows.json`. There are 17 kinds (`DoNowKind` in
+- [X] T025 [US4] Add one `attention` flow per Do now kind to `flows.json`. There are 17 kinds (`DoNowKind` in
   `lib/features/desk/domain/do_now.dart`). Each keeps the same id `'$kind:$subject'`, the same action and the same
   rank, mapped to urgency per FR-014:
   1. money and clashes;
@@ -246,15 +246,15 @@ description: "Tasks for 013 Guided Steps Engine"
   3. calls;
   4. tasks;
   5. information.
-- [ ] T026 [US4] Add the new attention flows and their conditions:
+- [X] T026 [US4] Add the new attention flows and their conditions:
   - `pc_offline`, from `SyncStatusEntity.lastContactAt` older than `offline_warn_h`;
   - `licence_ending`, for `daysLeft ≤ 7`, shown to members with `licence.manage`;
   - `sync_set_aside`, for open sync issues, with the action `open_sync_issues`;
   - `doctor_late`: the period started more than `doctor_late_min` minutes ago, the doctor is not marked in, and no
     ticket was called. Its action `call_doctor` shows the doctor's phone and "Mark in".
-- [ ] T027 [US4] Group long waits per doctor into one line, and rank urgent tickets first (P12). Both are in
+- [X] T027 [US4] Group long waits per doctor into one line, and rank urgent tickets first (P12). Both are in
   `guide_engine.dart`; add their cases to `guide_engine_test.dart`.
-- [ ] T028 [US4] Add the US4 strings, for the new kinds only. The Do now kinds reuse their existing `DeskStrings` keys
+- [X] T028 [US4] Add the US4 strings, for the new kinds only. The Do now kinds reuse their existing `DeskStrings` keys
   as text keys.
 
 ---
@@ -265,24 +265,24 @@ description: "Tasks for 013 Guided Steps Engine"
 
 **Independent test**: Quickstart Q9.
 
-- [ ] T029 [US3] Add the flow `doctor_absent` to `flows.json`:
+- [X] T029 [US3] Add the flow `doctor_absent` to `flows.json`:
   - trigger `absences_open`;
   - steps `decide_each`† (progress "{done} of {n} decided") and `call_each`† (progress "{done} of {n} called");
   - actions `open_absence` and `open_calls`, which open the existing screens in `lib/features/absence/` (or wherever
     slice 011 placed them; follow the routes used by `DoNowAction.openAbsence` and `openCalls`).
-- [ ] T030 [US3] Add the conditions `absence_all_decided` and `absence_all_called`, plus their progress counts, from
+- [X] T030 [US3] Add the conditions `absence_all_decided` and `absence_all_called`, plus their progress counts, from
   the absence summaries already used by Do now. The card replaces the two Do now lines `absence_decide` and
   `absence_calls`; the parity test treats them as merged.
-- [ ] T031 [US3] Add the US3 strings.
+- [X] T031 [US3] Add the US3 strings.
 
 ---
 
 ## Phase 7: Remove the old panels (closes US1, US2, US3, US4)
 
-- [ ] T040 Write `test/features/guide/do_now_parity_test.dart`. For each `DoNowKind`, build a snapshot that triggers it
+- [X] T040 Write `test/features/guide/do_now_parity_test.dart`. For each `DoNowKind`, build a snapshot that triggers it
   and check that `GuideEngine.build` returns an item with the same id and the same action. `absence_*` maps to the
   `doctor_absent` card (SC-004).
-- [ ] T041 Delete `lib/features/desk/guided/` (the colleague panel, guide cubit, today repo and use cases) and
+- [X] T041 Delete `lib/features/desk/guided/` (the colleague panel, guide cubit, today repo and use cases) and
   `lib/features/desk/presentation/widgets/do_now_list.dart`. Keep only the parts still used elsewhere: if
   `local_today_datasource.dart` feeds the facts, move it to `lib/features/guide/data/`. Remove their registrations and
   router wiring, migrate today's PC-local ticks into `guide_marks` once at start, then delete the old store key.
@@ -349,12 +349,12 @@ description: "Tasks for 013 Guided Steps Engine"
 
 **Independent test**: Quickstart Q14.
 
-- [ ] T053 [US7] Add the flow `practice` to `flows.json`:
+- [X] T053 [US7] Add the flow `practice` to `flows.json`:
   - trigger `practice`;
   - steps register, book, check_in, call, visit and collect, then `start_for_real`, which runs
     `PracticeLauncher.startForReal`;
   - the conditions `practice_*` compare `PracticeCounts` with the counts at the start.
-- [ ] T054 [US7] Delete `lib/features/setup/presentation/practice/practice_hints.dart` and its wrapper in
+- [X] T054 [US7] Delete `lib/features/setup/presentation/practice/practice_hints.dart` and its wrapper in
   `app_router.dart`. While practising, "Next steps" shows only the practice card first. Move the existing
   `SetupStrings.practiceStep*` keys to be the flow's text keys, with no string duplicated.
 
@@ -362,13 +362,13 @@ description: "Tasks for 013 Guided Steps Engine"
 
 ## Phase 11: Polish and cross-cutting
 
-- [ ] T070 Update the docs:
+- [X] T070 Update the docs:
   - `docs/glossary.md` (the new terms);
   - `docs/backlog.md` (owner-written flows, per-branch guide settings, operating-system notifications for steps);
   - Master Plan §7.2 with an "As built in slice 013" line.
-- [ ] T071 Write `test/features/guide/guide_engine_benchmark_test.dart`. It seeds 200 open items over 4 doctors and 2
+- [X] T071 Write `test/features/guide/guide_engine_benchmark_test.dart`. It seeds 200 open items over 4 doctors and 2
   branches and checks that `build` takes under 20 ms on average over 50 runs (SC-007).
-- [ ] T072 Create the pgTAP file `supabase/tests/013_guide.test.sql` with cases 1–7 of contracts/server-contract.md.
+- [X] T072 Create the pgTAP file `supabase/tests/013_guide.test.sql` with cases 1–7 of contracts/server-contract.md.
   Run the same checks on dev through MCP in a block that rolls back, and record the result in `docs/SUPABASE.md`.
 - [ ] T073 Do an accessibility and keyboard pass on "Next steps" and the settings page:
   - semantic labels on each step, including its state;

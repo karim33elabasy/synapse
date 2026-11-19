@@ -1160,3 +1160,24 @@ results so everything rolls back.
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-19 | 012 | M1 `branches_owner`, M2 `payment_destinations`, M3 `role_presets_assistant_cashier`, M4 `staff_readiness` and `gulf_country_profiles` **applied** on dev. Checked in a rolled-back block: a stranger `not_permitted`, owner adds a branch (one audit row), `branch_code_taken`, `branch_limit` at 2, `branch_code_locked`, rename of a locked branch ok, turn off ok, `last_active_branch`; `staff_readiness` returns no other clinic's members; a new clinic gets both presets; `_country_profile('qa')` QAR. Advisors: nothing new (the three new indexes are unused yet). Deploy `powersync/sync-config.yaml` next |
+
+
+### Slice 013: guided steps engine (G1, G2)
+
+- `20261201100000_guide_marks.sql` (G1): `guide_marks` (a step ticked by hand or skipped, one row per
+  flow, step and subject: the id is uuid v5 of `org || 'guide_mark|' || flow || '|' || step || '|' ||
+  subject`), RLS select for the clinic, written only through `merge_row` by an active member whose
+  branches include `branch_id` (`guide_branch_scope`); a skip of a step in `_guide_required_steps()`
+  (the same list as `assets/guide/flows.json`) is `invalid_value`. Added to the `powersync` publication.
+- `20261201100050_guide_marks_permission.sql`: `guide_marks` joins the merge_row tables that need no
+  permission key (any member of the branch may tick).
+- `20261201100100_help_and_guide_rules.sql` (G2): `members.help_mode` (null automatic, `on`, `off`),
+  `help_days`, `help_last_day`; `set_my_help(p_mode)` (all the account's member rows), `note_help_day(p_day)`
+  (once per day, within a day of the clinic's date); `set_clinic_rules` accepts `guide` (`off_flows`,
+  `off_steps`, `long_wait_min` 5–240, `close_warn_min` 0–180, `close_at` HH:MM or null, `offline_warn_h`
+  1–48, `doctor_late_min` 5–120), merged key by key, refusing a required step in `off_steps`.
+- Sync: `guide_marks` stream and `members.help_*` columns in `powersync/sync-config.yaml` (deploy).
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-19 | 013 | G1, the permission fix and G2 **applied** on dev. Checked in rolled-back blocks: a tick writes one row twice, a skipped `day_end.close_day` is `invalid_value`, another clinic's or branch's tick is refused, un-ticking works; `set_my_help('maybe')` is `invalid_input`, `note_help_day` counts once a day; a guide patch with a required step or `long_wait_min` 3 is `invalid_value`, a valid one merges. pgTAP `supabase/tests/013_guide.test.sql` (pgTAP is not installed on dev; run it locally) |

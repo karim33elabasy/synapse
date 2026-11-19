@@ -64,6 +64,10 @@ import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
 import 'package:synapse/features/queue/presentation/widgets/undo_step.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 
+class _NextStepsIntent extends Intent {
+  const _NextStepsIntent();
+}
+
 class _WalkInIntent extends Intent {
   const _WalkInIntent();
 }
@@ -143,6 +147,15 @@ class DeskPage extends StatefulWidget {
 
 class _DeskPageState extends State<DeskPage> {
   String? _selectedDoctor;
+
+  /// "Next steps" as one focus group, so F7 lands on its first button.
+  final FocusScopeNode _nextStepsFocus = FocusScopeNode(debugLabel: 'next_steps');
+
+  @override
+  void dispose() {
+    _nextStepsFocus.dispose();
+    super.dispose();
+  }
 
   DeskCubit get _cubit => context.read<DeskCubit>();
 
@@ -663,6 +676,7 @@ class _DeskPageState extends State<DeskPage> {
       shortcuts: const <ShortcutActivator, Intent>{
         SingleActivator(LogicalKeyboardKey.f2): _WalkInIntent(),
         SingleActivator(LogicalKeyboardKey.f3): _PhoneIntent(),
+        SingleActivator(LogicalKeyboardKey.f7): _NextStepsIntent(),
         SingleActivator(LogicalKeyboardKey.keyF, control: true): _SearchIntent(),
         SingleActivator(LogicalKeyboardKey.keyF, meta: true): _SearchIntent(),
         SingleActivator(LogicalKeyboardKey.enter): _NextInIntent(),
@@ -693,6 +707,14 @@ class _DeskPageState extends State<DeskPage> {
             },
           ),
           _UndoIntent: CallbackAction<_UndoIntent>(onInvoke: (_) => _cubit.undo()),
+          // specs/013: F7 jumps to "Next steps" (its first button).
+          _NextStepsIntent: CallbackAction<_NextStepsIntent>(
+            onInvoke: (_) {
+              _nextStepsFocus.requestFocus();
+              _nextStepsFocus.nextFocus();
+              return null;
+            },
+          ),
         },
         child: Focus(
           autofocus: true,
@@ -780,19 +802,22 @@ class _DeskPageState extends State<DeskPage> {
     };
     final List<Widget> work = <Widget>[
       if (widget.createNextSteps != null)
-        NextStepsHost(
-          create: widget.createNextSteps!,
-          now: s.now,
-          onAttention: _act,
-          cash: _cash,
-          branchId: widget.branchId,
-          fmt: _fmt,
-          onProblem: (DoNowItem i) => unawaited(_markTask(i, TaskStatus.problem)),
-          doctorName: (String id) => doctorNames[id],
-          changeText: (DoNowItem i) {
-            final CallItem? c = _cubit.callItemOf(i);
-            return c == null ? null : '${callItemWhy(c)} · ${callItemChange(context, c)}';
-          },
+        FocusScope(
+          node: _nextStepsFocus,
+          child: NextStepsHost(
+            create: widget.createNextSteps!,
+            now: s.now,
+            onAttention: _act,
+            cash: _cash,
+            branchId: widget.branchId,
+            fmt: _fmt,
+            onProblem: (DoNowItem i) => unawaited(_markTask(i, TaskStatus.problem)),
+            doctorName: (String id) => doctorNames[id],
+            changeText: (DoNowItem i) {
+              final CallItem? c = _cubit.callItemOf(i);
+              return c == null ? null : '${callItemWhy(c)} · ${callItemChange(context, c)}';
+            },
+          ),
         )
       else
         DoNowList(

@@ -170,3 +170,17 @@ These twelve are the test cases of the walks in `quickstart.md` (Q1–Q12).
 - **Decision.** Step texts and hints go through `tool/add_strings.py` into a new `GuideStrings` (`guide.*`). Then
   `make_male_arabic.py` is run with `--adopt` and `--check`. Amounts use `MoneyFormat`. Names and numbers are `{}`
   arguments, so the five variants share the same values.
+
+## As built (implementation notes)
+
+- **R3 refined.** The desk cubit already merges Do now, duties and money tasks into one ranked list
+  (`DeskState.doNow`). The engine takes that list as its attention input instead of re-deriving it,
+  so parity with "Do now" holds by construction, and each attention line is shown with the desk's own
+  `DoNowRow` (the same text, button and "Problem…" for tasks). The parity test checks every `DoNowKind`.
+- **Fee timing is clinic-wide** (`MoneySettings.feeDueOnArrival`); work mode and follow-up are read per
+  doctor through the desk's resolvers.
+- **Others on duty** is "another active member of this branch whose role grants the permission" (sign-in
+  sessions are per PC and are not synced).
+- **Practice** shows its card in "Next steps"; the old docked card on every screen was removed.
+- **Close-day check** offers "Open the queue" or "Close anyway"; bulk "move to tomorrow" is in the backlog.
+- **Error key.** Guide settings errors use the clinic rules' existing `invalid_value` (not `invalid_input`).

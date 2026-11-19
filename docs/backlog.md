@@ -70,3 +70,13 @@ One line each: the idea, where it came from, and the slice or release it might j
 - An `events` row for branch changes needs `events.contact_id` to allow null; the audit log holds it now.
 - The old "Start from your specialties" catalog flow adds services only; diagnoses come through the guide.
 - Picture illustrations for the clinic kinds and booking styles (icons for now).
+
+## From slice 013 (guided steps engine)
+
+- Owners writing their own flows (today flows ship with the app; the owner turns them on or off).
+- Guide settings per branch (today one setting for the whole clinic).
+- Operating-system notifications for steps (steps are in-app and synced).
+- "Mark in" for a late doctor on the desk (the step opens the doctor's queue).
+- The practice card on every screen (today it shows in "Next steps" on the desk).
+- "Move to tomorrow" and "Mark not seen" in one tap from the close-day check (today it opens the queue).
+- `guided_steps` (the PC-only ticks of slice 006) is left unused; drop it with the next schema clean-up.

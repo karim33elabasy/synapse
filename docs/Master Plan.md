@@ -399,6 +399,8 @@ installments    plan_id null, invoice_id null, contact_id, due_on, amount, statu
 **6.6 Cash, expenses and doctor accounts (insert-only)**
 
 > *As built in slice 006:* `cash_accounts` (drawer per PC, safe, bank, owner, wallet), `cash_days` (opening, blind count), `cash_day_closings` (a day is closed when it has a closing row), `cash_transfers` (reversed by a negative row). Expected cash is computed: opening + cash payments - cash refunds - transfers. Late rows are kept and flagged `late_entry`; a difference above the owner's threshold is flagged `cash_difference`.
+>
+> *As built in slice 013:* the desk shows one list, "Next steps", that replaces the colleague panel and "Do now". Flows are data (`assets/guide/flows.json`): patient arrived, patient left, doctor absent, start of day, shift handover, end of day, needs attention (every "Do now" kind plus PC offline, licence ending, changes set aside, doctor late) and the practice run. Steps read each doctor's own settings and each member's permissions (a clinic with a cashier sends "Collect" to the cashier), ticks by hand sync to every PC, the Help switch follows the person and turns off after 10 sign-in days, and the owner turns flows and optional steps on or off in Settings › Guided steps.
 
 ```sql
 cash_days       branch_id, cash_account_id, device_id, business_date, opened_by, opened_at, opening_balance
