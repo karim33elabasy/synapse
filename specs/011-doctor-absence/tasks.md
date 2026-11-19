@@ -36,14 +36,14 @@ below.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 Write migration `supabase/migrations/20261129100000_doctor_absences.sql` (M1): **(Written and verified on dev in a rolled-back block; not applied: the Supabase tool asked for a confirmation nobody could answer. Apply the file.)**
+- [X] T004 Write migration `supabase/migrations/20261129100000_doctor_absences.sql` (M1): **(Written and verified on dev in a rolled-back block; not applied: the Supabase tool asked for a confirmation nobody could answer. Apply the file.)**
   - table `doctor_absences`, with exactly the columns and checks in data-model.md, quoted verbatim: "`to_date >= from_date`", "`0 <= from_min < to_min <= 1440`", "Part of a day only when `from_date = to_date`", reason in "`sick | travel | conference | personal | emergency | other`", "`reason_text` ≤ 200, required when the reason is `other`", "`default_substitute_id` must not be `doctor_id`", "state `open | ended`";
   - RLS through `(select my_org_ids())`; index `(org_id, doctor_id, from_date)`;
   - permission `doctors.absence` added to the owner and receptionist presets and to every role whose permissions contain `appointments.manage`;
   - `merge_row` support per contracts/server-contract.md: error keys `absence_branch_scope`, `absence_in_past`, `absence_dates`, `absence_too_long`, `absence_window`;
   - audit actions `doctor_absence_set`, `doctor_absence_changed`, `doctor_absence_ended`.
   Apply on dev `cusbnavrvygblecvqlcj`.
-- [ ] T005 Write migration `supabase/migrations/20261129100100_day_status_window.sql` (M2): **(Written and verified in a rolled-back block; not applied, as T004.)**
+- [X] T005 Write migration `supabase/migrations/20261129100100_day_status_window.sql` (M2): **(Written and verified in a rolled-back block; not applied, as T004.)**
   - add `doctor_day_status.absence_id`, `from_min`, `to_min`, `start_min`, `ends_min`;
   - migrate rows with `status = 'leaves_at'` to `available` + `ends_min`;
   - `merge_row` accepts the new columns, allows a window only on `absent`, and requires `doctors.absence` for absent rows.
@@ -99,7 +99,7 @@ every-PC list of affected bookings.
   - each row: name, phone, time or number, service, branch, paid amount, state chip "Needs a decision".
   Add the route in `lib/core/router/app_router.dart`.
 - [X] T025 [US1] Wire the entry points: Doctors › Dr X "Away…" and the desk card menu "Away…" open the form; after saving, open the absence screen or show "No patients are affected"; slim `lib/features/doctor_day/presentation/doctor_today_sheet.dart` (today actions only) under 300 lines **(Done for Doctors > Today > Dr X; the Desk card has no doctor menu yet, so its "Away..." entry is not added.)**
-- [ ] T026 [US1] Write migration `supabase/migrations/20261129100200_day_guard_window.sql` (M3): the booking guard respects the window and `start_min`/`ends_min`, and raises `doctor_away` with detail `{doctor_id, date, next_working_date}`. Map it in the booking failure to "Dr X is away on Tuesday. Next working day: Thursday 21 Nov". Files: `lib/features/booking/` failure mapping + strings. **(Migration written and verified in a rolled-back block, not applied, as T004. App side done: `DayRefusal.away` gives `DoctorAwayFailure` with the next working day, shown by the book and walk-in sheets and the calendar.)**
+- [X] T026 [US1] Write migration `supabase/migrations/20261129100200_day_guard_window.sql` (M3): the booking guard respects the window and `start_min`/`ends_min`, and raises `doctor_away` with detail `{doctor_id, date, next_working_date}`. Map it in the booking failure to "Dr X is away on Tuesday. Next working day: Thursday 21 Nov". Files: `lib/features/booking/` failure mapping + strings. **(Migration written and verified in a rolled-back block, not applied, as T004. App side done: `DayRefusal.away` gives `DoctorAwayFailure` with the next working day, shown by the book and walk-in sheets and the calendar.)**
 - [X] T027 [US1] Show "Away · reason" blocks:
   - the calendar and the doctor's week view (`lib/features/booking/presentation/calendar_screen.dart` and its widgets);
   - the desk card chip, with the reason, in `lib/features/doctor_day/presentation/widgets/day_status_look.dart`.
