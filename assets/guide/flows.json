@@ -706,6 +706,33 @@
      "action": "attention"
     }
    ]
+  },
+  {
+   "key": "expense_due",
+   "trigger": "expense_templates_due",
+   "subject": "member_day",
+   "title": "guide.flows.expense_due.title",
+   "desc": "guide.flows.expense_due.desc",
+   "urgency": 3,
+   "can_turn_off": true,
+   "steps": [
+    {
+     "key": "record_expense",
+     "text": "guide.steps.record_expense",
+     "hint": "guide.hints.record_expense",
+     "condition": "expense_recorded_this_month",
+     "action": "record_expense",
+     "args": [
+      "name",
+      "amount"
+     ],
+     "needs": "expenses.record"
+    }
+   ],
+   "title_args": [
+    "name",
+    "amount"
+   ]
   }
  ]
 }

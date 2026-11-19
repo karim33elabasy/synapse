@@ -58,7 +58,7 @@ class ExpensesScreen extends StatefulWidget {
   final Widget? dueStrip;
 
   /// Shows the bill photo in the details panel.
-  final Widget Function(Expense expense)? photoBuilder;
+  final Widget? Function(Expense expense)? photoBuilder;
 
   @override
   State<ExpensesScreen> createState() => _ExpensesScreenState();

@@ -3,6 +3,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/expenses/data/local_expenses_datasource.dart';
+import 'package:synapse/features/expenses/domain/account_expense_total.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expense_filter.dart';
 import 'package:synapse/features/expenses/domain/expenses_repo.dart';
@@ -114,4 +115,8 @@ class ExpensesRepoImpl with RepoExecutor implements ExpensesRepo {
 
   @override
   Stream<Either<Failure, bool>> watchRecordVat() => executeStream(local.watchRecordVat);
+
+  @override
+  Stream<Either<Failure, List<AccountExpenseTotal>>> watchAccountTotals(String day) =>
+      executeStream(() => local.watchAccountTotals(day));
 }

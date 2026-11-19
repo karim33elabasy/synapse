@@ -5,6 +5,7 @@ import 'package:synapse/core/strings/booking_policy_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
+import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
@@ -17,7 +18,7 @@ import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/strings/tts_strings.dart';
 
 /// Who may see an entry; the same permissions the Settings home checks.
-enum SettingsSearchAccess { everyone, clinic, staff, review, audit, booking }
+enum SettingsSearchAccess { everyone, clinic, staff, review, audit, booking, expenses }
 
 /// The anchors (option ids) on the settings pages. A page wraps the option in
 /// `SettingsAnchor(id: SettingsAnchors.x, ...)`.
@@ -517,6 +518,21 @@ abstract class SettingsSearchIndex {
       trail: <String>[_money],
       access: SettingsSearchAccess.clinic,
       keywords: <String>['إيصال', 'وصل', 'طباعة', 'طابعة', 'لوجو', 'receipt', 'print', 'logo'],
+    ),
+    SettingsSearchEntry(
+      id: 'expenses',
+      route: AppRoutes.expenseSettings,
+      labelKey: ExpenseStrings.settingsTitle,
+      access: SettingsSearchAccess.expenses,
+      keywords: <String>['مصروفات', 'بنود', 'مصاريف', 'expenses', 'categories'],
+    ),
+    SettingsSearchEntry(
+      id: 'expenses.templates',
+      route: AppRoutes.expenseSettings,
+      labelKey: ExpenseStrings.templatesTitle,
+      trail: <String>[ExpenseStrings.settingsTitle],
+      access: SettingsSearchAccess.expenses,
+      keywords: <String>['إيجار', 'مرتبات', 'فواتير', 'rent', 'salaries', 'bills', 'recurring'],
     ),
     SettingsSearchEntry(
       id: 'money.cash_days',

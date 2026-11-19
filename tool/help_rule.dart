@@ -13,6 +13,8 @@ const List<String> helpRulePaths = <String>[
   'lib/features/visits/presentation/',
   'lib/features/billing/presentation/record_visit_sheet.dart',
   'lib/features/billing/presentation/widgets/money_dialogs.dart',
+  'lib/features/expenses/presentation/expense_form_sheet.dart',
+  'lib/features/expenses/presentation/widgets/expense_form_fields.dart',
   'lib/features/cash/presentation/',
   'lib/features/expenses/presentation/quick_expense_sheet.dart',
 ];

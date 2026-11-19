@@ -179,7 +179,7 @@ above the limit, Undo and reversal.
 
 **Independent test**: Quickstart Q7.
 
-- [ ] T019 [US2] Create `lib/features/expenses/presentation/settings/expense_settings_screen.dart` and
+- [X] T019 [US2] Create `lib/features/expenses/presentation/settings/expense_settings_screen.dart` and
   `categories_section.dart`:
   - a list with drag to reorder;
   - rename in Arabic and English (each 1–40 characters);
@@ -187,9 +187,9 @@ above the limit, Undo and reversal.
   - On/Off;
   - "Add category".
   - It is read-only without `expenses.manage`. A category in use can only be turned off.
-- [ ] T020 [US2] Add the route `AppRoutes.expenseSettings`, a Settings home entry under Money, and a settings search
+- [X] T020 [US2] Add the route `AppRoutes.expenseSettings`, a Settings home entry under Money, and a settings search
   entry (keywords: مصروفات، بنود، مصاريف، expenses, categories).
-- [ ] T021 [US2] Add the US2 strings.
+- [X] T021 [US2] Add the US2 strings.
 
 ---
 
@@ -199,7 +199,7 @@ above the limit, Undo and reversal.
 
 **Independent test**: Quickstart Q4 and Q10.
 
-- [ ] T022 [US3] Create `lib/features/expenses/presentation/expense_form_sheet.dart`:
+- [X] T022 [US3] Create `lib/features/expenses/presentation/expense_form_sheet.dart`:
   - the quick-sheet fields;
   - the account (`accountsFor`; defaults to this PC's drawer);
   - the date (today back to the `edit_days_back` limit, at most 7 days);
@@ -207,12 +207,12 @@ above the limit, Undo and reversal.
   - "For a doctor" (optional);
   - VAT included (0 to the amount) and the supplier's tax number (30 characters at most), both only when
     `settings.expenses.record_vat` is on.
-- [ ] T023 [US3] Account totals: show the day's expenses per non-drawer account in the cash feature's account totals
+- [X] T023 [US3] Account totals: show the day's expenses per non-drawer account in the cash feature's account totals
   section (`lib/features/cash/presentation/widgets/account_totals_section.dart`). Read them from local `expenses`
   where `account_id` is set and the account is not a drawer, and show them beside the slice 012 view figures.
-- [ ] T024 [US3] Add "Record VAT on expenses" to Settings › Expenses › Options. It saves through `set_clinic_rules`
+- [X] T024 [US3] Add "Record VAT on expenses" to Settings › Expenses › Options. It saves through `set_clinic_rules`
   `{expenses: {record_vat}}`. The default is on for SA, AE, BH and OM, from the clinic's country.
-- [ ] T025 [US3] Add the US3 strings.
+- [X] T025 [US3] Add the US3 strings.
 
 ---
 
@@ -222,13 +222,13 @@ above the limit, Undo and reversal.
 
 **Independent test**: Quickstart Q6.
 
-- [ ] T026 [US4] Create `presentation/settings/templates_section.dart`: add, edit and pause templates. Each has a
+- [X] T026 [US4] Create `presentation/settings/templates_section.dart`: add, edit and pause templates. Each has a
   category, an amount > 0, an account, a payee (80 characters at most), a note (300 at most) and a day (1–28 or "last
   day"), and the section shows the next due date.
-- [ ] T027 [US4] Create the expenses screen `lib/features/expenses/presentation/expenses_screen.dart`, with a due strip
+- [X] T027 [US4] Create the expenses screen `lib/features/expenses/presentation/expenses_screen.dart`, with a due strip
   at the top (the templates where `isDue`) and "Record", which opens the full form prefilled. Add "Use this amount
   from now on", which updates the template.
-- [ ] T028 [US4] Add the guided-steps flow `expense_due` to `assets/guide/flows.json`, with:
+- [X] T028 [US4] Add the guided-steps flow `expense_due` to `assets/guide/flows.json`, with:
   - urgency 3;
   - the trigger `expense_templates_due`;
   - the step `record_expense`, with the condition `expense_recorded_this_month`, needs `expenses.record`, and args
@@ -237,7 +237,7 @@ above the limit, Undo and reversal.
   Add the trigger and condition to `lib/features/guide/domain/registry/` and the keys to `guide_keys.dart`. Feed the
   due templates into `GuideFacts` through `NextStepsCubit`, and add the action `record_expense` to the guide's action
   runner.
-- [ ] T029 [US4] Add the US4 strings (and the guide flow's title, step and hint in `GuideStrings`).
+- [X] T029 [US4] Add the US4 strings (and the guide flow's title, step and hint in `GuideStrings`).
 
 ---
 
@@ -294,16 +294,16 @@ above the limit, Undo and reversal.
 
 ## Phase 9: Polish and cross-cutting
 
-- [ ] T060 Role editor: add "Most per expense without approval" (`max_expense_minor`) to the money section in
+- [X] T060 Role editor: add "Most per expense without approval" (`max_expense_minor`) to the money section in
   `lib/features/roles/`, saved through `set_role_money`.
 - [ ] T061 Create the pgTAP file `supabase/tests/014_expenses.test.sql` with the 8 cases. Run the same checks on dev in
   a block that rolls back.
-- [ ] T062 Update the docs:
+- [X] T062 Update the docs:
   - `docs/glossary.md` (the new terms);
   - `docs/backlog.md` (payroll and advances, the lab module linking a patient, camera capture on Windows webcams);
   - Master Plan §7.9 "As built in slice 014";
   - `docs/SUPABASE.md`.
-- [ ] T063 Final gate:
+- [X] T063 Final gate:
   - `flutter analyze lib test` is clean;
   - `dart run tool/check_ui_rules.dart` passes, including the help rule;
   - `bash tool/check_no_stubs.sh` passes;

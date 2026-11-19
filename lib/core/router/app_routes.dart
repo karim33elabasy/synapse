@@ -38,6 +38,9 @@ abstract class AppRoutes {
   static const String review = '/settings/review';
   static const String moneySettings = '/settings/money';
 
+  // Slice 014 (clinic expenses).
+  static const String expenseSettings = '/settings/expenses';
+
   // Slice 010 (the Desk).
   static const String desk = '/desk';
   static const String room = '/room';

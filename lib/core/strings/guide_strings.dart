@@ -159,4 +159,9 @@ abstract class GuideStrings {
   static const String settingsOfflineHint = 'guide.settings.offline';
   static const String settingsReadOnly = 'guide.settings.read_only';
   static const String settingsSaved = 'guide.settings.saved';
+  static const String flowExpenseDueTitle = 'guide.flows.expense_due.title';
+  static const String flowExpenseDueDesc = 'guide.flows.expense_due.desc';
+  static const String stepRecordExpense = 'guide.steps.record_expense';
+  static const String hintRecordExpense = 'guide.hints.record_expense';
+  static const String settingsNameExpenseDue = 'guide.settings.names.expense_due';
 }

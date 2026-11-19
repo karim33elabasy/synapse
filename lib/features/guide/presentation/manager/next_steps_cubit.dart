@@ -8,6 +8,9 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
+import 'package:synapse/features/expenses/domain/expense_entities.dart';
+import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
+import 'package:synapse/features/expenses/domain/rules/template_due.dart';
 import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/today_usecases.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
@@ -66,6 +69,9 @@ class NextStepsCubit extends Cubit<NextStepsState> {
     this.watchMoney,
     this.watchPractice,
     this.practising = false,
+    this.watchExpenseTemplates,
+    this.watchRecordedTemplates,
+    this.watchExpenseCategories,
     this.debounce = const Duration(milliseconds: 150),
   }) : super(const NextStepsState());
 
@@ -78,6 +84,11 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   final WatchMoneySettingsUsecase? watchMoney;
   final WatchPracticeCountsUsecase? watchPractice;
   final bool practising;
+
+  /// Monthly expense bills (specs/014 US4); without them the `expense_due` flow stays empty.
+  final WatchExpenseTemplatesUsecase? watchExpenseTemplates;
+  final WatchRecordedTemplatesUsecase? watchRecordedTemplates;
+  final WatchExpenseCategoriesUsecase? watchExpenseCategories;
   final DateTime Function() now;
   final Duration debounce;
 
@@ -102,6 +113,12 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   int? _licenceDays;
   String Function(int minor) _money = (int m) => '${m / 100}';
   String? _branchId;
+  List<ExpenseTemplate> _templates = const <ExpenseTemplate>[];
+  Map<String, ExpenseCategory> _categories = const <String, ExpenseCategory>{};
+  Set<String> _recordedTemplates = const <String>{};
+  String _recordedMonth = '';
+  StreamSubscription<Object?>? _recordedSub;
+  String _lang = 'ar';
 
   /// The required steps of the shipped flows (a skip on them is refused).
   Set<String> get requiredSteps => _defs?.requiredSteps ?? const <String>{};
@@ -139,6 +156,20 @@ class NextStepsCubit extends Cubit<NextStepsState> {
         (MoneySettings v) => _feeOnArrival = v.feeDueOnArrival,
       );
     }
+    if (watchExpenseTemplates != null) {
+      on<List<ExpenseTemplate>>(
+        watchExpenseTemplates!(params: const NoParams()),
+        (List<ExpenseTemplate> v) => _templates = v,
+      );
+    }
+    if (watchExpenseCategories != null) {
+      on<List<ExpenseCategory>>(
+        watchExpenseCategories!(params: const NoParams()),
+        (List<ExpenseCategory> v) =>
+            _categories = <String, ExpenseCategory>{for (final ExpenseCategory c in v) c.id: c},
+      );
+    }
+    _watchRecorded();
     if (practising && watchPractice != null) {
       on<PracticeCounts>(watchPractice!(params: const NoParams()), (PracticeCounts v) {
         _practiceStart ??= v;
@@ -176,6 +207,45 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   void licence(int? daysLeft) {
     _licenceDays = daysLeft;
     _schedule();
+  }
+
+  /// The screen's language, for the names of due expense bills.
+  void language(String code) {
+    if (code != _lang) {
+      _lang = code;
+      _schedule();
+    }
+  }
+
+  /// Follows the month: the bills recorded in the current month (`yyyy-MM`).
+  void _watchRecorded() {
+    final WatchRecordedTemplatesUsecase? w = watchRecordedTemplates;
+    final String month = TemplateDue.monthKey(now().toLocal());
+    if (w == null || month == _recordedMonth || isClosed) {
+      return;
+    }
+    _recordedMonth = month;
+    unawaited(_recordedSub?.cancel());
+    _recordedSub = w(params: month).listen(
+      (Either<Failure, Set<String>> e) => e.fold((_) {}, (Set<String> v) {
+        _recordedTemplates = v;
+        _schedule();
+      }),
+    );
+  }
+
+  List<({String id, String name, int amountMinor})> _dueExpenses(DateTime t) {
+    _watchRecorded();
+    return <({String id, String name, int amountMinor})>[
+      for (final ExpenseTemplate x in TemplateDue.dueOf(_templates, _recordedTemplates, t.toLocal()))
+        (id: x.id, name: _templateName(x), amountMinor: x.amountMinor),
+    ];
+  }
+
+  String _templateName(ExpenseTemplate x) {
+    final String item = _categories[x.categoryId]?.name(_lang) ?? '';
+    final String to = (x.paidTo ?? '').trim();
+    return to.isEmpty ? item : (item.isEmpty ? to : '$item · $to');
   }
 
   void money(String Function(int minor) f) {
@@ -262,6 +332,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
       practice: practising && _practiceStart != null
           ? GuidePracticeFacts(start: _practiceStart!, now: _practiceNow, ended: _practiceEnded)
           : null,
+      dueExpenses: _dueExpenses(t),
       settings: _settings,
       marks: _marks,
       access: GuideAccess(
@@ -301,6 +372,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   @override
   Future<void> close() {
     _timer?.cancel();
+    unawaited(_recordedSub?.cancel());
     for (final StreamSubscription<Object?> s in _subs) {
       unawaited(s.cancel());
     }

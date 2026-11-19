@@ -38,7 +38,7 @@ class ExpenseDetails extends StatelessWidget {
   final List<Reason> reverseReasons;
 
   /// Shows the bill photo (opened from the cloud, or "on PC A, not uploaded yet"); null shows its state.
-  final Widget Function(Expense expense)? photoBuilder;
+  final Widget? Function(Expense expense)? photoBuilder;
 
   @override
   Widget build(BuildContext context) {

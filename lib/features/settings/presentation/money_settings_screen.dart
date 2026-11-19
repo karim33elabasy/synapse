@@ -21,7 +21,6 @@ import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
-import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
@@ -32,6 +31,7 @@ import 'package:synapse/features/settings/presentation/widgets/money_reason_list
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 import 'package:synapse/features/settings/presentation/widgets/payment_methods_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/receipts_section.dart';
+import 'package:synapse/features/settings/presentation/widgets/role_money_card.dart';
 
 /// Settings → Money and receipts (specs/005 ui-contract): billing, payment methods, discount limits and
 /// corrections, reason lists, and receipts. Each section saves on its own.
@@ -92,7 +92,7 @@ class MoneySettingsScreen extends StatelessWidget {
                       ),
                       SettingsAnchor(
                         id: SettingsAnchors.moneyRoles,
-                        child: _RolesSection(s: s, online: online),
+                        child: _RolesSection(s: s, online: online, cur: cur),
                       ),
                       SettingsAnchor(
                         id: SettingsAnchors.moneyCash,
@@ -212,10 +212,11 @@ class _BillingSectionState extends State<_BillingSection> {
 }
 
 class _RolesSection extends StatelessWidget {
-  const _RolesSection({required this.s, required this.online});
+  const _RolesSection({required this.s, required this.online, required this.cur});
 
   final MoneySettingsState s;
   final bool online;
+  final CurrencyCode cur;
 
   @override
   Widget build(BuildContext context) {
@@ -229,134 +230,16 @@ class _RolesSection extends StatelessWidget {
         spacing: AppSizes.s16,
         children: <Widget>[
           for (final RoleMoney r in s.roles)
-            _RoleCard(
-              key: ValueKey<String>('role_${r.key}_${r.maxDiscountPct}_${r.permissions.length}'),
+            RoleMoneyCard(
+              key: ValueKey<String>(
+                'role_${r.key}_${r.maxDiscountPct}_${r.maxExpenseMinor}_${r.permissions.length}',
+              ),
               role: r,
               online: online,
               busy: s.busy,
+              currency: cur,
             ),
           MoneyReasonLists(rules: s.rules, onSave: cubit.saveReasons),
-        ],
-      ),
-    );
-  }
-}
-
-class _RoleCard extends StatefulWidget {
-  const _RoleCard({required this.role, required this.online, required this.busy, super.key});
-
-  final RoleMoney role;
-  final bool online;
-  final bool busy;
-
-  @override
-  State<_RoleCard> createState() => _RoleCardState();
-}
-
-class _RoleCardState extends State<_RoleCard> {
-  late final Set<String> _perms = <String>{...widget.role.permissions};
-  late final TextEditingController _limit = TextEditingController(
-    text: widget.role.maxDiscountPct?.toString() ?? '',
-  );
-
-  @override
-  void dispose() {
-    _limit.dispose();
-    super.dispose();
-  }
-
-  Widget _perm(String key, String label, String help, String description) => AppCheckbox(
-    key: ValueKey<String>('perm_${widget.role.key}_$key'),
-    value: _perms.contains(key),
-    // The owner always keeps the right to decide items in To review.
-    onChanged: widget.role.key == 'owner' && key == 'billing.review'
-        ? null
-        : (bool v) => setState(() => v ? _perms.add(key) : _perms.remove(key)),
-    label: label,
-    help: help,
-    description: description,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final MoneySettingsCubit cubit = context.read<MoneySettingsCubit>();
-    final bool owner = widget.role.key == 'owner';
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSizes.s8,
-        children: <Widget>[
-          Text(
-            (owner ? MoneySettingsStrings.roleOwner : MoneySettingsStrings.roleReceptionist).tr(),
-            style: context.type.subtitle,
-          ),
-          AppTextField(
-            key: ValueKey<String>('limit_${widget.role.key}'),
-            controller: _limit,
-            label: MoneySettingsStrings.maxDiscount.tr(),
-            help: MoneySettingsStrings.infoMaxDiscount.tr(),
-            description: MoneySettingsStrings.descMaxDiscount.tr(),
-            ltr: true,
-          ),
-          _perm(
-            'visits.record',
-            MoneySettingsStrings.permVisits.tr(),
-            MoneySettingsStrings.infoPermVisits.tr(),
-            MoneySettingsStrings.descPermVisits.tr(),
-          ),
-          _perm(
-            'billing.collect',
-            MoneySettingsStrings.permCollect.tr(),
-            MoneySettingsStrings.infoPermCollect.tr(),
-            MoneySettingsStrings.descPermCollect.tr(),
-          ),
-          _perm(
-            'billing.void',
-            MoneySettingsStrings.permVoid.tr(),
-            MoneySettingsStrings.infoPermVoid.tr(),
-            MoneySettingsStrings.descPermVoid.tr(),
-          ),
-          _perm(
-            'billing.refund',
-            MoneySettingsStrings.permRefund.tr(),
-            MoneySettingsStrings.infoPermRefund.tr(),
-            MoneySettingsStrings.descPermRefund.tr(),
-          ),
-          _perm(
-            'billing.review',
-            MoneySettingsStrings.permReview.tr(),
-            MoneySettingsStrings.infoPermReview.tr(),
-            MoneySettingsStrings.descPermReview.tr(),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: AppButton(
-              key: ValueKey<String>('role_save_${widget.role.key}'),
-              label: MoneySettingsStrings.saveButton.tr(),
-              isLoading: widget.busy,
-              onPressed: widget.online && !widget.busy
-                  ? () {
-                      final String t = _limit.text.trim();
-                      final int? pct = int.tryParse(t);
-                      unawaited(
-                        cubit.saveRoleMoney(widget.role.roleId, <String, Object?>{
-                          for (final String k in <String>[
-                            'visits.record',
-                            'billing.collect',
-                            'billing.void',
-                            'billing.refund',
-                            'billing.review',
-                          ])
-                            k: _perms.contains(k),
-                          'max_discount_pct': t.isEmpty
-                              ? null
-                              : (pct ?? widget.role.maxDiscountPct),
-                        }),
-                      );
-                    }
-                  : null,
-            ),
-          ),
         ],
       ),
     );

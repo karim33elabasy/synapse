@@ -449,6 +449,8 @@ class LocalBillingDatasource implements ArrivalHooks {
           'billing.void',
           'billing.refund',
           'billing.review',
+          'expenses.record',
+          'expenses.manage',
         ];
         Map<String, dynamic> json(Object? raw) {
           try {
@@ -471,6 +473,9 @@ class LocalBillingDatasource implements ArrivalHooks {
                 },
                 maxDiscountPct: json(r['limits'])['max_discount_pct'] is num
                     ? (json(r['limits'])['max_discount_pct'] as num).toInt()
+                    : null,
+                maxExpenseMinor: json(r['limits'])['max_expense_minor'] is num
+                    ? (json(r['limits'])['max_expense_minor'] as num).toInt()
                     : null,
               ),
         ];

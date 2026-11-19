@@ -762,6 +762,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SaveExpenseTemplateUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchMonthRowsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchRecordVatUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchAccountExpensesUsecase(repo: getIt()));
   // Cash day (slice 006)
   getIt.registerLazySingleton<CashRepo>(
     () => CashRepoImpl(
