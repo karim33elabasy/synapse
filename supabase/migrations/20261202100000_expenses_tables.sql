@@ -98,7 +98,8 @@ create table if not exists public.expenses (
   constraint expenses_id_org_key unique (id, org_id),
   constraint expenses_vat_within check (vat_minor is null or vat_minor <= abs(amount_minor)),
   constraint expenses_reversal_reason check (reverses_expense_id is null or (amount_minor < 0 and reason is not null)),
-  constraint expenses_positive_unless_reversal check (amount_minor > 0 or reverses_expense_id is not null),
+  constraint expenses_positive_unless_reversal
+    check (amount_minor > 0 or reverses_expense_id is not null or reason is not null),
   constraint expenses_branch_fk foreign key (branch_id, org_id) references public.branches (id, org_id),
   constraint expenses_category_fk foreign key (category_id, org_id) references public.expense_categories (id, org_id),
   constraint expenses_account_fk foreign key (account_id, org_id) references public.cash_accounts (id, org_id),

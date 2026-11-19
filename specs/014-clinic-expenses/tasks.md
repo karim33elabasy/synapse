@@ -90,7 +90,7 @@ description: "Tasks for 014 Clinic Expenses"
 - [X] T006 Write `supabase/migrations/20261202100200_clinic_files_bucket.sql` (X3): the private bucket `clinic-files`
   (2 MB; `image/jpeg` and `image/png`), with select and insert policies on the folder `<org>/`, and no update or
   delete.
-- [ ] T007 Apply X1–X3 on dev through MCP. Verify them with a block that rolls back, using the 8 cases in
+- [X] T007 Apply X1–X3 on dev through MCP. Verify them with a block that rolls back, using the 8 cases in
   contracts/server-contract.md, then run `get_advisors`. Add the three streams to `powersync/sync-config.yaml`, and
   record everything in `docs/SUPABASE.md` under "Slice 014".
 - [X] T008 Update the PC side:
@@ -296,7 +296,7 @@ above the limit, Undo and reversal.
 
 - [X] T060 Role editor: add "Most per expense without approval" (`max_expense_minor`) to the money section in
   `lib/features/roles/`, saved through `set_role_money`.
-- [ ] T061 Create the pgTAP file `supabase/tests/014_expenses.test.sql` with the 8 cases. Run the same checks on dev in
+- [X] T061 Create the pgTAP file `supabase/tests/014_expenses.test.sql` with the 8 cases. Run the same checks on dev in
   a block that rolls back.
 - [X] T062 Update the docs:
   - `docs/glossary.md` (the new terms);

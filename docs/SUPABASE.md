@@ -1203,4 +1203,12 @@ results so everything rolls back.
   insert only under the clinic's own `<org>/` folder.
 - Sync: three expense streams in `powersync/sync-config.yaml` (deploy).
 - pgTAP: `supabase/tests/014_expenses.test.sql` (the 8 cases of the server contract).
+- Fixes found while verifying on dev: `20261202100300_record_expense_flags_fix` (flags appended with
+  `array_append`), `20261202100400_expenses_bad_reversal_check` (a kept second reversal is a negative row with a
+  reason and no link), `20261202100500_expenses_fk_indexes` (covering indexes). X2's constraint reader now reads
+  both `ARRAY[...]` and `'{...}'` forms.
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-19 | 014 | X1, X2, X3 and the three fixes **applied** on dev. Checked in a rolled-back block: 14 preset items seeded, receptionist limit 50000; 1 no flags and the second upload is a duplicate; 2 `over_expense_limit`; 3 with an approved approval no flags; 4 bank `account_not_allowed`; 5 closed day `late_entry`; 6 reversal −15000, a second one kept with `bad_reversal`; `v_cash_day` takes the expenses off; 7 another clinic's account `bad_row`, another clinic reads 0; 8 receptionist category `not_allowed`, owner ok. Advisors: nothing new apart from unused new indexes. Deploy `powersync/sync-config.yaml` next |
 

@@ -205,9 +205,10 @@ begin
     if v_def is null then
       raise exception '% check on %.% not found', v_name, r.tbl, r.col;
     end if;
-    select array_agg(m[1]) into v_vals from regexp_matches(v_def, '''([^'']+)''::text', 'g') as m;
+    -- Either ARRAY['a'::text, ...] or '{a,b}'::text[].
+    v_vals := string_to_array(substring(v_def from '''\{([^}]*)\}'''), ',');
     if v_vals is null then
-      v_vals := string_to_array(substring(v_def from '''\{([^}]*)\}'''), ',');
+      select array_agg(m[1]) into v_vals from regexp_matches(v_def, '''([^'']+)''::text', 'g') as m;
     end if;
     if v_vals is null or array_length(v_vals, 1) < 2 then
       raise exception '% not readable', v_name;
@@ -319,7 +320,7 @@ begin
     if v_target.reverses_expense_id is not null
        or exists (select 1 from public.expenses e where e.reverses_expense_id = v_reverses) then
       -- Kept, not linked (one reversal per expense), and shown to the owner.
-      v_flags := v_flags || 'bad_reversal';
+      v_flags := array_append(v_flags, 'bad_reversal');
       v_details := v_details || jsonb_build_object('target', v_reverses);
       v_reverses := null;
     end if;
@@ -329,10 +330,10 @@ begin
 
   -- Rules the server checks again; a broken one keeps the row and flags it.
   if not coalesce(v_active, false) then
-    v_flags := v_flags || 'member_disabled';
+    v_flags := array_append(v_flags, 'member_disabled');
   end if;
   if not public._licence_can_write(v_org, coalesce((p_row ->> 'created_at')::timestamptz, now())) then
-    v_flags := v_flags || 'licence_expired';
+    v_flags := array_append(v_flags, 'licence_expired');
   end if;
   if v_role_key is distinct from 'owner' then
     if v_reverses is not null or (p_row ? 'reverses_expense_id' and v_flags @> array['bad_reversal']) then
@@ -340,18 +341,18 @@ begin
                                               'Africa/Cairo'))::date;
       if coalesce(v_perms ->> 'expenses.manage', '') <> 'true'
          and not (v_target.recorded_by = v_author and v_target.spent_at = v_today) then
-        v_flags := v_flags || 'no_permission';
+        v_flags := array_append(v_flags, 'no_permission');
       end if;
     elsif coalesce(v_perms ->> 'expenses.record', '') <> 'true' then
-      v_flags := v_flags || 'no_permission';
+      v_flags := array_append(v_flags, 'no_permission');
     end if;
     if v_account.kind = 'drawer' then
       if v_account.device_id is not null and v_device is not null and v_account.device_id <> v_device
          and coalesce(v_perms ->> 'expenses.manage', '') <> 'true' then
-        v_flags := v_flags || 'account_not_allowed';
+        v_flags := array_append(v_flags, 'account_not_allowed');
       end if;
     elsif coalesce(v_perms ->> 'cash.oversee', '') <> 'true' and coalesce(v_perms ->> 'expenses.manage', '') <> 'true' then
-      v_flags := v_flags || 'account_not_allowed';
+      v_flags := array_append(v_flags, 'account_not_allowed');
     end if;
     if v_amount > 0 then
       v_limit := nullif(nullif(v_limits ->> 'max_expense_minor', ''), '0')::bigint;
@@ -363,14 +364,14 @@ begin
            or not exists (select 1 from public.members m join public.roles r on r.id = m.role_id
                           where m.id = v_appr.decided_by and m.org_id = v_org
                             and (r.key = 'owner' or r.permissions ->> 'expenses.manage' = 'true')) then
-          v_flags := v_flags || 'over_expense_limit';
+          v_flags := array_append(v_flags, 'over_expense_limit');
           v_details := v_details || jsonb_build_object('limit_minor', v_limit, 'amount_minor', v_amount);
         end if;
       end if;
     end if;
   end if;
   if v_day.id is not null and exists (select 1 from public.cash_day_closings c where c.cash_day_id = v_day.id) then
-    v_flags := v_flags || 'late_entry';
+    v_flags := array_append(v_flags, 'late_entry');
   end if;
 
   insert into public.expenses (id, org_id, branch_id, category_id, amount_minor, currency, account_id, cash_day_id,
