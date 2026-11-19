@@ -552,7 +552,7 @@ during practice, and the practice file is gone afterwards.
 
 ## Phase 12: Polish and cross-cutting
 
-- [ ] T073 Create the pgTAP file `supabase/tests/012_setup.sql`:
+- [X] T073 Create the pgTAP file `supabase/tests/012_setup.sql`:
   - `manage_branch`: permission, `branch_limit`, `branch_code_taken`, `branch_code_locked` after a ticket,
     `last_active_branch`, audit row written;
   - `staff_readiness`: another clinic's members are never returned;

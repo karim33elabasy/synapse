@@ -19,8 +19,10 @@ insert into fx select 'orgD', public.create_clinic('Clinic D', '[{"name":"Main",
   'd0000000-0000-4000-8000-00000000000d', 'Owner D', 'pgtap.d');
 reset request.jwt.claims;
 insert into fx select 'brA', id from public.branches where org_id = pg_temp.f('org') and code = 'CA';
-insert into public.subscriptions (org_id, status, starts_on, ends_on, max_branches)
-select pg_temp.f('org'), 'active', current_date, current_date + 30, 2;
+-- Latest row wins; inside one transaction now() is the same, so this row is stamped later.
+insert into public.subscriptions (org_id, status, starts_on, ends_on, max_branches, created_by, created_at)
+select pg_temp.f('org'), 'active', current_date, current_date + 30, 2,
+  'c0000000-0000-4000-8000-00000000000c', now() + interval '1 minute';
 
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"e0000000-0000-4000-8000-00000000000e","role":"authenticated"}';

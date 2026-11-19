@@ -1156,3 +1156,7 @@ results so everything rolls back.
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-19 | 012 | M5 `20261130100400_clinic_rules_setup` **applied** on dev and verified (a `setup` patch merges, `name` updates the organization) |
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-19 | 012 | M1 `branches_owner`, M2 `payment_destinations`, M3 `role_presets_assistant_cashier`, M4 `staff_readiness` and `gulf_country_profiles` **applied** on dev. Checked in a rolled-back block: a stranger `not_permitted`, owner adds a branch (one audit row), `branch_code_taken`, `branch_limit` at 2, `branch_code_locked`, rename of a locked branch ok, turn off ok, `last_active_branch`; `staff_readiness` returns no other clinic's members; a new clinic gets both presets; `_country_profile('qa')` QAR. Advisors: nothing new (the three new indexes are unused yet). Deploy `powersync/sync-config.yaml` next |
