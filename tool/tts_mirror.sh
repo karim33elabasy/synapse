@@ -59,7 +59,9 @@ sha_of() {
 if ! ready; then
   say "getting the voice once into $CACHE (about 125 MB, later builds skip this)"
   if [ ! -s "$CACHE/$ARCHIVE" ] || [ "$(sha_of "$CACHE/$ARCHIVE")" != "$SHA256" ]; then
-    curl -fL --retry 5 -C - -o "$CACHE/$ARCHIVE" "$URL" || { say "download failed, skipped"; exit 0; }
+    say "downloading (a few minutes, once) ..."
+    curl -fsSL --retry 5 -C - -o "$CACHE/$ARCHIVE" "$URL" || { say "download failed, skipped"; exit 0; }
+    say "downloaded"
   fi
   if [ "$(sha_of "$CACHE/$ARCHIVE")" != "$SHA256" ]; then
     say "the downloaded file is not the expected voice, removed; skipped"
