@@ -581,9 +581,9 @@ function renderPanel() {
     }).catch((e) => { body.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; });
   } else if (tab === 'licence') {
     body.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="grow muted">Each change adds a row; the newest is the clinic's licence.</span><button class="btn primary" id="addLic">Set licence</button></div>
-      <table><thead><tr><th>Status</th><th>From</th><th>To</th><th>Plan</th><th class="num">Amount</th><th class="hide-sm">Notes</th></tr></thead><tbody>${
+      <table><thead><tr><th>Status</th><th>From</th><th>To</th><th>Plan</th><th class="num">Branches allowed</th><th class="num">Amount</th><th class="hide-sm">Notes</th></tr></thead><tbody>${
       d.licences.map((l) => `<tr style="cursor:default"><td>${chip(l.status)}</td><td>${fmtDate(l.starts_on)}</td><td>${fmtDate(l.ends_on)}</td>
-        <td>${esc(l.plan)}${l.period ? ' · ' + esc(l.period) : ''}</td><td class="num">${money(l.amount_minor, l.currency)}</td><td class="hide-sm">${esc(l.notes || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">No licence yet.</td></tr>'}</tbody></table>`;
+        <td>${esc(l.plan)}${l.period ? ' · ' + esc(l.period) : ''}</td><td class="num">${l.max_branches == null ? 'No limit' : esc(String(l.max_branches))}</td><td class="num">${money(l.amount_minor, l.currency)}</td><td class="hide-sm">${esc(l.notes || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No licence yet.</td></tr>'}</tbody></table>`;
     $('addLic').addEventListener('click', () => licenceDialog(d));
   } else if (tab === 'billing') {
     body.innerHTML = '<div class="empty">Loading…</div>';
@@ -683,15 +683,18 @@ function licenceDialog(d) {
       <div><label>To</label><input name="ends" type="date" value="${lic && lic.ends_on > isoDay(new Date()) ? lic.ends_on : addDays(30)}"></div>
       <div><label>Amount paid</label><input name="amount" type="number" min="0" step="0.01" placeholder="0"></div>
       <div><label>Currency</label><select name="currency">${CURRENCIES.map((c) => `<option ${c === d.clinic.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+      <div><label>Branches allowed (empty = no limit)</label><input name="max_branches" type="number" min="1" step="1" placeholder="No limit" value="${lic && lic.max_branches != null ? lic.max_branches : ''}"></div>
     </div>
     <label>Plan</label><input name="plan" value="${esc(lic ? lic.plan : 'standard')}">
     <label>Notes (required to suspend)</label><textarea name="notes" rows="2" maxlength="500" placeholder="Paid by InstaPay, reference…"></textarea>`, 'Save', async (f) => {
       const amount = val(f, 'amount');
+      const maxBranches = val(f, 'max_branches');
       await rpc('admin_set_licence', {
         p_org: d.clinic.id, p_status: val(f, 'status'), p_starts_on: val(f, 'starts'), p_ends_on: val(f, 'ends'),
         p_plan: val(f, 'plan') || 'standard', p_period: val(f, 'period') || null,
         p_amount_minor: amount ? Math.round(parseFloat(amount) * 100) : null,
-        p_currency: amount ? val(f, 'currency') : null, p_notes: val(f, 'notes') || null });
+        p_currency: amount ? val(f, 'currency') : null, p_notes: val(f, 'notes') || null,
+        p_max_branches: maxBranches ? parseInt(maxBranches, 10) : null });
       toast('Licence saved.');
       tab = 'licence';
       await refreshClinic();

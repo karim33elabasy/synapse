@@ -3225,3 +3225,55 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.shift.away` | الدكتور غايب اليوم ده كله | The doctor is away all that day |
 | `doctors.shift.screen_title` | {}: متأخر أو هيمشي بدري | Dr {}: late or leaving early |
 | `doctors.day.chip.arrives` | جاي الساعة {} | Arrives {} |
+| `setup_branches.question` | عيادتك بتشتغل فين؟ | Where does your clinic work? |
+| `setup_branches.why` | كل فرع ليه كود بيتطبع على الإيصالات والتذاكر، وكل جهاز تابع لفرع واحد. | Each branch has its own code on receipts and tickets, and each PC belongs to one branch. |
+| `setup_branches.add_branch` | إضافة فرع | Add branch |
+| `setup_branches.edit` | تعديل | Edit |
+| `setup_branches.turn_off` | إيقاف | Turn off |
+| `setup_branches.turn_on` | تشغيل تاني | Turn on again |
+| `setup_branches.off_tag` | متوقف | Turned off |
+| `setup_branches.code_line` | الكود {} | Code {} |
+| `setup_branches.locked_hint` | الكود اتطبع على إيصالات خلاص، فمينفعش يتغير. | The code is on receipts already, so it cannot change. |
+| `setup_branches.no_pc` | مفيش جهاز لسه. سجلي الدخول على جهاز الفرع واختاري الفرع ده. | No PC yet. Sign in on the branch PC and choose this branch. |
+| `setup_branches.pc_chip` | {} · {} · {} | {} · {} · {} |
+| `setup_branches.seen_now` | آخر ظهور دلوقتي | seen just now |
+| `setup_branches.seen_minutes` | آخر ظهور من {} دقيقة | seen {} min ago |
+| `setup_branches.seen_hours` | آخر ظهور من {} ساعة | seen {} h ago |
+| `setup_branches.seen_days` | آخر ظهور من {} يوم | seen {} days ago |
+| `setup_branches.never_seen` | لسه مظهرش | not seen yet |
+| `setup_branches.doctors_here` | الدكاترة هنا: {} | Doctors here: {} |
+| `setup_branches.single_done` | فرع واحد كفاية للبداية. ضيفي فرع تاني بس لو العيادة بتشتغل في أكتر من مكان. | One branch is enough to start. Add another only if the clinic works in more than one place. |
+| `setup_branches.add_title` | فرع جديد | New branch |
+| `setup_branches.edit_title` | تعديل الفرع | Edit branch |
+| `setup_branches.field_name` | اسم الفرع | Branch name |
+| `setup_branches.field_name_hint` | زي ما المرضى يعرفوه، مثلاً «فرع مدينة نصر». | As patients know it, like “Nasr City branch”. |
+| `setup_branches.field_code` | الكود | Code |
+| `setup_branches.field_code_hint` | من 2 لـ 4 حروف إنجليزي، بيتطبع على الإيصالات والتذاكر. اقترحناه من الاسم. | 2–4 English letters, printed on receipts and tickets. We suggested one from the name. |
+| `setup_branches.field_address` | العنوان | Address |
+| `setup_branches.field_phone` | تليفون الفرع | Branch phone |
+| `setup_branches.optional` | اختياري | Optional |
+| `setup_branches.save` | حفظ | Save |
+| `setup_branches.close` | إغلاق | Close |
+| `setup_branches.needs_internet` | محتاج إنترنت. اللي كتبتيه محفوظ، احفظي تاني لما الجهاز يتوصل. | Needs the internet. What you typed is kept; save again when the PC is online. |
+| `setup_branches.offline_hint` | إضافة أو تعديل فرع محتاج إنترنت. | Adding or changing a branch needs the internet. |
+| `setup_branches.err_name` | اكتبي اسم للفرع من 2 لـ 60 حرف. | Write a branch name of 2 to 60 letters. |
+| `setup_branches.err_code` | الكود من 2 لـ 4 حروف إنجليزي كابيتال، زي MA. | The code is 2 to 4 English capital letters, like MA. |
+| `setup_branches.err_phone` | اكتبي رقم من 8 لـ 15 رقم، أو سيبيه فاضي. | Write a phone of 8 to 15 digits, or leave it empty. |
+| `setup_branches.err_address` | العنوان ميزيدش عن 200 حرف. | The address can be 200 letters at most. |
+| `setup_branches.err_code_taken` | فيه فرع تاني واخد الكود ده. اختاري كود تاني. | Another branch already uses this code. Choose another one. |
+| `setup_branches.err_limit` | الترخيص بتاعك بيسمح بـ {} فروع. كلمينا عشان تزودي فروع. | Your licence allows {} branches. Contact us to add more. |
+| `setup_branches.err_limit_plain` | الترخيص بتاعك مش بيسمح بفروع أكتر. كلمينا عشان تزودي فروع. | Your licence does not allow more branches. Contact us to add more. |
+| `setup_branches.err_last_active` | ده الفرع الوحيد الشغال. العيادة محتاجة فرع واحد على الأقل. | This is the only open branch. The clinic needs at least one. |
+| `setup_branches.err_not_permitted` | تغيير الفروع لمسؤول إعدادات العيادة بس. | Only someone who manages the clinic settings can change branches. |
+| `setup_branches.err_generic` | الفرع متحفظش. جربي تاني. | The branch could not be saved. Try again. |
+| `setup_branches.turn_off_title` | إيقاف {}؟ | Turn off {}? |
+| `setup_branches.turn_off_body` | مفيش حاجة هتتمسح. حجوزاته ودكاترته وأجهزته هتفضل زي ما هي، وينفع يشتغل تاني. | Nothing is deleted. Its bookings, doctors and PCs stay as they are, and it can be turned on again. |
+| `setup_branches.doctors_still` | {} لسه بيشتغلوا هنا. حجوزاتهم هتفضل زي ما هي. | {} still work here. Their bookings stay as they are. |
+| `setup_branches.back` | رجوع | Back |
+| `setup_branches.saved` | الفرع اتحفظ. | Branch saved. |
+| `setup_branches.turned_off` | الفرع اتوقف. | Branch turned off. |
+| `setup_branches.turned_on` | الفرع اشتغل تاني. | Branch turned on again. |
+| `setup_branches.load_error` | معرفناش نعرض الفروع. | The branches could not be shown. |
+| `setup_branches.retry` | جربي تاني | Try again |
+| `setup_branches.pcs_title` | الأجهزة | PCs |
+| `setup_branches.name_separator` | ،  | ,  |
