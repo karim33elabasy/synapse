@@ -59,7 +59,8 @@
       "dark": "Dark mode"
     },
     "search": {
-      "placeholder": "Find a patient by name, phone or number"
+      "placeholder": "Find a patient by name, phone or number",
+      "settings_placeholder": "Search settings"
     },
     "alerts": {
       "title": "Alerts",
@@ -991,6 +992,9 @@
       "label": "Call again after",
       "option": "{} patients",
       "save": "Save"
+    },
+    "search": {
+      "no_results": "No setting matches that. Try another word."
     }
   },
   "sync": {

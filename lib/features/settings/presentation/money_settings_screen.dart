@@ -35,6 +35,8 @@ import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/presentation/method_label.dart';
 import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
+import 'package:synapse/features/settings/presentation/search/settings_anchor.dart';
+import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/settings/presentation/widgets/cash_settings_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/clinic_rules_sections.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
@@ -83,24 +85,39 @@ class MoneySettingsScreen extends StatelessWidget {
                           s.failure!.messageKey.tr(),
                           style: context.type.body.copyWith(color: context.colors.danger),
                         ),
-                      _BillingSection(
-                        key: ValueKey<String>('billing_${s.money.hashCode}'),
-                        s: s,
-                        cur: cur,
-                        online: online,
+                      SettingsAnchor(
+                        id: SettingsAnchors.moneyBilling,
+                        child: _BillingSection(
+                          key: ValueKey<String>('billing_${s.money.hashCode}'),
+                          s: s,
+                          cur: cur,
+                          online: online,
+                        ),
                       ),
-                      _MethodsSection(s: s),
-                      _RolesSection(s: s, online: online),
-                      CashSettingsSection(
-                        key: ValueKey<String>('cash_${s.cash.hashCode}'),
-                        s: s,
-                        cur: cur,
-                        online: online,
+                      SettingsAnchor(
+                        id: SettingsAnchors.moneyMethods,
+                        child: _MethodsSection(s: s),
                       ),
-                      _ReceiptsSection(
-                        key: ValueKey<String>('receipts_${s.money.hashCode}'),
-                        s: s,
-                        online: online,
+                      SettingsAnchor(
+                        id: SettingsAnchors.moneyRoles,
+                        child: _RolesSection(s: s, online: online),
+                      ),
+                      SettingsAnchor(
+                        id: SettingsAnchors.moneyCash,
+                        child: CashSettingsSection(
+                          key: ValueKey<String>('cash_${s.cash.hashCode}'),
+                          s: s,
+                          cur: cur,
+                          online: online,
+                        ),
+                      ),
+                      SettingsAnchor(
+                        id: SettingsAnchors.moneyReceipts,
+                        child: _ReceiptsSection(
+                          key: ValueKey<String>('receipts_${s.money.hashCode}'),
+                          s: s,
+                          online: online,
+                        ),
                       ),
                     ],
                   ),

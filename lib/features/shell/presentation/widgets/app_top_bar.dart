@@ -25,6 +25,7 @@ import 'package:synapse/features/shell/presentation/widgets/sync_status_slot.dar
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
     this.onSearch,
+    this.searchHint,
     this.alerts,
     this.registration,
     this.showLanguage = true,
@@ -56,6 +57,10 @@ class AppTopBar extends StatelessWidget {
   /// Opens the global search (Ctrl+K).
   final VoidCallback? onSearch;
 
+  /// What the search field says; the patient search's wording when null. On a Settings page
+  /// the search looks through the settings and says so.
+  final String? searchHint;
+
   /// The alerts bell (US7). A plain bell until then.
   final Widget? alerts;
 
@@ -82,7 +87,7 @@ class AppTopBar extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
-                child: _SearchTrigger(onPressed: onSearch),
+                child: _SearchTrigger(onPressed: onSearch, hint: searchHint),
               ),
             ),
           ),
@@ -163,17 +168,19 @@ class _ClinicBranch extends StatelessWidget {
 }
 
 class _SearchTrigger extends StatelessWidget {
-  const _SearchTrigger({this.onPressed});
+  const _SearchTrigger({this.onPressed, this.hint});
 
   final VoidCallback? onPressed;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
+    final String text = hint ?? ShellStrings.searchPlaceholder.tr();
     return AppPressable(
       key: const ValueKey<String>('global_search_trigger'),
       onPressed: onPressed ?? () {},
-      semanticLabel: ShellStrings.searchPlaceholder.tr(),
+      semanticLabel: text,
       builder: (BuildContext context, PressState s) {
         return Container(
           height: 40,
@@ -189,7 +196,7 @@ class _SearchTrigger extends StatelessWidget {
               const SizedBox(width: AppSizes.s8),
               Expanded(
                 child: Text(
-                  ShellStrings.searchPlaceholder.tr(),
+                  text,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.type.body.copyWith(color: c.textMuted),

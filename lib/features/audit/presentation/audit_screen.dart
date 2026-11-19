@@ -21,6 +21,7 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/audit/domain/audit_entry.dart';
 import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
+import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 
 /// The change history (`/settings/audit`): who did what, newest first.
 class AuditScreen extends StatelessWidget {
@@ -33,7 +34,7 @@ class AuditScreen extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            AppPageHeader(title: AuditStrings.auditTitle.tr()),
+            AppPageHeader(leading: const SettingsBackButton(), title: AuditStrings.auditTitle.tr()),
             _Filters(state: s),
             const SizedBox(height: AppSizes.s12),
             Expanded(
