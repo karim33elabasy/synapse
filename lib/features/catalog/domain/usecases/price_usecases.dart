@@ -63,6 +63,25 @@ class PlanBulkChangeUsecase extends MainUsecase<List<BulkRow>, PlanBulkParams> {
   }
 }
 
+class PlanSetAllParams {
+  const PlanSetAllParams({required this.services, required this.price, required this.step});
+
+  final List<ServiceEntity> services;
+  final Money price;
+  final RoundingStep step;
+}
+
+/// The preview of "Set all to…": every service of the group gets the same price. Nothing is
+/// written here.
+class PlanSetAllUsecase extends MainUsecase<List<BulkRow>, PlanSetAllParams> {
+  const PlanSetAllUsecase();
+
+  @override
+  Future<Either<Failure, List<BulkRow>>> call({required PlanSetAllParams params}) async {
+    return BulkChangePlan.setAll(services: params.services, price: params.price, step: params.step);
+  }
+}
+
 /// Applies a previewed bulk change. Needs catalog.manage.
 class ApplyBulkChangeUsecase extends MainUsecase<Unit, ApplyBulkChangeParams> {
   const ApplyBulkChangeUsecase({required this.repo});

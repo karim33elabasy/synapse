@@ -1,20 +1,20 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
-import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
-import 'package:synapse/features/catalog/domain/params/price_params.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/rules/offered_services.dart';
+
+export 'package:synapse/features/catalog/domain/usecases/set_doctor_price_usecase.dart';
 
 class WatchDoctorsParams {
   const WatchDoctorsParams({this.query = '', this.includeInactive = false});
@@ -173,26 +173,6 @@ class SetServiceRuleUsecase extends MainUsecase<Unit, SetServiceRuleParams> {
       return const Left<Failure, Unit>(NotAllowedFailure());
     }
     return repo.setServiceRule(params: params);
-  }
-}
-
-/// A doctor's own price of a service (specs/003 T089): needs catalog.manage, not doctors.manage.
-class SetDoctorPriceUsecase extends MainUsecase<Unit, SetDoctorPriceParams> {
-  const SetDoctorPriceUsecase({required this.repo});
-
-  final CatalogRepo repo;
-
-  @override
-  Future<Either<Failure, Unit>> call({required SetDoctorPriceParams params}) async {
-    if (params.member == null || !params.member!.can(Permission.catalogManage)) {
-      return const Left<Failure, Unit>(NotAllowedFailure());
-    }
-    if ((params.newMinor ?? 0) < 0) {
-      return const Left<Failure, Unit>(
-        ValidationFailure(field: 'price', messageKey: CatalogStrings.priceNegative),
-      );
-    }
-    return repo.setDoctorPrice(params: params);
   }
 }
 

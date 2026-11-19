@@ -18,8 +18,10 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
 import 'package:synapse/features/catalog/presentation/manager/choose_specialties_cubit.dart';
 
-/// Start from your specialties: step 1 ticks the specialties, step 2 ticks the services of each
-/// (already added ones are greyed out). "Add N services" writes them and returns to the list.
+/// Start from your specialties: step 1 ticks the specialties (each with its services and
+/// diagnoses counted), step 2 ticks the services of each (already added ones are greyed out).
+/// "Add N services" writes them with the specialty's diagnoses and returns to the list. The setup
+/// guide embeds the same choice as `SpecialtiesSetupView` (ticks write at once, inline review).
 class ChooseSpecialtiesScreen extends StatefulWidget {
   const ChooseSpecialtiesScreen({required this.languageCode, required this.onDone, super.key});
 
@@ -130,7 +132,8 @@ class _SpecialtiesStep extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          for (final PresetSpecialty s in specialties)
+          // "Other" is named by hand here: the catalog has its own "Add a specialty".
+          for (final PresetSpecialty s in specialties.where((PresetSpecialty s) => !s.typedName))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSizes.s8),
               child: Row(
@@ -145,7 +148,9 @@ class _SpecialtiesStep extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    CatalogStrings.servicesCount.tr(args: <String>['${s.services.length}']),
+                    CatalogStrings.specialtyCounts.tr(
+                      args: <String>['${s.services.length}', '${s.diagnoses.length}'],
+                    ),
                     style: context.type.caption.copyWith(color: c.textMuted),
                   ),
                 ],

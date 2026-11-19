@@ -9,8 +9,13 @@ import 'package:synapse/features/catalog/domain/params/price_params.dart';
 import 'package:synapse/features/catalog/domain/rules/bulk_plan.dart';
 import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
 
+/// "Raise / lower by %" or "Set all to…" (specs/012 T042).
+enum BulkMode { percent, setAll }
+
 class BulkChangeState extends Equatable {
   const BulkChangeState({
+    this.mode = BulkMode.percent,
+    this.price,
     this.services = const <ServiceEntity>[],
     this.departmentId,
     this.raise = true,
@@ -23,6 +28,10 @@ class BulkChangeState extends Equatable {
     this.appliedCount,
   });
 
+  final BulkMode mode;
+
+  /// The typed "Set all to" price; null until a valid one is typed.
+  final Money? price;
   final List<ServiceEntity> services;
 
   /// Null means every service; otherwise only the specialty's services.
@@ -43,6 +52,9 @@ class BulkChangeState extends Equatable {
   int get applying => rows.where((BulkRow r) => r.applies).length;
 
   BulkChangeState copyWith({
+    BulkMode? mode,
+    Money? price,
+    bool clearPrice = false,
     List<ServiceEntity>? services,
     String? departmentId,
     bool clearDepartment = false,
@@ -57,6 +69,8 @@ class BulkChangeState extends Equatable {
     bool? busy,
     int? appliedCount,
   }) => BulkChangeState(
+    mode: mode ?? this.mode,
+    price: clearPrice ? null : (price ?? this.price),
     services: services ?? this.services,
     departmentId: clearDepartment ? null : (departmentId ?? this.departmentId),
     raise: raise ?? this.raise,
@@ -71,6 +85,8 @@ class BulkChangeState extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[
+    mode,
+    price,
     services,
     departmentId,
     raise,
@@ -84,14 +100,34 @@ class BulkChangeState extends Equatable {
   ];
 }
 
-/// The bulk price change: scope, direction, percent, rounding and a note, with a live preview.
+/// The bulk price change: "Raise / lower by %" (direction and percent) or "Set all to…" (one
+/// price), then rounding and a note, with a live old → new preview.
 class BulkChangeCubit extends Cubit<BulkChangeState> {
-  BulkChangeCubit({required this.planUsecase, required this.applyUsecase, required this.member})
-    : super(const BulkChangeState());
+  /// [step] starts the rounding at the clinic's money rule.
+  BulkChangeCubit({
+    required this.planUsecase,
+    required this.applyUsecase,
+    required this.member,
+    this.planSetAllUsecase = const PlanSetAllUsecase(),
+    RoundingStep step = RoundingStep.five,
+    BulkMode mode = BulkMode.percent,
+  }) : super(BulkChangeState(step: step, mode: mode));
 
   final PlanBulkChangeUsecase planUsecase;
+  final PlanSetAllUsecase planSetAllUsecase;
   final ApplyBulkChangeUsecase applyUsecase;
   final CurrentMember? member;
+
+  void setMode(BulkMode mode) {
+    emit(state.copyWith(mode: mode, rows: const <BulkRow>[], clearFailure: true));
+    _preview();
+  }
+
+  /// The typed price; null (nothing valid typed) clears the preview.
+  void setPrice(Money? price) {
+    emit(state.copyWith(price: price, clearPrice: price == null));
+    _preview();
+  }
 
   void setServices(List<ServiceEntity> services) {
     emit(state.copyWith(services: services));
@@ -124,7 +160,9 @@ class BulkChangeCubit extends Cubit<BulkChangeState> {
 
   Future<void> _preview() async {
     final double? p = state.percent;
-    if (p == null || p == 0) {
+    final Money? price = state.price;
+    final bool setAll = state.mode == BulkMode.setAll;
+    if (setAll ? price == null : (p == null || p == 0)) {
       emit(state.copyWith(rows: const <BulkRow>[], clearFailure: true));
       return;
     }
@@ -133,9 +171,17 @@ class BulkChangeCubit extends Cubit<BulkChangeState> {
       for (final ServiceEntity s in state.services)
         if (dept == null || s.departmentId == dept) s,
     ];
-    final Either<Failure, List<BulkRow>> r = await planUsecase(
-      params: PlanBulkParams(services: scope, percent: state.raise ? p : -p, step: state.step),
-    );
+    final Either<Failure, List<BulkRow>> r = setAll
+        ? await planSetAllUsecase(
+            params: PlanSetAllParams(services: scope, price: price!, step: state.step),
+          )
+        : await planUsecase(
+            params: PlanBulkParams(
+              services: scope,
+              percent: state.raise ? p! : -p!,
+              step: state.step,
+            ),
+          );
     if (isClosed) {
       return;
     }

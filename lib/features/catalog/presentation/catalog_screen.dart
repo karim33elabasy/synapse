@@ -197,6 +197,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                 context,
                                 createCubit: () =>
                                     widget.createBulkCubit()..setServices(state.services),
+                                currency: _currency,
                               ),
                             ),
                         ],

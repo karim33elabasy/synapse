@@ -302,15 +302,15 @@ items.
 
 **Independent Test**: quickstart Q4.
 
-- [ ] T034 [US4] Update `assets/presets/clinic_catalog.json` to `version: 2`:
+- [X] T034 [US4] Update `assets/presets/clinic_catalog.json` to `version: 2`:
   - add `diagnoses: [{key, names: {ar, en}}]` with 20–40 common diagnoses for each of the 10 specialties;
   - add the specialty `cardiology` (about 10 services and about 25 diagnoses);
   - add the entry `other` with no services, no diagnoses and `"typed_name": true`.
 
   Keys follow `<specialty>.<snake_name>`. Arabic in Egyptian clinic wording.
-- [ ] T035 [US4] Update `lib/features/catalog/domain/entities/preset.dart`: parse `diagnoses` into
+- [X] T035 [US4] Update `lib/features/catalog/domain/entities/preset.dart`: parse `diagnoses` into
   `List<PresetDiagnosis>` and `typed_name`. Version 1 files parse with empty diagnoses.
-- [ ] T036 [US4] Update `lib/features/catalog/domain/rules/preset_merge.dart`:
+- [X] T036 [US4] Update `lib/features/catalog/domain/rules/preset_merge.dart`:
   - the plan gains `diagnosesToAdd`, written as `catalog_items(kind='diagnosis', department_id, preset_key)`, and
     never duplicates by `preset_key`;
   - add an untick plan with `toTurnOff` (unused items: `is_active = 0`) and `usedKept` (items with any appointment,
@@ -318,16 +318,16 @@ items.
   - the department is turned off only when it has no active doctor.
 
   Implement the writes in the catalog local datasource used by `ChooseSpecialtiesCubit`.
-- [ ] T037 [US4] Update `lib/features/catalog/presentation/choose_specialties_screen.dart` and its cubit so they can
+- [X] T037 [US4] Update `lib/features/catalog/presentation/choose_specialties_screen.dart` and its cubit so they can
   be embedded in `pages/specialties_page.dart`:
   - each tile shows "12 services · 30 diagnoses";
   - "Other" asks for the department name;
   - after ticking, an inline review with Services and Diagnoses tabs offers untick, rename and "+ Add";
   - unticking a used specialty shows "{item} was used in n visits. It is turned off, not deleted."
-- [ ] T038 [US4] Add the test cases for diagnoses, re-tick without duplicates, and untick with used items to the
+- [X] T038 [US4] Add the test cases for diagnoses, re-tick without duplicates, and untick with used items to the
   existing catalog rules test `test/features/catalog/preset_merge_test.dart` (create it if missing). **This is the
   only catalog test change.**
-- [ ] T039 [US4] Add the US4 strings with `tool/add_strings.py`.
+- [X] T039 [US4] Add the US4 strings with `tool/add_strings.py`.
 
 **Checkpoint**: Q4 passes. P1 is complete, and this is the MVP demo point.
 
@@ -340,27 +340,27 @@ exceptions in one sheet.
 
 **Independent Test**: quickstart Q5.
 
-- [ ] T040 [US5] Add `BulkChangePlan.setAll({services, price, step})` in
+- [X] T040 [US5] Add `BulkChangePlan.setAll({services, price, step})` in
   `lib/features/catalog/domain/rules/bulk_plan.dart`:
   - every service gets `price` rounded by `step`, unpriced ones included;
   - `price` must be > 0, else `ValidationFailure(field: 'price', messageKey: 'catalog.validation.price_positive')`.
-- [ ] T041 [P] [US5] Add `SetDoctorPriceUsecase` in `lib/features/catalog/domain/usecases/set_doctor_price_usecase.dart`,
+- [X] T041 [P] [US5] Add `SetDoctorPriceUsecase` in `lib/features/catalog/domain/usecases/set_doctor_price_usecase.dart`,
   mirroring `SetBranchPriceUsecase`:
   - an `item_prices` row with `doctor_id` and null `branch_id`;
   - removal is a soft delete;
   - writes a `price_changes` row with old and new.
-- [ ] T042 [US5] Update `lib/features/catalog/presentation/bulk_change_sheet.dart` with a mode toggle "Set all to…" /
+- [X] T042 [US5] Update `lib/features/catalog/presentation/bulk_change_sheet.dart` with a mode toggle "Set all to…" /
   "Raise / lower by %". Both show the old → new preview table before Save, and rounding follows the clinic money rule.
-- [ ] T043 [US5] Create `lib/features/catalog/presentation/price_exceptions_sheet.dart`:
+- [X] T043 [US5] Create `lib/features/catalog/presentation/price_exceptions_sheet.dart`:
   - lists the service's branch and doctor prices, with "+ Branch price" and "+ Doctor price";
   - each row can be edited or removed;
   - shows which price wins (doctor over branch over clinic, from `PriceResolver`).
-- [ ] T044 [US5] Embed the price entry in `pages/prices_page.dart`:
+- [X] T044 [US5] Embed the price entry in `pages/prices_page.dart`:
   - groups per specialty;
   - unpriced rows highlighted, with a count in the group header;
   - a group menu with the bulk sheet;
   - "Exceptions (n)" on each row opens the exceptions sheet.
-- [ ] T045 [US5] Add the US5 strings with `tool/add_strings.py`.
+- [X] T045 [US5] Add the US5 strings with `tool/add_strings.py`.
 
 **Checkpoint**: Q5 passes.
 
