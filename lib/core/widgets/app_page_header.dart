@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_description.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 
 /// Screen title at the start, exactly one primary action at the end.
@@ -25,6 +27,11 @@ class AppPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Help mode (specs/013 R7) shows the help line under the title; nothing listens without one.
+    return help == null ? _build(context, false) : HelpModeBuilder(builder: _build);
+  }
+
+  Widget _build(BuildContext context, bool helpOn) {
     final AppColors c = context.colors;
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
@@ -55,6 +62,7 @@ class AppPageHeader extends StatelessWidget {
                 ),
                 if (subtitle != null)
                   Text(subtitle!, style: context.type.body.copyWith(color: c.textSecondary)),
+                if (helpOn) AppDescription(help!),
               ],
             ),
           ),

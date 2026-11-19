@@ -278,4 +278,12 @@ abstract class BookingStrings {
   static const String errDoctorAwayNext = 'booking.errors.doctor_away_next';
   static const String errDoctorStartsLate = 'booking.errors.doctor_starts_late';
   static const String awayBlock = 'booking.calendar.away_block';
+  static const String calendarHelp = 'booking.help.calendar';
+  static const String pickTimeToSave = 'booking.help.pick_time';
+  static const String notesHelp = 'booking.help.notes';
+  static const String patientSearchHelp = 'booking.help.patient_search';
+  static const String extraOtherHelp = 'booking.help.extra_other';
+  static const String extraPickReason = 'booking.help.extra_pick_reason';
+  static const String extraWriteReason = 'booking.help.extra_write_reason';
+  static const String doctorSearchHelp = 'booking.help.doctor_search';
 }

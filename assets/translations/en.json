@@ -521,6 +521,9 @@
       "view_deleted": "Saved view deleted",
       "no_matches": "No patient matches these filters",
       "no_matches_body": "Remove a filter, or clear them all."
+    },
+    "help": {
+      "name": "The patient's full name as on their ID, so the file is easy to find. Example: Ahmed Mohamed Ali."
     }
   },
   "gallery": {
@@ -2254,7 +2257,17 @@
     },
     "next_no": "next number {}",
     "order_hint": "The patient gets the next turn number in the chosen period and goes in by that number.",
-    "period_hint": "No exact time: the patient comes during the period and is seen in order of arrival."
+    "period_hint": "No exact time: the patient comes during the period and is seen in order of arrival.",
+    "help": {
+      "calendar": "Each doctor's bookings by day. Click a free time to book it.",
+      "pick_time": "Pick a new time to save.",
+      "notes": "Anything the desk should know on the day. Example: Coming with his mother.",
+      "patient_search": "Type the patient's name, phone or file number to find them.",
+      "extra_other": "Say in a few words why this booking is extra. Example: Severe pain.",
+      "extra_pick_reason": "Choose a reason to save.",
+      "extra_write_reason": "Write the reason to save.",
+      "doctor_search": "Type part of the doctor's name to shorten the list."
+    }
   },
   "queue": {
     "errors": {
@@ -2350,7 +2363,14 @@
       "too_late": "{} is already marked in the room and the Undo time is over. Ask the doctor to send them out."
     },
     "doctor_away": "This doctor is marked away today. Nobody is called or sent in.",
-    "doctor_closed_stopped": "Bookings closed — not taking patients"
+    "doctor_closed_stopped": "Bookings closed — not taking patients",
+    "help": {
+      "title": "Who is waiting for each doctor, in turn order. Mark arrivals and send the next patient in.",
+      "arrivals_search": "Type a name or phone to find a patient booked for today.",
+      "busy": "Saving the last change…",
+      "nobody": "Nobody is waiting for this doctor.",
+      "no_walk_ins": "Walk-ins are not taken here: book the patient instead."
+    }
   },
   "setup": {
     "title": "Set up your clinic",
@@ -2847,6 +2867,20 @@
       "full": "Full fee",
       "auto_reduced": "A follow-up within {} days costs the reduced fee.",
       "auto_full": "A follow-up within {} days costs the full fee."
+    },
+    "help": {
+      "services_search": "Type part of a service name to find it. Example: x-ray.",
+      "reference": "The number on the card slip or transfer, to match it later. Example: 482913.",
+      "save_need_service": "Pick a service to save.",
+      "save_need_price": "Give every service a price to save.",
+      "save_need_approval": "The discount is over your limit: ask for approval to save.",
+      "save_site_long": "Shorten the site to 40 letters to save.",
+      "save_discount_reason": "Choose the discount reason to save.",
+      "entry_amount": "Enter the amount to continue.",
+      "entry_method": "Choose how the patient pays.",
+      "entry_reference": "Add the reference number to continue.",
+      "refund_too_much": "The refund is more than was paid.",
+      "refund_method": "Choose how the money goes back."
     }
   },
   "money_settings": {
@@ -3029,6 +3063,12 @@
     },
     "profile": {
       "diagnoses": "Diagnoses"
+    },
+    "help": {
+      "dx_search": "Type a diagnosis name or code to add it. Example: tonsillitis.",
+      "dx_notes": "The doctor's own words about the visit, when no diagnosis fits.",
+      "fu_within": "Days in which the next visit counts as a follow-up. Example: 14.",
+      "site": "Where on the body, or which tooth. Example: left knee."
     }
   },
   "cash": {
@@ -3219,6 +3259,16 @@
       "destinations": "Offered in \"Move cash out of the drawer\".",
       "dest_kind": "Shown beside the name when cash is moved out.",
       "dest_name": "The name picked when cash is moved out of the drawer."
+    },
+    "help": {
+      "days": "Every cash day: what came in, what went out, and the count at closing.",
+      "count": "How many notes or coins of this value are in the drawer. Example: 3 notes of 100.",
+      "reason": "Why the count is not what was left at the last closing. Example: 20 taken for change.",
+      "open_reason_missing": "Write why the count differs to open the day.",
+      "transfer_note": "A few words on why the money moved. Example: Paid the electricity bill.",
+      "transfer_pick_to": "Choose where the money goes.",
+      "transfer_amount": "Enter the amount to move.",
+      "transfer_no_day": "Open the cash day first."
     }
   },
   "today": {
@@ -3684,7 +3734,8 @@
       "call": "Call Synapse",
       "whatsapp": "WhatsApp",
       "details": "Licence details",
-      "back": "Back"
+      "back": "Back",
+      "save_reason": "The clinic is read-only, so nothing can be saved."
     },
     "reminder": {
       "title": "Your licence has ended",
@@ -3951,7 +4002,10 @@
         "left": "left"
       }
     },
-    "past_closed": "{} patients left open from past days were closed (in or called: seen; waiting: did not come)."
+    "past_closed": "{} patients left open from past days were closed (in or called: seen; waiting: did not come).",
+    "help": {
+      "call_note": "What was said on the call, for whoever calls next. Example: Will come on Sunday."
+    }
   },
   "room": {
     "title": "Room",

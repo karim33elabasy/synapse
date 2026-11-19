@@ -76,6 +76,7 @@ class _CashDaysScreenState extends State<CashDaysScreen> {
         AppPageHeader(
           leading: const SettingsBackButton(to: AppRoutes.moneySettings),
           title: CashStrings.daysTitle.tr(),
+          help: CashStrings.daysHelp.tr(),
         ),
         if (widget.cash.canOversee && widget.cash.loadAccountTotals != null)
           Padding(

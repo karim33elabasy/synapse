@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -115,6 +116,11 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
+    // Help mode (specs/013 R7) shows the help text under the field; nothing listens without one.
+    return widget.help == null ? _build(context, false) : HelpModeBuilder(builder: _build);
+  }
+
+  Widget _build(BuildContext context, bool helpOn) {
     final AppColors c = context.colors;
     final AppTypography t = context.type;
     final bool numeric =
@@ -231,6 +237,7 @@ class _AppTextFieldState extends State<AppTextField> {
               style: t.caption.copyWith(color: hasError ? c.danger : c.textMuted),
             ),
           ),
+        if (helpOn) AppDescription(widget.help!),
       ],
     );
   }

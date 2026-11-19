@@ -76,4 +76,9 @@ abstract class QueueStrings {
   static const String moveStepUndone = 'queue.moves.step_undone';
   static const String errorRoomTaken = 'queue.errors.room_taken';
   static const String errorMoneyOnVisit = 'queue.errors.money_on_visit';
+  static const String titleHelp = 'queue.help.title';
+  static const String arrivalsSearchHelp = 'queue.help.arrivals_search';
+  static const String busyReason = 'queue.help.busy';
+  static const String nobodyWaiting = 'queue.help.nobody';
+  static const String noWalkInsReason = 'queue.help.no_walk_ins';
 }

@@ -43,6 +43,7 @@ import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
+import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/licence/data/licence_clock_debug.dart';
 import 'package:synapse/core/licence/data/licence_local_datasource.dart';
 import 'package:synapse/core/licence/data/licence_repository_impl.dart';
@@ -171,6 +172,11 @@ import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
+import 'package:synapse/features/guide/data/guide_datasource.dart';
+import 'package:synapse/features/guide/data/guide_repo_impl.dart';
+import 'package:synapse/features/guide/data/help_remote.dart';
+import 'package:synapse/features/guide/domain/guide_repo.dart';
+import 'package:synapse/features/guide/domain/guide_usecases.dart';
 import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
 import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
 import 'package:synapse/features/my_panel/domain/my_profile.dart';
@@ -252,7 +258,10 @@ final GetIt getIt = GetIt.instance;
 ///
 /// [databaseFile] opens another file with the same key (the practice copy, specs/012 R12); with
 /// [connectSync] false nothing is ever sent to or received from the clinic.
-Future<void> setupLocator({String databaseFile = DatabaseOpener.fileName, bool connectSync = true}) async {
+Future<void> setupLocator({
+  String databaseFile = DatabaseOpener.fileName,
+  bool connectSync = true,
+}) async {
   AppLogger.init();
   const ClockService clock = SystemClockService();
   // The acting identity is the registered PC plus the member who is unlocked; nobody writes
@@ -654,6 +663,21 @@ void registerDependencies({
       )).isRight(),
     ),
   );
+  // Guided steps (slice 013): the member's Help switch.
+  getIt.registerLazySingleton(() => HelpMode());
+  getIt.registerLazySingleton(() => LocalGuideDatasource(db: getIt(), identity: getIt()));
+  getIt.registerLazySingleton<GuideRepo>(
+    () => GuideRepoImpl(
+      local: getIt(),
+      remote: SupabaseHelpRemote(pool: getIt<MemberSessionPool>()),
+      identity: getIt(),
+      clock: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchHelpUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetHelpUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => NoteHelpDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => HelpNoteShownUsecase(repo: getIt()));
   // "My panel" (the member's own details, language and gender).
   getIt.registerLazySingleton<MyPanelRepo>(
     () => MyPanelRepoImpl(db: getIt(), pool: getIt<MemberSessionPool>()),

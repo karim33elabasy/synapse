@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -23,6 +24,8 @@ class AppButton extends StatelessWidget {
     this.expand = false,
     this.autofocus = false,
     this.focusNode,
+    this.help,
+    this.disabledReason,
     super.key,
   });
 
@@ -41,8 +44,61 @@ class AppButton extends StatelessWidget {
   final bool autofocus;
   final FocusNode? focusNode;
 
+  /// What the button does, in plain words: its tooltip, and a caption under it while Help is on.
+  final String? help;
+
+  /// Why the button cannot be pressed now ("Add the phone number to save"): a caption under the
+  /// disabled button, and its tooltip. Ignored while the button can be pressed.
+  final String? disabledReason;
+
+  /// The widest a caption under the button gets.
+  static const double captionWidth = 320;
+
   @override
   Widget build(BuildContext context) {
+    if (help == null && disabledReason == null) {
+      return _button(context);
+    }
+    return HelpModeBuilder(builder: _explained);
+  }
+
+  /// The button with its tooltip and caption (specs/013 R7, R8).
+  Widget _explained(BuildContext context, bool helpOn) {
+    final String? reason = onPressed == null && !isLoading ? disabledReason : null;
+    final String? tip = reason ?? help;
+    final String? caption = reason ?? (helpOn ? help : null);
+    Widget child = _button(context);
+    if (tip != null) {
+      child = Tooltip(message: tip, child: child);
+    }
+    if (caption == null) {
+      return child;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: expand ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
+      children: <Widget>[
+        child,
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: captionWidth),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(top: AppSizes.s4),
+            child: Text(
+              caption,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: context.type.caption.copyWith(
+                color: reason != null ? context.colors.textSecondary : context.colors.textMuted,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _button(BuildContext context) {
     final AppColors c = context.colors;
     final AppTypography t = context.type;
     final bool enabled = onPressed != null && !isLoading;

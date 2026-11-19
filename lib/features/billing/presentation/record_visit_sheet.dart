@@ -33,6 +33,7 @@ import 'package:synapse/features/billing/presentation/manager/record_visit_cubit
 import 'package:synapse/features/billing/presentation/method_label.dart';
 import 'package:synapse/features/billing/presentation/widgets/discount_dialog.dart';
 import 'package:synapse/features/billing/presentation/widgets/failure_line.dart';
+import 'package:synapse/features/billing/presentation/widgets/save_reason.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 
@@ -115,6 +116,7 @@ class _ServicesPane extends StatelessWidget {
               key: const ValueKey<String>('record_search'),
               autofocus: s.rules.visit.diagnosis == DiagnosisRule.off,
               placeholder: BillingStrings.searchServices.tr(),
+              help: BillingStrings.servicesSearchHelp.tr(),
               prefixIcon: AppIcons.search,
               onChanged: cubit.search,
             ),
@@ -293,6 +295,7 @@ class _DiagnosisBlockState extends State<_DiagnosisBlock> {
               controller: _search,
               autofocus: true,
               placeholder: VisitStrings.dxSearch.tr(),
+              help: VisitStrings.dxSearchHelp.tr(),
               prefixIcon: AppIcons.search,
               onChanged: cubit.searchDiagnoses,
               onSubmitted: (_) {
@@ -333,6 +336,7 @@ class _DiagnosisBlockState extends State<_DiagnosisBlock> {
               controller: _notes,
               kind: AppTextFieldKind.multiline,
               label: VisitStrings.dxNotes.tr(),
+              help: VisitStrings.dxNotesHelp.tr(),
               placeholder: VisitStrings.dxNotesHint.tr(),
               maxLength: 500,
               onChanged: cubit.setNotes,
@@ -459,6 +463,7 @@ class _DaysFieldState extends State<_DaysField> {
     controller: _c,
     kind: AppTextFieldKind.number,
     label: VisitStrings.fuWithin.tr(),
+    help: VisitStrings.fuWithinHelp.tr(),
     maxLength: 3,
     onChanged: (String v) {
       final int? n = int.tryParse(v.trim());
@@ -522,6 +527,7 @@ class _LineRow extends StatelessWidget {
           AppTextField(
             key: ValueKey<String>('site_$id'),
             label: VisitStrings.siteLabel.tr(),
+            help: VisitStrings.siteHelp.tr(),
             placeholder: VisitStrings.siteHint.tr(),
             maxLength: 40,
             onChanged: (String v) => cubit.setSite(id, v),
@@ -689,7 +695,11 @@ class _Footer extends StatelessWidget {
               ),
               if (m != null && m.needsReference) ...<Widget>[
                 const SizedBox(height: AppSizes.s8),
-                AppTextField(label: BillingStrings.reference.tr(), onChanged: cubit.setReference),
+                AppTextField(
+                  label: BillingStrings.reference.tr(),
+                  help: BillingStrings.referenceHelp.tr(),
+                  onChanged: cubit.setReference,
+                ),
               ],
               const SizedBox(height: AppSizes.s8),
             ],
@@ -727,6 +737,7 @@ class _Footer extends StatelessWidget {
                               : VisitStrings.saveVisit)
                           .tr(),
                   isLoading: s.saving,
+                  disabledReason: recordSaveReason(cubit)?.tr(),
                   onPressed: cubit.canSave ? () => cubit.save(collect: true) : null,
                 ),
               ],

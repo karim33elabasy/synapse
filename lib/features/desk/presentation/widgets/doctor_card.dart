@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/strings/queue_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -261,6 +262,7 @@ class DoctorCard extends StatelessWidget {
                   size: AppButtonSize.lg,
                   expand: true,
                   shortcutHint: enterHint ? 'Enter' : null,
+                  disabledReason: QueueStrings.doctorAway.tr(),
                   onPressed: nextInBlocked ? null : onNextIn,
                 ),
               ),

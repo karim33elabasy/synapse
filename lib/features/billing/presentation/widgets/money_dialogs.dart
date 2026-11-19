@@ -117,6 +117,20 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
     return true;
   }
 
+  /// The first thing missing before the money can be taken (null when nothing is).
+  String? get _missing {
+    if (_amount <= 0 && _credit <= 0) {
+      return BillingStrings.entryNeedAmount;
+    }
+    if (_amount > 0 && _method == null) {
+      return BillingStrings.entryNeedMethod;
+    }
+    if (_amount > 0 && _method!.needsReference && _reference.trim().isEmpty) {
+      return BillingStrings.entryNeedReference;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
@@ -150,6 +164,7 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
           if (_method?.needsReference ?? false)
             AppTextField(
               label: BillingStrings.reference.tr(),
+              help: BillingStrings.referenceHelp.tr(),
               onChanged: (String v) => setState(() => _reference = v),
             ),
           if (!widget.deposit && widget.creditMinor > 0)
@@ -184,6 +199,7 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
           label: widget.deposit
               ? BillingStrings.depositButton.tr()
               : BillingStrings.collectButton.tr(),
+          disabledReason: _missing?.tr(),
           onPressed: _valid
               ? () => Navigator.of(context).pop(
                   MoneyEntry(
@@ -312,6 +328,13 @@ class _RefundDialogState extends State<_RefundDialog> {
         AppButton(
           key: const ValueKey<String>('refund_confirm'),
           label: BillingStrings.confirmRefund.tr(),
+          disabledReason:
+              (_amount <= 0
+                      ? BillingStrings.entryNeedAmount
+                      : (_amount > widget.maxMinor
+                            ? BillingStrings.refundTooMuch
+                            : BillingStrings.refundNeedMethod))
+                  .tr(),
           onPressed: valid
               ? () => Navigator.of(context).pop(
                   RefundEntry(

@@ -229,6 +229,7 @@ class _CallDialogState extends State<CallDialog> {
               key: const ValueKey<String>('call_note'),
               controller: widget.note,
               label: TaskStrings.callNote.tr(),
+              help: DeskStrings.callNoteHelp.tr(),
               maxLength: 500,
             ),
           const SizedBox(height: AppSizes.s4),

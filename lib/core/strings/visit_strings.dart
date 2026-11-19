@@ -30,4 +30,8 @@ abstract class VisitStrings {
   static const String saveVisit = 'visits.record.save_visit';
   static const String profileDiagnoses = 'visits.profile.diagnoses';
   static const String slipAlerts = 'visits.slip.alerts';
+  static const String dxSearchHelp = 'visits.help.dx_search';
+  static const String dxNotesHelp = 'visits.help.dx_notes';
+  static const String fuWithinHelp = 'visits.help.fu_within';
+  static const String siteHelp = 'visits.help.site';
 }

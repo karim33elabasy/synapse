@@ -159,6 +159,7 @@ class _DenominationRow extends StatelessWidget {
             kind: AppTextFieldKind.number,
             autofocus: autofocus,
             placeholder: '0',
+            help: CashStrings.countHelp.tr(),
             onChanged: (String v) =>
                 onChanged(int.tryParse(v.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0),
           ),

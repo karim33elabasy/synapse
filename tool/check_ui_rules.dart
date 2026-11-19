@@ -2,6 +2,8 @@
 // (docs/DESIGN_SYSTEM.md section 12). Run: dart run tool/check_ui_rules.dart
 import 'dart:io';
 
+import 'help_rule.dart';
+
 /// One forbidden pattern and why it is forbidden.
 class UiRule {
   const UiRule(this.name, this.pattern);
@@ -45,7 +47,11 @@ void main() {
   final List<String> problems = <String>[];
   for (final FileSystemEntity f in dir.listSync(recursive: true)) {
     if (f is File && f.path.endsWith('.dart')) {
-      problems.addAll(checkSource(f.path, f.readAsStringSync()));
+      final String source = f.readAsStringSync();
+      problems.addAll(checkSource(f.path, source));
+      if (isDailyScreen(f.path)) {
+        problems.addAll(checkHelp(f.path, source));
+      }
     }
   }
   if (problems.isEmpty) {

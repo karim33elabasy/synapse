@@ -172,6 +172,7 @@ class _DoctorPickerFieldState extends State<DoctorPickerField> {
             key: ValueKey<String>('${k}_doctor_search'),
             controller: _search,
             placeholder: BookingStrings.searchDoctor.tr(),
+            help: BookingStrings.doctorSearchHelp.tr(),
             prefixIcon: AppIcons.search,
             onChanged: widget.onSearch,
           ),

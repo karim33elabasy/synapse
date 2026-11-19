@@ -204,6 +204,7 @@ class _OpenDayDialogState extends State<OpenDayDialog> {
                 AppTextField(
                   key: const ValueKey<String>('open_reason'),
                   label: CashStrings.reasonLabel.tr(),
+                  help: CashStrings.reasonHelp.tr(),
                   autofocus: true,
                   onChanged: (String v) => setState(() => _reason = v),
                 ),
@@ -241,6 +242,7 @@ class _OpenDayDialogState extends State<OpenDayDialog> {
                 key: const ValueKey<String>('open_confirm'),
                 label: CashStrings.openButton.tr(),
                 isLoading: s.busy,
+                disabledReason: CashStrings.openReasonMissing.tr(),
                 onPressed: _canOpen ? () => _open(cubit) : null,
               ),
           ],

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/manager/draft_registry.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
+import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
@@ -240,6 +241,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                   label: PatientsStrings.save.tr(),
                   shortcutHint: 'Enter',
                   isLoading: saving,
+                  disabledReason: LicenceStrings.readOnlySaveReason.tr(),
                   onPressed: LicenceWriteScope.canWrite(context) ? _save : null,
                 ),
               ],
@@ -255,6 +257,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                 autofocus: true,
                 label: PatientsStrings.nameLabel.tr(),
                 hint: PatientsStrings.nameHint.tr(),
+                help: PatientsStrings.nameHelp.tr(),
                 errorText: _nameError,
                 maxLength: PatientValidators.nameMax,
                 onChanged: (_) {

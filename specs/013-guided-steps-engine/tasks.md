@@ -296,29 +296,29 @@ description: "Tasks for 013 Guided Steps Engine"
 
 **Independent test**: Quickstart Q11.
 
-- [ ] T042 [US5] Create `lib/core/help/help_mode.dart`, a `HelpMode` `ValueNotifier<bool>` in `getIt`. Then:
+- [X] T042 [US5] Create `lib/core/help/help_mode.dart`, a `HelpMode` `ValueNotifier<bool>` in `getIt`. Then:
   - `AppTextField` and `AppPageHeader` show their `help` text inline while it is on;
   - `AppButton` gains `help` (a tooltip, and a caption in Help mode) and `disabledReason` (a caption under a disabled
     button, and its tooltip);
   - `GuideStepTile` shows the hint line.
-- [ ] T043 [US5] Create `lib/features/guide/data/help_remote.dart`, which calls `set_my_help` and `note_help_day`.
+- [X] T043 [US5] Create `lib/features/guide/data/help_remote.dart`, which calls `set_my_help` and `note_help_day`.
   When offline it keeps the pending value in `device_settings` `help_pending` and sends it later. Then create
   `presentation/manager/help_cubit.dart` and `domain/help_state.dart`:
   - Help is on when `help_mode == 'on'`, or when `help_mode` is null and `help_days < 10`;
   - when `help_days` first reaches 10 with the mode null, show the one-time note (its flag is in `device_settings`);
   - `note_help_day` is called once per sign-in day.
-- [ ] T044 [US5] Create `presentation/widgets/help_switch.dart`. Put it in the `NextStepsPanel` header and in My panel
+- [X] T044 [US5] Create `presentation/widgets/help_switch.dart`. Put it in the `NextStepsPanel` header and in My panel
   (`lib/features/my_panel/`). Add the note "Help is now off…" with "Keep it on" and "OK".
-- [ ] T045 [US5] Add the rule "daily screens have help" to `tool/check_ui_rules.dart`. On the paths listed in
+- [X] T045 [US5] Add the rule "daily screens have help" to `tool/check_ui_rules.dart`. On the paths listed in
   contracts/ui-contract.md, every `AppTextField(`, every labelled `AppButton(` and every `AppPageHeader(` must pass
   `help:`, and every primary button with a nullable `onPressed` must pass `disabledReason:`. Report the missing ones.
-- [ ] T046 [P] [US5] Fill the help texts reported by T045 for `lib/features/desk/`, `lib/features/queue/` and
+- [X] T046 [P] [US5] Fill the help texts reported by T045 for `lib/features/desk/`, `lib/features/queue/` and
   `lib/features/booking/`, with new strings in each feature's own `*Strings` class.
-- [ ] T047 [P] [US5] Do the same for `lib/features/patients/` (quick register and file header), `lib/features/visits/`
+- [X] T047 [P] [US5] Do the same for `lib/features/patients/` (quick register and file header), `lib/features/visits/`
   and `lib/features/room/`.
-- [ ] T048 [P] [US5] Do the same for `lib/features/billing/presentation/` (collect and checkout) and
+- [X] T048 [P] [US5] Do the same for `lib/features/billing/presentation/` (collect and checkout) and
   `lib/features/cash/presentation/` (open, count and close), with a `disabledReason` on each Save.
-- [ ] T049 [US5] Add the US5 strings, plus the `make_male_arabic` adopt and check. `check_ui_rules` must report 0
+- [X] T049 [US5] Add the US5 strings, plus the `make_male_arabic` adopt and check. `check_ui_rules` must report 0
   missing (SC-005).
 
 ---
