@@ -144,7 +144,7 @@ above the limit, Undo and reversal.
 
 **Independent test**: Quickstart Q1, Q2 and Q8.
 
-- [X] T013 [US1] In `lib/features/cash/data/datasources/cash_sql.dart`, add
+- [ ] T013 [US1] In `lib/features/cash/data/datasources/cash_sql.dart`, add
   `_expenses = COALESCE((SELECT SUM(e.amount_minor) FROM expenses e WHERE e.cash_day_id = d.id), 0)` and count late
   expenses like late transfers. In `cash_models.dart` and `CashDayView`, add `expensesMinor`, so that
   `expectedMinor = opening + cashIn + cashOut − transfers − expenses`. Add an "Expenses" line, with each expense (who
