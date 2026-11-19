@@ -70,6 +70,7 @@ class ClinicRules {
     this.callReminders = const <CallReminder>[],
     this.whenClosed = WhenClosed.recommended,
     this.notHereAfter = NotHereRule.recommended,
+    this.patientWhatsapp,
   });
 
   factory ClinicRules.fromSettings(
@@ -114,8 +115,15 @@ class ClinicRules {
       callReminders: CallReminder.listFrom(settings['call_reminders']),
       whenClosed: WhenClosed.of(settings['when_closed']),
       notHereAfter: NotHereRule.of(settings['not_here_after']),
+      patientWhatsapp: whatsappOf(settings['patient_whatsapp']),
     );
   }
+
+  /// The clinic's WhatsApp number as `set_clinic_rules` checks it: E.164, `+` and 8 to 15 digits.
+  static final RegExp whatsappPattern = RegExp(r'^\+[1-9][0-9]{7,14}$');
+
+  static String? whatsappOf(Object? v) =>
+      v is String && whatsappPattern.hasMatch(v.trim()) ? v.trim() : null;
 
   static List<Reason>? _list(Object? reasons, String key) {
     if (reasons is! Map || reasons[key] is! List) {
@@ -185,6 +193,10 @@ class ClinicRules {
 
   /// "Not here ✗" puts the called patient back after this many patients (`settings.not_here_after`).
   final int notHereAfter;
+
+  /// The clinic's WhatsApp number (`settings.patient_whatsapp`, E.164): with it, each call about a
+  /// change offers a prepared WhatsApp message (specs/011 R10). Null: no WhatsApp button.
+  final String? patientWhatsapp;
 
   String get phoneRegion => RegionDefaults.forCountry(country).phoneRegion;
 }

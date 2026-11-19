@@ -49,7 +49,16 @@ class PatientFlagChips extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               for (final PatientFlag f in profile.flags)
-                AppStatusChip(label: f.nameFor(lang), tagIndex: f.colorIndex),
+                if (f.isCheckPhone)
+                  // A call found the number wrong (specs/011 US3): shown as a warning.
+                  AppStatusChip(
+                    key: const ValueKey<String>('profile_flag_check_phone'),
+                    label: f.nameFor(lang),
+                    tone: AppTone.warning,
+                    icon: AppIcons.phone,
+                  )
+                else
+                  AppStatusChip(label: f.nameFor(lang), tagIndex: f.colorIndex),
               if (writable && anyFlag)
                 AppButton(
                   key: const ValueKey<String>('profile_flags_edit'),

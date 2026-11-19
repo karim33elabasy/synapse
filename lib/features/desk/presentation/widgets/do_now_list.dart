@@ -28,6 +28,8 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.approvalPending => DeskStrings.deskDoNowApproval,
   DoNowKind.finishRefund => DeskStrings.deskDoNowFinishRefund,
   DoNowKind.collectDifference => DeskStrings.deskDoNowCollectDifference,
+  DoNowKind.absenceDecide => DeskStrings.deskDoNowAbsenceDecide,
+  DoNowKind.absenceCalls => DeskStrings.deskDoNowAbsenceCalls,
   DoNowKind.changeCall || DoNowKind.reminderCall => TaskStrings.callLine,
   DoNowKind.task => TaskStrings.deskDone,
   DoNowKind.confirmTomorrow => DeskStrings.deskDoNowConfirmTomorrow,
@@ -45,6 +47,8 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.confirm => DeskStrings.deskActConfirm,
   DoNowAction.taskDone => TaskStrings.deskDone,
   DoNowAction.finishMoney => DeskStrings.deskActFinish,
+  DoNowAction.openCalls => DeskStrings.deskActPhone,
+  DoNowAction.openAbsence ||
   DoNowAction.openConflict ||
   DoNowAction.openApproval ||
   DoNowAction.openCash => DeskStrings.deskActOpen,
@@ -116,6 +120,15 @@ class _DoNowListState extends State<DoNowList> {
             : DeskStrings.deskDoNowConfirmOne.tr(args: <String>[name]);
       case DoNowKind.task:
         return name;
+      case DoNowKind.absenceDecide || DoNowKind.absenceCalls:
+        final int n = i.count ?? 0;
+        if (n == 1) {
+          return (i.kind == DoNowKind.absenceDecide
+                  ? DeskStrings.deskDoNowAbsenceDecideOne
+                  : DeskStrings.deskDoNowAbsenceCallsOne)
+              .tr(args: <String>[name]);
+        }
+        return doNowTextKey(i.kind).tr(args: <String>['$n', name]);
       case DoNowKind.changeCall || DoNowKind.reminderCall:
         return TaskStrings.callLine.tr(args: <String>[name]);
       case DoNowKind.doctorReady ||
@@ -139,8 +152,8 @@ class _DoNowListState extends State<DoNowList> {
   /// and the booking.
   String? _subtitle(DoNowItem i) {
     switch (i.kind) {
-      case DoNowKind.longWait:
-        return null; // the line already says the minutes
+      case DoNowKind.longWait || DoNowKind.absenceDecide:
+        return null; // the line already says it all
       case DoNowKind.finishRefund || DoNowKind.collectDifference:
         return <String>[
           DeskStrings.deskDoNowMoneyApproved.tr(),
@@ -178,7 +191,8 @@ class _DoNowListState extends State<DoNowList> {
           if (i.doctorId != null) ?widget.doctorName?.call(i.doctorId!),
           if (i.overdue) TaskStrings.callNoAnswerBefore.tr(),
         ].join(' · ');
-      case DoNowKind.doctorReady ||
+      case DoNowKind.absenceCalls ||
+          DoNowKind.doctorReady ||
           DoNowKind.roomEmpty ||
           DoNowKind.toPay ||
           DoNowKind.lateArrival ||

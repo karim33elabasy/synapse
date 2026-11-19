@@ -69,7 +69,8 @@ abstract class AppRoutes {
   /// The doctor's page opened on Working hours (the week).
   static String doctorHoursOf(String id) => '/doctors/$id?tab=hours';
 
-  static String doctorAbsenceOf(String absenceId) => '/doctors/absences/$absenceId';
+  static String doctorAbsenceOf(String absenceId, {bool calls = false}) =>
+      '/doctors/absences/$absenceId${calls ? '?calls=1' : ''}';
   static const String thisPc = '/settings/this-pc';
 
   /// Listen to and fix how names are said by the announcer (this PC).

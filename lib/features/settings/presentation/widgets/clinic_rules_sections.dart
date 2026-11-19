@@ -33,6 +33,7 @@ import 'package:synapse/features/settings/presentation/search/settings_search_in
 import 'package:synapse/features/settings/presentation/widgets/call_reminders_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/calling_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/not_here_section.dart';
+import 'package:synapse/features/settings/presentation/widgets/patient_messages_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/when_closed_section.dart';
 
 /// Region and calendar, and Booking and queue (specs/004 T057). Shown only when the route provides
@@ -100,6 +101,14 @@ class ClinicRulesSections extends StatelessWidget {
               child: NotHereSection(
                 key: ValueKey<String>('not_here_${rules.notHereAfter}'),
                 initial: rules.notHereAfter,
+                busy: s.busy,
+              ),
+            ),
+            SettingsAnchor(
+              id: SettingsAnchors.clinicPatientMessages,
+              child: PatientMessagesSection(
+                key: ValueKey<String>('patient_whatsapp_${rules.patientWhatsapp}'),
+                initial: rules.patientWhatsapp,
                 busy: s.busy,
               ),
             ),

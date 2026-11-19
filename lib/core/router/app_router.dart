@@ -63,6 +63,7 @@ import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/calendar_screen.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/booking/presentation/manager/calendar_cubit.dart';
+import 'package:synapse/features/call_items/presentation/manager/absence_calls_cubit.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 import 'package:synapse/features/cash/presentation/cash_days_screen.dart';
@@ -1200,7 +1201,7 @@ abstract class AppRouter {
                       actions: _absenceActions(c, lock),
                       absenceId: s.pathParameters['id'] ?? '',
                     )..watch(),
-                    child: const AbsenceScreen(),
+                    child: AbsenceScreen(openCalls: s.uri.queryParameters['calls'] == '1'),
                   ),
                 ),
               ),
@@ -1801,6 +1802,12 @@ abstract class AppRouter {
     substitutes: getIt(),
     nextPlaces: getIt(),
     price: getIt(),
+    calls: CallListActions(
+      member: lock ? _currentMember(c) : null,
+      watchCalls: getIt(),
+      mark: getIt(),
+      rules: getIt(),
+    ),
   );
 
   /// What the member working now may set up; the setup guide leaves the other pages out.

@@ -326,6 +326,7 @@ class DeskCubit extends Cubit<DeskState> {
           weekday: now.date.weekday,
           viewer: TaskViewer(memberId: me, branchId: branchId, roleId: d.myRoleId),
           phones: _phones,
+          absences: _worksCalls,
         );
         items = <DoNowItem>[
           // Calls before the booking, once set, replace "confirm tomorrow's bookings".
@@ -379,6 +380,9 @@ class DeskCubit extends Cubit<DeskState> {
   /// Calls to patients (reminders, changes) are for who can manage the bookings, as the bell; with
   /// no member lock every user of the PC is reception.
   bool get _phones => member?.can(Permission.appointmentsManage) ?? true;
+
+  /// Who works an absence's decisions and calls at this branch sees their summaries (specs/011).
+  bool get _worksCalls => member == null || CallListAccess.can(member);
 
   static String _day(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
@@ -735,6 +739,8 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.openApproval:
       case DoNowAction.confirm:
       case DoNowAction.openCash:
+      case DoNowAction.openAbsence:
+      case DoNowAction.openCalls:
       case DoNowAction.taskDone:
         return item;
     }

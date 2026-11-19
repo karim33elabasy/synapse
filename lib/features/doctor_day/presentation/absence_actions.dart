@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
+import 'package:synapse/features/call_items/presentation/manager/absence_calls_cubit.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/absence_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
@@ -26,6 +27,7 @@ class AbsenceActions {
     required this.substitutes,
     required this.nextPlaces,
     required this.price,
+    this.calls,
   });
 
   final CurrentMember? member;
@@ -52,6 +54,9 @@ class AbsenceActions {
 
   /// A service's list price with a doctor (the "300 → 350 EGP" chip).
   final ResolveListPriceUsecase price;
+
+  /// The call list of the absence (US3); null hides it.
+  final CallListActions? calls;
 
   /// Whether the member may decide for the patients (`appointments.manage`).
   bool get canDecide => member?.can(Permission.appointmentsManage) ?? false;

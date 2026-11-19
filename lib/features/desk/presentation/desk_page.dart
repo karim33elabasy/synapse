@@ -448,6 +448,13 @@ class _DeskPageState extends State<DeskPage> {
     if (item.kind == DoNowKind.changeCall) {
       return _changeCall(item);
     }
+    if (item.action == DoNowAction.openAbsence || item.action == DoNowAction.openCalls) {
+      // specs/011 R16: the absence's list, or its call list on top of it.
+      await context.push(
+        AppRoutes.doctorAbsenceOf(item.subjectId, calls: item.action == DoNowAction.openCalls),
+      );
+      return;
+    }
     final DoNowItem? open = await _cubit.act(item);
     if (open == null || !mounted) {
       return;
@@ -494,7 +501,7 @@ class _DeskPageState extends State<DeskPage> {
         context.go(AppRoutes.approvals);
       case DoNowAction.taskDone:
         await _markTask(open, TaskStatus.done);
-      case DoNowAction.finishMoney:
+      case DoNowAction.finishMoney || DoNowAction.openAbsence || DoNowAction.openCalls:
         return;
     }
   }
