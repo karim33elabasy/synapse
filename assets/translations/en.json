@@ -4618,5 +4618,23 @@
       "read_only": "Only someone who can change clinic settings can edit this page.",
       "saved": "Guided steps saved"
     }
+  },
+  "expenses": {
+    "menu": "Expenses",
+    "title": "Expenses",
+    "month": {
+      "title": "This month"
+    },
+    "settings": {
+      "title": "Expenses"
+    },
+    "err": {
+      "category_name": "Write a name of up to 40 letters.",
+      "incomplete": "Choose what it was for, the amount and the account.",
+      "no_open_day": "Open the cash day first.",
+      "reason": "Write why, in up to 200 letters.",
+      "already_reversed": "This expense was already reversed.",
+      "template": "Check the amount, the day (1–28 or the last day) and the lengths."
+    }
   }
 }

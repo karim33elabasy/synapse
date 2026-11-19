@@ -3677,3 +3677,13 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `permissions.expenses.manage.hint` | الدفع من أي حساب، والموافقة على المصروفات وعكسها، وتحديد البنود والمصروفات الشهرية. | Pay from any account, approve and reverse expenses, set categories and monthly expenses. |
 | `approvals.expense_over` | مصروف {} فوق الحد | An expense of {} above the limit |
 | `approvals.kind.expense` | مصروف | Expense |
+| `expenses.menu` | المصروفات | Expenses |
+| `expenses.title` | المصروفات | Expenses |
+| `expenses.month.title` | الشهر ده | This month |
+| `expenses.settings.title` | المصروفات | Expenses |
+| `expenses.err.category_name` | اكتب اسم لحد 40 حرف. | Write a name of up to 40 letters. |
+| `expenses.err.incomplete` | اختاري البند والمبلغ والحساب. | Choose what it was for, the amount and the account. |
+| `expenses.err.no_open_day` | افتحي يوم الخزنة الأول. | Open the cash day first. |
+| `expenses.err.reason` | اكتبي السبب، لحد 200 حرف. | Write why, in up to 200 letters. |
+| `expenses.err.already_reversed` | المصروف ده اتعكس قبل كده. | This expense was already reversed. |
+| `expenses.err.template` | راجعي المبلغ واليوم (1–28 أو آخر يوم) وطول الكلام. | Check the amount, the day (1–28 or the last day) and the lengths. |

@@ -172,6 +172,10 @@ import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
+import 'package:synapse/features/expenses/data/expenses_repo_impl.dart';
+import 'package:synapse/features/expenses/data/local_expenses_datasource.dart';
+import 'package:synapse/features/expenses/domain/expenses_repo.dart';
+import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
 import 'package:synapse/features/guide/data/guide_datasource.dart';
 import 'package:synapse/features/guide/data/guide_repo_impl.dart';
 import 'package:synapse/features/guide/data/help_remote.dart';
@@ -724,6 +728,24 @@ void registerDependencies({
   getIt.registerLazySingleton(() => NoteHelpDayUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => HelpNoteShownUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => HelpMode());
+  // Expenses (specs/014): categories, templates and insert-only expenses.
+  getIt.registerLazySingleton(() => LocalExpensesDatasource(db: getIt(), identity: getIt()));
+  getIt.registerLazySingleton<ExpensesRepo>(() => ExpensesRepoImpl(local: getIt(), clock: getIt()));
+  getIt.registerLazySingleton(() => WatchExpenseCategoriesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveExpenseCategoryUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ReorderExpenseCategoriesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchExpenseAccountsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchOpenExpenseDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchExpensesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordExpenseUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ReverseExpenseUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecentPayeesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MyCategoryUseUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchExpenseTemplatesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchRecordedTemplatesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveExpenseTemplateUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchMonthRowsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchRecordVatUsecase(repo: getIt()));
   // Cash day (slice 006)
   getIt.registerLazySingleton<CashRepo>(
     () => CashRepoImpl(

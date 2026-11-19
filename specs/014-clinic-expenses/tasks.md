@@ -30,25 +30,25 @@ description: "Tasks for 014 Clinic Expenses"
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the dependencies to `pubspec.yaml`:
+- [X] T001 Add the dependencies to `pubspec.yaml`:
   - `image_picker` (camera and gallery, approved by the owner);
   - `image`, as a direct dependency at the version already locked in `pubspec.lock`.
 
   Add the camera permission (`android.permission.CAMERA`) and the `image_picker` queries block to
   `android/app/src/main/AndroidManifest.xml`. Run `flutter pub get` and confirm that the Windows build still compiles
   (`flutter analyze`).
-- [ ] T002 [P] Add the column constants `lib/core/db/cols/expenses_cols.dart` (`ExpenseCategoriesCols`, `ExpensesCols`,
+- [X] T002 [P] Add the column constants `lib/core/db/cols/expenses_cols.dart` (`ExpenseCategoriesCols`, `ExpensesCols`,
   `ExpenseTemplatesCols`, `UploadQueueCols`) and the table names in `lib/core/db/tables.dart`:
   - `expenseCategories`, `expenses`, `expenseTemplates` (synced; categories and templates go in `withMetadata`);
   - `uploadQueue` (device-only).
-- [ ] T003 [P] Create `lib/core/strings/expense_strings.dart` (`ExpenseStrings`) with the first batch (screen titles and
+- [X] T003 [P] Create `lib/core/strings/expense_strings.dart` (`ExpenseStrings`) with the first batch (screen titles and
   the rail entry "Expenses" / "المصروفات") and the 14 preset category names in five variants.
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 Write `supabase/migrations/20261202100000_expenses_tables.sql` (X1, contracts/server-contract.md):
+- [X] T004 Write `supabase/migrations/20261202100000_expenses_tables.sql` (X1, contracts/server-contract.md):
   - **`expense_categories`:**
     - `name_i18n jsonb not null`, with at least one of `ar` and `en`, each 1–40 characters;
     - `preset_key text check (preset_key ~ '^[a-z_]{2,30}$')`, unique per clinic;
@@ -73,7 +73,7 @@ description: "Tasks for 014 Clinic Expenses"
     hospitality, courier and office. Patch `create_clinic` so new clinics get them.
   - `merge_row`: whitelist the categories and templates with permission `expenses.manage`.
   - Add the three tables to the powersync publication.
-- [ ] T005 Write `supabase/migrations/20261202100100_expense_rules.sql` (X2):
+- [X] T005 Write `supabase/migrations/20261202100100_expense_rules.sql` (X2):
   - add `expenses.record` and `expenses.manage` to the permission catalogue, the `role_templates()` presets and every
     existing role (research R3);
   - add `max_expense_minor` to `role_template_limits()`: receptionist 50000, cashier 50000, branch_manager 200000,
@@ -87,13 +87,13 @@ description: "Tasks for 014 Clinic Expenses"
     rows with flags, a second save of the same id does nothing);
   - in `decide_review_flag`, a decision of `reversed` on an expense inserts the reversal;
   - in `set_clinic_rules`, accept `expenses: {record_vat: boolean}` and the reasons list `expense_reverse`.
-- [ ] T006 Write `supabase/migrations/20261202100200_clinic_files_bucket.sql` (X3): the private bucket `clinic-files`
+- [X] T006 Write `supabase/migrations/20261202100200_clinic_files_bucket.sql` (X3): the private bucket `clinic-files`
   (2 MB; `image/jpeg` and `image/png`), with select and insert policies on the folder `<org>/`, and no update or
   delete.
 - [ ] T007 Apply X1–X3 on dev through MCP. Verify them with a block that rolls back, using the 8 cases in
   contracts/server-contract.md, then run `get_advisors`. Add the three streams to `powersync/sync-config.yaml`, and
   record everything in `docs/SUPABASE.md` under "Slice 014".
-- [ ] T008 Update the PC side:
+- [X] T008 Update the PC side:
   - add the tables to `lib/core/db/schema.dart` (`upload_queue` is local-only);
   - in `lib/core/sync/data/synapse_connector.dart`, send `expenses` to the new `remote.recordExpense` (rpc
     `record_expense`) and the categories and templates through `mergeRow`;
@@ -101,7 +101,7 @@ description: "Tasks for 014 Clinic Expenses"
   - in `role_limits.dart`, add `maxExpenseMinor` (`max_expense_minor`);
   - in `lib/core/approvals/domain/entities/approval.dart`, add `ApprovalKind.expense`;
   - update the permission titles strings.
-- [ ] T009 Create the domain in `lib/features/expenses/domain/`:
+- [X] T009 Create the domain in `lib/features/expenses/domain/`:
   - entities `ExpenseCategory`, `Expense` (with `isReversal` and `photoState`), `ExpenseTemplate` and `MonthSummary`;
   - `rules/expense_rules.dart`, with:
     - `needsApproval(member, amount)`;
@@ -113,13 +113,13 @@ description: "Tasks for 014 Clinic Expenses"
     the last day);
   - `rules/month_summary.dart`, with `build(payments, refunds, expenses, categories, branch)`;
   - `expenses_repo.dart` and `expenses_usecases.dart`.
-- [ ] T010 [P] Write `test/features/expenses/expense_rules_test.dart`. It covers: the limit and approval, the accounts
+- [X] T010 [P] Write `test/features/expenses/expense_rules_test.dart`. It covers: the limit and approval, the accounts
   each role may use, the reversal rights (author same day versus manager), validation, template due dates (day 1, day
   31 to the last day, a paused template, one already recorded this month) and expected cash with expenses and a
   reversal.
-- [ ] T011 [P] Write `test/features/expenses/month_summary_test.dart`. It checks quickstart Q9's month exactly (income
+- [X] T011 [P] Write `test/features/expenses/month_summary_test.dart`. It checks quickstart Q9's month exactly (income
   48,000, expenses 31,000, net 17,000; per branch; per category; a reversal cancels out; VAT total).
-- [ ] T012 Create the data layer in `lib/features/expenses/data/`:
+- [X] T012 Create the data layer in `lib/features/expenses/data/`:
   - `local_expenses_datasource.dart`, with these live queries:
     - expenses with filters;
     - categories;
@@ -144,7 +144,7 @@ above the limit, Undo and reversal.
 
 **Independent test**: Quickstart Q1, Q2 and Q8.
 
-- [ ] T013 [US1] In `lib/features/cash/data/datasources/cash_sql.dart`, add
+- [X] T013 [US1] In `lib/features/cash/data/datasources/cash_sql.dart`, add
   `_expenses = COALESCE((SELECT SUM(e.amount_minor) FROM expenses e WHERE e.cash_day_id = d.id), 0)` and count late
   expenses like late transfers. In `cash_models.dart` and `CashDayView`, add `expensesMinor`, so that
   `expectedMinor = opening + cashIn + cashOut − transfers − expenses`. Add an "Expenses" line, with each expense (who
