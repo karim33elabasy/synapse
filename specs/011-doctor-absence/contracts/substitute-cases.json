@@ -1,0 +1,21 @@
+{
+  "about": "SubstituteFit.rank cases (domain-contract.md). Booking: Dr Hany (dermatology), service 'laser', branch b1, 2026-11-25 10:30.",
+  "booking": {"doctor": "hany", "department": "derm", "service": "laser", "branch": "b1", "date": "2026-11-25", "starts": 630},
+  "doctors": [
+    {"id": "mona", "department": "derm", "branches": ["b1"], "services": ["laser", "consult"], "onShift": true, "load": 3},
+    {"id": "sara", "department": "derm", "branches": ["b1"], "services": ["laser"], "onShift": true, "load": 1},
+    {"id": "omar", "department": "aesthetic", "branches": ["b1"], "services": ["laser"], "onShift": true, "load": 0},
+    {"id": "ali", "department": "derm", "branches": ["b1"], "services": ["laser"], "onShift": false, "load": 0},
+    {"id": "dina", "department": "dental", "branches": ["b1"], "services": ["filling"], "onShift": true, "load": 0},
+    {"id": "karim", "department": "derm", "branches": ["b2"], "services": ["laser"], "onShift": true, "load": 0},
+    {"id": "hala", "department": "derm", "branches": ["b1"], "services": ["laser"], "onShift": true, "absent": true, "load": 0}
+  ],
+  "defaultSubstitute": "mona",
+  "expect": [
+    {"doctor": "sara", "group": "onShiftSameDept"},
+    {"doctor": "mona", "group": "onShiftSameDept", "suggested": true},
+    {"doctor": "omar", "group": "onShift"},
+    {"doctor": "ali", "group": "notOnShift"}
+  ],
+  "excluded": {"dina": "does not offer the service", "karim": "other branch", "hala": "absent too"}
+}

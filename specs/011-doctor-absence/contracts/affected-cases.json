@@ -1,0 +1,64 @@
+{
+  "about": "AffectedFinder cases (domain-contract.md). Times are minutes after midnight. clinicToday = 2026-11-24.",
+  "cases": [
+    {
+      "name": "whole day, fixed time: active bookings only",
+      "absence": {"doctor": "hany", "branches": ["b1"], "from": "2026-11-25", "to": "2026-11-25"},
+      "appointments": [
+        {"id": "a1", "doctor": "hany", "branch": "b1", "date": "2026-11-25", "starts": 600, "status": "booked"},
+        {"id": "a2", "doctor": "hany", "branch": "b1", "date": "2026-11-25", "starts": 630, "status": "confirmed"},
+        {"id": "a3", "doctor": "hany", "branch": "b1", "date": "2026-11-25", "starts": 660, "status": "cancelled"},
+        {"id": "a4", "doctor": "hany", "branch": "b1", "date": "2026-11-26", "starts": 600, "status": "booked"},
+        {"id": "a5", "doctor": "mona", "branch": "b1", "date": "2026-11-25", "starts": 600, "status": "booked"}
+      ],
+      "expect": ["a1", "a2"]
+    },
+    {
+      "name": "part of a day: evening window lists only evening bookings",
+      "absence": {"doctor": "hany", "branches": ["b1"], "from": "2026-11-25", "to": "2026-11-25", "fromMin": 1080, "toMin": 1320},
+      "appointments": [
+        {"id": "m1", "doctor": "hany", "branch": "b1", "date": "2026-11-25", "starts": 600, "status": "booked"},
+        {"id": "e1", "doctor": "hany", "branch": "b1", "date": "2026-11-25", "starts": 1110, "status": "booked"}
+      ],
+      "expect": ["e1"]
+    },
+    {
+      "name": "period booking counts when its period overlaps the window",
+      "absence": {"doctor": "hany", "branches": ["b1"], "from": "2026-11-25", "to": "2026-11-25", "fromMin": 1140, "toMin": 1320},
+      "periods": [{"id": "pE", "starts": 1080, "ends": 1260}],
+      "appointments": [
+        {"id": "p1", "doctor": "hany", "branch": "b1", "date": "2026-11-25", "period": "pE", "bookingNo": 3, "status": "booked"}
+      ],
+      "expect": ["p1"]
+    },
+    {
+      "name": "all branches",
+      "absence": {"doctor": "hany", "branches": null, "doctorBranches": ["b1", "b2"], "from": "2026-11-25", "to": "2026-11-25"},
+      "appointments": [
+        {"id": "x1", "doctor": "hany", "branch": "b1", "date": "2026-11-25", "starts": 600, "status": "booked"},
+        {"id": "x2", "doctor": "hany", "branch": "b2", "date": "2026-11-25", "starts": 600, "status": "booked"}
+      ],
+      "expect": ["x1", "x2"]
+    },
+    {
+      "name": "covered booking belongs to the covered doctor's absence, not the substitute's",
+      "absence": {"doctor": "mona", "branches": ["b1"], "from": "2026-11-25", "to": "2026-11-25"},
+      "appointments": [
+        {"id": "c1", "doctor": "mona", "coveredFor": "hany", "branch": "b1", "date": "2026-11-25", "starts": 600, "status": "booked"}
+      ],
+      "expect": ["c1"],
+      "note": "Story 6 scenario 5: the substitute's own absence lists bookings she covers."
+    },
+    {
+      "name": "today: here now first, patient in room excluded, walk-in listed",
+      "absence": {"doctor": "hany", "branches": ["b1"], "from": "2026-11-24", "to": "2026-11-24", "fromMin": 660, "toMin": 1440},
+      "appointments": [
+        {"id": "t1", "doctor": "hany", "branch": "b1", "date": "2026-11-24", "starts": 900, "status": "booked"},
+        {"id": "t2", "doctor": "hany", "branch": "b1", "date": "2026-11-24", "starts": 690, "status": "arrived", "ticket": "waiting"},
+        {"id": "t3", "doctor": "hany", "branch": "b1", "date": "2026-11-24", "starts": 660, "status": "arrived", "ticket": "in_room"}
+      ],
+      "walkIns": [{"id": "w1", "doctor": "hany", "branch": "b1", "ticket": "waiting"}],
+      "expect": ["t2", "w1", "t1"]
+    }
+  ]
+}

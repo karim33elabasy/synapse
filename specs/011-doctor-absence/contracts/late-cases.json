@@ -1,0 +1,39 @@
+{
+  "about": "LatePlanner cases (domain-contract.md). Shift 18:00-22:00 = 1080-1320.",
+  "cases": [
+    {
+      "name": "fixed time, 1 hour late: push in order, overflow listed",
+      "policy": "fixed",
+      "shift": {"starts": 1080, "ends": 1320},
+      "change": {"startMin": 1140},
+      "bookings": [{"id": "f1", "starts": 1080}, {"id": "f2", "starts": 1110}, {"id": "f3", "starts": 1260}, {"id": "f4", "starts": 1290}],
+      "expect": {"moved": {"f1": 1140, "f2": 1170}, "listed": ["f3", "f4"]},
+      "note": "f3 would move to 1320 and f4 to 1350, both at or past the end, so both are listed."
+    },
+    {
+      "name": "period doctor late: numbers kept, one starts_later call each",
+      "policy": "period",
+      "shift": {"starts": 1080, "ends": 1320},
+      "change": {"startMin": 1140},
+      "bookings": [{"id": "p1", "bookingNo": 1}, {"id": "p2", "bookingNo": 2}],
+      "expect": {"moved": {}, "listed": [], "calls": {"p1": "starts_later", "p2": "starts_later"}}
+    },
+    {
+      "name": "booking order, leaves early: capacity cut, last numbers listed first",
+      "policy": "booking_order",
+      "shift": {"starts": 1080, "ends": 1320, "capacity": 8},
+      "change": {"endsMin": 1260},
+      "newCapacity": 6,
+      "bookings": [{"id": "n5", "bookingNo": 5}, {"id": "n6", "bookingNo": 6}, {"id": "n7", "bookingNo": 7}, {"id": "n8", "bookingNo": 8}],
+      "expect": {"listed": ["n8", "n7"]}
+    },
+    {
+      "name": "fixed time, leaves early: bookings after the new end listed",
+      "policy": "fixed",
+      "shift": {"starts": 1080, "ends": 1320},
+      "change": {"endsMin": 1260},
+      "bookings": [{"id": "g1", "starts": 1230}, {"id": "g2", "starts": 1260}, {"id": "g3", "starts": 1290}],
+      "expect": {"listed": ["g2", "g3"]}
+    }
+  ]
+}
