@@ -3456,6 +3456,16 @@
       "branch_manager": "Branch manager",
       "accountant": "Accountant",
       "doctor": "Doctor"
+    },
+    "expenses": {
+      "record": {
+        "title": "Record expenses",
+        "hint": "Pay small items from the drawer, within the role's limit."
+      },
+      "manage": {
+        "title": "Manage expenses",
+        "hint": "Pay from any account, approve and reverse expenses, set categories and monthly expenses."
+      }
     }
   },
   "permission_groups": {
@@ -3593,7 +3603,11 @@
     "by_pin": "by PIN",
     "remote": "from another PC",
     "reason_used": "Used once only",
-    "collect_over": "Take {} from the patient"
+    "collect_over": "Take {} from the patient",
+    "expense_over": "An expense of {} above the limit",
+    "kind": {
+      "expense": "Expense"
+    }
   },
   "audit": {
     "title": "Audit log",

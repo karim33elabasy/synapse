@@ -37,6 +37,13 @@ class _Call {
 }
 
 class _Remote implements UploadRemote {
+  @override
+  Future<void> recordExpense({required String memberId, required Map<String, dynamic> row}) async {
+    final _Call c = _Call('record_expense', memberId, 'expenses', '${row['id']}', row, null);
+    _maybeFail(c);
+    calls.add(c);
+  }
+
   final List<_Call> calls = <_Call>[];
 
   /// Throw this for a call that matches [failWhen].

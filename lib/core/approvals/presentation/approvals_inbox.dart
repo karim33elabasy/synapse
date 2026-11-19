@@ -124,6 +124,8 @@ String approvalSummary(Approval a, int myDiscountLimitPct) {
       return ApprovalStrings.approvalKindOverbook.tr();
     case ApprovalKind.collect:
       return ApprovalStrings.approvalsCollectOver.tr(args: <String>[money(a.amountMinor)]);
+    case ApprovalKind.expense:
+      return ApprovalStrings.approvalsExpenseOver.tr(args: <String>[money(a.amountMinor)]);
   }
 }
 

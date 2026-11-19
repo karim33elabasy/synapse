@@ -3671,3 +3671,9 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `visits.help.dx_notes` | كلام الدكتور عن الزيارة، لما مفيش تشخيص مناسب. | The doctor's own words about the visit, when no diagnosis fits. |
 | `visits.help.fu_within` | عدد الأيام اللي الزيارة الجاية فيها تتحسب متابعة. مثال: 14. | Days in which the next visit counts as a follow-up. Example: 14. |
 | `visits.help.site` | المكان في الجسم أو رقم السنة. مثال: الركبة الشمال. | Where on the body, or which tooth. Example: left knee. |
+| `permissions.expenses.record.title` | تسجيل المصروفات | Record expenses |
+| `permissions.expenses.record.hint` | دفع حاجات صغيرة من الدرج، في حدود الدور. | Pay small items from the drawer, within the role's limit. |
+| `permissions.expenses.manage.title` | إدارة المصروفات | Manage expenses |
+| `permissions.expenses.manage.hint` | الدفع من أي حساب، والموافقة على المصروفات وعكسها، وتحديد البنود والمصروفات الشهرية. | Pay from any account, approve and reverse expenses, set categories and monthly expenses. |
+| `approvals.expense_over` | مصروف {} فوق الحد | An expense of {} above the limit |
+| `approvals.kind.expense` | مصروف | Expense |

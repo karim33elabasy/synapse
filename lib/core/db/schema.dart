@@ -17,6 +17,7 @@ import 'package:synapse/core/db/cols/devices_cols.dart';
 import 'package:synapse/core/db/cols/doctor_day_status_cols.dart';
 import 'package:synapse/core/db/cols/doctors_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
+import 'package:synapse/core/db/cols/expenses_cols.dart';
 import 'package:synapse/core/db/cols/guide_marks_cols.dart';
 import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
@@ -260,6 +261,17 @@ const Schema appSchema = Schema(<Table>[
   Table.localOnly(Tables.guidedSteps, <Column>[
     Column.text(GuidedStepsCols.state),
     Column.text(GuidedStepsCols.at),
+  ]),
+  Table.localOnly(Tables.uploadQueue, <Column>[
+    Column.text(UploadQueueCols.bucket),
+    Column.text(UploadQueueCols.path),
+    Column.text(UploadQueueCols.localPath),
+    Column.text(UploadQueueCols.entity),
+    Column.text(UploadQueueCols.entityId),
+    Column.integer(UploadQueueCols.attempts),
+    Column.text(UploadQueueCols.lastError),
+    Column.text(UploadQueueCols.nextAt),
+    Column.text(UploadQueueCols.createdAt),
   ]),
   Table.localOnly(Tables.syncIssues, <Column>[
     Column.text(SyncIssuesCols.kind),
@@ -1089,6 +1101,69 @@ const Schema appSchema = Schema(<Table>[
       ]),
       Index('call_items_source', <IndexedColumn>[IndexedColumn(CallItemsCols.sourceId)]),
       Index('call_items_absence', <IndexedColumn>[IndexedColumn(CallItemsCols.absenceId)]),
+    ],
+  ),
+  Table(
+    Tables.expenseCategories,
+    <Column>[
+      Column.text(ExpenseCategoriesCols.nameI18n),
+      Column.text(ExpenseCategoriesCols.presetKey),
+      Column.integer(ExpenseCategoriesCols.sort),
+      Column.integer(ExpenseCategoriesCols.desk),
+      Column.integer(ExpenseCategoriesCols.isActive),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+  ),
+  Table(
+    Tables.expenseTemplates,
+    <Column>[
+      Column.text(ExpenseTemplatesCols.branchId),
+      Column.text(ExpenseTemplatesCols.categoryId),
+      Column.integer(ExpenseTemplatesCols.amountMinor),
+      Column.text(ExpenseTemplatesCols.accountId),
+      Column.text(ExpenseTemplatesCols.paidTo),
+      Column.text(ExpenseTemplatesCols.note),
+      Column.integer(ExpenseTemplatesCols.dayOfMonth),
+      Column.integer(ExpenseTemplatesCols.isActive),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+  ),
+  Table(
+    Tables.expenses,
+    <Column>[
+      Column.text(ExpensesCols.branchId),
+      Column.text(ExpensesCols.categoryId),
+      Column.integer(ExpensesCols.amountMinor),
+      Column.text(ExpensesCols.currency),
+      Column.text(ExpensesCols.accountId),
+      Column.text(ExpensesCols.cashDayId),
+      Column.text(ExpensesCols.paidTo),
+      Column.text(ExpensesCols.note),
+      Column.text(ExpensesCols.reference),
+      Column.text(ExpensesCols.doctorId),
+      Column.integer(ExpensesCols.vatMinor),
+      Column.text(ExpensesCols.supplierTaxNo),
+      Column.text(ExpensesCols.templateId),
+      Column.text(ExpensesCols.approvalId),
+      Column.text(ExpensesCols.reversesExpenseId),
+      Column.text(ExpensesCols.reason),
+      Column.text(ExpensesCols.photoPath),
+      Column.text(ExpensesCols.spentAt),
+      Column.text(ExpensesCols.recordedBy),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('expenses_day', <IndexedColumn>[IndexedColumn(ExpensesCols.cashDayId)]),
+      Index('expenses_spent', <IndexedColumn>[IndexedColumn(ExpensesCols.spentAt)]),
+      Index('expenses_template', <IndexedColumn>[IndexedColumn(ExpensesCols.templateId)]),
     ],
   ),
   Table(

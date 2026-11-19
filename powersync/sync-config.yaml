@@ -72,6 +72,10 @@ streams:
       - SELECT id, org_id, branch_id, appointment_id, contact_id, choice, difference_minor, plan, reason_text, requested_by, status, done_by, done_at, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM money_tasks WHERE org_id IN my_org
       # Guided steps (specs/013): steps ticked by hand or skipped, shared by every PC.
       - SELECT id, org_id, branch_id, flow, step, subject_kind, subject_id, state, reason, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM guide_marks WHERE org_id IN my_org
+      # Expenses (specs/014): the clinic's categories, monthly templates and expenses (money rows, insert-only).
+      - SELECT id, org_id, name_i18n, preset_key, sort, desk, is_active, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM expense_categories WHERE org_id IN my_org
+      - SELECT id, org_id, branch_id, category_id, amount_minor, account_id, paid_to, note, day_of_month, is_active, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM expense_templates WHERE org_id IN my_org
+      - SELECT id, org_id, branch_id, category_id, amount_minor, currency, account_id, cash_day_id, paid_to, note, reference, doctor_id, vat_minor, supplier_tax_no, template_id, approval_id, reverses_expense_id, reason, photo_path, spent_at, recorded_by, created_at, created_by, device_id, server_received_at FROM expenses WHERE org_id IN my_org
       # Slice 008: the licence periods. Never notes or created_by (they stay on the server). Download only.
       - SELECT id, org_id, plan, period, status, starts_on, ends_on, amount_minor, currency, created_at FROM subscriptions WHERE org_id IN my_org
 

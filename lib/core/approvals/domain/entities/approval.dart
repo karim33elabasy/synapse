@@ -6,7 +6,10 @@ enum ApprovalKind {
   overbook('overbook'),
 
   /// Take money (a payment or a deposit) without billing.collect.
-  collect('collect');
+  collect('collect'),
+
+  /// An expense above the role's limit (specs/014).
+  expense('expense');
 
   const ApprovalKind(this.value);
   final String value;

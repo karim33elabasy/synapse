@@ -70,6 +70,11 @@ abstract class Tables {
   static const String moneyTasks = 'money_tasks';
   // Guided steps (specs/013): a step ticked by hand or skipped (merge_row).
   static const String guideMarks = 'guide_marks';
+  // Expenses (specs/014): categories and templates merge through merge_row; expenses are money rows
+  // sent through record_expense (insert-only).
+  static const String expenseCategories = 'expense_categories';
+  static const String expenseTemplates = 'expense_templates';
+  static const String expenses = 'expenses';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -77,6 +82,7 @@ abstract class Tables {
   static const String deviceRegistration = 'device_registration';
   static const String syncIssues = 'sync_issues';
   static const String guidedSteps = 'guided_steps';
+  static const String uploadQueue = 'upload_queue';
 
   /// Tables the PC writes and uploads. Each write carries `_metadata` naming its author.
   static const Set<String> withMetadata = <String>{
@@ -121,5 +127,8 @@ abstract class Tables {
     callItems,
     moneyTasks,
     guideMarks,
+    expenseCategories,
+    expenseTemplates,
+    expenses,
   };
 }

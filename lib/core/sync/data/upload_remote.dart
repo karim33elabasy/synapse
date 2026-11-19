@@ -54,6 +54,9 @@ abstract class UploadRemote {
     required Map<String, dynamic> row,
   });
 
+  /// `record_expense`: one expense (specs/014), kept even when it breaks a rule (then flagged).
+  Future<void> recordExpense({required String memberId, required Map<String, dynamic> row});
+
   /// `server_now`: the server's clock, also recording that this PC was seen.
   Future<DateTime?> serverNow({
     required String memberId,
@@ -172,6 +175,11 @@ class SupabaseUploadRemote implements UploadRemote {
     await _client(
       memberId,
     ).rpc('record_money', params: <String, dynamic>{'p_table': table, 'p_row': row});
+  }
+
+  @override
+  Future<void> recordExpense({required String memberId, required Map<String, dynamic> row}) async {
+    await _client(memberId).rpc('record_expense', params: <String, dynamic>{'p_row': row});
   }
 
   @override

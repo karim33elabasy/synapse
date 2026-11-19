@@ -41,6 +41,7 @@ class RoleLimits {
     this.branches = const BranchScope.all(),
     this.canApproveUpToPct = 0,
     this.maxDiscountMinor,
+    this.maxExpenseMinor,
   });
 
   final int maxDiscountPct;
@@ -52,6 +53,15 @@ class RoleLimits {
 
   /// Used only when the clinic limits discounts by amount.
   final int? maxDiscountMinor;
+
+  /// The most one expense may be without an approval (specs/014); null or 0 means no limit.
+  final int? maxExpenseMinor;
+
+  /// Whether [amountMinor] needs an approval for this role.
+  bool expenseNeedsApproval(int amountMinor) {
+    final int? max = maxExpenseMinor;
+    return max != null && max > 0 && amountMinor > max;
+  }
 
   factory RoleLimits.fromJson(Map<String, dynamic>? json) {
     final Map<String, dynamic> j = json ?? const <String, dynamic>{};
@@ -65,6 +75,7 @@ class RoleLimits {
           : const BranchScope.all(),
       canApproveUpToPct: _int(j['can_approve_up_to_pct']) ?? 0,
       maxDiscountMinor: _int(j['max_discount_minor']),
+      maxExpenseMinor: _int(j['max_expense_minor']),
     );
   }
 
@@ -74,6 +85,7 @@ class RoleLimits {
     'branch_ids': branches.toJson(),
     'can_approve_up_to_pct': canApproveUpToPct,
     if (maxDiscountMinor != null) 'max_discount_minor': maxDiscountMinor,
+    if (maxExpenseMinor != null) 'max_expense_minor': maxExpenseMinor,
   };
 
   /// A reason key, or null when the limits can be saved.
@@ -91,6 +103,9 @@ class RoleLimits {
     if (canApproveUpToPct < 0 || canApproveUpToPct > maxDiscountPct) {
       return 'can_approve_up_to_pct';
     }
+    if ((maxExpenseMinor ?? 0) < 0) {
+      return 'max_expense_minor';
+    }
     return null;
   }
 
@@ -101,11 +116,12 @@ class RoleLimits {
       editDaysBack == other.editDaysBack &&
       branches == other.branches &&
       canApproveUpToPct == other.canApproveUpToPct &&
-      maxDiscountMinor == other.maxDiscountMinor;
+      maxDiscountMinor == other.maxDiscountMinor &&
+      maxExpenseMinor == other.maxExpenseMinor;
 
   @override
   int get hashCode =>
-      Object.hash(maxDiscountPct, editDaysBack, branches, canApproveUpToPct, maxDiscountMinor);
+      Object.hash(maxDiscountPct, editDaysBack, branches, canApproveUpToPct, maxDiscountMinor, maxExpenseMinor);
 
   static int? _int(Object? v) => v is num ? v.toInt() : null;
 }

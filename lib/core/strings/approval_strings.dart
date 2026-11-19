@@ -48,4 +48,6 @@ abstract class ApprovalStrings {
   static const String approvalKindOverbook = 'approval.kind.overbook';
   static const String approvalOverbookSubject = 'approval.overbook.subject';
   static const String approvalsCollectOver = 'approvals.collect_over';
+  static const String approvalsExpenseOver = 'approvals.expense_over';
+  static const String approvalKindExpense = 'approvals.kind.expense';
 }

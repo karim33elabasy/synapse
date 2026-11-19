@@ -107,6 +107,13 @@ abstract final class PermissionCatalogue {
       requires: <String>['cash.manage'],
       isSensitive: true,
     ),
+    PermissionDef('expenses.record', PermissionGroup.cash),
+    PermissionDef(
+      'expenses.manage',
+      PermissionGroup.cash,
+      requires: <String>['expenses.record'],
+      isSensitive: true,
+    ),
     PermissionDef('settings.clinic', PermissionGroup.clinicSetup, isSensitive: true),
     PermissionDef('catalog.manage', PermissionGroup.clinicSetup),
     PermissionDef('doctors.manage', PermissionGroup.clinicSetup),

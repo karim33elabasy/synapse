@@ -27,6 +27,8 @@ enum Permission {
   billingReview('billing.review'),
   cashManage('cash.manage'),
   cashOversee('cash.oversee'),
+  expensesRecord('expenses.record'),
+  expensesManage('expenses.manage'),
   adminApproveRequests('admin.approve_requests'),
   adminViewAuditLog('admin.view_audit_log');
 
@@ -54,6 +56,8 @@ enum Permission {
     billingRefund,
     billingReview,
     cashManage,
+    expensesRecord,
+    expensesManage,
     staffManage,
     tasksManage,
     adminApproveRequests,

@@ -73,4 +73,8 @@ abstract class PermissionStrings {
   static const String roleNameBranchManager = 'permissions.role_names.branch_manager';
   static const String roleNameAccountant = 'permissions.role_names.accountant';
   static const String roleNameDoctor = 'permissions.role_names.doctor';
+  static const String permissionsExpensesRecordTitle = 'permissions.expenses.record.title';
+  static const String permissionsExpensesRecordHint = 'permissions.expenses.record.hint';
+  static const String permissionsExpensesManageTitle = 'permissions.expenses.manage.title';
+  static const String permissionsExpensesManageHint = 'permissions.expenses.manage.hint';
 }

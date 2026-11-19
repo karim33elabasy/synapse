@@ -237,6 +237,8 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.callItems:
       case Tables.moneyTasks:
       case Tables.guideMarks:
+      case Tables.expenseCategories:
+      case Tables.expenseTemplates:
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -304,6 +306,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           throw const ChangeNotSendable('insert_only');
         }
         await remote.recordMoney(memberId: memberId, table: e.table, row: _moneyRow(e));
+      case Tables.expenses:
+        if (e.op != UpdateType.put) {
+          // An expense is insert-only: a mistake is a reversing row (specs/014).
+          throw const ChangeNotSendable('insert_only');
+        }
+        await remote.recordExpense(memberId: memberId, row: _moneyRow(e));
       case Tables.reviewFlags:
         // Made on the server; the PC never sends it.
         throw const ChangeNotSendable('server_only');
@@ -329,6 +337,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     'urgent',
     'booked_on_time',
     'pinned',
+    'desk',
   };
 
   /// The data `merge_row` receives: JSON columns decoded, booleans sent as true/false. A value that

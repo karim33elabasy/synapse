@@ -69,6 +69,10 @@ void main() {
       Tables.callItems,
       Tables.moneyTasks,
       Tables.guideMarks,
+      Tables.expenseCategories,
+      Tables.expenseTemplates,
+      Tables.expenses,
+      Tables.uploadQueue,
     });
   });
 
@@ -120,6 +124,7 @@ void main() {
       Tables.syncIssues,
       Tables.guidedSteps,
       Tables.approvalPinAttempts,
+      Tables.uploadQueue,
     ]) {
       expect(_t(name).localOnly, isTrue, reason: name);
     }

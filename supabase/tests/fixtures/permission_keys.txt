@@ -25,3 +25,5 @@ sync.discard
 tasks.manage
 visits.record
 doctors.absence
+expenses.record
+expenses.manage
