@@ -221,8 +221,13 @@ import 'package:synapse/features/settings/data/staff_repo_impl.dart';
 import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
 import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
+import 'package:synapse/features/setup/data/branch_local.dart';
+import 'package:synapse/features/setup/data/branch_remote.dart';
+import 'package:synapse/features/setup/data/branch_repo_impl.dart';
 import 'package:synapse/features/setup/data/setup_datasource.dart';
 import 'package:synapse/features/setup/data/setup_repo_impl.dart';
+import 'package:synapse/features/setup/domain/branch_repo.dart';
+import 'package:synapse/features/setup/domain/branch_usecases.dart';
 import 'package:synapse/features/setup/domain/setup_repo.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 import 'package:synapse/features/tasks/data/local_tasks_datasource.dart';
@@ -461,6 +466,16 @@ void registerDependencies({
   getIt.registerLazySingleton(() => FinishSetupUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveClinicIdentityUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPracticeCountsUsecase(repo: getIt()));
+  // Setup guide: branches and PCs (specs/012 US3)
+  getIt.registerLazySingleton<BranchRepo>(
+    () => BranchRepoImpl(
+      local: LocalBranchDatasource(db: getIt()),
+      remote: SupabaseBranchRemote(pool: getIt<MemberSessionPool>()),
+      identity: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchBranchesWithDevicesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ManageBranchUsecase(repo: getIt()));
   // Clinic rules (slice 004)
   getIt.registerLazySingleton<ClinicRulesRepo>(
     () => ClinicRulesRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),

@@ -1045,3 +1045,42 @@ results so everything rolls back.
 | 2026-11-19 | 011 | Migration `20261129100500_call_items_groups` (M6) **applied** on dev with `apply_migration` (M5 was already in `merge_row` by then; the M6 anchors do not touch it). Checked after: the patches are in `merge_row` and `set_clinic_rules`, one "Check phone" flag per clinic, the five columns on `call_items`. pgTAP `011_call_items` through `tool/pgtap_wrap.py`: 10/10 ok. Deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migration `20261129100700_shift_change_audit` (M8) **applied** on dev with `apply_migration` (a first try stopped on the `audit_log_action_check` read, which is an array literal since M1; the file was fixed and applied whole). Checked after: `kind` in `merge_row`'s doctor_absences list and in `_doctor_absence_guard`'s immutable list, `doctor_shift_changed` in the action check. Deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migration `20261129100800_arrivals_absent_guard` (M9) verified in a rolled-back block (an absent whole day refuses; a window 18:00–22:00 Cairo refuses at 19:00 and lets 10:00 through under `keep_booked`), then **applied** on dev with `apply_migration` |
+
+## Setup wizard: branches and PCs (specs/012, US3)
+
+- `20261130100000_branches_owner.sql` (M1): the owner adds, renames and turns off branches within the
+  licence. `branches` gains `address` (≤ 200, check `branches_address_check`), `phone`
+  (`^\+?[0-9]{8,15}$`, check `branches_phone_check`) and `code_locked_at` (never cleared);
+  `subscriptions` gains `max_branches` (null = no limit, else ≥ 1, check
+  `subscriptions_max_branches_check`; the latest subscription row counts).
+  `manage_branch(p_action, p_branch, p_name, p_code, p_address, p_phone, p_active) returns uuid`
+  (`security definer`, `search_path = ''`, actor from the session, permission `settings.clinic` in
+  the branch's clinic; for `add` the caller's only clinic). Actions: `add` (name 2–60, code
+  `^[A-Z]{2,4}$` unique in the clinic, within `max_branches`), `edit` (a null name or code keeps the
+  stored one; address and phone are set as sent, null clears them; the code changes only while
+  `code_locked_at` is null), `set_active` (the only active branch cannot be turned off; turning one
+  back on rechecks the licence). Each call locks the organization row, so two PCs cannot both pass the
+  licence count. Error keys (P0001): `not_permitted`, `invalid_input`, `branch_code_taken`,
+  `branch_code_locked`, `branch_limit` (DETAIL = the licence's number of branches, read by the app
+  for "Your licence allows 2 branches"), `last_active_branch`. Audit (entity `branches`, added to the
+  live entity check; actions read from the live array and extended): `branch_added`,
+  `branch_changed` (old and new of the changed fields; turning a branch back on is a
+  `branch_changed` with `is_active`), `branch_turned_off`. **No `events` row:** `events` is the
+  patient timeline and `contact_id` is required, so a branch change is recorded in `audit_log` only.
+  Triggers `branches_lock_code` (`after insert`, functions `_branches_lock_code` on `branch_id` and
+  `_branches_lock_code_contact` on `contacts.first_branch_id`) on `queue_tickets`, `invoices`,
+  `payments` and `contacts` set `code_locked_at = now()` while it is null; existing branches were
+  backfilled with the time of their first such row. `admin_set_licence` (the console's "Set licence"
+  form; the contract calls it `admin_set_subscription`) is patched at exact anchors on its live
+  definition and gains `p_max_branches integer default null` (`invalid_input` when < 1); the old
+  9-argument signature is dropped so named calls stay unambiguous, and grants move to the 10-argument
+  one. The admin console sends `p_max_branches` from the new "Branches allowed" field (empty = no
+  limit) and shows it in the licence table.
+- Sync: `branches` adds `address, phone, code_locked_at` and `devices` adds `last_seen_at` in
+  `powersync/sync-config.yaml`. Deploy it only after M1 is applied (the query names the new columns).
+- App: `lib/features/setup/data/branch_remote.dart` calls `manage_branch` with the working member's
+  session (10-second limit = "Needs the internet") and maps every key to a `setup_branches.*` message.
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-19 | 012 | Migration `20261130100000_branches_owner` (M1) written, **not applied yet**. Apply it, run `get_advisors` (security and performance), then deploy `powersync/sync-config.yaml`. pgTAP for `manage_branch` comes with T073 |

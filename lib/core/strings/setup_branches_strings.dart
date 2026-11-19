@@ -1,0 +1,56 @@
+/// Keys for the setup page "Branches and PCs" (`setup_branches.*`, specs/012 US3).
+/// Placeholders: `{}` takes one value, in order.
+abstract class SetupBranchesStrings {
+  static const String question = 'setup_branches.question';
+  static const String why = 'setup_branches.why';
+  static const String addBranch = 'setup_branches.add_branch';
+  static const String edit = 'setup_branches.edit';
+  static const String turnOff = 'setup_branches.turn_off';
+  static const String turnOn = 'setup_branches.turn_on';
+  static const String offTag = 'setup_branches.off_tag';
+  static const String codeLine = 'setup_branches.code_line';
+  static const String lockedHint = 'setup_branches.locked_hint';
+  static const String noPc = 'setup_branches.no_pc';
+  static const String pcChip = 'setup_branches.pc_chip';
+  static const String seenNow = 'setup_branches.seen_now';
+  static const String seenMinutes = 'setup_branches.seen_minutes';
+  static const String seenHours = 'setup_branches.seen_hours';
+  static const String seenDays = 'setup_branches.seen_days';
+  static const String neverSeen = 'setup_branches.never_seen';
+  static const String doctorsHere = 'setup_branches.doctors_here';
+  static const String singleDone = 'setup_branches.single_done';
+  static const String addTitle = 'setup_branches.add_title';
+  static const String editTitle = 'setup_branches.edit_title';
+  static const String fieldName = 'setup_branches.field_name';
+  static const String fieldNameHint = 'setup_branches.field_name_hint';
+  static const String fieldCode = 'setup_branches.field_code';
+  static const String fieldCodeHint = 'setup_branches.field_code_hint';
+  static const String fieldAddress = 'setup_branches.field_address';
+  static const String fieldPhone = 'setup_branches.field_phone';
+  static const String optional = 'setup_branches.optional';
+  static const String save = 'setup_branches.save';
+  static const String close = 'setup_branches.close';
+  static const String needsInternet = 'setup_branches.needs_internet';
+  static const String offlineHint = 'setup_branches.offline_hint';
+  static const String errName = 'setup_branches.err_name';
+  static const String errCode = 'setup_branches.err_code';
+  static const String errPhone = 'setup_branches.err_phone';
+  static const String errAddress = 'setup_branches.err_address';
+  static const String errCodeTaken = 'setup_branches.err_code_taken';
+  static const String errLimit = 'setup_branches.err_limit';
+  static const String errLimitPlain = 'setup_branches.err_limit_plain';
+  static const String errLastActive = 'setup_branches.err_last_active';
+  static const String errNotPermitted = 'setup_branches.err_not_permitted';
+  static const String errGeneric = 'setup_branches.err_generic';
+  static const String turnOffTitle = 'setup_branches.turn_off_title';
+  static const String turnOffBody = 'setup_branches.turn_off_body';
+  static const String doctorsStill = 'setup_branches.doctors_still';
+  static const String back = 'setup_branches.back';
+  static const String saved = 'setup_branches.saved';
+  static const String turnedOff = 'setup_branches.turned_off';
+  static const String turnedOn = 'setup_branches.turned_on';
+  static const String loadError = 'setup_branches.load_error';
+  static const String retry = 'setup_branches.retry';
+  static const String pcsTitle = 'setup_branches.pcs_title';
+  static const String nameSeparator = 'setup_branches.name_separator';
+}

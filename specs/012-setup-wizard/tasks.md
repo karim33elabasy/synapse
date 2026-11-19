@@ -245,7 +245,7 @@ them after sync, and later pages read "Set up for: Polyclinic".
 **Independent Test**: quickstart Q3. Add a second branch. A third is refused by the licence. A new PC in the branch gets
 letter "A". Audit rows exist.
 
-- [ ] T027 [US3] Write migration `supabase/migrations/20261130100000_branches_owner.sql` (M1):
+- [X] T027 [US3] Write migration `supabase/migrations/20261130100000_branches_owner.sql` (M1):
   - **Columns:**
     - `branches.address text null` "Up to 200 characters";
     - `branches.phone text null` "8–15 digits";
@@ -264,22 +264,22 @@ letter "A". Audit rows exist.
   - **Admin:** patch `admin_set_subscription` by anchor to accept `max_branches`.
 
   Record it in `docs/SUPABASE.md`.
-- [ ] T028 [P] [US3] Add `address`, `phone` and `code_locked_at` to the `branches` select and `last_seen_at` to the
+- [X] T028 [P] [US3] Add `address`, `phone` and `code_locked_at` to the `branches` select and `last_seen_at` to the
   `devices` select in `powersync/sync-config.yaml`. Add the same columns to `lib/core/db/schema.dart`.
-- [ ] T029 [P] [US3] Add a "Branches allowed" number field (empty = no limit) to the subscription form in
+- [X] T029 [P] [US3] Add a "Branches allowed" number field (empty = no limit) to the subscription form in
   `admin/index.html`, sending `max_branches`. Rebuild with `python3 tool/build_admin_site.py`.
-- [ ] T030 [P] [US3] Create `lib/features/setup/domain/rules/branch_rules.dart` per `contracts/domain-contract.md`:
+- [X] T030 [P] [US3] Create `lib/features/setup/domain/rules/branch_rules.dart` per `contracts/domain-contract.md`:
   - `suggestCode(name, takenCodes)`: 2–4 Latin capitals from an Arabic-to-Latin table, never a taken code, with the
     fallbacks `BR`, `BRA`, `BRB`…;
   - `validate(name, code, phone, address)` with the server limits;
   - `canChangeCode(lockedAt)`;
   - `canTurnOff(activeCount)`.
-- [ ] T031 [US3] Create `lib/features/setup/data/branch_remote.dart` (calls `manage_branch`, maps each error key to a
+- [X] T031 [US3] Create `lib/features/setup/data/branch_remote.dart` (calls `manage_branch`, maps each error key to a
   `Failure` with a message key) and `WatchBranchesWithDevicesUsecase`. The latter is a live local query of branches
   with their devices (code letter, name, `last_seen_at`) and the doctors working in each, from `doctor_periods`.
   Implement both through a new `BranchRepo` in `lib/features/setup/data/branch_repo_impl.dart`, registered in
   `lib/core/utils/services_locator.dart`.
-- [ ] T032 [US3] Build `lib/features/setup/presentation/pages/branches_page.dart`:
+- [X] T032 [US3] Build `lib/features/setup/presentation/pages/branches_page.dart`:
   - a branch card per branch (name, code with a lock icon when locked, address, phone, PC chips
     "A · Reception · seen 2 min ago");
   - an empty-PC line;
@@ -289,7 +289,7 @@ letter "A". Audit rows exist.
   - a single-branch clinic is done at once.
 
   The cubit is `presentation/manager/branches_cubit.dart`.
-- [ ] T033 [US3] Add the US3 strings, including every error message, with `tool/add_strings.py`.
+- [X] T033 [US3] Add the US3 strings, including every error message, with `tool/add_strings.py`.
 
 **Checkpoint**: Q3 passes. pgTAP for `manage_branch` comes in T073.
 
