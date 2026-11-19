@@ -405,7 +405,7 @@ follow-up rule here, all writing the existing policy tree.
 
 **Independent Test**: quickstart Q8. The cash day counts drawer money only, and the account totals show the rest.
 
-- [ ] T052 [US7] Write migration `supabase/migrations/20261130100100_payment_destinations.sql` (M2):
+- [X] T052 [US7] Write migration `supabase/migrations/20261130100100_payment_destinations.sql` (M2):
   - `payment_methods.dest_account_id uuid null`:
     - FK `(dest_account_id, org_id) → cash_accounts (id, org_id)`;
     - check that it is null when `kind = 'cash'`;
@@ -421,26 +421,26 @@ follow-up rule here, all writing the existing policy tree.
     `security_invoker`.
 
   Record it in `docs/SUPABASE.md`.
-- [ ] T053 [P] [US7] Add `dest_account_id` to `payment_methods` and `account_id` to `payments` in
+- [X] T053 [P] [US7] Add `dest_account_id` to `payment_methods` and `account_id` to `payments` in
   `powersync/sync-config.yaml` and `lib/core/db/schema.dart`.
-- [ ] T054 [US7] Write the snapshot at collection in `lib/features/billing/data/datasources/local_billing_datasource.dart`:
+- [X] T054 [US7] Write the snapshot at collection in `lib/features/billing/data/datasources/local_billing_datasource.dart`:
   set `payments.account_id` to the chosen method's `dest_account_id` (null for cash) inside the same transaction as
   the payment insert. Add the field to `lib/features/billing/data/models/billing_models.dart` and the payment entity.
-- [ ] T055 [US7] Add `SetMethodDestinationUsecase` in `lib/features/settings/domain/usecases/settings_usecases.dart`
+- [X] T055 [US7] Add `SetMethodDestinationUsecase` in `lib/features/settings/domain/usecases/settings_usecases.dart`
   (a `merge_row` write on `payment_methods`). On the payment methods list in
   `lib/features/settings/presentation/money_settings_screen.dart`, each non-cash method gets a "Where does this money
   go?" dropdown of the active non-drawer accounts, with "+ Add account" (bank, owner, wallet, safe) inline.
   Recommended accounts: InstaPay, card and bank transfer → bank; wallets → owner wallet.
-- [ ] T056 [US7] Build `lib/features/setup/presentation/pages/money_page.dart`:
+- [X] T056 [US7] Build `lib/features/setup/presentation/pages/money_page.dart`:
   - the method list with the common Egyptian methods (Cash ticked; Card, InstaPay, Vodafone Cash, other wallets,
     bank transfer; "Add another");
   - the destination per method (the same widget as T055);
   - the cash line "Cash goes to the drawer of the PC that takes it. Each PC has its own day.";
   - `widgets/fee_due_question.dart` (from T013), pre-selected from the recipe;
   - the existing receipt basics.
-- [ ] T057 [P] [US7] Show the account totals (today, from the `account_money` view when online, otherwise "Needs the
+- [X] T057 [P] [US7] Show the account totals (today, from the `account_money` view when online, otherwise "Needs the
   internet") as a section on the owner's money overview in `lib/features/cash/presentation/`.
-- [ ] T058 [US7] Add the US7 strings with `tool/add_strings.py`.
+- [X] T058 [US7] Add the US7 strings with `tool/add_strings.py`.
 
 **Checkpoint**: Q8 passes.
 
@@ -585,7 +585,7 @@ during practice, and the practice file is gone afterwards.
 
   Then mark the quickstart sign-off.
 
-- [ ] T079 [P] Gulf country profiles (owner request "Egypt and Gulf countries"): add `QA`, `BH` and `OM` to
+- [X] T079 [P] Gulf country profiles (owner request "Egypt and Gulf countries"): add `QA`, `BH` and `OM` to
   `specs/009-full-patient-profile/contracts/country-profiles.json`:
   - dial codes `+974`, `+973`, `+968`;
   - mobile patterns `^[3567][0-9]{7}$`, `^3[0-9]{7}$`, `^[79][0-9]{7}$`;
@@ -595,7 +595,7 @@ during practice, and the practice file is gone afterwards.
 
   Regenerate `lib/core/region/country_profiles.g.dart` with `dart run tool/gen_country_profiles.dart`, and write a
   migration patching `public._country_profile` so the server knows the same three. Record it in `docs/SUPABASE.md`.
-- [ ] T080 Country-aware payment method suggestions: create `lib/features/setup/domain/rules/payment_presets.dart`
+- [X] T080 Country-aware payment method suggestions: create `lib/features/setup/domain/rules/payment_presets.dart`
   mapping the clinic country to the methods the money page lists (codes within the server check
   `^(cash|card|instapay|wallet|c_[a-z0-9]{4,12})$`):
 

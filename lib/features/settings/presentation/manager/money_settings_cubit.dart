@@ -15,6 +15,7 @@ import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/domain/params/cash_params.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
+import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 
 class MoneySettingsState extends Equatable {
   const MoneySettingsState({
@@ -94,6 +95,7 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
     required WatchCashAccountsUsecase watchAccounts,
     required this.saveAccount,
     required this.uploadLogoUsecase,
+    required this.setDestination,
   }) : super(const MoneySettingsState()) {
     _subs
       ..add(
@@ -137,6 +139,7 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
   final SaveRoleMoneyUsecase saveRole;
   final SaveCashAccountUsecase saveAccount;
   final UploadLogoUsecase uploadLogoUsecase;
+  final SetMethodDestinationUsecase setDestination;
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
 
   void _emit(MoneySettingsState s) {
@@ -208,6 +211,30 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
       ),
     ),
   );
+
+  /// Where a non-cash method's money goes; null for "not chosen yet".
+  Future<void> setMethodDestination(String methodId, String? accountId) => _run(
+    () => setDestination(
+      params: (
+        member: member,
+        params: SetMethodDestinationParams(methodId: methodId, accountId: accountId),
+      ),
+    ),
+  );
+
+  /// Adds an account from a method's dropdown ("+ Add account") and points the method at it.
+  Future<void> addAccountFor(String methodId, SaveAccountParams p) => _run(() async {
+    final Either<Failure, String> made = await saveAccount(params: (member: member, params: p));
+    return made.fold<Future<Either<Failure, dynamic>>>(
+      (Failure f) async => Left<Failure, dynamic>(f),
+      (String accountId) => setDestination(
+        params: (
+          member: member,
+          params: SetMethodDestinationParams(methodId: methodId, accountId: accountId),
+        ),
+      ),
+    );
+  });
 
   Future<void> saveMethodRow(SaveMethodParams p) =>
       _run(() => saveMethod(params: (member: member, params: p)));

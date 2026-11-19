@@ -14,11 +14,16 @@ class PaymentMethodEntity extends Equatable {
     required this.needsReference,
     required this.sort,
     required this.isActive,
+    this.destAccountId,
   });
 
   final String id;
   final String code;
   final PaymentMethodKind kind;
+
+  /// The money account a non-cash method pays into (specs/012 R9); null for cash (the drawer of the
+  /// PC that takes it) and for a method whose account is not chosen yet.
+  final String? destAccountId;
 
   /// Empty for a starting method the owner never renamed: the screen shows the glossary text.
   final String nameAr;
@@ -44,6 +49,7 @@ class PaymentMethodEntity extends Equatable {
     needsReference,
     sort,
     isActive,
+    destAccountId,
   ];
 }
 
@@ -191,6 +197,7 @@ class PaymentEntity extends Equatable {
     required this.reasonText,
     required this.receivedBy,
     required this.paidAt,
+    this.accountId,
   });
 
   final String id;
@@ -208,6 +215,9 @@ class PaymentEntity extends Equatable {
   final String receivedBy;
   final DateTime paidAt;
 
+  /// The account the money went to, snapshotted at collection (null for cash and older rows).
+  final String? accountId;
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -224,6 +234,7 @@ class PaymentEntity extends Equatable {
     reasonText,
     receivedBy,
     paidAt,
+    accountId,
   ];
 }
 
@@ -264,6 +275,9 @@ enum ReviewRule {
   cashDifference,
   expectedMismatch,
   approvalInvalid,
+
+  /// A non-cash payment whose account is not where its method pays (specs/012 R9).
+  paymentAccountMismatch,
 }
 
 class ReviewFlagEntity extends Equatable {
@@ -330,9 +344,14 @@ class MoneySettings extends Equatable {
     this.showBalance = true,
     this.showListPrice = false,
     this.oldDuesAtCheckout = true,
+    this.feeDueSaved = false,
   });
 
   final bool feeDueOnArrival;
+
+  /// Whether the clinic has saved "when the patient pays" at all (the setup guide pre-selects the
+  /// recommended answer until it has). Read only; [toJson] always writes `fee_due`.
+  final bool feeDueSaved;
   final bool askCollectOnArrival;
   final bool printSlipOnArrival;
   final int roundMinor;
@@ -370,6 +389,7 @@ class MoneySettings extends Equatable {
       showBalance: m['show_balance'] as bool? ?? true,
       showListPrice: m['show_list_price'] as bool? ?? false,
       oldDuesAtCheckout: m['old_dues_at_checkout'] as bool? ?? true,
+      feeDueSaved: m['fee_due'] is String,
     );
   }
 
@@ -415,6 +435,7 @@ class MoneySettings extends Equatable {
     showBalance: showBalance ?? this.showBalance,
     showListPrice: showListPrice ?? this.showListPrice,
     oldDuesAtCheckout: oldDuesAtCheckout ?? this.oldDuesAtCheckout,
+    feeDueSaved: feeDueSaved,
   );
 
   @override
@@ -432,6 +453,7 @@ class MoneySettings extends Equatable {
     showBalance,
     showListPrice,
     oldDuesAtCheckout,
+    feeDueSaved,
   ];
 }
 

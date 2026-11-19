@@ -3225,3 +3225,21 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.shift.away` | الدكتور غايب اليوم ده كله | The doctor is away all that day |
 | `doctors.shift.screen_title` | {}: متأخر أو هيمشي بدري | Dr {}: late or leaving early |
 | `doctors.day.chip.arrives` | جاي الساعة {} | Arrives {} |
+| `money_settings.dest.label` | الفلوس دي بتروح فين؟ | Where does this money go? |
+| `money_settings.dest.help` | فلوس الكارت، إنستاباي، المحفظة والتحويل مش بتدخل الدرج. اختاري الحساب اللي بتنزل فيه، علشان تظهر في مجاميع الحسابات ويوم الخزنة يعدّ الكاش بس. | Card, InstaPay, wallet and transfer money never goes into the drawer. Choose the account it lands in, so the account totals show it and the cash day counts only cash. |
+| `money_settings.dest.none` | لسه ما اتحددش | Not chosen yet |
+| `money_settings.dest.add` | + ضيفي حساب | + Add account |
+| `money_settings.dest.recommended` | المقترح: {} | Recommended: {} |
+| `money_settings.dest.cash_line` | الكاش بيروح درج الجهاز اللي استلمه. كل جهاز ليه يومه. | Cash goes to the drawer of the PC that takes it. Each PC has its own day. |
+| `money_settings.page.methods_question` | المرضى بيدفعوا لك إزاي؟ | How do patients pay you? |
+| `money_settings.page.methods_desc` | علّمي على الطرق اللي العيادة بتاخد بيها فلوس. الكاش شغال دايمًا. تقدري تغيري ده في أي وقت من الإعدادات › الحسابات والإيصالات. | Tick the ways your clinic takes money. Cash is always on. You can change this any time in Settings › Money and receipts. |
+| `money_settings.page.add_another` | ضيفي طريقة تانية | Add another |
+| `money_settings.page.cash_always_on` | شغال دايمًا | Always on |
+| `money_settings.page.fee_due_question` | المريض بيدفع إمتى؟ | When does the patient pay? |
+| `money_settings.page.fee_due_desc` | أول ما يوصل: الاستقبال بياخد الكشف وقت تسجيل الوصول. بعد الزيارة: الكشف بيتاخد لما الزيارة تتسجل. | On arrival: reception takes the fee when the patient checks in. After the visit: the fee is taken when the visit is recorded. |
+| `money_settings.page.fee_recommended` | {} (المقترح) | {} (recommended) |
+| `money_settings.accounts.title` | فلوس الحسابات النهارده | Money in the accounts today |
+| `money_settings.accounts.desc` | فلوس الكارت، إنستاباي، المحفظة والتحويل، حسب الحساب اللي راحت له. الكاش في يوم خزنة كل جهاز. | Card, InstaPay, wallet and transfer money, by the account it went to. Cash is in each PC's cash day. |
+| `money_settings.accounts.empty` | مفيش فلوس راحت لأي حساب النهارده. | No money went to an account today. |
+| `money_settings.accounts.refresh` | تحديث | Refresh |
+| `money_settings.review.account_mismatch` | راحت لحساب غير حساب طريقة الدفع دي | Went to an account that is not this method's account |

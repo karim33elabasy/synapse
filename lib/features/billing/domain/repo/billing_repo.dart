@@ -51,6 +51,9 @@ abstract class BillingRepo {
 
   Future<Either<Failure, String>> savePaymentMethod(SaveMethodParams params);
 
+  /// Points a non-cash method at the account its money goes to (a local row, synced).
+  Future<Either<Failure, Unit>> setMethodDestination(SetMethodDestinationParams params);
+
   Future<Either<Failure, Unit>> reorderPaymentMethods(List<String> orderedIds);
 
   Stream<Either<Failure, List<RoleMoney>>> watchRolesMoney();

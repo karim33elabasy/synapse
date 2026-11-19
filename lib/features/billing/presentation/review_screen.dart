@@ -7,6 +7,7 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -37,6 +38,7 @@ String reviewRuleLabel(ReviewRule r) => switch (r) {
   ReviewRule.cashDifference => CashStrings.ruleDifference,
   ReviewRule.expectedMismatch => CashStrings.ruleExpectedMismatch,
   ReviewRule.approvalInvalid => BillingStrings.ruleApprovalInvalid,
+  ReviewRule.paymentAccountMismatch => MoneySettingsStrings.ruleAccountMismatch,
 }.tr();
 
 /// The owner's "To review" screen (specs/005 ui-contract): each money entry the server kept although it

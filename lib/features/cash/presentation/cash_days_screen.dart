@@ -22,6 +22,7 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
+import 'package:synapse/features/cash/presentation/widgets/account_totals_section.dart';
 import 'package:synapse/features/cash/presentation/widgets/transfer_dialog.dart';
 import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 
@@ -76,6 +77,15 @@ class _CashDaysScreenState extends State<CashDaysScreen> {
           leading: const SettingsBackButton(to: AppRoutes.moneySettings),
           title: CashStrings.daysTitle.tr(),
         ),
+        if (widget.cash.canOversee && widget.cash.loadAccountTotals != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
+            child: AccountTotalsSection(
+              key: ValueKey<String>('account_totals_${_currency.code}'),
+              load: widget.cash.loadAccountTotals!,
+              currency: _currency,
+            ),
+          ),
         Expanded(
           child: StreamBuilder<List<CashDayView>>(
             stream: _days,

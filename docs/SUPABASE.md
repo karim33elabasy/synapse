@@ -1045,3 +1045,39 @@ results so everything rolls back.
 | 2026-11-19 | 011 | Migration `20261129100500_call_items_groups` (M6) **applied** on dev with `apply_migration` (M5 was already in `merge_row` by then; the M6 anchors do not touch it). Checked after: the patches are in `merge_row` and `set_clinic_rules`, one "Check phone" flag per clinic, the five columns on `call_items`. pgTAP `011_call_items` through `tool/pgtap_wrap.py`: 10/10 ok. Deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migration `20261129100700_shift_change_audit` (M8) **applied** on dev with `apply_migration` (a first try stopped on the `audit_log_action_check` read, which is an array literal since M1; the file was fixed and applied whole). Checked after: `kind` in `merge_row`'s doctor_absences list and in `_doctor_absence_guard`'s immutable list, `doctor_shift_changed` in the action check. Deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migration `20261129100800_arrivals_absent_guard` (M9) verified in a rolled-back block (an absent whole day refuses; a window 18:00–22:00 Cairo refuses at 19:00 and lets 10:00 through under `keep_booked`), then **applied** on dev with `apply_migration` |
+
+## Setup wizard: payment destinations and Gulf countries (specs/012)
+
+- `20261130100100_payment_destinations.sql` (M2, US7, research R9): where each payment method's money
+  goes. `payment_methods.dest_account_id` (FK `(dest_account_id, org_id)` → `cash_accounts`, check
+  `payment_methods_dest_not_cash`: null when `kind = 'cash'`, because cash goes to the drawer of the PC
+  that takes it). `payments.account_id` (FK `(account_id, org_id)` → `cash_accounts`): a snapshot the PC
+  writes at collection (the method's account, null for cash; a refund keeps the account of the payment
+  it reverses), insert-only like the rest of the row. `merge_row` (exact anchors): whitelists
+  `dest_account_id`; a value must be an active, non-drawer account of the clinic on a non-cash method,
+  otherwise `invalid_value` (the server contract's "invalid input"; the app already explains this key
+  in "Needs attention"); a method that becomes cash loses its account; every change writes the audit
+  row `payment_destination_changed` with `{from, to, code}` (action added to `audit_log_action_check`,
+  read from the live array literal). `record_money` (exact anchors), Constitution III, never refuses:
+  a row without the `account_id` key (a PC on an older app) gets the method's account now; an account
+  that is not the clinic's is kept off the row and the row is flagged; an account that is neither the
+  method's account now, nor one it had in the 24 hours before the payment (`audit_log`), nor the
+  reversed payment's account keeps the row and writes the review flag `payment_account_mismatch`
+  (rule added to `review_flags_rule_check`) with `{member_id, at, method_id, account_id,
+  expected_account_id}`. View `account_money(org_id, account_id, day, total_minor)` with
+  `security_invoker = true` (the caller's payments RLS applies): non-cash payments by account and clinic
+  day (organization time zone and `settings.cash.day_change_hour`, like `_clinic_date`), refunds
+  included as negatives. Granted `select` to `authenticated` only. Indexes on both new foreign keys and
+  `audit_log (entity_id, created_at) where action = 'payment_destination_changed'`.
+- Sync: `payment_methods` adds `dest_account_id`, `payments` adds `account_id` in
+  `powersync/sync-config.yaml` (deploy after M2).
+- `20261130100500_gulf_country_profiles.sql` (T079): `_country_profile` (exact anchor inside its jsonb
+  literal) knows `QA` (+974, mobiles `^[3567][0-9]{7}$`, QAR, QID 11 digits `^[23][0-9]{10}$`), `BH`
+  (+973, mobiles `^[36][0-9]{7}$`, BHD, CPR 9 digits) and `OM` (+968, mobiles `^[79][0-9]{7}$`, OMR,
+  civil number up to 9 digits), none with a trunk prefix or the Hijri default. Same values as
+  `specs/009-full-patient-profile/contracts/country-profiles.json` and the regenerated
+  `lib/core/region/country_profiles.g.dart`. BHD and OMR keep 3 decimals in the app (`CurrencyCode`).
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-19 | 012 | Migrations `20261130100100_payment_destinations` (M2) and `20261130100500_gulf_country_profiles` written, **not applied** (the lead applies). Verified on dev in rolled-back blocks: M2 whole, then as an owner a card account set (one `payment_destination_changed` audit row), an account on cash `invalid_value`, a deposit with the method's account no flag, with another bank account kept with `payment_account_mismatch`, without the key kept with the method's account filled, with a bogus id kept with no account and flagged, a cash payment with null no flag, `account_money` two rows. Gulf: `_country_profile('qa')` QAR, BH ID length 9, OM +968, EG unchanged. Apply both, then deploy `powersync/sync-config.yaml` |

@@ -1,8 +1,12 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/domain/entities/clinic_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
+import 'package:synapse/features/billing/domain/params/billing_params.dart';
+import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
 import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
@@ -93,4 +97,21 @@ class SetIdleLockMinutesUsecase extends MainUsecase<Unit, SetIdleLockParams> {
   @override
   Future<Either<Failure, Unit>> call({required SetIdleLockParams params}) =>
       repo.setIdleLockMinutes(params: params);
+}
+
+/// Settings → Money and the setup guide: where a non-cash payment method's money goes (specs/012 R9).
+/// A local `payment_methods` write that reaches the server through `merge_row` (`settings.clinic`).
+class SetMethodDestinationUsecase extends MainUsecase<Unit, Acting<SetMethodDestinationParams>> {
+  const SetMethodDestinationUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required Acting<SetMethodDestinationParams> params}) {
+    final bool allowed = params.member?.can(Permission.settingsClinic) ?? false;
+    if (!allowed) {
+      return Future<Either<Failure, Unit>>.value(const Left<Failure, Unit>(NoPermissionFailure()));
+    }
+    return repo.setMethodDestination(params.params);
+  }
 }

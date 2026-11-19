@@ -102,6 +102,66 @@
         "example": "9901012345"
       }
     },
+    "QA": {
+      "code": "QA",
+      "name": {"ar": "قطر", "en": "Qatar"},
+      "dial": "+974",
+      "trunk_prefix": "",
+      "mobile_pattern": "^[3567][0-9]{7}$",
+      "currency": "QAR",
+      "hijri_default": false,
+      "adult_age_default": 18,
+      "payer_kinds_default": ["insurance", "company", "government"],
+      "national_id": {
+        "label": {"ar": "الرقم الشخصي (QID)", "en": "Qatar ID (QID)"},
+        "length": 11,
+        "pattern": "^[23][0-9]{10}$",
+        "checksum": "none",
+        "derives": "none",
+        "group_for_display": [11],
+        "example": "28963412345"
+      }
+    },
+    "BH": {
+      "code": "BH",
+      "name": {"ar": "البحرين", "en": "Bahrain"},
+      "dial": "+973",
+      "trunk_prefix": "",
+      "mobile_pattern": "^[36][0-9]{7}$",
+      "currency": "BHD",
+      "hijri_default": false,
+      "adult_age_default": 18,
+      "payer_kinds_default": ["insurance", "company", "government"],
+      "national_id": {
+        "label": {"ar": "الرقم الشخصي (CPR)", "en": "CPR number"},
+        "length": 9,
+        "pattern": "^[0-9]{9}$",
+        "checksum": "none",
+        "derives": "none",
+        "group_for_display": [9],
+        "example": "900112345"
+      }
+    },
+    "OM": {
+      "code": "OM",
+      "name": {"ar": "عُمان", "en": "Oman"},
+      "dial": "+968",
+      "trunk_prefix": "",
+      "mobile_pattern": "^[79][0-9]{7}$",
+      "currency": "OMR",
+      "hijri_default": false,
+      "adult_age_default": 18,
+      "payer_kinds_default": ["insurance", "company", "government"],
+      "national_id": {
+        "label": {"ar": "الرقم المدني", "en": "Civil number"},
+        "length": null,
+        "pattern": "^[0-9]{1,9}$",
+        "checksum": "none",
+        "derives": "none",
+        "group_for_display": null,
+        "example": "12345678"
+      }
+    },
     "XX": {
       "code": "XX",
       "name": {"ar": "دولة أخرى", "en": "Other country"},

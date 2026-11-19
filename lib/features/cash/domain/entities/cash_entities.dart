@@ -43,6 +43,17 @@ class CashAccount extends Equatable {
   List<Object?> get props => <Object?>[id, kind, nameAr, nameEn, deviceId, isActive];
 }
 
+/// Today's non-cash money that went to one account (specs/012 R9), from the server's `account_money`.
+class AccountMoney extends Equatable {
+  const AccountMoney({required this.account, required this.totalMinor});
+
+  final CashAccount account;
+  final int totalMinor;
+
+  @override
+  List<Object?> get props => <Object?>[account, totalMinor];
+}
+
 /// One non-cash or cash method's total on a day, kept on the closing (`method_totals`).
 class MethodTotal extends Equatable {
   const MethodTotal({
