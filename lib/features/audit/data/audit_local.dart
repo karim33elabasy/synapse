@@ -65,7 +65,7 @@ class AuditLocal {
       removed: _strings(diff['removed']),
       limitsBefore: _object(diff['limits_before']),
       limitsAfter: _object(diff['limits_after']),
-      name: diff['name'] as String?,
+      name: _name(diff),
       decision: (diff['decision'] ?? diff['status']) as String?,
     );
   }
@@ -88,5 +88,18 @@ class AuditLocal {
       }
     }
     return const <String, Object?>{};
+  }
+
+  /// The subject's name: a plain `name`, the new name of a rename (`{old, new}`), or a payment
+  /// method's code.
+  static String? _name(Map<String, Object?> diff) {
+    final Object? n = diff['name'];
+    if (n is String) {
+      return n;
+    }
+    if (n is Map) {
+      return n['new'] as String?;
+    }
+    return diff['code'] as String?;
   }
 }

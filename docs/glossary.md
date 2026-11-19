@@ -3485,3 +3485,9 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `catalog.specialties.other_help` | اكتبي اسم التخصص زي ما المرضى عارفينه، مثلًا تغذية علاجية. | Type the specialty's name as patients know it, for example Nutrition. |
 | `catalog.specialties.summary` | {} تخصص · {} خدمة · {} تشخيص | {} specialties · {} services · {} diagnoses |
 | `catalog.specialties.pick` | علّمي على كل تخصص في العيادة، وخدماته وتشخيصاته الشائعة هتتضاف معاه. | Tick each specialty the clinic has. Its common services and diagnoses come with it. |
+| `audit.branch_added` | ضاف فرع {} | Added branch {} |
+| `audit.branch_changed` | غيّر بيانات فرع {} | Changed branch {} |
+| `audit.branch_turned_off` | قفل فرع {} | Turned off branch {} |
+| `audit.payment_destination_changed` | غيّر الحساب اللي بتروح له مدفوعات {} | Changed where {} payments go |
+| `setup.practice.receipt` | تجربة — مش إيصال | Practice — not a receipt |
+| `setup.practice.not_syncing` | تجربة · مش بيتبعت | Practice · not syncing |

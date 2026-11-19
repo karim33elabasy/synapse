@@ -2637,7 +2637,9 @@
       "show_steps": "خطوات التجربة",
       "well_done": "برافو",
       "well_done_body": "كده عيان كامل من الحجز للدفع. نبدأ بجد؟ التجربة هتتمسح.",
-      "again": "جرّب تاني"
+      "again": "جرّب تاني",
+      "receipt": "تجربة — مش إيصال",
+      "not_syncing": "تجربة · مش بيتبعت"
     },
     "migrated": {
       "title": "عيادتك شغالة فعلًا",
@@ -3593,7 +3595,11 @@
     "details": "التفاصيل",
     "load_more": "اعرض أكتر",
     "visibility_switch": "تشوف سجل التغييرات",
-    "queue_step_undone": "اترجعت خطوة في الدور لـ {}"
+    "queue_step_undone": "اترجعت خطوة في الدور لـ {}",
+    "branch_added": "ضاف فرع {}",
+    "branch_changed": "غيّر بيانات فرع {}",
+    "branch_turned_off": "قفل فرع {}",
+    "payment_destination_changed": "غيّر الحساب اللي بتروح له مدفوعات {}"
   },
   "policy": {
     "title": "سياسة الموافقات والحدود",

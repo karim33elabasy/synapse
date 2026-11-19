@@ -1145,3 +1145,14 @@ results so everything rolls back.
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-19 | 012 | Migrations `20261130100100_payment_destinations` (M2) and `20261130100500_gulf_country_profiles` written, **not applied** (the lead applies). Verified on dev in rolled-back blocks: M2 whole, then as an owner a card account set (one `payment_destination_changed` audit row), an account on cash `invalid_value`, a deposit with the method's account no flag, with another bank account kept with `payment_account_mismatch`, without the key kept with the method's account filled, with a bogus id kept with no account and flagged, a cash payment with null no flag, `account_money` two rows. Gulf: `_country_profile('qa')` QAR, BH ID length 9, OM +968, EG unchanged. Apply both, then deploy `powersync/sync-config.yaml` |
+
+### Slice 012: clinic rules for the setup guide (M5)
+
+- `20261130100400_clinic_rules_setup.sql` (M5): `set_clinic_rules` accepts the keys `setup`
+  (`kind`, `accepted`, `finished_at`, `finished_by`, merged by the helper `_setup_merge`, which keeps
+  pages accepted elsewhere and stamps who finished), `name` (also written to `organizations.name`) and
+  `brand.name_en`. `_setup_merge` is stable and revoked from `public`, `anon` and `authenticated`.
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-19 | 012 | M5 `20261130100400_clinic_rules_setup` **applied** on dev and verified (a `setup` patch merges, `name` updates the organization) |

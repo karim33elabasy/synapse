@@ -2637,7 +2637,9 @@
       "show_steps": "Practice steps",
       "well_done": "Well done",
       "well_done_body": "That is a full patient from booking to payment. Start for real? The practice is thrown away.",
-      "again": "Practice again"
+      "again": "Practice again",
+      "receipt": "Practice — not a receipt",
+      "not_syncing": "Practice · not syncing"
     },
     "migrated": {
       "title": "Your clinic already works",
@@ -3593,7 +3595,11 @@
     "details": "Details",
     "load_more": "Show more",
     "visibility_switch": "See the audit log",
-    "queue_step_undone": "Queue step undone for {}"
+    "queue_step_undone": "Queue step undone for {}",
+    "branch_added": "Added branch {}",
+    "branch_changed": "Changed branch {}",
+    "branch_turned_off": "Turned off branch {}",
+    "payment_destination_changed": "Changed where {} payments go"
   },
   "policy": {
     "title": "Approvals and limits policy",

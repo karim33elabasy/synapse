@@ -2637,7 +2637,9 @@
       "show_steps": "خطوات التجربة",
       "well_done": "ممتاز",
       "well_done_body": "كذا مراجع كامل من الحجز للدفع. نبدأ الشغل الفعلي؟ التجربة بتنمسح.",
-      "again": "جرّب مرة ثانية"
+      "again": "جرّب مرة ثانية",
+      "receipt": "تجربة — مو إيصال",
+      "not_syncing": "تجربة · ما ينرسل"
     },
     "migrated": {
       "title": "عيادتك شغالة أصلًا",
@@ -3593,7 +3595,11 @@
     "details": "التفاصيل",
     "load_more": "عرض المزيد",
     "visibility_switch": "عرض سجل التغييرات",
-    "queue_step_undone": "ترجعت خطوة في الدور لـ {}"
+    "queue_step_undone": "ترجعت خطوة في الدور لـ {}",
+    "branch_added": "أضاف فرع {}",
+    "branch_changed": "غيّر بيانات فرع {}",
+    "branch_turned_off": "أوقف فرع {}",
+    "payment_destination_changed": "غيّر الحساب اللي تروح له مدفوعات {}"
   },
   "policy": {
     "title": "سياسة الموافقات والحدود",

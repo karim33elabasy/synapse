@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:synapse/core/db/practice_sandbox.dart';
+import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
@@ -48,11 +50,13 @@ class SyncStatusSlot extends StatelessWidget {
         final SyncStatusEntity status = state is SuccessStreamState<SyncStatusEntity>
             ? state.data
             : const SyncStatusEntity(state: SyncState.offline);
+        // On the practice copy nothing is sent to the clinic.
+        final bool practice = PracticeSandbox.active.value;
         return KeyedSubtree(
           key: const ValueKey<String>('sync_status'),
           child: AppSyncStatus(
-            state: status.state,
-            label: syncLabel(status),
+            state: practice ? SyncState.offline : status.state,
+            label: practice ? SetupStrings.practiceNotSyncing.tr() : syncLabel(status),
             compact: compact,
             onPressed: () => _openPanel(context, status),
           ),

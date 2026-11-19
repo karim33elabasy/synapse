@@ -231,4 +231,6 @@ abstract class SetupStrings {
   static const String needsInternet = 'setup.needs_internet';
   static const String save = 'setup.save';
   static const String cancel = 'setup.cancel';
+  static const String practiceReceipt = 'setup.practice.receipt';
+  static const String practiceNotSyncing = 'setup.practice.not_syncing';
 }

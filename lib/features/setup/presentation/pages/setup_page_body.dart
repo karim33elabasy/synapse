@@ -5,19 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
-import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/rules/clinic_recipes.dart';
 import 'package:synapse/features/setup/presentation/pages/booking_style_page.dart';
 import 'package:synapse/features/setup/presentation/pages/branches_page.dart';
 import 'package:synapse/features/setup/presentation/pages/money_page.dart';
+import 'package:synapse/features/setup/presentation/pages/prices_page.dart';
+import 'package:synapse/features/setup/presentation/pages/specialties_page.dart';
 import 'package:synapse/features/setup/presentation/pages/staff_page.dart';
 import 'package:synapse/features/setup/presentation/setup_texts.dart';
 import 'package:synapse/features/setup/presentation/pages/doctors_page.dart';
 import 'package:synapse/features/setup/presentation/pages/identity_page.dart';
 import 'package:synapse/features/setup/presentation/pages/ready_page.dart';
 import 'package:synapse/features/setup/presentation/setup_screen.dart';
-import 'package:synapse/features/setup/presentation/widgets/setup_open_body.dart';
 
 /// The content of one page of the guide.
 class SetupPageBody extends StatelessWidget {
@@ -51,37 +51,9 @@ class SetupPageBody extends StatelessWidget {
       case SetupPage.branches:
         return BranchesPage(reviewMode: review);
       case SetupPage.specialties:
-        return SetupOpenBody(
-          lines: <SetupLine>[
-            SetupLine(
-              done: s.services > 0,
-              text: s.services > 0
-                  ? SetupStrings.specCount.tr(args: <String>['${s.services}'])
-                  : SetupStrings.specNone.tr(),
-            ),
-          ],
-          buttonKey: 'setup_open_specialties',
-          buttonLabel: SetupStrings.specOpen.tr(),
-          primary: !s.isPageDone(page),
-          onOpen: () => open(context, page, AppRoutes.catalog),
-        );
+        return SpecialtiesPage(reviewMode: review);
       case SetupPage.prices:
-        return SetupOpenBody(
-          lines: <SetupLine>[
-            SetupLine(
-              done: s.isPageDone(page),
-              text: s.services == 0
-                  ? SetupStrings.priceNoServices.tr()
-                  : s.unpriced == 0
-                  ? SetupStrings.priceDone.tr()
-                  : SetupStrings.priceMissing.tr(args: <String>['${s.unpriced}']),
-            ),
-          ],
-          buttonKey: 'setup_open_prices',
-          buttonLabel: SetupStrings.priceOpen.tr(),
-          primary: !s.isPageDone(page),
-          onOpen: s.services == 0 ? null : () => open(context, page, AppRoutes.priceEntry),
-        );
+        return PricesPage(reviewMode: review);
       case SetupPage.doctors:
         return DoctorsPage(status: s, onOpen: () => open(context, page, AppRoutes.doctors));
       case SetupPage.bookingStyle:

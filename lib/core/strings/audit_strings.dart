@@ -31,4 +31,8 @@ abstract class AuditStrings {
   static const String auditLoadMore = 'audit.load_more';
   static const String auditVisibilitySwitch = 'audit.visibility_switch';
   static const String auditQueueStepUndone = 'audit.queue_step_undone';
+  static const String auditBranchAdded = 'audit.branch_added';
+  static const String auditBranchChanged = 'audit.branch_changed';
+  static const String auditBranchTurnedOff = 'audit.branch_turned_off';
+  static const String auditPaymentDestinationChanged = 'audit.payment_destination_changed';
 }

@@ -47,14 +47,14 @@ Everything else is proven by the quickstart walks (Q1–Q16). No goldens and no 
 
 ## Phase 1: Setup
 
-- [ ] T001 Add column constants in `lib/core/db/cols/`:
+- [X] T001 Add column constants in `lib/core/db/cols/`:
   - `BranchesCols.address`, `phone` and `codeLockedAt` in `branches_cols.dart`;
   - `DevicesCols.lastSeenAt` in `devices_cols.dart`;
   - `PaymentMethodsCols.destAccountId` and `PaymentsCols.accountId` in `billing_cols.dart`.
-- [ ] T002 [P] Add the event key `branch_changed` in `lib/core/db/event_keys.dart`, and the audit action keys
+- [X] T002 [P] Add the event key `branch_changed` in `lib/core/db/event_keys.dart`, and the audit action keys
   `branch_added`, `branch_changed`, `branch_turned_off` wherever audit actions are listed for the audit screen labels
   (`lib/features/audit/`).
-- [ ] T003 [P] Create the empty folders and barrel files `lib/features/setup/presentation/pages/` and
+- [X] T003 [P] Create the empty folders and barrel files `lib/features/setup/presentation/pages/` and
   `lib/features/setup/presentation/practice/`. Add the route parameter `page` to `AppRoutes.setup` in
   `lib/core/router/app_routes.dart` and read it in `lib/core/router/app_router.dart` (`?page=<SetupPage.name>`).
 
@@ -62,7 +62,7 @@ Everything else is proven by the quickstart walks (Q1–Q16). No goldens and no 
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 Write migration `supabase/migrations/20261130100400_clinic_rules_setup.sql` (M5). It patches
+- [X] T004 Write migration `supabase/migrations/20261130100400_clinic_rules_setup.sql` (M5). It patches
   `set_clinic_rules` by exact anchor to accept the top-level key `setup`:
   - `kind` must be one of "`solo, polyclinic, dental, sessions, with_cashier, charity, other`", else `invalid_input`;
   - `accepted` is merged as a set union; only the page names "`identity, branches, specialties, prices, doctors,
@@ -71,7 +71,7 @@ Everything else is proven by the quickstart walks (Q1–Q16). No goldens and no 
   - `finished: false` is ignored.
 
   Permission `settings.clinic`. Record it in `docs/SUPABASE.md`.
-- [ ] T005 Rewrite `lib/features/setup/domain/setup_status.dart` per `contracts/domain-contract.md`:
+- [X] T005 Rewrite `lib/features/setup/domain/setup_status.dart` per `contracts/domain-contract.md`:
   - `SetupPage` = `identity, branches, specialties, prices, doctors, bookingStyle, money, staff, finish` with
     `required` (all except `staff`, `finish`) and `hasDefault` (`identity`, `bookingStyle`, `money`);
   - `byName` maps the old names `basics → identity` and `work → bookingStyle`;
@@ -80,10 +80,10 @@ Everything else is proven by the quickstart walks (Q1–Q16). No goldens and no 
   - `isPageDone` follows data-model.md §1 exactly;
   - add `missing`, `firstMissing` and `reviewMode`;
   - remove `confirmed` and `dismissed` from the clinic status (`dismissed` becomes a separate PC value).
-- [ ] T006 [P] Create `lib/features/setup/domain/clinic_kind.dart` with the enum
+- [X] T006 [P] Create `lib/features/setup/domain/clinic_kind.dart` with the enum
   `ClinicKind { solo, polyclinic, dental, sessions, withCashier, charity, other }`. Wire names come from
   `contracts/recipe-cases.json` (`with_cashier` for `withCashier`), with `fromWire` falling back to null.
-- [ ] T007 [P] Create `lib/features/setup/domain/rules/clinic_recipes.dart`:
+- [X] T007 [P] Create `lib/features/setup/domain/rules/clinic_recipes.dart`:
   - `ClinicRecipe.of(ClinicKind?)` holds exactly the values in `contracts/recipe-cases.json` §recipes (null →
     `other`);
   - `staffFor({required int branches, required int doctors})`:
@@ -91,7 +91,7 @@ Everything else is proven by the quickstart walks (Q1–Q16). No goldens and no 
     - `per_doctors: n` = ceil(doctors / n);
     - entries with count 0 are dropped;
   - `Recommended<T>.pick(saved, recipe)` returns `(value, isRecommended)`, and a saved value always wins.
-- [ ] T008 Update `lib/features/setup/domain/setup_access.dart`, or the `SetupAccess` class inside
+- [X] T008 Update `lib/features/setup/domain/setup_access.dart`, or the `SetupAccess` class inside
   `setup_status.dart`, to the page-permission table in `contracts/domain-contract.md`:
   - identity, branches and money need `settings.clinic`;
   - specialties and prices need `catalog.manage`;
@@ -99,7 +99,7 @@ Everything else is proven by the quickstart walks (Q1–Q16). No goldens and no 
   - bookingStyle needs `booking.settings` or `settings.clinic`;
   - staff needs `staff.manage`;
   - finish is always shown.
-- [ ] T009 Rewrite the SQL in `lib/features/setup/data/setup_datasource.dart`:
+- [X] T009 Rewrite the SQL in `lib/features/setup/data/setup_datasource.dart`:
   - read `organizations.settings.setup` (`kind`, `accepted`, `finished_at`);
   - read the counts for active branches, branches without code, departments with active doctors and no
     department- or doctor-level `policy` row in `booking_policy_settings`, active non-cash `payment_methods` with
@@ -108,12 +108,12 @@ Everything else is proven by the quickstart walks (Q1–Q16). No goldens and no 
   - drop `setup_confirmed`;
   - on first read, migrate a non-empty `setup_confirmed` to `set_clinic_rules` `setup.accepted` once (online), then
     delete it.
-- [ ] T010 Add use cases in `lib/features/setup/domain/setup_usecases.dart`, implemented in
+- [X] T010 Add use cases in `lib/features/setup/domain/setup_usecases.dart`, implemented in
   `lib/features/setup/data/setup_repo_impl.dart` through the existing clinic-rules write path:
   - `SetClinicKindUsecase`;
   - `AcceptSetupDefaultUsecase(SetupPage)`;
   - `FinishSetupUsecase`.
-- [ ] T011 Create the domain test `test/features/setup/setup_rules_test.dart`. It
+- [X] T011 Create the domain test `test/features/setup/setup_rules_test.dart`. It
   loads `specs/012-setup-wizard/contracts/recipe-cases.json` and asserts every case:
   - recipe values;
   - `Recommended.pick`;
@@ -137,7 +137,7 @@ opening the exact page.
 3. Resume on PC 2 at the first unfinished page.
 4. After finishing, Settings › Set up your clinic opens in review mode.
 
-- [ ] T012 [US1] Split `lib/features/setup/presentation/setup_screen.dart` (865 lines) into:
+- [X] T012 [US1] Split `lib/features/setup/presentation/setup_screen.dart` (865 lines) into:
   - `setup_screen.dart`: the frame, stepper, Back and Next, routing, `?page=`. Under 250 lines.
   - `widgets/setup_page_frame.dart`: the existing `_PageFrame`, `_Footer`, `_Stepper` and `_StepChip`, made public.
   - one page file per `SetupPage` under `presentation/pages/`.
@@ -145,44 +145,44 @@ opening the exact page.
   Existing bodies move unchanged into `specialties_page.dart`, `prices_page.dart`, `doctors_page.dart`,
   `money_page.dart`, `staff_page.dart` and `ready_page.dart`. Empty scaffolds go into `identity_page.dart`,
   `branches_page.dart` and `booking_style_page.dart` until their stories.
-- [ ] T013 [US1] Split `lib/features/setup/presentation/setup_work_page.dart` (423 lines):
+- [X] T013 [US1] Split `lib/features/setup/presentation/setup_work_page.dart` (423 lines):
   - the work mode and follow-up questions become `widgets/work_mode_question.dart` and
     `widgets/follow_up_question.dart` (used later by the booking style page, US6);
   - the "when does the patient owe the fee" question becomes `widgets/fee_due_question.dart` (used by the money
     page, US7);
   - the clinic-wide policy question is removed (US6 replaces it);
   - delete `setup_work_page.dart`.
-- [ ] T014 [US1] Next behaviour in `setup_screen.dart`:
+- [X] T014 [US1] Next behaviour in `setup_screen.dart`:
   - when the page is `required` and not done, Next shows a one-line toast naming what is missing (keys per page in
     `SetupStrings`, for example "2 services have no price"), then moves on;
   - when the page `hasDefault` and is not done, Next calls `AcceptSetupDefaultUsecase`;
   - the header shows "Step n of N · about 20 minutes" (string key `setup.duration_hint`).
-- [ ] T015 [US1] Review mode in `setup_screen.dart`, when `status.reviewMode`:
+- [X] T015 [US1] Review mode in `setup_screen.dart`, when `status.reviewMode`:
   - no Back or Next;
   - the stepper shows all ticks and is tappable;
   - every page renders its saved values with in-place editing (each page reads `reviewMode` from the cubit state);
   - the title becomes "Your clinic setup".
-- [ ] T016 [US1] Update `lib/features/setup/presentation/setup_auto_open.dart`:
+- [X] T016 [US1] Update `lib/features/setup/presentation/setup_auto_open.dart`:
   - no auto-open when `finishedAt != null`;
   - clear the PC's `setup_dismissed` when `finishedAt` arrives;
   - **migrated-clinic prompt:** when the clinic has services > 0, doctors > 0 and bookings > 0 and no `finishedAt`,
     show one `AppDialog`, "Your clinic already works. Mark setup as finished?", with "Mark finished"
     (`FinishSetupUsecase`) and "Open the setup", instead of opening the guide.
-- [ ] T017 [US1] Update `lib/features/setup/presentation/setup_banner.dart`:
+- [X] T017 [US1] Update `lib/features/setup/presentation/setup_banner.dart`:
   - hidden in review mode and in practice mode;
   - the text "Setup: n steps left · Continue";
   - "Continue" opens `AppRoutes.setup` with `page=firstMissing`.
-- [ ] T018 [US1] Ready page summary in `lib/features/setup/presentation/pages/ready_page.dart`:
+- [X] T018 [US1] Ready page summary in `lib/features/setup/presentation/pages/ready_page.dart`:
   - one row per page (done or missing, with "Change" or "Go");
   - pages hidden by `SetupAccess` show "Owner to finish";
   - the title "Your clinic is ready for its first patient" when nothing required is missing;
   - add a "Finish without practice" button calling `FinishSetupUsecase`, then go to the desk.
 
   Practice buttons come in US9.
-- [ ] T019 [P] [US1] Add every new page and its plain name to the Settings search index in
+- [X] T019 [P] [US1] Add every new page and its plain name to the Settings search index in
   `lib/features/settings/presentation/search/settings_search_index.dart`. Each entry opens
   `AppRoutes.setup?page=<name>` (FR-031).
-- [ ] T020 [US1] Add all US1 strings to `lib/core/strings/setup_strings.dart` with `tool/add_strings.py`:
+- [X] T020 [US1] Add all US1 strings to `lib/core/strings/setup_strings.dart` with `tool/add_strings.py`:
   - the page titles and questions for all nine pages;
   - the missing-item toasts;
   - the duration hint;
@@ -203,7 +203,7 @@ drives every recommended answer.
 **Independent Test**: quickstart Q2. The receipt preview and the top bar show the new name, phone and logo. PC 2 shows
 them after sync, and later pages read "Set up for: Polyclinic".
 
-- [ ] T021 [US2] Add `SaveClinicIdentityUsecase` and `ClinicIdentity` (entity) in
+- [X] T021 [US2] Add `SaveClinicIdentityUsecase` and `ClinicIdentity` (entity) in
   `lib/features/setup/domain/`. Validation:
   - name (Arabic) 2–60 characters, required;
   - English name ≤ 60, optional;
@@ -215,23 +215,23 @@ them after sync, and later pages read "Set up for: Polyclinic".
   - `organizations.name` through the existing organization write path;
   - `brand.{name_en, phone, address}` through the brand write path used by the money settings cubit;
   - `patient_whatsapp` through `set_clinic_rules`.
-- [ ] T022 [US2] Build `lib/features/setup/presentation/pages/identity_page.dart`:
+- [X] T022 [US2] Build `lib/features/setup/presentation/pages/identity_page.dart`:
   - the form fields above;
   - the logo picker reusing the money settings logo upload (online only, with a "Needs the internet" message
     otherwise; the file is validated as an image under 1 MB, and a bad file keeps the old logo with a plain message);
   - a small receipt preview card (name, phone, logo);
   - the existing country and time block moved here from the old basics body.
-- [ ] T023 [US2] Add the "What kind of clinic is this?" block at the end of `identity_page.dart`:
+- [X] T023 [US2] Add the "What kind of clinic is this?" block at the end of `identity_page.dart`:
   - seven `AppChoiceCard`s with SVGs `assets/images/clinic_kinds/{solo,polyclinic,dental,sessions,with_cashier,charity,other}.svg`
     (drawn in the design-system line style, light and dark safe);
   - selecting one calls `SetClinicKindUsecase`;
   - add the assets to `pubspec.yaml`.
-- [ ] T024 [P] [US2] Add a "Set up for: {kind} · Change" chip in `widgets/setup_page_frame.dart`, shown on every page
+- [X] T024 [P] [US2] Add a "Set up for: {kind} · Change" chip in `widgets/setup_page_frame.dart`, shown on every page
   after identity when `kind != null`. "Change" jumps to the identity page's kind block.
-- [ ] T025 [P] [US2] Add situation-aware wording: one string key per kind for the front-desk noun
+- [X] T025 [P] [US2] Add situation-aware wording: one string key per kind for the front-desk noun
   (`setup.front_noun.<kind>`: "your assistant", "your receptionists", …) in `setup_strings.dart`. Use it in the staff
   and ready pages.
-- [ ] T026 [US2] Add the US2 strings (fields, hints, errors, the seven kind names and one-line descriptions) with
+- [X] T026 [US2] Add the US2 strings (fields, hints, errors, the seven kind names and one-line descriptions) with
   `tool/add_strings.py`.
 
 **Checkpoint**: Q2 passes.
@@ -373,27 +373,27 @@ follow-up rule here, all writing the existing policy tree.
 
 **Independent Test**: quickstart Q7. The advanced booking policies screen shows the same values.
 
-- [ ] T046 [US6] Add `SetBookingStyleUsecase({level: department|doctor, scopeId, policy})` in
+- [X] T046 [US6] Add `SetBookingStyleUsecase({level: department|doctor, scopeId, policy})` in
   `lib/features/setup/domain/setup_usecases.dart`. It calls the existing `set_booking_policy()` write path (key
   `policy`), and clearing an override soft-deletes the doctor row.
-- [ ] T047 [P] [US6] Add five SVGs to `assets/images/booking_styles/`, one each for `fixed_time`, `mixed`, `period`,
+- [X] T047 (done with icons, no SVG package; see backlog) [P] [US6] Add five SVGs to `assets/images/booking_styles/`, one each for `fixed_time`, `mixed`, `period`,
   `booking_order` and `walk_in` (design-system line style, light and dark safe), and register them in `pubspec.yaml`.
-- [ ] T048 [US6] Build `lib/features/setup/presentation/pages/booking_style_page.dart`:
+- [X] T048 [US6] Build `lib/features/setup/presentation/pages/booking_style_page.dart`:
   - one row per department with five `AppChoiceCard`s;
   - the recipe card marked "(recommended for {kind})" through `Recommended.pick`;
   - doctors listed under each department with the effective style (from the existing policy resolver), "Change"
     (a doctor override, shown as "Own style") and "Follow department";
   - the cubit is `presentation/manager/booking_style_cubit.dart`.
-- [ ] T049 [US6] Follow-ups in `booking_style_page.dart`:
+- [X] T049 [US6] Follow-ups in `booking_style_page.dart`:
   - "In periods" opens the doctor's periods editor prefilled with the recipe's period names and hours, for doctors
     without periods;
   - "By booking number" shows an inline number field "How many bookings in one period?" writing `period_max` at the
     same level (range 1–200, recommended from the recipe);
   - "At a fixed time" writes the recipe `slot_minutes` only when none is set.
-- [ ] T050 [US6] Place `widgets/work_mode_question.dart` and `widgets/follow_up_question.dart` (from T013) under the
+- [X] T050 [US6] Place `widgets/work_mode_question.dart` and `widgets/follow_up_question.dart` (from T013) under the
   doctors list on the booking style page. Pre-select them with `Recommended.pick` from the recipe. They are unchanged
   settings.
-- [ ] T051 [US6] Add the US6 strings with `tool/add_strings.py`.
+- [X] T051 [US6] Add the US6 strings with `tool/add_strings.py`.
 
 **Checkpoint**: Q7 passes.
 
@@ -497,7 +497,7 @@ real" works offline.
 **Independent Test**: quickstart Q9b and Q9c. Zero practice rows anywhere afterwards, and the first real numbers are
 unused.
 
-- [ ] T065 [US9] Create `lib/core/db/practice_sandbox.dart`:
+- [X] T065 [US9] Create `lib/core/db/practice_sandbox.dart`:
   - `start()`:
     1. writes `practice_started_at` in the real `device_settings`;
     2. runs `SELECT sqlcipher_export('practice')` after `ATTACH DATABASE '<dir>/practice.db' AS practice KEY '<same key>'`
@@ -507,7 +507,7 @@ unused.
   - `cleanupOnStart()` deletes a leftover file when `practice_started_at` is set.
 
   Reuse `DatabaseOpener.openAt` (`lib/core/db/database_opener.dart`) to open the copy **without** connecting sync.
-- [ ] T066 [US9] Create `lib/core/app/app_scope.dart`:
+- [X] T066 [US9] Create `lib/core/app/app_scope.dart`:
   - a root widget holding a `Key` and `isPractice`;
   - `relaunch({required bool practice})`:
     1. awaits `getIt.reset(dispose: true)`;
@@ -518,15 +518,15 @@ unused.
 
   Wrap the app root in `lib/main.dart` (or the current root widget). Call `PracticeSandbox.cleanupOnStart()` before
   the first setup.
-- [ ] T067 [P] [US9] Expose `isPractice` as a `PracticeMode` value registered in the service locator. Read it in:
+- [X] T067 [P] [US9] Expose `isPractice` as a `PracticeMode` value registered in the service locator. Read it in:
   - the receipt printer (diagonal watermark "Practice — not a receipt");
   - the voice announcer (prefix nothing; no change needed beyond allowing calls);
   - `SetupBanner` (hidden);
   - the sync status indicator ("Practice · not syncing").
-- [ ] T068 [US9] Create `lib/features/setup/presentation/practice/practice_bar.dart`, an orange top bar on every screen
+- [X] T068 [US9] Create `lib/features/setup/presentation/practice/practice_bar.dart`, an orange top bar on every screen
   in practice mode: "Practice · nothing here is real" and "Stop practice" (confirm, then
   `AppScope.relaunch(practice: false)`, then `discard()`). Insert it in the shell layout.
-- [ ] T069 [US9] Create `lib/features/setup/presentation/practice/practice_hints.dart`:
+- [X] T069 [US9] Create `lib/features/setup/presentation/practice/practice_hints.dart`:
   - a docked hint card with the six fixed steps (register "Practice patient", book with any doctor, check in, call,
     record the visit, collect);
   - each step's "Next" is enabled by a live local query (a contact named with the practice prefix exists, an
@@ -535,7 +535,7 @@ unused.
   - the end card "Well done. Start for real?" with "Start for real" and "Practice again".
 
   `StartPracticeUsecase` and `StopPracticeUsecase` go in `setup_usecases.dart`.
-- [ ] T070 [US9] Wire the ready page (`pages/ready_page.dart`):
+- [X] T070 [US9] Wire the ready page (`pages/ready_page.dart`):
   - "Practice with a pretend patient" → `StartPracticeUsecase`, then open the desk with hints;
   - "Start for real" (in practice: relaunch to the real database, discard, then `FinishSetupUsecase` on the real
     database; outside practice: `FinishSetupUsecase` directly), then open the desk;
@@ -543,7 +543,7 @@ unused.
 - [ ] T071 [US9] Align the pre-registration notice text in `lib/features/sign_in/presentation/practice_data_screen.dart`
   with the sandbox wording ("Practice on this PC is never sent to the clinic"). The behaviour is unchanged
   (`clearSyncedData`).
-- [ ] T072 [US9] Add the US9 strings with `tool/add_strings.py`.
+- [X] T072 [US9] Add the US9 strings with `tool/add_strings.py`.
 
 **Checkpoint**: Q9b and Q9c pass on Windows and on the Android tablet: no leaked stream, the real file is untouched
 during practice, and the practice file is gone afterwards.
@@ -559,7 +559,7 @@ during practice, and the practice file is gone afterwards.
   - the payment with a wrong `account_id` is kept and flagged.
 
   **This is the only server test file.**
-- [ ] T074 [P] Update the user-facing docs: `docs/SUPABASE.md` index (M1–M5), the Master Plan §7.1 status line, and
+- [X] T074 [P] Update the user-facing docs: `docs/SUPABASE.md` index (M1–M5), the Master Plan §7.1 status line, and
   `docs/backlog.md` with the deferred ideas (self-signup, data import 7.14, packages 017, guided steps engine 013,
   per-branch clinic names).
 - [ ] T075 [P] Accessibility and keyboard pass on the nine pages:

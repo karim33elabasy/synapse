@@ -231,6 +231,14 @@ String auditActionText(AuditEntry e) {
       return AuditStrings.auditApprovalPolicyChanged.tr();
     case 'queue_step_undone':
       return AuditStrings.auditQueueStepUndone.tr(args: <String>[n]);
+    case 'branch_added':
+      return AuditStrings.auditBranchAdded.tr(args: <String>[n]);
+    case 'branch_changed':
+      return AuditStrings.auditBranchChanged.tr(args: <String>[n]);
+    case 'branch_turned_off':
+      return AuditStrings.auditBranchTurnedOff.tr(args: <String>[n]);
+    case 'payment_destination_changed':
+      return AuditStrings.auditPaymentDestinationChanged.tr(args: <String>[n]);
     default:
       return e.action.replaceAll('_', ' ');
   }

@@ -32,6 +32,7 @@ abstract class AuditActions {
     'review_accepted',
     'review_reversed',
     'void_duplicate',
+    'payment_destination_changed',
   ];
 
   static List<String>? of(AuditGroup g) {

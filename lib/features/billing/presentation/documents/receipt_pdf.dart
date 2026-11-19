@@ -4,8 +4,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -89,6 +91,15 @@ abstract class ReceiptPdf {
                     padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey700)),
                     child: pw.Text(BillingStrings.receiptCopy.tr()),
+                  ),
+                if (PracticeSandbox.active.value)
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.orange800, width: 2)),
+                    child: pw.Text(
+                      SetupStrings.practiceReceipt.tr(),
+                      style: const PdfStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.orange800),
+                    ),
                   ),
               ],
             ),

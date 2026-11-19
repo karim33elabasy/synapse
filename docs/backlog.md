@@ -59,3 +59,14 @@ One line each: the idea, where it came from, and the slice or release it might j
 - Visit flow: limit who may record the doctor's follow-up decision (now anyone with `visits.record`).
 - Visit flow: diagnosis tags feeding marketing rules (slice 021); the doctor's own screen for diagnosis and follow-up (028+).
 - Visit flow: the walk-in sheet picks a doctor only (no specialty chips yet).
+
+## From slice 012 (setup guide)
+
+- Clinic self-signup from the website (the platform team still creates each clinic).
+- Importing patients, prices and doctors from Excel or another program (Master Plan 7.14).
+- Packages and session bundles (slice 017); the "sessions" clinic kind uses fixed times until then.
+- The guided steps engine (slice 013) replaces the six fixed practice steps.
+- A different clinic name per branch on receipts (now one clinic name, the branch name under it).
+- An `events` row for branch changes needs `events.contact_id` to allow null; the audit log holds it now.
+- The old "Start from your specialties" catalog flow adds services only; diagnoses come through the guide.
+- Picture illustrations for the clinic kinds and booking styles (icons for now).
