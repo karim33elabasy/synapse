@@ -38,7 +38,8 @@ abstract class TtsErrorKeys {
 /// Shipped files the announcer reads (assets/tts).
 abstract class TtsAssets {
   static const String names = 'assets/tts/egyptian_names.json';
-  static const String lexicon = 'assets/tts/cmudict.txt.gz';
+  // Not ".gz": Android's build drops assets ending in .gz from the app (gzip content all the same).
+  static const String lexicon = 'assets/tts/cmudict.txt.gzbin';
   static const String tashkeel = 'assets/tts/libtashkeel.onnx';
   static const String tashkeelMaps = 'assets/tts/libtashkeel.maps.json';
 }
@@ -328,6 +329,19 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
     return start();
   }
 
+  /// The English dictionary. Missing or broken, English words are spelt by rule and the
+  /// Arabic call is not stopped (it was, when the file did not reach the Android build).
+  Future<EnglishG2p> _loadEnglish() async {
+    try {
+      return EnglishG2p(
+        EnglishG2p.parseLexicon(utf8.decode(gzip.decode(await loadBytes(TtsAssets.lexicon)))),
+      );
+    } on Object catch (e) {
+      AppLogger.warn('tts: English dictionary not loaded (${e.runtimeType}: $e)');
+      return EnglishG2p(const <String, String>{});
+    }
+  }
+
   Future<SpeechPipeline> _pipeline(TtsSettings s) async {
     _namesJson ??= await loadString(TtsAssets.names);
     _dictionary ??= NamesDictionary(
@@ -335,9 +349,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
       overrides: await local.readCorrections(),
       genders: NamesDictionary.parseGenders(_namesJson!),
     );
-    _english ??= EnglishG2p(
-      EnglishG2p.parseLexicon(utf8.decode(gzip.decode(await loadBytes(TtsAssets.lexicon)))),
-    );
+    _english ??= await _loadEnglish();
     return SpeechPipeline(
       dictionary: _dictionary!,
       diacritizer: _hasTashkeel ? _EngineDiacritizer(engine) : const NoDiacritizer(),

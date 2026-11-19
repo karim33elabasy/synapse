@@ -18,7 +18,7 @@ choices are in `docs/tts-research.md`.
 | Settings UI | Settings › Clinic › Calling patients › *Calling aloud on this PC* (`voice_calling_panel.dart`) |
 | Pronunciation screen | `/settings/pronunciation` (`pronunciation_screen.dart`) |
 | Test page | Design gallery › *Test tools* › Speech test (`/dev/speech-test`, dev tools builds) |
-| Shipped data | `assets/tts/egyptian_names.json`, `libtashkeel.onnx` + `.maps.json`, `cmudict.txt.gz` (+ licence) |
+| Shipped data | `assets/tts/egyptian_names.json`, `libtashkeel.onnx` + `.maps.json`, `cmudict.txt.gzbin` (+ licence) |
 | Samples tool | `tool/tts_samples.dart` → `docs/tts-samples/` |
 
 Flow: Desk / Queue / Room → `announceCall` → `CallBarCubit.announce` → `AnnounceCallUsecase` →

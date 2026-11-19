@@ -75,7 +75,7 @@ Future<void> main(List<String> args) async {
     diacritizer: _EngineDiacritizer(engine),
     english: EnglishG2p(
       EnglishG2p.parseLexicon(
-        utf8.decode(gzip.decode(File('assets/tts/cmudict.txt.gz').readAsBytesSync())),
+        utf8.decode(gzip.decode(File('assets/tts/cmudict.txt.gzbin').readAsBytesSync())),
       ),
     ),
     arabic: ArabicG2p(egyptianJeem: egyptianJeem),
