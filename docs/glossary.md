@@ -3388,3 +3388,39 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `setup_branches.retry` | جربي تاني | Try again |
 | `setup_branches.pcs_title` | الأجهزة | PCs |
 | `setup_branches.name_separator` | ،  | ,  |
+| `permissions.role_names.owner` | صاحب العيادة | Owner |
+| `permissions.role_names.receptionist` | الاستقبال | Reception |
+| `permissions.role_names.room_assistant` | مساعد/ة غرفة الكشف | Room assistant |
+| `permissions.role_names.cashier` | خزنة | Cashier |
+| `permissions.role_names.branch_manager` | مدير الفرع | Branch manager |
+| `permissions.role_names.accountant` | محاسب | Accountant |
+| `permissions.role_names.doctor` | دكتور | Doctor |
+| `staff.role_lines.owner` | كل حاجة، ومعاها الإعدادات والموظفين. | Everything, including settings and staff. |
+| `staff.role_lines.receptionist` | بيحجز، بيسجّل الوصول، وبيحصّل. | Books, checks in, collects. |
+| `staff.role_lines.room_assistant` | بيسجّل الوصول، بينادي، وبيسجّل الكشف. من غير فلوس. | Checks in, calls, records the visit. No money. |
+| `staff.role_lines.cashier` | بيحصّل وبيقفل الدرج. | Collects and closes the drawer. |
+| `staff.role_lines.branch_manager` | كل حاجة في فروعه. | Everything in their branches. |
+| `staff.role_lines.accountant` | تقارير الفلوس. | Money reports. |
+| `staff.role_lines.recommended` | المقترح | Recommended |
+| `staff.slip.title` | اديهم البيانات دي علشان يدخلوا | Give them these to sign in |
+| `staff.slip.once` | بتظهر دلوقتي بس. انسخيها أو اطبعي الورقة قبل ما تقفلي. | Shown only now. Copy it or print the slip before you close. |
+| `staff.slip.copy` | نسخ | Copy |
+| `staff.slip.copied` | اتنسخ. | Copied. |
+| `staff.slip.print` | طباعة الورقة | Print slip |
+| `staff.slip.print_failed` | الورقة ما اتطبعتش. انسخي البيانات بدالها. | The slip could not be printed. Copy the details instead. |
+| `staff.slip.done` | تمام | Done |
+| `staff.slip.heading` | بيانات الدخول | Your sign-in |
+| `staff.slip.first_sign_in` | عند أول دخول: اختيار باسورد ورقم PIN خاصين. | Choose your own password and PIN at first sign-in. |
+| `staff.setup.question` | مين بيشتغل في {}؟ | Who works at {}? |
+| `staff.setup.review_title` | فريق العيادة | Your team |
+| `staff.setup.suggest` | لعيادة زي عيادتك بنقترح | For a clinic like yours we suggest |
+| `staff.setup.suggest_count` | اتضاف {} من {} | {} of {} added |
+| `staff.setup.add` | إضافة | Add |
+| `staff.setup.add_other` | إضافة حد تاني | Add someone else |
+| `staff.setup.no_members` | لسه مفيش حد اتضاف. | Nobody added yet. |
+| `staff.ready.yes` | جاهز | Ready |
+| `staff.ready.not_yet` | لسه ما دخلش | Not signed in yet |
+| `staff.ready.unknown` | لسه ما اتراجعش | Not checked yet |
+| `staff.ready.last_checked` | آخر مراجعة {} | Last checked {} |
+| `staff.ready.needs_internet` | معرفة مين دخل محتاجة إنترنت. | Checking who has signed in needs the internet. |
+| `staff.setup.desk_warning` | مفيش حد غيرك يقدر يشتغل على المكتب. | Nobody but you can work the desk. |

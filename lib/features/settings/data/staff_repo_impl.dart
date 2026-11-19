@@ -94,7 +94,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
         'display_name': params.displayName.trim(),
         'sign_in_name': AuthValidators.tidySignInName(params.signInName),
         'password': params.password,
-        'role_key': params.roleKey.value,
+        'role_key': params.serverRoleKey,
         if (params.gender != null) 'gender': params.gender!.value,
       });
       return unit;

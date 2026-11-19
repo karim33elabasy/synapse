@@ -5,6 +5,7 @@ import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
+import 'package:synapse/core/auth/role_names.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -140,11 +141,16 @@ class _MemberBodyState extends State<_MemberBody> {
               AppSelect<Role>(
                 key: const ValueKey<String>('member_role_select'),
                 items: widget.roles,
-                labelOf: (Role r) => r.name,
+                labelOf: (Role r) => roleNameLabel(r.name, key: r.key),
                 value: widget.roles.where((Role r) => r.id == _roleId).firstOrNull,
                 label: StaffStrings.fieldRole.tr(),
                 help: StaffStrings.infoRole.tr(),
-                description: StaffStrings.descRole.tr(),
+                // What the chosen preset may do, in one line; the general line for other roles.
+                description:
+                    roleOneLiner(
+                      widget.roles.where((Role r) => r.id == _roleId).firstOrNull?.key,
+                    ) ??
+                    StaffStrings.descRole.tr(),
                 placeholder: StaffStrings.fieldRole.tr(),
                 onChanged: (Role r) => setState(() => _roleId = r.id),
               )
@@ -242,7 +248,7 @@ class _MemberBodyState extends State<_MemberBody> {
             ),
           ],
         );
-        footer = _footer(
+        footer = SheetSaveFooter(
           saveKey: 'reset_save',
           label: StaffStrings.resetSave.tr(),
           busy: busy,
@@ -268,7 +274,7 @@ class _MemberBodyState extends State<_MemberBody> {
             ),
           ],
         );
-        footer = _footer(
+        footer = SheetSaveFooter(
           saveKey: 'disable_save',
           label: StaffStrings.disableSave.tr(),
           busy: busy,
@@ -288,28 +294,6 @@ class _MemberBodyState extends State<_MemberBody> {
           : () => setState(() => _mode = _Mode.menu),
       footer: footer,
       child: body,
-    );
-  }
-
-  Widget _footer({
-    required String saveKey,
-    required String label,
-    required bool busy,
-    required bool canAct,
-    required VoidCallback onSave,
-    bool danger = false,
-  }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: <Widget>[
-        AppButton(
-          key: ValueKey<String>(saveKey),
-          label: label,
-          variant: danger ? AppButtonVariant.danger : AppButtonVariant.primary,
-          isLoading: busy,
-          onPressed: canAct ? onSave : null,
-        ),
-      ],
     );
   }
 }

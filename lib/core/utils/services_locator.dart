@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io' show Directory;
 
-import 'package:intl/intl.dart' show Intl;
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
+import 'package:intl/intl.dart' show Intl;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:synapse/core/alerts/data/alerts_repo_impl.dart';
@@ -224,12 +224,16 @@ import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart
 import 'package:synapse/features/setup/data/branch_local.dart';
 import 'package:synapse/features/setup/data/branch_remote.dart';
 import 'package:synapse/features/setup/data/branch_repo_impl.dart';
+import 'package:synapse/features/setup/data/readiness_remote.dart';
 import 'package:synapse/features/setup/data/setup_datasource.dart';
 import 'package:synapse/features/setup/data/setup_repo_impl.dart';
+import 'package:synapse/features/setup/data/staff_readiness_repo_impl.dart';
 import 'package:synapse/features/setup/domain/branch_repo.dart';
 import 'package:synapse/features/setup/domain/branch_usecases.dart';
 import 'package:synapse/features/setup/domain/setup_repo.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/setup/domain/staff_readiness.dart';
+import 'package:synapse/features/setup/domain/staff_readiness_usecases.dart';
 import 'package:synapse/features/tasks/data/local_tasks_datasource.dart';
 import 'package:synapse/features/tasks/data/tasks_repo_impl.dart';
 import 'package:synapse/features/tasks/domain/tasks_repo.dart';
@@ -476,6 +480,16 @@ void registerDependencies({
   );
   getIt.registerLazySingleton(() => WatchBranchesWithDevicesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ManageBranchUsecase(repo: getIt()));
+  // Setup guide: staff readiness (specs/012 US8).
+  getIt.registerLazySingleton<ReadinessRemote>(() => SupabaseReadinessRemote(pool: getIt()));
+  getIt.registerLazySingleton<StaffReadinessRepo>(
+    () => StaffReadinessRepoImpl(
+      remote: getIt(),
+      settings: LocalDeviceSettingsDatasource(db: getIt()),
+      identity: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchStaffReadinessUsecase(repo: getIt()));
   // Clinic rules (slice 004)
   getIt.registerLazySingleton<ClinicRulesRepo>(
     () => ClinicRulesRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
