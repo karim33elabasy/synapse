@@ -181,36 +181,38 @@ summaries.
 
 ### Tests
 
-- [ ] T045 [P] [US3] Unit tests for `CallGrouping`:
+- [X] T045 [P] [US3] Unit tests for `CallGrouping`: **(Reads the real `assets/translations` en / ar-EG. Also `test/features/call_items/absence_calls_datasource_test.dart` (decide → call, marks, Wrong number flag, Change choice → not needed, the Desk's undecided count per branch) and `call_group_tile_test.dart`.)**
   - grouping by `group_key`;
   - `changeText` / `script` in ar and en, including the new price;
   - three no-answers → `couldNotReach`; told beats no answer.
   File: `test/features/call_items/call_grouping_test.dart`
-- [ ] T046 [P] [US3] Desk test: "N patients need a decision about Dr X's absence" and "Call N patients about Dr X's absence" are derived per absence and branch, in `test/features/desk/domain/absence_duties_test.dart`
+- [X] T046 [P] [US3] Desk test: "N patients need a decision about Dr X's absence" and "Call N patients about Dr X's absence" are derived per absence and branch, in `test/features/desk/domain/absence_duties_test.dart`
 
 ### Implementation
 
-- [ ] T047 [US3] Write migration `supabase/migrations/20261129100500_call_items_groups.sql` (M6):
+- [X] T047 [US3] Write migration `supabase/migrations/20261129100500_call_items_groups.sql` (M6): **(Applied on dev; pgTAP `supabase/tests/011_call_items.test.sql` 10/10. The catalogue has no `appointments.view` permission, so the call list needs `appointments.manage` **or** `queue.manage` (merge_row's internal `call_list`), with the branch check `call_branch_scope`. Also `reminder_calls.outcome` gains `wrong_number`; a final call outcome is kept against a late `no_answer`; the built-in flag is seeded by `seed_patient_flags` with id `_uuid_v5(org || 'flag' || 'check_phone')` and may be set without `patients.edit`.)**
   - `call_items` adds `absence_id`, `group_key`, outcome "`told | no_answer | wrong_number | could_not_reach | not_needed`", `old_price_minor`, `new_price_minor`;
   - `change` adds `substitute` and `starts_later`;
   - permission lowered to `appointments.view` with a branch-scope check;
   - built-in contact flag key `check_phone`;
   - `set_clinic_rules` accepts `settings.patient_whatsapp` (E.164 or null).
   Apply on dev.
-- [ ] T048 [US3] Add the new `call_items` columns to `powersync/sync-config.yaml` and `lib/core/db/schema.dart`. Map them in `lib/features/call_items/domain/call_item.dart` and `lib/features/call_items/data/local_call_items_datasource.dart`.
-- [ ] T049 [US3] On each decision (T038), open or update the patient's call item, with `group_key = <absence>|<contact>` and the change and prices copied from the decision, in `lib/features/call_items/data/local_call_items_datasource.dart`. Replace the per-booking `source_id = today's day row` with `absence_id` for absence calls (fixes the multi-day source bug, research §0).
-- [ ] T050 [P] [US3] Implement `CallGrouping` (`group`, `changeText`, `script`, `whatsappText`) in `lib/features/call_items/domain/call_grouping.dart`. Move the text helpers from `lib/features/call_items/presentation/call_item_text.dart` into translation-key builders.
-- [ ] T051 [US3] Mark outcomes for a whole group in one transaction, in `lib/features/call_items/data/local_call_items_datasource.dart` and `lib/features/call_items/domain/call_items_usecases.dart`:
+- [X] T048 [US3] Add the new `call_items` columns to `powersync/sync-config.yaml` and `lib/core/db/schema.dart`. Map them in `lib/features/call_items/domain/call_item.dart` and `lib/features/call_items/data/local_call_items_datasource.dart`.
+- [X] T049 [US3] On each decision (T038), open or update the patient's call item, with `group_key = <absence>|<contact>` and the change and prices copied from the decision, in `lib/features/call_items/data/local_call_items_datasource.dart`. Replace the per-booking `source_id = today's day row` with `absence_id` for absence calls (fixes the multi-day source bug, research §0). **(Absence calls leave `source_id` empty; the old "Dr X today" calls are unchanged. "Change choice" closes the booking's open call as `not_needed`; a later choice opens the next round.)**
+- [X] T050 [P] [US3] Implement `CallGrouping` (`group`, `changeText`, `script`, `whatsappText`) in `lib/features/call_items/domain/call_grouping.dart`. Move the text helpers from `lib/features/call_items/presentation/call_item_text.dart` into translation-key builders. **(The rules take a `CallWords` (translate, clock, money); `call_item_text.dart` now delegates to `CallGrouping.itemChange`. Also `whatsappLink`.)**
+- [X] T051 [US3] Mark outcomes for a whole group in one transaction, in `lib/features/call_items/data/local_call_items_datasource.dart` and `lib/features/call_items/domain/call_items_usecases.dart`:
   - one `reminder_calls` attempt per item;
   - `outcome` set; `events` `absence_call_outcome`;
   - Wrong number also writes `contact_flags` `check_phone`.
-- [ ] T052 [US3] Extend the call dialog / list UI (where `showCallDialog` lives under `lib/features/call_items/presentation/`):
+  **(`LocalCallItemsDatasource.markGroup` + `MarkCallGroupUsecase`. Told, Wrong number and Could not reach close the items; "Could not reach" writes no attempt. One `absence_call_outcome` event per mark of the patient.)**
+- [X] T052 [US3] Extend the call dialog / list UI (where `showCallDialog` lives under `lib/features/call_items/presentation/`):
   - one row per patient, with phones, change text, script line and new price;
   - buttons Told, No answer (count, then "Could not reach"), Wrong number (confirm);
   - WhatsApp, only when `settings.patient_whatsapp` is set: `url_launcher` opens `https://wa.me/<patient>?text=…`, without marking told.
-- [ ] T053 [US3] Replace the per-call-item "Do now" lines for absence calls with the two per-absence summaries in `lib/features/desk/domain/duties.dart` and `lib/features/desk/domain/do_now.dart`. Show them to members with `appointments.view` in the branch.
-- [ ] T054 [US3] Add the clinic WhatsApp number field (Settings › Clinic › Patient messages) in `lib/features/settings/presentation/widgets/clinic_rules_sections.dart`. Add a row to the settings search registry `lib/features/settings/presentation/search/settings_search_index.dart`.
-- [ ] T055 [US3] Show the "Check phone" flag on the patient profile header (the existing flags chip row in `lib/features/patients/presentation/`); record M6 in `docs/SUPABASE.md`
+  **(A new side sheet `lib/features/call_items/presentation/absence_call_list_sheet.dart` with `widgets/call_group_tile.dart`, opened by "Call these patients (N)" on the absence screen and by the Desk; the desk `showCallDialog` stays for the other calls.)**
+- [X] T053 [US3] Replace the per-call-item "Do now" lines for absence calls with the two per-absence summaries in `lib/features/desk/domain/duties.dart` and `lib/features/desk/domain/do_now.dart`. Show them to members with `appointments.view` in the branch. **(Members who work the call list (`CallListAccess`); undecided count from `DeskSql.absenceNeeds`. The lines open the absence screen, or its call list (`?calls=1`).)**
+- [X] T054 [US3] Add the clinic WhatsApp number field (Settings › Clinic › Patient messages) in `lib/features/settings/presentation/widgets/clinic_rules_sections.dart`. Add a row to the settings search registry `lib/features/settings/presentation/search/settings_search_index.dart`.
+- [X] T055 [US3] Show the "Check phone" flag on the patient profile header (the existing flags chip row in `lib/features/patients/presentation/`); record M6 in `docs/SUPABASE.md`
 
 **Checkpoint**: Q5 passes; the call list works on two PCs.
 
