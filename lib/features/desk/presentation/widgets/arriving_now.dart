@@ -7,6 +7,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 
 /// Appointments due within this many minutes appear in "Arriving now".
 const int kArrivingWindowMin = 30;
@@ -68,7 +69,7 @@ class ArrivingNow extends StatelessWidget {
               ],
             ),
             title: a.patientName ?? '',
-            subtitle: a.doctorName,
+            subtitle: appointmentDoctorText(a),
             trailing: AppButton(
               key: ValueKey<String>('arrived_${a.id}'),
               label: DeskStrings.deskArrived.tr(),

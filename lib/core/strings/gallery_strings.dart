@@ -48,4 +48,7 @@ abstract class GalleryStrings {
   static const String testTools = 'gallery.test_tools';
   static const String testToolsIntro = 'gallery.test_tools_intro';
   static const String openSpeechTest = 'gallery.open_speech_test';
+  static const String coveredFor = 'gallery.covered_for';
+  static const String ownDoctor = 'gallery.own_doctor';
+  static const String substitute = 'gallery.substitute';
 }

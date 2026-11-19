@@ -72,7 +72,11 @@ void main() {
         left: 2,
       );
       final SameForAllResult r = DecisionPlan.applySameForAll(
-        rows: <AffectedRow>[laser, consult, AffectedRow.fake(id: 'third')],
+        rows: <AffectedRow>[
+          laser,
+          consult,
+          AffectedRow.fake(id: 'third'),
+        ],
         choice: const RowChoice(kind: AbsenceChoiceKind.newTime),
         places: <FreePlace>[evening],
       );
@@ -148,7 +152,7 @@ void main() {
 
   group('attach', () {
     test('a moved booking stays listed at its old place with its choice', () {
-      final AbsenceDecision moved = AbsenceDecision(
+      const AbsenceDecision moved = AbsenceDecision(
         id: 'd0',
         absenceId: 'abs-1',
         branchId: 'br-1',

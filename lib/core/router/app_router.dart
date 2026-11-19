@@ -1795,6 +1795,12 @@ abstract class AppRouter {
     watchOfDoctor: getIt(),
     periods: getIt(),
     watchDoctors: getIt(),
+    decide: getIt(),
+    sameForAll: getIt(),
+    undo: getIt(),
+    substitutes: getIt(),
+    nextPlaces: getIt(),
+    price: getIt(),
   );
 
   /// What the member working now may set up; the setup guide leaves the other pages out.

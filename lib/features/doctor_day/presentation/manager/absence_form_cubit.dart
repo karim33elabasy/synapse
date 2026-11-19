@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/age_util.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/doctor_day/domain/entities/absence_decision.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
+import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
 import 'package:synapse/features/doctor_day/domain/rules/absence_rules.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/absence_usecases.dart';
 import 'package:synapse/features/doctor_day/presentation/absence_actions.dart';
@@ -132,14 +135,53 @@ class AbsenceFormCubit extends Cubit<AbsenceFormState> {
     if (isClosed) {
       return;
     }
-    emit(
-      state.copyWith(
-        doctors: <DoctorEntity>[
-          for (final DoctorEntity d in r.getOrElse(() => const <DoctorEntity>[]))
-            if (d.isActive && d.id != doctor.id) d,
+    final List<DoctorEntity> others = <DoctorEntity>[
+      for (final DoctorEntity d in r.getOrElse(() => const <DoctorEntity>[]))
+        if (d.isActive && d.id != doctor.id) d,
+    ];
+    emit(state.copyWith(doctors: others));
+    // The default substitute is picked among the doctors who can cover him (SubstituteFit, US2):
+    // same specialty, the branch, not away that day; best first.
+    final Either<Failure, Map<String, SubstituteRanking>> fit = await actions.substitutes(
+      params: (
+        absence: AbsenceEntity(
+          id: '',
+          doctorId: doctor.id,
+          fromDate: AgeUtil.toDateText(state.draft.from),
+          toDate: AgeUtil.toDateText(state.draft.to),
+          reason: state.draft.reason,
+        ),
+        rows: <AffectedRow>[
+          AffectedRow(
+            appointmentId: '',
+            doctorId: doctor.id,
+            branchId: branchId,
+            date: AgeUtil.toDateText(state.draft.from),
+            status: 'booked',
+            contactId: '',
+          ),
         ],
       ),
     );
+    if (isClosed) {
+      return;
+    }
+    final List<SubstituteOption> options =
+        fit.getOrElse(() => const <String, SubstituteRanking>{})['']?.options ??
+        const <SubstituteOption>[];
+    if (options.isNotEmpty) {
+      final Map<String, DoctorEntity> by = <String, DoctorEntity>{
+        for (final DoctorEntity d in others) d.id: d,
+      };
+      emit(
+        state.copyWith(
+          doctors: <DoctorEntity>[
+            for (final SubstituteOption o in options)
+              if (by[o.doctorId] != null) by[o.doctorId]!,
+          ],
+        ),
+      );
+    }
   }
 
   void _watchPeriods() {

@@ -17,6 +17,7 @@ import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// What the receptionist chose after the phone call.
@@ -135,7 +136,7 @@ class _CallDialogState extends State<CallDialog> {
         deskClock(a.startsMin!)
       else if (a.bookingNo != null)
         '#${a.bookingNo}',
-      ?a.doctorName,
+      ?appointmentDoctorText(a),
     ].join(' · ');
     return AppDialog(
       key: const ValueKey<String>('call_dialog'),

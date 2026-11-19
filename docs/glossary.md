@@ -3122,3 +3122,45 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.absence.row.walk_in` | من غير حجز | Walk-in |
 | `doctors.absence.list.none` | مفيش غيابات جاية | No absences ahead |
 | `doctors.absence.chip.away` | غايب · {} | Away · {} |
+| `doctors.absence.decided.substitute` | بديل: {} | Substitute: {} |
+| `doctors.absence.decided.new_time` | ميعاد جديد: {} | New time: {} |
+| `doctors.absence.decided.cancel` | اتلغى | Cancelled |
+| `doctors.absence.decided.send_home` | روّح | Sent home |
+| `doctors.absence.row.told` | المريض عرف | Patient told |
+| `doctors.absence.row.old_time_taken` | الميعاد القديم اتحجز | Old time taken |
+| `doctors.absence.row.price` | {} ← {} | {} → {} |
+| `doctors.absence.row.choose` | اختاري | Choose |
+| `doctors.absence.menu.title` | إيه اللي هيحصل مع {}؟ | What happens for {}? |
+| `doctors.absence.menu.substitute` | دكتور تاني يكشف في نفس الميعاد | Another doctor sees the patient at the same time |
+| `doctors.absence.menu.accept` | موافقة | Accept |
+| `doctors.absence.menu.suggested` | مقترح | Suggested |
+| `doctors.absence.menu.not_on_shift` | مش في ميعاده | Not on shift |
+| `doctors.absence.menu.load` | {} محجوز | {} booked |
+| `doctors.absence.menu.no_substitute` | مفيش دكتور بيعمل الخدمة دي في المكان والوقت ده | No doctor offers this service there and then |
+| `doctors.absence.menu.new_time` | ميعاد جديد | New time |
+| `doctors.absence.menu.another_doctor` | دكتور تاني… | Another doctor… |
+| `doctors.absence.menu.no_places` | مفيش مكان فاضي في الأسبوعين الجايين | No free place in the next two weeks |
+| `doctors.absence.menu.cancel` | إلغاء الحجز | Cancel the booking |
+| `doctors.absence.menu.send_home` | يروّح | Send home |
+| `doctors.absence.menu.change` | تغيير الاختيار | Change choice |
+| `doctors.absence.menu.pick_doctor` | اختاري دكتور | Pick a doctor |
+| `doctors.absence.select.day` | تحديد اليوم | Select day |
+| `doctors.absence.select.count` | {} متحدد | {} selected |
+| `doctors.absence.select.same_for_all` | نفس الاختيار للكل | Same for all |
+| `doctors.absence.select.next_free` | أقرب ميعاد فاضي | Next free time |
+| `doctors.absence.result.done` | {} اتعملوا | {} done |
+| `doctors.absence.result.some` | {} اتعملوا، {} مينفعش: {} | {} done, {} not possible: {} |
+| `doctors.absence.why.no_service` | {} مش بيعمل "{}" | {} does not do "{}" |
+| `doctors.absence.why.away` | {} غايب برضه | {} is away too |
+| `doctors.absence.why.no_place` | مفيش مكان فاضي | no free place left |
+| `doctors.absence.why.walk_in` | مش لمريض موجود دلوقتي | not for a patient here now |
+| `doctors.absence.why.not_here` | المريض مش موجود | the patient is not here |
+| `doctors.absence.error.already_decided` | المريض ده اتعمله اختيار قبل كده | This patient already has a choice |
+| `doctors.absence.error.patient_told` | المريض اتبلّغ خلاص، فالاختيار هيفضل زي ما هو | The patient was already told, so the choice stays |
+| `doctors.absence.error.not_reversible` | المريض اللي روّح مينفعش يرجع من هنا | A patient sent home cannot be brought back from here |
+| `doctors.covered_for` | {} (بدل {}) | {} (for {}) |
+| `doctors.absence.select.substitute` | دكتور بديل… | Substitute… |
+| `gallery.covered_for` | مين بيكشف على المريض | Who sees the patient |
+| `gallery.own_doctor` | دكتوره | Own doctor |
+| `gallery.substitute` | بديل | Substitute |
+| `doctors.covering_for` | بدل {} | For {} |

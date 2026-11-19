@@ -41,6 +41,11 @@ Future<bool> showAppConfirm(
   return result ?? false;
 }
 
+/// Opens [builder] (usually an [AppDialog]) over the screen with the app's scrim; returns what the
+/// dialog pops.
+Future<T?> showAppDialog<T>(BuildContext context, {required WidgetBuilder builder}) =>
+    showDialog<T>(context: context, barrierColor: context.colors.scrim, builder: builder);
+
 class AppDialog extends StatelessWidget {
   const AppDialog({required this.title, this.body, this.actions = const <Widget>[], super.key});
 

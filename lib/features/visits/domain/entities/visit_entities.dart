@@ -74,6 +74,7 @@ class VisitSlipEntity extends Equatable {
     required this.services,
     required this.diagnoses,
     this.alertKinds = const <AlertKind>[],
+    this.coveredForName,
   });
 
   final String clinicName;
@@ -89,8 +90,12 @@ class VisitSlipEntity extends Equatable {
   /// Kind words only: a printed slip can be left on a desk, so no alert text goes on it.
   final List<AlertKind> alertKinds;
 
+  /// The absent doctor a substitute sees this patient for (specs/011 R5).
+  final String? coveredForName;
+
   @override
   List<Object?> get props => <Object?>[
+    coveredForName,
     clinicName,
     branchName,
     patientName,

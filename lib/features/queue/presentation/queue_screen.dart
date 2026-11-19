@@ -35,6 +35,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
@@ -361,7 +362,7 @@ class _QueueScreenState extends State<QueueScreen> {
 
   String _arrivalLine(AppointmentEntity a) => <String>[
     if (a.startsMin != null) clockText(a.startsMin!),
-    ?a.doctorName,
+    ?appointmentDoctorText(a),
     ?a.serviceName,
   ].join(' · ');
 
@@ -651,7 +652,11 @@ class _QueueScreenState extends State<QueueScreen> {
           AppListTile(
             key: ValueKey<String>('done_${t.id}'),
             title: ticketLabel(t),
-            subtitle: Text(s.doctorName(t.doctorId), style: context.type.caption),
+            subtitle: CoveredForLabel(
+              doctorName: s.doctorName(t.doctorId),
+              coveredForName: t.coveredForName,
+              style: context.type.caption,
+            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: AppSizes.s8,

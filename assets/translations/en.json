@@ -572,7 +572,10 @@
     "clinic_filled_money": "Money: {} visits, {} invoices, {} payments, {} diagnoses, {} cash moves",
     "test_tools": "Test tools",
     "test_tools_intro": "Pages for trying parts of the app on this PC.",
-    "open_speech_test": "Speech test (calling aloud)"
+    "open_speech_test": "Speech test (calling aloud)",
+    "covered_for": "Who sees the patient",
+    "own_doctor": "Own doctor",
+    "substitute": "Substitute"
   },
   "auth": {
     "errors": {
@@ -1724,7 +1727,11 @@
         "here_now": "Here now",
         "paid": "Paid {}",
         "number": "No. {}",
-        "walk_in": "Walk-in"
+        "walk_in": "Walk-in",
+        "told": "Patient told",
+        "old_time_taken": "Old time taken",
+        "price": "{} → {}",
+        "choose": "Choose"
       },
       "day_count": "{} · {} patients",
       "list": {
@@ -1732,8 +1739,55 @@
       },
       "chip": {
         "away": "Away · {}"
+      },
+      "decided": {
+        "substitute": "Substitute: {}",
+        "new_time": "New time: {}",
+        "cancel": "Cancelled",
+        "send_home": "Sent home"
+      },
+      "menu": {
+        "title": "What happens for {}?",
+        "substitute": "Another doctor sees the patient at the same time",
+        "accept": "Accept",
+        "suggested": "Suggested",
+        "not_on_shift": "Not on shift",
+        "load": "{} booked",
+        "no_substitute": "No doctor offers this service there and then",
+        "new_time": "New time",
+        "another_doctor": "Another doctor…",
+        "no_places": "No free place in the next two weeks",
+        "cancel": "Cancel the booking",
+        "send_home": "Send home",
+        "change": "Change choice",
+        "pick_doctor": "Pick a doctor"
+      },
+      "select": {
+        "day": "Select day",
+        "count": "{} selected",
+        "same_for_all": "Same for all",
+        "next_free": "Next free time",
+        "substitute": "Substitute…"
+      },
+      "result": {
+        "done": "{} done",
+        "some": "{} done, {} not possible: {}"
+      },
+      "why": {
+        "no_service": "{} does not do \"{}\"",
+        "away": "{} is away too",
+        "no_place": "no free place left",
+        "walk_in": "not for a patient here now",
+        "not_here": "the patient is not here"
+      },
+      "error": {
+        "already_decided": "This patient already has a choice",
+        "patient_told": "The patient was already told, so the choice stays",
+        "not_reversible": "A patient sent home cannot be brought back from here"
       }
-    }
+    },
+    "covered_for": "{} (for {})",
+    "covering_for": "For {}"
   },
   "booking": {
     "errors": {

@@ -16,11 +16,14 @@ import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/absence_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_look.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/absence_select_bar.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/affected_row_tile.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/decision_menu.dart';
 
 /// One absence and every booking it touches, grouped by day, here now first (specs/011 US1). The
 /// list is a live query: every PC sees it, and a booking that syncs in later joins it.
@@ -29,7 +32,24 @@ class AbsenceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<AbsenceCubit, AbsenceViewState>(
+    return BlocConsumer<AbsenceCubit, AbsenceViewState>(
+      listenWhen: (AbsenceViewState a, AbsenceViewState b) =>
+          b.outcome != null || b.actionFailure != null,
+      listener: (BuildContext context, AbsenceViewState s) {
+        final AbsenceCubit cubit = context.read<AbsenceCubit>();
+        if (s.outcome != null) {
+          AppToast.show(
+            context,
+            message: sameForAllText(s.outcome!, s.lastChoice, s.doctorNames),
+            tone: s.outcome!.notFit.isEmpty && s.outcome!.failed.isEmpty
+                ? AppTone.success
+                : AppTone.warning,
+          );
+        } else if (s.actionFailure != null) {
+          AppToast.show(context, message: s.actionFailure!.messageKey.tr(), tone: AppTone.danger);
+        }
+        cubit.shown();
+      },
       builder: (BuildContext context, AbsenceViewState s) {
         final AbsenceEntity? a = s.absence;
         if (s.failure != null && a == null) {
@@ -52,6 +72,12 @@ class AbsenceScreen extends StatelessWidget {
             Expanded(
               child: _Body(state: s, absence: a),
             ),
+            if (s.selectedRows.isNotEmpty)
+              AbsenceSelectBar(
+                state: s,
+                cubit: context.read<AbsenceCubit>(),
+                written: absenceWritten(a),
+              ),
           ],
         );
       },
@@ -136,7 +162,7 @@ class _Body extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
             child: AppCard(
               key: ValueKey<String>('absence_day_${day.date}'),
-              child: _Day(day: day, lang: lang, showBranch: severalBranches),
+              child: _Day(day: day, lang: lang, showBranch: severalBranches, state: state),
             ),
           ),
       ],
@@ -145,33 +171,93 @@ class _Body extends StatelessWidget {
 }
 
 class _Day extends StatelessWidget {
-  const _Day({required this.day, required this.lang, required this.showBranch});
+  const _Day({
+    required this.day,
+    required this.lang,
+    required this.showBranch,
+    required this.state,
+  });
 
   final AffectedDay day;
   final String lang;
   final bool showBranch;
+  final AbsenceViewState state;
 
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
+    final AbsenceCubit cubit = context.read<AbsenceCubit>();
+    final bool canDecide = cubit.actions.canDecide && !(state.absence?.isEnded ?? false);
     final DateTime? d = DateTime.tryParse(day.date);
+    final bool open = day.rows.any((AffectedRow r) => r.decision == null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          DoctorsStrings.absDayCount.tr(
-            args: <String>[
-              d == null ? day.date : AppFormat.weekdayDate(d, lang),
-              '${day.rows.length}',
-            ],
-          ),
-          style: context.type.subtitle.copyWith(color: c.textPrimary),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                DoctorsStrings.absDayCount.tr(
+                  args: <String>[
+                    d == null ? day.date : AppFormat.weekdayDate(d, lang),
+                    '${day.rows.length}',
+                  ],
+                ),
+                style: context.type.subtitle.copyWith(color: c.textPrimary),
+              ),
+            ),
+            if (canDecide && open)
+              AppChip(
+                key: ValueKey<String>('absence_select_day_${day.date}'),
+                label: DoctorsStrings.absSelectDay.tr(),
+                onPressed: () => cubit.selectDay(day.date),
+              ),
+          ],
         ),
         for (int i = 0; i < day.rows.length; i++) ...<Widget>[
           if (i > 0) Container(height: 1, color: c.border),
-          AffectedRowTile(row: day.rows[i], showBranch: showBranch),
+          _Tile(row: day.rows[i], showBranch: showBranch, state: state, canDecide: canDecide),
         ],
       ],
     );
   }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.row,
+    required this.showBranch,
+    required this.state,
+    required this.canDecide,
+  });
+
+  final AffectedRow row;
+  final bool showBranch;
+  final AbsenceViewState state;
+  final bool canDecide;
+
+  @override
+  Widget build(BuildContext context) {
+    final AbsenceCubit cubit = context.read<AbsenceCubit>();
+    final AbsenceEntity? a = state.absence;
+    return AffectedRowTile(
+      row: row,
+      showBranch: showBranch,
+      doctorNames: state.doctorNames,
+      selected: state.selected.contains(row.appointmentId),
+      onSelect: canDecide && row.decision == null ? (_) => cubit.toggle(row.appointmentId) : null,
+      onChoose: canDecide && a != null && !state.busy
+          ? () => showDecisionMenu(context, cubit: cubit, row: row, written: absenceWritten(a))
+          : null,
+    );
+  }
+}
+
+/// The words kept on every booking a choice changes ("Doctor absent – sick").
+String absenceWritten(AbsenceEntity a) {
+  final String note = (a.reasonText ?? '').trim();
+  final String out = DoctorsStrings.dayWritten.tr(
+    args: <String>[note.isEmpty ? absenceReasonLabel(a.reason) : note],
+  );
+  return out.length > 200 ? out.substring(0, 200) : out;
 }

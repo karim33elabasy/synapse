@@ -19,6 +19,7 @@ import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_time_field.dart';
 import 'package:synapse/core/widgets/app_week_grid.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/gallery_section.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 
 /// The slice 003 components: money, checkboxes, tabs, searchable choice, reason, time and week grid.
 class CatalogWidgetSections extends StatefulWidget {
@@ -65,6 +66,26 @@ class _CatalogWidgetSectionsState extends State<CatalogWidgetSections> {
                   initial: _price,
                   label: GalleryStrings.price.tr(),
                   onSubmitted: (Money? m) => setState(() => _price = m),
+                ),
+              ),
+            ],
+          ),
+        ),
+        GallerySection(
+          title: GalleryStrings.coveredFor.tr(),
+          child: Wrap(
+            spacing: AppSizes.s24,
+            runSpacing: AppSizes.s16,
+            children: <Widget>[
+              GalleryExample(
+                label: GalleryStrings.ownDoctor.tr(),
+                child: const CoveredForLabel(doctorName: 'Dr Hany Adel'),
+              ),
+              GalleryExample(
+                label: GalleryStrings.substitute.tr(),
+                child: const CoveredForLabel(
+                  doctorName: 'Dr Mona Samir',
+                  coveredForName: 'Dr Hany Adel',
                 ),
               ),
             ],

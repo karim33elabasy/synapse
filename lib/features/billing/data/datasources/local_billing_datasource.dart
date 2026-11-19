@@ -267,6 +267,7 @@ class LocalBillingDatasource implements ArrivalHooks {
     final DbRow? a = await db.getOptional(
       'SELECT a.doctor_id, a.contact_id, a.date, a.starts, d.name AS doctor_name, d.department_id, '
       'c.full_name, c.code, c.alert_kinds, '
+      '(SELECT name FROM ${Tables.doctors} WHERE id = a.covered_for_doctor_id) AS covered_for_name, '
       '(SELECT ticket_no FROM ${Tables.queueTickets} t WHERE t.appointment_id = a.id AND t.deleted_at IS NULL '
       'ORDER BY t.arrived_at DESC LIMIT 1) AS ticket_no, '
       '(SELECT name FROM ${Tables.branches} WHERE id = a.branch_id) AS branch_name '
@@ -305,6 +306,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       services: await top('service'),
       diagnoses: await top('diagnosis'),
       alertKinds: parseAlertKinds(a['alert_kinds']),
+      coveredForName: a['covered_for_name'] as String?,
     );
   }
 

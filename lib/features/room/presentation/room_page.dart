@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/room_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -221,6 +222,13 @@ class _Current extends StatelessWidget {
           key: const ValueKey<String>('room_current'),
           style: context.type.display.copyWith(color: c.textPrimary),
         ),
+        // A substitute sees this patient for the absent doctor (specs/011 R5).
+        if ((p.ticket?.coveredForName ?? '').isNotEmpty)
+          AppStatusChip(
+            key: const ValueKey<String>('room_covered_for'),
+            label: DoctorsStrings.coveringFor.tr(args: <String>[p.ticket!.coveredForName!]),
+            tone: AppTone.info,
+          ),
         if (p.alertKinds.isNotEmpty)
           Text(
             '${RoomStrings.roomAlerts.tr()}: ${p.alertKinds.map((k) => k.value).join(', ')}',

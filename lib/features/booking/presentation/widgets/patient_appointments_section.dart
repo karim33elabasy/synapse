@@ -16,6 +16,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 
 String appointmentStatusLabel(AppointmentStatus s) => switch (s) {
@@ -123,7 +124,7 @@ class PatientAppointmentsSection extends StatelessWidget {
       DateFormat('EEE d MMM', lang).format(DateTime.parse(a.date)),
       if (a.startsMin != null) clockText(a.startsMin!),
     ].join(' · ');
-    final String who = <String>[?a.doctorName, ?a.serviceName].join(' · ');
+    final String who = <String>[?appointmentDoctorText(a), ?a.serviceName].join(' · ');
     return AppListTile(
       key: ValueKey<String>('appointment_${a.id}'),
       title: when,

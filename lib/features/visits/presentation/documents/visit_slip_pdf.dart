@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/visit_strings.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
@@ -71,7 +72,12 @@ abstract class VisitSlipPdf {
             ),
             pw.SizedBox(height: 4),
             pw.Text(<String>[s.patientName, s.patientCode].join(' · ')),
-            pw.Text(<String>[VisitStrings.slipDoctor.tr(), s.doctorName].join(': ')),
+            pw.Text(
+              <String>[
+                VisitStrings.slipDoctor.tr(),
+                coveredForText(s.doctorName, s.coveredForName),
+              ].join(': '),
+            ),
             if (s.alertKinds.isNotEmpty)
               pw.Text(
                 '${VisitStrings.slipAlerts.tr()}: ${AlertStrip.of(alertKinds: s.alertKinds, canSeeDetails: false).kinds.map(alertKindLabel).join(' · ')}',

@@ -157,7 +157,9 @@ void main() {
     expect(row.liveDecision, 'cancel');
 
     final AbsenceDecision keep = await decisions.undo(
-      UndoWrite(params: UndoDecisionParams(member: null, absence: a, row: row)),
+      UndoWrite(
+        params: UndoDecisionParams(member: null, absence: a, row: row),
+      ),
     );
     expect(keep.round, 1);
     final DbRow? again = await t.db.getOptional(

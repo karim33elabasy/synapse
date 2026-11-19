@@ -41,6 +41,7 @@ import 'package:synapse/features/booking/presentation/widgets/away_label.dart';
 import 'package:synapse/features/booking/presentation/widgets/day_grid.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 
@@ -585,7 +586,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
           spacing: AppSizes.s12,
           children: <Widget>[
             AppInfoRow(label: BookingStrings.fieldPatient.tr(), value: a.patientName ?? ''),
-            AppInfoRow(label: BookingStrings.fieldDoctor.tr(), value: a.doctorName ?? ''),
+            AppInfoRow(
+              label: BookingStrings.fieldDoctor.tr(),
+              value: appointmentDoctorText(a) ?? '',
+            ),
             if (a.serviceName != null)
               AppInfoRow(label: BookingStrings.fieldService.tr(), value: a.serviceName!),
             AppInfoRow(label: BookingStrings.fieldTime.tr(), value: '${a.date} · ${_time(a)}'),
@@ -751,7 +755,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
             key: ValueKey<String>('confirm_${a.id}'),
             title: '${_time(a)} · ${a.patientName ?? ''}',
             subtitle: Text(
-              <String>[?a.doctorName, ?a.patientPhone, stateLabel(a.confirmState)].join(' · '),
+              <String>[
+                ?appointmentDoctorText(a),
+                ?a.patientPhone,
+                stateLabel(a.confirmState),
+              ].join(' · '),
               style: context.type.caption,
             ),
             trailing: widget.canManage

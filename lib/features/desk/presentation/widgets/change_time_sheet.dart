@@ -15,6 +15,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 
 /// "Change time" from the phone call: another day and one of the doctor's free times.
 /// Returns true when the booking was moved.
@@ -111,7 +112,7 @@ class _ChangeTimeSheetState extends State<_ChangeTimeSheet> {
           Text(
             <String>[
               widget.appointment.patientName ?? '',
-              ?widget.appointment.doctorName,
+              ?appointmentDoctorText(widget.appointment),
             ].join(' · '),
             style: context.type.subtitle.copyWith(color: c.textPrimary),
           ),
