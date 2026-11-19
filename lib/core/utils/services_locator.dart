@@ -461,6 +461,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchBranchCallItemsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchDoctorDayCallItemsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => OpenCallItemsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchAbsenceCallsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkCallGroupUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordCallTryUsecase(repo: getIt()));
   getIt.registerLazySingleton<RoomRepository>(
     () => RoomRepositoryImpl(

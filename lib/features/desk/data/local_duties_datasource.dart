@@ -87,6 +87,15 @@ class LocalDutiesDatasource {
                     ),
                 ],
           callItems: CallItemsSql.items(latest['items']!, latest['tries']!, now: clock.now()),
+          absenceNeeds: <AbsenceNeed>[
+            for (final DbRow r in latest['needs']!)
+              AbsenceNeed(
+                absenceId: r['absence_id']! as String,
+                doctorId: (r['doctor_id'] as String?) ?? '',
+                doctorName: (r['doctor_name'] as String?) ?? '',
+                undecided: (r['n'] as num?)?.toInt() ?? 0,
+              ),
+          ],
         ),
       );
     }
@@ -133,6 +142,8 @@ class LocalDutiesDatasource {
       final String from = ScheduleModel.formatDate(day.subtract(const Duration(days: 2)));
       listen('items', CallItemsSql.openOfBranch, <Object?>[branchId, from]);
       listen('tries', CallItemsSql.triesOfBranch, <Object?>[branchId, from]);
+      // specs/011 R16: the absences with patients still without a choice.
+      listen('needs', DeskSql.absenceNeeds, <Object?>[today, branchId, today]);
     };
     out.onCancel = () async {
       for (final StreamSubscription<List<DbRow>> s in subs.values) {
@@ -150,6 +161,7 @@ class LocalDutiesDatasource {
     'tasks',
     'items',
     'tries',
+    'needs',
   };
 
   /// Keeps one call attempt: who phoned, when, what came of it.

@@ -21,6 +21,12 @@ enum DoNowKind {
   /// A manager approved taking the difference of a moved patient now.
   collectDifference('collect_difference'),
 
+  /// specs/011 R16: "N patients need a decision about Dr X's absence" (one line per absence).
+  absenceDecide('absence_decide'),
+
+  /// specs/011 R16: "Call N patients about Dr X's absence" (one line per absence).
+  absenceCalls('absence_calls'),
+
   /// Tell a patient what changed (the doctor is not available): a synced call item.
   changeCall('change_call'),
 
@@ -63,6 +69,12 @@ enum DoNowAction {
 
   /// Run a money step a manager approved (give back, or take the difference) in one tap.
   finishMoney,
+
+  /// Open an absence's list to decide for its patients (specs/011).
+  openAbsence,
+
+  /// Open an absence's call list (specs/011).
+  openCalls,
 }
 
 class DoNowItem {
@@ -78,6 +90,7 @@ class DoNowItem {
     this.overdue = false,
     this.detail,
     this.date,
+    this.count,
   });
 
   final DoNowKind kind;
@@ -103,6 +116,9 @@ class DoNowItem {
 
   /// The booking's day (yyyy-MM-dd) when it is not today (reminder calls).
   final String? date;
+
+  /// How many patients a summary line stands for (an absence's decisions or calls).
+  final int? count;
 
   /// Stable: the same cause keeps the same id, so the list does not flicker.
   String get id => '${kind.value}:$subjectId';

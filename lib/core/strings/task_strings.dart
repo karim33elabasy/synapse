@@ -96,4 +96,21 @@ abstract class TaskStrings {
   static const String changeCallNowCancelled = 'tasks.calls.now_cancelled';
   static const String changeCallNowHome = 'tasks.calls.now_home';
   static const String changeCallWas = 'tasks.calls.was';
+  static const String callChCancelled = 'tasks.calls.ch_cancelled';
+  static const String callChSubstitute = 'tasks.calls.ch_substitute';
+  static const String callChStartsLater = 'tasks.calls.ch_starts_later';
+  static const String callChMovedDoctor = 'tasks.calls.ch_moved_doctor';
+  static const String callNewPrice = 'tasks.calls.new_price';
+  static const String callScript = 'tasks.calls.script';
+  static const String callNoAnswerN = 'tasks.calls.no_answer_n';
+  static const String callCouldNotReach = 'tasks.calls.could_not_reach';
+  static const String callWrongNumber = 'tasks.calls.wrong_number';
+  static const String callWrongNumberAsk = 'tasks.calls.wrong_number_ask';
+  static const String callWrongNumberYes = 'tasks.calls.wrong_number_yes';
+  static const String callWhatsapp = 'tasks.calls.whatsapp';
+  static const String callStateToCall = 'tasks.calls.state_to_call';
+  static const String callStateNotNeeded = 'tasks.calls.state_not_needed';
+  static const String callListTitle = 'tasks.calls.list_title';
+  static const String callListHint = 'tasks.calls.list_hint';
+  static const String callListEmpty = 'tasks.calls.list_empty';
 }

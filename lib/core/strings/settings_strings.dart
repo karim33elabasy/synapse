@@ -176,4 +176,10 @@ abstract class SettingsStrings {
   static const String notHereOption = 'settings.not_here.option';
   static const String notHereSave = 'settings.not_here.save';
   static const String searchNoResults = 'settings.search.no_results';
+  static const String patientMsgTitle = 'settings.patient_msg.title';
+  static const String patientMsgIntro = 'settings.patient_msg.intro';
+  static const String patientMsgLabel = 'settings.patient_msg.label';
+  static const String patientMsgHint = 'settings.patient_msg.hint';
+  static const String patientMsgBad = 'settings.patient_msg.bad';
+  static const String patientMsgSave = 'settings.patient_msg.save';
 }

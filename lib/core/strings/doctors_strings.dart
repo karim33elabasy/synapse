@@ -336,4 +336,5 @@ abstract class DoctorsStrings {
   static const String coveredFor = 'doctors.covered_for';
   static const String absAllSubstitute = 'doctors.absence.select.substitute';
   static const String coveringFor = 'doctors.covering_for';
+  static const String absCallThese = 'doctors.absence.screen.call_these';
 }

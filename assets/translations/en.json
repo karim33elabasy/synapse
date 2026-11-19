@@ -998,6 +998,14 @@
     },
     "search": {
       "no_results": "No setting matches that. Try another word."
+    },
+    "patient_msg": {
+      "title": "Patient messages",
+      "intro": "With the clinic's WhatsApp number, each call about a change offers a ready WhatsApp message. It opens in this PC's WhatsApp; nothing is sent by itself.",
+      "label": "Clinic WhatsApp number",
+      "hint": "With the country code, for example +201001234567. Empty: no WhatsApp button.",
+      "bad": "Write the number with the country code, for example +201001234567.",
+      "save": "Save number"
     }
   },
   "sync": {
@@ -1715,7 +1723,8 @@
       "screen": {
         "title": "Absence of {}",
         "range": "{} to {}",
-        "window": "{}, {} to {}"
+        "window": "{}, {} to {}",
+        "call_these": "Call these patients ({})"
       },
       "state": {
         "needs": "Decisions needed",
@@ -3513,7 +3522,11 @@
       "empty": "Nothing to do now",
       "finish_refund": "Finish refund for {}",
       "collect_difference": "Collect difference from {}",
-      "money_approved": "A manager said yes"
+      "money_approved": "A manager said yes",
+      "absence_decide": "{} patients need a decision about {}'s absence",
+      "absence_decide_one": "1 patient needs a decision about {}'s absence",
+      "absence_calls": "Call {} patients about {}'s absence",
+      "absence_calls_one": "Call 1 patient about {}'s absence"
     },
     "show_all": "Show all",
     "day_strip": "Today",
@@ -3864,7 +3877,24 @@
       "change_not_changed": "Not changed: book the patient again",
       "now_cancelled": "Cancelled",
       "now_home": "Sent home",
-      "was": "Was: {}"
+      "was": "Was: {}",
+      "ch_cancelled": "Cancelled: {} is away",
+      "ch_substitute": "{} sees you instead of {}, same time and number",
+      "ch_starts_later": "{} starts at {}",
+      "ch_moved_doctor": "Moved to {} with {}",
+      "new_price": "New price: {} (was {}).",
+      "script": "Hello {}, this is the clinic: {} is away on {}. {}",
+      "no_answer_n": "No answer ({})",
+      "could_not_reach": "Could not reach",
+      "wrong_number": "Wrong number",
+      "wrong_number_ask": "Is {}'s number wrong? The call ends and the patient's file shows \"Check phone\".",
+      "wrong_number_yes": "Yes, wrong number",
+      "whatsapp": "WhatsApp",
+      "state_to_call": "To call",
+      "state_not_needed": "Not needed",
+      "list_title": "Calls about {}'s absence",
+      "list_hint": "One row per patient: read the line, then mark what happened. A mark on any PC counts everywhere.",
+      "list_empty": "No calls yet: they appear once a choice is saved."
     },
     "reminders": {
       "title": "Reminder calls",
