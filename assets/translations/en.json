@@ -2048,6 +2048,12 @@
         "follow_up": "Follow-up",
         "loyal": "Loyal patient",
         "doctor_request": "Doctor's request"
+      },
+      "expense_reverse": {
+        "entered_by_mistake": "Entered by mistake",
+        "wrong_amount": "Wrong amount",
+        "wrong_item": "Wrong item",
+        "money_returned": "The money came back"
       }
     },
     "calendar": {
@@ -3555,7 +3561,11 @@
       "days_back": "Applies when old records are changed: how far back this role may go.",
       "approve": "Applies to approval requests: the biggest discount this role can approve.",
       "branches": "Where this role can approve requests and set booking policies."
-    }
+    },
+    "limit_expense": "Most per expense without approval",
+    "info_expense": "An expense above this amount needs a manager's approval: a PIN on the same PC or a request. Leave it empty or 0 for no limit.",
+    "desc_expense": "In the clinic's currency; empty or 0 means no limit",
+    "expense_no_limit": "no limit"
   },
   "approvals": {
     "title": "Approvals",
@@ -4485,6 +4495,10 @@
       "licence_ending": {
         "title": "Licence ending soon",
         "desc": "A week before the licence ends, for whoever manages it."
+      },
+      "expense_due": {
+        "title": "{} is due: {}",
+        "desc": "A monthly bill whose day has come. Nothing is paid by itself."
       }
     },
     "steps": {
@@ -4516,7 +4530,8 @@
       "call_doctor": "Call {}: {} minutes late",
       "open_sync_issues": "{} changes need a decision",
       "check_internet": "No internet for {} hours: check the connection",
-      "renew_licence": "The licence ends in {} days"
+      "renew_licence": "The licence ends in {} days",
+      "record_expense": "Record {}: {}"
     },
     "hints": {
       "practice_register": "Press New patient and write any name, for example \"Practice patient\".",
@@ -4564,7 +4579,8 @@
       "att_reminder_call": "A reminder call the clinic asked for.",
       "att_task": "A task given to you or your role.",
       "att_confirm_tomorrow": "Tomorrow's booking is not confirmed yet; a call cuts no-shows.",
-      "att_cash_not_opened": "A fee is due but the drawer is closed."
+      "att_cash_not_opened": "A fee is due but the drawer is closed.",
+      "record_expense": "Opens the expense form filled in from the monthly bill. Change the amount if the bill differs."
     },
     "close": {
       "waiting_title": "{} patients are still waiting",
@@ -4590,7 +4606,8 @@
         "patient_arrived": "Patient arrived",
         "patient_left": "Patient left",
         "doctor_absent": "Doctor not available",
-        "doctor_late": "Doctor late"
+        "doctor_late": "Doctor late",
+        "expense_due": "A monthly bill is due"
       },
       "numbers": "Times and warnings",
       "numbers_help": "When the desk is told about a long wait, the end of the day, a PC offline or a doctor late.",
@@ -4626,7 +4643,41 @@
       "title": "This month"
     },
     "settings": {
-      "title": "Expenses"
+      "title": "Expenses",
+      "intro": "The clinic's expense items, its monthly bills and the options.",
+      "home_desc": "Expense items, monthly bills, VAT and reasons to reverse",
+      "read_only": "Only members who manage expenses can change these.",
+      "saved": "Saved",
+      "categories": "Expense items",
+      "categories_desc": "What each expense was for. Drag a row to change the order.",
+      "categories_help": "Every expense picks one item, and the month page totals expenses by item. An item is never deleted: turn it off and past expenses keep it.",
+      "desk": "Reception may use",
+      "desk_help": "Shown as a quick choice when reception pays petty cash from the drawer, like tea or cleaning.",
+      "on": "In use",
+      "on_help": "Turned off, the item is no longer offered for new expenses. Past expenses and the month page still show it.",
+      "off": "Off",
+      "rename": "Rename",
+      "add_category": "Add item",
+      "new_category": "New expense item",
+      "name_ar": "Name in Arabic",
+      "name_en": "Name in English",
+      "name_help": "Up to 40 letters. Write at least one of the two names.",
+      "save_name": "Save item",
+      "empty": "No expense items yet.",
+      "drag": "Drag to change the order",
+      "options": "Options",
+      "options_desc": "What the full expense form asks for, and the reasons to reverse an expense.",
+      "record_vat": "Record VAT on expenses",
+      "record_vat_help": "Adds \"VAT included\" and the supplier's tax number to the full form, and a VAT total on the month page. Useful in Saudi Arabia, the Emirates, Bahrain and Oman.",
+      "record_vat_desc": "Shows the VAT fields on the full expense form",
+      "save_options": "Save options",
+      "needs_internet": "The options are saved over the internet. Connect to change them; items and bills save without it.",
+      "options_clinic_only": "Only members who can change the clinic settings can change these.",
+      "vat_on": "VAT on expenses is recorded.",
+      "vat_off": "VAT on expenses is not recorded.",
+      "reasons": "Reasons to reverse an expense",
+      "reasons_help": "Offered when someone reverses an expense recorded by mistake. A reason can also be typed.",
+      "reasons_desc": "Shown when an expense is reversed"
     },
     "err": {
       "category_name": "Write a name of up to 40 letters.",
@@ -4635,6 +4686,92 @@
       "reason": "Write why, in up to 200 letters.",
       "already_reversed": "This expense was already reversed.",
       "template": "Check the amount, the day (1–28 or the last day) and the lengths."
+    },
+    "templates": {
+      "title": "Monthly bills",
+      "desc": "Rent, salaries and bills that repeat. When due they show on the expenses screen and in Next steps.",
+      "help": "A bill shows as due from its day until it is recorded that month. Nothing is paid by itself: one tap records it with every field filled, still changeable.",
+      "add": "Add monthly bill",
+      "edit": "Edit",
+      "pause": "Pause",
+      "resume": "Resume",
+      "paused": "Paused",
+      "empty": "No monthly bills yet.",
+      "day_n": "Day {}",
+      "last_day": "Last day",
+      "next_due": "Next due {}",
+      "new_title": "New monthly bill",
+      "edit_title": "Edit the monthly bill",
+      "category": "Item",
+      "category_help": "What the bill is for, like rent or internet.",
+      "amount": "Usual amount",
+      "amount_help": "Filled in when it is recorded. It can be changed each time.",
+      "account": "Paid from",
+      "account_help": "The account this bill is usually paid from, like the bank.",
+      "paid_to": "Paid to",
+      "paid_to_help": "Who gets the money, like the landlord or the internet company. Up to 80 letters.",
+      "note": "Note",
+      "note_help": "Anything worth knowing when it is paid. Up to 300 letters.",
+      "day": "Due on",
+      "day_help": "The day of the month it is due, 1 to 28. Pick \"Last day\" for the end of every month.",
+      "active": "In use",
+      "active_help": "A paused bill never shows as due.",
+      "save": "Save bill",
+      "choose": "Choose",
+      "why_category": "Choose the item",
+      "why_amount": "Write the usual amount",
+      "why_account": "Choose the account",
+      "due_title": "Due",
+      "due_help": "Monthly bills whose day has come and that were not recorded this month.",
+      "due_since": "Due since {} days",
+      "due_today": "Due today",
+      "record": "Record"
+    },
+    "form": {
+      "title": "Add an expense",
+      "title_template": "Record {}",
+      "close": "Close",
+      "category": "What it was for",
+      "category_help": "The expense item. The month page totals expenses by item.",
+      "amount": "Amount",
+      "amount_help": "What was paid, in the clinic's currency. Above your limit it needs a manager's approval.",
+      "account": "Paid from",
+      "account_help": "This PC's drawer, or the safe, the bank, the owner or a wallet when your role may use them. A drawer expense lowers the drawer's expected cash.",
+      "this_drawer": "This PC's drawer",
+      "no_day": "This PC's cash day is closed. Open it to pay from the drawer.",
+      "open_day": "Open the day",
+      "date": "Date",
+      "date_help": "The day it was paid: today, or a few days back when your role allows it (7 days at most).",
+      "date_today": "Today",
+      "paid_to": "Paid to",
+      "paid_to_help": "Who got the money, like a supplier or an employee. Up to 80 letters.",
+      "note": "Note",
+      "note_help": "Anything that explains the expense. Up to 300 letters.",
+      "reference": "Reference number",
+      "reference_help": "The transfer or bill number, so it can be found later. Up to 40 letters.",
+      "doctor": "For a doctor",
+      "doctor_help": "For a lab or material bill of one doctor. It will show on the doctor's account.",
+      "no_doctor": "No doctor",
+      "vat": "VAT included",
+      "vat_help": "The VAT inside the amount, from 0 to the amount. Leave it empty when the bill shows none.",
+      "tax_no": "Supplier tax number",
+      "tax_no_help": "As printed on the supplier's bill. Up to 30 letters.",
+      "use_amount": "Use this amount from now on",
+      "use_amount_help": "Changes the monthly bill's usual amount to this one. Left off, only this expense uses it.",
+      "optional": "optional",
+      "save": "Save expense",
+      "ask": "Ask for approval (limit {})",
+      "saved": "Expense saved",
+      "not_allowed": "Your role can't record expenses. Ask the owner.",
+      "why_category": "Choose what it was for",
+      "why_amount": "Write the amount",
+      "why_account": "Choose where it was paid from",
+      "why_too_long": "One of the texts is too long",
+      "why_date": "Pick a date your role allows",
+      "why_vat": "VAT must be from 0 to the amount",
+      "why_loading": "Loading the accounts",
+      "accounts_today": "Expenses today",
+      "accounts_today_desc": "Paid today from the safe, the bank, the owner or a wallet, from this PC's data"
     }
   }
 }

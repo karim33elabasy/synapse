@@ -111,6 +111,8 @@ import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
+import 'package:synapse/features/expenses/presentation/manager/expense_settings_cubit.dart';
+import 'package:synapse/features/expenses/presentation/settings/expense_settings_screen.dart';
 import 'package:synapse/features/guide/presentation/manager/guided_steps_settings_cubit.dart';
 import 'package:synapse/features/guide/presentation/settings/guided_steps_settings_screen.dart';
 import 'package:synapse/features/guide/presentation/manager/help_cubit.dart';
@@ -469,6 +471,9 @@ abstract class AppRouter {
                             watchMoney: getIt(),
                             watchPractice: getIt(),
                             practising: PracticeSandbox.active.value,
+                            watchExpenseTemplates: getIt(),
+                            watchRecordedTemplates: getIt(),
+                            watchExpenseCategories: getIt(),
                             now: () => getIt<ClockService>().now(),
                           );
                           return cubit;
@@ -668,6 +673,7 @@ abstract class AppRouter {
                       canReview: lock && _can(c, Permission.billingReview),
                       canViewAudit: lock && _can(c, Permission.adminViewAuditLog),
                       canBookingSettings: lock && _can(c, Permission.bookingSettings),
+                      canExpenses: lock && _canExpenses(c),
                     );
                   },
                 ),
@@ -1050,6 +1056,45 @@ abstract class AppRouter {
                             setDestination: getIt(),
                           ),
                           child: const MoneySettingsScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'expenses',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_canExpenses(c)) {
+                          return const NotFoundScreen();
+                        }
+                        final CurrentMember? m = lock ? _currentMember(c) : null;
+                        return BlocProvider<ExpenseSettingsCubit>(
+                          create: (_) => ExpenseSettingsCubit(
+                            member: m,
+                            branchId: getIt<CurrentIdentity>().branchId,
+                            now: () => getIt<ClockService>().now().toLocal(),
+                            watchCategories: getIt(),
+                            saveCategoryUsecase: getIt(),
+                            reorderUsecase: getIt(),
+                            watchTemplates: getIt(),
+                            watchRecorded: getIt(),
+                            saveTemplateUsecase: getIt(),
+                            watchAccounts: getIt(),
+                            watchRecordVat: getIt(),
+                            watchRules: getIt(),
+                            saveRules: getIt(),
+                          )..start(),
+                          child: ExpenseSettingsScreen(
+                            canManage:
+                                !lock ||
+                                _can(c, Permission.expensesManage) ||
+                                m?.roleKey == RoleKey.owner,
+                            canEditClinic: !lock || _can(c, Permission.settingsClinic),
+                            now: () => getIt<ClockService>().now().toLocal(),
+                          ),
                         );
                       },
                     ),
@@ -1800,6 +1845,15 @@ abstract class AppRouter {
     }
     return AppRoutes.room;
   }
+
+  /// Settings › Expenses is offered to whoever records, manages or oversees money (read-only
+  /// without `expenses.manage`, specs/014 US2).
+  static bool _canExpenses(BuildContext c) =>
+      _currentMember(c)?.roleKey == RoleKey.owner ||
+      _can(c, Permission.expensesRecord) ||
+      _can(c, Permission.expensesManage) ||
+      _can(c, Permission.cashOversee) ||
+      _can(c, Permission.settingsClinic);
 
   static CurrentMember? _currentMember(BuildContext context) {
     final SessionState s = context.read<SessionBloc>().state;

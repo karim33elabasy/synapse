@@ -23,6 +23,9 @@ abstract class GuideKeys {
   static const String doctorLate = 'doctor_late';
   static const String practice = 'practice';
 
+  /// Monthly bills whose day has come and that were not recorded this month (specs/014 US4).
+  static const String expensesDue = 'expense_templates_due';
+
   /// `attention:<DoNowKind.value>`: one subject per item of the desk's attention list.
   static const String attentionPrefix = 'attention:';
 
@@ -35,7 +38,7 @@ abstract class GuideKeys {
     dayEnd,
     pcOffline,
     licenceEnding, //
-    syncSetAside, doctorLate, practice,
+    syncSetAside, doctorLate, practice, expensesDue,
   };
 
   static bool isTrigger(String k) =>
@@ -58,6 +61,7 @@ abstract class GuideKeys {
     'practice_called',
     'practice_visit', //
     'practice_paid', 'practice_ended', //
+    'expense_recorded_this_month',
   };
 
   static bool isCondition(String k) => conditions.contains(k);
@@ -85,6 +89,7 @@ abstract class GuideKeys {
     'practice_new_patient',
     'practice_book', //
     'practice_queue', 'practice_desk', 'practice_collect', 'start_for_real', //
+    'record_expense',
   };
 
   /// Named values a text can show.

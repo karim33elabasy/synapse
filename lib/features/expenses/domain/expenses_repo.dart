@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/expenses/domain/account_expense_total.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expense_filter.dart';
 import 'package:synapse/features/expenses/domain/rules/month_summary.dart';
@@ -70,4 +71,6 @@ abstract class ExpensesRepo {
   Stream<Either<Failure, List<MonthMoneyRow>>> watchMonthRows(String fromDay, String toDay);
 
   Stream<Either<Failure, bool>> watchRecordVat();
+
+  Stream<Either<Failure, List<AccountExpenseTotal>>> watchAccountTotals(String day);
 }

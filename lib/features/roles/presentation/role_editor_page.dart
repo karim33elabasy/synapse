@@ -9,6 +9,7 @@ import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/roles/data/datasources/local_roles_datasource.dart';
@@ -30,11 +31,12 @@ class RoleEditorPage extends StatefulWidget {
 }
 
 class _Loaded {
-  const _Loaded(this.role, this.branches, this.mode);
+  const _Loaded(this.role, this.branches, this.mode, this.currency);
 
   final Role? role;
   final List<BranchEntity> branches;
   final DiscountLimitMode mode;
+  final CurrencyCode currency;
 }
 
 class _RoleEditorPageState extends State<RoleEditorPage> {
@@ -48,6 +50,9 @@ class _RoleEditorPageState extends State<RoleEditorPage> {
     final DiscountLimitMode mode = rules.fold(
       (Failure _) => DiscountLimitMode.percent,
       (ClinicRules r) => r.approval.discountLimitMode,
+    );
+    final CurrencyCode currency = CurrencyCode.of(
+      rules.fold((Failure _) => 'EGP', (ClinicRules r) => r.currency),
     );
     Role? role;
     if (widget.roleId != 'new') {
@@ -66,7 +71,7 @@ class _RoleEditorPageState extends State<RoleEditorPage> {
         return null;
       }
     }
-    return _Loaded(role, branches, mode);
+    return _Loaded(role, branches, mode, currency);
   }
 
   @override
@@ -87,7 +92,7 @@ class _RoleEditorPageState extends State<RoleEditorPage> {
       }
       return BlocProvider<RoleEditorCubit>(
         create: (_) => RoleEditorCubit(original: d.role, save: getIt()),
-        child: RoleEditorScreen(branches: d.branches, mode: d.mode),
+        child: RoleEditorScreen(branches: d.branches, mode: d.mode, currency: d.currency),
       );
     },
   );

@@ -655,6 +655,7 @@ class RoleMoney extends Equatable {
     required this.key,
     required this.permissions,
     required this.maxDiscountPct,
+    this.maxExpenseMinor,
   });
 
   final String roleId;
@@ -668,10 +669,13 @@ class RoleMoney extends Equatable {
   /// Null means no limit.
   final int? maxDiscountPct;
 
+  /// The most per expense without approval (specs/014); null or 0 means no limit.
+  final int? maxExpenseMinor;
+
   bool has(String permission) => permissions.contains(permission);
 
   @override
-  List<Object?> get props => <Object?>[roleId, key, permissions, maxDiscountPct];
+  List<Object?> get props => <Object?>[roleId, key, permissions, maxDiscountPct, maxExpenseMinor];
 }
 
 /// A diagnosis of the clinic's list (catalog item of kind `diagnosis`).

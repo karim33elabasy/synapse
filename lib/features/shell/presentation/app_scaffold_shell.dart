@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_app_strip.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -121,6 +122,12 @@ class AppScaffoldShell extends StatelessWidget {
       if (s.member.can(Permission.billingReview)) SettingsSearchAccess.review,
       if (s.member.can(Permission.adminViewAuditLog)) SettingsSearchAccess.audit,
       if (s.member.can(Permission.bookingSettings)) SettingsSearchAccess.booking,
+      if (s.member.roleKey == RoleKey.owner ||
+          s.member.can(Permission.expensesRecord) ||
+          s.member.can(Permission.expensesManage) ||
+          s.member.can(Permission.cashOversee) ||
+          s.member.can(Permission.settingsClinic))
+        SettingsSearchAccess.expenses,
     };
   }
 

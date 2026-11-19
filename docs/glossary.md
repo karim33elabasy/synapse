@@ -3687,3 +3687,132 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `expenses.err.reason` | اكتبي السبب، لحد 200 حرف. | Write why, in up to 200 letters. |
 | `expenses.err.already_reversed` | المصروف ده اتعكس قبل كده. | This expense was already reversed. |
 | `expenses.err.template` | راجعي المبلغ واليوم (1–28 أو آخر يوم) وطول الكلام. | Check the amount, the day (1–28 or the last day) and the lengths. |
+| `expenses.settings.intro` | بنود مصروفات العيادة، والفواتير الشهرية، والاختيارات. | The clinic's expense items, its monthly bills and the options. |
+| `expenses.settings.home_desc` | بنود المصروفات، والفواتير الشهرية، والضريبة، وأسباب العكس | Expense items, monthly bills, VAT and reasons to reverse |
+| `expenses.settings.read_only` | اللي بيديروا المصروفات بس يقدروا يغيّروا الحاجات دي. | Only members who manage expenses can change these. |
+| `expenses.settings.saved` | اتحفظ | Saved |
+| `expenses.settings.categories` | بنود المصروفات | Expense items |
+| `expenses.settings.categories_desc` | كل مصروف اتصرف على إيه. اسحبي السطر عشان تغيّري الترتيب. | What each expense was for. Drag a row to change the order. |
+| `expenses.settings.categories_help` | كل مصروف بيختار بند واحد، وصفحة الشهر بتجمع المصروفات حسب البند. البند مبيتمسحش: اقفليه والمصروفات القديمة تفضل عليه. | Every expense picks one item, and the month page totals expenses by item. An item is never deleted: turn it off and past expenses keep it. |
+| `expenses.settings.desk` | الاستقبال تقدر تستخدمه | Reception may use |
+| `expenses.settings.desk_help` | بيظهر كاختيار سريع لما الاستقبال تصرف نثرية من الدرج، زي الشاي أو النظافة. | Shown as a quick choice when reception pays petty cash from the drawer, like tea or cleaning. |
+| `expenses.settings.on` | شغّال | In use |
+| `expenses.settings.on_help` | لو اتقفل، البند مش هيظهر للمصروفات الجديدة. المصروفات القديمة وصفحة الشهر لسه بتعرضه. | Turned off, the item is no longer offered for new expenses. Past expenses and the month page still show it. |
+| `expenses.settings.off` | مقفول | Off |
+| `expenses.settings.rename` | تغيير الاسم | Rename |
+| `expenses.settings.add_category` | إضافة بند | Add item |
+| `expenses.settings.new_category` | بند مصروفات جديد | New expense item |
+| `expenses.settings.name_ar` | الاسم بالعربي | Name in Arabic |
+| `expenses.settings.name_en` | الاسم بالإنجليزي | Name in English |
+| `expenses.settings.name_help` | لحد 40 حرف. اكتبي اسم واحد على الأقل من الاتنين. | Up to 40 letters. Write at least one of the two names. |
+| `expenses.settings.save_name` | حفظ البند | Save item |
+| `expenses.settings.empty` | لسه مفيش بنود مصروفات. | No expense items yet. |
+| `expenses.settings.drag` | اسحبي عشان تغيّري الترتيب | Drag to change the order |
+| `expenses.settings.options` | الاختيارات | Options |
+| `expenses.settings.options_desc` | الفورم الكامل للمصروف بيسأل عن إيه، وأسباب عكس المصروف. | What the full expense form asks for, and the reasons to reverse an expense. |
+| `expenses.settings.record_vat` | تسجيل ضريبة القيمة المضافة على المصروفات | Record VAT on expenses |
+| `expenses.settings.record_vat_help` | بيضيف "الضريبة جوه المبلغ" والرقم الضريبي للمورد في الفورم الكامل، وإجمالي الضريبة في صفحة الشهر. مفيد في السعودية والإمارات والبحرين وعمان. | Adds "VAT included" and the supplier's tax number to the full form, and a VAT total on the month page. Useful in Saudi Arabia, the Emirates, Bahrain and Oman. |
+| `expenses.settings.record_vat_desc` | بيظهر خانات الضريبة في الفورم الكامل للمصروف | Shows the VAT fields on the full expense form |
+| `expenses.settings.save_options` | حفظ الاختيارات | Save options |
+| `expenses.settings.needs_internet` | الاختيارات بتتحفظ على الإنترنت. اتصلي عشان تغيّريها؛ البنود والفواتير بتتحفظ من غيره. | The options are saved over the internet. Connect to change them; items and bills save without it. |
+| `expenses.settings.options_clinic_only` | اللي يقدروا يغيّروا إعدادات العيادة بس يقدروا يغيّروا دول. | Only members who can change the clinic settings can change these. |
+| `expenses.settings.vat_on` | ضريبة المصروفات بتتسجل. | VAT on expenses is recorded. |
+| `expenses.settings.vat_off` | ضريبة المصروفات مش بتتسجل. | VAT on expenses is not recorded. |
+| `expenses.settings.reasons` | أسباب عكس المصروف | Reasons to reverse an expense |
+| `expenses.settings.reasons_help` | بتظهر لما حد يعكس مصروف اتسجل غلط. ممكن كمان يكتب السبب بنفسه. | Offered when someone reverses an expense recorded by mistake. A reason can also be typed. |
+| `expenses.settings.reasons_desc` | بتظهر لما المصروف يتعكس | Shown when an expense is reversed |
+| `booking.reasons.expense_reverse.entered_by_mistake` | اتسجل بالغلط | Entered by mistake |
+| `booking.reasons.expense_reverse.wrong_amount` | المبلغ غلط | Wrong amount |
+| `booking.reasons.expense_reverse.wrong_item` | البند غلط | Wrong item |
+| `booking.reasons.expense_reverse.money_returned` | الفلوس رجعت | The money came back |
+| `expenses.templates.title` | الفواتير الشهرية | Monthly bills |
+| `expenses.templates.desc` | الإيجار والمرتبات والفواتير اللي بتتكرر. لما ييجي ميعادها بتظهر في شاشة المصروفات وفي الخطوات الجاية. | Rent, salaries and bills that repeat. When due they show on the expenses screen and in Next steps. |
+| `expenses.templates.help` | الفاتورة بتظهر مستحقة من يومها لحد ما تتسجل الشهر ده. مفيش حاجة بتتدفع لوحدها: ضغطة واحدة بتسجلها وكل الخانات متملية، وتقدري تغيّريها. | A bill shows as due from its day until it is recorded that month. Nothing is paid by itself: one tap records it with every field filled, still changeable. |
+| `expenses.templates.add` | إضافة فاتورة شهرية | Add monthly bill |
+| `expenses.templates.edit` | تعديل | Edit |
+| `expenses.templates.pause` | إيقاف مؤقت | Pause |
+| `expenses.templates.resume` | تشغيل تاني | Resume |
+| `expenses.templates.paused` | متوقفة | Paused |
+| `expenses.templates.empty` | لسه مفيش فواتير شهرية. | No monthly bills yet. |
+| `expenses.templates.day_n` | يوم {} | Day {} |
+| `expenses.templates.last_day` | آخر يوم | Last day |
+| `expenses.templates.next_due` | الميعاد الجاي {} | Next due {} |
+| `expenses.templates.new_title` | فاتورة شهرية جديدة | New monthly bill |
+| `expenses.templates.edit_title` | تعديل الفاتورة الشهرية | Edit the monthly bill |
+| `expenses.templates.category` | البند | Item |
+| `expenses.templates.category_help` | الفاتورة دي على إيه، زي الإيجار أو النت. | What the bill is for, like rent or internet. |
+| `expenses.templates.amount` | المبلغ المعتاد | Usual amount |
+| `expenses.templates.amount_help` | بيتكتب لوحده وقت التسجيل، وممكن يتغيّر كل مرة. | Filled in when it is recorded. It can be changed each time. |
+| `expenses.templates.account` | بتتدفع من | Paid from |
+| `expenses.templates.account_help` | الحساب اللي الفاتورة دي بتتدفع منه عادة، زي البنك. | The account this bill is usually paid from, like the bank. |
+| `expenses.templates.paid_to` | بتتدفع لمين | Paid to |
+| `expenses.templates.paid_to_help` | مين بياخد الفلوس، زي صاحب الشقة أو شركة النت. لحد 80 حرف. | Who gets the money, like the landlord or the internet company. Up to 80 letters. |
+| `expenses.templates.note` | ملاحظة | Note |
+| `expenses.templates.note_help` | أي حاجة مهمة وقت الدفع. لحد 300 حرف. | Anything worth knowing when it is paid. Up to 300 letters. |
+| `expenses.templates.day` | ميعادها يوم | Due on |
+| `expenses.templates.day_help` | يوم الشهر اللي بتستحق فيه، من 1 لـ 28. اختاري "آخر يوم" لآخر كل شهر. | The day of the month it is due, 1 to 28. Pick "Last day" for the end of every month. |
+| `expenses.templates.active` | شغّالة | In use |
+| `expenses.templates.active_help` | الفاتورة المتوقفة عمرها ما بتظهر مستحقة. | A paused bill never shows as due. |
+| `expenses.templates.save` | حفظ الفاتورة | Save bill |
+| `expenses.templates.choose` | اختاري | Choose |
+| `expenses.templates.why_category` | اختاري البند | Choose the item |
+| `expenses.templates.why_amount` | اكتبي المبلغ المعتاد | Write the usual amount |
+| `expenses.templates.why_account` | اختاري الحساب | Choose the account |
+| `expenses.templates.due_title` | مستحق | Due |
+| `expenses.templates.due_help` | فواتير شهرية جه ميعادها ولسه متسجلتش الشهر ده. | Monthly bills whose day has come and that were not recorded this month. |
+| `expenses.templates.due_since` | مستحقة من {} يوم | Due since {} days |
+| `expenses.templates.due_today` | مستحقة النهارده | Due today |
+| `expenses.templates.record` | تسجيل | Record |
+| `expenses.form.title` | إضافة مصروف | Add an expense |
+| `expenses.form.title_template` | تسجيل {} | Record {} |
+| `expenses.form.close` | قفل | Close |
+| `expenses.form.category` | اتصرف على إيه | What it was for |
+| `expenses.form.category_help` | بند المصروف. صفحة الشهر بتجمع المصروفات حسب البند. | The expense item. The month page totals expenses by item. |
+| `expenses.form.amount` | المبلغ | Amount |
+| `expenses.form.amount_help` | اللي اتدفع، بعملة العيادة. لو فوق الحد بتاعك محتاج موافقة مدير. | What was paid, in the clinic's currency. Above your limit it needs a manager's approval. |
+| `expenses.form.account` | اتدفع من | Paid from |
+| `expenses.form.account_help` | درج الجهاز ده، أو الخزنة أو البنك أو صاحب العيادة أو محفظة لو دورك يسمح. مصروف الدرج بيقلل الفلوس المتوقعة في الدرج. | This PC's drawer, or the safe, the bank, the owner or a wallet when your role may use them. A drawer expense lowers the drawer's expected cash. |
+| `expenses.form.this_drawer` | درج الجهاز ده | This PC's drawer |
+| `expenses.form.no_day` | يوم الخزنة على الجهاز ده مقفول. افتحيه عشان تدفعي من الدرج. | This PC's cash day is closed. Open it to pay from the drawer. |
+| `expenses.form.open_day` | افتحي اليوم | Open the day |
+| `expenses.form.date` | التاريخ | Date |
+| `expenses.form.date_help` | يوم الدفع: النهارده، أو كام يوم فاتوا لو دورك يسمح (7 أيام بالكتير). | The day it was paid: today, or a few days back when your role allows it (7 days at most). |
+| `expenses.form.date_today` | النهارده | Today |
+| `expenses.form.paid_to` | اتدفع لمين | Paid to |
+| `expenses.form.paid_to_help` | مين خد الفلوس، زي مورد أو موظف. لحد 80 حرف. | Who got the money, like a supplier or an employee. Up to 80 letters. |
+| `expenses.form.note` | ملاحظة | Note |
+| `expenses.form.note_help` | أي حاجة بتوضح المصروف. لحد 300 حرف. | Anything that explains the expense. Up to 300 letters. |
+| `expenses.form.reference` | الرقم المرجعي | Reference number |
+| `expenses.form.reference_help` | رقم التحويل أو الفاتورة، عشان يتلاقي بعدين. لحد 40 حرف. | The transfer or bill number, so it can be found later. Up to 40 letters. |
+| `expenses.form.doctor` | لدكتور | For a doctor |
+| `expenses.form.doctor_help` | لفاتورة معمل أو خامات تخص دكتور واحد. هتظهر في حساب الدكتور. | For a lab or material bill of one doctor. It will show on the doctor's account. |
+| `expenses.form.no_doctor` | من غير دكتور | No doctor |
+| `expenses.form.vat` | الضريبة جوه المبلغ | VAT included |
+| `expenses.form.vat_help` | الضريبة اللي جوه المبلغ، من 0 لحد المبلغ. سيبيها فاضية لو الفاتورة مفيهاش ضريبة. | The VAT inside the amount, from 0 to the amount. Leave it empty when the bill shows none. |
+| `expenses.form.tax_no` | الرقم الضريبي للمورد | Supplier tax number |
+| `expenses.form.tax_no_help` | زي ما هو مكتوب على فاتورة المورد. لحد 30 حرف. | As printed on the supplier's bill. Up to 30 letters. |
+| `expenses.form.use_amount` | استخدمي المبلغ ده من هنا ورايح | Use this amount from now on |
+| `expenses.form.use_amount_help` | بيغيّر المبلغ المعتاد للفاتورة الشهرية للمبلغ ده. لو مش متعلّم، المصروف ده بس هو اللي بياخده. | Changes the monthly bill's usual amount to this one. Left off, only this expense uses it. |
+| `expenses.form.optional` | اختياري | optional |
+| `expenses.form.save` | حفظ المصروف | Save expense |
+| `expenses.form.ask` | اطلبي موافقة (الحد {}) | Ask for approval (limit {}) |
+| `expenses.form.saved` | المصروف اتحفظ | Expense saved |
+| `expenses.form.not_allowed` | دورك مش بيسمح بتسجيل مصروفات. اسألي صاحب العيادة. | Your role can't record expenses. Ask the owner. |
+| `expenses.form.why_category` | اختاري اتصرف على إيه | Choose what it was for |
+| `expenses.form.why_amount` | اكتبي المبلغ | Write the amount |
+| `expenses.form.why_account` | اختاري اتدفع منين | Choose where it was paid from |
+| `expenses.form.why_too_long` | فيه كلام أطول من المسموح | One of the texts is too long |
+| `expenses.form.why_date` | اختاري تاريخ دورك يسمح بيه | Pick a date your role allows |
+| `expenses.form.why_vat` | الضريبة لازم تكون من 0 لحد المبلغ | VAT must be from 0 to the amount |
+| `expenses.form.why_loading` | بنحمّل الحسابات | Loading the accounts |
+| `expenses.form.accounts_today` | مصروفات النهارده | Expenses today |
+| `expenses.form.accounts_today_desc` | اللي اتدفع النهارده من الخزنة أو البنك أو صاحب العيادة أو محفظة، من بيانات الجهاز ده | Paid today from the safe, the bank, the owner or a wallet, from this PC's data |
+| `guide.flows.expense_due.title` | {} مستحق: {} | {} is due: {} |
+| `guide.flows.expense_due.desc` | فاتورة شهرية جه ميعادها. مفيش حاجة بتتدفع لوحدها. | A monthly bill whose day has come. Nothing is paid by itself. |
+| `guide.steps.record_expense` | سجّلي {}: {} | Record {}: {} |
+| `guide.hints.record_expense` | بيفتح فورم المصروف متملي من الفاتورة الشهرية. غيّري المبلغ لو الفاتورة مختلفة. | Opens the expense form filled in from the monthly bill. Change the amount if the bill differs. |
+| `guide.settings.names.expense_due` | فاتورة شهرية مستحقة | A monthly bill is due |
+| `roles.limit_expense` | أقصى مبلغ للمصروف من غير موافقة | Most per expense without approval |
+| `roles.info_expense` | المصروف اللي فوق المبلغ ده محتاج موافقة مدير: رقم سري على نفس الجهاز أو طلب. سيبيه فاضي أو 0 من غير حد. | An expense above this amount needs a manager's approval: a PIN on the same PC or a request. Leave it empty or 0 for no limit. |
+| `roles.desc_expense` | بعملة العيادة؛ فاضي أو 0 يعني من غير حد | In the clinic's currency; empty or 0 means no limit |
+| `roles.expense_no_limit` | من غير حد | no limit |

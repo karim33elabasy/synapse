@@ -10,6 +10,7 @@ import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
@@ -27,10 +28,18 @@ enum _Tab { permissions, limits }
 
 /// Create or edit one role: name, permission groups, limits. Saving shows a summary first.
 class RoleEditorScreen extends StatefulWidget {
-  const RoleEditorScreen({required this.branches, required this.mode, super.key});
+  const RoleEditorScreen({
+    required this.branches,
+    required this.mode,
+    this.currency = const CurrencyCode('EGP', 2),
+    super.key,
+  });
 
   final List<BranchEntity> branches;
   final DiscountLimitMode mode;
+
+  /// The clinic's currency (the expense limit is typed in it).
+  final CurrencyCode currency;
 
   @override
   State<RoleEditorScreen> createState() => _RoleEditorScreenState();
@@ -150,6 +159,7 @@ class _RoleEditorScreenState extends State<RoleEditorScreen> {
                       onChanged: cubit.setLimits,
                       branches: widget.branches,
                       mode: widget.mode,
+                      currency: widget.currency,
                       canApprove: s.permissions.contains('admin.approve_requests'),
                       enabled: !locked,
                       errorKey: s.limits.validate(),

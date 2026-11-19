@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/expenses/domain/account_expense_total.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expense_filter.dart';
 import 'package:synapse/features/expenses/domain/expenses_repo.dart';
@@ -194,4 +195,14 @@ class WatchRecordVatUsecase extends StreamUsecase<bool, NoParams> {
 
   @override
   Stream<Either<Failure, bool>> call({required NoParams params}) => repo.watchRecordVat();
+}
+
+/// Today's expenses per non-drawer account (`yyyy-MM-dd`), for the account totals (FR-015).
+class WatchAccountExpensesUsecase extends StreamUsecase<List<AccountExpenseTotal>, String> {
+  const WatchAccountExpensesUsecase({required this.repo});
+
+  final ExpensesRepo repo;
+
+  @override
+  Stream<Either<Failure, List<AccountExpenseTotal>>> call({required String params}) => repo.watchAccountTotals(params);
 }

@@ -127,6 +127,7 @@ class GuideFacts extends Equatable {
     this.openSyncIssues = 0,
     this.lateDoctors = const <GuideLateDoctor>[],
     this.practice,
+    this.dueExpenses = const <({String id, String name, int amountMinor})>[],
     this.settings = const GuideSettings(),
     this.marks = const <String, GuideMark>{},
     this.access = const GuideAccess(),
@@ -159,6 +160,10 @@ class GuideFacts extends Equatable {
   final int openSyncIssues;
   final List<GuideLateDoctor> lateDoctors;
   final GuidePracticeFacts? practice;
+
+  /// Monthly expense bills due now and not recorded this month (specs/014 US4): template id, its
+  /// name (item and payee) and the usual amount.
+  final List<({String id, String name, int amountMinor})> dueExpenses;
   final GuideSettings settings;
   final Map<String, GuideMark> marks;
   final GuideAccess access;
@@ -181,6 +186,7 @@ class GuideFacts extends Equatable {
     openSyncIssues,
     lateDoctors,
     practice,
+    dueExpenses,
     settings,
     marks,
     access,

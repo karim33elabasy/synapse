@@ -15,6 +15,7 @@ import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
@@ -29,8 +30,12 @@ import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/widgets/day_panel.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
+import 'package:synapse/features/expenses/domain/expense_entities.dart';
+import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
+import 'package:synapse/features/expenses/presentation/expense_form_sheet.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_facts.dart';
+import 'package:synapse/features/guide/domain/registry/guide_triggers.dart';
 import 'package:synapse/features/guide/presentation/close_day_check.dart';
 import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
 import 'package:synapse/features/guide/presentation/next_steps_panel.dart';
@@ -90,6 +95,7 @@ class _NextStepsHostState extends State<NextStepsHost> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _cubit.language(context.locale.languageCode);
     _feedAccess();
     _feedDesk();
     _feedSync();
@@ -241,12 +247,27 @@ class _NextStepsHostState extends State<NextStepsHost> {
       case 'start_for_real':
         _cubit.practiceEnded();
         await PracticeLauncher.startForReal();
+      case 'record_expense':
+        await _recordExpense(GuideTriggers.expenseTemplateOf(s));
       case 'tick':
         break;
     }
     // A step the data cannot confirm is ticked once its action has been started.
     if (step.manual && mounted) {
       await _cubit.mark(card, step);
+    }
+  }
+
+  /// Opens the full expense form filled in from the due monthly bill (specs/014 US4).
+  Future<void> _recordExpense(String templateId) async {
+    if (!getIt.isRegistered<WatchExpenseTemplatesUsecase>()) {
+      return;
+    }
+    final ExpenseTemplate? t = (await getIt<WatchExpenseTemplatesUsecase>()(
+      params: const NoParams(),
+    ).first).fold((_) => null, (List<ExpenseTemplate> l) => l.where((ExpenseTemplate x) => x.id == templateId).firstOrNull);
+    if (t != null && mounted) {
+      await openExpenseForm(context, template: t);
     }
   }
 

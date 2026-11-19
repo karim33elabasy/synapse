@@ -137,6 +137,21 @@ abstract class GuideTriggers {
           return const <GuideSubject>[];
         }
         return <GuideSubject>[GuideSubject(id: 'practice', since: f.now, branchId: f.branchId)];
+      case GuideKeys.expensesDue:
+        // Shown only to members who can record it (FR-017); one card per bill and month.
+        if (!f.access.can('expenses.record')) {
+          return const <GuideSubject>[];
+        }
+        return <GuideSubject>[
+          for (final ({String id, String name, int amountMinor}) e in f.dueExpenses)
+            GuideSubject(
+              id: '${e.id}$expenseSubjectSeparator${_month(f.now)}',
+              since: f.now,
+              branchId: f.branchId,
+              amountMinor: e.amountMinor,
+              values: <String, String>{'name': e.name, 'amount': f.money(e.amountMinor)},
+            ),
+        ];
     }
     return const <GuideSubject>[];
   }
@@ -214,6 +229,17 @@ abstract class GuideTriggers {
   static int _openCalls(GuideFacts f) => f.attention
       .where((DoNowItem i) => i.kind == DoNowKind.reminderCall || i.kind == DoNowKind.changeCall)
       .length;
+
+  /// Between a bill's template id and the month in an `expense_due` subject id.
+  static const String expenseSubjectSeparator = '@';
+
+  /// The template id an `expense_due` subject names.
+  static String expenseTemplateOf(GuideSubject s) => s.id.split(expenseSubjectSeparator).first;
+
+  static String _month(DateTime t) {
+    final DateTime d = t.toLocal();
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}';
+  }
 
   static String _day(DateTime t) {
     final DateTime d = t.toLocal();

@@ -6,6 +6,7 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/expenses_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
+import 'package:synapse/features/expenses/domain/account_expense_total.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expense_filter.dart';
 import 'package:synapse/features/expenses/domain/rules/month_summary.dart';
@@ -334,6 +335,26 @@ class LocalExpensesDatasource {
               categoryId: r['category_id'] as String?,
               vatMinor: (r['vat_minor'] as num?)?.toInt() ?? 0,
               refund: _bool(r['refund']),
+            ),
+        ],
+      );
+
+  /// Expenses per non-drawer account on [day] (`yyyy-MM-dd`), net of reversals (FR-015).
+  Stream<List<AccountExpenseTotal>> watchAccountTotals(String day) => db
+      .watch(
+        'SELECT a.id, a.kind, a.name_i18n, SUM(e.amount_minor) AS total FROM ${Tables.expenses} e '
+        "JOIN cash_accounts a ON a.id = e.account_id WHERE e.spent_at = ? AND a.kind <> 'drawer' "
+        'GROUP BY a.id, a.kind, a.name_i18n HAVING SUM(e.amount_minor) <> 0 ORDER BY a.kind, a.id',
+        parameters: <Object?>[day],
+      )
+      .map(
+        (List<DbRow> rows) => <AccountExpenseTotal>[
+          for (final DbRow r in rows)
+            AccountExpenseTotal(
+              accountId: r['id']! as String,
+              kind: (r['kind'] as String?) ?? 'safe',
+              name: _accountName(r),
+              totalMinor: (r['total'] as num?)?.toInt() ?? 0,
             ),
         ],
       );
