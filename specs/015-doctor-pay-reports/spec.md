@@ -315,7 +315,7 @@ compared with last month.
   or month as set.
 - **FR-012**: A line MAY carry a second earner (assistant, anaesthetist) with their own fixed amount or percent.
 - **FR-013**: Earnings MUST be worked out the same way on every PC and on the server, so offline work and sync never
-  change a number. Every earning row is insert-only; corrections are new rows with a reason.
+  change a number. Every earning is an insert-only row that keeps the rule it was worked out under; corrections are new rows with a reason.
 
 **Payouts, advances, adjustments**
 
