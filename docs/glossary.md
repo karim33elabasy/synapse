@@ -3604,3 +3604,44 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `guide.hints.att_task` | مهمة متكلّفة بيها إنتي أو دورك. | A task given to you or your role. |
 | `guide.hints.att_confirm_tomorrow` | حجز بكرة لسه ما اتأكدش، والمكالمة بتقلل الغياب. | Tomorrow's booking is not confirmed yet; a call cuts no-shows. |
 | `guide.hints.att_cash_not_opened` | فيه كشف مستحق والدرج مقفول. | A fee is due but the drawer is closed. |
+| `guide.settings.title` | الخطوات المرشدة | Guided steps |
+| `guide.settings.home_desc` | الخطوات اللي بتظهر للاستقبال، وإمتى التنبيهات تظهر. | Which steps the desk is shown, and when warnings appear. |
+| `guide.settings.intro` | اقفلي اللي عيادتك مش بتعمله. الخطوات الإجبارية بتفضل شغالة. | Turn off what your clinic does not do. Required steps stay on. |
+| `guide.settings.flows` | الكروت على الاستقبال | Cards on the desk |
+| `guide.settings.flows_help` | كل كارت بيمشّي الاستقبال في شغلانة واحدة. الكارت أو الخطوة المقفولة بتختفي من كل الأجهزة بعد المزامنة. | Each card guides the desk through one job. A card or step turned off is hidden on every PC after sync. |
+| `guide.settings.flow_on` | إظهار الكارت ده | Show this card |
+| `guide.settings.always_on` | شغالة دايمًا: {} | Always on: {} |
+| `guide.settings.card_always_on` | الكارت ده بيظهر دايمًا. | This card is always shown. |
+| `guide.settings.reason_money` | الفلوس لازم تتحصّل دايمًا | money must always be taken |
+| `guide.settings.reason_open` | يوم الخزنة لازم يتفتح | the cash day must be opened |
+| `guide.settings.reason_close` | اليوم لازم يتقفل | the day must be closed |
+| `guide.settings.reason_absence` | كل عيان لازم يعرف | every patient must be told |
+| `guide.settings.names.patient_arrived` | العيان وصل | Patient arrived |
+| `guide.settings.names.patient_left` | العيان خرج | Patient left |
+| `guide.settings.names.doctor_absent` | الدكتور مش موجود | Doctor not available |
+| `guide.settings.names.doctor_late` | الدكتور متأخر | Doctor late |
+| `guide.settings.numbers` | المواعيد والتنبيهات | Times and warnings |
+| `guide.settings.numbers_help` | إمتى الاستقبال يتنبّه لانتظار طويل، أو آخر اليوم، أو جهاز من غير نت، أو دكتور متأخر. | When the desk is told about a long wait, the end of the day, a PC offline or a doctor late. |
+| `guide.settings.range_min` | من {} لـ {} دقيقة. | From {} to {} minutes. |
+| `guide.settings.range_h` | من {} لـ {} ساعة. | From {} to {} hours. |
+| `guide.settings.long_wait` | انتظار طويل (بالدقايق) | Long wait (minutes) |
+| `guide.settings.long_wait_desc` | العيان اللي يستنى أكتر من كده بيتعلّم عليه. فاضي: إعداد كل دكتور. | A patient waiting longer is flagged. Empty: each doctor's own setting. |
+| `guide.settings.close_warn` | تنبيه آخر اليوم (دقايق قبل القفل) | End of day warning (minutes before closing) |
+| `guide.settings.close_warn_desc` | إمتى كارت آخر اليوم يظهر. | When the End of day card appears. |
+| `guide.settings.close_at` | ميعاد القفل | Closing time |
+| `guide.settings.close_at_desc` | اختياري. فاضي: من مواعيد الدكاترة. | Optional. Empty: from the doctors' hours. |
+| `guide.settings.offline_warn` | تنبيه قطع النت (بالساعات) | Offline warning (hours) |
+| `guide.settings.offline_warn_desc` | عدد الساعات من غير اتصال بالعيادة قبل ما الجهاز ينبّه. | Hours without reaching the clinic before a PC warns. |
+| `guide.settings.doctor_late` | تأخير الدكتور (بالدقايق) | Doctor late (minutes) |
+| `guide.settings.doctor_late_desc` | الدقايق بعد بداية الفترة قبل ما الدكتور يتحسب متأخر. | Minutes after a period starts before a doctor counts as late. |
+| `guide.settings.invalid` | اكتبي رقم في المدى المكتوب. | Enter a number in the range shown. |
+| `guide.settings.preview` | شكل الكارت | Preview |
+| `guide.settings.preview_desc` | كارت وصول العيان للعيادة دي، بعيان وهمي. | The Patient arrived card for this clinic, with a pretend patient. |
+| `guide.settings.preview_none` | مفيش خطوات هتظهر. | No steps would show. |
+| `guide.settings.sample_patient` | أحمد | Ahmed |
+| `guide.settings.sample_doctor` | د. هاني | Dr Hany |
+| `guide.settings.sample_colleague` | منى | Mona |
+| `guide.settings.sample_amount` | 300 جنيه | 300 EGP |
+| `guide.settings.offline` | محتاج نت. اللي غيرتيه محفوظ. | Needs the internet. What you changed is kept. |
+| `guide.settings.read_only` | اللي يقدر يغيّر إعدادات العيادة بس هو اللي يعدّل الصفحة دي. | Only someone who can change clinic settings can edit this page. |
+| `guide.settings.saved` | الخطوات المرشدة اتحفظت | Guided steps saved |
