@@ -127,11 +127,11 @@ select is((select count(*) from public.expenses)::int, 0, '7: a member of anothe
 -- 8. merge_row on categories without expenses.manage.
 set local request.jwt.claims to '{"sub":"a1000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select throws_ok($$ select public.merge_row('expense_categories', gen_random_uuid(), 'PUT', jsonb_build_object(
-  'org_id', pg_temp.f('orgA'), 'name_ar', 'شاي', 'name_en', 'Tea', 'sort', 99), now()) $$,
+  'org_id', pg_temp.f('orgA'), 'name_i18n', jsonb_build_object('ar', 'شاي', 'en', 'Tea'), 'sort', 99), now()) $$,
   'P0001', 'not_allowed', '8: a receptionist cannot add a category');
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
 select lives_ok($$ select public.merge_row('expense_categories', gen_random_uuid(), 'PUT', jsonb_build_object(
-  'org_id', pg_temp.f('orgA'), 'name_ar', 'شاي', 'name_en', 'Tea', 'sort', 99), now()) $$,
+  'org_id', pg_temp.f('orgA'), 'name_i18n', jsonb_build_object('ar', 'شاي', 'en', 'Tea'), 'sort', 99), now()) $$,
   '8: the Owner adds a category');
 
 select * from finish();
