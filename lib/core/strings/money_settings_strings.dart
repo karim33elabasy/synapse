@@ -102,4 +102,22 @@ abstract class MoneySettingsStrings {
   static const String descLogo = 'money_settings.desc.logo';
   static const String descShowBalance = 'money_settings.desc.show_balance';
   static const String descShowListPrice = 'money_settings.desc.show_list_price';
+  static const String destLabel = 'money_settings.dest.label';
+  static const String destHelp = 'money_settings.dest.help';
+  static const String destNone = 'money_settings.dest.none';
+  static const String destAdd = 'money_settings.dest.add';
+  static const String destRecommended = 'money_settings.dest.recommended';
+  static const String cashLine = 'money_settings.dest.cash_line';
+  static const String methodsQuestion = 'money_settings.page.methods_question';
+  static const String methodsQuestionDesc = 'money_settings.page.methods_desc';
+  static const String addAnother = 'money_settings.page.add_another';
+  static const String cashAlwaysOn = 'money_settings.page.cash_always_on';
+  static const String feeDueQuestion = 'money_settings.page.fee_due_question';
+  static const String feeDueDesc = 'money_settings.page.fee_due_desc';
+  static const String feeRecommended = 'money_settings.page.fee_recommended';
+  static const String accountsTitle = 'money_settings.accounts.title';
+  static const String accountsDesc = 'money_settings.accounts.desc';
+  static const String accountsEmpty = 'money_settings.accounts.empty';
+  static const String accountsRefresh = 'money_settings.accounts.refresh';
+  static const String ruleAccountMismatch = 'money_settings.review.account_mismatch';
 }

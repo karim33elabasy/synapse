@@ -1,5 +1,7 @@
+import 'package:dartz/dartz.dart' show Either;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 
@@ -11,6 +13,7 @@ class CashFactory {
     required this.printClosing,
     required this.watchDays,
     required this.loadDay,
+    this.loadAccountTotals,
     this.canManage = false,
     this.canOversee = false,
   });
@@ -24,6 +27,9 @@ class CashFactory {
   /// The recent cash days (every PC for the owner, this PC's otherwise).
   final Stream<List<CashDayView>> Function(bool allPcs) watchDays;
   final Future<CashDayView?> Function(String dayId) loadDay;
+
+  /// Online: today's non-cash money per account (specs/012 R9); null hides the section.
+  final Future<Either<Failure, List<AccountMoney>>> Function()? loadAccountTotals;
 
   /// `cash.manage`: open, close, transfer.
   final bool canManage;

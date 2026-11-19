@@ -255,7 +255,7 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
     final SaveAccountParams? p = await showDialog<SaveAccountParams>(
       context: context,
       barrierColor: context.colors.scrim,
-      builder: (_) => const _DestinationDialog(),
+      builder: (_) => const CashAccountDialog(),
     );
     if (p != null) {
       await cubit.saveDestination(p);
@@ -263,15 +263,19 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
   }
 }
 
-class _DestinationDialog extends StatefulWidget {
-  const _DestinationDialog();
+/// Adds a money account (bank, safe, owner, wallet). Pops the [SaveAccountParams] to save.
+class CashAccountDialog extends StatefulWidget {
+  const CashAccountDialog({this.initialKind = 'bank', super.key});
+
+  /// The kind chosen when the dialog opens (the recommended one for a payment method).
+  final String initialKind;
 
   @override
-  State<_DestinationDialog> createState() => _DestinationDialogState();
+  State<CashAccountDialog> createState() => _CashAccountDialogState();
 }
 
-class _DestinationDialogState extends State<_DestinationDialog> {
-  String _kind = 'bank';
+class _CashAccountDialogState extends State<CashAccountDialog> {
+  late String _kind = widget.initialKind;
   String _ar = '';
   String _en = '';
 

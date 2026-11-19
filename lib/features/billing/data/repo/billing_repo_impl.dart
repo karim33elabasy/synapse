@@ -114,6 +114,13 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
       execute(() => datasource.savePaymentMethod(params));
 
   @override
+  Future<Either<Failure, Unit>> setMethodDestination(SetMethodDestinationParams params) =>
+      execute(() async {
+        await datasource.setMethodDestination(params);
+        return unit;
+      });
+
+  @override
   Future<Either<Failure, Unit>> reorderPaymentMethods(List<String> orderedIds) => execute(() async {
     await datasource.reorderPaymentMethods(orderedIds);
     return unit;

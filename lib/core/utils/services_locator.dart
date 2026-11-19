@@ -112,6 +112,7 @@ import 'package:synapse/features/call_items/data/call_items_repo_impl.dart';
 import 'package:synapse/features/call_items/data/local_call_items_datasource.dart';
 import 'package:synapse/features/call_items/domain/call_items_repo.dart';
 import 'package:synapse/features/call_items/domain/call_items_usecases.dart';
+import 'package:synapse/features/cash/data/datasources/account_money_remote.dart';
 import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
 import 'package:synapse/features/cash/data/repo/cash_repo_impl.dart';
 import 'package:synapse/features/cash/domain/repo/cash_repo.dart';
@@ -692,8 +693,13 @@ void registerDependencies({
   getIt.registerLazySingleton(() => TickStepUsecase(repo: getIt()));
   // Cash day (slice 006)
   getIt.registerLazySingleton<CashRepo>(
-    () => CashRepoImpl(datasource: getIt(), logo: getIt<LogoCache>()),
+    () => CashRepoImpl(
+      datasource: getIt(),
+      logo: getIt<LogoCache>(),
+      accountMoney: SupabaseAccountMoneyRemote(pool: getIt()),
+    ),
   );
+  getIt.registerLazySingleton(() => LoadAccountTotalsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchOpenDayUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchCashDaysUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadCashDayUsecase(repo: getIt()));
@@ -733,6 +739,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchMoneySettingsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchRolesMoneyUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SavePaymentMethodUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetMethodDestinationUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ReorderPaymentMethodsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveRoleMoneyUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => BuildReceiptUsecase(repo: getIt()));

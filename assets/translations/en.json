@@ -2914,6 +2914,32 @@
       "logo": "Printed on receipts and on the cash day closing report.",
       "show_balance": "Printed on the receipt: what the patient still owes.",
       "show_list_price": "Printed on the receipt when a service was charged a different price."
+    },
+    "dest": {
+      "label": "Where does this money go?",
+      "help": "Card, InstaPay, wallet and transfer money never goes into the drawer. Choose the account it lands in, so the account totals show it and the cash day counts only cash.",
+      "none": "Not chosen yet",
+      "add": "+ Add account",
+      "recommended": "Recommended: {}",
+      "cash_line": "Cash goes to the drawer of the PC that takes it. Each PC has its own day."
+    },
+    "page": {
+      "methods_question": "How do patients pay you?",
+      "methods_desc": "Tick the ways your clinic takes money. Cash is always on. You can change this any time in Settings › Money and receipts.",
+      "add_another": "Add another",
+      "cash_always_on": "Always on",
+      "fee_due_question": "When does the patient pay?",
+      "fee_due_desc": "On arrival: reception takes the fee when the patient checks in. After the visit: the fee is taken when the visit is recorded.",
+      "fee_recommended": "{} (recommended)"
+    },
+    "accounts": {
+      "title": "Money in the accounts today",
+      "desc": "Card, InstaPay, wallet and transfer money, by the account it went to. Cash is in each PC's cash day.",
+      "empty": "No money went to an account today.",
+      "refresh": "Refresh"
+    },
+    "review": {
+      "account_mismatch": "Went to an account that is not this method's account"
     }
   },
   "visits": {

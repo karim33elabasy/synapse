@@ -133,3 +133,13 @@ class SaveCashAccountUsecase extends MainUsecase<String, CashActing<SaveAccountP
   Future<Either<Failure, String>> call({required CashActing<SaveAccountParams> params}) =>
       _needs(params.member, Permission.settingsClinic, () => repo.saveAccount(params.params));
 }
+
+/// The owner's account totals for today (non-cash money by where it went). Online only.
+class LoadAccountTotalsUsecase extends MainUsecase<List<AccountMoney>, CashActing<NoParams>> {
+  const LoadAccountTotalsUsecase({required this.repo});
+  final CashRepo repo;
+
+  @override
+  Future<Either<Failure, List<AccountMoney>>> call({required CashActing<NoParams> params}) =>
+      _needs(params.member, Permission.cashOversee, repo.accountTotalsToday);
+}

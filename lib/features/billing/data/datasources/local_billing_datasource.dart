@@ -3,16 +3,19 @@ import 'dart:convert';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
+import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
 import 'package:synapse/core/db/open_cash_day.dart';
 import 'package:synapse/core/db/queue_step_log.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/features/billing/data/datasources/billing_sql.dart';
 import 'package:synapse/features/billing/data/models/billing_models.dart';
@@ -337,12 +340,24 @@ class LocalBillingDatasource implements ArrivalHooks {
         if (p.nameEn.trim().isNotEmpty) 'en': p.nameEn.trim(),
       };
       String id;
-      if (p.id == null) {
+      // A suggested method (specs/012 T080) that exists already is changed, never added twice.
+      final DbRow? same = p.id == null && p.code != null
+          ? await tx.getOptional(
+              'SELECT id FROM ${Tables.paymentMethods} WHERE code = ? AND deleted_at IS NULL',
+              <Object?>[p.code],
+            )
+          : null;
+      final String? existingId = p.id ?? same?['id'] as String?;
+      if (existingId == null) {
         final DbRow? max = await tx.getOptional(
           'SELECT COALESCE(MAX(sort), -1) AS m FROM ${Tables.paymentMethods}',
         );
-        final String code = 'c_${_uuid.v4().replaceAll('-', '').substring(0, 8)}';
+        final String code = p.code != null && _customCode.hasMatch(p.code!)
+            ? p.code!
+            : 'c_${_uuid.v4().replaceAll('-', '').substring(0, 8)}';
         id = await tx.insert(Tables.paymentMethods, <String, Object?>{
+          // A suggested code gets the same id on every PC, so two PCs adding it offline make one row.
+          if (code == p.code) 'id': DeterministicId.of(identity.orgId, 'payment_method:$code'),
           'code': code,
           'kind': p.kind,
           'name_i18n': jsonEncode(names),
@@ -351,7 +366,7 @@ class LocalBillingDatasource implements ArrivalHooks {
           'is_active': p.isActive ? 1 : 0,
         });
       } else {
-        id = p.id!;
+        id = existingId;
         final DbRow? old = await tx.getOptional(
           'SELECT code FROM ${Tables.paymentMethods} WHERE id = ?',
           <Object?>[id],
@@ -379,6 +394,40 @@ class LocalBillingDatasource implements ArrivalHooks {
         'is_active': p.isActive,
       }, null);
       return id;
+    });
+  }
+
+  static final RegExp _customCode = RegExp(r'^c_[a-z0-9]{4,12}$');
+
+  /// Points a non-cash method at the account its money goes to (specs/012 R9). Cash has no account:
+  /// it goes to the drawer of the PC that takes it. The account must be active and not a drawer.
+  Future<void> setMethodDestination(SetMethodDestinationParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? m = await tx.getOptional(
+        'SELECT ${PaymentMethodsCols.kind}, ${PaymentMethodsCols.destAccountId} '
+        'FROM ${Tables.paymentMethods} WHERE id = ? AND deleted_at IS NULL',
+        <Object?>[p.methodId],
+      );
+      if (m == null) {
+        throw const NotFoundFailure();
+      }
+      if (m[PaymentMethodsCols.destAccountId] == p.accountId) {
+        return;
+      }
+      if (p.accountId != null) {
+        final DbRow? a = await tx.getOptional(
+          "SELECT id FROM ${Tables.cashAccounts} WHERE id = ? AND kind <> 'drawer' "
+          'AND is_active = 1 AND deleted_at IS NULL',
+          <Object?>[p.accountId],
+        );
+        if (m[PaymentMethodsCols.kind] == 'cash' || a == null) {
+          throw const ValidationFailure(field: 'account', messageKey: CashStrings.errBadAccount);
+        }
+      }
+      // The server writes the audit row (payment_destination_changed) when the change arrives.
+      await tx.update(Tables.paymentMethods, p.methodId, <String, Object?>{
+        PaymentMethodsCols.destAccountId: p.accountId,
+      });
     });
   }
 
@@ -1696,6 +1745,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         }
       }
     }
+    final String? accountId = await _destinationOf(tx, methodId, reversesPaymentId);
     return tx.insert(Tables.payments, <String, Object?>{
       'id': ?id,
       'receipt_no': receiptNo,
@@ -1715,7 +1765,40 @@ class LocalBillingDatasource implements ArrivalHooks {
       'received_by': identity.memberId,
       'paid_at': _stamp,
       'cash_day_id': cashDayId,
+      PaymentsCols.accountId: accountId,
     });
+  }
+
+  /// Where the money of a payment goes, snapshotted at collection (specs/012 R9): the method's account,
+  /// null for cash (the drawer of this PC) and for credit use. A refund leaves the account the payment it
+  /// reverses went to, so a later change of the method's account never moves old money.
+  Future<String?> _destinationOf(
+    DbTransaction tx,
+    String? methodId,
+    String? reversesPaymentId,
+  ) async {
+    if (methodId == null) {
+      return null;
+    }
+    final DbRow? m = await tx.getOptional(
+      'SELECT ${PaymentMethodsCols.kind}, ${PaymentMethodsCols.destAccountId} '
+      'FROM ${Tables.paymentMethods} WHERE id = ?',
+      <Object?>[methodId],
+    );
+    if (m == null || m[PaymentMethodsCols.kind] == 'cash') {
+      return null;
+    }
+    if (reversesPaymentId != null) {
+      final DbRow? original = await tx.getOptional(
+        'SELECT ${PaymentsCols.accountId}, ${PaymentsCols.paymentMethodId} FROM ${Tables.payments} WHERE id = ?',
+        <Object?>[reversesPaymentId],
+      );
+      final String? kept = original?[PaymentsCols.accountId] as String?;
+      if (kept != null && original?[PaymentsCols.paymentMethodId] == methodId) {
+        return kept;
+      }
+    }
+    return m[PaymentMethodsCols.destAccountId] as String?;
   }
 
   Future<void> _audit(

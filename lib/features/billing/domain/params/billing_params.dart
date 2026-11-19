@@ -371,6 +371,7 @@ class SaveMethodParams extends Equatable {
     required this.needsReference,
     required this.isActive,
     this.id,
+    this.code,
   });
 
   final String? id;
@@ -380,8 +381,24 @@ class SaveMethodParams extends Equatable {
   final bool needsReference;
   final bool isActive;
 
+  /// A new method's code from the country's suggestions (`c_banktr`); null makes one up. When a
+  /// method with this code exists it is changed instead of added.
+  final String? code;
+
   @override
-  List<Object?> get props => <Object?>[id, kind, nameAr, nameEn, needsReference, isActive];
+  List<Object?> get props => <Object?>[id, kind, nameAr, nameEn, needsReference, isActive, code];
+}
+
+/// Where a non-cash method's money goes (specs/012 R9): an active account that is not a drawer, or
+/// null for "not chosen yet".
+class SetMethodDestinationParams extends Equatable {
+  const SetMethodDestinationParams({required this.methodId, required this.accountId});
+
+  final String methodId;
+  final String? accountId;
+
+  @override
+  List<Object?> get props => <Object?>[methodId, accountId];
 }
 
 class SaveRoleMoneyParams extends Equatable {

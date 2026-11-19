@@ -58,7 +58,7 @@ select is(public._uuid_v5($k$مرحبا$k$)::text, '3be87356-9a8d-5424-96ba-a924
 select is(public._country_profile('EG') ->> 'dial', '+20', '2: EG dial code');
 select is((public._country_profile('EG') -> 'national_id' ->> 'length')::int, 14, '2: EG national id length');
 select is(public._country_profile('ZZ') ->> 'code', 'XX', '2: an unknown code falls back to XX');
-select is(public._country_profile('qa') ->> 'dial', '+974', '2: a known dial code is added to XX');
+select is(public._country_profile('iq') ->> 'dial', '+964', '2: a known dial code is added to XX');
 select is(public._contact_root('c0000000-0000-4000-8000-000000000001'), 'c0000000-0000-4000-8000-000000000001'::uuid, '2: a contact that was never merged is its own root');
 
 -- 3. Columns accept good values and refuse bad ones.

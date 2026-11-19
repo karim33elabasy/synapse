@@ -1006,6 +1006,7 @@ abstract class AppRouter {
                             watchAccounts: getIt(),
                             saveAccount: getIt(),
                             uploadLogoUsecase: getIt(),
+                            setDestination: getIt(),
                           ),
                           child: const MoneySettingsScreen(),
                         );
@@ -1284,6 +1285,7 @@ abstract class AppRouter {
                               watchAccounts: getIt(),
                               saveAccount: getIt(),
                               uploadLogoUsecase: getIt(),
+                              setDestination: getIt(),
                             ),
                           ),
                         if (access.booking && getIt.isRegistered<PolicyRepository>())
@@ -1700,6 +1702,11 @@ abstract class AppRouter {
       ).map((Either<Failure, List<CashDayView>> r) => r.getOrElse(() => const <CashDayView>[])),
       loadDay: (String dayId) async =>
           (await getIt<LoadCashDayUsecase>()(params: dayId)).getOrElse(() => null),
+      loadAccountTotals: getIt.isRegistered<LoadAccountTotalsUsecase>()
+          ? () => getIt<LoadAccountTotalsUsecase>()(
+              params: (member: member, params: const NoParams()),
+            )
+          : null,
       printClosing: (String dayId) async {
         final ClosingReport? r = (await getIt<BuildClosingReportUsecase>()(
           params: dayId,

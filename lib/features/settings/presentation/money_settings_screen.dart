@@ -1,16 +1,12 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
-import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -22,24 +18,21 @@ import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
-import 'package:synapse/core/widgets/app_chip.dart';
-import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
-import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
-import 'package:synapse/features/billing/domain/params/billing_params.dart';
-import 'package:synapse/features/billing/presentation/method_label.dart';
 import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
 import 'package:synapse/features/settings/presentation/search/settings_anchor.dart';
 import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/settings/presentation/widgets/cash_settings_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/clinic_rules_sections.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
+import 'package:synapse/features/settings/presentation/widgets/payment_methods_section.dart';
+import 'package:synapse/features/settings/presentation/widgets/receipts_section.dart';
 
 /// Settings → Money and receipts (specs/005 ui-contract): billing, payment methods, discount limits and
 /// corrections, reason lists, and receipts. Each section saves on its own.
@@ -96,7 +89,7 @@ class MoneySettingsScreen extends StatelessWidget {
                       ),
                       SettingsAnchor(
                         id: SettingsAnchors.moneyMethods,
-                        child: _MethodsSection(s: s),
+                        child: PaymentMethodsSection(s: s),
                       ),
                       SettingsAnchor(
                         id: SettingsAnchors.moneyRoles,
@@ -113,7 +106,7 @@ class MoneySettingsScreen extends StatelessWidget {
                       ),
                       SettingsAnchor(
                         id: SettingsAnchors.moneyReceipts,
-                        child: _ReceiptsSection(
+                        child: ReceiptsSection(
                           key: ValueKey<String>('receipts_${s.money.hashCode}'),
                           s: s,
                           online: online,
@@ -215,197 +208,6 @@ class _BillingSectionState extends State<_BillingSection> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _MethodsSection extends StatelessWidget {
-  const _MethodsSection({required this.s});
-
-  final MoneySettingsState s;
-
-  @override
-  Widget build(BuildContext context) {
-    final MoneySettingsCubit cubit = context.read<MoneySettingsCubit>();
-    final String lang = context.locale.languageCode;
-    final List<PaymentMethodEntity> methods = s.methods;
-    return AppSection(
-      title: MoneySettingsStrings.sectionMethods.tr(),
-      help: MoneySettingsStrings.infoMethods.tr(),
-      description: MoneySettingsStrings.descMethods.tr(),
-      action: AppButton(
-        key: const ValueKey<String>('method_add'),
-        label: MoneySettingsStrings.addMethod.tr(),
-        variant: AppButtonVariant.soft,
-        onPressed: () => _edit(context, cubit, null),
-      ),
-      child: ReorderableListView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        buildDefaultDragHandles: false,
-        itemCount: methods.length,
-        onReorderItem: (int from, int to) {
-          final List<String> ids = <String>[for (final PaymentMethodEntity m in methods) m.id];
-          ids.insert(to, ids.removeAt(from));
-          unawaited(cubit.reorder(ids));
-        },
-        itemBuilder: (BuildContext context, int i) {
-          final PaymentMethodEntity m = methods[i];
-          return Padding(
-            key: ValueKey<String>('method_${m.id}'),
-            padding: const EdgeInsetsDirectional.symmetric(vertical: AppSizes.s4),
-            child: Row(
-              spacing: AppSizes.s8,
-              children: <Widget>[
-                ReorderableDragStartListener(
-                  index: i,
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.grab,
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSizes.s4),
-                      child: Icon(AppIcons.dragHandle, size: 18, color: context.colors.textMuted),
-                    ),
-                  ),
-                ),
-                Expanded(child: Text(methodLabel(m, lang), style: context.type.body)),
-                if (!m.isActive)
-                  AppStatusChip(label: MoneySettingsStrings.methodOff.tr(), tone: AppTone.neutral),
-                AppButton(
-                  key: ValueKey<String>('method_edit_${m.code}'),
-                  label: CommonStrings.back.tr().isEmpty
-                      ? ''
-                      : MoneySettingsStrings.methodKind.tr(),
-                  variant: AppButtonVariant.ghost,
-                  onPressed: () => _edit(context, cubit, m),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _edit(BuildContext context, MoneySettingsCubit cubit, PaymentMethodEntity? m) async {
-    final SaveMethodParams? p = await showDialog<SaveMethodParams>(
-      context: context,
-      barrierColor: context.colors.scrim,
-      builder: (_) => _MethodDialog(method: m),
-    );
-    if (p != null) {
-      await cubit.saveMethodRow(p);
-    }
-  }
-}
-
-class _MethodDialog extends StatefulWidget {
-  const _MethodDialog({required this.method});
-
-  final PaymentMethodEntity? method;
-
-  @override
-  State<_MethodDialog> createState() => _MethodDialogState();
-}
-
-class _MethodDialogState extends State<_MethodDialog> {
-  late final TextEditingController _ar = TextEditingController(text: widget.method?.nameAr ?? '');
-  late final TextEditingController _en = TextEditingController(text: widget.method?.nameEn ?? '');
-  late String _kind = widget.method?.kind.name ?? 'wallet';
-  late bool _needsRef = widget.method?.needsReference ?? false;
-  late bool _active = widget.method?.isActive ?? true;
-
-  @override
-  void dispose() {
-    _ar.dispose();
-    _en.dispose();
-    super.dispose();
-  }
-
-  String _kindLabel(PaymentMethodKind k) => switch (k) {
-    PaymentMethodKind.cash => MoneySettingsStrings.kindCash,
-    PaymentMethodKind.card => MoneySettingsStrings.kindCard,
-    PaymentMethodKind.transfer => MoneySettingsStrings.kindTransfer,
-    PaymentMethodKind.wallet => MoneySettingsStrings.kindWallet,
-    PaymentMethodKind.other => MoneySettingsStrings.kindOther,
-  }.tr();
-
-  @override
-  Widget build(BuildContext context) {
-    final bool system = widget.method?.isSystem ?? false;
-    return AppDialog(
-      title: widget.method == null
-          ? MoneySettingsStrings.addMethod.tr()
-          : methodLabel(widget.method!, context.locale.languageCode),
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSizes.s12,
-        children: <Widget>[
-          AppTextField(
-            key: const ValueKey<String>('method_name_ar'),
-            controller: _ar,
-            label: MoneySettingsStrings.methodNameAr.tr(),
-            help: MoneySettingsStrings.infoMethodName.tr(),
-            description: MoneySettingsStrings.descMethodName.tr(),
-            autofocus: true,
-          ),
-          AppTextField(
-            key: const ValueKey<String>('method_name_en'),
-            controller: _en,
-            label: MoneySettingsStrings.methodNameEn.tr(),
-            help: MoneySettingsStrings.infoMethodName.tr(),
-            description: MoneySettingsStrings.descMethodName.tr(),
-            ltr: true,
-          ),
-          if (!system)
-            AppSegmented<String>(
-              label: MoneySettingsStrings.methodKind.tr(),
-              help: MoneySettingsStrings.infoMethodKind.tr(),
-              description: MoneySettingsStrings.descMethodKind.tr(),
-              segments: <AppSegment<String>>[
-                for (final PaymentMethodKind k in PaymentMethodKind.values)
-                  AppSegment<String>(value: k.name, label: _kindLabel(k)),
-              ],
-              value: _kind,
-              onChanged: (String v) => setState(() => _kind = v),
-            ),
-          AppCheckbox(
-            value: _needsRef,
-            label: MoneySettingsStrings.needsRef.tr(),
-            help: MoneySettingsStrings.infoNeedsRef.tr(),
-            description: MoneySettingsStrings.descNeedsRef.tr(),
-            onChanged: (bool v) => setState(() => _needsRef = v),
-          ),
-          AppCheckbox(
-            value: _active,
-            label: MoneySettingsStrings.methodActive.tr(),
-            help: MoneySettingsStrings.infoMethodActive.tr(),
-            description: MoneySettingsStrings.descMethodActive.tr(),
-            onChanged: (bool v) => setState(() => _active = v),
-          ),
-        ],
-      ),
-      actions: <Widget>[
-        AppButton(
-          label: CommonStrings.cancel.tr(),
-          variant: AppButtonVariant.ghost,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        AppButton(
-          key: const ValueKey<String>('method_save'),
-          label: MoneySettingsStrings.saveButton.tr(),
-          onPressed: () => Navigator.of(context).pop(
-            SaveMethodParams(
-              id: widget.method?.id,
-              kind: widget.method?.kind.name ?? _kind,
-              nameAr: _ar.text,
-              nameEn: _en.text,
-              needsReference: _needsRef,
-              isActive: _active,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -581,182 +383,6 @@ class _RoleCardState extends State<_RoleCard> {
                         }),
                       );
                     }
-                  : null,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReceiptsSection extends StatefulWidget {
-  const _ReceiptsSection({required this.s, required this.online, super.key});
-
-  final MoneySettingsState s;
-  final bool online;
-
-  @override
-  State<_ReceiptsSection> createState() => _ReceiptsSectionState();
-}
-
-class _ReceiptsSectionState extends State<_ReceiptsSection> {
-  late MoneySettings _m = widget.s.money;
-  late final TextEditingController _hAr = TextEditingController(text: _m.headerAr);
-  late final TextEditingController _hEn = TextEditingController(text: _m.headerEn);
-  late final TextEditingController _fAr = TextEditingController(text: _m.footerAr);
-  late final TextEditingController _fEn = TextEditingController(text: _m.footerEn);
-
-  @override
-  void dispose() {
-    _hAr.dispose();
-    _hEn.dispose();
-    _fAr.dispose();
-    _fEn.dispose();
-    super.dispose();
-  }
-
-  Future<void> _chooseLogo(BuildContext context) async {
-    final MoneySettingsCubit cubit = context.read<MoneySettingsCubit>();
-    final XFile? file = await openFile(
-      acceptedTypeGroups: const <XTypeGroup>[
-        XTypeGroup(label: 'images', extensions: <String>['png', 'jpg', 'jpeg']),
-      ],
-    );
-    if (file == null) {
-      return;
-    }
-    final Uint8List bytes = await file.readAsBytes();
-    // The type is read from the file's own bytes, not its name: a renamed file is refused.
-    final String ext = bytes.length > 3 && bytes[0] == 0x89 ? 'png' : 'jpg';
-    if (!context.mounted) {
-      return;
-    }
-    if (bytes.length > 512 * 1024 || !LogoCache.isImage(bytes)) {
-      AppToast.show(context, message: CashStrings.logoTooBig.tr(), tone: AppTone.danger);
-      return;
-    }
-    await cubit.uploadLogo(bytes, ext);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final MoneySettingsCubit cubit = context.read<MoneySettingsCubit>();
-    return AppSection(
-      title: MoneySettingsStrings.sectionReceipts.tr(),
-      description: MoneySettingsStrings.descReceipts.tr(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSizes.s12,
-        children: <Widget>[
-          AppSegmented<bool>(
-            label: MoneySettingsStrings.paper.tr(),
-            help: MoneySettingsStrings.infoPaper.tr(),
-            description: MoneySettingsStrings.descPaper.tr(),
-            segments: const <AppSegment<bool>>[
-              AppSegment<bool>(value: false, label: 'A5'),
-              AppSegment<bool>(value: true, label: 'A4'),
-            ],
-            value: _m.paperA4,
-            onChanged: (bool v) => setState(() => _m = _m.copyWith(paperA4: v)),
-          ),
-          AppSegmented<int>(
-            label: MoneySettingsStrings.copies.tr(),
-            help: MoneySettingsStrings.infoCopies.tr(),
-            description: MoneySettingsStrings.descCopies.tr(),
-            segments: const <AppSegment<int>>[
-              AppSegment<int>(value: 1, label: '1'),
-              AppSegment<int>(value: 2, label: '2'),
-            ],
-            value: _m.copies,
-            onChanged: (int v) => setState(() => _m = _m.copyWith(copies: v)),
-          ),
-          AppTextField(
-            controller: _hAr,
-            label: MoneySettingsStrings.headerAr.tr(),
-            help: MoneySettingsStrings.infoHeader.tr(),
-            description: MoneySettingsStrings.descHeader.tr(),
-            maxLength: 200,
-          ),
-          AppTextField(
-            controller: _hEn,
-            label: MoneySettingsStrings.headerEn.tr(),
-            help: MoneySettingsStrings.infoHeader.tr(),
-            description: MoneySettingsStrings.descHeader.tr(),
-            maxLength: 200,
-            ltr: true,
-          ),
-          AppTextField(
-            controller: _fAr,
-            label: MoneySettingsStrings.footerAr.tr(),
-            help: MoneySettingsStrings.infoFooter.tr(),
-            description: MoneySettingsStrings.descFooter.tr(),
-            maxLength: 200,
-          ),
-          AppTextField(
-            controller: _fEn,
-            label: MoneySettingsStrings.footerEn.tr(),
-            help: MoneySettingsStrings.infoFooter.tr(),
-            description: MoneySettingsStrings.descFooter.tr(),
-            maxLength: 200,
-            ltr: true,
-          ),
-          Row(
-            spacing: AppSizes.s12,
-            children: <Widget>[
-              AppButton(
-                key: const ValueKey<String>('logo_choose'),
-                label: CashStrings.logoChoose.tr(),
-                variant: AppButtonVariant.secondary,
-                onPressed: widget.online && !widget.s.busy
-                    ? () => unawaited(_chooseLogo(context))
-                    : null,
-              ),
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: AppInfoLabel(
-                    label: CashStrings.logoHint.tr(),
-                    help: MoneySettingsStrings.infoLogo.tr(),
-                    description: MoneySettingsStrings.descLogo.tr(),
-                    helpTitle: CashStrings.logoChoose.tr(),
-                    style: context.type.caption,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          AppCheckbox(
-            value: _m.showBalance,
-            label: MoneySettingsStrings.showBalance.tr(),
-            help: MoneySettingsStrings.infoShowBalance.tr(),
-            description: MoneySettingsStrings.descShowBalance.tr(),
-            onChanged: (bool v) => setState(() => _m = _m.copyWith(showBalance: v)),
-          ),
-          AppCheckbox(
-            value: _m.showListPrice,
-            label: MoneySettingsStrings.showListPrice.tr(),
-            help: MoneySettingsStrings.infoShowListPrice.tr(),
-            description: MoneySettingsStrings.descShowListPrice.tr(),
-            onChanged: (bool v) => setState(() => _m = _m.copyWith(showListPrice: v)),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: AppButton(
-              key: const ValueKey<String>('receipts_save'),
-              label: MoneySettingsStrings.saveButton.tr(),
-              isLoading: widget.s.busy,
-              onPressed: widget.online && !widget.s.busy
-                  ? () => unawaited(
-                      cubit.saveMoney(
-                        _m.copyWith(
-                          headerAr: _hAr.text.trim(),
-                          headerEn: _hEn.text.trim(),
-                          footerAr: _fAr.text.trim(),
-                          footerEn: _fEn.text.trim(),
-                        ),
-                      ),
-                    )
                   : null,
             ),
           ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 
 /// Rows of the money tables to entities.
@@ -34,6 +35,7 @@ abstract class BillingModels {
       needsReference: _i(r['needs_reference']) == 1,
       sort: _i(r['sort']),
       isActive: _i(r['is_active']) == 1,
+      destAccountId: _s(r[PaymentMethodsCols.destAccountId]),
     );
   }
 
@@ -99,6 +101,7 @@ abstract class BillingModels {
     reasonText: _s(r['reason_text']),
     receivedBy: r['received_by'] as String,
     paidAt: DateTime.parse(r['paid_at'] as String),
+    accountId: _s(r[PaymentsCols.accountId]),
   );
 
   static ReviewFlagEntity flag(DbRow r) {
@@ -126,6 +129,7 @@ abstract class BillingModels {
         'cash_difference' => ReviewRule.cashDifference,
         'expected_mismatch' => ReviewRule.expectedMismatch,
         'approval_invalid' => ReviewRule.approvalInvalid,
+        'payment_account_mismatch' => ReviewRule.paymentAccountMismatch,
         _ => ReviewRule.totalsMismatch,
       },
       details: details,
