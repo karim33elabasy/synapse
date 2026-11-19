@@ -53,6 +53,7 @@ import 'package:synapse/features/desk/presentation/widgets/doctor_card.dart';
 import 'package:synapse/features/desk/presentation/widgets/doctor_day_sheet.dart';
 import 'package:synapse/features/desk/presentation/widgets/to_pay_block.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/day_status_look.dart';
+import 'package:synapse/features/expenses/presentation/quick_expense_sheet.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
@@ -66,6 +67,11 @@ import 'package:synapse/features/tasks/domain/task_entities.dart';
 
 class _NextStepsIntent extends Intent {
   const _NextStepsIntent();
+}
+
+/// specs/014: F8 records an expense from this PC's drawer.
+class _ExpenseIntent extends Intent {
+  const _ExpenseIntent();
 }
 
 class _WalkInIntent extends Intent {
@@ -677,6 +683,7 @@ class _DeskPageState extends State<DeskPage> {
         SingleActivator(LogicalKeyboardKey.f2): _WalkInIntent(),
         SingleActivator(LogicalKeyboardKey.f3): _PhoneIntent(),
         SingleActivator(LogicalKeyboardKey.f7): _NextStepsIntent(),
+        SingleActivator(LogicalKeyboardKey.f8): _ExpenseIntent(),
         SingleActivator(LogicalKeyboardKey.keyF, control: true): _SearchIntent(),
         SingleActivator(LogicalKeyboardKey.keyF, meta: true): _SearchIntent(),
         SingleActivator(LogicalKeyboardKey.enter): _NextInIntent(),
@@ -707,6 +714,12 @@ class _DeskPageState extends State<DeskPage> {
             },
           ),
           _UndoIntent: CallbackAction<_UndoIntent>(onInvoke: (_) => _cubit.undo()),
+          _ExpenseIntent: CallbackAction<_ExpenseIntent>(
+            onInvoke: (_) {
+              unawaited(showQuickExpenseSheet(context));
+              return null;
+            },
+          ),
           // specs/013: F7 jumps to "Next steps" (its first button).
           _NextStepsIntent: CallbackAction<_NextStepsIntent>(
             onInvoke: (_) {

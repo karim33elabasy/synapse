@@ -35,6 +35,7 @@ import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/router/quick_expense_route.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
@@ -111,6 +112,7 @@ import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
+import 'package:synapse/features/expenses/presentation/quick_expense_factory.dart';
 import 'package:synapse/features/guide/presentation/manager/guided_steps_settings_cubit.dart';
 import 'package:synapse/features/guide/presentation/settings/guided_steps_settings_screen.dart';
 import 'package:synapse/features/guide/presentation/manager/help_cubit.dart';
@@ -324,6 +326,13 @@ abstract class AppRouter {
                 ),
                 RepositoryProvider<BillingFactory>.value(value: _billingFactory(context, lock)),
                 RepositoryProvider<CashFactory>.value(value: _cashFactory(context, lock)),
+                RepositoryProvider<QuickExpenseFactory>.value(
+                  value: buildQuickExpenseFactory(
+                    member: lock ? _currentMember(context) : null,
+                    canWrite: lock && (context.read<LicenceCubit?>()?.state.canWrite ?? true),
+                    canOpenDay: lock && _can(context, Permission.cashManage),
+                  ),
+                ),
                 RepositoryProvider<GlobalSearchFactory>.value(
                   value: GlobalSearchFactory(
                     () => WatchPatientsCubit(watchPatientsUsecase: getIt(), limit: 8),

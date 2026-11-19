@@ -21,8 +21,12 @@ class AppMoneyField extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.enabled = true,
+    this.suffix,
     super.key,
   });
+
+  /// Shown at the end of the field (the currency code).
+  final Widget? suffix;
 
   final CurrencyCode currency;
   final Money? initial;
@@ -106,6 +110,7 @@ class _AppMoneyFieldState extends State<AppMoneyField> {
       autofocus: widget.autofocus,
       enabled: widget.enabled,
       errorText: _errorKey?.tr(),
+      suffix: widget.suffix,
       onChanged: _changed,
       onSubmitted: _submit,
     );

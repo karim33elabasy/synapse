@@ -1,0 +1,123 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:synapse/core/files/upload_queue.dart';
+import 'package:synapse/core/strings/expense_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
+
+/// The bill photo of an expense, for its details (specs/014 T036): the copy on this PC while it
+/// waits to go up, else the clinic's copy through a short-lived link (online), else
+/// "On PC {}, not uploaded yet".
+class ExpensePhotoView extends StatefulWidget {
+  const ExpensePhotoView({
+    required this.expenseId,
+    required this.photoPath,
+    required this.uploads,
+    this.pcName = '',
+    this.height = 220,
+    super.key,
+  });
+
+  final String expenseId;
+
+  /// `<org>/expenses/<id>.jpg` in the bucket.
+  final String photoPath;
+  final UploadQueue uploads;
+
+  /// The PC that recorded the expense, for "not uploaded yet".
+  final String pcName;
+  final double height;
+
+  @override
+  State<ExpensePhotoView> createState() => _ExpensePhotoViewState();
+}
+
+class _ExpensePhotoViewState extends State<ExpensePhotoView> {
+  StreamSubscription<bool>? _pending;
+  String? _local;
+  String? _url;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _pending = widget.uploads.watchPending(widget.expenseId).listen((_) => unawaited(_load()));
+  }
+
+  @override
+  void didUpdateWidget(ExpensePhotoView old) {
+    super.didUpdateWidget(old);
+    if (old.expenseId != widget.expenseId || old.photoPath != widget.photoPath) {
+      unawaited(_pending?.cancel());
+      setState(() {
+        _local = null;
+        _url = null;
+        _loading = true;
+      });
+      _pending = widget.uploads.watchPending(widget.expenseId).listen((_) => unawaited(_load()));
+    }
+  }
+
+  Future<void> _load() async {
+    final String? local = await widget.uploads.localPathFor(widget.expenseId);
+    final String? url = local != null ? null : (_url ?? await widget.uploads.signedUrl(widget.photoPath));
+    if (mounted) {
+      setState(() {
+        _local = local;
+        _url = url;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_pending?.cancel());
+    super.dispose();
+  }
+
+  Widget _missing(BuildContext context) {
+    final AppColors c = context.colors;
+    final String text = widget.pcName.isEmpty
+        ? ExpenseStrings.photoNotUploadedAnyPc.tr()
+        : ExpenseStrings.photoNotUploaded.tr(args: <String>[widget.pcName]);
+    return Row(
+      key: const ValueKey<String>('expense_photo_missing'),
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        Icon(AppIcons.image, size: 18, color: c.textMuted),
+        Expanded(child: Text(text, style: context.type.caption.copyWith(color: c.textSecondary))),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return SizedBox(height: widget.height / 3, child: const Center(child: CircularProgressIndicator()));
+    }
+    final Widget? image = _local != null
+        ? Image.file(File(_local!), height: widget.height, fit: BoxFit.contain)
+        : _url != null
+        ? Image.network(
+            _url!,
+            height: widget.height,
+            fit: BoxFit.contain,
+            errorBuilder: (BuildContext context, _, _) => _missing(context),
+          )
+        : null;
+    if (image == null) {
+      return _missing(context);
+    }
+    return ClipRRect(
+      key: const ValueKey<String>('expense_photo'),
+      borderRadius: BorderRadius.circular(AppSizes.r6),
+      child: image,
+    );
+  }
+}

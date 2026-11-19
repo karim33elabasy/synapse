@@ -78,6 +78,8 @@ abstract class AppIcons {
   static const IconData download = LucideIcons.download;
   static const IconData fileImport = LucideIcons.fileUp;
   static const IconData retry = LucideIcons.rotateCw;
+  static const IconData camera = LucideIcons.camera;
+  static const IconData image = LucideIcons.image;
   static const IconData testTools = LucideIcons.flaskConical;
   static const IconData speech = LucideIcons.speech;
 

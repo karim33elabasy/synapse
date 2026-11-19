@@ -4635,6 +4635,64 @@
       "reason": "Write why, in up to 200 letters.",
       "already_reversed": "This expense was already reversed.",
       "template": "Check the amount, the day (1–28 or the last day) and the lengths."
+    },
+    "closing": {
+      "title": "Expenses",
+      "reversal": "Reversal"
+    },
+    "quick": {
+      "title": "Record an expense · from this PC's drawer",
+      "what_for": "What was it for?",
+      "what_for_help": "Pick what the money was spent on, for example cleaning or tea. The ones you use most come first; \"Other…\" shows the whole list.",
+      "other": "Other…",
+      "other_title": "All expense items",
+      "amount": "Amount",
+      "amount_help": "How much money left the drawer, for example 150. Press Enter to save.",
+      "paid_to": "Paid to",
+      "paid_to_help": "Who took the money, for example \"Om Ahmed\" or the courier. The last names used are offered below.",
+      "optional": "optional",
+      "add_note": "Add a note",
+      "note": "Note",
+      "note_help": "Anything that helps later, for example what was bought.",
+      "save": "Save",
+      "ask_approval": "Ask for approval (limit {})",
+      "over_limit": "Above your limit of {}. Ask a manager to record it.",
+      "saved": "Expense saved · drawer now expects {}",
+      "saved_short": "Expense saved",
+      "undo": "Undo",
+      "undo_reason": "Entered by mistake",
+      "undone": "Expense taken back. The drawer is as it was.",
+      "undo_closed": "It can't be taken back here because the day is closed. A manager can reverse it from Expenses.",
+      "no_day": "Open the cash day first",
+      "no_day_hint": "Money paid from the drawer counts on this PC's open cash day, so the count at closing matches.",
+      "problem": {
+        "category": "Choose what it was for",
+        "amount": "Write the amount",
+        "account": "Choose where the money came from",
+        "paid_to": "The name is too long (at most {} letters)",
+        "note": "The note is too long (at most {} letters)",
+        "reference": "The reference is too long (at most {} letters)",
+        "tax_no": "The tax number is too long (at most {} letters)",
+        "date": "Choose a date within the days allowed",
+        "vat": "The VAT can't be more than the amount"
+      },
+      "record": "Record expense",
+      "record_help": "Money paid from the drawer, like tea, cleaning or a courier. The drawer's expected cash goes down by the amount. Shortcut: F8."
+    },
+    "photo": {
+      "add": "Add a photo of the bill",
+      "help": "A photo of the bill helps when checking later. The expense saves now; the photo goes up by itself when the internet is there.",
+      "take": "Take a photo",
+      "gallery": "Choose from gallery",
+      "file": "Choose a file",
+      "remove": "Remove",
+      "working": "Preparing the photo…",
+      "camera_failed": "The camera could not be opened. Allow the camera for SYNAPSE in the tablet's settings, or choose a photo from the gallery.",
+      "not_image": "This file is not a picture. Choose a JPG or PNG photo.",
+      "too_large": "This picture is still too large after shrinking. Take it again from a little farther away.",
+      "waiting": "Photo waiting",
+      "not_uploaded": "On PC {}, not uploaded yet",
+      "not_uploaded_any_pc": "The photo is not uploaded yet"
     }
   }
 }

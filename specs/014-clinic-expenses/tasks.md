@@ -144,12 +144,12 @@ above the limit, Undo and reversal.
 
 **Independent test**: Quickstart Q1, Q2 and Q8.
 
-- [ ] T013 [US1] In `lib/features/cash/data/datasources/cash_sql.dart`, add
+- [X] T013 [US1] In `lib/features/cash/data/datasources/cash_sql.dart`, add
   `_expenses = COALESCE((SELECT SUM(e.amount_minor) FROM expenses e WHERE e.cash_day_id = d.id), 0)` and count late
   expenses like late transfers. In `cash_models.dart` and `CashDayView`, add `expensesMinor`, so that
   `expectedMinor = opening + cashIn + cashOut − transfers − expenses`. Add an "Expenses" line, with each expense (who
   recorded it and the category) to `close_day_sheet.dart` and to the closing PDF (`lib/features/cash/presentation/documents/`).
-- [ ] T014 [US1] Create `lib/features/expenses/presentation/quick_expense_sheet.dart` following
+- [X] T014 [US1] Create `lib/features/expenses/presentation/quick_expense_sheet.dart` following
   contracts/ui-contract.md "Quick expense":
   - category chips (`desk` categories, most used first, then "Other…");
   - a large amount field;
@@ -158,17 +158,17 @@ above the limit, Undo and reversal.
   - a photo button (wired in US6);
   - Save, with its `disabledReason` and "Ask for approval (limit {})".
   - With no open day, it shows "Open the cash day first" and a button that opens it.
-- [ ] T015 [US1] Approval: when `needsApproval`, open the existing approval dialog of slice 007 with kind `expense` and
+- [X] T015 [US1] Approval: when `needsApproval`, open the existing approval dialog of slice 007 with kind `expense` and
   the amount, and save with its `approval_id`. Reuse the discount approval flow in `lib/core/approvals/`.
-- [ ] T016 [US1] After saving, show the toast "Expense saved · drawer now expects {}" with Undo for 10 seconds. Undo
+- [X] T016 [US1] After saving, show the toast "Expense saved · drawer now expects {}" with Undo for 10 seconds. Undo
   records the reversal with the reason "Entered by mistake" while the day is open. Create
   `presentation/manager/quick_expense_cubit.dart`.
-- [ ] T017 [US1] On the desk:
+- [X] T017 [US1] On the desk:
   - put "Record expense" on the money card in `lib/features/desk/presentation/widgets/day_panel.dart`, shown with
     `expenses.record`;
   - add the F8 shortcut and its action in `desk_page.dart`;
   - add a command palette entry.
-- [ ] T018 [US1] Add the US1 strings (the sheet, its hints, its reasons and its toasts), and add the quick sheet to the
+- [X] T018 [US1] Add the US1 strings (the sheet, its hints, its reasons and its toasts), and add the quick sheet to the
   daily screens in `tool/help_rule.dart`.
 
 ---
@@ -272,23 +272,23 @@ above the limit, Undo and reversal.
 
 **Independent test**: Quickstart Q3.
 
-- [ ] T033 [US6] Create `lib/core/files/photo_shrink.dart`: decode with `image`, resize to 1600 px on the long side,
+- [X] T033 [US6] Create `lib/core/files/photo_shrink.dart`: decode with `image`, resize to 1600 px on the long side,
   encode as JPEG at quality 80, and refuse a result over 2 MB.
-- [ ] T034 [US6] Create `lib/core/files/upload_queue.dart`. It writes to the device-only `upload_queue`
+- [X] T034 [US6] Create `lib/core/files/upload_queue.dart`. It writes to the device-only `upload_queue`
   (`bucket`, `path`, `local_path`, `entity`, `entity_id`, `attempts`, `last_error`) and runs an uploader that works
   while online, with backoff (1, 2, 5, 10 and 30 minutes), into the bucket `clinic-files` at the path
   `<org>/expenses/<id>.jpg`. Start it in the app's sync lifecycle. A `watchPending(entityId)` stream feeds the "Photo
   waiting" state.
-- [ ] T035 [US6] Create the photo picker widget `lib/features/expenses/presentation/widgets/bill_photo_field.dart`:
+- [X] T035 [US6] Create the photo picker widget `lib/features/expenses/presentation/widgets/bill_photo_field.dart`:
   - on Android: "Take a photo" (`ImagePicker.pickImage(source: camera)`) and "Choose from gallery";
   - on Windows: "Choose a file" (file_selector);
   - a thumbnail with Remove;
   - when the camera permission is refused, a plain explanation.
 
   Wire it into the quick sheet and the full form, so the expense saves `photo_path` and enqueues the upload.
-- [ ] T036 [US6] Viewing: in the details panel, show the local file when it is on this PC, or a signed URL from the
+- [X] T036 [US6] Viewing: in the details panel, show the local file when it is on this PC, or a signed URL from the
   bucket when online, or "On PC {}, not uploaded yet".
-- [ ] T037 [US6] Add the US6 strings.
+- [X] T037 [US6] Add the US6 strings.
 
 ---
 

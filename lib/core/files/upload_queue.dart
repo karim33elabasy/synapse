@@ -1,0 +1,278 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:path_provider/path_provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:synapse/core/auth/data/member_session_pool.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/expenses_cols.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/utils/app_logger.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:uuid/uuid.dart';
+
+/// Files waiting to go up to the clinic's storage (specs/014 R7). A file is kept on this PC and a
+/// row is written to the device-only `upload_queue`; nothing that records it ever waits for the
+/// internet. While the PC is online the uploader sends what is due, retrying a failure after 1, 2,
+/// 5, 10 and then every 30 minutes, and forgets the row and the local copy once the file is up.
+class UploadQueue {
+  UploadQueue({
+    required this.db,
+    required this.pool,
+    required this.clock,
+    required this.memberId,
+    Future<Directory> Function()? directory,
+    this.tick = const Duration(minutes: 1),
+  }) : _directory = directory ?? getApplicationSupportDirectory;
+
+  /// The private bucket of clinic files (bill photos now, other attachments later).
+  static const String clinicFiles = 'clinic-files';
+
+  /// The wait after the 1st, 2nd, 3rd... failure; the last one repeats.
+  static const List<Duration> backoff = <Duration>[
+    Duration(minutes: 1),
+    Duration(minutes: 2),
+    Duration(minutes: 5),
+    Duration(minutes: 10),
+    Duration(minutes: 30),
+  ];
+
+  static const Duration uploadTimeout = Duration(seconds: 60);
+
+  final AppDatabase db;
+  final MemberSessionPool pool;
+  final ClockService clock;
+
+  /// The member who is unlocked now (whose sign-in sends the file), or null.
+  final String? Function() memberId;
+
+  /// How often due rows are looked at while online.
+  final Duration tick;
+  final Future<Directory> Function() _directory;
+
+  static const Uuid _uuid = Uuid();
+
+  StreamSubscription<ConnectionStatus>? _connection;
+  Timer? _timer;
+  bool _online = false;
+  bool _running = false;
+
+  /// Where a bill photo of an expense lives in the bucket.
+  static String expensePhotoPath(String orgId, String expenseId) => '$orgId/expenses/$expenseId.jpg';
+
+  /// The wait before trying again after [attempts] failures.
+  static Duration delayAfter(int attempts) =>
+      backoff[(attempts - 1).clamp(0, backoff.length - 1)];
+
+  /// Keeps [bytes] in the app's folder on this PC and returns the file's path.
+  Future<String> keep(Uint8List bytes, {String extension = 'jpg'}) async {
+    final Directory dir = Directory('${(await _directory()).path}${Platform.pathSeparator}uploads');
+    if (!dir.existsSync()) {
+      await dir.create(recursive: true);
+    }
+    final File f = File('${dir.path}${Platform.pathSeparator}${_uuid.v4()}.$extension');
+    await f.writeAsBytes(bytes, flush: true);
+    return f.path;
+  }
+
+  /// Deletes a kept file that will not be sent after all (a photo removed before saving).
+  Future<void> discard(String localPath) async {
+    try {
+      final File f = File(localPath);
+      if (f.existsSync()) {
+        await f.delete();
+      }
+    } on Object {
+      AppLogger.warn('upload queue: kept file not removed');
+    }
+  }
+
+  /// Puts a kept file in line to go up as [path] in [bucket], for the row [entity]/[entityId].
+  Future<void> enqueue({
+    required String path,
+    required String localPath,
+    required String entity,
+    required String entityId,
+    String bucket = clinicFiles,
+  }) async {
+    final String now = clock.now().toUtc().toIso8601String();
+    await db.writeTransaction(
+      (DbTransaction tx) => tx.executeLocal(
+        'INSERT INTO ${Tables.uploadQueue} (id, ${UploadQueueCols.bucket}, ${UploadQueueCols.path}, '
+        '${UploadQueueCols.localPath}, ${UploadQueueCols.entity}, ${UploadQueueCols.entityId}, '
+        '${UploadQueueCols.attempts}, ${UploadQueueCols.nextAt}, ${UploadQueueCols.createdAt}) '
+        'VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)',
+        <Object?>[_uuid.v4(), bucket, path, localPath, entity, entityId, now, now],
+      ),
+    );
+    if (_online) {
+      unawaited(runDue());
+    }
+  }
+
+  /// True while a file of [entityId] is still waiting to go up ("Photo waiting").
+  Stream<bool> watchPending(String entityId) => db
+      .watch(
+        'SELECT COUNT(*) AS n FROM ${Tables.uploadQueue} WHERE ${UploadQueueCols.entityId} = ?',
+        parameters: <Object?>[entityId],
+      )
+      .map((List<DbRow> rows) => rows.isNotEmpty && ((rows.first['n'] as num?) ?? 0) > 0);
+
+  /// The copy on this PC of a file of [entityId] that has not gone up yet, or null.
+  Future<String?> localPathFor(String entityId) async {
+    final DbRow? r = await db.getOptional(
+      'SELECT ${UploadQueueCols.localPath} AS p FROM ${Tables.uploadQueue} '
+      'WHERE ${UploadQueueCols.entityId} = ? LIMIT 1',
+      <Object?>[entityId],
+    );
+    final String? p = r?['p'] as String?;
+    return p != null && File(p).existsSync() ? p : null;
+  }
+
+  /// A link that opens the file for ten minutes; null when offline, signed out or not there yet.
+  Future<String?> signedUrl(String path, {String bucket = clinicFiles}) async {
+    final SupabaseClient? c = _client();
+    if (c == null) {
+      return null;
+    }
+    try {
+      return await c.storage.from(bucket).createSignedUrl(path, 600).timeout(const Duration(seconds: 10));
+    } on Object {
+      return null;
+    }
+  }
+
+  SupabaseClient? _client() {
+    final String? me = memberId();
+    final SupabaseClient? mine = me == null ? null : pool.clientFor(me);
+    if (mine != null) {
+      return mine;
+    }
+    for (final String id in pool.memberIds) {
+      final SupabaseClient? c = pool.clientFor(id);
+      if (c != null) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  /// Follows the sync connection: works while it is connected. Called once sync has started.
+  void start() {
+    if (_connection != null) {
+      return;
+    }
+    _connection = db.watchConnection().listen((ConnectionStatus s) {
+      final bool was = _online;
+      _online = s.connected;
+      if (_online && !was) {
+        unawaited(runDue());
+      }
+    });
+    _timer = Timer.periodic(tick, (_) {
+      if (_online) {
+        unawaited(runDue());
+      }
+    });
+  }
+
+  Future<void> stop() async {
+    _timer?.cancel();
+    _timer = null;
+    await _connection?.cancel();
+    _connection = null;
+    _online = false;
+  }
+
+  /// Sends every row whose time has come, one after the other. Returns how many went up.
+  Future<int> runDue() async {
+    if (_running) {
+      return 0;
+    }
+    _running = true;
+    int sent = 0;
+    try {
+      final DateTime now = clock.now().toUtc();
+      final List<DbRow> rows = await db.getAll(
+        'SELECT * FROM ${Tables.uploadQueue} ORDER BY ${UploadQueueCols.createdAt}',
+      );
+      for (final DbRow r in rows) {
+        final DateTime? due = DateTime.tryParse((r[UploadQueueCols.nextAt] as String?) ?? '');
+        if (due != null && due.isAfter(now)) {
+          continue;
+        }
+        if (await _send(r)) {
+          sent++;
+        }
+      }
+    } on Object catch (e) {
+      AppLogger.error('upload queue run failed', e.runtimeType);
+    } finally {
+      _running = false;
+    }
+    return sent;
+  }
+
+  Future<bool> _send(DbRow r) async {
+    final String id = r['id']! as String;
+    final String localPath = (r[UploadQueueCols.localPath] as String?) ?? '';
+    final File file = File(localPath);
+    if (localPath.isEmpty || !file.existsSync()) {
+      // Nothing left to send: the copy on this PC is gone for good.
+      AppLogger.warn('upload queue: local file missing, row dropped');
+      await _forget(id, null);
+      return false;
+    }
+    final SupabaseClient? client = _client();
+    if (client == null) {
+      return false;
+    }
+    try {
+      await client.storage
+          .from((r[UploadQueueCols.bucket] as String?) ?? clinicFiles)
+          .uploadBinary(
+            r[UploadQueueCols.path]! as String,
+            await file.readAsBytes(),
+            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+          )
+          .timeout(uploadTimeout);
+    } on StorageException catch (e) {
+      // Already there (an earlier try went up but its answer was lost): done.
+      if (e.statusCode != '409') {
+        await _failed(r, 'storage ${e.statusCode ?? ''}');
+        return false;
+      }
+    } on Object catch (e) {
+      await _failed(r, e.runtimeType.toString());
+      return false;
+    }
+    await _forget(id, file);
+    return true;
+  }
+
+  Future<void> _failed(DbRow r, String error) async {
+    final int attempts = ((r[UploadQueueCols.attempts] as num?)?.toInt() ?? 0) + 1;
+    final String next = clock.now().toUtc().add(delayAfter(attempts)).toIso8601String();
+    await db.writeTransaction(
+      (DbTransaction tx) => tx.executeLocal(
+        'UPDATE ${Tables.uploadQueue} SET ${UploadQueueCols.attempts} = ?, ${UploadQueueCols.lastError} = ?, '
+        '${UploadQueueCols.nextAt} = ? WHERE id = ?',
+        <Object?>[attempts, error, next, r['id']],
+      ),
+    );
+  }
+
+  Future<void> _forget(String id, File? file) async {
+    await db.writeTransaction(
+      (DbTransaction tx) => tx.executeLocal('DELETE FROM ${Tables.uploadQueue} WHERE id = ?', <Object?>[id]),
+    );
+    try {
+      if (file != null && file.existsSync()) {
+        await file.delete();
+      }
+    } on Object {
+      AppLogger.warn('upload queue: local copy not removed');
+    }
+  }
+}

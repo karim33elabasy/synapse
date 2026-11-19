@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
+import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/strings/today_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -22,6 +23,8 @@ import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 import 'package:synapse/features/cash/presentation/widgets/open_day_dialog.dart';
 import 'package:synapse/features/cash/presentation/widgets/transfer_dialog.dart';
+import 'package:synapse/features/expenses/presentation/quick_expense_factory.dart';
+import 'package:synapse/features/expenses/presentation/quick_expense_sheet.dart';
 
 /// Opens the cash day; when the last day is still open, offers to close it first.
 Future<void> openCashDay(BuildContext context) async {
@@ -112,6 +115,9 @@ class _DayPanelState extends State<DayPanel> {
             canManage: widget.cash!.canManage,
             onOpen: () => unawaited(openCashDay(context)),
             onClose: () => unawaited(_closeDay(context)),
+            onRecordExpense: readQuickExpenseFactory(context)?.canRecord ?? false
+                ? () => unawaited(showQuickExpenseSheet(context))
+                : null,
           ),
         ],
       ),
@@ -127,6 +133,7 @@ class MoneyCard extends StatelessWidget {
     required this.canManage,
     required this.onOpen,
     required this.onClose,
+    this.onRecordExpense,
     super.key,
   });
 
@@ -135,6 +142,9 @@ class MoneyCard extends StatelessWidget {
   final bool canManage;
   final VoidCallback onOpen;
   final VoidCallback onClose;
+
+  /// "Record expense" (specs/014 T017); null when the member may not record expenses.
+  final VoidCallback? onRecordExpense;
 
   @override
   Widget build(BuildContext context) {
@@ -183,13 +193,24 @@ class MoneyCard extends StatelessWidget {
                 for (final MethodTotal m in d.methods)
                   if (m.kind != 'cash')
                     line('${kindLabel(m.kind)} (${m.count})', fmt(m.totalMinor)),
+                if (d.expensesMinor != 0) line(ExpenseStrings.closingTitle.tr(), fmt(-d.expensesMinor)),
                 const Divider(),
                 line(TodayStrings.moneyExpected.tr(), fmt(d.expectedMinor)),
-                if (canManage)
+                if (canManage || onRecordExpense != null)
                   Wrap(
                     spacing: AppSizes.s8,
                     runSpacing: AppSizes.s8,
                     children: <Widget>[
+                      if (onRecordExpense != null)
+                        AppButton(
+                          key: const ValueKey<String>('money_record_expense'),
+                          label: ExpenseStrings.quickRecord.tr(),
+                          help: ExpenseStrings.quickRecordHelp.tr(),
+                          variant: AppButtonVariant.soft,
+                          icon: AppIcons.add,
+                          onPressed: onRecordExpense,
+                        ),
+                      if (canManage) ...<Widget>[
                       AppButton(
                         key: const ValueKey<String>('money_move_cash'),
                         label: CashStrings.moveCashAction.tr(),
@@ -202,6 +223,7 @@ class MoneyCard extends StatelessWidget {
                         variant: AppButtonVariant.secondary,
                         onPressed: onClose,
                       ),
+                      ],
                     ],
                   ),
               ],

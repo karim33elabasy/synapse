@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
+import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 
 /// The words of a cash account: the owner's name in the screen's language, or the starting text.
@@ -58,3 +59,11 @@ String kindLabel(String kind) {
       return CashStrings.kindOther.tr();
   }
 }
+
+/// One expense on the closing, as a line: what for, to whom and who recorded it (specs/014 T013).
+String dayExpenseText(DayExpense e, String languageCode) => <String>[
+  e.category(languageCode),
+  if ((e.paidTo ?? '').trim().isNotEmpty) e.paidTo!.trim(),
+  if (e.recordedBy.isNotEmpty) e.recordedBy,
+  if (e.isReversal) ExpenseStrings.closingReversal.tr(),
+].join(' · ');

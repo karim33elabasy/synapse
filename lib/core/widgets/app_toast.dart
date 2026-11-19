@@ -7,7 +7,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 
-/// Short feedback at the bottom start corner. Stays 4 seconds, never covers the
+/// Short feedback at the bottom start corner. Stays 4 seconds (or [show]'s `duration`), never covers the
 /// primary action, and can carry one action ("Open", "Undo").
 abstract class AppToast {
   static OverlayEntry? _current;
@@ -18,6 +18,7 @@ abstract class AppToast {
     AppTone tone = AppTone.success,
     String? actionLabel,
     VoidCallback? onAction,
+    Duration duration = const Duration(seconds: 4),
   }) {
     _current?.remove();
     _current = null;
@@ -36,6 +37,7 @@ abstract class AppToast {
       builder: (BuildContext context) => _ToastView(
         message: message,
         tone: tone,
+        duration: duration,
         actionLabel: actionLabel,
         onAction: onAction == null
             ? null
@@ -56,10 +58,13 @@ class _ToastView extends StatefulWidget {
     required this.message,
     required this.tone,
     required this.onDone,
+    this.duration = const Duration(seconds: 4),
     this.actionLabel,
     this.onAction,
   });
 
+  /// How long it stays (an Undo of a money row stays longer, specs/014).
+  final Duration duration;
   final String message;
   final AppTone tone;
   final String? actionLabel;
@@ -74,7 +79,7 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
   // The controller is the toast's lifetime: fade in, stay, fade out.
   late final AnimationController _life = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 4),
+    duration: widget.duration,
   )..forward().whenComplete(widget.onDone);
 
   @override

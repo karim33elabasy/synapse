@@ -3687,3 +3687,53 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `expenses.err.reason` | اكتبي السبب، لحد 200 حرف. | Write why, in up to 200 letters. |
 | `expenses.err.already_reversed` | المصروف ده اتعكس قبل كده. | This expense was already reversed. |
 | `expenses.err.template` | راجعي المبلغ واليوم (1–28 أو آخر يوم) وطول الكلام. | Check the amount, the day (1–28 or the last day) and the lengths. |
+| `expenses.closing.title` | المصروفات | Expenses |
+| `expenses.closing.reversal` | قيد عكسي | Reversal |
+| `expenses.quick.title` | سجّلي مصروف · من درج الجهاز ده | Record an expense · from this PC's drawer |
+| `expenses.quick.what_for` | اتصرف على إيه؟ | What was it for? |
+| `expenses.quick.what_for_help` | اختاري الفلوس اتصرفت على إيه، زي النظافة أو الضيافة. اللي بتستخدميه أكتر بييجي الأول، و"غير ده…" بيعرض القايمة كلها. | Pick what the money was spent on, for example cleaning or tea. The ones you use most come first; "Other…" shows the whole list. |
+| `expenses.quick.other` | غير ده… | Other… |
+| `expenses.quick.other_title` | كل بنود المصروفات | All expense items |
+| `expenses.quick.amount` | المبلغ | Amount |
+| `expenses.quick.amount_help` | المبلغ اللي طلع من الدرج، مثلًا 150. دوسي Enter عشان تحفظي. | How much money left the drawer, for example 150. Press Enter to save. |
+| `expenses.quick.paid_to` | اتدفع لمين | Paid to |
+| `expenses.quick.paid_to_help` | مين اللي أخد الفلوس، زي "أم أحمد" أو المندوب. آخر أسامي اتكتبت بتظهر تحت. | Who took the money, for example "Om Ahmed" or the courier. The last names used are offered below. |
+| `expenses.quick.optional` | اختياري | optional |
+| `expenses.quick.add_note` | ضيفي ملاحظة | Add a note |
+| `expenses.quick.note` | ملاحظة | Note |
+| `expenses.quick.note_help` | أي حاجة تفيد بعدين، زي إيه اللي اتشرى. | Anything that helps later, for example what was bought. |
+| `expenses.quick.save` | احفظي | Save |
+| `expenses.quick.ask_approval` | اطلبي موافقة (الحد {}) | Ask for approval (limit {}) |
+| `expenses.quick.over_limit` | المبلغ فوق حدك ({}). اطلبي من المدير يسجله. | Above your limit of {}. Ask a manager to record it. |
+| `expenses.quick.saved` | المصروف اتحفظ · الدرج المفروض فيه دلوقتي {} | Expense saved · drawer now expects {} |
+| `expenses.quick.saved_short` | المصروف اتحفظ | Expense saved |
+| `expenses.quick.undo` | تراجع | Undo |
+| `expenses.quick.undo_reason` | اتسجل بالغلط | Entered by mistake |
+| `expenses.quick.undone` | المصروف اتلغى، والدرج رجع زي ما كان. | Expense taken back. The drawer is as it was. |
+| `expenses.quick.undo_closed` | مينفعش يتلغى من هنا لأن اليوم اتقفل. المدير يقدر يعكسه من المصروفات. | It can't be taken back here because the day is closed. A manager can reverse it from Expenses. |
+| `expenses.quick.no_day` | افتحي يومية الخزنة الأول | Open the cash day first |
+| `expenses.quick.no_day_hint` | الفلوس اللي بتطلع من الدرج بتتحسب على يومية الخزنة المفتوحة على الجهاز ده، عشان العدّ في القفل يطابق. | Money paid from the drawer counts on this PC's open cash day, so the count at closing matches. |
+| `expenses.quick.problem.category` | اختاري اتصرف على إيه | Choose what it was for |
+| `expenses.quick.problem.amount` | اكتبي المبلغ | Write the amount |
+| `expenses.quick.problem.account` | اختاري الفلوس طلعت منين | Choose where the money came from |
+| `expenses.quick.problem.paid_to` | الاسم طويل قوي (بالكتير {} حرف) | The name is too long (at most {} letters) |
+| `expenses.quick.problem.note` | الملاحظة طويلة قوي (بالكتير {} حرف) | The note is too long (at most {} letters) |
+| `expenses.quick.problem.reference` | رقم المرجع طويل قوي (بالكتير {} حرف) | The reference is too long (at most {} letters) |
+| `expenses.quick.problem.tax_no` | الرقم الضريبي طويل قوي (بالكتير {} حرف) | The tax number is too long (at most {} letters) |
+| `expenses.quick.problem.date` | اختاري تاريخ في حدود الأيام المسموحة | Choose a date within the days allowed |
+| `expenses.quick.problem.vat` | الضريبة مينفعش تبقى أكتر من المبلغ | The VAT can't be more than the amount |
+| `expenses.quick.record` | سجّلي مصروف | Record expense |
+| `expenses.quick.record_help` | فلوس طلعت من الدرج، زي الشاي أو النظافة أو المندوب. المتوقع في الدرج بيقل بنفس المبلغ. الاختصار: F8. | Money paid from the drawer, like tea, cleaning or a courier. The drawer's expected cash goes down by the amount. Shortcut: F8. |
+| `expenses.photo.add` | ضيفي صورة الفاتورة | Add a photo of the bill |
+| `expenses.photo.help` | صورة الفاتورة بتفيد في المراجعة بعدين. المصروف بيتحفظ دلوقتي، والصورة بتترفع لوحدها لما النت يبقى موجود. | A photo of the bill helps when checking later. The expense saves now; the photo goes up by itself when the internet is there. |
+| `expenses.photo.take` | صوّري | Take a photo |
+| `expenses.photo.gallery` | اختاري من المعرض | Choose from gallery |
+| `expenses.photo.file` | اختاري ملف | Choose a file |
+| `expenses.photo.remove` | شيلي | Remove |
+| `expenses.photo.working` | بنجهّز الصورة… | Preparing the photo… |
+| `expenses.photo.camera_failed` | الكاميرا مفتحتش. اسمحي لـ SYNAPSE بالكاميرا من إعدادات التابلت، أو اختاري صورة من المعرض. | The camera could not be opened. Allow the camera for SYNAPSE in the tablet's settings, or choose a photo from the gallery. |
+| `expenses.photo.not_image` | الملف ده مش صورة. اختاري صورة JPG أو PNG. | This file is not a picture. Choose a JPG or PNG photo. |
+| `expenses.photo.too_large` | الصورة لسه كبيرة حتى بعد التصغير. صوّريها تاني من بعيد شوية. | This picture is still too large after shrinking. Take it again from a little farther away. |
+| `expenses.photo.waiting` | الصورة مستنية ترتفع | Photo waiting |
+| `expenses.photo.not_uploaded` | على جهاز {}، لسه مترفعتش | On PC {}, not uploaded yet |
+| `expenses.photo.not_uploaded_any_pc` | الصورة لسه مترفعتش | The photo is not uploaded yet |

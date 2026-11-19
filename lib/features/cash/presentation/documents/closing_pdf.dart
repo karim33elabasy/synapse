@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
+import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -98,6 +99,8 @@ abstract class ClosingPdf {
             row(CashStrings.reviewCashIn.tr(), money(v.cashInMinor)),
             row(CashStrings.reviewCashOut.tr(), money(v.cashOutMinor)),
             row(CashStrings.reviewTransfers.tr(), money(-v.transfersMinor)),
+            if (v.expensesMinor != 0 || v.expenses.isNotEmpty)
+              row(ExpenseStrings.closingTitle.tr(), money(-v.expensesMinor)),
             pw.Divider(),
             row(
               CashStrings.reviewExpected.tr(),
@@ -130,6 +133,15 @@ abstract class ClosingPdf {
                   '${(t.reason ?? t.note ?? '').isEmpty ? '' : ' · ${t.reason ?? t.note}'}',
                   money(-t.amountMinor),
                 ),
+            ],
+            if (v.expenses.isNotEmpty) ...<pw.Widget>[
+              pw.SizedBox(height: 8),
+              pw.Text(
+                ExpenseStrings.closingTitle.tr(),
+                style: const PdfStyle(fontWeight: pw.FontWeight.bold),
+              ),
+              for (final DayExpense e in v.expenses)
+                row(dayExpenseText(e, language), money(-e.amountMinor)),
             ],
             if (v.lateCount > 0) ...<pw.Widget>[
               pw.SizedBox(height: 8),

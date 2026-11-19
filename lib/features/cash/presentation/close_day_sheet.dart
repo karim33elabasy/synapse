@@ -24,6 +24,7 @@ import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/cash/presentation/cash_labels.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 import 'package:synapse/features/cash/presentation/widgets/count_input.dart';
+import 'package:synapse/features/cash/presentation/widgets/day_expenses_lines.dart';
 
 /// Opens the closing sheet of [day] (this PC's, or another PC's when [otherPc]: the owner). Returns the day id
 /// when it was closed, null when the sheet was left.
@@ -221,6 +222,7 @@ class _CloseDaySheetState extends State<CloseDaySheet> {
       line(CashStrings.reviewCashIn.tr(), view.cashInMinor),
       line(CashStrings.reviewCashOut.tr(), view.cashOutMinor),
       line(CashStrings.reviewTransfers.tr(), -view.transfersMinor),
+      DayExpensesLines(view: view, fmt: _fmt),
       const Divider(),
       line(CashStrings.reviewExpected.tr(), expected, strong: true),
       line(CashStrings.reviewCounted.tr(), _counted, strong: true),

@@ -14,6 +14,7 @@ const List<String> helpRulePaths = <String>[
   'lib/features/billing/presentation/record_visit_sheet.dart',
   'lib/features/billing/presentation/widgets/money_dialogs.dart',
   'lib/features/cash/presentation/',
+  'lib/features/expenses/presentation/quick_expense_sheet.dart',
 ];
 
 /// True when [path] (with '/' separators) is one of the daily screens.

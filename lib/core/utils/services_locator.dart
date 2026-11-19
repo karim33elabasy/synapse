@@ -43,6 +43,7 @@ import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
+import 'package:synapse/core/files/upload_queue.dart';
 import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/licence/data/licence_clock_debug.dart';
 import 'package:synapse/core/licence/data/licence_local_datasource.dart';
@@ -730,6 +731,21 @@ void registerDependencies({
   getIt.registerLazySingleton(() => HelpMode());
   // Expenses (specs/014): categories, templates and insert-only expenses.
   getIt.registerLazySingleton(() => LocalExpensesDatasource(db: getIt(), identity: getIt()));
+  // Bill photos (specs/014 R7): kept on this PC, sent to `clinic-files` when online.
+  getIt.registerLazySingleton(
+    () => UploadQueue(
+      db: getIt(),
+      pool: getIt<MemberSessionPool>(),
+      clock: getIt(),
+      memberId: () {
+        try {
+          return getIt<CurrentIdentity>().memberId;
+        } on Object {
+          return null;
+        }
+      },
+    ),
+  );
   getIt.registerLazySingleton<ExpensesRepo>(() => ExpensesRepoImpl(local: getIt(), clock: getIt()));
   getIt.registerLazySingleton(() => WatchExpenseCategoriesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveExpenseCategoryUsecase(repo: getIt()));
@@ -1287,6 +1303,8 @@ Future<void> startSync() async {
   getIt.registerSingleton<ServerTimeService>(serverTime);
   getIt.registerSingleton<SyncController>(controller);
   await controller.start();
+  // Bill photos go up while the sync connection is up (specs/014 T034).
+  getIt<UploadQueue>().start();
 }
 
 /// A request has run out by the clinic's own clock, day-change hour and expiry policy.
