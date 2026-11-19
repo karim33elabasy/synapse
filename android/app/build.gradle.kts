@@ -48,3 +48,18 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
+// Development: before every debug build, keep the announcer's voice ready on this computer and
+// reachable from the connected devices over USB (tool/tts_mirror.sh), so a fresh install gets it in
+// seconds instead of downloading it. Never fails the build. Off with SYNAPSE_NO_TTS_MIRROR=1.
+val ttsVoiceMirror = tasks.register<Exec>("ttsVoiceMirror") {
+    workingDir = rootProject.projectDir.parentFile
+    commandLine("bash", "tool/tts_mirror.sh")
+    environment("ANDROID_SDK", android.sdkDirectory.path)
+    isIgnoreExitValue = true
+    onlyIf {
+        !System.getProperty("os.name").lowercase().contains("windows") &&
+            System.getenv("CI") == null &&
+            System.getenv("SYNAPSE_NO_TTS_MIRROR") == null
+    }
+}
+tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(ttsVoiceMirror) }

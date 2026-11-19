@@ -223,18 +223,19 @@ official onnxruntime 1.22.0 dylib, which `macos/Podfile` installs:
   and exported, and Dart finds it with `DynamicLibrary.process()`. If it can't be found, the voices
   still speak without automatic tashkeel.
 
-## Putting the voice on a test tablet from the Mac (no download on the tablet)
+## The voice on test devices comes from the Mac (automatic)
 
-The voice (about 120 MB) is downloaded once on the Mac into `~/.cache/synapse-tts`, checked, unpacked,
-and copied into the app on the device already unpacked. It needs a debug build on the device
-(`flutter run`), because it copies with `adb shell run-as`.
+Every Android debug build (`flutter run`) runs `tool/tts_mirror.sh` first. It keeps the voice
+unpacked on the Mac in `~/.cache/synapse-tts` (downloaded once, about 125 MB, the first build takes
+a minute longer), serves it on `127.0.0.1:8799`, and runs `adb reverse` for every connected device.
+A debug build of the app tries that address before the internet, so a fresh install on a tablet or
+phone gets the voice over the USB cable in seconds, with nothing to run by hand. Release builds never
+use it. It never fails the build; turn it off with `SYNAPSE_NO_TTS_MIRROR=1`.
 
-```bash
-dart run tool/push_tts_voice.dart -s R52N80B5KRY
-```
-
-`--all` copies every voice package, `--mac` also puts it in this Mac's own app (macOS build). Run it
-again after the app is uninstalled (a reinstall wipes the app's files). Then restart the app.
+- A device on Wi-Fi only: run the app with `--dart-define=TTS_MIRROR=http://<mac-ip>:8799` and start
+  the server on all addresses (`python3 -m http.server 8799 --directory ~/.cache/synapse-tts`).
+- The macOS app and the iOS simulator reach `127.0.0.1:8799` directly once the server is running.
+- `tool/push_tts_voice.dart` still copies the voice straight into an installed app by hand.
 
 ## Download on the clinic's PCs
 

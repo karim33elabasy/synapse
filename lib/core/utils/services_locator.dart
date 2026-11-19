@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Directory;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart' show Intl;
@@ -440,6 +441,16 @@ void registerDependencies({
       local: TtsLocalDatasource(settings: LocalDeviceSettingsDatasource(db: getIt())),
       store: ModelStore(
         root: () async => Directory(p.join((await getApplicationSupportDirectory()).path, 'tts')),
+        // Debug builds take the voice from the developer's computer first (tool/tts_mirror.sh,
+        // run by every Android debug build); TTS_MIRROR adds another (e.g. the Mac on Wi-Fi).
+        mirrors: kDebugMode
+            ? <Uri>[
+                if (const String.fromEnvironment('TTS_MIRROR').isNotEmpty)
+                  Uri.parse(const String.fromEnvironment('TTS_MIRROR')),
+                Uri.parse('http://127.0.0.1:8799'),
+              ]
+            : const <Uri>[],
+        log: AppLogger.warn,
       ),
       engine: createTtsEngine(),
       announcer: Announcer(out: SoloudAudioOut()),

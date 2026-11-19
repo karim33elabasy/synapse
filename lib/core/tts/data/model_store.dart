@@ -17,12 +17,23 @@ class VoiceChecksumException implements Exception {
 /// installed from a file copied by hand), checked by SHA-256, then used offline. Only the files a
 /// package lists are kept from its archive.
 class ModelStore {
-  ModelStore({required this.root, HttpClient Function()? client})
-    : _client = client ?? HttpClient.new;
+  ModelStore({
+    required this.root,
+    HttpClient Function()? client,
+    this.mirrors = const <Uri>[],
+    void Function(String message)? log,
+  }) : _client = client ?? HttpClient.new,
+       _log = log;
 
   /// Folder of the voices (the app support folder + "tts").
   final Future<Directory> Function() root;
   final HttpClient Function() _client;
+  final void Function(String message)? _log;
+
+  /// Development only: places that serve the packages already unpacked
+  /// (`<mirror>/<pack folder>/<file>`), tried before the internet. Debug builds use the
+  /// developer's computer through `adb reverse` (tool/tts_mirror.sh); release builds use none.
+  final List<Uri> mirrors;
 
   Future<Directory> _dir(TtsVoicePack pack) async =>
       Directory(p.join((await root()).path, pack.folder));
@@ -65,6 +76,11 @@ class ModelStore {
   }) async {
     final Directory base = await root();
     await base.create(recursive: true);
+    for (final Uri m in mirrors) {
+      if (await _fromMirror(m, pack, onProgress: onProgress, onInstalling: onInstalling)) {
+        return;
+      }
+    }
     final File tmp = File(p.join(base.path, '${pack.folder}.download'));
     final HttpClient http = _client()..connectionTimeout = idleLimit;
     bool keepPart = true;
@@ -115,6 +131,61 @@ class ModelStore {
       if (!keepPart && await tmp.exists()) {
         await tmp.delete();
       }
+    }
+  }
+
+  /// Copies [pack]'s unpacked files from [mirror]. False (and nothing changed) when the mirror
+  /// is not there or a file is missing: the caller then downloads from the internet.
+  Future<bool> _fromMirror(
+    Uri mirror,
+    TtsVoicePack pack, {
+    void Function(double progress)? onProgress,
+    void Function()? onInstalling,
+  }) async {
+    final Directory dir = await _dir(pack);
+    final Directory staging = Directory('${dir.path}.mirror');
+    final HttpClient http = _client()..connectionTimeout = const Duration(seconds: 2);
+    try {
+      if (await staging.exists()) {
+        await staging.delete(recursive: true);
+      }
+      await staging.create(recursive: true);
+      final int total = pack.installedBytes;
+      int got = 0;
+      for (final String name in pack.files.keys) {
+        final Uri u = mirror.replace(
+          path: '${mirror.path}/${pack.folder}/$name'.replaceAll('//', '/'),
+        );
+        final HttpClientResponse res = await (await http.getUrl(u)).close();
+        if (res.statusCode != HttpStatus.ok) {
+          throw HttpException('HTTP ${res.statusCode}', uri: u);
+        }
+        final IOSink sink = File(p.join(staging.path, name)).openWrite();
+        try {
+          await for (final List<int> chunk in res.timeout(idleLimit)) {
+            sink.add(chunk);
+            got += chunk.length;
+            onProgress?.call(total == 0 ? 0 : (got / total).clamp(0, 1).toDouble());
+          }
+        } finally {
+          await sink.close();
+        }
+      }
+      onInstalling?.call();
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+      await staging.rename(dir.path);
+      _log?.call('tts: ${pack.id} copied from the computer ($mirror), ${got ~/ 1048576} MB');
+      return true;
+    } on Object catch (e) {
+      _log?.call('tts: no voice from $mirror (${e.runtimeType}), downloading from the internet');
+      if (await staging.exists()) {
+        await staging.delete(recursive: true);
+      }
+      return false;
+    } finally {
+      http.close(force: true);
     }
   }
 
