@@ -1181,3 +1181,26 @@ results so everything rolls back.
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-19 | 013 | G1, the permission fix and G2 **applied** on dev. Checked in rolled-back blocks: a tick writes one row twice, a skipped `day_end.close_day` is `invalid_value`, another clinic's or branch's tick is refused, un-ticking works; `set_my_help('maybe')` is `invalid_input`, `note_help_day` counts once a day; a guide patch with a required step or `long_wait_min` 3 is `invalid_value`, a valid one merges. pgTAP `supabase/tests/013_guide.test.sql` (pgTAP is not installed on dev; run it locally) |
+
+### Slice 014: clinic expenses (X1, X2, X3)
+
+- `20261202100000_expenses_tables.sql` (X1): `expense_categories` (14 presets from `_expense_category_presets()`,
+  seeded for every clinic by the `organizations_seed_expenses` trigger and backfilled; `desk` marks the items
+  shown in the receptionist's quick sheet), `expense_templates` (monthly, day 1–28 or 0 for the last day) and
+  `expenses` (insert-only; a reversal is a negative row with `reverses_expense_id` and a reason). RLS select
+  for the clinic; categories and templates are written through `merge_row` with `expenses.manage`. All three
+  are in the `powersync` publication.
+- `20261202100100_expense_rules.sql` (X2): permissions `expenses.record` and `expenses.manage` (group `cash`),
+  role limit `max_expense_minor` (receptionist and cashier 50000, branch manager 200000, accountant and owner 0
+  = none), backfilled into existing roles; `record_expense(p_row)` keeps every well-formed row and flags
+  `over_expense_limit`, `account_not_allowed`, `bad_reversal`, `late_entry`, `no_permission`,
+  `member_disabled`, `licence_expired`; only a malformed row or another clinic's reference is `bad_row`.
+  Approvals gain kind `expense`; `decide_review_flag` reverses an expense by its reversing row;
+  `set_clinic_rules` accepts `expenses: {record_vat}` and the reason list `expense_reverse`. `v_cash_day`
+  takes expenses off the expected cash (new column `expenses_minor`) and `v_cash_day_late` counts late
+  expenses.
+- `20261202100200_clinic_files_bucket.sql` (X3): private bucket `clinic-files` (2 MB, jpeg and png), read and
+  insert only under the clinic's own `<org>/` folder.
+- Sync: three expense streams in `powersync/sync-config.yaml` (deploy).
+- pgTAP: `supabase/tests/014_expenses.test.sql` (the 8 cases of the server contract).
+

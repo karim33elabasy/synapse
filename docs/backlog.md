@@ -80,3 +80,11 @@ One line each: the idea, where it came from, and the slice or release it might j
 - The practice card on every screen (today it shows in "Next steps" on the desk).
 - "Move to tomorrow" and "Mark not seen" in one tap from the close-day check (today it opens the queue).
 - `guided_steps` (the PC-only ticks of slice 006) is left unused; drop it with the next schema clean-up.
+
+## From slice 014 (clinic expenses)
+
+- Payroll and staff advances (salaries are a plain expense item today).
+- The lab module: a lab expense linked to a patient and a treatment.
+- Camera capture from a Windows webcam (today: the phone/tablet camera, or a picture file on Windows).
+- Doctors' shares on the month page (comes with doctor accounts, §7.10).
+- Budgets per item and alerts when a month goes over.

@@ -617,6 +617,16 @@ Doctors may sign in for the room screen and their own day only (slice 010, permi
 
 ### 7.9 Expenses
 
+> *As built in slice 014:* the receptionist records a drawer expense in two taps from the desk (F8: item chips,
+> amount, optional bill photo); the full form adds account, payee, reference, a doctor, VAT and tax number for
+> Gulf clinics. Each role has a single-expense limit (receptionist 500, branch manager 2,000; owner and
+> accountant none); over it the expense waits for an `expense` approval, and if it is saved anyway it is kept
+> and flagged "To review". Expenses are insert-only: a mistake is reversed with a reason as a negative row.
+> The closing shows the day's expenses and the expected cash takes them off. Monthly expenses (rent, salaries)
+> are templates recorded with one tap when due. The month page shows income − expenses = net, by item, against
+> last month. Bill photos are shrunk on the PC and uploaded in the background to the private `clinic-files`
+> bucket. 14 preset items, all renamable; set in Settings → Expenses.
+
 Category, amount, paid from which account, paid to whom, note, optional photo of the bill. Categories are the clinic's own (rent, salaries, materials, lab, utilities). Recurring expenses can be repeated monthly with one tap.
 
 ### 7.10 Doctor accounts
