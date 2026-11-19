@@ -46,7 +46,18 @@ class StepDef extends Equatable {
   bool get manual => condition == GuideKeys.manual;
 
   @override
-  List<Object?> get props => <Object?>[key, textKey, hintKey, condition, action, args, needs, alt, required, appliesWhen];
+  List<Object?> get props => <Object?>[
+    key,
+    textKey,
+    hintKey,
+    condition,
+    action,
+    args,
+    needs,
+    alt,
+    required,
+    appliesWhen,
+  ];
 }
 
 /// One flow: what makes it appear, its title and its steps.
@@ -80,7 +91,17 @@ class FlowDef extends Equatable {
   final List<StepDef> steps;
 
   @override
-  List<Object?> get props => <Object?>[key, trigger, subjectKind, titleKey, titleArgs, descKey, urgency, canTurnOff, steps];
+  List<Object?> get props => <Object?>[
+    key,
+    trigger,
+    subjectKind,
+    titleKey,
+    titleArgs,
+    descKey,
+    urgency,
+    canTurnOff,
+    steps,
+  ];
 }
 
 /// Every flow the app ships, with the definition's version.
@@ -131,10 +152,27 @@ class FlowDefs extends Equatable {
   }
 
   static const Set<String> _flowFields = <String>{
-    'key', 'trigger', 'subject', 'title', 'title_args', 'desc', 'urgency', 'can_turn_off', 'steps', //
+    'key',
+    'trigger',
+    'subject',
+    'title',
+    'title_args',
+    'desc',
+    'urgency',
+    'can_turn_off',
+    'steps', //
   };
   static const Set<String> _stepFields = <String>{
-    'key', 'text', 'hint', 'condition', 'action', 'args', 'needs', 'alt', 'required', 'applies_when', //
+    'key',
+    'text',
+    'hint',
+    'condition',
+    'action',
+    'args',
+    'needs',
+    'alt',
+    'required',
+    'applies_when', //
   };
 
   static FlowDef _flow(Object? raw) {
@@ -203,11 +241,15 @@ class FlowDefs extends Equatable {
     }
     final bool required = raw['required'] as bool? ?? false;
     if (required && condition == GuideKeys.manual) {
-      throw FormatException('flows.json: step "$where" is required, so its condition cannot be manual');
+      throw FormatException(
+        'flows.json: step "$where" is required, so its condition cannot be manual',
+      );
     }
     final Object? alt = raw['alt'];
     if (alt != null && !allowAlt) {
-      throw FormatException('flows.json: step "$where": an alternative step cannot have its own alternative');
+      throw FormatException(
+        'flows.json: step "$where": an alternative step cannot have its own alternative',
+      );
     }
     return StepDef(
       key: key,
@@ -227,7 +269,8 @@ class FlowDefs extends Equatable {
     if (raw == null) {
       return const <String>[];
     }
-    if (raw is! List<dynamic> || raw.any((Object? a) => a is! String || !GuideKeys.args.contains(a))) {
+    if (raw is! List<dynamic> ||
+        raw.any((Object? a) => a is! String || !GuideKeys.args.contains(a))) {
       throw FormatException('flows.json: "$where" has an unknown text value in "args"');
     }
     return raw.cast<String>();

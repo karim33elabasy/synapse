@@ -8,7 +8,8 @@ import 'package:synapse/features/guide/domain/flow_def.dart';
 /// matches, and a broken file is refused (specs/013 T009).
 void main() {
   final FlowDefs defs = FlowDefs.parse(File('assets/guide/flows.json').readAsStringSync());
-  final Map<String, dynamic> en = jsonDecode(File('assets/translations/en.json').readAsStringSync()) as Map<String, dynamic>;
+  final Map<String, dynamic> en =
+      jsonDecode(File('assets/translations/en.json').readAsStringSync()) as Map<String, dynamic>;
 
   bool hasKey(String key) {
     Object? node = en;
@@ -38,8 +39,13 @@ void main() {
   });
 
   test('required steps match the server list (_guide_required_steps)', () {
-    final String sql = File('supabase/migrations/20261201100000_guide_marks.sql').readAsStringSync();
-    final Set<String> server = RegExp(r"'([a-z_]+\.[a-z_]+)'").allMatches(sql.substring(sql.indexOf('_guide_required_steps()'))).map((RegExpMatch m) => m.group(1)!).toSet();
+    final String sql = File(
+      'supabase/migrations/20261201100000_guide_marks.sql',
+    ).readAsStringSync();
+    final Set<String> server = RegExp(r"'([a-z_]+\.[a-z_]+)'")
+        .allMatches(sql.substring(sql.indexOf('_guide_required_steps()')))
+        .map((RegExpMatch m) => m.group(1)!)
+        .toSet();
     expect(defs.requiredSteps.difference(server), isEmpty);
   });
 
@@ -47,14 +53,39 @@ void main() {
     String one(Map<String, Object?> step) => jsonEncode(<String, Object?>{
       'version': 1,
       'flows': <Object?>[
-        <String, Object?>{'key': 'x', 'trigger': 'day_start', 'subject': 'member_day', 'title': 't', 'urgency': 1, 'steps': <Object?>[step]},
+        <String, Object?>{
+          'key': 'x',
+          'trigger': 'day_start',
+          'subject': 'member_day',
+          'title': 't',
+          'urgency': 1,
+          'steps': <Object?>[step],
+        },
       ],
     });
-    const Map<String, Object?> ok = <String, Object?>{'key': 'a', 'text': 't', 'hint': 'h', 'condition': 'cash_day_open', 'action': 'open_day'};
+    const Map<String, Object?> ok = <String, Object?>{
+      'key': 'a',
+      'text': 't',
+      'hint': 'h',
+      'condition': 'cash_day_open',
+      'action': 'open_day',
+    };
     expect(() => FlowDefs.parse(one(ok)), returnsNormally);
-    expect(() => FlowDefs.parse(one(<String, Object?>{...ok, 'condition': 'nope'})), throwsFormatException);
-    expect(() => FlowDefs.parse(one(<String, Object?>{...ok, 'condition': 'manual', 'required': true})), throwsFormatException);
-    expect(() => FlowDefs.parse(one(<String, Object?>{...ok, 'action': 'fly'})), throwsFormatException);
-    expect(() => FlowDefs.parse(one(<String, Object?>{...ok, 'colour': 'red'})), throwsFormatException);
+    expect(
+      () => FlowDefs.parse(one(<String, Object?>{...ok, 'condition': 'nope'})),
+      throwsFormatException,
+    );
+    expect(
+      () => FlowDefs.parse(one(<String, Object?>{...ok, 'condition': 'manual', 'required': true})),
+      throwsFormatException,
+    );
+    expect(
+      () => FlowDefs.parse(one(<String, Object?>{...ok, 'action': 'fly'})),
+      throwsFormatException,
+    );
+    expect(
+      () => FlowDefs.parse(one(<String, Object?>{...ok, 'colour': 'red'})),
+      throwsFormatException,
+    );
   });
 }

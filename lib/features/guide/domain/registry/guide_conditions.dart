@@ -1,5 +1,5 @@
 import 'package:synapse/features/desk/domain/do_now.dart';
-import 'package:synapse/features/desk/guided/today_entities.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_facts.dart';
 
@@ -28,7 +28,9 @@ abstract class GuideConditions {
       case 'cash_day_open':
         return f.cash.open;
       case 'calls_done':
-        return !f.attention.any((DoNowItem i) => i.kind == DoNowKind.reminderCall || i.kind == DoNowKind.changeCall);
+        return !f.attention.any(
+          (DoNowItem i) => i.kind == DoNowKind.reminderCall || i.kind == DoNowKind.changeCall,
+        );
       case 'no_patients_waiting':
         return f.today.waitingTotal == 0;
       case 'all_visits_collected':
@@ -39,7 +41,8 @@ abstract class GuideConditions {
         return s.items.isEmpty || !f.attention.any((DoNowItem i) => i.id == s.items.first.id);
       case 'pc_online':
         final DateTime? last = f.lastContactAt;
-        return last == null || f.now.toUtc().difference(last.toUtc()).inHours < f.settings.offlineWarnH;
+        return last == null ||
+            f.now.toUtc().difference(last.toUtc()).inHours < f.settings.offlineWarnH;
       case 'licence_renewed':
         return f.licenceDaysLeft == null || f.licenceDaysLeft! > 7;
       case 'sync_issue_resolved':
@@ -76,7 +79,9 @@ abstract class GuideConditions {
       case 'needs_completion':
         return s.contactId != null && f.needsCompletion.contains(s.contactId);
       case 'has_calls':
-        return f.attention.any((DoNowItem i) => i.kind == DoNowKind.reminderCall || i.kind == DoNowKind.changeCall);
+        return f.attention.any(
+          (DoNowItem i) => i.kind == DoNowKind.reminderCall || i.kind == DoNowKind.changeCall,
+        );
       case 'patients_waiting':
         return f.today.waitingTotal > 0;
       case 'visits_unpaid':

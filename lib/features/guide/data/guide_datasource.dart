@@ -43,14 +43,17 @@ class LocalGuideDatasource {
       .map(
         (List<DbRow> rows) => <String, GuideMark>{
           for (final DbRow r in rows)
-            GuideMark.keyOf(r[GuideMarksCols.flow]! as String, r[GuideMarksCols.step]! as String, r[GuideMarksCols.subjectId]! as String):
-                GuideMark(
-                  id: r['id']! as String,
-                  flow: r[GuideMarksCols.flow]! as String,
-                  step: r[GuideMarksCols.step]! as String,
-                  subjectId: r[GuideMarksCols.subjectId]! as String,
-                  skipped: r[GuideMarksCols.state] == 'skipped',
-                ),
+            GuideMark.keyOf(
+              r[GuideMarksCols.flow]! as String,
+              r[GuideMarksCols.step]! as String,
+              r[GuideMarksCols.subjectId]! as String,
+            ): GuideMark(
+              id: r['id']! as String,
+              flow: r[GuideMarksCols.flow]! as String,
+              step: r[GuideMarksCols.step]! as String,
+              subjectId: r[GuideMarksCols.subjectId]! as String,
+              skipped: r[GuideMarksCols.state] == 'skipped',
+            ),
         },
       );
 
@@ -65,7 +68,10 @@ class LocalGuideDatasource {
   }) async {
     final String id = markId(flow, step, subjectId);
     await db.writeTransaction((DbTransaction tx) async {
-      final DbRow? old = await tx.getOptional('SELECT id FROM ${Tables.guideMarks} WHERE id = ?', <Object?>[id]);
+      final DbRow? old = await tx.getOptional(
+        'SELECT id FROM ${Tables.guideMarks} WHERE id = ?',
+        <Object?>[id],
+      );
       final DbRow row = <String, Object?>{
         GuideMarksCols.branchId: identity.branchId,
         GuideMarksCols.flow: flow,
@@ -88,16 +94,23 @@ class LocalGuideDatasource {
   Future<void> unmark(String flow, String step, String subjectId) async {
     final String id = markId(flow, step, subjectId);
     await db.writeTransaction((DbTransaction tx) async {
-      final DbRow? old = await tx.getOptional('SELECT id FROM ${Tables.guideMarks} WHERE id = ?', <Object?>[id]);
+      final DbRow? old = await tx.getOptional(
+        'SELECT id FROM ${Tables.guideMarks} WHERE id = ?',
+        <Object?>[id],
+      );
       if (old != null) {
-        await tx.update(Tables.guideMarks, id, <String, Object?>{CommonCols.deletedAt: DateTime.now().toUtc().toIso8601String()});
+        await tx.update(Tables.guideMarks, id, <String, Object?>{
+          CommonCols.deletedAt: DateTime.now().toUtc().toIso8601String(),
+        });
       }
     });
   }
 
   /// The clinic's guide settings (`organizations.settings.guide`).
   Stream<GuideSettings> watchSettings() => db
-      .watch("SELECT json_extract(settings, '\$.guide') AS guide FROM ${Tables.organizations} LIMIT 1")
+      .watch(
+        "SELECT json_extract(settings, '\$.guide') AS guide FROM ${Tables.organizations} LIMIT 1",
+      )
       .map((List<DbRow> rows) {
         final Object? raw = rows.isEmpty ? null : rows.first['guide'];
         return GuideSettings.fromJson(raw is String ? jsonDecode(raw) : null);
@@ -110,14 +123,22 @@ class LocalGuideDatasource {
         '(SELECT ${DeviceSettingsCols.value} FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?) AS pending, '
         '(SELECT ${DeviceSettingsCols.value} FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?) AS note '
         'FROM ${Tables.members} m WHERE m.id = ?',
-        parameters: <Object?>[_scoped(helpPendingKey), _scoped(helpNoteShownKey), identity.memberId],
+        parameters: <Object?>[
+          _scoped(helpPendingKey),
+          _scoped(helpNoteShownKey),
+          identity.memberId,
+        ],
       )
       .map((List<DbRow> rows) {
         final DbRow? r = rows.isEmpty ? null : rows.first;
         final String? pending = r?['pending'] as String?;
         final String? stored = r?['mode'] as String?;
         final String? mode = pending == null ? stored : (pending == 'auto' ? null : pending);
-        return HelpState(mode: mode, days: (r?['days'] as num?)?.toInt() ?? 0, noteShown: r?['note'] != null);
+        return HelpState(
+          mode: mode,
+          days: (r?['days'] as num?)?.toInt() ?? 0,
+          noteShown: r?['note'] != null,
+        );
       });
 
   Future<void> setPendingHelp(String? mode) => _setLocal(helpPendingKey, mode ?? 'auto');
@@ -149,8 +170,15 @@ class LocalGuideDatasource {
   }
 
   Future<void> addSentDay(String day) async {
-    final List<String> days = (await sentDays()..add(day)).toList()..sort();
-    await _setLocal(helpDaysSentKey, jsonEncode(days.length > 20 ? days.sublist(days.length - 20) : days));
+    final List<String> days =
+        (await sentDays()
+              ..add(day))
+            .toList()
+          ..sort();
+    await _setLocal(
+      helpDaysSentKey,
+      jsonEncode(days.length > 20 ? days.sublist(days.length - 20) : days),
+    );
   }
 
   /// Permissions held by another active member who works in this branch (research R4).
@@ -198,6 +226,9 @@ class LocalGuideDatasource {
   });
 
   Future<void> _deleteLocal(String key) => db.writeTransaction((DbTransaction tx) async {
-    await tx.executeLocal('DELETE FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?', <Object?>[_scoped(key)]);
+    await tx.executeLocal(
+      'DELETE FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?',
+      <Object?>[_scoped(key)],
+    );
   });
 }

@@ -39,6 +39,7 @@ import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
+import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
@@ -89,8 +90,9 @@ import 'package:synapse/features/conflicts/domain/conflicts_repository.dart';
 import 'package:synapse/features/conflicts/presentation/conflict_sheet.dart';
 import 'package:synapse/features/conflicts/presentation/manager/conflict_cubit.dart';
 import 'package:synapse/features/desk/data/open_conflicts_count.dart';
-import 'package:synapse/features/desk/guided/guide_cubit.dart';
 import 'package:synapse/features/desk/presentation/desk_page.dart';
+import 'package:synapse/features/guide/domain/guide_usecases.dart';
+import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart'
     show showCompleteOnArrival;
@@ -168,7 +170,6 @@ import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
-import 'package:synapse/features/setup/presentation/practice/practice_hints.dart';
 import 'package:synapse/features/setup/presentation/setup_auto_open.dart';
 import 'package:synapse/features/setup/presentation/setup_banner.dart';
 import 'package:synapse/features/setup/presentation/setup_screen.dart';
@@ -363,10 +364,7 @@ abstract class AppRouter {
                           ? getIt()
                           : null,
                       access: _setupAccess(context, lock),
-                      child: PracticeHints(
-                        watchUsecase: getIt.isRegistered<WatchPracticeCountsUsecase>() ? getIt() : null,
-                        child: child,
-                      ),
+                      child: child,
                     ),
                   ),
                 ),
@@ -447,11 +445,22 @@ abstract class AppRouter {
                         syncSlot: const SyncStatusSlot(compact: true),
                         branchId: getIt<CurrentIdentity>().branchId,
                         cancelReasons: () => getIt<ClinicRulesWatcher>().current.cancelReasons,
-                        createGuide: () => GuideCubit(
-                          watchToday: getIt(),
-                          watchSteps: getIt(),
-                          tickUsecase: getIt(),
-                        ),
+                        createNextSteps: () {
+                          late final NextStepsCubit cubit;
+                          cubit = NextStepsCubit(
+                            loadFlows: getIt(),
+                            watchMarks: getIt(),
+                            watchSettings: getIt(),
+                            watchOthers: getIt(),
+                            markUsecase: MarkStepUsecase(repo: getIt(), requiredSteps: () => cubit.requiredSteps),
+                            watchToday: getIt(),
+                            watchMoney: getIt(),
+                            watchPractice: getIt(),
+                            practising: PracticeSandbox.active.value,
+                            now: () => getIt<ClockService>().now(),
+                          );
+                          return cubit;
+                        },
                         openConflict: (BuildContext ctx, BookingConflict conflict) =>
                             _openConflict(ctx, conflict, lock),
                         loadPatient: pf == null

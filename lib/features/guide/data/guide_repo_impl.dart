@@ -29,7 +29,8 @@ class GuideRepoImpl with RepoExecutor implements GuideRepo {
   FlowDefs? _flows;
 
   @override
-  Future<Either<Failure, FlowDefs>> loadFlows() => execute<FlowDefs>(() async => _flows ??= FlowDefs.parse(await _readFlows()));
+  Future<Either<Failure, FlowDefs>> loadFlows() =>
+      execute<FlowDefs>(() async => _flows ??= FlowDefs.parse(await _readFlows()));
 
   @override
   Stream<Either<Failure, Map<String, GuideMark>>> watchMarks() => executeStream(local.watchMarks);
@@ -39,7 +40,13 @@ class GuideRepoImpl with RepoExecutor implements GuideRepo {
     if (p.undo) {
       await local.unmark(p.flow, p.step, p.subjectId);
     } else {
-      await local.mark(flow: p.flow, step: p.step, subjectKind: p.subjectKind, subjectId: p.subjectId, skipped: p.skipped);
+      await local.mark(
+        flow: p.flow,
+        step: p.step,
+        subjectKind: p.subjectKind,
+        subjectId: p.subjectId,
+        skipped: p.skipped,
+      );
     }
     return unit;
   });
@@ -48,7 +55,8 @@ class GuideRepoImpl with RepoExecutor implements GuideRepo {
   Stream<Either<Failure, GuideSettings>> watchSettings() => executeStream(local.watchSettings);
 
   @override
-  Stream<Either<Failure, Set<String>>> watchOthersPermissions() => executeStream(local.watchOthersPermissions);
+  Stream<Either<Failure, Set<String>>> watchOthersPermissions() =>
+      executeStream(local.watchOthersPermissions);
 
   @override
   Stream<Either<Failure, HelpState>> watchHelp() => executeStream(local.watchHelp);
@@ -65,7 +73,8 @@ class GuideRepoImpl with RepoExecutor implements GuideRepo {
   Future<Either<Failure, Unit>> noteHelpDay() => execute<Unit>(() async {
     await _sendPending();
     final DateTime now = clock.now().toLocal();
-    final String day = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final String day =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     if ((await local.sentDays()).contains(day)) {
       return unit;
     }

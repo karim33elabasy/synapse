@@ -3310,25 +3310,6 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `setup.practice.confirm_body` | البرنامج هيفتح على نسخة من بيانات الجهاز ده. أي حاجة تعمليها في التجربة مش هتتبعت للعيادة ولا هتتحسب. هتدخلي الرقم السري تاني. | The app restarts on a copy of this PC's data. Nothing you do in practice is sent to the clinic or counted. You will enter your PIN again. |
 | `setup.practice.bar` | تجربة · مفيش حاجة هنا حقيقية | Practice · nothing here is real |
 | `setup.practice.stop` | وقّف التجربة | Stop practice |
-| `setup.practice.step_of` | خطوة التجربة {} من {} | Practice step {} of {} |
-| `setup.practice.step_register` | سجّل العيان الوهمي | Register the pretend patient |
-| `setup.practice.step_register_hint` | دوسي عيان جديد واكتبي أي اسم، مثلًا «عيان تجربة». | Press New patient and write any name, for example "Practice patient". |
-| `setup.practice.step_book` | احجزيله مع أي دكتور | Book them with any doctor |
-| `setup.practice.step_book_hint` | دوسي احجز، اختاري دكتور وميعاد، واحفظي. | Press Book, choose a doctor and a time, then save. |
-| `setup.practice.step_check_in` | سجّلي وصوله | Check them in |
-| `setup.practice.step_check_in_hint` | من المكتب، دوسي وصل على الحجز بتاعه. | On the desk, press Arrived on their booking. |
-| `setup.practice.step_call` | نادي عليه | Call them in |
-| `setup.practice.step_call_hint` | دوسي اللي عليه الدور من الطابور. الشاشة والصوت هينادوا عليه. | Press Next in on the queue. The waiting screen and the voice call them. |
-| `setup.practice.step_visit` | سجّلي الكشف | Record the visit |
-| `setup.practice.step_visit_hint` | اكتبي الدكتور عمل إيه والتشخيص، واحفظي. | Write what the doctor did and the diagnosis, then save. |
-| `setup.practice.step_collect` | حصّلي الفلوس | Collect |
-| `setup.practice.step_collect_hint` | خدي الدفع واطبعي الإيصال، هيبقى مكتوب عليه «تجربة». | Take the payment and print the receipt. It says "Practice" on it. |
-| `setup.practice.skip_step` | فوّت الخطوة | Skip step |
-| `setup.practice.hide_steps` | خبّي | Hide |
-| `setup.practice.show_steps` | خطوات التجربة | Practice steps |
-| `setup.practice.well_done` | برافو | Well done |
-| `setup.practice.well_done_body` | كده عيان كامل من الحجز للدفع. نبدأ بجد؟ التجربة هتتمسح. | That is a full patient from booking to payment. Start for real? The practice is thrown away. |
-| `setup.practice.again` | جرّب تاني | Practice again |
 | `setup.migrated.title` | عيادتك شغالة فعلًا | Your clinic already works |
 | `setup.migrated.body` | فيها خدمات ودكاترة وحجوزات. نعلّم الإعداد إنه خلص، ولا تفتحيه تراجعي كل صفحة؟ | It has services, doctors and bookings. Mark the setup as finished, or open it to check each page? |
 | `setup.migrated.finish` | خلص الإعداد | Mark finished |
@@ -3604,3 +3585,8 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `guide.hints.att_task` | مهمة متكلّفة بيها إنتي أو دورك. | A task given to you or your role. |
 | `guide.hints.att_confirm_tomorrow` | حجز بكرة لسه ما اتأكدش، والمكالمة بتقلل الغياب. | Tomorrow's booking is not confirmed yet; a call cuts no-shows. |
 | `guide.hints.att_cash_not_opened` | فيه كشف مستحق والدرج مقفول. | A fee is due but the drawer is closed. |
+| `guide.close.waiting_title` | {} عيان لسه مستنيين | {} patients are still waiting |
+| `guide.close.waiting_body` | أجّليهم ليوم تاني أو علّمي إنهم ما اتكشفوش من الطابور، أو اقفلي اليوم برضه. مفيش حاجة هتضيع. | Move them to another day or mark them not seen from the queue, or close the day anyway. Nothing is lost. |
+| `guide.close.open_queue` | افتح الطابور | Open the queue |
+| `guide.close.anyway` | اقفل برضه | Close anyway |
+| `guide.close.cancel` | إلغاء | Cancel |

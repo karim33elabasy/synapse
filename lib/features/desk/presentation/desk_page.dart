@@ -38,7 +38,8 @@ import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
-import 'package:synapse/features/desk/guided/guide_cubit.dart';
+import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
+import 'package:synapse/features/guide/presentation/next_steps_host.dart';
 import 'package:synapse/features/desk/presentation/desk_money.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/widgets/arriving_now.dart';
@@ -97,7 +98,7 @@ class DeskPage extends StatefulWidget {
     this.syncSlot,
     this.offline = false,
     this.openConflict,
-    this.createGuide,
+    this.createNextSteps,
     this.branchId,
     this.onArrivalMoney = promptArrivalMoney,
     this.onWalkInMoney = promptWalkInMoney,
@@ -119,8 +120,9 @@ class DeskPage extends StatefulWidget {
   /// Opens the conflict sheet for one conflict (the app wires it; tests may leave it off).
   final Future<void> Function(BuildContext context, BookingConflict conflict)? openConflict;
 
-  /// The colleague's guided steps (the old Today screen); off in tests that leave it out.
-  final GuideCubit Function()? createGuide;
+  /// "Next steps" (specs/013): the guided steps engine; tests that leave it out see the plain
+  /// "Do now" list.
+  final NextStepsCubit Function()? createNextSteps;
   final String? branchId;
 
   /// After "Arrived": a phone booking pays when the patient reaches the clinic.
@@ -777,19 +779,35 @@ class _DeskPageState extends State<DeskPage> {
       for (final DoctorLite d in s.doctors) d.id: d.name,
     };
     final List<Widget> work = <Widget>[
-      DoNowList(
-        items: state.doNow,
-        now: s.now,
-        onAct: _act,
-        fmt: _fmt,
-        upcoming: state.upcoming,
-        onProblem: (DoNowItem i) => unawaited(_markTask(i, TaskStatus.problem)),
-        doctorName: (String id) => doctorNames[id],
-        changeText: (DoNowItem i) {
-          final CallItem? c = _cubit.callItemOf(i);
-          return c == null ? null : '${callItemWhy(c)} · ${callItemChange(context, c)}';
-        },
-      ),
+      if (widget.createNextSteps != null)
+        NextStepsHost(
+          create: widget.createNextSteps!,
+          now: s.now,
+          onAttention: _act,
+          cash: _cash,
+          branchId: widget.branchId,
+          fmt: _fmt,
+          onProblem: (DoNowItem i) => unawaited(_markTask(i, TaskStatus.problem)),
+          doctorName: (String id) => doctorNames[id],
+          changeText: (DoNowItem i) {
+            final CallItem? c = _cubit.callItemOf(i);
+            return c == null ? null : '${callItemWhy(c)} · ${callItemChange(context, c)}';
+          },
+        )
+      else
+        DoNowList(
+          items: state.doNow,
+          now: s.now,
+          onAct: _act,
+          fmt: _fmt,
+          upcoming: state.upcoming,
+          onProblem: (DoNowItem i) => unawaited(_markTask(i, TaskStatus.problem)),
+          doctorName: (String id) => doctorNames[id],
+          changeText: (DoNowItem i) {
+            final CallItem? c = _cubit.callItemOf(i);
+            return c == null ? null : '${callItemWhy(c)} · ${callItemChange(context, c)}';
+          },
+        ),
       ArrivingNow(
         items: arrivingNow(s.appts, s.clinicMinute),
         clinicMinute: s.clinicMinute,
@@ -805,13 +823,7 @@ class _DeskPageState extends State<DeskPage> {
         doctorName: (String id) => doctorNames[id],
       ),
       DayStrip(appts: s.appts),
-      if (_cash != null || widget.createGuide != null)
-        DayPanel(
-          clock: widget.clock,
-          cash: _cash,
-          createGuide: widget.createGuide,
-          branchId: widget.branchId,
-        ),
+      if (_cash != null) DayPanel(clock: widget.clock, cash: _cash, branchId: widget.branchId),
     ];
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) {

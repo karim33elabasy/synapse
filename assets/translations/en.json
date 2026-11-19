@@ -2619,25 +2619,6 @@
       "confirm_body": "The app restarts on a copy of this PC's data. Nothing you do in practice is sent to the clinic or counted. You will enter your PIN again.",
       "bar": "Practice · nothing here is real",
       "stop": "Stop practice",
-      "step_of": "Practice step {} of {}",
-      "step_register": "Register the pretend patient",
-      "step_register_hint": "Press New patient and write any name, for example \"Practice patient\".",
-      "step_book": "Book them with any doctor",
-      "step_book_hint": "Press Book, choose a doctor and a time, then save.",
-      "step_check_in": "Check them in",
-      "step_check_in_hint": "On the desk, press Arrived on their booking.",
-      "step_call": "Call them in",
-      "step_call_hint": "Press Next in on the queue. The waiting screen and the voice call them.",
-      "step_visit": "Record the visit",
-      "step_visit_hint": "Write what the doctor did and the diagnosis, then save.",
-      "step_collect": "Collect",
-      "step_collect_hint": "Take the payment and print the receipt. It says \"Practice\" on it.",
-      "skip_step": "Skip step",
-      "hide_steps": "Hide",
-      "show_steps": "Practice steps",
-      "well_done": "Well done",
-      "well_done_body": "That is a full patient from booking to payment. Start for real? The practice is thrown away.",
-      "again": "Practice again",
       "receipt": "Practice — not a receipt",
       "not_syncing": "Practice · not syncing"
     },
@@ -4516,6 +4497,13 @@
       "att_task": "A task given to you or your role.",
       "att_confirm_tomorrow": "Tomorrow's booking is not confirmed yet; a call cuts no-shows.",
       "att_cash_not_opened": "A fee is due but the drawer is closed."
+    },
+    "close": {
+      "waiting_title": "{} patients are still waiting",
+      "waiting_body": "Move them to another day or mark them not seen from the queue, or close the day anyway. Nothing is lost.",
+      "open_queue": "Open the queue",
+      "anyway": "Close anyway",
+      "cancel": "Cancel"
     }
   }
 }

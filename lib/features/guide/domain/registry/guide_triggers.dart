@@ -1,5 +1,5 @@
 import 'package:synapse/features/desk/domain/do_now.dart';
-import 'package:synapse/features/desk/guided/today_entities.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_facts.dart';
 import 'package:synapse/features/guide/domain/registry/guide_keys.dart';
@@ -28,7 +28,8 @@ abstract class GuideTriggers {
       case GuideKeys.ticketsArrived:
         return <GuideSubject>[
           for (final TodayTicket t in f.today.tickets)
-            if (_arrivedRecently(t, f) && (t.status == 'waiting' || t.status == 'called' || t.status == 'in_room'))
+            if (_arrivedRecently(t, f) &&
+                (t.status == 'waiting' || t.status == 'called' || t.status == 'in_room'))
               _ticket(t, f),
         ];
       case GuideKeys.ticketsLeft:
@@ -53,7 +54,11 @@ abstract class GuideTriggers {
         ];
       case GuideKeys.shiftTakeover:
         final String? me = f.access.memberId;
-        if (!f.cash.open || f.cash.dayId == null || me == null || f.cash.openedBy == null || f.cash.openedBy == me) {
+        if (!f.cash.open ||
+            f.cash.dayId == null ||
+            me == null ||
+            f.cash.openedBy == null ||
+            f.cash.openedBy == me) {
           return const <GuideSubject>[];
         }
         return <GuideSubject>[
@@ -66,7 +71,10 @@ abstract class GuideTriggers {
         ];
       case GuideKeys.dayEnd:
         final int? close = f.settings.closeAt ?? f.today.lastWorkingEndMinutes;
-        if (!f.cash.open || f.cash.dayId == null || close == null || f.today.nowMinutes < close - f.settings.closeWarnMin) {
+        if (!f.cash.open ||
+            f.cash.dayId == null ||
+            close == null ||
+            f.today.nowMinutes < close - f.settings.closeWarnMin) {
           return const <GuideSubject>[];
         }
         final int waiting = f.today.waitingTotal;
@@ -105,7 +113,12 @@ abstract class GuideTriggers {
           return const <GuideSubject>[];
         }
         return <GuideSubject>[
-          GuideSubject(id: 'sync', since: f.now, count: f.openSyncIssues, values: <String, String>{'count': '${f.openSyncIssues}'}),
+          GuideSubject(
+            id: 'sync',
+            since: f.now,
+            count: f.openSyncIssues,
+            values: <String, String>{'count': '${f.openSyncIssues}'},
+          ),
         ];
       case GuideKeys.doctorLate:
         return <GuideSubject>[
@@ -180,14 +193,18 @@ abstract class GuideTriggers {
       for (final MapEntry<String, List<DoNowItem>> e in by.entries)
         GuideSubject(
           id: e.key,
-          since: e.value.map((DoNowItem i) => i.since).reduce((DateTime a, DateTime b) => a.isBefore(b) ? a : b),
+          since: e.value
+              .map((DoNowItem i) => i.since)
+              .reduce((DateTime a, DateTime b) => a.isBefore(b) ? a : b),
           branchId: f.branchId,
           doctorId: e.value.first.doctorId,
           items: e.value,
           values: <String, String>{
             'doctor': e.value.first.label ?? '',
-            'count': '${e.value.where((DoNowItem i) => i.kind == DoNowKind.absenceDecide).fold<int>(0, (int a, DoNowItem i) => a + (i.count ?? 0))}',
-            'calls': '${e.value.where((DoNowItem i) => i.kind == DoNowKind.absenceCalls).fold<int>(0, (int a, DoNowItem i) => a + (i.count ?? 0))}',
+            'count':
+                '${e.value.where((DoNowItem i) => i.kind == DoNowKind.absenceDecide).fold<int>(0, (int a, DoNowItem i) => a + (i.count ?? 0))}',
+            'calls':
+                '${e.value.where((DoNowItem i) => i.kind == DoNowKind.absenceCalls).fold<int>(0, (int a, DoNowItem i) => a + (i.count ?? 0))}',
           },
         ),
     ];

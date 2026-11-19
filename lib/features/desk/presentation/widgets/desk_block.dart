@@ -33,11 +33,19 @@ class DeskBlock extends StatelessWidget {
     this.emptyKey,
     this.tone = AppTone.neutral,
     this.footer,
+    this.trailing,
+    this.gap = false,
     super.key,
   });
 
   final String title;
   final String emptyText;
+
+  /// Beside the title (for example the Help switch of "Next steps").
+  final Widget? trailing;
+
+  /// Rows are cards of their own: space between them instead of a divider line.
+  final bool gap;
   final List<Widget> children;
   final Key? emptyKey;
 
@@ -61,6 +69,7 @@ class DeskBlock extends StatelessWidget {
                 child: Text(title, style: context.type.subtitle.copyWith(color: c.textPrimary)),
               ),
               if (children.isNotEmpty) AppStatusChip(label: '${children.length}', tone: tone),
+              if (trailing != null) ...<Widget>[const Spacer(), trailing!],
             ],
           ),
           if (children.isEmpty)
@@ -82,7 +91,7 @@ class DeskBlock extends StatelessWidget {
             )
           else
             for (int i = 0; i < children.length; i++) ...<Widget>[
-              if (i == 0)
+              if (i == 0 || gap)
                 const SizedBox(height: AppSizes.s8)
               else
                 Container(height: 1, color: c.border),

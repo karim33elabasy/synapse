@@ -93,5 +93,13 @@ class GuideSettings extends Equatable {
       '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
 
   @override
-  List<Object?> get props => <Object?>[offFlows, offSteps, longWaitMin, closeWarnMin, closeAt, offlineWarnH, doctorLateMin];
+  List<Object?> get props => <Object?>[
+    offFlows,
+    offSteps,
+    longWaitMin,
+    closeWarnMin,
+    closeAt,
+    offlineWarnH,
+    doctorLateMin,
+  ];
 }

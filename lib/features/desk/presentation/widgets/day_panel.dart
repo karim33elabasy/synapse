@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/today_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -17,8 +15,6 @@ import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
-import 'package:synapse/features/billing/presentation/billing_actions.dart';
-import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/cash/presentation/cash_labels.dart';
@@ -26,9 +22,6 @@ import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 import 'package:synapse/features/cash/presentation/widgets/open_day_dialog.dart';
 import 'package:synapse/features/cash/presentation/widgets/transfer_dialog.dart';
-import 'package:synapse/features/desk/guided/colleague_panel.dart';
-import 'package:synapse/features/desk/guided/guide_cubit.dart';
-import 'package:synapse/features/desk/guided/guided_flows.dart';
 
 /// Opens the cash day; when the last day is still open, offers to close it first.
 Future<void> openCashDay(BuildContext context) async {
@@ -55,13 +48,12 @@ Future<void> openCashDay(BuildContext context) async {
 }
 
 /// The desk's day column (slice 010 T102, folded in from the old Today screen): the money of the day and
-/// the colleague's guided steps. Both are optional: no cash rights hides the money, no guide hides the steps.
+/// the cash drawer. Without cash rights it shows nothing (guided steps are in "Next steps", specs/013).
 class DayPanel extends StatefulWidget {
-  const DayPanel({required this.clock, this.cash, this.createGuide, this.branchId, super.key});
+  const DayPanel({required this.clock, this.cash, this.branchId, super.key});
 
   final ClockService clock;
   final CashFactory? cash;
-  final GuideCubit Function()? createGuide;
   final String? branchId;
 
   @override
@@ -70,7 +62,6 @@ class DayPanel extends StatefulWidget {
 
 class _DayPanelState extends State<DayPanel> {
   late final CashDayCubit? _cash = widget.cash?.createCubit();
-  late final GuideCubit? _guide = widget.createGuide?.call();
   CurrencyCode _currency = CurrencyCode.of('EGP');
 
   @override
@@ -91,7 +82,6 @@ class _DayPanelState extends State<DayPanel> {
   @override
   void dispose() {
     unawaited(_cash?.close());
-    unawaited(_guide?.close());
     super.dispose();
   }
 
@@ -104,75 +94,11 @@ class _DayPanelState extends State<DayPanel> {
     }
   }
 
-  void _do(BuildContext context, GuidedFlow flow, GuidedStep step) {
-    switch (step.action) {
-      case GuidedAction.openFile:
-      case GuidedAction.collect:
-        if (step.contactId != null) {
-          unawaited(context.push(AppRoutes.patient(step.contactId!)));
-        }
-      case GuidedAction.openQueue:
-        context.go(AppRoutes.queue);
-      case GuidedAction.recordVisit:
-        final String? branch = widget.branchId;
-        if (step.contactId != null && step.doctorId != null && branch != null) {
-          unawaited(
-            openRecordVisit(
-              context,
-              contactId: step.contactId!,
-              patientName: flow.titleArgs.isEmpty ? '' : flow.titleArgs.first,
-              doctorId: step.doctorId!,
-              branchId: branch,
-              appointmentId: step.appointmentId,
-            ),
-          );
-        }
-      case GuidedAction.bookNext:
-        unawaited(openBookSheet(context));
-      case GuidedAction.openDay:
-        unawaited(openCashDay(context));
-      case GuidedAction.closeDay:
-        unawaited(_closeDay(context));
-      case GuidedAction.none:
-        break;
-    }
-    // A step the data cannot confirm is ticked once the action has been started.
-    if (step.action == GuidedAction.openFile ||
-        step.action == GuidedAction.openQueue ||
-        step.action == GuidedAction.bookNext) {
-      unawaited(_guide?.tick(step.id));
-    }
-  }
-
-  Widget _guidePanel(BuildContext context, CashDayState? cs) {
-    final GuideCubit? g = _guide;
-    if (g == null) {
-      return const SizedBox.shrink();
-    }
-    return BlocBuilder<GuideCubit, GuideState>(
-      bloc: g,
-      builder: (BuildContext context, GuideState t) {
-        final List<GuidedFlow> flows = GuidedFlows.of(
-          data: t.data,
-          ticked: t.ticked,
-          dayOpen: cs == null || cs.day != null || !cs.loaded,
-          now: widget.clock.now().toUtc(),
-          money: _fmt,
-        );
-        return ColleaguePanel(
-          flows: flows,
-          onDo: (GuidedFlow f, GuidedStep s) => _do(context, f, s),
-          onSkip: (GuidedStep s) => unawaited(g.tick(s.id, skipped: true)),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final CashDayCubit? cash = _cash;
     if (cash == null) {
-      return _guidePanel(context, null);
+      return const SizedBox.shrink();
     }
     return BlocBuilder<CashDayCubit, CashDayState>(
       bloc: cash,
@@ -187,7 +113,6 @@ class _DayPanelState extends State<DayPanel> {
             onOpen: () => unawaited(openCashDay(context)),
             onClose: () => unawaited(_closeDay(context)),
           ),
-          _guidePanel(context, cs),
         ],
       ),
     );

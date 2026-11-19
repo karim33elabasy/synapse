@@ -48,7 +48,20 @@ class GuideSubject extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[id, since, branchId, values, contactId, doctorId, appointmentId, ticketId, items, urgent, amountMinor, count];
+  List<Object?> get props => <Object?>[
+    id,
+    since,
+    branchId,
+    values,
+    contactId,
+    doctorId,
+    appointmentId,
+    ticketId,
+    items,
+    urgent,
+    amountMinor,
+    count,
+  ];
 }
 
 /// One step as the member sees it.
@@ -82,7 +95,17 @@ class GuideStep extends Equatable {
   bool get open => state == GuideStepState.todo;
 
   @override
-  List<Object?> get props => <Object?>[key, textKey, args, hintKey, action, state, required, manual, role];
+  List<Object?> get props => <Object?>[
+    key,
+    textKey,
+    args,
+    hintKey,
+    action,
+    state,
+    required,
+    manual,
+    role,
+  ];
 }
 
 /// One entry of "Next steps": a flow's card for a subject, or a single attention line.
@@ -112,7 +135,8 @@ class GuideCard extends Equatable {
   String get id => '$flow:${subject.id}';
 
   /// An attention line: one desk item, shown with the desk's own row and button.
-  DoNowItem? get item => subject.items.length == 1 && steps.length == 1 && steps.first.action == 'attention'
+  DoNowItem? get item =>
+      subject.items.length == 1 && steps.length == 1 && steps.first.action == 'attention'
       ? subject.items.first
       : null;
 
@@ -131,5 +155,13 @@ class GuideCard extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[flow, subject, titleKey, titleArgs, steps, urgency, groupCount];
+  List<Object?> get props => <Object?>[
+    flow,
+    subject,
+    titleKey,
+    titleArgs,
+    steps,
+    urgency,
+    groupCount,
+  ];
 }

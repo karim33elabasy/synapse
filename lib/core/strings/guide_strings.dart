@@ -113,4 +113,9 @@ abstract class GuideStrings {
   static const String hintAttTask = 'guide.hints.att_task';
   static const String hintAttConfirmTomorrow = 'guide.hints.att_confirm_tomorrow';
   static const String hintAttCashNotOpened = 'guide.hints.att_cash_not_opened';
+  static const String closeWaitingTitle = 'guide.close.waiting_title';
+  static const String closeWaitingBody = 'guide.close.waiting_body';
+  static const String closeOpenQueue = 'guide.close.open_queue';
+  static const String closeAnyway = 'guide.close.anyway';
+  static const String closeCancel = 'guide.close.cancel';
 }

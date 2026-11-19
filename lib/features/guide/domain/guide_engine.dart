@@ -18,7 +18,10 @@ abstract class GuideEngine {
         continue;
       }
       // While practising, only the practice card guides (research R9).
-      if (f.practice != null && !(f.practice!.ended) && flow.key != 'practice' && !flow.key.startsWith('att_')) {
+      if (f.practice != null &&
+          !(f.practice!.ended) &&
+          flow.key != 'practice' &&
+          !flow.key.startsWith('att_')) {
         continue;
       }
       for (final GuideSubject s in GuideTriggers.of(flow.trigger, f)) {
@@ -42,7 +45,9 @@ abstract class GuideEngine {
     if (steps.isEmpty) {
       return null;
     }
-    final bool finished = steps.every((GuideStep x) => x.state == GuideStepState.done || x.state == GuideStepState.skipped);
+    final bool finished = steps.every(
+      (GuideStep x) => x.state == GuideStepState.done || x.state == GuideStepState.skipped,
+    );
     if (finished) {
       return null;
     }
@@ -78,7 +83,9 @@ abstract class GuideEngine {
           args: _args(def, s),
           hintKey: def.hintKey,
           action: def.action,
-          state: GuideConditions.done(def.condition, f, s) ? GuideStepState.done : GuideStepState.askRole,
+          state: GuideConditions.done(def.condition, f, s)
+              ? GuideStepState.done
+              : GuideStepState.askRole,
           required: def.required,
           role: def.needs,
         );
@@ -109,7 +116,9 @@ abstract class GuideEngine {
     );
   }
 
-  static List<String> _args(StepDef d, GuideSubject s) => <String>[for (final String a in d.args) s.values[a] ?? ''];
+  static List<String> _args(StepDef d, GuideSubject s) => <String>[
+    for (final String a in d.args) s.values[a] ?? '',
+  ];
 
   /// Long waits of one doctor become one line, standing for all of them (FR-017).
   static List<GuideCard> _groupLongWaits(List<GuideCard> cards) {

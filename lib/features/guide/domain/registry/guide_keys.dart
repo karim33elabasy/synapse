@@ -27,7 +27,14 @@ abstract class GuideKeys {
   static const String attentionPrefix = 'attention:';
 
   static const Set<String> _triggers = <String>{
-    ticketsArrived, ticketsLeft, absencesOpen, dayStart, shiftTakeover, dayEnd, pcOffline, licenceEnding, //
+    ticketsArrived,
+    ticketsLeft,
+    absencesOpen,
+    dayStart,
+    shiftTakeover,
+    dayEnd,
+    pcOffline,
+    licenceEnding, //
     syncSetAside, doctorLate, practice,
   };
 
@@ -45,7 +52,11 @@ abstract class GuideKeys {
     'cash_day_open', 'calls_done', //
     'no_patients_waiting', 'all_visits_collected', 'cash_day_closed', //
     'attention_cleared', 'pc_online', 'licence_renewed', 'sync_issue_resolved', 'doctor_in', //
-    'practice_registered', 'practice_booked', 'practice_checked_in', 'practice_called', 'practice_visit', //
+    'practice_registered',
+    'practice_booked',
+    'practice_checked_in',
+    'practice_called',
+    'practice_visit', //
     'practice_paid', 'practice_ended', //
   };
 
@@ -60,13 +71,34 @@ abstract class GuideKeys {
   /// What a step's button opens.
   static const Set<String> actions = <String>{
     'tick', 'open_file', 'complete_profile', 'collect', 'checkout', 'record_visit', 'book_next', //
-    'send_to_cashier', 'open_queue', 'open_day', 'close_day', 'open_absence', 'open_calls', 'open_calls_list', //
-    'attention', 'open_sync_issues', 'open_licence', 'call_doctor', 'practice_new_patient', 'practice_book', //
+    'send_to_cashier',
+    'open_queue',
+    'open_day',
+    'close_day',
+    'open_absence',
+    'open_calls',
+    'open_calls_list', //
+    'attention',
+    'open_sync_issues',
+    'open_licence',
+    'call_doctor',
+    'practice_new_patient',
+    'practice_book', //
     'practice_queue', 'practice_desk', 'practice_collect', 'start_for_real', //
   };
 
   /// Named values a text can show.
   static const Set<String> args = <String>{
-    'patient', 'doctor', 'ticket_no', 'amount', 'count', 'calls', 'unpaid', 'name', 'hours', 'days', 'minutes', //
+    'patient',
+    'doctor',
+    'ticket_no',
+    'amount',
+    'count',
+    'calls',
+    'unpaid',
+    'name',
+    'hours',
+    'days',
+    'minutes', //
   };
 }

@@ -96,155 +96,17 @@ class _DoNowListState extends State<DoNowList> {
   bool _all = false;
   bool _allLater = false;
 
-  String? _money(DoNowItem i) =>
-      i.amount == null || widget.fmt == null ? null : widget.fmt!(i.amount!);
-
-  String _text(DoNowItem i) {
-    final String name = i.label ?? '';
-    switch (i.kind) {
-      case DoNowKind.toPay:
-        final String? money = _money(i);
-        return i.action == DoNowAction.collect && money != null
-            ? DeskStrings.deskDoNowCollect.tr(args: <String>[name, money])
-            : DeskStrings.deskDoNowCheckout.tr(args: <String>[name]);
-      case DoNowKind.longWait:
-        final int minutes = widget.now.difference(i.since).inMinutes;
-        return doNowTextKey(i.kind).tr(args: <String>[name, '$minutes']);
-      case DoNowKind.lateArrival:
-        return i.startsMin == null
-            ? doNowTextKey(i.kind).tr(args: <String>[name])
-            : DeskStrings.deskDoNowLate.tr(args: <String>[name, deskClock(i.startsMin!)]);
-      case DoNowKind.confirmTomorrow:
-        return i.label == null
-            ? doNowTextKey(i.kind).tr(args: <String>[''])
-            : DeskStrings.deskDoNowConfirmOne.tr(args: <String>[name]);
-      case DoNowKind.task:
-        return name;
-      case DoNowKind.absenceDecide || DoNowKind.absenceCalls:
-        final int n = i.count ?? 0;
-        if (n == 1) {
-          return (i.kind == DoNowKind.absenceDecide
-                  ? DeskStrings.deskDoNowAbsenceDecideOne
-                  : DeskStrings.deskDoNowAbsenceCallsOne)
-              .tr(args: <String>[name]);
-        }
-        return doNowTextKey(i.kind).tr(args: <String>['$n', name]);
-      case DoNowKind.changeCall || DoNowKind.reminderCall:
-        return TaskStrings.callLine.tr(args: <String>[name]);
-      case DoNowKind.doctorReady ||
-          DoNowKind.roomEmpty ||
-          DoNowKind.completeOnArrival ||
-          DoNowKind.conflictOpen ||
-          DoNowKind.approvalPending ||
-          DoNowKind.finishRefund ||
-          DoNowKind.collectDifference ||
-          DoNowKind.cashNotOpened:
-        return doNowTextKey(i.kind).tr(args: <String>[name]);
-    }
-  }
-
-  String _day(String date) {
-    final DateTime? d = DateTime.tryParse(date);
-    return d == null ? date : DateFormat.MMMEd(context.locale.toString()).format(d);
-  }
-
-  /// The second line: how long it waited, or for a task its time and note, for a call its reason
-  /// and the booking.
-  String? _subtitle(DoNowItem i) {
-    switch (i.kind) {
-      case DoNowKind.longWait || DoNowKind.absenceDecide:
-        return null; // the line already says it all
-      case DoNowKind.finishRefund || DoNowKind.collectDifference:
-        return <String>[
-          DeskStrings.deskDoNowMoneyApproved.tr(),
-          ?_money(i),
-          deskAge(widget.now, i.since),
-        ].join(' · ');
-      case DoNowKind.task:
-        final String when;
-        if (i.overdue) {
-          final String was = <String>[
-            if (i.date != null) _day(i.date!),
-            if (i.startsMin != null) deskClock(i.startsMin!),
-          ].join(' ');
-          when = TaskStrings.deskLate.tr(args: <String>[was]);
-        } else {
-          when = i.startsMin == null
-              ? TaskStrings.deskAnyTime.tr()
-              : TaskStrings.deskAt.tr(args: <String>[deskClock(i.startsMin!)]);
-        }
-        return <String>[when, ?i.detail].join(' · ');
-      case DoNowKind.changeCall:
-        return <String>[
-          ?widget.changeText?.call(i),
-          if (i.overdue) TaskStrings.callNoAnswerBefore.tr(),
-        ].join(' · ');
-      case DoNowKind.reminderCall:
-        final bool after = i.subjectId.contains('|after_');
-        final String visit = <String>[
-          if (i.date == null) DeskStrings.deskCallToday.tr() else _day(i.date!),
-          if (i.startsMin != null) deskClock(i.startsMin!),
-        ].join(' ');
-        return <String>[
-          i.detail ?? (after ? TaskStrings.callAfterDefault : TaskStrings.callBeforeDefault).tr(),
-          TaskStrings.callVisitOn.tr(args: <String>[visit]),
-          if (i.doctorId != null) ?widget.doctorName?.call(i.doctorId!),
-          if (i.overdue) TaskStrings.callNoAnswerBefore.tr(),
-        ].join(' · ');
-      case DoNowKind.absenceCalls ||
-          DoNowKind.doctorReady ||
-          DoNowKind.roomEmpty ||
-          DoNowKind.toPay ||
-          DoNowKind.lateArrival ||
-          DoNowKind.completeOnArrival ||
-          DoNowKind.conflictOpen ||
-          DoNowKind.approvalPending ||
-          DoNowKind.confirmTomorrow ||
-          DoNowKind.cashNotOpened:
-        return deskAge(widget.now, i.since);
-    }
-  }
-
-  String _actionLabel(DoNowItem i) {
-    final String? money = _money(i);
-    return i.action == DoNowAction.collect && money != null
-        ? DeskStrings.deskActCollectAmount.tr(args: <String>[money])
-        : doNowActionKey(i.action).tr();
-  }
-
-  Widget _row(DoNowItem i, {bool later = false}) {
-    final AppColors c = context.colors;
-    final Widget act = AppButton(
-      key: ValueKey<String>('do_now_act_${i.id}'),
-      label: _actionLabel(i),
-      variant: later ? AppButtonVariant.ghost : AppButtonVariant.soft,
-      size: AppButtonSize.lg,
-      onPressed: () => widget.onAct(i),
-    );
-    return DeskRow(
-      key: ValueKey<String>(later ? 'do_now_later_${i.id}' : 'do_now_${i.id}'),
-      title: _text(i),
-      subtitle: _subtitle(i),
-      leading: i.kind == DoNowKind.task && i.overdue
-          ? Icon(AppIcons.warning, size: AppSizes.iconDesktop, color: c.danger)
-          : null,
-      trailing: i.kind == DoNowKind.task && widget.onProblem != null
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSizes.s8,
-              children: <Widget>[
-                AppButton(
-                  key: ValueKey<String>('do_now_problem_${i.id}'),
-                  label: TaskStrings.deskProblem.tr(),
-                  variant: AppButtonVariant.ghost,
-                  onPressed: () => widget.onProblem!(i),
-                ),
-                act,
-              ],
-            )
-          : act,
-    );
-  }
+  Widget _row(DoNowItem i, {bool later = false}) => DoNowRow(
+    key: ValueKey<String>(later ? 'do_now_row_later_${i.id}' : 'do_now_row_${i.id}'),
+    item: i,
+    now: widget.now,
+    onAct: widget.onAct,
+    fmt: widget.fmt,
+    onProblem: widget.onProblem,
+    doctorName: widget.doctorName,
+    changeText: widget.changeText,
+    later: later,
+  );
 
   Widget? _footer() {
     final AppColors c = context.colors;
@@ -315,4 +177,185 @@ class _DoNowListState extends State<DoNowList> {
       children: <Widget>[for (final DoNowItem i in shown) _row(i)],
     );
   }
+}
+
+/// One "Do now" line: what to do, how long it has waited, and its one button. Also used by
+/// "Next steps" (specs/013) so an attention line looks and acts the same everywhere.
+class DoNowRow extends StatelessWidget {
+  const DoNowRow({
+    required this.item,
+    required this.now,
+    required this.onAct,
+    this.fmt,
+    this.onProblem,
+    this.doctorName,
+    this.changeText,
+    this.later = false,
+    this.groupCount = 1,
+    super.key,
+  });
+
+  final DoNowItem item;
+  final DateTime now;
+  final ValueChanged<DoNowItem> onAct;
+  final String Function(num minor)? fmt;
+  final ValueChanged<DoNowItem>? onProblem;
+  final String? Function(String doctorId)? doctorName;
+  final String? Function(DoNowItem item)? changeText;
+  final bool later;
+
+  /// Long waits of one doctor shown as one line (specs/013 FR-017).
+  final int groupCount;
+
+  String? _money(DoNowItem i) => i.amount == null || fmt == null ? null : fmt!(i.amount!);
+
+  String _text(DoNowItem i) {
+    final String name = i.label ?? '';
+    switch (i.kind) {
+      case DoNowKind.toPay:
+        final String? money = _money(i);
+        return i.action == DoNowAction.collect && money != null
+            ? DeskStrings.deskDoNowCollect.tr(args: <String>[name, money])
+            : DeskStrings.deskDoNowCheckout.tr(args: <String>[name]);
+      case DoNowKind.longWait:
+        final int minutes = now.difference(i.since).inMinutes;
+        return doNowTextKey(i.kind).tr(args: <String>[name, '$minutes']);
+      case DoNowKind.lateArrival:
+        return i.startsMin == null
+            ? doNowTextKey(i.kind).tr(args: <String>[name])
+            : DeskStrings.deskDoNowLate.tr(args: <String>[name, deskClock(i.startsMin!)]);
+      case DoNowKind.confirmTomorrow:
+        return i.label == null
+            ? doNowTextKey(i.kind).tr(args: <String>[''])
+            : DeskStrings.deskDoNowConfirmOne.tr(args: <String>[name]);
+      case DoNowKind.task:
+        return name;
+      case DoNowKind.absenceDecide || DoNowKind.absenceCalls:
+        final int n = i.count ?? 0;
+        if (n == 1) {
+          return (i.kind == DoNowKind.absenceDecide
+                  ? DeskStrings.deskDoNowAbsenceDecideOne
+                  : DeskStrings.deskDoNowAbsenceCallsOne)
+              .tr(args: <String>[name]);
+        }
+        return doNowTextKey(i.kind).tr(args: <String>['$n', name]);
+      case DoNowKind.changeCall || DoNowKind.reminderCall:
+        return TaskStrings.callLine.tr(args: <String>[name]);
+      case DoNowKind.doctorReady ||
+          DoNowKind.roomEmpty ||
+          DoNowKind.completeOnArrival ||
+          DoNowKind.conflictOpen ||
+          DoNowKind.approvalPending ||
+          DoNowKind.finishRefund ||
+          DoNowKind.collectDifference ||
+          DoNowKind.cashNotOpened:
+        return doNowTextKey(i.kind).tr(args: <String>[name]);
+    }
+  }
+
+  String _day(BuildContext context, String date) {
+    final DateTime? d = DateTime.tryParse(date);
+    return d == null ? date : DateFormat.MMMEd(context.locale.toString()).format(d);
+  }
+
+  /// The second line: how long it waited, or for a task its time and note, for a call its reason
+  /// and the booking.
+  String? _subtitle(BuildContext context, DoNowItem i) {
+    switch (i.kind) {
+      case DoNowKind.longWait || DoNowKind.absenceDecide:
+        return null; // the line already says it all
+      case DoNowKind.finishRefund || DoNowKind.collectDifference:
+        return <String>[
+          DeskStrings.deskDoNowMoneyApproved.tr(),
+          ?_money(i),
+          deskAge(now, i.since),
+        ].join(' · ');
+      case DoNowKind.task:
+        final String when;
+        if (i.overdue) {
+          final String was = <String>[
+            if (i.date != null) _day(context, i.date!),
+            if (i.startsMin != null) deskClock(i.startsMin!),
+          ].join(' ');
+          when = TaskStrings.deskLate.tr(args: <String>[was]);
+        } else {
+          when = i.startsMin == null
+              ? TaskStrings.deskAnyTime.tr()
+              : TaskStrings.deskAt.tr(args: <String>[deskClock(i.startsMin!)]);
+        }
+        return <String>[when, ?i.detail].join(' · ');
+      case DoNowKind.changeCall:
+        return <String>[
+          ?changeText?.call(i),
+          if (i.overdue) TaskStrings.callNoAnswerBefore.tr(),
+        ].join(' · ');
+      case DoNowKind.reminderCall:
+        final bool after = i.subjectId.contains('|after_');
+        final String visit = <String>[
+          if (i.date == null) DeskStrings.deskCallToday.tr() else _day(context, i.date!),
+          if (i.startsMin != null) deskClock(i.startsMin!),
+        ].join(' ');
+        return <String>[
+          i.detail ?? (after ? TaskStrings.callAfterDefault : TaskStrings.callBeforeDefault).tr(),
+          TaskStrings.callVisitOn.tr(args: <String>[visit]),
+          if (i.doctorId != null) ?doctorName?.call(i.doctorId!),
+          if (i.overdue) TaskStrings.callNoAnswerBefore.tr(),
+        ].join(' · ');
+      case DoNowKind.absenceCalls ||
+          DoNowKind.doctorReady ||
+          DoNowKind.roomEmpty ||
+          DoNowKind.toPay ||
+          DoNowKind.lateArrival ||
+          DoNowKind.completeOnArrival ||
+          DoNowKind.conflictOpen ||
+          DoNowKind.approvalPending ||
+          DoNowKind.confirmTomorrow ||
+          DoNowKind.cashNotOpened:
+        return deskAge(now, i.since);
+    }
+  }
+
+  String _actionLabel(DoNowItem i) {
+    final String? money = _money(i);
+    return i.action == DoNowAction.collect && money != null
+        ? DeskStrings.deskActCollectAmount.tr(args: <String>[money])
+        : doNowActionKey(i.action).tr();
+  }
+
+  Widget _row(BuildContext context, DoNowItem i) {
+    final AppColors c = context.colors;
+    final Widget act = AppButton(
+      key: ValueKey<String>('do_now_act_${i.id}'),
+      label: _actionLabel(i),
+      variant: later ? AppButtonVariant.ghost : AppButtonVariant.soft,
+      size: AppButtonSize.lg,
+      onPressed: () => onAct(i),
+    );
+    return DeskRow(
+      key: ValueKey<String>(later ? 'do_now_later_${i.id}' : 'do_now_${i.id}'),
+      title: groupCount > 1 ? '${_text(i)} (+${groupCount - 1})' : _text(i),
+      subtitle: _subtitle(context, i),
+      leading: i.kind == DoNowKind.task && i.overdue
+          ? Icon(AppIcons.warning, size: AppSizes.iconDesktop, color: c.danger)
+          : null,
+      trailing: i.kind == DoNowKind.task && onProblem != null
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                AppButton(
+                  key: ValueKey<String>('do_now_problem_${i.id}'),
+                  label: TaskStrings.deskProblem.tr(),
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () => onProblem!(i),
+                ),
+                act,
+              ],
+            )
+          : act,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _row(context, item);
 }

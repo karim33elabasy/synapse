@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
-import 'package:synapse/features/desk/guided/today_entities.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/guide_settings.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 
@@ -29,7 +29,12 @@ class GuideCashFacts extends Equatable {
 
 /// A doctor whose period started a while ago with nobody called and the doctor not in (research P8).
 class GuideLateDoctor extends Equatable {
-  const GuideLateDoctor({required this.id, required this.name, required this.lateMinutes, required this.since});
+  const GuideLateDoctor({
+    required this.id,
+    required this.name,
+    required this.lateMinutes,
+    required this.since,
+  });
 
   final String id;
   final String name;
@@ -54,7 +59,13 @@ class GuidePracticeFacts extends Equatable {
 
 /// A step ticked by hand or skipped (a synced `guide_marks` row).
 class GuideMark extends Equatable {
-  const GuideMark({required this.id, required this.flow, required this.step, required this.subjectId, required this.skipped});
+  const GuideMark({
+    required this.id,
+    required this.flow,
+    required this.step,
+    required this.subjectId,
+    required this.skipped,
+  });
 
   final String id;
   final String flow;
@@ -73,7 +84,12 @@ class GuideMark extends Equatable {
 
 /// Who is looking: their permissions, and the permissions held by others on duty today.
 class GuideAccess extends Equatable {
-  const GuideAccess({this.memberId, this.permissions = const <String>{}, this.othersOnDuty = const <String>{}, this.all = false});
+  const GuideAccess({
+    this.memberId,
+    this.permissions = const <String>{},
+    this.othersOnDuty = const <String>{},
+    this.all = false,
+  });
 
   final String? memberId;
   final Set<String> permissions;

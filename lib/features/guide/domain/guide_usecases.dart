@@ -22,7 +22,8 @@ class WatchGuideMarksUsecase extends StreamUsecase<Map<String, GuideMark>, NoPar
   final GuideRepo repo;
 
   @override
-  Stream<Either<Failure, Map<String, GuideMark>>> call({required NoParams params}) => repo.watchMarks();
+  Stream<Either<Failure, Map<String, GuideMark>>> call({required NoParams params}) =>
+      repo.watchMarks();
 }
 
 /// Ticks, skips or un-ticks a step. A required step is never skipped (the server refuses it too).
@@ -60,7 +61,8 @@ class WatchOthersPermissionsUsecase extends StreamUsecase<Set<String>, NoParams>
   final GuideRepo repo;
 
   @override
-  Stream<Either<Failure, Set<String>>> call({required NoParams params}) => repo.watchOthersPermissions();
+  Stream<Either<Failure, Set<String>>> call({required NoParams params}) =>
+      repo.watchOthersPermissions();
 }
 
 class WatchHelpUsecase extends StreamUsecase<HelpState, NoParams> {

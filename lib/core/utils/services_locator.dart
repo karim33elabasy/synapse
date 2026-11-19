@@ -43,6 +43,7 @@ import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
+import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/licence/data/licence_clock_debug.dart';
 import 'package:synapse/core/licence/data/licence_local_datasource.dart';
 import 'package:synapse/core/licence/data/licence_repository_impl.dart';
@@ -140,10 +141,10 @@ import 'package:synapse/features/desk/data/local_desk_datasource.dart';
 import 'package:synapse/features/desk/data/local_duties_datasource.dart';
 import 'package:synapse/features/desk/domain/desk_repository.dart';
 import 'package:synapse/features/desk/domain/duties_repository.dart';
-import 'package:synapse/features/desk/guided/local_today_datasource.dart';
-import 'package:synapse/features/desk/guided/today_repo.dart';
-import 'package:synapse/features/desk/guided/today_repo_impl.dart';
-import 'package:synapse/features/desk/guided/today_usecases.dart';
+import 'package:synapse/features/guide/data/local_today_datasource.dart';
+import 'package:synapse/features/guide/domain/today_repo.dart';
+import 'package:synapse/features/guide/data/today_repo_impl.dart';
+import 'package:synapse/features/guide/domain/today_usecases.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/sample_data_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/test_clinic_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
@@ -171,6 +172,11 @@ import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
+import 'package:synapse/features/guide/data/guide_datasource.dart';
+import 'package:synapse/features/guide/data/guide_repo_impl.dart';
+import 'package:synapse/features/guide/data/help_remote.dart';
+import 'package:synapse/features/guide/domain/guide_repo.dart';
+import 'package:synapse/features/guide/domain/guide_usecases.dart';
 import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
 import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
 import 'package:synapse/features/my_panel/domain/my_profile.dart';
@@ -696,8 +702,25 @@ void registerDependencies({
   );
   getIt.registerLazySingleton<TodayRepo>(() => TodayRepoImpl(datasource: getIt()));
   getIt.registerLazySingleton(() => WatchTodayScreenUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => WatchTickedStepsUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => TickStepUsecase(repo: getIt()));
+  // Guided steps engine (specs/013): flows as data, ticks shared by every PC, the Help switch.
+  getIt.registerLazySingleton(() => LocalGuideDatasource(db: getIt(), identity: getIt()));
+  getIt.registerLazySingleton<GuideRepo>(
+    () => GuideRepoImpl(
+      local: getIt(),
+      remote: SupabaseHelpRemote(pool: getIt<MemberSessionPool>()),
+      identity: getIt(),
+      clock: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton(() => LoadFlowsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchGuideMarksUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchGuideSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchOthersPermissionsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchHelpUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetHelpUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => NoteHelpDayUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => HelpNoteShownUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => HelpMode());
   // Cash day (slice 006)
   getIt.registerLazySingleton<CashRepo>(
     () => CashRepoImpl(

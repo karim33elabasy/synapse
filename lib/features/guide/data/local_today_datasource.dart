@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
-import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
-import 'package:synapse/features/desk/guided/today_entities.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
 
@@ -87,21 +86,6 @@ class LocalTodayDatasource {
       },
     );
     return controller.stream;
-  }
-
-  /// The ids of the colleague's steps already ticked or skipped on this PC (local only, never synced).
-  Stream<Set<String>> watchSteps() => db
-      .watch('SELECT id FROM ${Tables.guidedSteps}')
-      .map((List<DbRow> rows) => <String>{for (final DbRow r in rows) r['id'] as String});
-
-  Future<void> markStep(String id, String state) {
-    return db.writeTransaction((DbTransaction tx) async {
-      await tx.executeLocal('DELETE FROM ${Tables.guidedSteps} WHERE id = ?', <Object?>[id]);
-      await tx.executeLocal(
-        'INSERT INTO ${Tables.guidedSteps} (id, state, at) VALUES (?, ?, ?)',
-        <Object?>[id, state, clock.now().toUtc().toIso8601String()],
-      );
-    });
   }
 
   static int? _minutes(String? hhmm) {

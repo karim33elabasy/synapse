@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
-import 'package:synapse/features/desk/guided/today_entities.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/flow_def.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_engine.dart';
@@ -18,7 +18,13 @@ void main() {
 
   const GuideAccess reception = GuideAccess(
     memberId: 'nour',
-    permissions: <String>{'billing.collect', 'visits.record', 'appointments.manage', 'cash.manage', 'patients.view'},
+    permissions: <String>{
+      'billing.collect',
+      'visits.record',
+      'appointments.manage',
+      'cash.manage',
+      'patients.view',
+    },
   );
 
   TodayTicket ticket(
@@ -51,7 +57,13 @@ void main() {
     bool feeOnArrival = true,
     Map<String, String> workModes = const <String, String>{},
     Map<String, bool> followUps = const <String, bool>{},
-    GuideCashFacts cash = const GuideCashFacts(known: true, open: true, dayId: 'day1', openedBy: 'nour', openedByName: 'Nour'),
+    GuideCashFacts cash = const GuideCashFacts(
+      known: true,
+      open: true,
+      dayId: 'day1',
+      openedBy: 'nour',
+      openedByName: 'Nour',
+    ),
     GuideAccess access = reception,
     GuideSettings settings = const GuideSettings(),
     Map<String, GuideMark> marks = const <String, GuideMark>{},
@@ -70,7 +82,13 @@ void main() {
       nowMinutes: nowMinutes,
       lastWorkingEndMinutes: lastEnd,
       queues: <TodayDoctorQueue>[
-        TodayDoctorQueue(doctorId: 'hany', doctorName: 'Dr hany', waiting: waiting, inRoomPatient: null, done: 0),
+        TodayDoctorQueue(
+          doctorId: 'hany',
+          doctorName: 'Dr hany',
+          waiting: waiting,
+          inRoomPatient: null,
+          done: 0,
+        ),
       ],
     ),
     attention: attention,
@@ -108,17 +126,33 @@ void main() {
   });
 
   test('P3 fee at the visit (dental): no fee step at arrival', () {
-    final GuideCard c = card(run(facts(tickets: <TodayTicket>[ticket('1')], feeOnArrival: false)), 'patient_arrived')!;
+    final GuideCard c = card(
+      run(facts(tickets: <TodayTicket>[ticket('1')], feeOnArrival: false)),
+      'patient_arrived',
+    )!;
     expect(keys(c), isNot(contains('collect_fee')));
   });
 
   test('P2 cashier window: reception sends, the cashier collects', () {
-    const GuideAccess front = GuideAccess(memberId: 'nour', permissions: <String>{'visits.record', 'patients.view'}, othersOnDuty: <String>{'billing.collect'});
-    final GuideCard r = card(run(facts(tickets: <TodayTicket>[ticket('1')], access: front)), 'patient_arrived')!;
+    const GuideAccess front = GuideAccess(
+      memberId: 'nour',
+      permissions: <String>{'visits.record', 'patients.view'},
+      othersOnDuty: <String>{'billing.collect'},
+    );
+    final GuideCard r = card(
+      run(facts(tickets: <TodayTicket>[ticket('1')], access: front)),
+      'patient_arrived',
+    )!;
     expect(keys(r), contains('send_to_cashier'));
     expect(keys(r), isNot(contains('collect_fee')));
-    const GuideAccess cashier = GuideAccess(memberId: 'ali', permissions: <String>{'billing.collect'});
-    final GuideCard k = card(run(facts(tickets: <TodayTicket>[ticket('1')], access: cashier)), 'patient_arrived')!;
+    const GuideAccess cashier = GuideAccess(
+      memberId: 'ali',
+      permissions: <String>{'billing.collect'},
+    );
+    final GuideCard k = card(
+      run(facts(tickets: <TodayTicket>[ticket('1')], access: cashier)),
+      'patient_arrived',
+    )!;
     expect(step(k, 'collect_fee').state, GuideStepState.todo);
   });
 
@@ -129,7 +163,13 @@ void main() {
       facts(
         tickets: <TodayTicket>[ticket('1', owed: 0, status: 'in_room')],
         marks: <String, GuideMark>{
-          GuideMark.keyOf('patient_arrived', 'confirm_phone', '1'): const GuideMark(id: 'm', flow: 'patient_arrived', step: 'confirm_phone', subjectId: '1', skipped: false),
+          GuideMark.keyOf('patient_arrived', 'confirm_phone', '1'): const GuideMark(
+            id: 'm',
+            flow: 'patient_arrived',
+            step: 'confirm_phone',
+            subjectId: '1',
+            skipped: false,
+          ),
         },
       ),
     );
@@ -138,9 +178,15 @@ void main() {
 
   test('P4 P6 patient left: doctor records, follow-up only where offered', () {
     final List<TodayTicket> t = <TodayTicket>[ticket('1', status: 'done', owed: 15000)];
-    final GuideCard own = card(run(facts(tickets: t, workModes: <String, String>{'hany': 'doctor_records'})), 'patient_left')!;
+    final GuideCard own = card(
+      run(facts(tickets: t, workModes: <String, String>{'hany': 'doctor_records'})),
+      'patient_left',
+    )!;
     expect(keys(own), <String>['collect_rest']);
-    final GuideCard follow = card(run(facts(tickets: t, followUps: <String, bool>{'hany': true})), 'patient_left')!;
+    final GuideCard follow = card(
+      run(facts(tickets: t, followUps: <String, bool>{'hany': true})),
+      'patient_left',
+    )!;
     expect(keys(follow), <String>['record_visit', 'collect_rest', 'book_next']);
   });
 
@@ -150,7 +196,13 @@ void main() {
         facts(
           tickets: <TodayTicket>[ticket('1', status: 'done', owed: 15000, hasVisit: true)],
           marks: <String, GuideMark>{
-            GuideMark.keyOf('patient_left', 'collect_rest', '1'): const GuideMark(id: 'm', flow: 'patient_left', step: 'collect_rest', subjectId: '1', skipped: true),
+            GuideMark.keyOf('patient_left', 'collect_rest', '1'): const GuideMark(
+              id: 'm',
+              flow: 'patient_left',
+              step: 'collect_rest',
+              subjectId: '1',
+              skipped: true,
+            ),
           },
         ),
       ),
@@ -160,23 +212,45 @@ void main() {
   });
 
   test('start of day replaces the "cash not opened" line', () {
-    final DoNowItem cashLine = DoNowItem(kind: DoNowKind.cashNotOpened, subjectId: 'drawer', action: DoNowAction.openCash, since: now);
-    final List<GuideCard> l = run(facts(cash: const GuideCashFacts(known: true), attention: <DoNowItem>[cashLine]));
+    final DoNowItem cashLine = DoNowItem(
+      kind: DoNowKind.cashNotOpened,
+      subjectId: 'drawer',
+      action: DoNowAction.openCash,
+      since: now,
+    );
+    final List<GuideCard> l = run(
+      facts(cash: const GuideCashFacts(known: true), attention: <DoNowItem>[cashLine]),
+    );
     expect(card(l, 'day_start'), isNotNull);
     expect(card(l, 'att_cash_not_opened'), isNull);
     expect(keys(card(l, 'day_start')!), <String>['open_day', 'count_open']);
   });
 
   test('a member who cannot open the day: hidden when someone else can, "ask" when nobody can', () {
-    const GuideAccess noCash = GuideAccess(memberId: 'mai', permissions: <String>{'appointments.manage'});
-    final GuideCard ask = card(run(facts(cash: const GuideCashFacts(known: true), access: noCash)), 'day_start')!;
+    const GuideAccess noCash = GuideAccess(
+      memberId: 'mai',
+      permissions: <String>{'appointments.manage'},
+    );
+    final GuideCard ask = card(
+      run(facts(cash: const GuideCashFacts(known: true), access: noCash)),
+      'day_start',
+    )!;
     expect(step(ask, 'open_day').state, GuideStepState.askRole);
     const GuideAccess covered = GuideAccess(memberId: 'mai', othersOnDuty: <String>{'cash.manage'});
-    expect(card(run(facts(cash: const GuideCashFacts(known: true), access: covered)), 'day_start'), isNull);
+    expect(
+      card(run(facts(cash: const GuideCashFacts(known: true), access: covered)), 'day_start'),
+      isNull,
+    );
   });
 
   test('P1 the evening shift counts the drawer with the morning one', () {
-    final GuideCashFacts morning = const GuideCashFacts(known: true, open: true, dayId: 'day1', openedBy: 'nour', openedByName: 'Nour');
+    final GuideCashFacts morning = const GuideCashFacts(
+      known: true,
+      open: true,
+      dayId: 'day1',
+      openedBy: 'nour',
+      openedByName: 'Nour',
+    );
     const GuideAccess mai = GuideAccess(memberId: 'mai', permissions: <String>{'cash.manage'});
     final GuideCard c = card(run(facts(cash: morning, access: mai)), 'shift_takeover')!;
     expect(step(c, 'count_with').args, <String>['Nour']);
@@ -192,8 +266,22 @@ void main() {
 
   test('P8 an absence: decide and call lines become one card', () {
     final List<DoNowItem> lines = <DoNowItem>[
-      DoNowItem(kind: DoNowKind.absenceDecide, subjectId: 'abs', action: DoNowAction.openAbsence, since: now, label: 'Dr Mona', count: 8),
-      DoNowItem(kind: DoNowKind.absenceCalls, subjectId: 'abs', action: DoNowAction.openCalls, since: now, label: 'Dr Mona', count: 3),
+      DoNowItem(
+        kind: DoNowKind.absenceDecide,
+        subjectId: 'abs',
+        action: DoNowAction.openAbsence,
+        since: now,
+        label: 'Dr Mona',
+        count: 8,
+      ),
+      DoNowItem(
+        kind: DoNowKind.absenceCalls,
+        subjectId: 'abs',
+        action: DoNowAction.openCalls,
+        since: now,
+        label: 'Dr Mona',
+        count: 3,
+      ),
     ];
     final List<GuideCard> l = run(facts(attention: lines));
     final GuideCard c = card(l, 'doctor_absent')!;
@@ -205,9 +293,18 @@ void main() {
   test('P5 long waits of one doctor are one line; P12 an urgent patient is first', () {
     final List<DoNowItem> waits = <DoNowItem>[
       for (int i = 0; i < 5; i++)
-        DoNowItem(kind: DoNowKind.longWait, subjectId: 't$i', action: DoNowAction.seeQueue, since: now.subtract(Duration(minutes: 60 - i)), doctorId: 'hany', label: 'P$i'),
+        DoNowItem(
+          kind: DoNowKind.longWait,
+          subjectId: 't$i',
+          action: DoNowAction.seeQueue,
+          since: now.subtract(Duration(minutes: 60 - i)),
+          doctorId: 'hany',
+          label: 'P$i',
+        ),
     ];
-    final List<GuideCard> l = run(facts(attention: waits, tickets: <TodayTicket>[ticket('9')], urgent: <String>{'9'}));
+    final List<GuideCard> l = run(
+      facts(attention: waits, tickets: <TodayTicket>[ticket('9')], urgent: <String>{'9'}),
+    );
     final List<GuideCard> lines = l.where((GuideCard c) => c.flow == 'att_long_wait').toList();
     expect(lines, hasLength(1));
     expect(lines.single.groupCount, 5);
@@ -216,15 +313,31 @@ void main() {
   });
 
   test('the owner turns steps and flows off; required steps stay', () {
-    const GuideSettings s = GuideSettings(offSteps: <String>{'patient_arrived.confirm_phone', 'patient_arrived.collect_fee'}, offFlows: <String>{'shift_takeover', 'day_end'});
-    final GuideCard c = card(run(facts(tickets: <TodayTicket>[ticket('1')], settings: s)), 'patient_arrived')!;
+    const GuideSettings s = GuideSettings(
+      offSteps: <String>{'patient_arrived.confirm_phone', 'patient_arrived.collect_fee'},
+      offFlows: <String>{'shift_takeover', 'day_end'},
+    );
+    final GuideCard c = card(
+      run(facts(tickets: <TodayTicket>[ticket('1')], settings: s)),
+      'patient_arrived',
+    )!;
     expect(keys(c), <String>['collect_fee', 'queue_position']);
-    expect(card(run(facts(settings: s, nowMinutes: 21 * 60 + 40)), 'day_end'), isNotNull, reason: 'day_end cannot be turned off');
+    expect(
+      card(run(facts(settings: s, nowMinutes: 21 * 60 + 40)), 'day_end'),
+      isNotNull,
+      reason: 'day_end cannot be turned off',
+    );
   });
 
   test('P9 this PC offline for hours', () {
-    expect(card(run(facts(lastContact: now.subtract(const Duration(minutes: 90)))), 'pc_offline'), isNull);
-    final GuideCard c = card(run(facts(lastContact: now.subtract(const Duration(hours: 3)))), 'pc_offline')!;
+    expect(
+      card(run(facts(lastContact: now.subtract(const Duration(minutes: 90)))), 'pc_offline'),
+      isNull,
+    );
+    final GuideCard c = card(
+      run(facts(lastContact: now.subtract(const Duration(hours: 3)))),
+      'pc_offline',
+    )!;
     expect(c.steps.single.args, <String>['3']);
   });
 
@@ -233,7 +346,10 @@ void main() {
     final List<GuideCard> l = run(
       facts(
         tickets: <TodayTicket>[ticket('1')],
-        practice: const GuidePracticeFacts(start: start, now: PracticeCounts(patients: 1, bookings: 1)),
+        practice: const GuidePracticeFacts(
+          start: start,
+          now: PracticeCounts(patients: 1, bookings: 1),
+        ),
       ),
     );
     expect(card(l, 'patient_arrived'), isNull);
@@ -244,10 +360,24 @@ void main() {
 
   test('every Do now kind still shows, with its own button (SC-004)', () {
     for (final DoNowKind k in DoNowKind.values) {
-      final DoNowItem i = DoNowItem(kind: k, subjectId: 's', action: DoNowAction.collect, since: now, label: 'x', count: 1);
-      final List<GuideCard> l = run(facts(attention: <DoNowItem>[i], cash: const GuideCashFacts(known: true, open: true, dayId: 'd', openedBy: 'nour')));
-      final bool shown = l.any((GuideCard c) => c.item?.id == i.id) ||
-          (k == DoNowKind.absenceDecide || k == DoNowKind.absenceCalls) && card(l, 'doctor_absent') != null ||
+      final DoNowItem i = DoNowItem(
+        kind: k,
+        subjectId: 's',
+        action: DoNowAction.collect,
+        since: now,
+        label: 'x',
+        count: 1,
+      );
+      final List<GuideCard> l = run(
+        facts(
+          attention: <DoNowItem>[i],
+          cash: const GuideCashFacts(known: true, open: true, dayId: 'd', openedBy: 'nour'),
+        ),
+      );
+      final bool shown =
+          l.any((GuideCard c) => c.item?.id == i.id) ||
+          (k == DoNowKind.absenceDecide || k == DoNowKind.absenceCalls) &&
+              card(l, 'doctor_absent') != null ||
           k == DoNowKind.cashNotOpened;
       expect(shown, isTrue, reason: k.value);
     }
