@@ -1804,6 +1804,7 @@ abstract class AppRouter {
     price: getIt(),
     change: getIt(),
     end: getIt(),
+    saveShift: getIt(),
     calls: CallListActions(
       member: lock ? _currentMember(c) : null,
       watchCalls: getIt(),

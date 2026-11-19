@@ -30,6 +30,7 @@ class AbsenceActions {
     this.calls,
     this.change,
     this.end,
+    this.saveShift,
   });
 
   final CurrentMember? member;
@@ -63,6 +64,9 @@ class AbsenceActions {
   /// "Change dates" and "End absence" (US6); null hides them.
   final ChangeAbsenceUsecase? change;
   final EndAbsenceUsecase? end;
+
+  /// "Late / leaves early…" on any day (US4); null hides it.
+  final SaveShiftChangeUsecase? saveShift;
 
   /// Whether the member may record, change and end an absence (`doctors.absence`).
   bool get canRecord => member?.can(Permission.doctorsAbsence) ?? false;

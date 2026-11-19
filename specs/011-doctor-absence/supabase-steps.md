@@ -13,13 +13,13 @@ in the same commit. Run `get_advisors` (security and performance) after each ste
 | M5 | `20261129100400_covered_for.sql` | US2 | `appointments` and `queue_tickets` get `covered_for_doctor_id`. `merge_row` rule for a doctor change with `covered_for`. Number uniqueness and conflict detection use `coalesce(covered_for_doctor_id, doctor_id)`. |
 | M6 | `20261129100500_call_items_groups.sql` | US3 | `call_items`: add `absence_id`, `group_key`, `outcome`, prices, and the new `change` values. Permission lowered to `appointments.view` with branch scope. Flag key `check_phone`. `set_clinic_rules` accepts `patient_whatsapp`. |
 | M7 | (reserved) | US6 | An RPC to end or shorten an absence server-side, only if the pilot shows partial uploads of many rows. |
-| M8 | `20261129100700_shift_change_audit.sql` | US4 | Audit action `doctor_shift_changed`. Events for late and leaving early. |
+| M8 | `20261129100700_shift_change_audit.sql` | US4 | Audit action `doctor_shift_changed`. Events for late and leaving early. `doctor_absences.kind` (`absence` or `shift`): the parent record of a shift change's listed bookings and calls. |
 | M9 | `20261129100800_arrivals_absent_guard.sql` | US5 | `_arrivals_stopped` also refuses a new arrival or ticket for a doctor who is absent at that time. |
 
 ## PowerSync (`powersync/sync-config.yaml`), which the owner deploys from the PowerSync dashboard
 
 - **New tables:**
-  - `doctor_absences`: all columns, by org.
+  - `doctor_absences`: all columns (with `kind`, M8), by org.
   - `absence_decisions`: by org.
 - **New columns:**
   - `doctor_day_status`: `absence_id`, `from_min`, `to_min`, `start_min`, `ends_min`.

@@ -31,6 +31,7 @@ class DoctorTodayMenu extends StatelessWidget {
     required this.onOpenWeek,
     this.absence,
     this.onAway,
+    this.onShift,
     this.onOpenAbsence,
   });
 
@@ -39,6 +40,7 @@ class DoctorTodayMenu extends StatelessWidget {
   final bool canRecordAbsence;
   final AbsenceActions? absence;
   final VoidCallback? onAway;
+  final VoidCallback? onShift;
   final ValueChanged<String>? onOpenAbsence;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenWeek;
@@ -94,7 +96,15 @@ class DoctorTodayMenu extends StatelessWidget {
             subtitle: DoctorsStrings.dayActStopHint.tr(),
             onPressed: cubit.openStopBookings,
           ),
-          if (status == null || !status.isAbsent)
+          if (onShift != null)
+            DayActionRow(
+              key: const ValueKey<String>('day_act_shift'),
+              icon: AppIcons.clock,
+              title: DoctorsStrings.shiftAct.tr(),
+              subtitle: DoctorsStrings.shiftActHint.tr(),
+              onPressed: onShift,
+            )
+          else if (status == null || !status.isAbsent)
             DayActionRow(
               key: const ValueKey<String>('day_act_late'),
               icon: AppIcons.clock,

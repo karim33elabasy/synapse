@@ -356,4 +356,18 @@ abstract class DoctorsStrings {
   static const String absJoinBody = 'doctors.absence.join.body';
   static const String absJoinYes = 'doctors.absence.join.yes';
   static const String absJoinNo = 'doctors.absence.join.no';
+  static const String shiftAct = 'doctors.shift.action';
+  static const String shiftActHint = 'doctors.shift.action_hint';
+  static const String shiftTitle = 'doctors.shift.title';
+  static const String shiftDay = 'doctors.shift.day';
+  static const String shiftStarts = 'doctors.shift.starts';
+  static const String shiftEnds = 'doctors.shift.ends';
+  static const String shiftHours = 'doctors.shift.hours';
+  static const String shiftNoHours = 'doctors.shift.no_hours';
+  static const String shiftHint = 'doctors.shift.hint';
+  static const String shiftBadTime = 'doctors.shift.bad_time';
+  static const String shiftSaved = 'doctors.shift.saved';
+  static const String shiftAway = 'doctors.shift.away';
+  static const String shiftScreenTitle = 'doctors.shift.screen_title';
+  static const String dayChipArrives = 'doctors.day.chip.arrives';
 }

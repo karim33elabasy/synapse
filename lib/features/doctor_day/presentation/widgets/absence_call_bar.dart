@@ -19,8 +19,13 @@ class AbsenceCallBar extends StatelessWidget {
     required this.actions,
     required this.absenceId,
     required this.doctorName,
+    this.shift = false,
     super.key,
   });
+
+  /// A late start or early end (specs/011 US4): its "starts at …" and "moved later" calls need no
+  /// decision first, so the list opens at once.
+  final bool shift;
 
   final List<AffectedRow> rows;
   final CallListActions actions;
@@ -55,7 +60,7 @@ class AbsenceCallBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool any = rows.any((AffectedRow r) => r.decision != null);
+    final bool any = shift || rows.any((AffectedRow r) => r.decision != null);
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: AppSizes.s8, bottom: AppSizes.s8),
       child: Align(

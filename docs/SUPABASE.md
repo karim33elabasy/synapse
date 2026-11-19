@@ -1016,6 +1016,18 @@ results so everything rolls back.
   `queue.manage` only writes a call of branch A, branch B `call_branch_scope`; an attempt is kept;
   Told closes and a later `no_answer` leaves it told; "Check phone" without `patients.edit`, VIP
   still `not_allowed`; a WhatsApp number without `+` `invalid_value`).
+- `20261129100700_shift_change_audit.sql` (M8, US4): late arrival or leaving early on any day. The
+  change itself is on the day row (`start_min` / `ends_min`, M2). `doctor_absences` gains `kind`
+  (`absence` default | `shift`, check `doctor_absences_kind`): a `shift` record (one per doctor,
+  branch and day, deterministic id `uuid_v5(org, 'shift|<branch>|<doctor>|<date>')` on the PC,
+  window = the doctor's hours that day, no `absent` day rows) is the parent of the choices for the
+  bookings the change lists (past the end, beyond the cut capacity) and of the "moved later" /
+  "starts at …" calls. `merge_row` whitelists `kind` (exact anchor on the doctor_absences column
+  list); `_doctor_absence_guard` keeps `kind` immutable (anchor on its immutable-field array).
+  `audit_log_action_check` gains `doctor_shift_changed` (read from the live array literal, then
+  replaced). Events `doctor_shift_changed` per patient need no server change. M7 (an end/shorten
+  RPC) stays reserved: ending and shortening are local transactions through `merge_row`.
+- Sync: `doctor_absences` adds `kind` in `powersync/sync-config.yaml` (deploy after M8).
 
 | Date | Slice | What changed |
 | --- | --- | --- |
@@ -1023,3 +1035,4 @@ results so everything rolls back.
 | 2026-11-19 | 011 | Migrations `20261129100300_absence_decisions` (M4) and `20261129100400_covered_for` (M5) written, **not applied yet**: `apply_migration` asked a question nobody could answer in the session. Verified on dev in one rolled-back block (M4 and M5 together, then pgTAP `011_covered_for`): 8/8 ok. Apply M4 then M5, then deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migrations M1–M5 (`20261129100000`…`20261129100400`) **applied** on dev after the owner approved the confirmation. Deploy `powersync/sync-config.yaml` |
 | 2026-11-19 | 011 | Migration `20261129100500_call_items_groups` (M6) **applied** on dev with `apply_migration` (M5 was already in `merge_row` by then; the M6 anchors do not touch it). Checked after: the patches are in `merge_row` and `set_clinic_rules`, one "Check phone" flag per clinic, the five columns on `call_items`. pgTAP `011_call_items` through `tool/pgtap_wrap.py`: 10/10 ok. Deploy `powersync/sync-config.yaml` |
+| 2026-11-19 | 011 | Migration `20261129100700_shift_change_audit` (M8) **applied** on dev with `apply_migration` (a first try stopped on the `audit_log_action_check` read, which is an array literal since M1; the file was fixed and applied whole). Checked after: `kind` in `merge_row`'s doctor_absences list and in `_doctor_absence_guard`'s immutable list, `doctor_shift_changed` in the action check. Deploy `powersync/sync-config.yaml` |

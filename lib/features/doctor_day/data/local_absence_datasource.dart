@@ -17,6 +17,7 @@ import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart'
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
 import 'package:synapse/features/doctor_day/domain/rules/affected_finder.dart';
 import 'package:synapse/features/doctor_day/domain/rules/decision_plan.dart';
+import 'package:synapse/features/doctor_day/domain/rules/late_planner.dart';
 import 'package:synapse/features/doctors/data/models/doctor_day_status_model.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
@@ -180,6 +181,10 @@ class LocalAbsenceDatasource {
       throw const NotFoundFailure();
     }
     final AbsenceEntity first = AbsenceModel.fromRow(row);
+    if (first.isShift) {
+      yield* _watchShift(first);
+      return;
+    }
     final DbRow? doc = await db.getOptional(AbsenceSql.doctorBranches, <Object?>[first.doctorId]);
     final List<String> branches = _branchesOf(doc, await db.getAll(AbsenceSql.allBranches));
     final DateTime from = DateTime.parse(first.fromDate);
@@ -205,6 +210,41 @@ class LocalAbsenceDatasource {
             ),
     );
   }
+
+  /// A shift change's bookings (specs/011 US4): the ones [LatePlanner] lists for a decision with
+  /// the day row's late start and early end, planned from each booking's time before a push.
+  Stream<List<AffectedRow>> _watchShift(AbsenceEntity shift) => combineLatest4(
+    db.watch(
+      AbsenceSql.candidates,
+      parameters: <Object?>[shift.doctorId, shift.doctorId, shift.fromDate, shift.fromDate],
+    ),
+    db.watch(AbsenceSql.periods, parameters: <Object?>[shift.doctorId]),
+    db.watch(
+      DoctorDayStatusModel.one,
+      parameters: <Object?>[shift.doctorId, shift.branchIds?.first ?? '', shift.fromDate],
+    ),
+    db.watch(AbsenceSql.wasStartsOf, parameters: <Object?>[shift.id]),
+    (List<DbRow> rows, List<DbRow> periods, List<DbRow> day, List<DbRow> was) {
+      final DoctorDayStatus? s = day.isEmpty ? null : DoctorDayStatusModel.fromRow(day.first);
+      final List<AffectedRow> all = rows.map(AbsenceModel.candidateOf).toList();
+      final Set<String> listed = LatePlanner.forRows(
+        shift: shift,
+        rows: all,
+        startMin: s?.startMin,
+        endsMin: s?.dayEndMin,
+        periods: _periodsOf(periods),
+        wasStarts: <String, int>{
+          for (final DbRow r in was)
+            if (r['appointment_id'] is String && r['was_starts_min'] is num)
+              r['appointment_id']! as String: (r['was_starts_min']! as num).toInt(),
+        },
+      ).listed.toSet();
+      return <AffectedRow>[
+        for (final AffectedRow r in all)
+          if (listed.contains(r.appointmentId)) r,
+      ];
+    },
+  );
 
   static Map<String, (int, int)> _periodsOf(List<DbRow> rows) => <String, (int, int)>{
     for (final DbRow p in rows)

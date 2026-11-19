@@ -11,15 +11,33 @@ import 'package:synapse/features/doctors/presentation/widgets/period_dialog.dart
 (String, AppTone)? dayStatusLook(DoctorDayStatus? s) {
   final (String, AppTone)? kind = dayKindLook(s);
   final (String, AppTone)? late = dayLateLook(s);
-  if (kind == null || late == null) {
-    return kind ?? late;
+  // Leaving early beside a closed or limited day (specs/011 US4).
+  final String? leaves =
+      s != null &&
+          s.endsMin != null &&
+          (s.kind == DayStatusKind.closed || s.kind == DayStatusKind.limited)
+      ? DoctorsStrings.dayChipLeaves.tr(args: <String>[clockText(s.endsMin!)])
+      : null;
+  final List<String> parts = <String>[?kind?.$1, ?late?.$1, ?leaves];
+  if (parts.isEmpty) {
+    return null;
   }
-  return ('${kind.$1} · ${late.$1}', kind.$2);
+  return (parts.join(' · '), kind?.$2 ?? late?.$2 ?? AppTone.info);
 }
 
-/// "Late 30 min" when the doctor comes late today; null otherwise.
+/// "Arrives 7:00 pm" when the doctor starts late that day (specs/011 US4), or "Late 30 min" for a
+/// row written before; null otherwise.
 (String, AppTone)? dayLateLook(DoctorDayStatus? s) {
-  if (s == null || !s.isLate) {
+  if (s == null || s.isAbsent) {
+    return null;
+  }
+  if (s.startMin != null) {
+    return (
+      DoctorsStrings.dayChipArrives.tr(args: <String>[clockText(s.startMin!)]),
+      AppTone.warning,
+    );
+  }
+  if (!s.isLate) {
     return null;
   }
   return (DoctorsStrings.dayChipLate.tr(args: <String>['${s.lateMin}']), AppTone.warning);

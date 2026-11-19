@@ -1,8 +1,10 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_decision.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
+import 'package:synapse/features/doctor_day/domain/entities/shift_change.dart';
 import 'package:synapse/features/doctor_day/domain/params/absence_decision_params.dart';
 
 /// Doctor absences (specs/011 US1).
@@ -25,6 +27,9 @@ abstract class AbsenceRepo {
 
   /// "End absence": the days from today on go back to normal, the calls not told yet close.
   Future<Either<Failure, Unit>> end(String absenceId, String reason);
+
+  /// Late or leaving early on one day (specs/011 US4); [settings] is the doctor's booking policy.
+  Future<Either<Failure, ShiftSaved>> saveShift(ShiftChange change, BookingSettings settings);
 
   /// Saves one choice for one row: the booking change and the decision row, in one step (US2).
   Future<Either<Failure, AbsenceDecision>> decide(DecisionWrite write);

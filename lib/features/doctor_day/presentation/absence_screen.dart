@@ -65,16 +65,7 @@ class AbsenceScreen extends StatelessWidget {
                 : AppTone.warning,
           );
         } else if (s.notice != null) {
-          AppToast.show(
-            context,
-            message: switch (s.notice!) {
-              AbsenceDatesChanged(:final int affected) => DoctorsStrings.absChanged.tr(
-                args: <String>['$affected'],
-              ),
-              AbsenceEndedNotice() => DoctorsStrings.absEnded.tr(),
-            },
-            tone: AppTone.success,
-          );
+          AppToast.show(context, message: absenceNoticeText(s.notice!), tone: AppTone.success);
         } else if (s.actionFailure != null) {
           AppToast.show(context, message: s.actionFailure!.messageKey.tr(), tone: AppTone.danger);
         }
@@ -108,12 +99,14 @@ class AbsenceScreen extends StatelessWidget {
                 cubit: context.read<AbsenceCubit>(),
                 written: absenceWritten(a),
               )
-            else if (context.read<AbsenceCubit>().actions.calls != null && s.rows.isNotEmpty)
+            else if (context.read<AbsenceCubit>().actions.calls != null &&
+                (s.rows.isNotEmpty || a.isShift))
               AbsenceCallBar(
                 rows: s.rows,
                 actions: context.read<AbsenceCubit>().actions.calls!,
                 absenceId: a.id,
                 doctorName: s.doctorNames[a.doctorId] ?? '',
+                shift: a.isShift,
               ),
           ],
         );
@@ -140,7 +133,8 @@ class _Header extends StatelessWidget {
       spacing: AppSizes.s8,
       children: <Widget>[
         AppPageHeader(
-          title: DoctorsStrings.absScreenTitle.tr(args: <String>[doctor]),
+          title: (absence.isShift ? DoctorsStrings.shiftScreenTitle : DoctorsStrings.absScreenTitle)
+              .tr(args: <String>[doctor]),
           subtitle: absenceDatesText(absence, context.locale.languageCode),
           leading: AppIconButton(
             icon: AppIcons.chevronStart(context),
@@ -158,7 +152,8 @@ class _Header extends StatelessWidget {
               label: look.$1,
               tone: look.$2,
             ),
-            AppStatusChip(label: absenceReasonLabel(absence.reason), tone: AppTone.neutral),
+            if (!absence.isShift)
+              AppStatusChip(label: absenceReasonLabel(absence.reason), tone: AppTone.neutral),
             if (note.isNotEmpty)
               Text(note, style: context.type.body.copyWith(color: c.textSecondary)),
             if ((absence.endedReason ?? '').isNotEmpty)

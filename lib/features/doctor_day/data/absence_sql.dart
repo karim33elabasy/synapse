@@ -131,4 +131,10 @@ WHERE rc.outcome = 'reached' AND rc.deleted_at IS NULL AND ci.deleted_at IS NULL
   static const String openCallsOutside =
       'SELECT id FROM ${Tables.callItems} WHERE absence_id = ? '
       "AND status = 'open' AND deleted_at IS NULL AND (date < ? OR date > ?) AND date >= ?";
+
+  /// The time each booking had before a shift change pushed it, newest call first so the oldest
+  /// wins when read in order (`[shiftId]`).
+  static const String wasStartsOf =
+      'SELECT appointment_id, was_starts_min FROM ${Tables.callItems} '
+      "WHERE absence_id = ? AND change = 'later' AND deleted_at IS NULL ORDER BY created_at DESC";
 }

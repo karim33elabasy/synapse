@@ -150,6 +150,7 @@ import 'package:synapse/features/doctor_day/data/local_absence_datasource.dart';
 import 'package:synapse/features/doctor_day/data/local_absence_decisions_datasource.dart';
 import 'package:synapse/features/doctor_day/data/local_doctor_day_datasource.dart';
 import 'package:synapse/features/doctor_day/data/local_money_tasks_datasource.dart';
+import 'package:synapse/features/doctor_day/data/local_shift_change_datasource.dart';
 import 'package:synapse/features/doctor_day/data/local_substitutes_datasource.dart';
 import 'package:synapse/features/doctor_day/data/money_tasks_repo_impl.dart';
 import 'package:synapse/features/doctor_day/domain/repo/absence_repo.dart';
@@ -352,6 +353,15 @@ void registerDependencies({
       clock: getIt(),
       absences: getIt(),
       days: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton<LocalShiftChangeDatasource>(
+    () => LocalShiftChangeDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      days: getIt(),
+      booking: getIt(),
     ),
   );
   getIt.registerLazySingleton<LocalAbsenceDecisionsDatasource>(
@@ -837,6 +847,7 @@ void registerDependencies({
       decisions: getIt(),
       substitutesSource: getIt(),
       changes: getIt(),
+      shifts: getIt(),
     ),
   );
   getIt.registerLazySingleton<MoneyTasksRepo>(() => MoneyTasksRepoImpl(datasource: getIt()));
@@ -914,6 +925,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchDoctorAbsencesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ChangeAbsenceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => EndAbsenceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveShiftChangeUsecase(repo: getIt(), policy: getIt()));
   getIt.registerLazySingleton(
     () => DecideAbsenceRowUsecase(repo: getIt(), policy: getIt(), price: getIt()),
   );

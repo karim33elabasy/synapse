@@ -319,8 +319,9 @@ class _DayCard extends StatelessWidget {
     final DayBoard? b = board;
     final DoctorDayStatus? status = b?.statusOf(day.doctor.id);
     // Coming late: the expected start moves by the delay until he is due.
-    final int? late = status != null && status.isLate ? status.lateMin : null;
-    final int lateStart = day.startsMin + (late ?? 0);
+    final int? late = status != null && status.isLate ? (status.lateMin ?? 0) : null;
+    // specs/011 US4: a later start is a clock time; old rows hold the minutes late.
+    final int lateStart = status?.startMin ?? day.startsMin + (late ?? 0);
     final bool notYet = late != null && day.group != DayGroup.finished && nowMin < lateStart;
     final String hours = notYet
         ? DoctorsStrings.dayFromLate.tr(args: <String>[clockText(lateStart % 1440)])

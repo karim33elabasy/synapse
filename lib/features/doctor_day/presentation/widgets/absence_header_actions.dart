@@ -184,3 +184,11 @@ class _AbsenceChangeDialogState extends State<AbsenceChangeDialog> {
     );
   }
 }
+
+/// The toast after "Change dates" or "End absence".
+String absenceNoticeText(AbsenceNotice n) => switch (n) {
+  AbsenceDatesChanged(:final int affected) => DoctorsStrings.absChanged.tr(
+    args: <String>['$affected'],
+  ),
+  AbsenceEndedNotice() => DoctorsStrings.absEnded.tr(),
+};

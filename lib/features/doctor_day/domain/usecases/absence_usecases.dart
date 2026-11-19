@@ -11,6 +11,7 @@ import 'package:synapse/features/doctor_day/domain/entities/absence_decision.dar
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
+import 'package:synapse/features/doctor_day/domain/entities/shift_change.dart';
 import 'package:synapse/features/doctor_day/domain/params/absence_decision_params.dart';
 import 'package:synapse/features/doctor_day/domain/repo/absence_repo.dart';
 import 'package:synapse/features/doctor_day/domain/rules/absence_rules.dart';
@@ -145,6 +146,38 @@ class EndAbsenceUsecase
       return const Left<Failure, Unit>(NotAllowedFailure());
     }
     return repo.end(params.absenceId, params.reason);
+  }
+}
+
+/// "Late / leaves early…" on any day from today (specs/011 US4). Needs `doctors.absence`. The
+/// doctor's booking policy at the branch is used to push fixed-time bookings later.
+class SaveShiftChangeUsecase
+    extends MainUsecase<ShiftSaved, ({CurrentMember? member, ShiftChange change, DateTime today})> {
+  const SaveShiftChangeUsecase({required this.repo, required this.policy});
+
+  final AbsenceRepo repo;
+  final WatchResolvedPolicyUsecase policy;
+
+  @override
+  Future<Either<Failure, ShiftSaved>> call({
+    required ({CurrentMember? member, ShiftChange change, DateTime today}) params,
+  }) async {
+    final CurrentMember? m = params.member;
+    if (m == null || !m.can(Permission.doctorsAbsence)) {
+      return const Left<Failure, ShiftSaved>(NotAllowedFailure());
+    }
+    final ShiftChange c = params.change;
+    final DateTime? day = DateTime.tryParse(c.date);
+    final DateTime t = params.today;
+    if (!c.isValid || day == null || day.isBefore(DateTime(t.year, t.month, t.day))) {
+      return const Left<Failure, ShiftSaved>(
+        ValidationFailure(field: 'shift', messageKey: 'errors.required'),
+      );
+    }
+    final Either<Failure, BookingSettings> s = await policy(
+      params: (doctorId: c.doctorId, branchId: c.branchId),
+    ).first;
+    return repo.saveShift(c, s.getOrElse(() => const BookingSettings()));
   }
 }
 

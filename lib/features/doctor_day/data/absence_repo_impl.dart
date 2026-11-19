@@ -1,13 +1,16 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/doctor_day/data/absence_change_writer.dart';
 import 'package:synapse/features/doctor_day/data/local_absence_datasource.dart';
 import 'package:synapse/features/doctor_day/data/local_absence_decisions_datasource.dart';
+import 'package:synapse/features/doctor_day/data/local_shift_change_datasource.dart';
 import 'package:synapse/features/doctor_day/data/local_substitutes_datasource.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_decision.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
+import 'package:synapse/features/doctor_day/domain/entities/shift_change.dart';
 import 'package:synapse/features/doctor_day/domain/params/absence_decision_params.dart';
 import 'package:synapse/features/doctor_day/domain/repo/absence_repo.dart';
 
@@ -17,12 +20,18 @@ class AbsenceRepoImpl with RepoExecutor implements AbsenceRepo {
     required this.decisions,
     required this.substitutesSource,
     required this.changes,
+    required this.shifts,
   });
 
   final LocalAbsenceDatasource datasource;
   final LocalAbsenceDecisionsDatasource decisions;
   final LocalSubstitutesDatasource substitutesSource;
   final AbsenceChangeWriter changes;
+  final LocalShiftChangeDatasource shifts;
+
+  @override
+  Future<Either<Failure, ShiftSaved>> saveShift(ShiftChange change, BookingSettings settings) =>
+      execute<ShiftSaved>(() => shifts.save(change, settings));
 
   @override
   Future<Either<Failure, int>> change(String absenceId, DateTime from, DateTime to) =>

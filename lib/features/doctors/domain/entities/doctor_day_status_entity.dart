@@ -136,7 +136,9 @@ class DoctorDayStatus extends Equatable {
 
   bool get isAvailable => kind == DayStatusKind.available;
   bool get isAbsent => kind == DayStatusKind.absent;
-  bool get isLate => (lateMin ?? 0) > 0 && !isAbsent;
+
+  /// Coming late: minutes late (rows written before specs/011) or a later start ([startMin]).
+  bool get isLate => ((lateMin ?? 0) > 0 || startMin != null) && !isAbsent;
 
   /// Something to show: an override, or the doctor coming late.
   bool get hasNews => !isAvailable || isLate;

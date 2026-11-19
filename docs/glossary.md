@@ -3211,3 +3211,17 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.absence.join.body` | نضيف الأيام دي للغياب ده عشان المرضى يبقوا في قايمة واحدة؟ | Add these days to that absence, so the patients are on one list? |
 | `doctors.absence.join.yes` | ضيفيها للغياب ده | Add to that absence |
 | `doctors.absence.join.no` | سجّليه لوحده | Record separately |
+| `doctors.shift.action` | متأخر / هيمشي بدري… | Late / leaves early… |
+| `doctors.shift.action_hint` | أي يوم: الحجوزات تتأخر أو نبلّغ المرضى | Any day: the bookings move later or the patients are told |
+| `doctors.shift.title` | {}: متأخر أو هيمشي بدري | Dr {}: late or leaving early |
+| `doctors.shift.day` | اليوم | Day |
+| `doctors.shift.starts` | هيبدأ الساعة | Starts at |
+| `doctors.shift.ends` | هيمشي الساعة | Leaves at |
+| `doctors.shift.hours` | مواعيده اليوم ده: من {} لـ {} | Scheduled that day: {} to {} |
+| `doctors.shift.no_hours` | مفيش مواعيد اليوم ده في الفرع ده | No hours that day at this branch |
+| `doctors.shift.hint` | حجوزات الميعاد المحدد تتأخر بالترتيب، واللي يعدّي آخر الوقت محتاج قرار. ومرضى الفترة والدور يفضل رقمهم ونبلّغهم بميعاد البداية الجديد. | Fixed-time bookings move later in order; those past the end need a decision. Period and number patients keep their number and are told the new start. |
+| `doctors.shift.bad_time` | اختاري بداية بعد ميعاده أو نهاية قبل آخر ميعاده | Choose a start after the scheduled start, or an end before the scheduled end |
+| `doctors.shift.saved` | {} اتأخروا، {} محتاجين قرار، {} هنبلّغهم بالبداية الجديدة | {} moved later, {} need a decision, {} to be told the new start |
+| `doctors.shift.away` | الدكتور غايب اليوم ده كله | The doctor is away all that day |
+| `doctors.shift.screen_title` | {}: متأخر أو هيمشي بدري | Dr {}: late or leaving early |
+| `doctors.day.chip.arrives` | جاي الساعة {} | Arrives {} |

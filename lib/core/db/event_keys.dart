@@ -12,4 +12,7 @@ abstract class EventKeys {
   static const String absenceDecision = 'absence_decision';
   static const String absenceDecisionReversed = 'absence_decision_reversed';
   static const String absenceCallOutcome = 'absence_call_outcome';
+
+  /// specs/011 US4: the doctor starts late or leaves early that day (one per patient touched).
+  static const String doctorShiftChanged = 'doctor_shift_changed';
 }

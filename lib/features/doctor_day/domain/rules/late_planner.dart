@@ -1,5 +1,7 @@
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
+import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
 
 /// One booking pushed later because the doctor comes late.
 class LateShift {
@@ -22,7 +24,183 @@ class LatePlan {
   final List<AffectedPatient> noFit;
 }
 
+/// How a booking on a shift change was booked (specs/011 US4).
+enum ShiftPolicy { fixedTime, period, bookingOrder }
+
+/// One booking of the day a shift change touches: a clock time ([startsMin], [lengthMin]) or a
+/// period ([periodStartsMin]–[periodEndsMin]) and its number.
+class ShiftBooking {
+  const ShiftBooking({
+    required this.id,
+    required this.policy,
+    this.startsMin,
+    this.lengthMin = 0,
+    this.bookingNo,
+    this.periodId,
+    this.periodStartsMin,
+    this.periodEndsMin,
+  });
+
+  final String id;
+  final ShiftPolicy policy;
+  final int? startsMin;
+  final int lengthMin;
+  final int? bookingNo;
+  final String? periodId;
+
+  /// The booking's period; null: the whole shift.
+  final int? periodStartsMin;
+  final int? periodEndsMin;
+}
+
+/// What a late start or an early end does (specs/011 domain-contract `LatePlanner`).
+class ShiftOutcome {
+  const ShiftOutcome({
+    this.moved = const <String, int>{},
+    this.listed = const <String>[],
+    this.startsLater = const <String>[],
+  });
+
+  /// Fixed-time bookings pushed later: id → new start, in order.
+  final Map<String, int> moved;
+
+  /// Bookings that need a decision (past the end, or beyond the cut capacity, last numbers first).
+  final List<String> listed;
+
+  /// Period and booking-order bookings whose patient is told "starts at …" (no decision).
+  final List<String> startsLater;
+}
+
 abstract class LatePlanner {
+  /// What a shift change record [shift] (its window is the doctor's scheduled hours that day, see
+  /// `doctor_absences.kind = shift`) does to the bookings [rows] of its day and branch: [startMin]
+  /// and [endsMin] are the day row's. A booking already pushed later is planned from its time
+  /// before the push ([wasStarts], from its call item), so planning again gives the same result.
+  static ShiftOutcome forRows({
+    required AbsenceEntity shift,
+    required List<AffectedRow> rows,
+    int? startMin,
+    int? endsMin,
+    Map<String, (int, int)> periods = const <String, (int, int)>{},
+    Map<String, int> wasStarts = const <String, int>{},
+  }) {
+    final int starts = shift.fromMin ?? 0;
+    final int ends = shift.toMin ?? 24 * 60;
+    return shiftChange(
+      shiftStarts: starts,
+      shiftEnds: ends,
+      startMin: startMin,
+      endsMin: endsMin,
+      bookings: <ShiftBooking>[
+        for (final AffectedRow r in rows)
+          if (r.date == shift.fromDate &&
+              shift.covers(r.branchId) &&
+              (r.status == 'booked' || r.status == 'confirmed') &&
+              !r.isWalkIn)
+            ShiftBooking(
+              id: r.appointmentId,
+              policy: r.periodId == null && r.startsMin != null
+                  ? ShiftPolicy.fixedTime
+                  : ShiftPolicy.period,
+              startsMin: wasStarts[r.appointmentId] ?? r.startsMin,
+              lengthMin: r.startsMin != null && r.endsMin != null
+                  ? (r.endsMin! - r.startsMin!) % (24 * 60)
+                  : 0,
+              bookingNo: r.bookingNo,
+              periodId: r.periodId,
+              periodStartsMin: periods[r.periodId]?.$1,
+              periodEndsMin: periods[r.periodId] == null
+                  ? null
+                  : (periods[r.periodId]!.$2 <= periods[r.periodId]!.$1
+                        ? 24 * 60
+                        : periods[r.periodId]!.$2),
+            ),
+      ],
+    );
+  }
+
+  /// A late start ([startMin]) and/or an early end ([endsMin]) of a shift [shiftStarts]–
+  /// [shiftEnds] (clock minutes):
+  ///
+  /// - fixed time, late: every booking from the start moves later by the delay, in order; one that
+  ///   would then start at or past the end (or run past it) is listed instead;
+  /// - period or booking order, late: unchanged, one `starts_later` call each when its period
+  ///   starts before the new start;
+  /// - fixed time, leaving early: bookings that start at or after the new end, or run past it,
+  ///   are listed;
+  /// - period or booking order, leaving early: each period's capacity ([capacity], else its
+  ///   highest number) is cut in proportion to the time left; the numbers beyond it are listed,
+  ///   last first.
+  static ShiftOutcome shiftChange({
+    required int shiftStarts,
+    required int shiftEnds,
+    required List<ShiftBooking> bookings,
+    int? startMin,
+    int? endsMin,
+    int? capacity,
+  }) {
+    final int end = endsMin != null && endsMin < shiftEnds ? endsMin : shiftEnds;
+    final int delay = startMin == null ? 0 : startMin - shiftStarts;
+    final Map<String, int> moved = <String, int>{};
+    final List<String> listed = <String>[];
+    final List<String> later = <String>[];
+    final List<ShiftBooking> fixed = <ShiftBooking>[
+      for (final ShiftBooking b in bookings)
+        if (b.policy == ShiftPolicy.fixedTime && b.startsMin != null) b,
+    ]..sort((ShiftBooking a, ShiftBooking b) => a.startsMin!.compareTo(b.startsMin!));
+    for (final ShiftBooking b in fixed) {
+      final int to = b.startsMin! + (delay > 0 ? delay : 0);
+      if (to >= end || to + b.lengthMin > end) {
+        listed.add(b.id);
+      } else if (to != b.startsMin) {
+        moved[b.id] = to;
+      }
+    }
+    final Map<String, List<ShiftBooking>> byPeriod = <String, List<ShiftBooking>>{};
+    for (final ShiftBooking b in bookings) {
+      if (b.policy == ShiftPolicy.fixedTime) {
+        continue;
+      }
+      final int pStart = b.periodStartsMin ?? shiftStarts;
+      if (startMin != null && pStart < startMin) {
+        later.add(b.id);
+      }
+      (byPeriod['${b.periodId}|$pStart'] ??= <ShiftBooking>[]).add(b);
+    }
+    if (endsMin != null) {
+      for (final List<ShiftBooking> group in byPeriod.values) {
+        final int pStart = group.first.periodStartsMin ?? shiftStarts;
+        final int pEnd = group.first.periodEndsMin ?? shiftEnds;
+        if (endsMin >= pEnd) {
+          continue;
+        }
+        int top = 0;
+        for (final ShiftBooking b in group) {
+          top = (b.bookingNo ?? 0) > top ? b.bookingNo! : top;
+        }
+        final int cap = capacity ?? top;
+        final int keep = endsMin <= pStart ? 0 : (cap * (endsMin - pStart)) ~/ (pEnd - pStart);
+        final List<ShiftBooking> out =
+            <ShiftBooking>[
+              for (final ShiftBooking b in group)
+                if ((b.bookingNo ?? 1 << 20) > keep) b,
+            ]..sort(
+              (ShiftBooking a, ShiftBooking b) =>
+                  (b.bookingNo ?? 1 << 20).compareTo(a.bookingNo ?? 1 << 20),
+            );
+        listed.addAll(out.map((ShiftBooking b) => b.id));
+      }
+    }
+    return ShiftOutcome(
+      moved: moved,
+      listed: listed,
+      startsLater: <String>[
+        for (final String id in later)
+          if (!listed.contains(id)) id,
+      ],
+    );
+  }
+
   /// Every clock-time booking of [date] (`yyyy-MM-dd`) at [branchId] not arrived yet moves [lateMin]
   /// later; one that would then end after [endMin] (the doctor's end today, or his leaving time)
   /// goes to [LatePlan.noFit]. Turn-number and period bookings and patients already waiting are

@@ -1560,7 +1560,8 @@
       "chip": {
         "max": "Max {}",
         "leaves": "Leaves {}",
-        "late": "Late {} min"
+        "late": "Late {} min",
+        "arrives": "Arrives {}"
       },
       "load": "{} booked · {} waiting",
       "act": {
@@ -1821,7 +1822,22 @@
       }
     },
     "covered_for": "{} (for {})",
-    "covering_for": "For {}"
+    "covering_for": "For {}",
+    "shift": {
+      "action": "Late / leaves early…",
+      "action_hint": "Any day: the bookings move later or the patients are told",
+      "title": "Dr {}: late or leaving early",
+      "day": "Day",
+      "starts": "Starts at",
+      "ends": "Leaves at",
+      "hours": "Scheduled that day: {} to {}",
+      "no_hours": "No hours that day at this branch",
+      "hint": "Fixed-time bookings move later in order; those past the end need a decision. Period and number patients keep their number and are told the new start.",
+      "bad_time": "Choose a start after the scheduled start, or an end before the scheduled end",
+      "saved": "{} moved later, {} need a decision, {} to be told the new start",
+      "away": "The doctor is away all that day",
+      "screen_title": "Dr {}: late or leaving early"
+    }
   },
   "booking": {
     "errors": {

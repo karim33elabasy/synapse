@@ -17,6 +17,7 @@ import 'package:synapse/features/doctor_day/presentation/absence_actions.dart';
 import 'package:synapse/features/doctor_day/presentation/absence_flow.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/doctor_today_cubit.dart';
+import 'package:synapse/features/doctor_day/presentation/shift_change_sheet.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_today_view.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/call_list_view.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/day_sheet_common.dart';
@@ -58,6 +59,19 @@ Future<void> showDoctorToday(
         canManage: actions.canManage,
         canRecordAbsence: actions.canRecordAbsence,
         absence: actions.absence,
+        onShift: actions.absence?.saveShift == null || !actions.canRecordAbsence
+            ? null
+            : () {
+                Navigator.of(sheet).pop();
+                unawaited(
+                  showShiftChange(
+                    context,
+                    actions: actions.absence!,
+                    doctor: doctor,
+                    branchId: branchId,
+                  ),
+                );
+              },
         onAway: actions.absence == null || !actions.canRecordAbsence
             ? null
             : () {
@@ -100,6 +114,7 @@ class DoctorTodaySheet extends StatelessWidget {
     this.canRecordAbsence = false,
     this.absence,
     this.onAway,
+    this.onShift,
     this.onOpenAbsence,
     required this.onClose,
     required this.onOpenProfile,
@@ -118,6 +133,9 @@ class DoctorTodaySheet extends StatelessWidget {
 
   /// Opens the absence form ("Away…"); null hides it.
   final VoidCallback? onAway;
+
+  /// Opens "Late / leaves early…" for any day (specs/011 US4); null keeps "Coming late" (today).
+  final VoidCallback? onShift;
   final ValueChanged<String>? onOpenAbsence;
   final List<DoctorEntity> others;
 
@@ -158,6 +176,7 @@ class DoctorTodaySheet extends StatelessWidget {
               canRecordAbsence: canRecordAbsence,
               absence: absence,
               onAway: onAway,
+              onShift: onShift,
               onOpenAbsence: onOpenAbsence,
               onOpenProfile: onOpenProfile,
               onOpenWeek: onOpenWeek,
