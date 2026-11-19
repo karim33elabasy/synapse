@@ -117,56 +117,56 @@ every-PC list of affected bookings.
 
 ### Tests
 
-- [ ] T029 [P] [US2] Case-file test for `specs/011-doctor-absence/contracts/substitute-cases.json` through `SubstituteFit.rank` in `test/features/doctor_day/substitute_fit_test.dart`
-- [ ] T030 [P] [US2] Unit tests for `DecisionPlan.applySameForAll` (reasons `substituteNoService`, `substituteAway`, `noFreePlace`, `notForWalkIn`), `liveDecision` and `rowState` in `test/features/doctor_day/decision_plan_test.dart`
-- [ ] T031 [P] [US2] pgTAP `supabase/tests/011_covered_for.test.sql`:
+- [X] T029 [P] [US2] Case-file test for `specs/011-doctor-absence/contracts/substitute-cases.json` through `SubstituteFit.rank` in `test/features/doctor_day/substitute_fit_test.dart`
+- [X] T030 [P] [US2] Unit tests for `DecisionPlan.applySameForAll` (reasons `substituteNoService`, `substituteAway`, `noFreePlace`, `notForWalkIn`), `liveDecision` and `rowState` in `test/features/doctor_day/decision_plan_test.dart` **(Also `attach`: decided rows that moved or were cancelled stay listed; reason `notHereNow` added for "Send home" on a row not here.)**
+- [X] T031 [P] [US2] pgTAP `supabase/tests/011_covered_for.test.sql`: **(Run through `tool/pgtap_wrap.py` with M4-M5 in the same rolled-back block: 8/8 ok.)**
   - a doctor change on an appointment is refused unless `covered_for_doctor_id` is set in the same write;
   - a covered booking keeps `booking_no` with no duplicate-number conflict;
   - a decision for another branch is refused (`decision_branch_scope`).
 
 ### Implementation
 
-- [ ] T032 [US2] Write migration `supabase/migrations/20261129100300_absence_decisions.sql` (M4):
+- [X] T032 [US2] Write migration `supabase/migrations/20261129100300_absence_decisions.sql` (M4): **(Written and verified in a rolled-back block; not applied: the Supabase tool asked a question nobody could answer. Apply the file. Extra columns `was_doctor_id`, `was_date`, `was_starts_min`, `was_status`, `note`, `decided_by` so "Change choice" can put a booking back.)**
   - table `absence_decisions`, insert-only, with the columns in data-model.md, quoted verbatim: kind "`substitute | new_time | cancel | send_home | keep`"; "Exactly one of `appointment_id` and `ticket_id` is set"; "`substitute_doctor_id` required when `kind = substitute`";
   - RLS; branch-scope check;
   - `reverses_id` / `round` check (error key `stale_decision`);
   - `absence_decision` and `absence_decision_reversed` events.
   Apply on dev.
-- [ ] T033 [US2] Write migration `supabase/migrations/20261129100400_covered_for.sql` (M5):
+- [X] T033 [US2] Write migration `supabase/migrations/20261129100400_covered_for.sql` (M5): **(Written and verified as T032; not applied.)**
   - add `appointments.covered_for_doctor_id` and `queue_tickets.covered_for_doctor_id`;
   - `merge_row` rule from the server contract;
   - period and number uniqueness and slice-010 conflict detection key on `coalesce(covered_for_doctor_id, doctor_id)`.
   Apply on dev.
-- [ ] T034 [US2] Add `absence_decisions` and the `covered_for_doctor_id` columns to `powersync/sync-config.yaml` and `lib/core/db/schema.dart`. Map `covered_for_doctor_id` in the appointment and ticket models (`lib/features/booking/data/models/appointment_model.dart`, `lib/features/queue/data/models/ticket_model.dart`) and entities.
-- [ ] T035 [P] [US2] Create the `AbsenceDecision` entity and model in `lib/features/doctor_day/domain/entities/absence_decision.dart` and `lib/features/doctor_day/data/models/absence_decision_model.dart`. Ids: `uuid_v5(org, 'absence_decision|<absence>|<appointment or ticket>|<round>')`.
-- [ ] T036 [P] [US2] Implement `SubstituteFit.rank`:
+- [X] T034 [US2] Add `absence_decisions` and the `covered_for_doctor_id` columns to `powersync/sync-config.yaml` and `lib/core/db/schema.dart`. Map `covered_for_doctor_id` in the appointment and ticket models (`lib/features/booking/data/models/appointment_model.dart`, `lib/features/queue/data/models/ticket_model.dart`) and entities.
+- [X] T035 [P] [US2] Create the `AbsenceDecision` entity and model in `lib/features/doctor_day/domain/entities/absence_decision.dart` and `lib/features/doctor_day/data/models/absence_decision_model.dart`. Ids: `uuid_v5(org, 'absence_decision|<absence>|<appointment or ticket>|<round>')`.
+- [X] T036 [P] [US2] Implement `SubstituteFit.rank`:
   - service via `doctor_services`; department fallback when the booking has no service;
   - branch; not absent;
   - groups `onShiftSameDept` / `onShift` / `notOnShift`, least busy first;
   - default substitute marked `suggested`.
   File: `lib/features/doctor_day/domain/rules/substitute_fit.dart`
-- [ ] T037 [P] [US2] Implement `DecisionPlan` (`applySameForAll`, `liveDecision`, `rowState`) in `lib/features/doctor_day/domain/rules/decision_plan.dart`. Keep `AbsencePlanner` as the proposal that pre-fills choices.
-- [ ] T038 [US2] Add `LocalAbsenceDatasource.decide(row, choice)` in `lib/features/doctor_day/data/local_absence_datasource.dart` (or a new `local_absence_decisions_datasource.dart` if over 400 lines). One transaction, writing the booking change and then the decision row:
+- [X] T037 [P] [US2] Implement `DecisionPlan` (`applySameForAll`, `liveDecision`, `rowState`) in `lib/features/doctor_day/domain/rules/decision_plan.dart`. Keep `AbsencePlanner` as the proposal that pre-fills choices.
+- [X] T038 [US2] Add `LocalAbsenceDatasource.decide(row, choice)` in `lib/features/doctor_day/data/local_absence_datasource.dart` (or a new `local_absence_decisions_datasource.dart` if over 400 lines). One transaction, writing the booking change and then the decision row: **(New file `local_absence_decisions_datasource.dart`; the booking and queue data sources gained `bookIn` / `rescheduleIn` / `cancelIn` / `undoArrivalIn` so the change and the decision row are one transaction.)**
   - **Substitute:** set `doctor_id` = substitute and `covered_for_doctor_id` = absent doctor on the appointment (and on the ticket when here now), keeping date, time, period and number.
   - **New time:** through the existing reschedule path with reason `doctor_absent`. Add `reason` to `RescheduleParams` in `lib/features/booking/domain/`.
   - **Cancel:** the existing cancel use case with `doctor_absent` + the absence's note.
   - **Send home:** the existing path.
   - **Prices:** save `old_price_minor` / `new_price_minor` from `ResolveListPriceUsecase`.
-- [ ] T039 [US2] Add `LocalAbsenceDatasource.undoDecision(row)` per research R8:
+- [X] T039 [US2] Add `LocalAbsenceDatasource.undoDecision(row)` per research R8: **(In `absence_undo_writer.dart`. "Send home" is not reversible from here.)**
   - write the inverse through the normal paths, then a `reverses_id` decision with `round + 1` and `kind = keep`;
   - refuse when a told call item exists for the booking;
   - for New time, if the old place is taken, the row returns to "Needs a decision" with "Old time taken".
-- [ ] T040 [US2] Add the use cases `DecideAbsenceRowUsecase`, `DecideSameForAllUsecase`, `UndoAbsenceDecisionUsecase` and `SubstituteOptionsUsecase` in `lib/features/doctor_day/domain/usecases/absence_usecases.dart`. Wire the default-substitute picker in the form (T022) to `SubstituteOptionsUsecase`.
-- [ ] T041 [US2] Extend `AbsenceCubit` with multi-select, "Select day", decide, same for all (result "6 done, 2 not possible: …") and undo, in `lib/features/doctor_day/presentation/manager/absence_cubit.dart`
-- [ ] T042 [US2] Row choices UI, 2 taps at most, in `lib/features/doctor_day/presentation/widgets/affected_row_tile.dart` and `lib/features/doctor_day/presentation/widgets/decision_menu.dart`:
+- [X] T040 [US2] Add the use cases `DecideAbsenceRowUsecase`, `DecideSameForAllUsecase`, `UndoAbsenceDecisionUsecase` and `SubstituteOptionsUsecase` in `lib/features/doctor_day/domain/usecases/absence_usecases.dart`. Wire the default-substitute picker in the form (T022) to `SubstituteOptionsUsecase`.
+- [X] T041 [US2] Extend `AbsenceCubit` with multi-select, "Select day", decide, same for all (result "6 done, 2 not possible: …") and undo, in `lib/features/doctor_day/presentation/manager/absence_cubit.dart`
+- [X] T042 [US2] Row choices UI, 2 taps at most, in `lib/features/doctor_day/presentation/widgets/affected_row_tile.dart` and `lib/features/doctor_day/presentation/widgets/decision_menu.dart`: **(The choices open in a dialog: one tap opens it, one tap decides.)**
   - Substitute list with the suggestion and "Accept", plus "Not on shift" marks;
   - New time with "Another doctor…" first;
   - Cancel; Send home (waiting only); Change choice;
   - price chip "300 → 350 EGP".
-- [ ] T043 [US2] Create the shared `CoveredForLabel` ("Dr Mona (for Dr Hany)") in `lib/features/doctor_day/presentation/widgets/covered_for_label.dart`, add it to the gallery, and use it everywhere a booking or ticket shows a doctor:
+- [X] T043 [US2] Create the shared `CoveredForLabel` ("Dr Mona (for Dr Hany)") in `lib/features/doctor_day/presentation/widgets/covered_for_label.dart`, add it to the gallery, and use it everywhere a booking or ticket shows a doctor: **(Used in the calendar, queue (arrivals and done list), desk (arriving now, call dialog, change time), room screen (a "For Dr Hany" chip), patient appointments and the visit slip PDF. The receipt shows no doctor and the desk doctor card lists no patients, so nothing changed there.)**
   - calendar, queue rows, desk card, room screen, visit, receipt PDF, patient timeline;
   - search `doctorName` usages in `lib/features/booking`, `lib/features/queue`, `lib/features/desk`, `lib/features/room`, `lib/features/billing`, `lib/features/patients`.
-- [ ] T044 [US2] Record M4 and M5 in `docs/SUPABASE.md`; update the decision log §5.2 in `docs/SYNAPSE — سجل القرارات والمتطلبات.md` to "substitute covers in place, both names shown"
+- [X] T044 [US2] Record M4 and M5 in `docs/SUPABASE.md`; update the decision log §5.2 in `docs/SYNAPSE — سجل القرارات والمتطلبات.md` to "substitute covers in place, both names shown"
 
 **Checkpoint**: Q3 and Q4 pass.
 

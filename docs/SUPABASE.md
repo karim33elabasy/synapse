@@ -952,7 +952,47 @@ results so everything rolls back.
   accepted, yesterday `absence_in_past`, branch B only and "all" with B out of reach
   `absence_branch_scope`, 91 days `absence_too_long`, without the permission an absence and an
   absent day row `not_allowed`). `010_doctor_scope` now counts 27 permission keys.
+- `20261129100300_absence_decisions.sql` (M4, US2): table `absence_decisions`, insert-only
+  (`forbid_change`), one row per choice for one affected booking: `absence_id`, `branch_id`,
+  `appointment_id` or `ticket_id` (exactly one), `contact_id`, `kind` substitute / new_time / cancel /
+  send_home / keep (`substitute_doctor_id` required for substitute; `keep` must reverse something),
+  the new place (`new_appointment_id`, `new_doctor_id`, `new_date`, `new_starts_min`,
+  `new_period_id`, `new_booking_no`), `old_price_minor` / `new_price_minor`, where the booking was
+  (`was_doctor_id`, `was_date`, `was_starts_min`, `was_status`, so "Change choice" can put it back),
+  `note` (`old_time_taken`), `reverses_id` (unique: a choice is reversed once), `round`,
+  `decided_by`, `decided_at`. Ids are made on the PC: `uuid_v5(org, 'absence_decision|<absence>|
+  <booking>|<round>')`, so two PCs deciding the same row offline write one row. Sent with "insert,
+  ignore duplicates": RLS insert needs the clinic, `decided_by` = the member and
+  `appointments.manage`; trigger `_absence_decision_guard` refuses a branch out of reach
+  (`decision_branch_scope`) and a round that does not follow the decision it reverses (same absence
+  and booking, round − 1) or a first row with round ≠ 0 (`stale_decision`). A new choice after a
+  `keep` reverses that `keep`. Audit gains entity `absence_decisions` and action
+  `absence_decision_reversed` (read back from the live checks); history type keys
+  `absence_decision` / `absence_decision_reversed` are written by the PC.
+- `20261129100400_covered_for.sql` (M5, US2): `appointments.covered_for_doctor_id` and
+  `queue_tickets.covered_for_doctor_id` (foreign keys to doctors, never the row's own doctor). A
+  substitute covers in place: `doctor_id` = the substitute, `covered_for_doctor_id` = the absent
+  doctor; date, time, period and number stay. `merge_row` (exact anchors) whitelists the column on
+  both tables and calls `_covered_for_guard`: a cover must name the doctor the booking belongs to and
+  someone else must see it; clearing it must give the booking back to that doctor; a covered
+  booking states its cover with every doctor change; on a booked or confirmed appointment, a doctor
+  change that keeps date, time and period without a cover is refused (`covered_for_mismatch`).
+  Moves (a reschedule, the old "Dr X today" Apply on a waiting patient) are unchanged.
+  `_booking_conflicts_found` and both detect triggers key on `coalesce(covered_for_doctor_id,
+  doctor_id)` (the update trigger re-checks both doctors), so a covered booking keeps its number in
+  the absent doctor's period and never clashes with the substitute's own. The Dart side does the
+  same: `ApptLite.ownerDoctorId` groups `conflict_detector.dart`, and the next booking number, the
+  period loads and the conflict period count use `COALESCE(covered_for_doctor_id, doctor_id)`.
+- Sync: `absence_decisions` (new query) and `covered_for_doctor_id` on `appointments` and
+  `queue_tickets` in `powersync/sync-config.yaml`. Deploy it only after M4 and M5 are applied (the
+  queries name the new columns).
+- Tests: `supabase/tests/011_covered_for.test.sql` (8 checks: a doctor change in place without a
+  cover `covered_for_mismatch`; a cover naming the wrong doctor refused; Dr Mona covers for Dr Hany
+  and the booking keeps period and number 3; no conflict for the substitute; a duplicate number in
+  Dr Hany's period found under Dr Hany; a decision in the member's branch saved; another branch
+  `decision_branch_scope`).
 
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-19 | 011 | Migrations `20261129100000_doctor_absences`, `20261129100100_day_status_window`, `20261129100200_day_guard_window` written, **not applied yet**: `apply_migration` asked for a confirmation (M1 and M2 drop and re-add check constraints: `audit_log_entity_check`, `audit_log_action_check`, `doctor_day_status_reason_code_check`) that nobody could answer in the session. Verified on dev in rolled-back blocks instead (everything except those constraint swaps): as the receptionist an absence tomorrow accepted, yesterday `absence_in_past`, to before from `absence_dates`, 91 days `absence_too_long` (90 accepted), a window over two days `absence_window`, `other` without a note refused by the check, extend accepted, a doctor change `immutable_field`, ended then reopened `bad_transition`; with the role limited to branch A, branch B only and "all" `absence_branch_scope`, branch A accepted; without `doctors.absence` `not_allowed` (absence and absent day row), closed day row still accepted. Day rows: an absent window 18:00–22:00 accepted, a window on `closed` refused by `doctor_day_status_window_absent`; a 10:00 booking passed the absence guard (then stopped by that test doctor's own walk-in-only rule), 19:00 `doctor_away` with `{"date","doctor_id","next_working_date"}`, an urgent overlapping booking `doctor_away`; `ends_min` 15:00: 14:00 accepted, 14:50–15:10 `doctor_leaves_early`; no `leaves_at` rows left. pgTAP `011_absence_rules` run the same way: 9/9 ok. Apply the three files in order, then deploy `powersync/sync-config.yaml` |
+| 2026-11-19 | 011 | Migrations `20261129100300_absence_decisions` (M4) and `20261129100400_covered_for` (M5) written, **not applied yet**: `apply_migration` asked a question nobody could answer in the session. Verified on dev in one rolled-back block (M4 and M5 together, then pgTAP `011_covered_for`): 8/8 ok. Apply M4 then M5, then deploy `powersync/sync-config.yaml` |
