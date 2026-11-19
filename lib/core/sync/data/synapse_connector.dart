@@ -392,6 +392,15 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
         row[column] = <String, dynamic>{};
       }
     }
+    // A queue step keeps what the ticket was before it (an object; the server checks it).
+    final Object? snap = row['snapshot'];
+    if (snap is String && snap.isNotEmpty) {
+      try {
+        row['snapshot'] = jsonDecode(snap);
+      } on FormatException {
+        row['snapshot'] = null;
+      }
+    }
     return row;
   }
 
