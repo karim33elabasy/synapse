@@ -291,7 +291,7 @@ the translation key. The design gallery's test texts are left out.
 | `devices.register.pick_branch` | اختاري الفرع الأول | Choose a branch first |
 | `devices.register.no_branches` | العيادة لسه معندهاش فروع. كلّمنا. | This clinic has no branches yet. Contact us. |
 | `devices.practice.title` | بيانات التجربة هتتمسح | Practice data will be removed |
-| `devices.practice.body` | المرضى اللي اتسجّلوا على الجهاز ده لحد دلوقتي كانوا للتجربة بس. هيتمسحوا علشان القايمة تبقى فيها مرضى العيادة الحقيقيين بس. | Patients registered on this PC until now were only for trying the app. They will be removed so the list shows only your clinic's real patients. |
+| `devices.practice.body` | المرضى اللي اتسجّلوا على الجهاز ده لحد دلوقتي كانوا للتجربة بس. هيتمسحوا علشان القايمة تبقى فيها مرضى العيادة الحقيقيين بس. التجربة على الجهاز ده عمرها ما بتتبعت للعيادة. التجربة على الجهاز ده عمرها ما بتتبعت للعيادة. | Patients registered on this PC until now were only for trying the app. They will be removed so the list shows only your clinic's real patients. Practice on this PC is never sent to the clinic. |
 | `devices.practice.confirm` | امسحي وكمّلي | Remove and continue |
 | `devices.practice.back` | ارجعي | Go back |
 | `devices.fields.clinic` | العيادة | Clinic |

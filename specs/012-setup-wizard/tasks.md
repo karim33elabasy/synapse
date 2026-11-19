@@ -540,7 +540,7 @@ unused.
   - "Start for real" (in practice: relaunch to the real database, discard, then `FinishSetupUsecase` on the real
     database; outside practice: `FinishSetupUsecase` directly), then open the desk;
   - it works offline.
-- [ ] T071 [US9] Align the pre-registration notice text in `lib/features/sign_in/presentation/practice_data_screen.dart`
+- [X] T071 [US9] Align the pre-registration notice text in `lib/features/sign_in/presentation/practice_data_screen.dart`
   with the sandbox wording ("Practice on this PC is never sent to the clinic"). The behaviour is unchanged
   (`clearSyncedData`).
 - [X] T072 [US9] Add the US9 strings with `tool/add_strings.py`.
@@ -576,7 +576,7 @@ during practice, and the practice file is gone afterwards.
 - [ ] T077 Run the clinic situation walks Q10–Q15 and the offline test Q16 from `quickstart.md`, each with a fresh
   empty clinic and every recommended answer accepted. Note any recipe value the walk shows to be wrong, and fix it in
   `clinic_recipes.dart` and `recipe-cases.json` together.
-- [ ] T078 Final gate:
+- [X] T078 Final gate:
   - `flutter analyze lib test`: no new issues;
   - `dart run tool/check_ui_rules.dart`;
   - `bash tool/check_no_stubs.sh`;

@@ -706,7 +706,7 @@
     },
     "practice": {
       "title": "Practice data will be removed",
-      "body": "Patients registered on this PC until now were only for trying the app. They will be removed so the list shows only your clinic's real patients.",
+      "body": "Patients registered on this PC until now were only for trying the app. They will be removed so the list shows only your clinic's real patients. Practice on this PC is never sent to the clinic.",
       "confirm": "Remove and continue",
       "back": "Go back"
     },

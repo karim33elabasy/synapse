@@ -38,7 +38,8 @@ class RenewalClinic {
     try {
       final Either<Failure, DeviceRegistrationEntity?> first =
           await getIt<WatchRegistrationUsecase>()(params: const NoParams()).first;
-      return first.fold((_) => unknown, of);
+      final RenewalClinic clinic = first.fold((_) => unknown, of);
+      return clinic;
     } on Object {
       return unknown;
     }
