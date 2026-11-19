@@ -7,7 +7,12 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
+import 'package:synapse/features/setup/domain/rules/clinic_recipes.dart';
 import 'package:synapse/features/setup/presentation/pages/booking_style_page.dart';
+import 'package:synapse/features/setup/presentation/pages/branches_page.dart';
+import 'package:synapse/features/setup/presentation/pages/money_page.dart';
+import 'package:synapse/features/setup/presentation/pages/staff_page.dart';
+import 'package:synapse/features/setup/presentation/setup_texts.dart';
 import 'package:synapse/features/setup/presentation/pages/doctors_page.dart';
 import 'package:synapse/features/setup/presentation/pages/identity_page.dart';
 import 'package:synapse/features/setup/presentation/pages/ready_page.dart';
@@ -44,18 +49,7 @@ class SetupPageBody extends StatelessWidget {
       case SetupPage.identity:
         return IdentityPage(status: s, reviewMode: review);
       case SetupPage.branches:
-        return SetupOpenBody(
-          lines: <SetupLine>[
-            SetupLine(
-              done: s.isPageDone(page),
-              text: SetupStrings.branchesCount.tr(args: <String>['${s.activeBranches}']),
-            ),
-          ],
-          buttonKey: 'setup_open_branches',
-          buttonLabel: SetupStrings.branchesOpen.tr(),
-          primary: false,
-          onOpen: () => open(context, page, AppRoutes.thisPc),
-        );
+        return BranchesPage(reviewMode: review);
       case SetupPage.specialties:
         return SetupOpenBody(
           lines: <SetupLine>[
@@ -93,27 +87,13 @@ class SetupPageBody extends StatelessWidget {
       case SetupPage.bookingStyle:
         return BookingStylePage(status: s, access: access);
       case SetupPage.money:
-        return SetupOpenBody(
-          lines: const <SetupLine>[],
-          buttonKey: 'setup_open_money',
-          buttonLabel: SetupStrings.moneyOpen.tr(),
-          primary: false,
-          onOpen: () => open(context, page, AppRoutes.moneySettings),
-        );
+        return MoneyPage(reviewMode: review, recommendedFeeDue: ClinicRecipe.of(s.kind).feeDue.wire);
       case SetupPage.staff:
-        return SetupOpenBody(
-          lines: <SetupLine>[
-            SetupLine(
-              done: s.deskMembers > 0,
-              text: s.staff > 1
-                  ? SetupStrings.staffCount.tr(args: <String>['${s.staff}'])
-                  : SetupStrings.staffOnlyYou.tr(),
-            ),
-          ],
-          buttonKey: 'setup_open_staff',
-          buttonLabel: SetupStrings.staffOpen.tr(),
-          primary: false,
-          onOpen: () => open(context, page, AppRoutes.staff),
+        return StaffPage(
+          reviewMode: review,
+          suggestions: ClinicRecipe.of(s.kind).staffFor(branches: s.activeBranches, doctors: s.doctors),
+          deskMembers: s.deskMembers,
+          frontNoun: frontNounKey(s.kind).tr(),
         );
       case SetupPage.finish:
         return ReadyPage(status: s, access: access, onGoTo: onGoTo);

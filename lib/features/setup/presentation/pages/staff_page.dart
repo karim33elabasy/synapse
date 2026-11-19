@@ -120,12 +120,6 @@ class _Body extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s20,
       children: <Widget>[
-        Text(
-          page.reviewMode
-              ? StaffStrings.setupReviewTitle.tr()
-              : StaffStrings.setupQuestion.tr(args: <String>[page.frontNoun]),
-          style: context.type.title,
-        ),
         if (page.deskMembers == 0)
           AppAlertStrip(
             key: const ValueKey<String>('staff_desk_warning'),
