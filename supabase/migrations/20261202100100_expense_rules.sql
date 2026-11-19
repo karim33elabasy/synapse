@@ -477,3 +477,44 @@ begin
   execute v_new;
 end;
 $mig$;
+
+-- 8. The cash day on the server counts drawer expenses too (the PC's cash_sql.dart is the same), so a
+--    closing that includes expenses is not flagged expected_mismatch. New columns go at the end.
+create or replace view public.v_cash_day
+with (security_invoker = true) as
+select d.org_id,
+       d.id as cash_day_id,
+       d.opening_minor,
+       coalesce((select sum(p.amount_minor) from public.payments p
+                 join public.payment_methods m on m.id = p.payment_method_id
+                 where p.cash_day_id = d.id and m.kind = 'cash' and p.amount_minor > 0), 0)::bigint as cash_in_minor,
+       coalesce((select sum(p.amount_minor) from public.payments p
+                 join public.payment_methods m on m.id = p.payment_method_id
+                 where p.cash_day_id = d.id and m.kind = 'cash' and p.amount_minor < 0), 0)::bigint as cash_out_minor,
+       coalesce((select sum(t.amount_minor) from public.cash_transfers t
+                 where t.cash_day_id = d.id), 0)::bigint as transfers_minor,
+       (d.opening_minor
+        + coalesce((select sum(p.amount_minor) from public.payments p
+                    join public.payment_methods m on m.id = p.payment_method_id
+                    where p.cash_day_id = d.id and m.kind = 'cash'), 0)
+        - coalesce((select sum(t.amount_minor) from public.cash_transfers t where t.cash_day_id = d.id), 0)
+        - coalesce((select sum(e.amount_minor) from public.expenses e where e.cash_day_id = d.id), 0))::bigint
+         as expected_minor,
+       exists (select 1 from public.cash_day_closings c where c.cash_day_id = d.id) as closed,
+       coalesce((select sum(e.amount_minor) from public.expenses e where e.cash_day_id = d.id), 0)::bigint
+         as expenses_minor
+from public.cash_days d;
+
+create or replace view public.v_cash_day_late
+with (security_invoker = true) as
+select p.org_id, p.cash_day_id, 'payments'::text as entity, p.id as entity_id
+from public.payments p join public.cash_day_closings c on c.cash_day_id = p.cash_day_id
+where p.server_received_at > c.server_received_at
+union all
+select t.org_id, t.cash_day_id, 'cash_transfers'::text, t.id
+from public.cash_transfers t join public.cash_day_closings c on c.cash_day_id = t.cash_day_id
+where t.server_received_at > c.server_received_at
+union all
+select e.org_id, e.cash_day_id, 'expenses'::text, e.id
+from public.expenses e join public.cash_day_closings c on c.cash_day_id = e.cash_day_id
+where e.server_received_at > c.server_received_at;

@@ -105,6 +105,7 @@ class LocalCashDatasource implements OpenCashDay {
     final String id = row['id'] as String;
     final List<DbRow> methodRows = await read(CashSql.methodsOfDay, <Object?>[id]);
     final List<DbRow> transferRows = await read(CashSql.transfersOfDay, <Object?>[id]);
+    final List<DbRow> expenseRows = await read(CashSql.expensesOfDay, <Object?>[id]);
     final CashDay day = CashModels.day(row);
     final List<MethodTotal> live = <MethodTotal>[
       for (final DbRow m in methodRows)
@@ -123,6 +124,7 @@ class LocalCashDatasource implements OpenCashDay {
       row,
       methods: methods,
       transfers: transferRows.map(CashModels.transfer).toList(),
+      expenses: expenseRows.map(CashModels.dayExpense).toList(),
     );
   }
 

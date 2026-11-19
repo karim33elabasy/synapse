@@ -98,6 +98,7 @@ abstract class CashModels {
     DbRow r, {
     List<MethodTotal> methods = const <MethodTotal>[],
     List<CashTransfer> transfers = const <CashTransfer>[],
+    List<DayExpense> expenses = const <DayExpense>[],
   }) => CashDayView(
     day: day(r),
     deviceName: (r['device_name'] as String?) ?? (r['device_code'] as String?) ?? '',
@@ -105,8 +106,36 @@ abstract class CashModels {
     cashInMinor: _i(r['cash_in']),
     cashOutMinor: _i(r['cash_out']),
     transfersMinor: _i(r['transfers']),
+    expensesMinor: _i(r['expenses']),
+    expenses: expenses,
     methods: methods,
     transfers: transfers,
     lateCount: _i(r['late_count']),
   );
+
+  /// One row of `CashSql.expensesOfDay`.
+  static DayExpense dayExpense(DbRow r) {
+    Map<String, dynamic> names = const <String, dynamic>{};
+    final Object? raw = r['name_i18n'];
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final Object? j = jsonDecode(raw);
+        if (j is Map<String, dynamic>) {
+          names = j;
+        }
+      } on FormatException {
+        // shown with an empty name
+      }
+    }
+    return DayExpense(
+      id: r['id']! as String,
+      amountMinor: _i(r['amount_minor']),
+      categoryAr: (names['ar'] as String?) ?? '',
+      categoryEn: (names['en'] as String?) ?? '',
+      recordedBy: (r['display_name'] as String?) ?? '',
+      at: DateTime.tryParse((r['created_at'] as String?) ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
+      paidTo: r['paid_to'] as String?,
+      isReversal: r['reverses_expense_id'] != null,
+    );
+  }
 }

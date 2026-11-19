@@ -243,6 +243,8 @@ class CashDayView extends Equatable {
     required this.cashInMinor,
     required this.cashOutMinor,
     required this.transfersMinor,
+    this.expensesMinor = 0,
+    this.expenses = const <DayExpense>[],
     required this.methods,
     required this.transfers,
     required this.lateCount,
@@ -258,6 +260,12 @@ class CashDayView extends Equatable {
   final int cashOutMinor;
   final int transfersMinor;
 
+  /// The day's drawer expenses, net of reversals (specs/014).
+  final int expensesMinor;
+
+  /// Each expense of the day, for the closing sheet and the printed report.
+  final List<DayExpense> expenses;
+
   /// Every method used on the day, cash included.
   final List<MethodTotal> methods;
   final List<CashTransfer> transfers;
@@ -265,7 +273,7 @@ class CashDayView extends Equatable {
   /// Payments and transfers that reached the clinic after the day was closed.
   final int lateCount;
 
-  int get expectedMinor => day.openingMinor + cashInMinor + cashOutMinor - transfersMinor;
+  int get expectedMinor => day.openingMinor + cashInMinor + cashOutMinor - transfersMinor - expensesMinor;
 
   @override
   List<Object?> get props => <Object?>[
@@ -275,6 +283,8 @@ class CashDayView extends Equatable {
     cashInMinor,
     cashOutMinor,
     transfersMinor,
+    expensesMinor,
+    expenses,
     methods,
     transfers,
     lateCount,
@@ -439,4 +449,33 @@ class ClosingReport extends Equatable {
     methodNames,
     logo,
   ];
+}
+
+/// One drawer expense on the closing (specs/014): what for, how much, to whom, who recorded it.
+class DayExpense extends Equatable {
+  const DayExpense({
+    required this.id,
+    required this.amountMinor,
+    required this.categoryAr,
+    required this.categoryEn,
+    required this.recordedBy,
+    required this.at,
+    this.paidTo,
+    this.isReversal = false,
+  });
+
+  final String id;
+  final int amountMinor;
+  final String categoryAr;
+  final String categoryEn;
+  final String recordedBy;
+  final DateTime at;
+  final String? paidTo;
+  final bool isReversal;
+
+  String category(String languageCode) =>
+      languageCode == 'en' && categoryEn.isNotEmpty ? categoryEn : (categoryAr.isNotEmpty ? categoryAr : categoryEn);
+
+  @override
+  List<Object?> get props => <Object?>[id, amountMinor, categoryAr, categoryEn, recordedBy, at, paidTo, isReversal];
 }
