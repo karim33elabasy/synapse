@@ -24,3 +24,4 @@ staff.manage
 sync.discard
 tasks.manage
 visits.record
+doctors.absence

@@ -906,3 +906,53 @@ results so everything rolls back.
 | --- | --- | --- |
 | 2026-11-18 | beta | Migration `20261127100000_queue_not_here` applied to dev: `queue_tickets.miss_count`, `merge_row` accepts it, `set_clinic_rules` accepts `not_here_after`. Checked as the owner in a rolled-back block: `3` stored, `0` refused `invalid_value` |
 | 2026-11-18 | beta | Migration `20261127100100_queue_step_history` written, **not applied yet**: the Supabase tool asked for a confirmation (it drops and re-adds two check constraints) that nobody answered in the session. Apply it from the file (idempotent) |
+
+## Doctor absence, ranges and windows (specs/011)
+
+- `20261129100000_doctor_absences.sql` (M1): table `doctor_absences` — one record per absence above
+  its `doctor_day_status` rows: `doctor_id`, `branch_ids` (jsonb array; null = all of the doctor's
+  branches), `from_date`/`to_date` (`to_date >= from_date`), optional `from_min`/`to_min`
+  (`0 <= from_min < to_min <= 1440`, only when `from_date = to_date`), `period_id` (display),
+  `reason_code` sick / travel / conference / personal / emergency / other (`reason_text` ≤ 200,
+  required for `other`), `default_substitute_id` (never the doctor), `state` open / ended,
+  `ended_at`, `ended_reason`. The app makes the id. RLS select by `my_org_ids()`, publication, index
+  `(org_id, doctor_id, from_date)`; written only through `merge_row` (exact-anchor patch: whitelist,
+  permission `doctors.absence`, and a call to `_doctor_absence_guard` before the foreign-key checks).
+  `_doctor_absence_guard` (definer, not callable): every named branch — or every branch of the doctor
+  when null — must be in the writer's reach (`_member_in_branch`, else `absence_branch_scope`); a new
+  absence may not start before the clinic's day of the write (`absence_in_past`); dates in order
+  (`absence_dates`); at most 90 days (`absence_too_long`); window rules (`absence_window`); after it
+  is recorded only the end (never before today), the note, the default substitute and the ending
+  change (`immutable_field`), `from_date` only later while still ahead, and ended never reopens
+  (`bad_transition`). New permission `doctors.absence` (catalogue, needs `appointments.manage`; in
+  the receptionist and branch-manager presets; given to every role holding `appointments.manage`).
+  Audit entity `doctor_absences`, actions `doctor_absence_set` / `_changed` / `_ended` (the app
+  writes them).
+- `20261129100100_day_status_window.sql` (M2): `doctor_day_status.absence_id` (soft reference),
+  `from_min`/`to_min` (only on `absent`), `start_min` (late), `ends_min` (leaving early); live
+  `leaves_at` rows migrated to `available` + `ends_min` (the status stays allowed for older PCs; the
+  app writes both forms until US4 replaces the form); `reason_code` check widened to the absence
+  reasons (compared with the live definition first). `merge_row` (exact anchors) whitelists the
+  columns and asks `doctors.absence` for an `absent` row, a row with `absence_id`, or a change to a
+  row that is `absent`; other statuses keep `appointments.manage`.
+- `20261129100200_day_guard_window.sql` (M3): `_appointment_doctor_day_guard` refuses a new
+  appointment of an absent doctor only inside the day row's window (whole day without one): a clock
+  time overlapping it, a period booking whose period overlaps it, a walk-in made during it. The
+  refusal is P0001 `doctor_away` with detail `{doctor_id, date, next_working_date}`
+  (`_next_working_date`: the first day within 60 with a live period at the branch and no whole-day
+  absent/closed row). `start_min` refuses earlier clock times (`doctor_starts_late`), `ends_min`
+  refuses later ones and walk-ins after it (`doctor_leaves_early`). The rest is unchanged (offline
+  bookings made before the override, urgent visits except while away, closed, limited, old
+  `leaves_at`). The app shows "Dr X is away on Tuesday 25 Nov. Next working day: Thursday 27 Nov"
+  from the same rule locally (`DayStatusRules.refuseNew` → `DoctorAwayFailure`); a refused upload
+  parks with its own sync reason.
+- Sync: `doctor_absences` (new query) and the five new `doctor_day_status` columns in
+  `powersync/sync-config.yaml` — the owner deploys it.
+- Tests: `supabase/tests/011_absence_rules.test.sql` (9 checks: presets and catalogue, tomorrow
+  accepted, yesterday `absence_in_past`, branch B only and "all" with B out of reach
+  `absence_branch_scope`, 91 days `absence_too_long`, without the permission an absence and an
+  absent day row `not_allowed`). `010_doctor_scope` now counts 27 permission keys.
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-19 | 011 | Migrations `20261129100000_doctor_absences`, `20261129100100_day_status_window`, `20261129100200_day_guard_window` written, **not applied yet**: `apply_migration` asked for a confirmation (M1 and M2 drop and re-add check constraints: `audit_log_entity_check`, `audit_log_action_check`, `doctor_day_status_reason_code_check`) that nobody could answer in the session. Verified on dev in rolled-back blocks instead (everything except those constraint swaps): as the receptionist an absence tomorrow accepted, yesterday `absence_in_past`, to before from `absence_dates`, 91 days `absence_too_long` (90 accepted), a window over two days `absence_window`, `other` without a note refused by the check, extend accepted, a doctor change `immutable_field`, ended then reopened `bad_transition`; with the role limited to branch A, branch B only and "all" `absence_branch_scope`, branch A accepted; without `doctors.absence` `not_allowed` (absence and absent day row), closed day row still accepted. Day rows: an absent window 18:00–22:00 accepted, a window on `closed` refused by `doctor_day_status_window_absent`; a 10:00 booking passed the absence guard (then stopped by that test doctor's own walk-in-only rule), 19:00 `doctor_away` with `{"date","doctor_id","next_working_date"}`, an urgent overlapping booking `doctor_away`; `ends_min` 15:00: 14:00 accepted, 14:50–15:10 `doctor_leaves_early`; no `leaves_at` rows left. pgTAP `011_absence_rules` run the same way: 9/9 ok. Apply the three files in order, then deploy `powersync/sync-config.yaml` |
