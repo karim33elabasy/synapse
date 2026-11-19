@@ -7,6 +7,9 @@ abstract class PaymentMethodsCols {
   static const String needsReference = 'needs_reference';
   static const String sort = 'sort';
   static const String isActive = 'is_active';
+
+  /// The money account a non-cash method pays into (null for cash: the drawer of the PC).
+  static const String destAccountId = 'dest_account_id';
 }
 
 abstract class InvoicesCols {
@@ -64,6 +67,8 @@ abstract class InvoiceVoidsCols {
 }
 
 abstract class PaymentsCols {
+  /// Snapshot of the method's money account at collection (null for cash).
+  static const String accountId = 'account_id';
   static const String receiptNo = 'receipt_no';
   static const String groupId = 'group_id';
   static const String kind = 'kind';

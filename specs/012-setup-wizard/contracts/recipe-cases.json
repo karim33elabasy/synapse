@@ -3,7 +3,7 @@
   "kinds": ["solo", "polyclinic", "dental", "sessions", "with_cashier", "charity", "other"],
   "recipes": {
     "solo": {
-      "fee_due": "arrival",
+      "fee_due": "on_arrival",
       "collector": "front",
       "policy": "booking_order",
       "period_max": 30,
@@ -14,7 +14,7 @@
       "staff": [{"role": "room_assistant", "count": 1}]
     },
     "polyclinic": {
-      "fee_due": "arrival",
+      "fee_due": "on_arrival",
       "collector": "front",
       "policy": "period",
       "period_max": 20,
@@ -28,7 +28,7 @@
       "staff": [{"role": "receptionist", "count": 2}, {"role": "branch_manager", "per_extra_branch": 1}]
     },
     "dental": {
-      "fee_due": "visit",
+      "fee_due": "on_visit",
       "collector": "front",
       "policy": "fixed_time",
       "slot_minutes": 30,
@@ -38,7 +38,7 @@
       "staff": [{"role": "receptionist", "count": 1}, {"role": "room_assistant", "per_doctors": 2}]
     },
     "sessions": {
-      "fee_due": "arrival",
+      "fee_due": "on_arrival",
       "collector": "front",
       "policy": "fixed_time",
       "slot_minutes": 45,
@@ -48,7 +48,7 @@
       "staff": [{"role": "receptionist", "count": 1}]
     },
     "with_cashier": {
-      "fee_due": "arrival",
+      "fee_due": "on_arrival",
       "collector": "cashier",
       "policy": "period",
       "period_max": 25,
@@ -62,7 +62,7 @@
       "staff": [{"role": "receptionist", "count": 1}, {"role": "cashier", "count": 1}]
     },
     "charity": {
-      "fee_due": "arrival",
+      "fee_due": "on_arrival",
       "collector": "front",
       "policy": "walk_in",
       "work_mode": "reception_all",
@@ -71,7 +71,7 @@
       "staff": [{"role": "receptionist", "count": 1}]
     },
     "other": {
-      "fee_due": "arrival",
+      "fee_due": "on_arrival",
       "collector": "front",
       "policy": "fixed_time",
       "slot_minutes": 30,
@@ -82,8 +82,8 @@
     }
   },
   "cases": [
-    {"name": "saved value wins over the recipe", "kind": "dental", "saved": {"fee_due": "arrival"}, "expect": {"fee_due": {"value": "arrival", "recommended": false}}},
-    {"name": "recipe pre-selects when nothing saved", "kind": "dental", "saved": {}, "expect": {"fee_due": {"value": "visit", "recommended": true}}},
+    {"name": "saved value wins over the recipe", "kind": "dental", "saved": {"fee_due": "on_arrival"}, "expect": {"fee_due": {"value": "on_arrival", "recommended": false}}},
+    {"name": "recipe pre-selects when nothing saved", "kind": "dental", "saved": {}, "expect": {"fee_due": {"value": "on_visit", "recommended": true}}},
     {"name": "no kind yet uses other", "kind": null, "saved": {}, "expect": {"policy": {"value": "fixed_time", "recommended": true}}},
     {"name": "polyclinic with three branches suggests two branch managers", "kind": "polyclinic", "branches": 3, "doctors": 6, "expect_staff": [{"role": "receptionist", "count": 2}, {"role": "branch_manager", "count": 2}]},
     {"name": "dental with five doctors suggests three room assistants", "kind": "dental", "branches": 1, "doctors": 5, "expect_staff": [{"role": "receptionist", "count": 1}, {"role": "room_assistant", "count": 3}]},

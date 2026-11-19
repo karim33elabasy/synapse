@@ -136,6 +136,9 @@ const Schema appSchema = Schema(<Table>[
     Column.text(BranchesCols.name),
     Column.text(BranchesCols.code),
     Column.integer(BranchesCols.isActive),
+    Column.text(BranchesCols.address),
+    Column.text(BranchesCols.phone),
+    Column.text(BranchesCols.codeLockedAt),
   ]),
   Table(Tables.roles, <Column>[
     Column.text(CommonCols.orgId),
@@ -180,6 +183,7 @@ const Schema appSchema = Schema(<Table>[
     Column.text(DevicesCols.branchId),
     Column.text(DevicesCols.name),
     Column.text(DevicesCols.code),
+    Column.text(DevicesCols.lastSeenAt),
   ]),
   Table(
     Tables.approvals,
@@ -650,6 +654,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(PaymentMethodsCols.needsReference),
     Column.integer(PaymentMethodsCols.sort),
     Column.integer(PaymentMethodsCols.isActive),
+    Column.text(PaymentMethodsCols.destAccountId),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
@@ -788,6 +793,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(PaymentsCols.receivedBy),
       Column.text(PaymentsCols.paidAt),
       Column.text(PaymentsCols.cashDayId),
+      Column.text(PaymentsCols.accountId),
       Column.text(PaymentsCols.approvalId),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,

@@ -585,6 +585,33 @@ during practice, and the practice file is gone afterwards.
 
   Then mark the quickstart sign-off.
 
+- [ ] T079 [P] Gulf country profiles (owner request "Egypt and Gulf countries"): add `QA`, `BH` and `OM` to
+  `specs/009-full-patient-profile/contracts/country-profiles.json`:
+  - dial codes `+974`, `+973`, `+968`;
+  - mobile patterns `^[3567][0-9]{7}$`, `^3[0-9]{7}$`, `^[79][0-9]{7}$`;
+  - currencies `QAR`, `BHD`, `OMR`;
+  - national ID: QID 11 digits, CPR 9 digits, Omani civil ID up to 9 digits;
+  - `hijri_default` false.
+
+  Regenerate `lib/core/region/country_profiles.g.dart` with `dart run tool/gen_country_profiles.dart`, and write a
+  migration patching `public._country_profile` so the server knows the same three. Record it in `docs/SUPABASE.md`.
+- [ ] T080 Country-aware payment method suggestions: create `lib/features/setup/domain/rules/payment_presets.dart`
+  mapping the clinic country to the methods the money page lists (codes within the server check
+  `^(cash|card|instapay|wallet|c_[a-z0-9]{4,12})$`):
+
+  | Country | Methods |
+  |---|---|
+  | EG | cash, card, instapay, wallet (Vodafone Cash), `c_banktr` |
+  | SA | cash, card (mada), `c_applepay`, `c_stcpay`, `c_banktr` |
+  | AE | cash, card, `c_applepay`, `c_banktr` |
+  | KW | cash, `c_knet`, card, `c_banktr` |
+  | QA | cash, card, `c_banktr` |
+  | BH | cash, card, `c_benefit`, `c_banktr` |
+  | OM | cash, card, `c_banktr` |
+
+  Each entry has a `kind`, Arabic and English names, and a recommended destination kind. The money page (T056) uses
+  it.
+
 ---
 
 ## Dependencies and execution order
@@ -638,7 +665,7 @@ during practice, and the practice file is gone afterwards.
 | US7 | 7 |
 | US8 | 6 |
 | US9 | 8 |
-| Polish | 6 |
-| **Total** | **78** |
+| Polish | 8 |
+| **Total** | **80** |
 
 There are 3 test tasks in all (T011, T038, T073).

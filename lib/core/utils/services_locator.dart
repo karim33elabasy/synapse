@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Directory;
 
+import 'package:intl/intl.dart' show Intl;
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:path/path.dart' as p;
@@ -439,11 +440,20 @@ void registerDependencies({
   );
   // Setup guide
   getIt.registerLazySingleton(() => LocalSetupDatasource(db: getIt()));
-  getIt.registerLazySingleton<SetupRepo>(() => SetupRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton<SetupRepo>(
+    () => SetupRepoImpl(
+      datasource: getIt(),
+      clinicRules: getIt(),
+      addressLang: () => Intl.getCurrentLocale().split(RegExp('[-_]')).first,
+    ),
+  );
   getIt.registerLazySingleton(() => WatchSetupStatusUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetSetupDismissedUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetSetupPageUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => ConfirmSetupStepUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetClinicKindUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => AcceptSetupDefaultUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => FinishSetupUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveClinicIdentityUsecase(repo: getIt()));
   // Clinic rules (slice 004)
   getIt.registerLazySingleton<ClinicRulesRepo>(
     () => ClinicRulesRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
