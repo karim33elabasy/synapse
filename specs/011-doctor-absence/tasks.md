@@ -284,9 +284,9 @@ branches.
 
 ## Phase 9: Polish & cross-cutting
 
-- [ ] T072 [P] Room screen: "You are marked away" inside a part-day window (not only whole days) in `lib/features/room/presentation/room_page.dart`
-- [ ] T073 [P] Add the absence screen, form and call list to the settings search / app search where relevant, and the absence screen entry to the doctor's profile in `lib/features/doctors/presentation/`
-- [ ] T074 [P] Update `docs/flows.md` §11–12 (absence and lateness) and remove the fixed Known gaps (#9 undo of booked patients; the multi-day call source)
+- [X] T072 [P] Room screen: "You are marked away" inside a part-day window (not only whole days) in `lib/features/room/presentation/room_page.dart` **(Already true since T008: `RoomView.away` comes from `canTakeNext` with the clinic minute. A case was added to `test/features/room/domain/room_view_test.dart`; no code change.)**
+- [X] T073 [P] Add the absence screen, form and call list to the settings search / app search where relevant, and the absence screen entry to the doctor's profile in `lib/features/doctors/presentation/` **(The profile's Details tab shows "Away…", "Late / leaves early…" and the doctor's absences ahead (`widgets/doctor_absence_section.dart`). The settings search has no doctors page, so only the Roles entry gained "doctor absence" words (the "Record doctor absence" permission); there is no app-wide search of screens to add the absence screen to.)**
+- [X] T074 [P] Update `docs/flows.md` §11–12 (absence and lateness) and remove the fixed Known gaps (#9 undo of booked patients; the multi-day call source) **(#9 is marked fixed for absences recorded with "Away…"; the quick sheet of "Dr X today" keeps the gap. The multi-day call source was not listed in flows.md; it is noted under #9.)**
 - [ ] T075 [P] Constitution PATCH amendment in its own commit: Principle XIII "The component gallery is a running screen in debug builds" → "available in all builds; sample-data tools only in debug builds". Bump to 1.3.1 in `.specify/memory/constitution.md`.
 - [ ] T076 Run all checks:
   - `flutter analyze lib test` (no new issues);

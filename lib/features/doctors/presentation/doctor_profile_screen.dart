@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart' show Either, Unit;
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
@@ -23,6 +23,7 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/doctor_absence_section.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
@@ -40,6 +41,7 @@ class DoctorProfileScreen extends StatefulWidget {
     required this.doctorId,
     required this.actions,
     this.openHours = false,
+    this.branchId,
     super.key,
   });
 
@@ -48,6 +50,9 @@ class DoctorProfileScreen extends StatefulWidget {
 
   /// Opens on Working hours ("Weekly schedule" from the Today view).
   final bool openHours;
+
+  /// This PC's branch (the absence form's "this branch"); null hides the absence section.
+  final String? branchId;
 
   @override
   State<DoctorProfileScreen> createState() => _DoctorProfileScreenState();
@@ -165,6 +170,14 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   showDoctorFollowUpDialog(context, doctor: doctor, actions: widget.actions),
             ),
           ),
+        if (widget.actions.dayActions?.absence != null && widget.branchId != null) ...<Widget>[
+          const SizedBox(height: AppSizes.s16),
+          DoctorAbsenceSection(
+            actions: widget.actions.dayActions!.absence!,
+            doctor: doctor,
+            branchId: widget.branchId!,
+          ),
+        ],
         const SizedBox(height: AppSizes.s24),
         if (widget.actions.canManageDoctors)
           Align(

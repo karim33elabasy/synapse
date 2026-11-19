@@ -1227,6 +1227,7 @@ abstract class AppRouter {
                           doctorId: id,
                           actions: _doctorActions(c, lock),
                           openHours: s.uri.queryParameters['tab'] == 'hours',
+                          branchId: getIt<CurrentIdentity>().branchId,
                         ),
                       ),
                     ),

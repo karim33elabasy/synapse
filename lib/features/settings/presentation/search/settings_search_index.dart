@@ -149,7 +149,17 @@ abstract class SettingsSearchIndex {
       route: AppRoutes.settingsRoles,
       labelKey: RolesStrings.rolesTitle,
       access: SettingsSearchAccess.staff,
-      keywords: <String>['صلاحيات', 'صلاحية', 'أدوار', 'permissions', 'access'],
+      keywords: <String>[
+        'صلاحيات',
+        'صلاحية',
+        'أدوار',
+        'permissions',
+        'access',
+        // specs/011: who may record a doctor's absence ("Record doctor absence").
+        'غياب الدكتور',
+        'تسجيل غياب',
+        'doctor absence',
+      ],
     ),
     SettingsSearchEntry(
       id: 'audit',

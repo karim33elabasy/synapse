@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/room/domain/room_view.dart';
 
@@ -88,5 +89,25 @@ void main() {
       ).ready,
       RoomReadyState.idle,
     );
+  });
+
+  test('specs/011 T072: "marked away" only inside a part-of-a-day window', () {
+    DeskSnapshot at(int minute) => DeskSnapshot(
+      now: DateTime.utc(2026, 11, 17, 9),
+      clinicMinute: minute,
+      tickets: const <TicketEntity>[],
+      dayStatuses: const <String, DoctorDayStatus>{
+        'd1': DoctorDayStatus(
+          doctorId: 'd1',
+          branchId: 'b1',
+          date: '2026-11-17',
+          kind: DayStatusKind.absent,
+          fromMin: 18 * 60,
+          toMin: 22 * 60,
+        ),
+      },
+    );
+    expect(roomView(at(10 * 60), 'd1').away, isFalse);
+    expect(roomView(at(19 * 60), 'd1').away, isTrue);
   });
 }
