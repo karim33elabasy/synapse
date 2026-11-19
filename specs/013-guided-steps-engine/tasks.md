@@ -329,7 +329,7 @@ description: "Tasks for 013 Guided Steps Engine"
 
 **Independent test**: Quickstart Q13.
 
-- [ ] T050 [US6] Create `lib/features/guide/presentation/settings/guided_steps_settings_screen.dart`, following
+- [X] T050 [US6] Create `lib/features/guide/presentation/settings/guided_steps_settings_screen.dart`, following
   contracts/ui-contract.md "Settings › Guided steps":
   - one card per flow, each with its switch (shown only when the flow can be turned off) and switches for its steps;
   - required steps show a lock and "Always on: {reason}";
@@ -337,9 +337,9 @@ description: "Tasks for 013 Guided Steps Engine"
   - a preview card built with `GuideEngine` and pretend values;
   - online only, with "Needs the internet. What you changed is kept.";
   - read-only for members without `settings.clinic`.
-- [ ] T051 [US6] Add the route `AppRoutes.guidedSteps`, an entry in the Settings home under "Clinic", and a settings
+- [X] T051 [US6] Add the route `AppRoutes.guidedSteps`, an entry in the Settings home under "Clinic", and a settings
   search entry in `settings_search_index.dart`.
-- [ ] T052 [US6] Add the US6 strings: one plain description per flow and the reasons on the locked steps.
+- [X] T052 [US6] Add the US6 strings: one plain description per flow and the reasons on the locked steps.
 
 ---
 

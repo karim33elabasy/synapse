@@ -7,6 +7,7 @@ import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/booking_policy_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
+import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
@@ -187,6 +188,15 @@ class SettingsScreen extends StatelessWidget {
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.flagsSettings),
                         ),
+                      // Read-only for members without `settings.clinic` (specs/013 US6).
+                      AppListTile(
+                        key: const ValueKey<String>('settings_guided_steps'),
+                        title: GuideStrings.settingsTitle.tr(),
+                        description: GuideStrings.settingsHomeDesc.tr(),
+                        leading: const Icon(AppIcons.tasks, size: 20),
+                        trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                        onPressed: () => context.go(AppRoutes.guidedSteps),
+                      ),
                     ],
                   ),
                 ),

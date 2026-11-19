@@ -110,6 +110,8 @@ import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
+import 'package:synapse/features/guide/presentation/manager/guided_steps_settings_cubit.dart';
+import 'package:synapse/features/guide/presentation/settings/guided_steps_settings_screen.dart';
 import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
 import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
 import 'package:synapse/features/my_panel/presentation/manager/my_panel_cubit.dart';
@@ -988,6 +990,26 @@ abstract class AppRouter {
                           child: const FlagsPage(),
                         );
                       },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'guided-steps',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      // Everyone may look; only `settings.clinic` may change it (specs/013 US6).
+                      builder: (BuildContext c) => BlocProvider<GuidedStepsSettingsCubit>(
+                        create: (_) => GuidedStepsSettingsCubit(
+                          member: lock ? _currentMember(c) : null,
+                          loadFlowsUsecase: getIt(),
+                          watchGuideSettingsUsecase: getIt(),
+                          saveClinicRulesUsecase: getIt(),
+                        )..start(),
+                        child: GuidedStepsSettingsScreen(
+                          canEdit: !lock || _can(c, Permission.settingsClinic),
+                        ),
+                      ),
                     ),
                   ),
                 ),

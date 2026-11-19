@@ -5,6 +5,7 @@ import 'package:synapse/core/strings/booking_policy_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
+import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
@@ -295,6 +296,20 @@ abstract class SettingsSearchIndex {
       labelKey: PatientsStrings.flagsEntry,
       access: SettingsSearchAccess.clinic,
       keywords: <String>['تنبيهات', 'حساسية', 'تحذير', 'alerts', 'allergy', 'warning'],
+    ),
+    SettingsSearchEntry(
+      id: 'guided_steps',
+      route: AppRoutes.guidedSteps,
+      labelKey: GuideStrings.settingsTitle,
+      keywords: <String>[
+        'الخطوات',
+        'خطوات',
+        'إرشاد',
+        'الخطوات الجاية',
+        'guided steps',
+        'next steps',
+        'guide',
+      ],
     ),
 
     // Settings › Clinic.

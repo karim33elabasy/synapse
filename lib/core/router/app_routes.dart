@@ -58,6 +58,9 @@ abstract class AppRoutes {
   static const String payersSettings = '/settings/payers';
   static const String flagsSettings = '/settings/flags';
 
+  // Slice 013 (guided steps).
+  static const String guidedSteps = '/settings/guided-steps';
+
   // Slice 008 (licence states).
   static const String readOnly = '/read-only';
   static const String settingsLicence = '/settings/licence';
