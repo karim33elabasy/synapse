@@ -44,3 +44,15 @@ class SetMyGenderParams extends Equatable {
   @override
   List<Object?> get props => <Object?>[memberId, gender];
 }
+
+/// The member's own interface language for their account: `ar-EG`, `ar-EG-male`, `ar-SA`, `ar`,
+/// `en`, or null for "never chosen" (Egyptian Arabic by gender).
+class SetMyLanguageParams extends Equatable {
+  const SetMyLanguageParams({required this.memberId, required this.tag});
+
+  final String memberId;
+  final String? tag;
+
+  @override
+  List<Object?> get props => <Object?>[memberId, tag];
+}

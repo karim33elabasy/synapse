@@ -171,6 +171,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(MembersCols.mustChangePassword),
     Column.integer(MembersCols.isActive),
     Column.text(MembersCols.gender),
+    Column.text(MembersCols.locale),
     Column.text(MembersCols.doctorId),
   ]),
   Table(Tables.devices, <Column>[
@@ -232,6 +233,7 @@ const Schema appSchema = Schema(<Table>[
     Column.text(MemberSessionsCols.pinHash),
     Column.text(MemberSessionsCols.orgId),
     Column.text(MemberSessionsCols.gender),
+    Column.text(MemberSessionsCols.locale),
     Column.integer(MemberSessionsCols.sessionEnded),
   ]),
   Table.localOnly(Tables.deviceRegistration, <Column>[

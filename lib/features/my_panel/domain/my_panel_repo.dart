@@ -10,6 +10,10 @@ abstract class MyPanelRepo {
   /// Online (`set_my_gender`, the member's own row only, audited). Also kept on this PC so the
   /// lock screen speaks to them the right way before the next sync.
   Future<Either<Failure, Unit>> setMyGender({required SetMyGenderParams params});
+
+  /// Online (`set_my_language`, every member row of the account): the language follows the
+  /// person to every PC. Also kept on this PC for the lock screen before the next sync.
+  Future<Either<Failure, Unit>> setMyLanguage({required SetMyLanguageParams params});
 }
 
 class WatchMyProfileUsecase extends StreamUsecase<MyProfile?, String> {
@@ -30,4 +34,14 @@ class SetMyGenderUsecase extends MainUsecase<Unit, SetMyGenderParams> {
   @override
   Future<Either<Failure, Unit>> call({required SetMyGenderParams params}) =>
       repo.setMyGender(params: params);
+}
+
+class SetMyLanguageUsecase extends MainUsecase<Unit, SetMyLanguageParams> {
+  const SetMyLanguageUsecase({required this.repo});
+
+  final MyPanelRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetMyLanguageParams params}) =>
+      repo.setMyLanguage(params: params);
 }
