@@ -75,6 +75,18 @@ SELECT
 
   static int _int(Object? v) => v is int ? v : 0;
 
+  /// The address in either language (the brand keeps one per language).
+  static String _address(Object? raw) {
+    if (raw is Map) {
+      for (final Object? v in <Object?>[raw['ar'], raw['en'], ...raw.values]) {
+        if (v is String && v.trim().isNotEmpty) {
+          return v;
+        }
+      }
+    }
+    return raw is String ? raw : '';
+  }
+
   static Map<String, dynamic> _json(Object? raw) {
     if (raw is String && raw.isNotEmpty) {
       try {
@@ -123,6 +135,9 @@ SELECT
       finishedAt: finished is String ? DateTime.tryParse(finished) : null,
       clinicName: (r['clinic_name'] as String?) ?? '',
       clinicPhone: (brand['phone'] as String?) ?? '',
+      clinicNameEn: (brand['name_en'] as String?) ?? '',
+      clinicAddress: _address(brand['address']),
+      hasLogo: (brand['logo_path'] as String?)?.isNotEmpty ?? false,
       regionSaved: settings.containsKey('clock'),
       activeBranches: _int(r['branches']),
       branchesWithoutCode: _int(r['branches_no_code']),
@@ -141,6 +156,29 @@ SELECT
       page: SetupPage.byName(r['page'] as String?),
     );
   });
+
+  /// What exists now, for the practice run's hints.
+  Stream<PracticeCounts> watchPracticeCounts() => db
+      .watch('''
+SELECT
+  (SELECT COUNT(*) FROM ${Tables.contacts} WHERE deleted_at IS NULL) AS patients,
+  (SELECT COUNT(*) FROM ${Tables.appointments} WHERE deleted_at IS NULL) AS bookings,
+  (SELECT COUNT(*) FROM ${Tables.queueTickets}) AS tickets,
+  (SELECT COUNT(*) FROM ${Tables.queueTickets} WHERE called_at IS NOT NULL) AS called,
+  (SELECT COUNT(*) FROM ${Tables.visits}) AS visits,
+  (SELECT COUNT(*) FROM ${Tables.payments}) AS payments
+''')
+      .map((List<DbRow> rows) {
+        final DbRow r = rows.isEmpty ? const <String, Object?>{} : rows.first;
+        return PracticeCounts(
+          patients: _int(r['patients']),
+          bookings: _int(r['bookings']),
+          tickets: _int(r['tickets']),
+          called: _int(r['called']),
+          visits: _int(r['visits']),
+          payments: _int(r['payments']),
+        );
+      });
 
   Future<void> setDismissed(bool dismissed) =>
       db.writeTransaction((DbTransaction tx) => _put(tx, dismissedKey, dismissed ? '1' : '0'));

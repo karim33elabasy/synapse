@@ -235,7 +235,10 @@ final GetIt getIt = GetIt.instance;
 
 /// Opens the database and registers every dependency. Called once in `main`.
 /// Throws `StorageLockedException` when the database cannot be opened with its key.
-Future<void> setupLocator() async {
+///
+/// [databaseFile] opens another file with the same key (the practice copy, specs/012 R12); with
+/// [connectSync] false nothing is ever sent to or received from the clinic.
+Future<void> setupLocator({String databaseFile = DatabaseOpener.fileName, bool connectSync = true}) async {
   AppLogger.init();
   const ClockService clock = SystemClockService();
   // The acting identity is the registered PC plus the member who is unlocked; nobody writes
@@ -249,6 +252,7 @@ Future<void> setupLocator() async {
     identity: identity,
     clock: clock,
     writeGuard: writeGuard,
+    file: databaseFile,
   );
   await identity.attachDatabase(database);
   registerDependencies(
@@ -265,7 +269,9 @@ Future<void> setupLocator() async {
   }
   await getIt<ClinicClosedNotice>().load();
   await getIt<RegistrationGate>().start();
-  await startSync();
+  if (connectSync) {
+    await startSync();
+  }
   await getIt<NumberingService>().reconcile();
   await getIt<NumberingService>().reconcileMoney();
   getIt<ClinicRulesWatcher>().start();
@@ -454,6 +460,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => AcceptSetupDefaultUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => FinishSetupUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveClinicIdentityUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPracticeCountsUsecase(repo: getIt()));
   // Clinic rules (slice 004)
   getIt.registerLazySingleton<ClinicRulesRepo>(
     () => ClinicRulesRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),

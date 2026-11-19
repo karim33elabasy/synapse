@@ -32,6 +32,10 @@ class SetupRepoImpl with RepoExecutor implements SetupRepo {
   }
 
   @override
+  Stream<Either<Failure, PracticeCounts>> watchPracticeCounts() =>
+      executeStream(datasource.watchPracticeCounts);
+
+  @override
   Future<Either<Failure, Unit>> setDismissed(bool dismissed) => execute(() async {
     await datasource.setDismissed(dismissed);
     return unit;

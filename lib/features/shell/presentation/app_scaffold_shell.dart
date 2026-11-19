@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/app/practice_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -162,6 +163,7 @@ class AppScaffoldShell extends StatelessWidget {
                     onOpenAttention: () => context.go(AppRoutes.syncAttention),
                   ),
                   const LicenceAppStrip(),
+                  const PracticeBar(),
                   Expanded(
                     child: Padding(
                       padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter, gutter, 0),

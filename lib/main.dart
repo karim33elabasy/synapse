@@ -4,6 +4,8 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:synapse/app.dart';
 import 'package:synapse/app_providers.dart';
+import 'package:synapse/core/app/app_scope.dart';
+import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/error_strings.dart';
@@ -28,6 +30,8 @@ Future<void> main() async {
       // Development builds without env/<name>.json: say what to do instead of failing later.
       throw const _NotConfigured();
     }
+    // A practice copy left by a closed or crashed practice run is dropped before anything opens.
+    await PracticeSandbox.cleanupOnStart();
     await setupLocator();
     // The sign-in screen speaks like the person who used this PC last (male or female forms).
     await getIt<MemberLanguage>().restoreLastGender();
@@ -62,7 +66,7 @@ Future<void> main() async {
       assetLoader: const AppAssetLoader(),
       startLocale: const Locale('ar', 'EG'),
       fallbackLocale: const Locale('en'),
-      child: home,
+      child: AppScope(child: home),
     ),
   );
 }

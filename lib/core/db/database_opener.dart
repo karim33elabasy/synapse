@@ -27,9 +27,10 @@ abstract class DatabaseOpener {
     required ClockService clock,
     String? directoryPath,
     LicenceWriteGuard? writeGuard,
+    String file = fileName,
   }) async {
     final String dir = directoryPath ?? (await getApplicationSupportDirectory()).path;
-    final String path = p.join(dir, fileName);
+    final String path = p.join(dir, file);
     return openAt(
       path: path,
       secureStore: secureStore,

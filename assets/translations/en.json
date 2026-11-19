@@ -2418,6 +2418,26 @@
         "book": "Book the first appointment",
         "book_body": "Book one patient to see everything work together: the booking, the queue, the visit and the payment.",
         "book_done": "The first appointment is booked."
+      },
+      "identity": {
+        "name": "Clinic",
+        "question": "What do patients call your clinic, and how do they reach you?",
+        "why": "The name, phone and logo appear on every receipt and message from day one.",
+        "info": "Use the name patients know, not the company's legal name. The phone is the number patients call to book. You can change all of this later in Settings."
+      },
+      "branches": {
+        "name": "Branches",
+        "question": "Where does your clinic work?",
+        "why": "Each branch has its own PCs, drawers, doctors' hours and numbers on receipts.",
+        "info": "A branch's short code is part of every receipt and ticket number, so it cannot change once one was issued there. To add a PC to a branch, sign in on that PC and choose the branch.",
+        "count": "{} branches working",
+        "open": "Open this PC's settings"
+      },
+      "style": {
+        "name": "Booking style",
+        "question": "How does each doctor take patients?",
+        "why": "Booking, the queue and the waiting screen follow this choice.",
+        "info": "Choose once for the whole clinic, then per specialty, then give a doctor their own style when they differ. These are the same settings as Settings › Booking policies."
       }
     },
     "banner_next": "Next: {}",
@@ -2426,7 +2446,122 @@
       "follow_up": "Applies when the visit is recorded: whether a return visit is a follow-up.",
       "follow_up_days": "Applies when the visit is recorded: a return within these days is a follow-up.",
       "follow_up_fee": "Applies when a follow-up is paid: free or the Follow-up price."
-    }
+    },
+    "identity": {
+      "name": "Clinic name",
+      "name_desc": "As it appears on receipts and messages.",
+      "name_en": "Name in English",
+      "phone": "Phone patients call",
+      "phone_desc": "Printed on receipts so patients can call to book.",
+      "address": "Address",
+      "whatsapp_same": "WhatsApp for patient messages is the same number",
+      "whatsapp": "WhatsApp for patient messages",
+      "whatsapp_desc": "With the country code, for example +20 10 0000 0000.",
+      "save": "Save",
+      "saved": "Saved. Receipts and messages use it now.",
+      "logo_none": "No logo yet. Receipts show the clinic name only.",
+      "logo_saved": "Logo saved. It prints on every receipt.",
+      "logo_choose": "Choose logo",
+      "logo_change": "Change logo",
+      "err_name": "Write the clinic name (2 to 60 letters).",
+      "err_name_en": "The English name is up to 60 letters.",
+      "err_phone": "Write a phone number of 8 to 15 digits.",
+      "err_address": "The address is up to 200 letters.",
+      "err_whatsapp": "Write the WhatsApp number with the country code, starting with +."
+    },
+    "kind": {
+      "question": "What kind of clinic is this?",
+      "why": "We use it to suggest the best answers on the next pages. You can change any of them.",
+      "info": "The answer only picks the suggested choice on later pages: when the patient pays, who takes the money, how doctors take patients, who records the visit, and which staff to add. It never changes anything you saved.",
+      "solo": "One doctor",
+      "solo_desc": "An assistant books, takes the fee and calls patients in.",
+      "polyclinic": "Polyclinic",
+      "polyclinic_desc": "Several specialties, a central reception, one or more branches.",
+      "dental": "Dental centre",
+      "dental_desc": "Fixed-time appointments; the patient pays after the work is done.",
+      "sessions": "Sessions centre",
+      "sessions_desc": "Physiotherapy, laser or beauty sessions by therapist or room.",
+      "with_cashier": "Big centre with a cashier",
+      "with_cashier_desc": "Reception checks patients in; a separate cashier takes the money.",
+      "charity": "Charity clinic",
+      "charity_desc": "Walk-ins only, a ticket and a small fixed fee.",
+      "other": "Something else",
+      "other_desc": "General suggestions; set each page yourself.",
+      "set_for": "Set up for: {} · Change"
+    },
+    "recommended_for": "Recommended for your clinic",
+    "front": {
+      "assistant": "your assistant",
+      "reception": "your receptionists",
+      "reception_cashier": "reception and the cashier"
+    },
+    "missing": {
+      "identity": "The clinic name and phone are still missing.",
+      "branches": "Every working branch needs a short code.",
+      "specialties": "Choose at least one specialty with its services.",
+      "destinations": "{} payment methods still need to know where their money goes."
+    },
+    "style": {
+      "whole_clinic": "The whole clinic",
+      "no_access": "Only a member who can change booking rules can set this.",
+      "period_max": "How many bookings in one period?",
+      "period_max_desc": "Booking stops at this number unless you allow extra.",
+      "period_max_invalid": "Write a number from 1 to 200.",
+      "doctor_title": "How does {} take patients?",
+      "doctor_own": "{}: {} (own style)",
+      "doctor_follows": "{}: {}",
+      "change": "Change",
+      "follow_department": "Same as the specialty"
+    },
+    "step_of_duration": "Step {} of {} · about 20 minutes in all",
+    "step_done_label": "Step {}: {}, done",
+    "review": {
+      "title": "Your clinic setup",
+      "subtitle": "Everything is set up. Change anything here; it is the same as in Settings."
+    },
+    "desk_warning": "Nobody but you can work the desk yet. Add {} on the Staff page.",
+    "owner_to_finish": "Owner to finish",
+    "ready": {
+      "start_title": "Ready for the first patient",
+      "almost_title": "Almost ready",
+      "start_body": "Try one pretend patient from booking to payment first, or start for real now."
+    },
+    "start_for_real": "Start for real",
+    "practice": {
+      "start": "Practice with a pretend patient",
+      "confirm_title": "Practice on a copy of this PC?",
+      "confirm_body": "The app restarts on a copy of this PC's data. Nothing you do in practice is sent to the clinic or counted. You will enter your PIN again.",
+      "bar": "Practice · nothing here is real",
+      "stop": "Stop practice",
+      "step_of": "Practice step {} of {}",
+      "step_register": "Register the pretend patient",
+      "step_register_hint": "Press New patient and write any name, for example \"Practice patient\".",
+      "step_book": "Book them with any doctor",
+      "step_book_hint": "Press Book, choose a doctor and a time, then save.",
+      "step_check_in": "Check them in",
+      "step_check_in_hint": "On the desk, press Arrived on their booking.",
+      "step_call": "Call them in",
+      "step_call_hint": "Press Next in on the queue. The waiting screen and the voice call them.",
+      "step_visit": "Record the visit",
+      "step_visit_hint": "Write what the doctor did and the diagnosis, then save.",
+      "step_collect": "Collect",
+      "step_collect_hint": "Take the payment and print the receipt. It says \"Practice\" on it.",
+      "skip_step": "Skip step",
+      "hide_steps": "Hide",
+      "show_steps": "Practice steps",
+      "well_done": "Well done",
+      "well_done_body": "That is a full patient from booking to payment. Start for real? The practice is thrown away.",
+      "again": "Practice again"
+    },
+    "migrated": {
+      "title": "Your clinic already works",
+      "body": "It has services, doctors and bookings. Mark the setup as finished, or open it to check each page?",
+      "finish": "Mark finished",
+      "open": "Open the setup"
+    },
+    "needs_internet": "Needs the internet. What you typed is kept.",
+    "save": "Save",
+    "cancel": "Cancel"
   },
   "billing": {
     "errors": {

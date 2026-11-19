@@ -15,6 +15,16 @@ class WatchSetupStatusUsecase extends StreamUsecase<SetupStatus, NoParams> {
   Stream<Either<Failure, SetupStatus>> call({required NoParams params}) => repo.watch();
 }
 
+/// The practice run's progress (live counts on the practice copy).
+class WatchPracticeCountsUsecase extends StreamUsecase<PracticeCounts, NoParams> {
+  const WatchPracticeCountsUsecase({required this.repo});
+
+  final SetupRepo repo;
+
+  @override
+  Stream<Either<Failure, PracticeCounts>> call({required NoParams params}) => repo.watchPracticeCounts();
+}
+
 /// "Skip for now" (true) or reopening the guide later (false). Kept on this PC.
 class SetSetupDismissedUsecase extends MainUsecase<Unit, bool> {
   const SetSetupDismissedUsecase({required this.repo});

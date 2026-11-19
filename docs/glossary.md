@@ -3225,3 +3225,114 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.shift.away` | الدكتور غايب اليوم ده كله | The doctor is away all that day |
 | `doctors.shift.screen_title` | {}: متأخر أو هيمشي بدري | Dr {}: late or leaving early |
 | `doctors.day.chip.arrives` | جاي الساعة {} | Arrives {} |
+| `setup.pages.identity.name` | العيادة | Clinic |
+| `setup.pages.identity.question` | العيان بيعرف عيادتك باسم إيه، وبيكلمكم إزاي؟ | What do patients call your clinic, and how do they reach you? |
+| `setup.pages.identity.why` | الاسم والتليفون واللوجو بيظهروا على كل إيصال ورسالة من أول يوم. | The name, phone and logo appear on every receipt and message from day one. |
+| `setup.pages.identity.info` | اكتبي الاسم اللي العيانين عارفينه، مش الاسم الرسمي للشركة. التليفون هو الرقم اللي العيانين بيتصلوا عليه للحجز. تقدري تغيري كل ده بعدين من الإعدادات. | Use the name patients know, not the company's legal name. The phone is the number patients call to book. You can change all of this later in Settings. |
+| `setup.identity.name` | اسم العيادة | Clinic name |
+| `setup.identity.name_desc` | زي ما هيظهر على الإيصالات والرسايل. | As it appears on receipts and messages. |
+| `setup.identity.name_en` | الاسم بالإنجليزي | Name in English |
+| `setup.identity.phone` | تليفون الحجز | Phone patients call |
+| `setup.identity.phone_desc` | بيتطبع على الإيصال عشان العيان يتصل يحجز. | Printed on receipts so patients can call to book. |
+| `setup.identity.address` | العنوان | Address |
+| `setup.identity.whatsapp_same` | واتساب رسايل العيانين هو نفس الرقم | WhatsApp for patient messages is the same number |
+| `setup.identity.whatsapp` | واتساب رسايل العيانين | WhatsApp for patient messages |
+| `setup.identity.whatsapp_desc` | بكود الدولة، مثلًا +20 10 0000 0000. | With the country code, for example +20 10 0000 0000. |
+| `setup.identity.save` | احفظ | Save |
+| `setup.identity.saved` | اتحفظ. الإيصالات والرسايل هتستخدمه من دلوقتي. | Saved. Receipts and messages use it now. |
+| `setup.identity.logo_none` | لسه مفيش لوجو. الإيصال هيظهر عليه اسم العيادة بس. | No logo yet. Receipts show the clinic name only. |
+| `setup.identity.logo_saved` | اللوجو اتحفظ وهيتطبع على كل إيصال. | Logo saved. It prints on every receipt. |
+| `setup.identity.logo_choose` | اختار اللوجو | Choose logo |
+| `setup.identity.logo_change` | غيّر اللوجو | Change logo |
+| `setup.identity.err_name` | اكتب اسم العيادة (من 2 لـ 60 حرف). | Write the clinic name (2 to 60 letters). |
+| `setup.identity.err_name_en` | الاسم الإنجليزي لحد 60 حرف. | The English name is up to 60 letters. |
+| `setup.identity.err_phone` | اكتب رقم تليفون من 8 لـ 15 رقم. | Write a phone number of 8 to 15 digits. |
+| `setup.identity.err_address` | العنوان لحد 200 حرف. | The address is up to 200 letters. |
+| `setup.identity.err_whatsapp` | اكتب رقم الواتساب بكود الدولة، يبدأ بـ +. | Write the WhatsApp number with the country code, starting with +. |
+| `setup.kind.question` | عيادتك نوعها إيه؟ | What kind of clinic is this? |
+| `setup.kind.why` | بنستخدمه عشان نقترح عليكي أنسب إجابات في الصفحات الجاية، وتقدري تغيري أي حاجة. | We use it to suggest the best answers on the next pages. You can change any of them. |
+| `setup.kind.info` | الإجابة بتختار الاقتراح بس في الصفحات الجاية: العيان بيدفع إمتى، مين بياخد الفلوس، الدكاترة بيستقبلوا إزاي، مين بيسجل الكشف، وتضيفي مين من الموظفين. عمرها ما بتغير حاجة انتي حفظتيها. | The answer only picks the suggested choice on later pages: when the patient pays, who takes the money, how doctors take patients, who records the visit, and which staff to add. It never changes anything you saved. |
+| `setup.kind.solo` | عيادة دكتور واحد | One doctor |
+| `setup.kind.solo_desc` | المساعدة بتحجز وتاخد الكشف وتنادي العيان. | An assistant books, takes the fee and calls patients in. |
+| `setup.kind.polyclinic` | مجمع عيادات | Polyclinic |
+| `setup.kind.polyclinic_desc` | كذا تخصص، استقبال واحد، فرع أو أكتر. | Several specialties, a central reception, one or more branches. |
+| `setup.kind.dental` | مركز أسنان | Dental centre |
+| `setup.kind.dental_desc` | مواعيد بالساعة، والعيان بيدفع بعد ما الشغل يخلص. | Fixed-time appointments; the patient pays after the work is done. |
+| `setup.kind.sessions` | مركز جلسات | Sessions centre |
+| `setup.kind.sessions_desc` | علاج طبيعي أو ليزر أو تجميل، جلسات بالأخصائي أو الأوضة. | Physiotherapy, laser or beauty sessions by therapist or room. |
+| `setup.kind.with_cashier` | مركز كبير فيه خزنة | Big centre with a cashier |
+| `setup.kind.with_cashier_desc` | الاستقبال بيسجل الوصول، والخزنة بتاخد الفلوس. | Reception checks patients in; a separate cashier takes the money. |
+| `setup.kind.charity` | مستوصف خيري | Charity clinic |
+| `setup.kind.charity_desc` | من غير حجز، بالدور وبرسم بسيط ثابت. | Walk-ins only, a ticket and a small fixed fee. |
+| `setup.kind.other` | حاجة تانية | Something else |
+| `setup.kind.other_desc` | اقتراحات عامة، وانتي تظبطي كل صفحة. | General suggestions; set each page yourself. |
+| `setup.kind.set_for` | متظبط على: {} · تغيير | Set up for: {} · Change |
+| `setup.recommended_for` | المقترح لعيادتك | Recommended for your clinic |
+| `setup.front.assistant` | المساعدة | your assistant |
+| `setup.front.reception` | موظفين الاستقبال | your receptionists |
+| `setup.front.reception_cashier` | الاستقبال والخزنة | reception and the cashier |
+| `setup.pages.branches.name` | الفروع | Branches |
+| `setup.pages.branches.question` | عيادتك شغالة فين؟ | Where does your clinic work? |
+| `setup.pages.branches.why` | كل فرع ليه أجهزته ودُرجه ومواعيد دكاترته وأرقام إيصالاته. | Each branch has its own PCs, drawers, doctors' hours and numbers on receipts. |
+| `setup.pages.branches.info` | كود الفرع القصير جزء من رقم كل إيصال وتذكرة، فمش بيتغير بعد أول واحد يطلع. عشان تضيفي جهاز لفرع، ادخلي من الجهاز ده واختاري الفرع. | A branch's short code is part of every receipt and ticket number, so it cannot change once one was issued there. To add a PC to a branch, sign in on that PC and choose the branch. |
+| `setup.pages.branches.count` | {} فرع شغال | {} branches working |
+| `setup.pages.branches.open` | افتح إعدادات الجهاز | Open this PC's settings |
+| `setup.missing.identity` | لسه ناقص اسم العيادة والتليفون. | The clinic name and phone are still missing. |
+| `setup.missing.branches` | كل فرع شغال محتاج كود قصير. | Every working branch needs a short code. |
+| `setup.missing.specialties` | اختار تخصص واحد على الأقل بخدماته. | Choose at least one specialty with its services. |
+| `setup.missing.destinations` | {} طريقة دفع لسه محتاجين نعرف فلوسهم بتروح فين. | {} payment methods still need to know where their money goes. |
+| `setup.pages.style.name` | طريقة الحجز | Booking style |
+| `setup.pages.style.question` | كل دكتور بيستقبل العيانين إزاي؟ | How does each doctor take patients? |
+| `setup.pages.style.why` | الحجز والدور وشاشة الانتظار بيمشوا على الاختيار ده. | Booking, the queue and the waiting screen follow this choice. |
+| `setup.pages.style.info` | اختاري مرة للعيادة كلها، وبعدين لكل تخصص، وادي الدكتور طريقته لو مختلف. دي نفس إعدادات الإعدادات › قواعد الحجز. | Choose once for the whole clinic, then per specialty, then give a doctor their own style when they differ. These are the same settings as Settings › Booking policies. |
+| `setup.style.whole_clinic` | العيادة كلها | The whole clinic |
+| `setup.style.no_access` | ده بيظبطه بس اللي معاه صلاحية قواعد الحجز. | Only a member who can change booking rules can set this. |
+| `setup.style.period_max` | كام حجز في الفترة الواحدة؟ | How many bookings in one period? |
+| `setup.style.period_max_desc` | الحجز بيقف عند الرقم ده إلا لو سمحتي بزيادة. | Booking stops at this number unless you allow extra. |
+| `setup.style.period_max_invalid` | اكتب رقم من 1 لـ 200. | Write a number from 1 to 200. |
+| `setup.style.doctor_title` | {} بيستقبل العيانين إزاي؟ | How does {} take patients? |
+| `setup.style.doctor_own` | {}: {} (طريقته الخاصة) | {}: {} (own style) |
+| `setup.style.doctor_follows` | {}: {} | {}: {} |
+| `setup.style.change` | تغيير | Change |
+| `setup.style.follow_department` | زي التخصص | Same as the specialty |
+| `setup.step_of_duration` | خطوة {} من {} · حوالي 20 دقيقة كلهم | Step {} of {} · about 20 minutes in all |
+| `setup.step_done_label` | خطوة {}: {}، خلصت | Step {}: {}, done |
+| `setup.review.title` | إعداد عيادتك | Your clinic setup |
+| `setup.review.subtitle` | كل حاجة متظبطة. غيري أي حاجة من هنا، هي نفسها اللي في الإعدادات. | Everything is set up. Change anything here; it is the same as in Settings. |
+| `setup.desk_warning` | لسه محدش غيرك يقدر يشتغل على المكتب. ضيفي {} من صفحة الموظفين. | Nobody but you can work the desk yet. Add {} on the Staff page. |
+| `setup.owner_to_finish` | صاحب العيادة يكمّلها | Owner to finish |
+| `setup.ready.start_title` | جاهزين لأول عيان | Ready for the first patient |
+| `setup.ready.almost_title` | قربنا نخلص | Almost ready |
+| `setup.ready.start_body` | جربي عيان وهمي من الحجز للدفع الأول، أو ابدأي بجد على طول. | Try one pretend patient from booking to payment first, or start for real now. |
+| `setup.start_for_real` | ابدأ بجد | Start for real |
+| `setup.practice.start` | جرّب بعيان وهمي | Practice with a pretend patient |
+| `setup.practice.confirm_title` | نجرب على نسخة من الجهاز ده؟ | Practice on a copy of this PC? |
+| `setup.practice.confirm_body` | البرنامج هيفتح على نسخة من بيانات الجهاز ده. أي حاجة تعمليها في التجربة مش هتتبعت للعيادة ولا هتتحسب. هتدخلي الرقم السري تاني. | The app restarts on a copy of this PC's data. Nothing you do in practice is sent to the clinic or counted. You will enter your PIN again. |
+| `setup.practice.bar` | تجربة · مفيش حاجة هنا حقيقية | Practice · nothing here is real |
+| `setup.practice.stop` | وقّف التجربة | Stop practice |
+| `setup.practice.step_of` | خطوة التجربة {} من {} | Practice step {} of {} |
+| `setup.practice.step_register` | سجّل العيان الوهمي | Register the pretend patient |
+| `setup.practice.step_register_hint` | دوسي عيان جديد واكتبي أي اسم، مثلًا «عيان تجربة». | Press New patient and write any name, for example "Practice patient". |
+| `setup.practice.step_book` | احجزيله مع أي دكتور | Book them with any doctor |
+| `setup.practice.step_book_hint` | دوسي احجز، اختاري دكتور وميعاد، واحفظي. | Press Book, choose a doctor and a time, then save. |
+| `setup.practice.step_check_in` | سجّلي وصوله | Check them in |
+| `setup.practice.step_check_in_hint` | من المكتب، دوسي وصل على الحجز بتاعه. | On the desk, press Arrived on their booking. |
+| `setup.practice.step_call` | نادي عليه | Call them in |
+| `setup.practice.step_call_hint` | دوسي اللي عليه الدور من الطابور. الشاشة والصوت هينادوا عليه. | Press Next in on the queue. The waiting screen and the voice call them. |
+| `setup.practice.step_visit` | سجّلي الكشف | Record the visit |
+| `setup.practice.step_visit_hint` | اكتبي الدكتور عمل إيه والتشخيص، واحفظي. | Write what the doctor did and the diagnosis, then save. |
+| `setup.practice.step_collect` | حصّلي الفلوس | Collect |
+| `setup.practice.step_collect_hint` | خدي الدفع واطبعي الإيصال، هيبقى مكتوب عليه «تجربة». | Take the payment and print the receipt. It says "Practice" on it. |
+| `setup.practice.skip_step` | فوّت الخطوة | Skip step |
+| `setup.practice.hide_steps` | خبّي | Hide |
+| `setup.practice.show_steps` | خطوات التجربة | Practice steps |
+| `setup.practice.well_done` | برافو | Well done |
+| `setup.practice.well_done_body` | كده عيان كامل من الحجز للدفع. نبدأ بجد؟ التجربة هتتمسح. | That is a full patient from booking to payment. Start for real? The practice is thrown away. |
+| `setup.practice.again` | جرّب تاني | Practice again |
+| `setup.migrated.title` | عيادتك شغالة فعلًا | Your clinic already works |
+| `setup.migrated.body` | فيها خدمات ودكاترة وحجوزات. نعلّم الإعداد إنه خلص، ولا تفتحيه تراجعي كل صفحة؟ | It has services, doctors and bookings. Mark the setup as finished, or open it to check each page? |
+| `setup.migrated.finish` | خلص الإعداد | Mark finished |
+| `setup.migrated.open` | افتح الإعداد | Open the setup |
+| `setup.needs_internet` | محتاج إنترنت. اللي كتبتيه محفوظ. | Needs the internet. What you typed is kept. |
+| `setup.save` | احفظ | Save |
+| `setup.cancel` | إلغاء | Cancel |

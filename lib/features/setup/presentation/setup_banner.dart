@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -73,7 +74,12 @@ class _SetupBannerState extends State<SetupBanner> {
   @override
   Widget build(BuildContext context) {
     final SetupStatus? s = _status;
-    final bool show = s != null && !s.dismissed && widget.location != AppRoutes.setup;
+    final bool show =
+        s != null &&
+        !s.dismissed &&
+        !s.reviewMode &&
+        !PracticeSandbox.active.value &&
+        widget.location != AppRoutes.setup;
     if (!show) {
       return widget.child;
     }
@@ -84,7 +90,7 @@ class _SetupBannerState extends State<SetupBanner> {
     ];
     final List<SetupPage> missing = s.missing(pages);
     final int done = pages.where(s.isPageDone).length;
-    final SetupPage next = s.resume(widget.access.pages);
+    final SetupPage next = s.firstMissing(widget.access.pages);
     final String detail = missing.isEmpty
         ? SetupStrings.allDone.tr()
         : SetupStrings.bannerMissing.tr(
@@ -155,7 +161,7 @@ class _SetupBannerState extends State<SetupBanner> {
                         : SetupStrings.bannerNext.tr(
                             args: <String>[SetupPageTexts.of(next).name.tr()],
                           ),
-                    onPressed: () => context.go(AppRoutes.setup),
+                    onPressed: () => context.go('${AppRoutes.setup}?page=${next.wire}'),
                   ),
                 ],
               ),

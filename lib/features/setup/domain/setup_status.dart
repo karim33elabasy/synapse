@@ -113,6 +113,9 @@ class SetupStatus extends Equatable {
     this.finishedAt,
     this.clinicName = '',
     this.clinicPhone = '',
+    this.clinicNameEn = '',
+    this.clinicAddress = '',
+    this.hasLogo = false,
     this.regionSaved = false,
     this.activeBranches = 0,
     this.branchesWithoutCode = 0,
@@ -142,6 +145,9 @@ class SetupStatus extends Equatable {
 
   final String clinicName;
   final String clinicPhone;
+  final String clinicNameEn;
+  final String clinicAddress;
+  final bool hasLogo;
 
   /// The owner saved Region and calendar (`settings.clock` set).
   final bool regionSaved;
@@ -236,6 +242,9 @@ class SetupStatus extends Equatable {
     finishedAt,
     clinicName,
     clinicPhone,
+    clinicNameEn,
+    clinicAddress,
+    hasLogo,
     regionSaved,
     activeBranches,
     branchesWithoutCode,
@@ -253,4 +262,29 @@ class SetupStatus extends Equatable {
     dismissed,
     page,
   ];
+}
+
+/// How far the practice run has come: what exists on the practice copy now. A step is done when
+/// its count is above the count when practice started.
+class PracticeCounts extends Equatable {
+  const PracticeCounts({
+    this.patients = 0,
+    this.bookings = 0,
+    this.tickets = 0,
+    this.called = 0,
+    this.visits = 0,
+    this.payments = 0,
+  });
+
+  final int patients;
+  final int bookings;
+  final int tickets;
+  final int called;
+  final int visits;
+  final int payments;
+
+  List<int> get values => <int>[patients, bookings, tickets, called, visits, payments];
+
+  @override
+  List<Object?> get props => values;
 }

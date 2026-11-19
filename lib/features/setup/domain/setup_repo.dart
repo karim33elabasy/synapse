@@ -7,6 +7,9 @@ import 'package:synapse/features/setup/domain/setup_status.dart';
 abstract class SetupRepo {
   Stream<Either<Failure, SetupStatus>> watch();
 
+  /// What exists on the practice copy now (patients, bookings, tickets, calls, visits, payments).
+  Stream<Either<Failure, PracticeCounts>> watchPracticeCounts();
+
   /// "Skip for now" on this PC (true), or bringing the bar back (false).
   Future<Either<Failure, Unit>> setDismissed(bool dismissed);
 

@@ -168,6 +168,7 @@ import 'package:synapse/features/settings/presentation/staff_screen.dart';
 import 'package:synapse/features/settings/presentation/this_pc_screen.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/setup/presentation/practice/practice_hints.dart';
 import 'package:synapse/features/setup/presentation/setup_auto_open.dart';
 import 'package:synapse/features/setup/presentation/setup_banner.dart';
 import 'package:synapse/features/setup/presentation/setup_screen.dart';
@@ -332,6 +333,7 @@ abstract class AppRouter {
                           getIt.isRegistered<WatchSetupStatusUsecase>()
                       ? getIt()
                       : null,
+                  finishUsecase: getIt.isRegistered<FinishSetupUsecase>() ? getIt() : null,
                   child: AppScaffoldShell(
                     location: state.uri.path,
                     registration: registration,
@@ -361,7 +363,10 @@ abstract class AppRouter {
                           ? getIt()
                           : null,
                       access: _setupAccess(context, lock),
-                      child: child,
+                      child: PracticeHints(
+                        watchUsecase: getIt.isRegistered<WatchPracticeCountsUsecase>() ? getIt() : null,
+                        child: child,
+                      ),
                     ),
                   ),
                 ),
@@ -1249,7 +1254,9 @@ abstract class AppRouter {
                             watchUsecase: getIt(),
                             dismissUsecase: getIt(),
                             setPageUsecase: getIt(),
-                            confirmUsecase: getIt(),
+                            acceptUsecase: getIt(),
+                            finishUsecase: getIt(),
+                            setKindUsecase: getIt(),
                           )..watch(),
                         ),
                         // The guide's own pages save through the same cubits as the settings screens.
@@ -1288,7 +1295,10 @@ abstract class AppRouter {
                             ),
                           ),
                       ],
-                      child: SetupScreen(access: access),
+                      child: SetupScreen(
+                        access: access,
+                        initialPage: SetupPage.byName(s.uri.queryParameters['page']),
+                      ),
                     );
                   },
                 ),
