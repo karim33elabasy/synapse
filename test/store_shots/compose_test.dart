@@ -78,7 +78,7 @@ String _callLine(String lang, Map<String, dynamic> c) {
     case 'ar-EG':
       return '$t · $p\nاتفضل عند د. $d';
     case 'ar-SA':
-      return '$t · $p\nتفضل عند د. $d';
+      return '$t · $p\nتفضلي عند د. $d';
     default:
       return '$t · $p\nplease go in to Dr $d';
   }
@@ -117,7 +117,7 @@ const Map<String, List<Shot>> copy = <String, List<Shot>>{
       'حسابات الدكاترة مظبوطة لآخر قرش',
       'نسبة، مرتب ونسبة، بالكشف، أو حد أدنى مضمون، والصرف بضغطة',
     ),
-    Shot('income', 'تقارير اليوم والشهر بضغطة', 'اطبعها أو صدّرها PDF وExcel'),
+    Shot('doctors', 'تقارير اليوم والشهر بضغطة', 'اطبعها أو صدّرها PDF وExcel'),
   ],
   'ar-SA': <Shot>[
     Shot(
@@ -139,7 +139,7 @@ const Map<String, List<Shot>> copy = <String, List<Shot>>{
       'مستحقات الأطباء دقيقة حتى آخر هللة',
       'نسبة، راتب ونسبة، بالكشفية، أو حد أدنى مضمون، والصرف بضغطة',
     ),
-    Shot('income', 'تقارير اليوم والشهر بضغطة زر', 'اطبعها أو صدّرها PDF وExcel'),
+    Shot('doctors', 'تقارير اليوم والشهر بضغطة زر', 'اطبعها أو صدّرها PDF وExcel'),
   ],
   'en': <Shot>[
     Shot(
@@ -165,7 +165,7 @@ const Map<String, List<Shot>> copy = <String, List<Shot>>{
       'Doctor pay, right to the cent',
       'Percent, salary plus percent, per visit or a guaranteed minimum',
     ),
-    Shot('income', 'Daily and monthly reports in one click', 'Print, or export to PDF and Excel'),
+    Shot('doctors', 'Daily and monthly reports in one click', 'Print, or export to PDF and Excel'),
   ],
 };
 

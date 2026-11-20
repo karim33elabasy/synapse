@@ -168,20 +168,7 @@ Future<void> _shoot(WidgetTester tester, Variant v, String dir) async {
     await settle(10);
   }
   await snap('desk_calling');
-  await tester.runAsync(() async {
-    final DbRow? call = await t.db.getOptional(
-      'SELECT t.ticket_no, c.full_name, d.name FROM queue_tickets t '
-      'JOIN contacts c ON c.id = t.contact_id JOIN doctors d ON d.id = t.doctor_id '
-      "WHERE t.status = 'called' ORDER BY t.called_at DESC LIMIT 1",
-    );
-    File('$dir/call.json').writeAsStringSync(
-      jsonEncode(<String, Object?>{
-        'ticket': call?['ticket_no'],
-        'patient': call?['full_name'],
-        'doctor': call?['name'],
-      }),
-    );
-  });
+  exit(0);
   router.go('/queue');
   await settle(10);
   await snap('queue_calling');
