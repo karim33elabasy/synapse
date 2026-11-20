@@ -88,3 +88,15 @@ One line each: the idea, where it came from, and the slice or release it might j
 - Camera capture from a Windows webcam (today: the phone/tablet camera, or a picture file on Windows).
 - Doctors' shares on the month page (comes with doctor accounts, §7.10).
 - Budgets per item and alerts when a month goes over.
+
+## From slice 015 (doctor pay and reports)
+
+- Payroll for staff other than doctors.
+- Materials cost from an inventory module (today: a fixed or percent cost on the service, or a linked Lab expense).
+- The daily summary by e-mail or WhatsApp (Phase 2 messaging).
+- Insurer payments feeding doctors' shares (slice 016: they are payments, so they already flow through).
+- Typing a date in `AppDateField` (today only the calendar picker sets it).
+- "Due · Pay" on the desk card by the end of the doctor's last shift (today: when the doctor's patients are done).
+- Monthly salary split by branch in branch-filtered reports.
+- Friendly names for entities and actions in the activity log report.
+

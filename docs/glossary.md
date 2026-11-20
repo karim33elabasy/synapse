@@ -4284,3 +4284,175 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `guide.flows.doctor_pay_setup.desc` | الدكاترة اللي ملهمش طريقة حساب مش بياخدوا حاجة لحد ما تتحدد. | Doctors without a pay arrangement earn nothing until one is set. |
 | `guide.steps.set_doctor_pay` | حدّدي حساب {} دكاترة | Set the pay of {} doctors |
 | `guide.hints.set_doctor_pay` | بيفتح أول دكتور ملوش حساب. بيخلص لما كل الدكاترة اللي شغالين يبقى ليهم حساب. | Opens the first doctor with no pay set. Done when every working doctor has one. |
+| `reports.title_help` | كل رقم هنا محسوب على الجهاز ده من البيانات اللي اتزامنت، فبيشتغل من غير نت. الطباعة والـ PDF والإكسل بيطلعوا نفس أرقام الشاشة. | Every figure here is worked out on this PC from the synced data, so it works offline. Print, PDF and Excel show the same numbers as the screen. |
+| `reports.today_help` | دخل النهارده بطريقة الدفع، والمصروفات، ونصيب الدكاترة، والصافي، وجنب كل رقم نفس اليوم الأسبوع اللي فات. | Today's income by method, expenses, doctors' shares and net, with the same day last week beside each figure. |
+| `reports.open_summary` | افتح الملخص | Open the summary |
+| `reports.open_summary_help` | ملخص اليوم في صفحة تتطبع أو تتحفظ PDF أو إكسل. | The day's summary as a page you can print or save as PDF or Excel. |
+| `reports.section.money` | الفلوس | Money |
+| `reports.section.patients` | المرضى | Patients |
+| `reports.section.control` | المتابعة | Control |
+| `reports.back` | رجوع للتقارير | Back to reports |
+| `reports.failed` | التقرير ده ماتحسبش. | This report could not be worked out. |
+| `reports.retry` | جرّب تاني | Try again |
+| `reports.empty` | مفيش حاجة في التواريخ دي | Nothing in these dates |
+| `reports.empty_hint` | جرّب تواريخ تانية أو فرع أو دكتور تاني. | Pick other dates or another branch or doctor. |
+| `reports.truncated` | ظاهر أحدث 2,000 سطر بس. تواريخ أقصر بتوري الباقي. | Only the newest 2,000 rows are shown. Pick shorter dates to see the rest. |
+| `reports.view.table` | جدول | Table |
+| `reports.view.chart` | رسم | Chart |
+| `reports.view.help` | الصفوف في جدول بالإجمالي، أو أعمدة. | See the rows as a table with totals, or as bars. |
+| `reports.chart_of` | {} لكل صف | {} by row |
+| `reports.export.print` | طباعة | Print |
+| `reports.export.print_help` | بيطبع التقرير زي ما هو على الشاشة، باسم العيادة والتواريخ والاختيارات. | Prints the report as it is on screen, with the clinic's name, the dates and the filters. |
+| `reports.export.pdf` | PDF | PDF |
+| `reports.export.pdf_help` | بيحفظ التقرير ملف PDF. | Saves the report as a PDF file. |
+| `reports.export.excel` | إكسل | Excel |
+| `reports.export.excel_help` | بيحفظ الصفوف ملف إكسل للمحاسب: نفس أرقام الشاشة، والمبالغ أرقام. | Saves the rows as an Excel file for the accountant: the same numbers as the screen, amounts as numbers. |
+| `reports.export.wait` | التقرير لسه بيتحسب. | The report is still being worked out. |
+| `reports.export.failed` | الطباعة مابدأتش. | Printing could not start. |
+| `reports.export.saved` | اتحفظ. | Saved. |
+| `reports.printed_at` | اتطبع {} | Printed {} |
+| `reports.heading.branch` | الفرع: {} | Branch: {} |
+| `reports.heading.doctor` | الدكتور: {} | Doctor: {} |
+| `reports.heading.group` | حسب {} | By {} |
+| `reports.heading.member` | عمله: {} | Done by: {} |
+| `reports.heading.action` | العملية: {} | Action: {} |
+| `reports.filter.dates` | التواريخ | Dates |
+| `reports.filter.dates_help` | الأيام اللي التقرير بيغطيها. "الأسبوع ده" و"الشهر ده" لحد النهارده، و"تواريخ…" لاختيار مدة. | Which days the report covers. "This week" and "This month" end today; "Dates…" picks a range. |
+| `reports.filter.range_help` | اختيار أول يوم وبعده آخر يوم. | Pick the first day, then the last day. |
+| `reports.period.today` | النهارده | Today |
+| `reports.period.week` | الأسبوع ده | This week |
+| `reports.period.month` | الشهر ده | This month |
+| `reports.period.last_month` | الشهر اللي فات | Last month |
+| `reports.period.custom` | تواريخ… | Dates… |
+| `reports.period.range` | {} – {} | {} – {} |
+| `reports.filter.branch` | الفرع | Branch |
+| `reports.filter.branch_help` | فرع واحد، أو العيادة كلها. | One branch, or the whole clinic. |
+| `reports.filter.all_branches` | كل الفروع | All branches |
+| `reports.filter.doctor` | الدكتور | Doctor |
+| `reports.filter.doctor_help` | شغل الدكتور ده بس، أو كل الدكاترة. | Only this doctor's work, or every doctor. |
+| `reports.filter.all_doctors` | كل الدكاترة | All doctors |
+| `reports.filter.group` | التقسيم حسب | Group by |
+| `reports.filter.group_help` | الصفوف بتتقسم إزاي. كل تقسيم مجموعه نفس الإجمالي. | How the rows are split. Every split adds up to the same total. |
+| `reports.filter.member` | مين | Who |
+| `reports.filter.member_help` | اللي عمله الشخص ده بس. | Only what this person did. |
+| `reports.filter.everyone` | الكل | Everyone |
+| `reports.filter.action` | العملية | Action |
+| `reports.filter.action_help` | نوع واحد من العمليات (إضافة، تعديل، إلغاء…). | Only one kind of action (create, update, void…). |
+| `reports.filter.all_actions` | كل العمليات | All actions |
+| `reports.group.day` | اليوم | Day |
+| `reports.group.month` | الشهر | Month |
+| `reports.group.method` | طريقة الدفع | Payment method |
+| `reports.group.doctor` | الدكتور | Doctor |
+| `reports.group.service` | الخدمة | Service |
+| `reports.group.category` | التخصص | Specialty |
+| `reports.group.branch` | الفرع | Branch |
+| `reports.group.source` | عرفنا منين | Heard of us from |
+| `reports.group.hour` | الساعة | Hour |
+| `reports.group.weekday` | يوم الأسبوع | Day of the week |
+| `reports.summary.hint` | الدخل بطريقة الدفع، والمصروفات، ونصيب الدكاترة، والصافي، والمرضى، واللي ماجوش، وفرق كل درج. | Income by method, expenses, doctors' shares, net, patients, no-shows and each drawer's difference. |
+| `reports.income.title` | الدخل | Income |
+| `reports.income.hint` | اللي دخل ناقص المرتجع، حسب اليوم أو طريقة الدفع أو الدكتور أو الخدمة أو التخصص أو الفرع. | What came in, less refunds, by day, method, doctor, service, specialty or branch. |
+| `reports.net.title` | المصروفات والصافي | Expenses and net |
+| `reports.net.hint` | الدخل − المصروفات − نصيب الدكاترة = الصافي، يوم بيوم أو شهر بشهر. | Income − expenses − doctors' shares = net, day by day or month by month. |
+| `reports.doctors.title` | الدكاترة | Doctors |
+| `reports.doctors.hint` | كل دكتور كسب كام، واتدفعله كام، والرصيد، من كشف حسابه. | What each doctor earned, what was paid and the balance, from their statements. |
+| `reports.services.title` | الخدمات | Services |
+| `reports.services.hint` | كل خدمة اتعملت كام مرة، بكام، ومتوسط السعر. | How many of each service, for how much, and the average price. |
+| `reports.cash_days.title` | أيام الخزنة | Cash days |
+| `reports.cash_days.hint` | يوم كل درج: البداية، والمتوقع، واللي اتعد، والفرق، والفلوس اللي جت بعد التقفيل. | Each drawer's day: opening, expected, counted, difference and money that came after the closing. |
+| `reports.debts.title` | مين عليه فلوس | Who owes |
+| `reports.debts.hint` | المرضى اللي عليهم فواتير مش مدفوعة، حسب قدم الدين: 0–30، 31–60، 61–90، وأكتر من 90 يوم. | Patients with unpaid invoices, by how old the debt is: 0–30, 31–60, 61–90 and over 90 days. |
+| `reports.patients.title` | المرضى الجداد والقدام | New and returning patients |
+| `reports.patients.hint` | المرضى اللي اتكشف عليهم، الجداد (أول زيارة) والقدام، حسب اليوم أو عرفونا منين. | Patients seen, new (first visit) and returning, by day or by how they heard of the clinic. |
+| `reports.appointments.title` | المواعيد | Appointments |
+| `reports.appointments.hint` | المحجوز، واللي جه، واللي ماجاش، والملغي، وأزحم الساعات والأيام. | Booked, attended, no-show and cancelled, and the busiest hours and days. |
+| `reports.activity.title` | سجل العمليات | Activity log |
+| `reports.activity.hint` | مين عمل إيه وإمتى، والسبب. | Who did what and when, with the reason. |
+| `reports.col.day` | اليوم | Day |
+| `reports.col.month` | الشهر | Month |
+| `reports.col.method` | طريقة الدفع | Payment method |
+| `reports.col.doctor` | الدكتور | Doctor |
+| `reports.col.service` | الخدمة | Service |
+| `reports.col.category` | التخصص | Specialty |
+| `reports.col.branch` | الفرع | Branch |
+| `reports.col.source` | عرفنا منين | Heard of us from |
+| `reports.col.hour` | الساعة | Hour |
+| `reports.col.weekday` | يوم الأسبوع | Day of the week |
+| `reports.col.item` | البند | Item |
+| `reports.col.payments` | الدفعات | Payments |
+| `reports.col.received` | المستلم | Received |
+| `reports.col.refunded` | المرتجع | Refunded |
+| `reports.col.income` | الدخل | Income |
+| `reports.col.share` | النسبة | Share |
+| `reports.col.expenses` | المصروفات | Expenses |
+| `reports.col.doctor_shares` | نصيب الدكاترة | Doctors' shares |
+| `reports.col.net` | الصافي | Net |
+| `reports.col.opening` | رصيد البداية | Start balance |
+| `reports.col.earned` | المستحق | Earned |
+| `reports.col.adjustments` | التسويات | Adjustments |
+| `reports.col.paid` | المدفوع | Paid |
+| `reports.col.advances` | السلف | Advances |
+| `reports.col.balance` | الرصيد | Balance |
+| `reports.col.advance_left` | باقي السلفة | Advance left |
+| `reports.col.count` | العدد | Count |
+| `reports.col.invoiced` | المفوتر | Invoiced |
+| `reports.col.average` | متوسط السعر | Average price |
+| `reports.col.drawer` | الدرج | Drawer |
+| `reports.col.state` | الحالة | State |
+| `reports.col.opening_cash` | البداية | Opening |
+| `reports.col.expected` | المتوقع | Expected |
+| `reports.col.counted` | اللي اتعد | Counted |
+| `reports.col.difference` | الفرق | Difference |
+| `reports.col.late` | بعد التقفيل | After closing |
+| `reports.col.patient` | المريض | Patient |
+| `reports.col.phone` | التليفون | Phone |
+| `reports.col.age0` | 0–30 يوم | 0–30 days |
+| `reports.col.age31` | 31–60 يوم | 31–60 days |
+| `reports.col.age61` | 61–90 يوم | 61–90 days |
+| `reports.col.age90` | أكتر من 90 يوم | Over 90 days |
+| `reports.col.owed` | المتبقي عليه | Owed |
+| `reports.col.seen` | اتكشف عليهم | Seen |
+| `reports.col.new` | جداد | New |
+| `reports.col.returning` | قدام | Returning |
+| `reports.col.new_share` | نسبة الجداد | New share |
+| `reports.col.booked` | المحجوز | Booked |
+| `reports.col.attended` | جه | Attended |
+| `reports.col.no_show` | ماجاش | No-show |
+| `reports.col.cancelled` | اتلغى | Cancelled |
+| `reports.col.show_rate` | نسبة الحضور | Came |
+| `reports.col.when` | إمتى | When |
+| `reports.col.who` | مين | Who |
+| `reports.col.what` | إيه | What |
+| `reports.col.action` | العملية | Action |
+| `reports.col.reason` | السبب | Reason |
+| `reports.col.this_period` | التواريخ دي | These dates |
+| `reports.col.last_week` | قبلها بأسبوع | A week earlier |
+| `reports.total` | الإجمالي | Total |
+| `reports.none.time` | من غير ميعاد | No time |
+| `reports.none.visit` | عربون وفلوس مش على فاتورة | Deposits and money not on an invoice |
+| `reports.none.method` | طريقة تانية | Other method |
+| `reports.none.doctor` | من غير دكتور | No doctor |
+| `reports.none.service` | خدمة تانية | Other service |
+| `reports.none.category` | من غير تخصص | No specialty |
+| `reports.none.branch` | فرع تاني | Other branch |
+| `reports.none.source` | ماتسألش | Not asked |
+| `reports.none.member` | مش معروف | Not known |
+| `reports.none.drawer` | درج | A drawer |
+| `reports.day_closed` | مقفول | Closed |
+| `reports.day_open` | لسه مفتوح | Still open |
+| `reports.rows_count` | {} سطر | {} rows |
+| `reports.summary.by_method` | الدخل بطريقة الدفع | Income by method |
+| `reports.summary.income` | الدخل | Income |
+| `reports.summary.expenses` | المصروفات | Expenses |
+| `reports.summary.doctors` | نصيب الدكاترة | Doctors' shares |
+| `reports.summary.net` | الصافي | Net |
+| `reports.summary.seen` | المرضى اللي اتكشف عليهم | Patients seen |
+| `reports.summary.new` | مرضى جداد | New patients |
+| `reports.summary.no_shows` | ماجوش | No-shows |
+| `reports.summary.drawers` | فروق الأدراج | Drawers' differences |
+| `reports.summary.patients` | المرضى | Patients |
+| `reports.summary.last_week` | الأسبوع اللي فات: | Last week: |
+| `reports.summary.no_income` | لسه مفيش فلوس دخلت. | No money in yet. |
+| `reports.summary.no_drawers` | مفيش درج اتفتح. | No drawer was opened. |
+| `reports.alert.day_closed` | اليوم اتقفل في {}: الصافي {} | The day closed at {}: net {} |
+| `reports.alert.day_closed_hint` | كل أدراج الفرع اتقفلت. الضغط هنا بيفتح ملخص اليوم. | Every drawer of the branch is closed. Press to open the day's summary. |

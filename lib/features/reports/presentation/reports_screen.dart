@@ -1,0 +1,179 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/report_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_list_tile.dart';
+import 'package:synapse/core/widgets/app_page_header.dart';
+import 'package:synapse/core/widgets/app_select.dart';
+import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/features/reports/domain/report_catalogue.dart';
+import 'package:synapse/features/reports/domain/report_source.dart';
+import 'package:synapse/features/reports/domain/report_spec.dart';
+import 'package:synapse/features/reports/presentation/manager/reports_home_cubit.dart';
+import 'package:synapse/features/reports/presentation/report_labels.dart';
+import 'package:synapse/features/reports/presentation/report_text.dart';
+import 'package:synapse/features/reports/presentation/widgets/today_summary.dart';
+
+/// The Reports tab (T054, contracts/ui-contract.md "/reports"): today's summary on the start side,
+/// the reports grouped as Money, Patients and Control on the end side. Needs a [ReportsHomeCubit].
+class ReportsScreen extends StatelessWidget {
+  const ReportsScreen({required this.currency, required this.onOpen, super.key});
+
+  final String currency;
+
+  /// Opens a report by its id (the summary opens on its day and branch).
+  final void Function(String reportId, {String? day, String? branchId}) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final ReportText text = ReportText(
+      languageCode: context.locale.languageCode,
+      currency: currency,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AppPageHeader(title: ReportStrings.title.tr(), help: ReportStrings.titleHelp.tr()),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints box) {
+              final Widget today = _Today(text: text, onOpen: onOpen);
+              final Widget list = _List(onOpen: onOpen);
+              if (box.maxWidth < 960) {
+                return SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSizes.s24,
+                    children: <Widget>[today, list],
+                  ),
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppSizes.s24,
+                children: <Widget>[
+                  Expanded(flex: 3, child: SingleChildScrollView(child: today)),
+                  Expanded(flex: 2, child: SingleChildScrollView(child: list)),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Today extends StatelessWidget {
+  const _Today({required this.text, required this.onOpen});
+
+  final ReportText text;
+  final void Function(String reportId, {String? day, String? branchId}) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ReportsHomeCubit, ReportsHomeState>(
+      builder: (BuildContext context, ReportsHomeState s) {
+        final ReportsHomeCubit cubit = context.read<ReportsHomeCubit>();
+        final ReportOptions o = s.options;
+        ReportChoice? branch;
+        for (final ReportChoice b in o.branches) {
+          if (b.id == s.branchId) {
+            branch = b;
+          }
+        }
+        final Widget body;
+        if (s.summary != null) {
+          body = TodaySummary(data: s.summary!, text: text);
+        } else if (s.failure != null) {
+          body = AppErrorState(
+            message: ReportStrings.failed.tr(),
+            retryLabel: ReportStrings.retry.tr(),
+            onRetry: cubit.retry,
+          );
+        } else {
+          body = const AppSkeleton(rows: 4);
+        }
+        return AppSection(
+          key: const ValueKey<String>('reports_today'),
+          title: ReportStrings.today.tr(),
+          icon: AppIcons.today,
+          help: ReportStrings.todayHelp.tr(),
+          description: text.date(s.day),
+          action: Wrap(
+            spacing: AppSizes.s8,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: <Widget>[
+              if (o.branches.length > 1)
+                SizedBox(
+                  width: 200,
+                  child: AppSelect<ReportChoice?>(
+                    key: const ValueKey<String>('reports_today_branch'),
+                    help: ReportStrings.filterBranchHelp.tr(),
+                    placeholder: ReportStrings.filterAllBranches.tr(),
+                    items: <ReportChoice?>[null, ...o.branches],
+                    labelOf: (ReportChoice? c) =>
+                        c == null ? ReportStrings.filterAllBranches.tr() : text.label(c.label),
+                    value: branch,
+                    onChanged: (ReportChoice? c) => cubit.setBranch(c?.id),
+                  ),
+                ),
+              AppButton(
+                key: const ValueKey<String>('reports_open_summary'),
+                label: ReportStrings.openSummary.tr(),
+                icon: AppIcons.printer,
+                variant: AppButtonVariant.secondary,
+                help: ReportStrings.openSummaryHelp.tr(),
+                onPressed: () => onOpen('daily_summary', day: s.day, branchId: s.branchId),
+              ),
+            ],
+          ),
+          child: body,
+        );
+      },
+    );
+  }
+}
+
+class _List extends StatelessWidget {
+  const _List({required this.onOpen});
+
+  final void Function(String reportId, {String? day, String? branchId}) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s16,
+      children: <Widget>[
+        for (final ReportSection section in ReportSection.values)
+          AppSection(
+            key: ValueKey<String>('reports_section_${section.name}'),
+            title: sectionLabel(section).tr(),
+            icon: sectionIcon(section),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final ReportSpec<Object?> spec in ReportCatalogue.of(section))
+                  if (spec.id != 'daily_summary')
+                    AppListTile(
+                      key: ValueKey<String>('report_${spec.id}'),
+                      title: spec.titleKey.tr(),
+                      description: spec.hintKey.tr(),
+                      leading: Icon(reportIcon(spec.id), size: 20, color: c.primary),
+                      trailing: Icon(AppIcons.chevronEnd(context), size: 16, color: c.textMuted),
+                      onPressed: () => onOpen(spec.id),
+                    ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:synapse/core/alerts/domain/alert_entity.dart';
 import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -148,25 +149,7 @@ class _AlertsPanel extends StatelessWidget {
                         for (final AlertEntity a in alerts)
                           Padding(
                             padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  a.titleKey.tr(),
-                                  style: context.type.bodyStrong.copyWith(color: c.textPrimary),
-                                ),
-                                if (a.bodyKey != null)
-                                  Text(
-                                    a.bodyKey!.tr(),
-                                    style: context.type.body.copyWith(color: c.textSecondary),
-                                  ),
-                                AppDateText(
-                                  a.createdAt,
-                                  withTime: true,
-                                  style: context.type.caption.copyWith(color: c.textMuted),
-                                ),
-                              ],
-                            ),
+                            child: _AlertLine(alert: a),
                           ),
                       ],
                     ),
@@ -180,6 +163,55 @@ class _AlertsPanel extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// One alert in the list; one with a route opens it when pressed (the day's summary, specs/015).
+class _AlertLine extends StatelessWidget {
+  const _AlertLine({required this.alert});
+
+  final AlertEntity alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    final AlertEntity a = alert;
+    final Widget body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          a.titleKey.tr(args: a.titleArgs),
+          style: context.type.bodyStrong.copyWith(color: a.route == null ? c.textPrimary : c.primary),
+        ),
+        if (a.bodyKey != null)
+          Text(
+            a.bodyKey!.tr(args: a.bodyArgs),
+            style: context.type.body.copyWith(color: c.textSecondary),
+          ),
+        AppDateText(
+          a.createdAt,
+          withTime: true,
+          style: context.type.caption.copyWith(color: c.textMuted),
+        ),
+      ],
+    );
+    final String? route = a.route;
+    if (route == null) {
+      return body;
+    }
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        key: ValueKey<String>('alert_open_${a.id}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          final GoRouter? router = GoRouter.maybeOf(context);
+          Navigator.of(context).pop();
+          router?.go(route);
+        },
+        child: body,
       ),
     );
   }

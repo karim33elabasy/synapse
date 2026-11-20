@@ -33,8 +33,8 @@ class AlertsRepoImpl implements AlertsRepo {
     try {
       await service.show(
         id: alert.id.hashCode & 0x7fffffff,
-        title: alert.titleKey.tr(),
-        body: alert.bodyKey?.tr(),
+        title: alert.titleKey.tr(args: alert.titleArgs),
+        body: alert.bodyKey?.tr(args: alert.bodyArgs),
       );
     } catch (e) {
       // The toast is an extra; the alert is already in the list.

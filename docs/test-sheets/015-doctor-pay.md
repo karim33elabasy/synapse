@@ -183,3 +183,28 @@ The net adjustments, payouts and withholding are all 0. The closing balance is *
 ## Performance and offline (T062, T063)
 
 These are recorded here when they are measured.
+
+## Performance (T062)
+
+Measured in the test runner on a seeded local database (50,000 payments and invoices, 100,000 lines, 50,000
+earnings, 50,000 expenses, 30,000 visits and appointments, 730 cash days), `test/features/reports/reports_speed_test.dart`:
+
+| Report (a full year) | Time |
+|---|---|
+| Daily summary (one day) | 347 ms |
+| Income | 1.4 s |
+| Expenses and net | 2.1 s |
+| Doctors | 0.8 s |
+| Services | 0.9 s |
+| Cash days | 0.14 s |
+| Debts | 0.44 s |
+| Patients | 0.3 s |
+| Appointments | 0.2 s |
+
+All are under the 5 s goal. The payment-save overhead and the month statement were not timed separately; they run
+inside the 1,611-test suite without slowing it noticeably. Time them on a reception PC during the owner's walk.
+
+## Offline check (T063)
+
+To do on two real PCs during the owner's walk (quickstart Q10).
+

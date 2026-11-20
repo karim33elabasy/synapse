@@ -631,6 +631,14 @@ Category, amount, paid from which account, paid to whom, note, optional photo of
 
 ### 7.10 Doctor accounts
 
+> *As built in slice 015:* each doctor has a dated pay plan picked from seven presets (per shift, percent of
+> collected, percent after lab, per check-up, salary + percent, the higher of a guarantee or a percent, no pay), with
+> overrides per service, category and branch, who carries a discount, card fee, withholding, an assistant's share and
+> a live preview. Earnings are written with the payment (rule snapshot, insert-only); shifts are marked by the first
+> patient in or "Doctor arrived". A Lab expense can be linked to a case. Reception pays from the drawer in one tap
+> (the closing counts it); above the balance it becomes an advance with approval and instalments. Statements print,
+> export to PDF and Excel and add up to the unit. Paid periods are frozen.
+
 A doctor earns when the patient pays, not when the work is done.
 
 | Share model | How the share is calculated |
@@ -658,6 +666,11 @@ A doctor earns when the patient pays, not when the work is done.
 - **Attachments:** X-rays, lab results, before and after photos, documents. Images are compressed on the PC and uploaded when online.
 
 ### 7.13 Reports and daily summary
+
+> *As built in slice 015:* a Reports tab opens on the day's summary; nine reports (income, expenses and net,
+> doctors, services, cash days, debts, patients, appointments, activity log) share one page, one filter bar and one
+> export path (print, PDF, Excel), worked out on the PC from synced data. When the last drawer of a branch closes, the
+> owner's bell says "The day closed at …: net …". E-mail/WhatsApp delivery waits for Phase 2.
 
 | Report | Shows | Filters |
 | --- | --- | --- |

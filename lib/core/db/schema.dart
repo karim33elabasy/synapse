@@ -614,6 +614,7 @@ const Schema appSchema = Schema(<Table>[
         IndexedColumn(AppointmentsCols.date),
         IndexedColumn(AppointmentsCols.starts),
       ]),
+      Index('appointments_date', <IndexedColumn>[IndexedColumn(AppointmentsCols.date)]),
     ],
   ),
   Table(
@@ -698,6 +699,7 @@ const Schema appSchema = Schema(<Table>[
     indexes: <Index>[
       Index('visits_contact', <IndexedColumn>[IndexedColumn(VisitsCols.contactId)]),
       Index('visits_doctor', <IndexedColumn>[IndexedColumn(VisitsCols.doctorId)]),
+      Index('visits_day', <IndexedColumn>[IndexedColumn(VisitsCols.visitedAt)]),
     ],
   ),
   Table(
@@ -746,6 +748,7 @@ const Schema appSchema = Schema(<Table>[
     indexes: <Index>[
       Index('invoices_contact', <IndexedColumn>[IndexedColumn(InvoicesCols.contactId)]),
       Index('invoices_appointment', <IndexedColumn>[IndexedColumn(InvoicesCols.appointmentId)]),
+      Index('invoices_issued', <IndexedColumn>[IndexedColumn(InvoicesCols.issuedAt)]),
     ],
   ),
   Table(
@@ -825,6 +828,8 @@ const Schema appSchema = Schema(<Table>[
       Index('payments_invoice', <IndexedColumn>[IndexedColumn(PaymentsCols.invoiceId)]),
       Index('payments_receipt', <IndexedColumn>[IndexedColumn(PaymentsCols.receiptNo)]),
       Index('payments_cash_day', <IndexedColumn>[IndexedColumn(PaymentsCols.cashDayId)]),
+      // Reports read a period of money by its date (specs/015 T046).
+      Index('payments_paid_at', <IndexedColumn>[IndexedColumn(PaymentsCols.paidAt)]),
     ],
   ),
   // Made on the server; the PC only reads it.
@@ -874,6 +879,7 @@ const Schema appSchema = Schema(<Table>[
         IndexedColumn(CommonCols.deviceId),
         IndexedColumn(CashDaysCols.businessDate),
       ]),
+      Index('cash_days_date', <IndexedColumn>[IndexedColumn(CashDaysCols.businessDate)]),
     ],
   ),
   Table(
@@ -1323,6 +1329,7 @@ const List<Table> doctorPayTables = <Table>[
       ]),
       Index('doctor_earnings_line', <IndexedColumn>[IndexedColumn(DoctorEarningsCols.invoiceLineId)]),
       Index('doctor_earnings_source', <IndexedColumn>[IndexedColumn(DoctorEarningsCols.sourceId)]),
+      Index('doctor_earnings_day', <IndexedColumn>[IndexedColumn(DoctorEarningsCols.earnedOn)]),
     ],
   ),
   Table(

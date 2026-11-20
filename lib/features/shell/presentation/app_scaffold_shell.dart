@@ -105,6 +105,13 @@ class AppScaffoldShell extends StatelessWidget {
             s.member.can(Permission.doctorsPay));
   }
 
+  /// "Reports" in the rail: the owner and members with reports.view (specs/015).
+  static bool _canSeeReports(BuildContext context) {
+    final SessionState? s = context.read<SessionBloc?>()?.state;
+    return s is SessionUnlocked &&
+        (s.member.roleKey == RoleKey.owner || s.member.can(Permission.reportsView));
+  }
+
   /// On a Settings page the search looks through the settings; elsewhere it finds patients.
   bool get _inSettings =>
       location == AppRoutes.settings ||
@@ -162,6 +169,7 @@ class AppScaffoldShell extends StatelessWidget {
                 showTasks: _canManageTasks(context),
                 showExpenses: _canRecordExpenses(context),
                 showMoney: _canMoney(context),
+                showReports: _canSeeReports(context),
                 onSelect: (RailDestination d) => context.go(d.route),
                 footer: userName != null && onLock != null
                     ? (bool expanded) => UserMenu(

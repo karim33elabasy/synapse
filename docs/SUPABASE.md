@@ -1212,3 +1212,26 @@ results so everything rolls back.
 | --- | --- | --- |
 | 2026-11-19 | 014 | X1, X2, X3 and the three fixes **applied** on dev. Checked in a rolled-back block: 14 preset items seeded, receptionist limit 50000; 1 no flags and the second upload is a duplicate; 2 `over_expense_limit`; 3 with an approved approval no flags; 4 bank `account_not_allowed`; 5 closed day `late_entry`; 6 reversal −15000, a second one kept with `bad_reversal`; `v_cash_day` takes the expenses off; 7 another clinic's account `bad_row`, another clinic reads 0; 8 receptionist category `not_allowed`, owner ok. Advisors: nothing new apart from unused new indexes. Deploy `powersync/sync-config.yaml` next |
 
+### Slice 015: doctor pay (P1, P2, audit)
+
+- `20261210100000_doctor_pay_tables.sql` (P1): `doctor_pay_plans` (versioned by `valid_from`), `doctor_pay_rules`,
+  `doctor_shifts_worked` (deterministic id), `doctor_earnings` and `doctor_money` (insert-only); `catalog_items`
+  `cost_kind`/`cost_value`, `invoice_lines.assistant_id`, `expenses.invoice_line_id`; merge_row whitelist and
+  permissions; guards as BEFORE triggers: `plan_period_paid` (a plan on or before the last payout),
+  `invalid_value` (a shift mark on an absent day, a rule target from another clinic).
+- `20261210100100_doctor_pay_rules.sql` (P2): permissions `doctors.manage`, `doctors.pay`, `reports.view`; limit
+  `max_doctor_payout_minor`; `record_doctor_money(p_row)` (keeps every well-formed row, flags `no_permission`,
+  `account_not_allowed`, `over_payout_limit`, `late_entry`, `member_disabled`, `licence_expired`, `bad_reversal`);
+  `record_doctor_earnings(p_rows)` (batch, idempotent, `bad_row` for another clinic's references); approvals kind
+  `doctor_advance`; `decide_review_flag` for `doctor_money`; `set_clinic_rules` list `doctor_adjust`;
+  `v_cash_day.doctor_payouts_minor` (appended) taken off expected cash; `v_cash_day_late` + doctor_money. It also fixes
+  `set_role_money` (every limit update failed with a jsonb/integer CASE error).
+- `20261210100200_doctor_pay_audit.sql`: audit_log entities `doctor_money`, `doctor_pay_plans`; actions
+  `doctor_adjusted`, `doctor_money_reversed`, `doctor_pay_changed`.
+- Sync: five streams and the new columns in `powersync/sync-config.yaml` (deploy).
+- pgTAP: `supabase/tests/015_doctor_pay.test.sql` (passes 22/22 on a local replay of all migrations).
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-20 | 015 | P1, P2 and the audit patch **applied** on dev. Checked in a rolled-back block: a drawer payout kept with no flags and a duplicate ignored; an advance flagged `no_permission` without approval and clean with one; `over_payout_limit`; `late_entry` on a closed day; expected cash drops by payout − withholding (95,000); a plan on the payout day is `plan_period_paid`; a mark on an absent day is `invalid_value` and the same mark twice is one row; an earnings batch twice is one set and another clinic's line is `bad_row`; another clinic reads none of the five tables and a receptionist's plan write is `not_allowed`. Advisors: nothing on the new tables apart from unused new indexes. |
+

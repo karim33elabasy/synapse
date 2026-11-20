@@ -127,7 +127,20 @@ abstract class AppRoutes {
     path: '/patients/$rootId',
     queryParameters: <String, String>{'from': fromCode},
   ).toString();
+  // Slice 015 (reports).
+  /// The Reports tab: today's summary and the report list.
+  static const String reports = '/reports';
+
+  /// One report (`daily_summary`, `income`, …).
+  static const String reportPage = '/reports/:id';
+
+  /// Report [id], opened on [day] (`yyyy-MM-dd`) and [branchId] when given.
+  static String reportOf(String id, {String? day, String? branchId}) {
+    final Map<String, String> q = <String, String>{'day': ?day, 'branch': ?branchId};
+    return q.isEmpty ? '/reports/$id' : Uri(path: '/reports/$id', queryParameters: q).toString();
+  }
+
   static String soon(String section) => '/coming-soon/$section';
 
-  static const List<String> soonSections = <String>['reports'];
+  static const List<String> soonSections = <String>[];
 }

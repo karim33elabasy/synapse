@@ -149,7 +149,7 @@ class _CustomParts extends StatelessWidget {
     if (shift)
       AppSegment<PeriodKind>(value: PeriodKind.shift, label: DoctorPayStrings.periodShift.tr()),
     AppSegment<PeriodKind>(value: PeriodKind.day, label: DoctorPayStrings.periodDay.tr()),
-    AppSegment<PeriodKind>(value: PeriodKind.month, label: DoctorPayStrings.periodMonth.tr()),
+    AppSegment<PeriodKind>(value: PeriodKind.month, label: DoctorPayStrings.periodMonthly.tr()),
   ];
 
   @override

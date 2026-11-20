@@ -65,7 +65,7 @@ void main() {
 
   testWidgets('Settings is live in the rail and leads to This PC', (WidgetTester tester) async {
     await pumpApp(tester, router: AppRouter.create(initialLocation: '/settings'));
-    expect(find.text('Soon'), findsWidgets, reason: 'other sections are still coming soon');
+    expect(find.text('Soon'), findsNothing, reason: 'every rail section is live (slice 015)');
     await tester.tap(find.byKey(const ValueKey<String>('settings_this_pc')));
     await tester.pumpAndSettle();
     expect(find.text('Nile Dental'), findsOneWidget);

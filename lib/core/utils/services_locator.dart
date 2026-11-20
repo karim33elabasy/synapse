@@ -234,6 +234,9 @@ import 'package:synapse/features/queue/domain/repo/call_info_repo.dart';
 import 'package:synapse/features/queue/domain/repo/queue_repo.dart';
 import 'package:synapse/features/queue/domain/usecases/call_usecases.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+import 'package:synapse/features/reports/data/local_reports_datasource.dart';
+import 'package:synapse/features/reports/data/reports_repo_impl.dart';
+import 'package:synapse/features/reports/domain/reports_repo.dart';
 import 'package:synapse/features/roles/data/datasources/local_roles_datasource.dart';
 import 'package:synapse/features/roles/data/repo/roles_repo_impl.dart';
 import 'package:synapse/features/roles/data/roles_remote.dart';
@@ -882,6 +885,21 @@ void registerDependencies({
   final LicenceWriteGuard guard = writeGuard ?? LicenceWriteGuard();
   getIt.registerSingleton<LicenceWriteGuard>(guard);
   getIt.registerLazySingleton(() => DocumentPrinter(canPrint: () => guard.view.canPrint));
+  // Reports (specs/015 US6): read-only, over the synced local tables.
+  getIt.registerLazySingleton(
+    () => LocalReportsDatasource(
+      db: getIt(),
+      pay: getIt(),
+      settings: LocalDeviceSettingsDatasource(db: getIt()),
+    ),
+  );
+  getIt.registerLazySingleton<ReportsRepo>(() => ReportsRepoImpl(local: getIt()));
+  getIt.registerLazySingleton(() => WatchReportUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDailySummaryUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadReportOptionsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDaysClosedUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SeenNoticesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkNoticesSeenUsecase(repo: getIt()));
   getIt.registerSingleton<LicenceRecheck>(LicenceRecheck());
   getIt.registerLazySingleton(
     () => LicenceLocalDatasource(db: getIt(), orgId: () => getIt<CurrentIdentity>().orgId),

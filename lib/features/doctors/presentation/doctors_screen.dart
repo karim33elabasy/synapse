@@ -184,12 +184,12 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
       // How each doctor is paid (specs/015 T023).
       if (widget.actions.canManageDoctors)
         AppTableColumn<DoctorEntity>(
-          label: DoctorPayStrings.setPay.tr(),
+          label: DoctorPayStrings.setPayShort.tr(),
           cell: (BuildContext _, DoctorEntity d) => Align(
             alignment: AlignmentDirectional.centerStart,
             child: AppButton(
               key: ValueKey<String>('doctor_pay_${d.id}'),
-              label: DoctorPayStrings.setPay.tr(),
+              label: DoctorPayStrings.setPayShort.tr(),
               icon: AppIcons.wallet,
               variant: AppButtonVariant.ghost,
               onPressed: () => context.go(AppRoutes.doctorPayOf(d.id)),

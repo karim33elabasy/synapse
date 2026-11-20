@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_rail.dart';
 
 import '../../helpers/fake_patients.dart';
@@ -37,17 +38,13 @@ void main() {
     }
   }
 
-  testWidgets('opens on Patients; Reports shows coming soon with a way back', (
+  testWidgets('every rail section is live: an old coming-soon link shows not found', (
     WidgetTester tester,
   ) async {
-    await pumpApp(tester, router: AppRouter.create());
-    expect(find.text('No patients yet'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('rail_reports')));
-    await tester.pumpAndSettle();
-    expect(find.text('This part is coming soon'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('coming_soon_back')));
-    await tester.pumpAndSettle();
-    expect(find.text('No patients yet'), findsOneWidget);
+    // Since slice 015 no section is "coming soon" any more.
+    await pumpApp(tester, router: AppRouter.create(initialLocation: '/coming-soon/reports'));
+    expect(find.byType(NotFoundScreen), findsOneWidget);
+    expect(find.text('This part is coming soon'), findsNothing);
   });
 
   testWidgets('language switch changes every label and mirrors the layout', (

@@ -210,6 +210,8 @@ abstract class DoctorPayStrings {
   static const String periodNone = 'doctor_pay.period.none';
   static const String periodShift = 'doctor_pay.period.shift';
   static const String periodDay = 'doctor_pay.period.day';
+  static const String periodMonthly = 'doctor_pay.period.month';
+  static const String setPayShort = 'doctor_pay.set_pay';
   static const String shareNone = 'doctor_pay.share.none';
   static const String sharePercent = 'doctor_pay.share.percent';
   static const String shareAmount = 'doctor_pay.share.amount';

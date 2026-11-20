@@ -10,11 +10,13 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/documents/document_printer.dart';
+import 'package:synapse/core/export/xlsx_writer.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
+import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -41,6 +43,7 @@ import 'package:synapse/features/doctor_pay/presentation/manager/payout_cubit.da
 import 'package:synapse/features/doctor_pay/presentation/manager/statement_cubit.dart';
 import 'package:synapse/features/doctor_pay/presentation/pay_words.dart';
 import 'package:synapse/features/doctor_pay/presentation/statement_pdf.dart';
+import 'package:synapse/features/doctor_pay/presentation/statement_text.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
@@ -256,6 +259,61 @@ DoctorPayFactory buildDoctorPayFactory({
       );
       return context.mounted &&
           await _output(context, bytes, 'statement-${s.fromDay}-${s.toDay}', o.save);
+    },
+    // Excel: the same lines and wording as the screen and the PDF (StatementLineText), amounts as
+    // numbers in the clinic's currency so the accountant can sum them.
+    exportStatementExcel: (BuildContext context, Statement s) async {
+      final CurrencyCode cur = CurrencyCode.of(rules.currency);
+      final List<String> lineIds = <String>{
+        for (final StatementLine l in s.lines)
+          if (l.earning?.invoiceLineId != null) l.earning!.invoiceLineId!,
+      }.toList();
+      final Map<String, LineLabel> labels = _or(
+        await getIt<LoadLineLabelsUsecase>()(params: lineIds),
+        const <String, LineLabel>{},
+      );
+      double money(int minor) => minor / cur.scale;
+      final bool rtl = context.mounted && context.locale.languageCode != 'en';
+      final Uint8List bytes = XlsxWriter.build(
+        sheetName: DoctorPayStrings.stmtTitle.tr(),
+        rtl: rtl,
+        header: <String>[
+          DoctorPayStrings.colDate.tr(),
+          DoctorPayStrings.colWhat.tr(),
+          '',
+          DoctorPayStrings.colCollected.tr(),
+          DoctorPayStrings.colDeductions.tr(),
+          DoctorPayStrings.colRate.tr(),
+          DoctorPayStrings.colAmount.tr(),
+          DoctorPayStrings.colBalance.tr(),
+        ],
+        rows: <List<Object?>>[
+          for (final StatementLine l in s.lines)
+            () {
+              final StatementLineText t = StatementLineText.of(l, labels, cur);
+              return <Object?>[
+                l.date,
+                t.what,
+                t.detail,
+                t.collected,
+                t.deductions,
+                t.rate,
+                money(l.amountMinor),
+                money(l.runningMinor),
+              ];
+            }(),
+        ],
+      );
+      final bool ok = await getIt<DocumentPrinter>().saveFile(
+        bytes,
+        fileName: 'statement-${s.fromDay}-${s.toDay}.xlsx',
+        typeLabel: 'Excel',
+        extension: 'xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      if (ok && context.mounted) {
+        AppToast.show(context, message: ReportStrings.exportSaved.tr(), tone: AppTone.success);
+      }
     },
     askApproval: approvals == null || manage
         ? null
