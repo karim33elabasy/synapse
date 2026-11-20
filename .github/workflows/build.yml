@@ -5,8 +5,10 @@
 name: Build
 
 on:
+  # main only: the same commit pushed to a work branch and to main would otherwise build twice.
+  # Other branches build through their pull request, or by hand (Run workflow).
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
