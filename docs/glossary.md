@@ -3954,3 +3954,38 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `desk.zone.work` | شغل الاستقبال | Reception work |
 | `desk.zone.money` | الفلوس واليوم | Money and the day |
 | `desk.day_strip_hint` | كل نقطة ميعاد النهارده؛ الرمادي خلص، واللي عليه دايرة زيادة. | Each dot is an appointment today; grey ones are done, ringed ones are extras. |
+| `doctor_pay.title` | حسابات الدكاترة | Doctors' accounts |
+| `doctor_pay.tab.doctors` | الدكاترة | Doctors |
+| `doctor_pay.tab.statement` | كشف الحساب | Statement |
+| `doctor_pay.tab.plan` | طريقة الحساب | Pay arrangement |
+| `doctor_pay.preset.per_shift` | بالشيفت | Per shift |
+| `doctor_pay.preset.percent` | نسبة من اللي اتحصّل | Percent of what is collected |
+| `doctor_pay.preset.percent_after_lab` | نسبة بعد خصم المعمل | Percent after lab |
+| `doctor_pay.preset.per_visit` | بالكشف | Per check-up |
+| `doctor_pay.preset.salary_percent` | مرتب + نسبة | Salary + percent |
+| `doctor_pay.preset.guarantee_percent` | الأعلى: مبلغ مضمون أو النسبة | The higher of a guarantee or a percent |
+| `doctor_pay.preset.none` | من غير مستحقات | No pay |
+| `doctor_pay.preset.custom` | مخصّص | Custom |
+| `doctor_pay.preset_example.per_shift` | مبلغ ثابت عن كل شيفت حضره، ولو حضر شيفتين في اليوم ياخد مرتين. | A fixed amount for each shift attended; two shifts in a day are paid twice. |
+| `doctor_pay.preset_example.percent` | نسبة من اللي المرضى بيدفعوه عن شغل الدكتور. | A percent of what patients pay for this doctor's work. |
+| `doctor_pay.preset_example.percent_after_lab` | نسبة من المدفوع بعد ما تكلفة المعمل أو الخامات تتخصم. | A percent of what is paid after the lab or material cost is taken off. |
+| `doctor_pay.preset_example.per_visit` | مبلغ ثابت عن كل كشف، والإعادة ممكن تاخد أقل أو ولا حاجة. | A fixed amount for each check-up; follow-ups can earn less or nothing. |
+| `doctor_pay.preset_example.salary_percent` | مرتب شهري ومعاه نسبة من اللي اتحصّل. | A monthly salary plus a percent of what is collected. |
+| `doctor_pay.preset_example.guarantee_percent` | الدكتور ياخد الأعلى: المبلغ المضمون في اليوم أو النسبة، مش الاتنين. | The doctor gets the higher of a daily guaranteed amount and the percent, never both. |
+| `doctor_pay.preset_example.none` | مفيش مستحقات، بس الدكتور ليه كشف بالشغل اللي عمله. | Nothing is earned; the doctor still has a statement of the work done. |
+| `doctor_pay.preset_example.custom` | حدّدي كل جزء بنفسك من الإعدادات المتقدمة. | Set each part yourself in the advanced settings. |
+| `reports.title` | التقارير | Reports |
+| `reports.today` | النهارده | Today |
+| `reports.summary.title` | ملخص اليوم | The day's summary |
+| `permissions.doctors.pay.title` | صرف مستحقات الدكاترة | Pay doctors |
+| `permissions.doctors.pay.hint` | صرف المستحق للدكتور من الدرج، في حدود رصيده. | Pay a doctor what is due from the drawer, within the doctor's balance. |
+| `permissions.reports.view.title` | عرض التقارير | See reports |
+| `permissions.reports.view.hint` | فتح التقارير وملخص اليوم، بأرقام كل الدكاترة. | Open the Reports tab and the day's summary, with every doctor's figures. |
+| `permission_groups.reports` | التقارير | Reports |
+| `approvals.kind.doctor_advance` | سلفة دكتور | Doctor advance |
+| `approvals.doctor_advance_over` | سلفة {} لدكتور فوق رصيده | An advance of {} to a doctor, above the balance |
+| `doctor_pay.err.plan` | راجعي الأرقام: النسبة لحد 100%، والمبلغ الثابت أو المضمون محتاج مبلغ. | Check the numbers: a percent is up to 100%, and a fixed amount or guarantee needs an amount. |
+| `doctor_pay.err.plan_period_paid` | الحساب متسوّي لحد آخر صرف. اختاري تاريخ بعده. | Pay is already settled up to the last payout. Choose a later date. |
+| `doctor_pay.err.undo_shift` | ينفع تلغي بس العلامة اللي اتعملت باليد النهارده. | Only a mark made by hand today can be undone. |
+| `doctor_pay.err.money` | راجعي المبلغ والخصم والأقساط (من 1 لـ 24). | Check the amount, the withholding and the instalments (1 to 24). |
+| `doctor_pay.err.reason` | اكتبي السبب (لحد 200 حرف). | Write the reason (up to 200 characters). |

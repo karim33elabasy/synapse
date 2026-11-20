@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:powersync/powersync.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/sync/data/issue_replayer.dart';
 import 'package:synapse/core/sync/data/server_time_service.dart';
@@ -118,10 +119,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
 
     String? failedTable;
     try {
-      for (final CrudEntry e in sendable(entries)) {
-        failedTable = e.table;
-        await _send(memberId, e);
-      }
+      await _sendAll(memberId, sendable(entries), (String t) => failedTable = t);
       _attempts.remove(key);
       await tx.complete();
     } on Object catch (error) {
@@ -158,10 +156,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     }
     String? failedTable;
     try {
-      for (final CrudEntry e in sendable(entries)) {
-        failedTable = e.table;
-        await _send(author.memberId!, e);
-      }
+      await _sendAll(author.memberId!, sendable(entries), (String t) => failedTable = t);
       return null;
     } on Object catch (error) {
       AppLogger.error('retry: ${error.runtimeType}');
@@ -190,6 +185,43 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       attempts: attempts,
     );
     await tx.complete();
+  }
+
+  /// Sends [entries] in order. The earning rows of one source (a payment, refund, invoice, void
+  /// or linked bill) go together in one `record_doctor_earnings` call, at the place of the first.
+  Future<void> _sendAll(
+    String memberId,
+    List<CrudEntry> entries,
+    void Function(String table) onTable,
+  ) async {
+    final Set<int> sent = <int>{};
+    for (int i = 0; i < entries.length; i++) {
+      if (sent.contains(i)) {
+        continue;
+      }
+      final CrudEntry e = entries[i];
+      onTable(e.table);
+      if (e.table != Tables.doctorEarnings) {
+        await _send(memberId, e);
+        continue;
+      }
+      if (e.op != UpdateType.put) {
+        // Earnings are insert-only: a correction is a new row.
+        throw const ChangeNotSendable('insert_only');
+      }
+      final Object? source = e.opData?[DoctorEarningsCols.sourceId];
+      final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+      for (int j = i; j < entries.length; j++) {
+        final CrudEntry x = entries[j];
+        if (x.table == Tables.doctorEarnings &&
+            x.op == UpdateType.put &&
+            x.opData?[DoctorEarningsCols.sourceId] == source) {
+          rows.add(<String, dynamic>{...?x.opData, 'id': x.id});
+          sent.add(j);
+        }
+      }
+      await remote.recordDoctorEarnings(memberId: memberId, rows: rows);
+    }
   }
 
   Future<void> _send(String memberId, CrudEntry e) async {
@@ -239,6 +271,9 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.guideMarks:
       case Tables.expenseCategories:
       case Tables.expenseTemplates:
+      case Tables.doctorPayPlans:
+      case Tables.doctorPayRules:
+      case Tables.doctorShiftsWorked:
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -312,6 +347,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           throw const ChangeNotSendable('insert_only');
         }
         await remote.recordExpense(memberId: memberId, row: _moneyRow(e));
+      case Tables.doctorMoney:
+        if (e.op != UpdateType.put) {
+          // A payout, advance or adjustment is insert-only: a mistake is a reversing row.
+          throw const ChangeNotSendable('insert_only');
+        }
+        await remote.recordDoctorMoney(memberId: memberId, row: _moneyRow(e));
       case Tables.reviewFlags:
         // Made on the server; the PC never sends it.
         throw const ChangeNotSendable('server_only');
@@ -338,6 +379,8 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     'booked_on_time',
     'pinned',
     'desk',
+    'deduct_external',
+    'show_statement',
   };
 
   /// The data `merge_row` receives: JSON columns decoded, booleans sent as true/false. A value that

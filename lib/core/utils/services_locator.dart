@@ -143,10 +143,6 @@ import 'package:synapse/features/desk/data/local_desk_datasource.dart';
 import 'package:synapse/features/desk/data/local_duties_datasource.dart';
 import 'package:synapse/features/desk/domain/desk_repository.dart';
 import 'package:synapse/features/desk/domain/duties_repository.dart';
-import 'package:synapse/features/guide/data/local_today_datasource.dart';
-import 'package:synapse/features/guide/domain/today_repo.dart';
-import 'package:synapse/features/guide/data/today_repo_impl.dart';
-import 'package:synapse/features/guide/domain/today_usecases.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/sample_data_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/test_clinic_datasource.dart';
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
@@ -168,6 +164,11 @@ import 'package:synapse/features/doctor_day/domain/repo/money_tasks_repo.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/absence_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
+import 'package:synapse/features/doctor_pay/data/doctor_pay_repo_impl.dart';
+import 'package:synapse/features/doctor_pay/data/local_doctor_pay_datasource.dart';
+import 'package:synapse/features/doctor_pay/domain/doctor_pay_repo.dart';
+import 'package:synapse/features/doctor_pay/domain/doctor_pay_usecases.dart';
+import 'package:synapse/features/doctor_pay/domain/rules/doctor_pay_calculator.dart';
 import 'package:synapse/features/doctors/data/datasources/local_doctors_datasource.dart';
 import 'package:synapse/features/doctors/data/repo/doctors_repo_impl.dart';
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
@@ -181,8 +182,12 @@ import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
 import 'package:synapse/features/guide/data/guide_datasource.dart';
 import 'package:synapse/features/guide/data/guide_repo_impl.dart';
 import 'package:synapse/features/guide/data/help_remote.dart';
+import 'package:synapse/features/guide/data/local_today_datasource.dart';
+import 'package:synapse/features/guide/data/today_repo_impl.dart';
 import 'package:synapse/features/guide/domain/guide_repo.dart';
 import 'package:synapse/features/guide/domain/guide_usecases.dart';
+import 'package:synapse/features/guide/domain/today_repo.dart';
+import 'package:synapse/features/guide/domain/today_usecases.dart';
 import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
 import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
 import 'package:synapse/features/my_panel/domain/my_profile.dart';
@@ -774,6 +779,26 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchMonthRowsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchRecordVatUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAccountExpensesUsecase(repo: getIt()));
+  // Doctor pay (specs/015): plans, rules, shift marks, insert-only earnings and money rows.
+  getIt.registerLazySingleton(() => LocalDoctorPayDatasource(db: getIt(), identity: getIt(), clock: getIt()));
+  getIt.registerLazySingleton<DoctorPayRepo>(() => DoctorPayRepoImpl(local: getIt()));
+  // The clinic of the member at work names the earning ids, so it is read when used.
+  getIt.registerFactory(() => DoctorPayCalculator(orgId: getIt<CurrentIdentity>().orgId));
+  getIt.registerLazySingleton(() => WatchPayPlansUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPayRulesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorEarningsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorMoneyUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchShiftsWorkedUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchLastPayoutUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchStatementUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorBalancesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SavePayPlanUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SavePayRuleUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RemovePayRuleUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkShiftUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => UndoShiftUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordDoctorMoneyUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WriteEarningsUsecase(repo: getIt()));
   // Cash day (slice 006)
   getIt.registerLazySingleton<CashRepo>(
     () => CashRepoImpl(

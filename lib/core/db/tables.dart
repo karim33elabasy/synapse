@@ -75,6 +75,13 @@ abstract class Tables {
   static const String expenseCategories = 'expense_categories';
   static const String expenseTemplates = 'expense_templates';
   static const String expenses = 'expenses';
+  // Doctor pay (specs/015): plans, rules and shift marks merge through merge_row; earnings go
+  // through record_doctor_earnings and money rows through record_doctor_money (both insert-only).
+  static const String doctorPayPlans = 'doctor_pay_plans';
+  static const String doctorPayRules = 'doctor_pay_rules';
+  static const String doctorShiftsWorked = 'doctor_shifts_worked';
+  static const String doctorEarnings = 'doctor_earnings';
+  static const String doctorMoney = 'doctor_money';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -130,5 +137,10 @@ abstract class Tables {
     expenseCategories,
     expenseTemplates,
     expenses,
+    doctorPayPlans,
+    doctorPayRules,
+    doctorShiftsWorked,
+    doctorEarnings,
+    doctorMoney,
   };
 }

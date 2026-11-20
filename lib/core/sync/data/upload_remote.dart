@@ -57,6 +57,17 @@ abstract class UploadRemote {
   /// `record_expense`: one expense (specs/014), kept even when it breaks a rule (then flagged).
   Future<void> recordExpense({required String memberId, required Map<String, dynamic> row});
 
+  /// `record_doctor_money`: one payout, advance or adjustment (specs/015), kept and flagged when it
+  /// breaks a rule; the same id twice is a duplicate.
+  Future<void> recordDoctorMoney({required String memberId, required Map<String, dynamic> row});
+
+  /// `record_doctor_earnings`: the earning rows of one source (specs/015); rows already there are
+  /// skipped.
+  Future<void> recordDoctorEarnings({
+    required String memberId,
+    required List<Map<String, dynamic>> rows,
+  });
+
   /// `server_now`: the server's clock, also recording that this PC was seen.
   Future<DateTime?> serverNow({
     required String memberId,
@@ -180,6 +191,24 @@ class SupabaseUploadRemote implements UploadRemote {
   @override
   Future<void> recordExpense({required String memberId, required Map<String, dynamic> row}) async {
     await _client(memberId).rpc('record_expense', params: <String, dynamic>{'p_row': row});
+  }
+
+  @override
+  Future<void> recordDoctorMoney({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {
+    await _client(memberId).rpc('record_doctor_money', params: <String, dynamic>{'p_row': row});
+  }
+
+  @override
+  Future<void> recordDoctorEarnings({
+    required String memberId,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    await _client(
+      memberId,
+    ).rpc('record_doctor_earnings', params: <String, dynamic>{'p_rows': rows});
   }
 
   @override

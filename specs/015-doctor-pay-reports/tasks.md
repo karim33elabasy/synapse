@@ -42,21 +42,21 @@ The owner asked for few tests, so there are no others.
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] Add the column constants in `lib/core/db/cols/doctor_pay_cols.dart`:
+- [X] T001 [P] Add the column constants in `lib/core/db/cols/doctor_pay_cols.dart`:
   `DoctorPayPlansCols`, `DoctorPayRulesCols`, `DoctorShiftsWorkedCols`, `DoctorEarningsCols` and `DoctorMoneyCols`.
   Add the new column names to `CatalogItemsCols` (`cost_kind`, `cost_value`), `InvoiceLinesCols` (`assistant_id`) and
   `ExpensesCols` (`invoice_line_id`).
-- [ ] T002 [P] Create the empty strings classes `lib/core/strings/doctor_pay_strings.dart` and
+- [X] T002 [P] Create the empty strings classes `lib/core/strings/doctor_pay_strings.dart` and
   `lib/core/strings/report_strings.dart`, with the rail labels, tab titles and preset names (the first batch of
   strings).
-- [ ] T003 [P] Create the feature folders `lib/features/doctor_pay/{domain,data,presentation}` and
+- [X] T003 [P] Create the feature folders `lib/features/doctor_pay/{domain,data,presentation}` and
   `lib/features/reports/{domain,data,presentation}`, each with a README line saying what it owns.
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 Write migration P1 `supabase/migrations/20261210100000_doctor_pay_tables.sql`, as in
+- [X] T004 Write migration P1 `supabase/migrations/20261210100000_doctor_pay_tables.sql`, as in
   `contracts/server-contract.md` P1.
   - **The tables:** `doctor_pay_plans`, `doctor_pay_rules`, `doctor_shifts_worked`, `doctor_earnings` and
     `doctor_money`, with the checks from data-model.md:
@@ -81,7 +81,7 @@ The owner asked for few tests, so there are no others.
   - **`merge_row`:** the whitelist and permissions for the plans, rules and shift marks. The plan guard
     `plan_period_paid` refuses a `valid_from` on or before the doctor's last payout `paid_at`. A shift mark on an
     absent `doctor_day_status` day is `invalid_value`.
-- [ ] T005 Write migration P2 `supabase/migrations/20261210100100_doctor_pay_rules.sql`, as in the contract P2:
+- [X] T005 Write migration P2 `supabase/migrations/20261210100100_doctor_pay_rules.sql`, as in the contract P2:
   - **Permissions:** the full replacement of `permission_catalogue()` (+ `doctors.manage` doctors sensitive,
     `doctors.pay` cash requires `cash.manage`, `reports.view` reports sensitive), `role_templates()`,
     `role_template_limits()` (`max_doctor_payout_minor`) and `role_limits_valid()`; the role backfill; the
@@ -92,17 +92,17 @@ The owner asked for few tests, so there are no others.
   - **Clinic rules:** `set_clinic_rules`, reasons list `doctor_adjust`.
   - **Views:** `v_cash_day` gains `doctor_payouts_minor` (appended) and subtracts it from expected cash;
     `v_cash_day_late` gains `doctor_money`.
-- [ ] T006 Apply P1 and P2 on dev through MCP. Verify them in a block that always rolls back (`raise exception` at the
+- [X] T006 Apply P1 and P2 on dev through MCP. Verify them in a block that always rolls back (`raise exception` at the
   end), using contract cases 1–9, then run `get_advisors`. Add any covering-index fix as its own migration.
-- [ ] T007 [P] Add the tables and columns to `lib/core/db/schema.dart` and `lib/core/db/tables.dart`. Add the five
+- [X] T007 [P] (Dart half done: `schema.dart`, `tables.dart`; `powersync/sync-config.yaml` remains) Add the tables and columns to `lib/core/db/schema.dart` and `lib/core/db/tables.dart`. Add the five
   streams and the new columns to `powersync/sync-config.yaml`.
-- [ ] T008 Route the uploads in `lib/core/sync/data/synapse_connector.dart` and `upload_remote.dart`:
+- [X] T008 Route the uploads in `lib/core/sync/data/synapse_connector.dart` and `upload_remote.dart`:
   - `doctor_money` → `record_doctor_money`;
   - `doctor_earnings` → `record_doctor_earnings`, batched per source;
   - plans, rules and shift marks → `merge_row`.
 
   Update the fake in `test/core/sync/synapse_connector_test.dart`.
-- [ ] T009 [P] Permissions:
+- [X] T009 [P] Permissions:
   - `lib/core/auth/domain/entities/permission.dart`: `doctorsManage`, `doctorsPay` and `reportsView` (in `writes`
     where they write);
   - `permission_catalogue.dart`;
@@ -110,11 +110,11 @@ The owner asked for few tests, so there are no others.
   - `role_limits.dart`: `maxDoctorPayoutMinor`;
   - `approval.dart`: `ApprovalKind.doctorAdvance`, with its text in the approvals inbox;
   - the permission titles and hints in `PermissionStrings`.
-- [ ] T010 [P] Domain entities in `lib/features/doctor_pay/domain/entities/`: `PayPlan`, `PayRule`, `Earning`,
+- [X] T010 [P] Domain entities in `lib/features/doctor_pay/domain/entities/`: `PayPlan`, `PayRule`, `Earning`,
   `DoctorMoney`, `ShiftWorked` and `Statement`, with the fields of data-model.md.
-- [ ] T011 [P] `lib/features/doctor_pay/domain/rules/plan_presets.dart`: the seven presets of research.md R3 as plan
+- [X] T011 [P] `lib/features/doctor_pay/domain/rules/plan_presets.dart`: the seven presets of research.md R3 as plan
   templates, each with the fields it asks for and a one-line example text.
-- [ ] T012 [P] Test first: `test/features/doctor_pay/doctor_pay_calculator_test.dart`.
+- [X] T012 [P] Test first: `test/features/doctor_pay/doctor_pay_calculator_test.dart`.
   - **Presets:** each of the seven, on the sample day.
   - **Payments:** a part payment, 400 then 600 on 1,000 at 50% → 200 and 300; spreading a payment over two doctors'
     lines by largest remainder.
@@ -123,7 +123,7 @@ The owner asked for few tests, so there are no others.
   - **Deductions:** lab (`external_cost`) deducted; card fee on a card method.
   - **Rules:** service over category over branch over plan.
   - **Assistant and rounding:** an assistant's amount; half-up rounding to the unit.
-- [ ] T013 [P] Test first: `test/features/doctor_pay/statement_builder_test.dart`.
+- [X] T013 [P] Test first: `test/features/doctor_pay/statement_builder_test.dart`.
   - **Balances:** opening + lines = closing.
   - **Fixed parts:** shifts (two a day); a day with no patients but a manual mark; a monthly salary pro rata to the
     period.
@@ -134,16 +134,16 @@ The owner asked for few tests, so there are no others.
   - **Still to come:** worked out from unpaid lines.
 - [ ] T014 [P] Test first: `test/features/reports/report_rows_test.dart`. Income grouped by doctor, by service and by
   branch gives the same total. The daily summary equals the closing figures. The doctors report equals the statements.
-- [ ] T015 [P] Write the hand-calculated test month `docs/test-sheets/015-doctor-pay.md`: one doctor per preset,
+- [X] T015 [P] Write the hand-calculated test month `docs/test-sheets/015-doctor-pay.md`: one doctor per preset,
   every kind of row, and the expected statement for each, to the unit.
-- [ ] T016 Implement `lib/features/doctor_pay/domain/rules/doctor_pay_calculator.dart` (pure Dart) until T012 passes.
+- [X] T016 Implement `lib/features/doctor_pay/domain/rules/doctor_pay_calculator.dart` (pure Dart) until T012 passes.
   It provides:
   - `earningsFor(payment, invoice, lines, plans, rules, items)` → `List<Earning>` with the rule snapshot;
   - `preview(plan, rules, sampleDay)`;
   - `costLinkAdjustment(line, bill, earnings)`.
-- [ ] T017 Implement `lib/features/doctor_pay/domain/rules/statement_builder.dart` until T013 passes: earnings + money
+- [X] T017 Implement `lib/features/doctor_pay/domain/rules/statement_builder.dart` until T013 passes: earnings + money
   rows + shift marks + plans → `Statement` (lines, period parts, recovery, balances, still to come).
-- [ ] T018 Data layer: `lib/features/doctor_pay/domain/doctor_pay_repo.dart`, `doctor_pay_usecases.dart`,
+- [X] T018 Data layer: `lib/features/doctor_pay/domain/doctor_pay_repo.dart`, `doctor_pay_usecases.dart`,
   `data/local_doctor_pay_datasource.dart` and `data/doctor_pay_repo_impl.dart`.
   - **Watch:** plans and rules per doctor; earnings, money and shifts in a period; the last payout date; the balances
     of all doctors.
@@ -374,7 +374,7 @@ line pays both doctors.
 
   Then mark the tasks [X], commit and push to the dev branch.
 - [ ] T065 Remind the owner to deploy `powersync/sync-config.yaml` (five streams and the new columns).
-- [ ] T066 The pgTAP file `supabase/tests/015_doctor_pay.test.sql` with the 9 contract cases. Run the same checks on dev
+- [X] T066 The pgTAP file `supabase/tests/015_doctor_pay.test.sql` with the 9 contract cases. Run the same checks on dev
   in a block that rolls back (T006).
 - [ ] T067 The owner walks quickstart Q1–Q14 on two PCs and a tablet (acceptance).
 

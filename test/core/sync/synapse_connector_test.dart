@@ -44,6 +44,40 @@ class _Remote implements UploadRemote {
     calls.add(c);
   }
 
+  @override
+  Future<void> recordDoctorMoney({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {
+    final _Call c = _Call(
+      'record_doctor_money',
+      memberId,
+      Tables.doctorMoney,
+      '${row['id']}',
+      row,
+      null,
+    );
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
+  Future<void> recordDoctorEarnings({
+    required String memberId,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    final _Call c = _Call(
+      'record_doctor_earnings',
+      memberId,
+      Tables.doctorEarnings,
+      rows.map((Map<String, dynamic> r) => r['id']).join(','),
+      <String, dynamic>{'rows': rows},
+      null,
+    );
+    _maybeFail(c);
+    calls.add(c);
+  }
+
   final List<_Call> calls = <_Call>[];
 
   /// Throw this for a call that matches [failWhen].
@@ -243,6 +277,62 @@ void main() {
       expect(call.data['name_i18n'], <String, Object?>{'ar': 'تقويم'});
       expect(call.data['is_active'], isTrue);
       expect(call.data['color_index'], 3);
+      expect(await queued(), 0);
+    },
+  );
+
+  test(
+    'doctor pay: a plan goes to merge_row, a money row to record_doctor_money, and the earnings of '
+    'one payment go together to record_doctor_earnings',
+    () async {
+      identity.setMember(_member('hala'));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.doctorPayPlans, <String, Object?>{
+          'id': 'plan-1',
+          'doctor_id': 'd1',
+          'valid_from': '2026-11-01',
+          'deduct_external': 1,
+          'show_statement': 0,
+        });
+      });
+      await connector.uploadTransaction((await next())!);
+      final _Call plan = remote.calls.single;
+      expect(plan.table, Tables.doctorPayPlans);
+      expect(plan.data['deduct_external'], isTrue);
+      expect(plan.data['show_statement'], isFalse);
+      remote.calls.clear();
+
+      await db.writeTransaction((DbTransaction tx) async {
+        for (final (String id, String source) in <(String, String)>[
+          ('e1', 'pay-1'),
+          ('e2', 'pay-2'),
+          ('e3', 'pay-1'),
+        ]) {
+          await tx.insert(Tables.doctorEarnings, <String, Object?>{
+            'id': id,
+            'doctor_id': 'd1',
+            'source': 'payment',
+            'source_id': source,
+            'share_minor': 100,
+          });
+        }
+        await tx.insert(Tables.doctorMoney, <String, Object?>{
+          'id': 'm1',
+          'doctor_id': 'd1',
+          'kind': 'payout',
+          'amount_minor': 145000,
+          'withholding_minor': 7250,
+        });
+      });
+      await connector.uploadTransaction((await next())!);
+      expect(remote.calls.map((_Call c) => c.kind), <String>[
+        'record_doctor_earnings',
+        'record_doctor_earnings',
+        'record_doctor_money',
+      ]);
+      expect(remote.calls[0].id, 'e1,e3');
+      expect(remote.calls[1].id, 'e2');
+      expect(remote.calls[2].data['amount_minor'], 145000);
       expect(await queued(), 0);
     },
   );

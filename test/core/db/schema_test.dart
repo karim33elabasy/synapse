@@ -73,6 +73,11 @@ void main() {
       Tables.expenseTemplates,
       Tables.expenses,
       Tables.uploadQueue,
+      Tables.doctorPayPlans,
+      Tables.doctorPayRules,
+      Tables.doctorShiftsWorked,
+      Tables.doctorEarnings,
+      Tables.doctorMoney,
     });
   });
 

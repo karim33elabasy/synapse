@@ -77,4 +77,9 @@ abstract class PermissionStrings {
   static const String permissionsExpensesRecordHint = 'permissions.expenses.record.hint';
   static const String permissionsExpensesManageTitle = 'permissions.expenses.manage.title';
   static const String permissionsExpensesManageHint = 'permissions.expenses.manage.hint';
+  static const String permissionsDoctorsPayTitle = 'permissions.doctors.pay.title';
+  static const String permissionsDoctorsPayHint = 'permissions.doctors.pay.hint';
+  static const String permissionsReportsViewTitle = 'permissions.reports.view.title';
+  static const String permissionsReportsViewHint = 'permissions.reports.view.hint';
+  static const String permissionGroupsReports = 'permission_groups.reports';
 }

@@ -1,4 +1,4 @@
-/// The eight groups of the permission catalogue (specs/007 data-model §2).
+/// The groups of the permission catalogue (specs/007 data-model §2; reports since specs/015).
 enum PermissionGroup {
   patients,
   appointmentsQueue,
@@ -8,6 +8,7 @@ enum PermissionGroup {
   clinicSetup,
   staffDevices,
   approvalsAudit,
+  reports,
 }
 
 /// One permission key with its group, the keys it needs and whether it is sensitive.
@@ -114,9 +115,10 @@ abstract final class PermissionCatalogue {
       requires: <String>['expenses.record'],
       isSensitive: true,
     ),
+    PermissionDef('doctors.pay', PermissionGroup.cash, requires: <String>['cash.manage']),
     PermissionDef('settings.clinic', PermissionGroup.clinicSetup, isSensitive: true),
     PermissionDef('catalog.manage', PermissionGroup.clinicSetup),
-    PermissionDef('doctors.manage', PermissionGroup.clinicSetup),
+    PermissionDef('doctors.manage', PermissionGroup.clinicSetup, isSensitive: true),
     PermissionDef('staff.manage', PermissionGroup.staffDevices, isSensitive: true),
     PermissionDef('tasks.manage', PermissionGroup.staffDevices),
     PermissionDef('devices.register', PermissionGroup.staffDevices, isSensitive: true),
@@ -128,6 +130,7 @@ abstract final class PermissionCatalogue {
       isSensitive: true,
     ),
     PermissionDef('admin.view_audit_log', PermissionGroup.approvalsAudit, isSensitive: true),
+    PermissionDef('reports.view', PermissionGroup.reports, isSensitive: true),
   ];
 
   static final Map<String, PermissionDef> byKey = <String, PermissionDef>{

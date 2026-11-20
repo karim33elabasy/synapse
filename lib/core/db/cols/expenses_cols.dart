@@ -32,6 +32,9 @@ abstract class ExpensesCols {
   /// The clinic day it counts on (`yyyy-MM-dd`).
   static const String spentAt = 'spent_at';
   static const String recordedBy = 'recorded_by';
+
+  /// The invoice line a lab bill is for (specs/015 R5): corrects the doctor's share openly.
+  static const String invoiceLineId = 'invoice_line_id';
 }
 
 /// `expense_templates` (specs/014): a monthly expense recorded with one tap (never by itself).

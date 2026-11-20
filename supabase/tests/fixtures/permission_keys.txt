@@ -27,3 +27,5 @@ visits.record
 doctors.absence
 expenses.record
 expenses.manage
+doctors.pay
+reports.view
