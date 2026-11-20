@@ -1,4 +1,3 @@
-import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -118,15 +117,13 @@ List<RailDestination> railDestinations({
       route: AppRoutes.settings,
       isLive: true,
     ),
-    // The design gallery is a development tool: only in debug and review builds.
-    if (DevTools.enabled)
-      const RailDestination(
-        id: 'gallery',
-        labelKey: ShellStrings.navGallery,
-        icon: AppIcons.gallery,
-        route: AppRoutes.gallery,
-        isLive: true,
-      ),
+    const RailDestination(
+      id: 'gallery',
+      labelKey: ShellStrings.navGallery,
+      icon: AppIcons.gallery,
+      route: AppRoutes.gallery,
+      isLive: true,
+    ),
   ];
 }
 

@@ -171,20 +171,8 @@ Future<void> _shoot(WidgetTester tester, Variant v, String dir) async {
     await settle(10);
   }
   await snap('desk_calling');
-  exit(0);
-  router.go('/queue');
-  await settle(10);
-  await snap('queue_calling');
-
   // The sync engine keeps the database busy after the last picture; the pictures are written.
   exit(0);
-  // ignore: dead_code
-  await tester.pumpWidget(const SizedBox());
-  await tester.pump(const Duration(seconds: 5));
-  await tester.runAsync(() async {
-    await getIt.reset();
-    await t.dispose();
-  });
 }
 
 /// Fills the clinic: the dev tools' test clinic, renamed for the market, then a busy morning.
@@ -221,11 +209,16 @@ Future<void> _seed(TestDatabase t, Variant v) async {
   // Names and phones of the market.
   final List<DbRow> doctors = await db.getAll('SELECT id FROM doctors ORDER BY created_at, id');
   for (int i = 0; i < doctors.length; i++) {
-    await _exec(db, 'UPDATE doctors SET name = ?, search_text = ? WHERE id = ?', <Object?>[
-      v.doctors[i % v.doctors.length],
-      v.doctors[i % v.doctors.length],
-      doctors[i]['id'],
-    ]);
+    await _exec(
+      db,
+      'UPDATE doctors SET title = ?, name = ?, search_text = ? WHERE id = ?',
+      <Object?>[
+        v.locale.languageCode == 'ar' ? 'د.' : 'Dr',
+        v.doctors[i % v.doctors.length],
+        v.doctors[i % v.doctors.length],
+        doctors[i]['id'],
+      ],
+    );
   }
   final List<DbRow> people = await db.getAll('SELECT id FROM contacts ORDER BY created_at, id');
   for (int i = 0; i < people.length; i++) {

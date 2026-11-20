@@ -57,3 +57,4 @@ admin/config.js
 
 # Optional VC++ redistributable for the Windows installer (downloaded, not committed)
 /windows/installer/redist/
+store-screenshots/
