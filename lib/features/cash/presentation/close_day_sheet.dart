@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
+import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -223,6 +224,8 @@ class _CloseDaySheetState extends State<CloseDaySheet> {
       line(CashStrings.reviewCashOut.tr(), view.cashOutMinor),
       line(CashStrings.reviewTransfers.tr(), -view.transfersMinor),
       DayExpensesLines(view: view, fmt: _fmt),
+      if (view.doctorPayoutsMinor != 0)
+        line(DoctorPayStrings.closingPaidToDoctors.tr(), -view.doctorPayoutsMinor),
       const Divider(),
       line(CashStrings.reviewExpected.tr(), expected, strong: true),
       line(CashStrings.reviewCounted.tr(), _counted, strong: true),

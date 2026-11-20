@@ -1,8 +1,8 @@
 import 'package:synapse/features/desk/domain/do_now.dart';
-import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_facts.dart';
 import 'package:synapse/features/guide/domain/registry/guide_triggers.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 
 /// Condition key → done, and applies-when key → shown, for one subject (specs/013 R1). Every body
 /// reads facts that already exist on the desk; nothing here queries.
@@ -64,6 +64,8 @@ abstract class GuideConditions {
         return p != null && p.now.payments > p.start.payments;
       case 'practice_ended':
         return p == null || p.ended;
+      case 'doctors_paid':
+        return f.doctorsDue == 0;
       case 'expense_recorded_this_month':
         final String template = GuideTriggers.expenseTemplateOf(s);
         return !f.dueExpenses.any((({String id, String name, int amountMinor}) e) => e.id == template);
@@ -90,6 +92,8 @@ abstract class GuideConditions {
         return f.today.waitingTotal > 0;
       case 'visits_unpaid':
         return f.attention.any((DoNowItem i) => i.kind == DoNowKind.toPay);
+      case 'doctor_pay_used':
+        return f.doctorPayUsed;
     }
     return true;
   }

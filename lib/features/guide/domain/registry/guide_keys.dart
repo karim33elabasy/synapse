@@ -62,6 +62,7 @@ abstract class GuideKeys {
     'practice_visit', //
     'practice_paid', 'practice_ended', //
     'expense_recorded_this_month',
+    'doctors_paid',
   };
 
   static bool isCondition(String k) => conditions.contains(k);
@@ -70,6 +71,7 @@ abstract class GuideKeys {
   static const Set<String> appliesWhen = <String>{
     'fee_on_arrival', 'follow_up_offered', 'reception_records', 'needs_completion', 'has_calls', //
     'patients_waiting', 'visits_unpaid', //
+    'doctor_pay_used',
   };
 
   /// What a step's button opens.
@@ -90,6 +92,7 @@ abstract class GuideKeys {
     'practice_book', //
     'practice_queue', 'practice_desk', 'practice_collect', 'start_for_real', //
     'record_expense',
+    'pay_doctors',
   };
 
   /// Named values a text can show.

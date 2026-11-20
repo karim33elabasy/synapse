@@ -1,7 +1,7 @@
 import 'package:synapse/core/approvals/domain/entities/approval_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
-import 'package:synapse/core/region/call_settings.dart';
 import 'package:synapse/core/region/call_reminders.dart';
+import 'package:synapse/core/region/call_settings.dart';
 import 'package:synapse/core/region/not_here_rule.dart';
 import 'package:synapse/core/region/patient_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
@@ -68,6 +68,7 @@ class ClinicRules {
     this.voidReasons = defaultVoidReasons,
     this.refundReasons = defaultRefundReasons,
     this.expenseReverseReasons = defaultExpenseReverseReasons,
+    this.doctorAdjustReasons = defaultDoctorAdjustReasons,
     this.callReminders = const <CallReminder>[],
     this.whenClosed = WhenClosed.recommended,
     this.notHereAfter = NotHereRule.recommended,
@@ -114,6 +115,7 @@ class ClinicRules {
       voidReasons: _list(reasons, 'void') ?? defaultVoidReasons,
       refundReasons: _list(reasons, 'refund') ?? defaultRefundReasons,
       expenseReverseReasons: _list(reasons, 'expense_reverse') ?? defaultExpenseReverseReasons,
+      doctorAdjustReasons: _list(reasons, 'doctor_adjust') ?? defaultDoctorAdjustReasons,
       callReminders: CallReminder.listFrom(settings['call_reminders']),
       whenClosed: WhenClosed.of(settings['when_closed']),
       notHereAfter: NotHereRule.of(settings['not_here_after']),
@@ -173,6 +175,14 @@ class ClinicRules {
     Reason(code: 'money_returned'),
   ];
 
+  /// Why a doctor's balance is adjusted by hand (specs/015 T044, list `doctor_adjust`).
+  static const List<Reason> defaultDoctorAdjustReasons = <Reason>[
+    Reason(code: 'bonus'),
+    Reason(code: 'penalty'),
+    Reason(code: 'correction'),
+    Reason(code: 'other'),
+  ];
+
   final String country;
   final String timezone;
   final int weekStart;
@@ -196,6 +206,9 @@ class ClinicRules {
 
   /// Why an expense is reversed (`settings.reasons.expense_reverse`, specs/014 R9).
   final List<Reason> expenseReverseReasons;
+
+  /// Why a doctor's balance is adjusted by hand (`settings.reasons.doctor_adjust`, specs/015).
+  final List<Reason> doctorAdjustReasons;
 
   /// The calls reception makes before or after a booking (`settings.call_reminders`); empty = off,
   /// and the Desk keeps its "confirm tomorrow's bookings" item.

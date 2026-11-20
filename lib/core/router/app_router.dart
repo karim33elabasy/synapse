@@ -36,6 +36,8 @@ import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/quick_expense_route.dart';
+import 'package:synapse/core/router/doctor_pay_route.dart';
+import 'package:synapse/core/router/money_routes.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
@@ -113,6 +115,7 @@ import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
 import 'package:synapse/features/expenses/presentation/quick_expense_factory.dart';
+import 'package:synapse/features/doctor_pay/presentation/doctor_pay_factory.dart';
 import 'package:synapse/features/expenses/domain/expense_filter.dart';
 import 'package:synapse/features/expenses/domain/rules/expense_rules.dart';
 import 'package:synapse/features/expenses/presentation/expenses_screen.dart';
@@ -346,6 +349,15 @@ abstract class AppRouter {
                     canOpenDay: lock && _can(context, Permission.cashManage),
                   ),
                 ),
+                RepositoryProvider<DoctorPayFactory>.value(
+                  value: buildDoctorPayFactory(
+                    member: lock ? _currentMember(context) : null,
+                    canWrite: !lock || (context.read<LicenceCubit?>()?.state.canWrite ?? true),
+                    approvals: lock && getIt.isRegistered<ApprovalAsker>()
+                        ? getIt<ApprovalAsker>()
+                        : null,
+                  ),
+                ),
                 RepositoryProvider<GlobalSearchFactory>.value(
                   value: GlobalSearchFactory(
                     () => WatchPatientsCubit(watchPatientsUsecase: getIt(), limit: 8),
@@ -494,6 +506,7 @@ abstract class AppRouter {
                             watchExpenseTemplates: getIt(),
                             watchRecordedTemplates: getIt(),
                             watchExpenseCategories: getIt(),
+                            watchDoctorBalances: getIt(),
                             now: () => getIt<ClockService>().now(),
                           );
                           return cubit;
@@ -1538,6 +1551,7 @@ abstract class AppRouter {
               path: AppRoutes.readOnly,
               pageBuilder: (_, GoRouterState s) => _page(s, const ReadOnlyPage()),
             ),
+            ...moneyRoutes(lock: lock, page: _page, member: _currentMember),
             GoRoute(
               path: AppRoutes.comingSoon,
               pageBuilder: (_, GoRouterState s) {

@@ -3989,3 +3989,160 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctor_pay.err.undo_shift` | ينفع تلغي بس العلامة اللي اتعملت باليد النهارده. | Only a mark made by hand today can be undone. |
 | `doctor_pay.err.money` | راجعي المبلغ والخصم والأقساط (من 1 لـ 24). | Check the amount, the withholding and the instalments (1 to 24). |
 | `doctor_pay.err.reason` | اكتبي السبب (لحد 200 حرف). | Write the reason (up to 200 characters). |
+| `doctor_pay.money.help` | رصيد كل دكتور من طريقة حسابه: اللي كسبه ناقص اللي اتصرف له. الصرف بيبقى من الدرج آخر الشيفت. | Each doctor's balance from their pay arrangement: what they earned, less what was paid. Pay them from the drawer at the end of the shift. |
+| `doctor_pay.money.filter_branch` | الفرع | Branch |
+| `doctor_pay.money.filter_branch_help` | بيعرض الدكاترة اللي بيشتغلوا في الفرع ده. | Shows the doctors who work in this branch. |
+| `doctor_pay.money.all_branches` | كل الفروع | All branches |
+| `doctor_pay.money.filter_due` | الدكاترة اللي ليهم فلوس بس | Only doctors with money due |
+| `doctor_pay.money.due` | المستحق النهارده | Due today |
+| `doctor_pay.money.balance` | الرصيد | Balance |
+| `doctor_pay.money.advance_left` | باقي السلفة | Advance left |
+| `doctor_pay.money.pay` | اصرفي | Pay |
+| `doctor_pay.money.statement` | كشف الحساب | Statement |
+| `doctor_pay.money.give_advance` | سلفة | Give advance |
+| `doctor_pay.money.no_plan_strip` | لسه ملهمش طريقة حساب: | No pay arrangement yet: |
+| `doctor_pay.money.set_pay` | حدّدي الحساب | Set pay |
+| `doctor_pay.money.no_plan` | مفيش طريقة حساب | No pay arrangement |
+| `doctor_pay.money.empty` | مفيش دكاترة تتعرض | No doctors to show |
+| `doctor_pay.words.percent` | {}% | {}% |
+| `doctor_pay.words.per_line` | {} للخدمة | {} a service |
+| `doctor_pay.words.per_shift` | {} للشيفت | {} a shift |
+| `doctor_pay.words.per_day` | {} في اليوم | {} a day |
+| `doctor_pay.words.per_month` | {} في الشهر | {} a month |
+| `doctor_pay.words.guarantee` | مضمون {} | at least {} |
+| `doctor_pay.pay.title` | صرف لـ {} | Pay {} |
+| `doctor_pay.pay.advance_title` | سلفة لـ {} | Advance to {} |
+| `doctor_pay.pay.amount` | المبلغ | Amount |
+| `doctor_pay.pay.amount_help` | متكتب فيه المستحق. لو زاد عن الرصيد، الزيادة بتبقى سلفة بتتخصم من اللي جاي. | Filled with what is due. Above the balance, the rest is an advance taken back from later earnings. |
+| `doctor_pay.pay.advance_amount_help` | اللي الدكتور هياخده دلوقتي، وبيتخصم من اللي هيكسبه بعدين. | What the doctor takes now; it is taken back from later earnings. |
+| `doctor_pay.pay.up_to` | الصرف لحد | Pay up to |
+| `doctor_pay.pay.up_to_help` | الصرف بيغطي الشغل لحد التاريخ ده، والمستحق بيتحسب لحده. | The payout covers the work up to this date; what is due is worked out up to it. |
+| `doctor_pay.pay.due_line` | المستحق لحد {}: {} | Due up to {}: {} |
+| `doctor_pay.pay.account` | الصرف من | Paid from |
+| `doctor_pay.pay.account_help` | درج الجهاز ده. أي حساب تاني محتاج صلاحية متابعة الفلوس. | This PC's drawer. Another account needs the permission to oversee money. |
+| `doctor_pay.pay.drawer` | درج الجهاز ده | This PC's drawer |
+| `doctor_pay.pay.cash_after` | الدرج هيبقى فيه {} بعد الصرف | The drawer will hold {} after this |
+| `doctor_pay.pay.withholding` | خصم ضريبة {}%: {} · المصروف {} | Withholding {}%: {} · Paid {} |
+| `doctor_pay.pay.advance_part` | منهم {} سلفة | {} of this is an advance |
+| `doctor_pay.pay.instalments` | تتخصم على كام شهر | Take it back over (months) |
+| `doctor_pay.pay.instalments_help` | من 1 لـ 24 شهر. الشهر اللي دخله أقل الباقي بيترحل للي بعده. | From 1 to 24 months. A month that earns less carries the rest forward. |
+| `doctor_pay.pay.needs_approval` | السلفة محتاجة موافقة المدير. | The advance needs a manager's approval. |
+| `doctor_pay.pay.save` | اصرفي {} | Pay {} |
+| `doctor_pay.pay.save_ask` | اطلبي موافقة واصرفي | Ask for approval and pay |
+| `doctor_pay.pay.advance_save` | اصرفي سلفة {} | Give advance {} |
+| `doctor_pay.pay.no_day` | درج الجهاز ده مش مفتوح. | This PC's drawer is not open. |
+| `doctor_pay.pay.no_day_hint` | الصرف من الدرج بيدخل في يومية النهارده. لازم اليوم يتفتح، أو الصرف يبقى من حساب تاني. | A payout from the drawer joins today's cash day. Open the day, or pay from another account. |
+| `doctor_pay.pay.nothing` | المبلغ لسه متكتبش. | Type the amount. |
+| `doctor_pay.pay.over_limit` | أكتر من حد الصرف {}: المالك هيشوفه للمراجعة. | Above the payout limit of {}: the owner will see it to review. |
+| `doctor_pay.pay.saved` | اتصرف {} لـ {} | Paid {} to {} |
+| `doctor_pay.pay.advance_saved` | اتصرفت سلفة {} لـ {} | Advance of {} given to {} |
+| `doctor_pay.pay.print_slip` | اطبعي الإيصال | Print slip |
+| `doctor_pay.slip.title` | إيصال صرف | Payout slip |
+| `doctor_pay.slip.paper` | الورق | Paper |
+| `doctor_pay.slip.paper_help` | A4 أو ورق الإيصال الضيق. | A4, or the narrow receipt roll. |
+| `doctor_pay.slip.a4` | A4 | A4 |
+| `doctor_pay.slip.receipt` | عرض الإيصال | Receipt width |
+| `doctor_pay.slip.language` | اللغة | Language |
+| `doctor_pay.slip.language_help` | الإيصال ممكن يبقى عربي أو إنجليزي، أيًا كانت لغة الشاشة. | The slip can be in Arabic or English, whatever the screen shows. |
+| `doctor_pay.slip.arabic` | عربي | Arabic |
+| `doctor_pay.slip.english` | إنجليزي | English |
+| `doctor_pay.slip.print` | اطبعي | Print |
+| `doctor_pay.slip.pdf` | احفظي PDF | Save PDF |
+| `doctor_pay.slip.doc_title` | صرف مستحقات دكتور | Doctor payout |
+| `doctor_pay.slip.advance_title` | سلفة دكتور | Advance to a doctor |
+| `doctor_pay.slip.doctor` | الدكتور | Doctor |
+| `doctor_pay.slip.date` | التاريخ | Date |
+| `doctor_pay.slip.up_to` | عن الشغل لحد | For the work up to |
+| `doctor_pay.slip.gross` | المبلغ | Amount |
+| `doctor_pay.slip.withheld` | خصم ضريبة | Withheld |
+| `doctor_pay.slip.net` | المصروف | Paid |
+| `doctor_pay.slip.advance` | سلفة | Advance |
+| `doctor_pay.slip.instalments` | بتتخصم على {} شهر | Taken back over {} months |
+| `doctor_pay.slip.from` | الصرف من | Paid from |
+| `doctor_pay.slip.sign_doctor` | توقيع الدكتور | Doctor's signature |
+| `doctor_pay.slip.sign_staff` | الصرف بواسطة | Paid by |
+| `doctor_pay.stmt.title` | كشف حساب · {} | Statement · {} |
+| `doctor_pay.stmt.help` | كل سطر في الفترة، والرصيد قبل وبعد. آخر سطر لازم يساوي الرصيد. | Every line of the period, with the balance before and after. The last line must equal the balance. |
+| `doctor_pay.stmt.today` | النهارده | Today |
+| `doctor_pay.stmt.week` | الأسبوع ده | This week |
+| `doctor_pay.stmt.month` | الشهر ده | This month |
+| `doctor_pay.stmt.last_month` | الشهر اللي فات | Last month |
+| `doctor_pay.stmt.custom` | فترة تانية | Custom |
+| `doctor_pay.stmt.from` | من | From |
+| `doctor_pay.stmt.from_help` | أول يوم في الكشف. | The first day of the statement. |
+| `doctor_pay.stmt.to` | لحد | To |
+| `doctor_pay.stmt.to_help` | آخر يوم في الكشف. | The last day of the statement. |
+| `doctor_pay.stmt.plans` | طريقة الحساب المستخدمة: {} | Pay arrangement used: {} |
+| `doctor_pay.stmt.plan_from` | {} من {} | {} from {} |
+| `doctor_pay.stmt.opening` | الرصيد في الأول | Opening balance |
+| `doctor_pay.stmt.closing` | الرصيد في الآخر | Closing balance |
+| `doctor_pay.stmt.still_to_come` | لسه جاي | Still to come |
+| `doctor_pay.stmt.still_to_come_help` | نصيب الدكتور من اللي لسه على المرضى، وبيتحسب لما يدفعوا. | The doctor's share of what patients still owe; it is earned when they pay. |
+| `doctor_pay.stmt.col_date` | التاريخ | Date |
+| `doctor_pay.stmt.col_what` | البيان | What |
+| `doctor_pay.stmt.col_collected` | المحصّل | Collected |
+| `doctor_pay.stmt.col_deductions` | الخصومات | Deductions |
+| `doctor_pay.stmt.col_rate` | النسبة | Rate |
+| `doctor_pay.stmt.col_amount` | المبلغ | Amount |
+| `doctor_pay.stmt.col_balance` | الرصيد | Balance |
+| `doctor_pay.kind.share` | نصيب | Share |
+| `doctor_pay.kind.take_back` | اتخصم (مرتجع) | Taken back (refund) |
+| `doctor_pay.kind.cost_adjust` | فاتورة معمل | Lab bill |
+| `doctor_pay.kind.shift` | شيفتات حضرها: {} | Shifts attended: {} |
+| `doctor_pay.kind.day` | يوم حضور | Day attended |
+| `doctor_pay.kind.month` | المبلغ الشهري ({} من {} يوم) | Monthly amount ({} of {} days) |
+| `doctor_pay.kind.top_up` | تكملة المضمون | Guarantee top-up |
+| `doctor_pay.kind.adjustment` | تعديل | Adjustment |
+| `doctor_pay.kind.payout` | صرف | Payout |
+| `doctor_pay.kind.advance` | سلفة | Advance |
+| `doctor_pay.kind.recovery` | اتخصم من السلفة: {} | Advance taken back: {} |
+| `doctor_pay.kind.reversal` | إلغاء | Reversed |
+| `doctor_pay.stmt.tot_earned` | المكسب | Earned |
+| `doctor_pay.stmt.tot_fixed` | المبالغ الثابتة | Fixed amounts |
+| `doctor_pay.stmt.tot_top_up` | تكملة المضمون | Guarantee top-ups |
+| `doctor_pay.stmt.tot_adjustments` | التعديلات | Adjustments |
+| `doctor_pay.stmt.tot_paid` | المصروف | Paid |
+| `doctor_pay.stmt.tot_withheld` | خصم الضريبة | Withheld |
+| `doctor_pay.stmt.tot_advances` | السلف | Advances |
+| `doctor_pay.stmt.tot_recovered` | المخصوم من السلفة | Advance taken back |
+| `doctor_pay.stmt.tot_advance_left` | باقي السلفة | Advance left |
+| `doctor_pay.stmt.print` | اطبعي | Print |
+| `doctor_pay.stmt.pdf` | PDF | PDF |
+| `doctor_pay.stmt.adjust` | تعديل | Adjust |
+| `doctor_pay.stmt.reverse` | إلغاء | Reverse |
+| `doctor_pay.stmt.empty` | مفيش حاجة في الفترة دي. | Nothing in this period. |
+| `doctor_pay.stmt.reversed` | اتلغى | Reversed |
+| `doctor_pay.stmt.mine` | كشف حسابي | My statement |
+| `doctor_pay.adj.title` | تعديل رصيد {} | Adjust {}'s balance |
+| `doctor_pay.adj.direction` | الاتجاه | Direction |
+| `doctor_pay.adj.direction_help` | الزيادة للدكتور (مكافأة)، والنقص بيتخصم منه (جزاء). | Plus is owed to the doctor (a bonus); minus is taken from the doctor (a penalty). |
+| `doctor_pay.adj.plus` | زيادة (+) | Add (+) |
+| `doctor_pay.adj.minus` | خصم (−) | Take off (−) |
+| `doctor_pay.adj.amount` | المبلغ | Amount |
+| `doctor_pay.adj.amount_help` | مفيش فلوس بتتحرك، الرصيد بس اللي بيتغير. | No money moves; only the balance changes. |
+| `doctor_pay.adj.reason` | السبب | Reason |
+| `doctor_pay.adj.reason_help` | من القايمة أو سبب مكتوب. بيفضل مع السطر. | Pick one from the list, or write your own. It stays with the row. |
+| `doctor_pay.adj.own_reason` | سبب مكتوب | Written reason |
+| `doctor_pay.adj.own_reason_help` | لو مفيش سبب في القايمة مناسب، لحد 200 حرف. | When none of the list fits; up to 200 characters. |
+| `doctor_pay.adj.save` | حفظ التعديل | Save adjustment |
+| `doctor_pay.adj.saved` | التعديل اتحفظ | Adjustment saved |
+| `doctor_pay.adj.no_reason` | السبب لسه متحددش. | Choose or write the reason. |
+| `doctor_pay.rev.title` | إلغاء {} | Reverse {} |
+| `doctor_pay.rev.done` | اتلغى | Reversed |
+| `doctor_pay.rev.needs_day` | لازم درج الجهاز يتفتح عشان صرف من الدرج يتلغي. | Open this PC's drawer to reverse a drawer payout. |
+| `doctor_pay.reasons.title` | أسباب تعديل رصيد دكتور | Reasons to adjust a doctor's balance |
+| `doctor_pay.reasons.help` | بتظهر لما رصيد دكتور يتعدل باليد (مكافأة، جزاء، تصحيح). | Offered when a doctor's balance is adjusted by hand (a bonus, a penalty, a correction). |
+| `doctor_pay.reasons.desc` | القايمة اللي بتظهر في تعديل كشف حساب الدكتور. | The list offered in Adjust on a doctor's statement. |
+| `doctor_pay.desk.due` | مستحق {} · اصرفي | Due {} · Pay |
+| `doctor_pay.desk.arrived` | الدكتور وصل | Doctor arrived |
+| `doctor_pay.desk.undo_arrived` | إلغاء "الدكتور وصل" | Undo "Doctor arrived" |
+| `doctor_pay.desk.arrived_done` | اتسجل إن الدكتور وصل للشيفت ده | Marked: the doctor arrived for this shift |
+| `doctor_pay.desk.menu` | حاجات تانية للدكتور | More for this doctor |
+| `doctor_pay.closing.paid_to_doctors` | المصروف للدكاترة | Paid to doctors |
+| `booking.reasons.doctor_adjust.bonus` | مكافأة | Bonus |
+| `booking.reasons.doctor_adjust.penalty` | جزاء | Penalty |
+| `booking.reasons.doctor_adjust.correction` | تصحيح | Correction |
+| `booking.reasons.doctor_adjust.other` | سبب تاني | Other |
+| `guide.steps.pay_doctors` | اصرفي للدكاترة اللي ليهم مستحقات | Pay the doctors who are due |
+| `guide.hints.pay_doctors` | فيه دكاترة ليهم مستحقات. الصرف لكل واحد من الحسابات، والمتوقع في الدرج بيقل باللي اتصرف. | Some doctors have money due. Pay each one from the Money tab; the drawer's expected cash goes down by what is paid. |
+| `doctor_pay.stmt.excel` | Excel | Excel |

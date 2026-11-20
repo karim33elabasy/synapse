@@ -44,8 +44,16 @@ class DoctorCard extends StatelessWidget {
     this.onUndoInRoom,
     this.onUndoCalled,
     this.onUndoNext,
+    this.menu,
+    this.payLine,
     super.key,
   });
+
+  /// The card's menu ("Doctor arrived" and its Undo, specs/015 T027); null shows none.
+  final Widget? menu;
+
+  /// "Due 1,450 · Pay" once the doctor's day is over (specs/015 T033); null shows none.
+  final Widget? payLine;
 
   /// "Undo last step" on the patient inside, the called one and the next one (any time today).
   final VoidCallback? onUndoInRoom;
@@ -102,9 +110,6 @@ class DoctorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final bool full = periodLoad != null && periodLoad!.$1 >= periodLoad!.$2;
-    final String roomLabel = '· ${room ?? ''}';
-    final String next = <String>[?nextTicketNo, ?nextName].join(' · ');
     return Container(
       key: ValueKey<String>('doctor_card_$doctorId'),
       padding: const EdgeInsets.all(AppSizes.s16),
@@ -113,170 +118,183 @@ class DoctorCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSizes.r12),
         border: Border.all(color: selected ? c.primary : c.border, width: selected ? 2 : 1),
       ),
+      // The pay line brings its own space above it, so a card without one keeps its height.
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSizes.s8,
-        children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Wrap(
-                  spacing: AppSizes.s8,
-                  runSpacing: AppSizes.s4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(name, style: context.type.subtitle.copyWith(color: c.textPrimary)),
-                    if (room != null && room!.isNotEmpty)
-                      Text(roomLabel, style: context.type.caption.copyWith(color: c.textSecondary)),
-                    if (ready)
-                      AppStatusChip(
-                        key: ValueKey<String>('doctor_ready_$doctorId'),
-                        label: DeskStrings.deskReady.tr(),
-                        tone: AppTone.success,
+        children: <Widget>[_main(context), ?payLine],
+      ),
+    );
+  }
+
+  Widget _main(BuildContext context) {
+    final AppColors c = context.colors;
+    final bool full = periodLoad != null && periodLoad!.$1 >= periodLoad!.$2;
+    final String roomLabel = '· ${room ?? ''}';
+    final String next = <String>[?nextTicketNo, ?nextName].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Wrap(
+                spacing: AppSizes.s8,
+                runSpacing: AppSizes.s4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  Text(name, style: context.type.subtitle.copyWith(color: c.textPrimary)),
+                  if (room != null && room!.isNotEmpty)
+                    Text(roomLabel, style: context.type.caption.copyWith(color: c.textSecondary)),
+                  if (ready)
+                    AppStatusChip(
+                      key: ValueKey<String>('doctor_ready_$doctorId'),
+                      label: DeskStrings.deskReady.tr(),
+                      tone: AppTone.success,
+                    ),
+                  if (dayStatus != null)
+                    AppStatusChip(
+                      key: ValueKey<String>('doctor_day_status_$doctorId'),
+                      label: dayStatus!.$1,
+                      tone: dayStatus!.$2,
+                    ),
+                  if (periodLoad != null)
+                    AppStatusChip(
+                      key: ValueKey<String>('doctor_load_$doctorId'),
+                      label: DeskStrings.deskPeriodLoad.tr(
+                        args: <String>['${periodLoad!.$1}', '${periodLoad!.$2}'],
                       ),
-                    if (dayStatus != null)
-                      AppStatusChip(
-                        key: ValueKey<String>('doctor_day_status_$doctorId'),
-                        label: dayStatus!.$1,
-                        tone: dayStatus!.$2,
+                      tone: full ? AppTone.warning : AppTone.neutral,
+                    ),
+                  if (openConflicts > 0)
+                    GestureDetector(
+                      onTap: onOpenConflict,
+                      child: AppStatusChip(
+                        key: ValueKey<String>('doctor_conflict_$doctorId'),
+                        label: '$openConflicts',
+                        tone: AppTone.danger,
                       ),
-                    if (periodLoad != null)
-                      AppStatusChip(
-                        key: ValueKey<String>('doctor_load_$doctorId'),
-                        label: DeskStrings.deskPeriodLoad.tr(
-                          args: <String>['${periodLoad!.$1}', '${periodLoad!.$2}'],
-                        ),
-                        tone: full ? AppTone.warning : AppTone.neutral,
-                      ),
-                    if (openConflicts > 0)
-                      GestureDetector(
-                        onTap: onOpenConflict,
-                        child: AppStatusChip(
-                          key: ValueKey<String>('doctor_conflict_$doctorId'),
-                          label: '$openConflicts',
-                          tone: AppTone.danger,
-                        ),
-                      ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-              if (onOpenDay != null)
-                AppButton(
-                  key: ValueKey<String>('doctor_day_$doctorId'),
-                  label: DeskStrings.deskCardToday.tr(),
-                  icon: AppIcons.calendar,
-                  variant: AppButtonVariant.ghost,
-                  onPressed: onOpenDay,
-                ),
-              if (onOpenQueue != null)
-                AppIconButton(
-                  key: ValueKey<String>('doctor_queue_$doctorId'),
-                  icon: AppIcons.queue,
-                  tooltip: DeskStrings.deskOpenQueue.tr(),
-                  onPressed: onOpenQueue,
-                ),
-            ],
-          ),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  inRoomName == null
-                      ? DeskStrings.deskRoomFree.tr()
-                      : '${DeskStrings.deskInRoom.tr()}: $inRoomName',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: inRoomName == null
-                      ? context.type.body.copyWith(color: c.textSecondary)
-                      : context.type.bodyStrong.copyWith(color: c.textPrimary),
-                ),
-              ),
-              if (inRoomName != null && onUndoInRoom != null)
-                _UndoButton(id: 'in_room_$doctorId', onPressed: onUndoInRoom),
-            ],
-          ),
-          if (calledName != null)
-            Wrap(
-              key: ValueKey<String>('doctor_called_$doctorId'),
-              spacing: AppSizes.s8,
-              runSpacing: AppSizes.s4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                Text(
-                  DeskStrings.deskCalledLine.tr(args: <String>[calledName!]),
-                  style: context.type.bodyStrong.copyWith(color: c.textPrimary),
-                ),
-                AppButton(
-                  key: ValueKey<String>('went_in_$doctorId'),
-                  label: DeskStrings.deskWentIn.tr(),
-                  variant: AppButtonVariant.secondary,
-                  onPressed: onWentIn,
-                ),
-                AppButton(
-                  key: ValueKey<String>('not_here_$doctorId'),
-                  label: DeskStrings.deskNotHere.tr(),
-                  variant: AppButtonVariant.ghost,
-                  onPressed: onNotHere,
-                ),
-                if (onUndoCalled != null)
-                  _UndoButton(id: 'called_$doctorId', onPressed: onUndoCalled),
-              ],
             ),
+            if (onOpenDay != null)
+              AppButton(
+                key: ValueKey<String>('doctor_day_$doctorId'),
+                label: DeskStrings.deskCardToday.tr(),
+                icon: AppIcons.calendar,
+                variant: AppButtonVariant.ghost,
+                onPressed: onOpenDay,
+              ),
+            if (onOpenQueue != null)
+              AppIconButton(
+                key: ValueKey<String>('doctor_queue_$doctorId'),
+                icon: AppIcons.queue,
+                tooltip: DeskStrings.deskOpenQueue.tr(),
+                onPressed: onOpenQueue,
+              ),
+            ?menu,
+          ],
+        ),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                inRoomName == null
+                    ? DeskStrings.deskRoomFree.tr()
+                    : '${DeskStrings.deskInRoom.tr()}: $inRoomName',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: inRoomName == null
+                    ? context.type.body.copyWith(color: c.textSecondary)
+                    : context.type.bodyStrong.copyWith(color: c.textPrimary),
+              ),
+            ),
+            if (inRoomName != null && onUndoInRoom != null)
+              _UndoButton(id: 'in_room_$doctorId', onPressed: onUndoInRoom),
+          ],
+        ),
+        if (calledName != null)
           Wrap(
-            spacing: AppSizes.s12,
+            key: ValueKey<String>('doctor_called_$doctorId'),
+            spacing: AppSizes.s8,
             runSpacing: AppSizes.s4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              if (next.isNotEmpty)
-                Text(
-                  DeskStrings.deskNext.tr(args: <String>[next]),
-                  style: context.type.caption.copyWith(color: c.textPrimary),
-                ),
-              if (next.isNotEmpty && nextCalled)
-                TicketStatusChip(
-                  key: ValueKey<String>('doctor_next_called_$doctorId'),
-                  status: TicketStatus.called,
-                ),
-              if (next.isNotEmpty && onUndoNext != null)
-                _UndoButton(id: 'next_$doctorId', onPressed: onUndoNext),
               Text(
-                DeskStrings.deskWaiting.tr(args: <String>['$waiting']),
-                style: context.type.caption.copyWith(color: c.textSecondary),
-              ),
-            ],
-          ),
-          if (waitingForServices)
-            AppStatusChip(
-              key: ValueKey<String>('doctor_services_$doctorId'),
-              label: DeskStrings.deskWaitingDoctorServices.tr(),
-              tone: AppTone.info,
-            ),
-          Row(
-            spacing: AppSizes.s8,
-            children: <Widget>[
-              Expanded(
-                child: AppButton(
-                  key: ValueKey<String>('next_in_$doctorId'),
-                  label: DeskStrings.deskCallNext.tr(),
-                  size: AppButtonSize.lg,
-                  expand: true,
-                  shortcutHint: enterHint ? 'Enter' : null,
-                  disabledReason: QueueStrings.doctorAway.tr(),
-                  onPressed: nextInBlocked ? null : onNextIn,
-                ),
+                DeskStrings.deskCalledLine.tr(args: <String>[calledName!]),
+                style: context.type.bodyStrong.copyWith(color: c.textPrimary),
               ),
               AppButton(
-                key: ValueKey<String>('out_$doctorId'),
-                label: DeskStrings.deskOut.tr(),
+                key: ValueKey<String>('went_in_$doctorId'),
+                label: DeskStrings.deskWentIn.tr(),
                 variant: AppButtonVariant.secondary,
-                size: AppButtonSize.lg,
-                onPressed: inRoomName == null ? null : onOut,
+                onPressed: onWentIn,
               ),
+              AppButton(
+                key: ValueKey<String>('not_here_$doctorId'),
+                label: DeskStrings.deskNotHere.tr(),
+                variant: AppButtonVariant.ghost,
+                onPressed: onNotHere,
+              ),
+              if (onUndoCalled != null)
+                _UndoButton(id: 'called_$doctorId', onPressed: onUndoCalled),
             ],
           ),
-        ],
-      ),
+        Wrap(
+          spacing: AppSizes.s12,
+          runSpacing: AppSizes.s4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            if (next.isNotEmpty)
+              Text(
+                DeskStrings.deskNext.tr(args: <String>[next]),
+                style: context.type.caption.copyWith(color: c.textPrimary),
+              ),
+            if (next.isNotEmpty && nextCalled)
+              TicketStatusChip(
+                key: ValueKey<String>('doctor_next_called_$doctorId'),
+                status: TicketStatus.called,
+              ),
+            if (next.isNotEmpty && onUndoNext != null)
+              _UndoButton(id: 'next_$doctorId', onPressed: onUndoNext),
+            Text(
+              DeskStrings.deskWaiting.tr(args: <String>['$waiting']),
+              style: context.type.caption.copyWith(color: c.textSecondary),
+            ),
+          ],
+        ),
+        if (waitingForServices)
+          AppStatusChip(
+            key: ValueKey<String>('doctor_services_$doctorId'),
+            label: DeskStrings.deskWaitingDoctorServices.tr(),
+            tone: AppTone.info,
+          ),
+        Row(
+          spacing: AppSizes.s8,
+          children: <Widget>[
+            Expanded(
+              child: AppButton(
+                key: ValueKey<String>('next_in_$doctorId'),
+                label: DeskStrings.deskCallNext.tr(),
+                size: AppButtonSize.lg,
+                expand: true,
+                shortcutHint: enterHint ? 'Enter' : null,
+                disabledReason: QueueStrings.doctorAway.tr(),
+                onPressed: nextInBlocked ? null : onNextIn,
+              ),
+            ),
+            AppButton(
+              key: ValueKey<String>('out_$doctorId'),
+              label: DeskStrings.deskOut.tr(),
+              variant: AppButtonVariant.secondary,
+              size: AppButtonSize.lg,
+              onPressed: inRoomName == null ? null : onOut,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

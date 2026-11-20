@@ -36,10 +36,9 @@ import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/conflicts/domain/booking_conflict.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
+import 'package:synapse/features/desk/domain/doctor_day.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
-import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
-import 'package:synapse/features/guide/presentation/next_steps_host.dart';
 import 'package:synapse/features/desk/presentation/desk_money.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/widgets/arriving_now.dart';
@@ -53,7 +52,10 @@ import 'package:synapse/features/desk/presentation/widgets/doctor_card.dart';
 import 'package:synapse/features/desk/presentation/widgets/doctor_day_sheet.dart';
 import 'package:synapse/features/desk/presentation/widgets/to_pay_block.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/day_status_look.dart';
+import 'package:synapse/features/doctor_pay/presentation/desk_doctor_pay.dart';
 import 'package:synapse/features/expenses/presentation/quick_expense_sheet.dart';
+import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
+import 'package:synapse/features/guide/presentation/next_steps_host.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
@@ -876,16 +878,19 @@ class _DeskPageState extends State<DeskPage> {
           key: const ValueKey<String>('desk_zone_doctors'),
           title: DeskStrings.deskZoneDoctors.tr(),
           icon: AppIcons.doctors,
-          child: Wrap(
-            spacing: AppSizes.s12,
-            runSpacing: AppSizes.s12,
-            children: <Widget>[
-              for (final DoctorLite d in s.doctors)
-                SizedBox(
-                  width: cardWidth.clamp(0, _cardMaxWidth).toDouble(),
-                  child: _card(s, state, d),
-                ),
-            ],
+          // What each doctor is due and today's shift marks, read once for every card (specs/015).
+          child: DoctorDuesScope(
+            child: Wrap(
+              spacing: AppSizes.s12,
+              runSpacing: AppSizes.s12,
+              children: <Widget>[
+                for (final DoctorLite d in s.doctors)
+                  SizedBox(
+                    width: cardWidth.clamp(0, _cardMaxWidth).toDouble(),
+                    child: _card(s, state, d),
+                  ),
+              ],
+            ),
           ),
         );
         final Widget workZone = _Zone(
@@ -944,6 +949,19 @@ class _DeskPageState extends State<DeskPage> {
     children: blocks,
   );
 
+  /// The doctor saw patients today and no one is inside, waiting or still booked: "Due · Pay" shows.
+  bool _dayOver(DeskSnapshot s, DeskState state, String doctorId) {
+    final List<DayRow> rows = doctorDay(s, doctorId, rule: state.settingsOf(doctorId).queueRule);
+    return rows.any((DayRow r) => r.stage == DayStage.done || r.stage == DayStage.left) &&
+        !rows.any(
+          (DayRow r) =>
+              r.stage == DayStage.inRoom ||
+              r.stage == DayStage.called ||
+              r.stage == DayStage.waiting ||
+              r.stage == DayStage.booked,
+        );
+  }
+
   Widget _card(DeskSnapshot s, DeskState state, DoctorLite d) {
     // The doctor's line as the Queue tab shows it: called first, then waiting by the doctor's rule.
     final List<TicketEntity> waiting = planOrder(s, d.id, state.settingsOf(d.id).queueRule);
@@ -991,6 +1009,8 @@ class _DeskPageState extends State<DeskPage> {
         nextInBlocked: !s.canTakeNext(d.id),
         onNextIn: () => _cubit.nextIn(d.id),
         onOut: () => _cubit.out(d.id),
+        menu: DoctorShiftMenu(doctorId: d.id),
+        payLine: DoctorDueButton(doctorId: d.id, dayOver: _dayOver(s, state, d.id)),
       ),
     );
   }

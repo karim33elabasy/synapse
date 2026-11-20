@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
+import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
@@ -101,6 +102,8 @@ abstract class ClosingPdf {
             row(CashStrings.reviewTransfers.tr(), money(-v.transfersMinor)),
             if (v.expensesMinor != 0 || v.expenses.isNotEmpty)
               row(ExpenseStrings.closingTitle.tr(), money(-v.expensesMinor)),
+            if (v.doctorPayoutsMinor != 0)
+              row(DoctorPayStrings.closingPaidToDoctors.tr(), money(-v.doctorPayoutsMinor)),
             pw.Divider(),
             row(
               CashStrings.reviewExpected.tr(),

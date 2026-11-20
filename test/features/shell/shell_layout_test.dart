@@ -37,12 +37,12 @@ void main() {
     }
   }
 
-  testWidgets('opens on Patients; Money shows coming soon with a way back', (
+  testWidgets('opens on Patients; Reports shows coming soon with a way back', (
     WidgetTester tester,
   ) async {
     await pumpApp(tester, router: AppRouter.create());
     expect(find.text('No patients yet'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('rail_money')));
+    await tester.tap(find.byKey(const ValueKey<String>('rail_reports')));
     await tester.pumpAndSettle();
     expect(find.text('This part is coming soon'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('coming_soon_back')));

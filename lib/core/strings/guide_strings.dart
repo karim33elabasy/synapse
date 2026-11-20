@@ -164,4 +164,7 @@ abstract class GuideStrings {
   static const String stepRecordExpense = 'guide.steps.record_expense';
   static const String hintRecordExpense = 'guide.hints.record_expense';
   static const String settingsNameExpenseDue = 'guide.settings.names.expense_due';
+  static const String stepPayDoctors = 'guide.steps.pay_doctors';
+  static const String hintPayDoctors = 'guide.hints.pay_doctors';
+
 }

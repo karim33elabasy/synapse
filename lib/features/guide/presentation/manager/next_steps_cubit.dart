@@ -8,12 +8,13 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
+import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
+import 'package:synapse/features/doctor_pay/domain/doctor_pay_usecases.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/statement.dart';
+import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
 import 'package:synapse/features/expenses/domain/rules/template_due.dart';
-import 'package:synapse/features/guide/domain/today_entities.dart';
-import 'package:synapse/features/guide/domain/today_usecases.dart';
-import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/guide/domain/flow_def.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_engine.dart';
@@ -22,6 +23,8 @@ import 'package:synapse/features/guide/domain/guide_repo.dart';
 import 'package:synapse/features/guide/domain/guide_settings.dart';
 import 'package:synapse/features/guide/domain/guide_usecases.dart';
 import 'package:synapse/features/guide/domain/late_doctors.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
+import 'package:synapse/features/guide/domain/today_usecases.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
@@ -72,6 +75,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
     this.watchExpenseTemplates,
     this.watchRecordedTemplates,
     this.watchExpenseCategories,
+    this.watchDoctorBalances,
     this.debounce = const Duration(milliseconds: 150),
   }) : super(const NextStepsState());
 
@@ -89,6 +93,9 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   final WatchExpenseTemplatesUsecase? watchExpenseTemplates;
   final WatchRecordedTemplatesUsecase? watchRecordedTemplates;
   final WatchExpenseCategoriesUsecase? watchExpenseCategories;
+
+  /// Every doctor's balance on a day (specs/015); without it `day_end.pay_doctors` stays hidden.
+  final WatchDoctorBalancesUsecase? watchDoctorBalances;
   final DateTime Function() now;
   final Duration debounce;
 
@@ -119,6 +126,9 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   String _recordedMonth = '';
   StreamSubscription<Object?>? _recordedSub;
   String _lang = 'ar';
+  List<DoctorBalance> _balances = const <DoctorBalance>[];
+  String _balancesDay = '';
+  StreamSubscription<Object?>? _balancesSub;
 
   /// The required steps of the shipped flows (a skip on them is refused).
   Set<String> get requiredSteps => _defs?.requiredSteps ?? const <String>{};
@@ -170,6 +180,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
       );
     }
     _watchRecorded();
+    _watchBalances();
     if (practising && watchPractice != null) {
       on<PracticeCounts>(watchPractice!(params: const NoParams()), (PracticeCounts v) {
         _practiceStart ??= v;
@@ -234,12 +245,34 @@ class NextStepsCubit extends Cubit<NextStepsState> {
     );
   }
 
+  /// Follows the day: every doctor's balance today (`yyyy-MM-dd`).
+  void _watchBalances() {
+    final WatchDoctorBalancesUsecase? w = watchDoctorBalances;
+    final String day = PayDay.of(now().toLocal());
+    if (w == null || day == _balancesDay || isClosed) {
+      return;
+    }
+    _balancesDay = day;
+    unawaited(_balancesSub?.cancel());
+    _balancesSub = w(params: day).listen(
+      (Either<Failure, List<DoctorBalance>> e) => e.fold((_) {}, (List<DoctorBalance> v) {
+        _balances = v;
+        _schedule();
+      }),
+    );
+  }
+
   List<({String id, String name, int amountMinor})> _dueExpenses(DateTime t) {
     _watchRecorded();
     return <({String id, String name, int amountMinor})>[
       for (final ExpenseTemplate x in TemplateDue.dueOf(_templates, _recordedTemplates, t.toLocal()))
         (id: x.id, name: _templateName(x), amountMinor: x.amountMinor),
     ];
+  }
+
+  int _doctorsDue() {
+    _watchBalances();
+    return _balances.where((DoctorBalance b) => b.dueMinor > 0).length;
   }
 
   String _templateName(ExpenseTemplate x) {
@@ -333,6 +366,8 @@ class NextStepsCubit extends Cubit<NextStepsState> {
           ? GuidePracticeFacts(start: _practiceStart!, now: _practiceNow, ended: _practiceEnded)
           : null,
       dueExpenses: _dueExpenses(t),
+      doctorsDue: _doctorsDue(),
+      doctorPayUsed: _balances.isNotEmpty,
       settings: _settings,
       marks: _marks,
       access: GuideAccess(
@@ -373,6 +408,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   Future<void> close() {
     _timer?.cancel();
     unawaited(_recordedSub?.cancel());
+    unawaited(_balancesSub?.cancel());
     for (final StreamSubscription<Object?> s in _subs) {
       unawaited(s.cancel());
     }

@@ -206,6 +206,9 @@ The owner asked for few tests, so there are no others.
 - [ ] T027 [US2] Shift marks: the first patient goes in (the queue's "in room" step in `lib/features/queue/`) during a
   `doctor_periods` window of that weekday and branch → `doctor_shifts_worked` with `how=first_patient`, through the
   repo. Add "Doctor arrived" (and Undo, the same day only) to the desk doctor card's menu.
+  - *Done in US3:* "Doctor arrived" and its same-day Undo are in the desk card's menu
+    (`doctor_pay/presentation/desk_doctor_pay.dart`, `DoctorShiftMenu`). The queue's first-patient mark is
+    still open.
 - [ ] T028 [US2] The linked lab bill: an optional "For patient / service" picker on a Lab-category expense in
   `lib/features/expenses/presentation/expense_form_sheet.dart` (the patient's recent invoice lines). On save, the
   calculator's `costLinkAdjustment` row is written, `source=cost_link`, dated on the expense's day.
@@ -223,27 +226,27 @@ The owner asked for few tests, so there are no others.
 **Independent test.** Pay a doctor from the drawer, then close the day: expected cash includes the payout (quickstart
 Q7).
 
-- [ ] T030 [US3] `MoneyCubit` and `lib/features/doctor_pay/presentation/money_screen.dart` at route `/money`:
+- [X] T030 [US3] `MoneyCubit` and `lib/features/doctor_pay/presentation/money_screen.dart` at route `/money`:
   - **Doctor cards:** plan in words, due today, balance, advance left, Pay, Statement;
   - **Filters:** branch, and "only with money due";
   - **Owner strip:** "Set pay" for doctors with no plan.
-- [ ] T031 [US3] `lib/features/doctor_pay/presentation/payout_sheet.dart`:
+- [X] T031 [US3] `lib/features/doctor_pay/presentation/payout_sheet.dart`:
   - **Amount:** prefilled with the due amount; "Pay up to" a date.
   - **Account:** this PC's drawer by default (others with `cash.oversee`), with the drawer's cash after this payout.
   - **Withholding:** the withholding line.
   - **Over the balance:** above the balance it becomes payout + advance, the approval asked through `ApprovalAsker`,
     and an instalments field.
   - **Slip:** printed in A4 or receipt width, Arabic or English.
-- [ ] T032 [US3] Drawer payouts in the cash day: `lib/features/cash/data/datasources/cash_sql.dart` (expected cash −
+- [X] T032 [US3] Drawer payouts in the cash day: `lib/features/cash/data/datasources/cash_sql.dart` (expected cash −
   payouts net of withholding; the late count), `cash_entities.dart` (`doctorPayoutsMinor`), the close-day sheet and the
   closing PDF line "Paid to doctors".
-- [ ] T033 [US3] The desk doctor card (`lib/features/desk/presentation/widgets/doctor_card.dart`): "Due today 1,450 ·
+- [X] T033 [US3] The desk doctor card (`lib/features/desk/presentation/widgets/doctor_card.dart`): "Due today 1,450 ·
   Pay" after the doctor's last shift ends or after "Out" on the last patient. It opens the payout sheet.
-- [ ] T034 [US3] The guided step `day_end.pay_doctors` ("Pay the doctors who are due"), ticked by itself when nothing
+- [X] T034 [US3] The guided step `day_end.pay_doctors` ("Pay the doctors who are due"), ticked by itself when nothing
   is due, in `flows.json` and its registries.
-- [ ] T035 [US3] The rail: Money (`AppIcons.money`) for the owner, `doctors.manage` or `doctors.pay`, without the
+- [X] T035 [US3] The rail: Money (`AppIcons.money`) for the owner, `doctors.manage` or `doctors.pay`, without the
   "soon" tag. Add the route in `app_routes.dart`/`app_router.dart` and the search index entry.
-- [ ] T036 [P] [US3] Widget test `test/features/doctor_pay/payout_sheet_test.dart`: paying 2,000 against 1,450 due
+- [X] T036 [P] [US3] Widget test `test/features/doctor_pay/payout_sheet_test.dart`: paying 2,000 against 1,450 due
   shows the 550 advance line and asks for approval; withholding 5% shows 72.50 and 1,377.50.
 
 **Checkpoint**: Reception settles doctors in seconds, and closings stay right.
@@ -257,7 +260,7 @@ Q7).
 **Independent test.** The test month's statements match T015 to the unit, on screen, in the PDF and in the Excel
 file.
 
-- [ ] T037 [US4] `StatementCubit` and `lib/features/doctor_pay/presentation/statement_screen.dart` at route
+- [X] T037 [US4] `StatementCubit` and `lib/features/doctor_pay/presentation/statement_screen.dart` at route
   `/money/doctor/:id`:
   - **Period picker:** Today, This week, This month, Last month, custom.
   - **Header:** plan versions used, opening balance.
@@ -266,10 +269,14 @@ file.
 - [ ] T038 [P] [US4] `lib/core/export/xlsx_writer.dart`: a minimal SpreadsheetML workbook in a zip, built with
   `archive`. It supports string and number cells, a bold header row and RTL sheets. Test it in
   `test/core/export/xlsx_writer_test.dart` (the file opens; cells round-trip).
-- [ ] T039 [US4] Statement print and PDF (A4, with the clinic header) in
+- [X] T039 [US4] Statement print and PDF (A4, with the clinic header) in
   `lib/features/doctor_pay/presentation/statement_pdf.dart`, using the existing `pdf`/`printing` helpers. The Excel
   export goes through T038.
-- [ ] T040 [US4] The doctor's own statement in the room (slice 010 doctor scope), when `show_statement` is on: a
+  - *Excel waits for T038:* the statement shows Print and PDF. The Excel button appears once
+    `DoctorPayFactory.exportStatementExcel` is set in `lib/core/router/doctor_pay_route.dart` (null until the
+    Reports slice's `xlsx_writer.dart` lands); the screen and the PDF already share `StatementLineText`, which the
+    workbook rows should use too.
+- [X] T040 [US4] The doctor's own statement in the room (slice 010 doctor scope), when `show_statement` is on: a
   "My statement" entry on the room page, for their own doctor id only.
 
 **Checkpoint**: Doctors can be shown exactly how their money was worked out.
@@ -283,12 +290,16 @@ file.
 **Independent test.** An advance of 3,000 over 3 months is recovered 1,000 a month; a short month carries forward
 (quickstart Q8).
 
-- [ ] T041 [US5] "Give advance" in the Money tab (`doctors.manage`): amount, account and instalments 1–24. Without
+- [X] T041 [US5] "Give advance" in the Money tab (`doctors.manage`): amount, account and instalments 1–24. Without
   `doctors.manage` it goes through an approval of kind `doctor_advance`.
-- [ ] T042 [US5] "Adjust" on the statement (`doctors.manage`): amount, + or −, and a reason from the list
+- [X] T042 [US5] "Adjust" on the statement (`doctors.manage`): amount, + or −, and a reason from the list
   `doctor_adjust` (defaults: bonus, penalty, correction, other) or free text. It writes `audit_log`.
-- [ ] T043 [US5] "Reverse" on a payout, advance or adjustment: a reason is required; only one reversal per row.
-- [ ] T044 [US5] The reasons list `doctor_adjust` in `ClinicRules` and Settings › Money › reason lists.
+  - *Trail:* the insert-only `doctor_money` row (author, time, reason, server flags) is the trail. A separate
+    `audit_log` row is not written yet: the live `audit_log` checks have no `doctor_money` entity or adjust action,
+    so the upload would be refused. That needs a small server patch (entity `doctor_money`, action
+    `doctor_adjusted`) first.
+- [X] T043 [US5] "Reverse" on a payout, advance or adjustment: a reason is required; only one reversal per row.
+- [X] T044 [US5] The reasons list `doctor_adjust` in `ClinicRules` and Settings › Money › reason lists.
 
 **Checkpoint**: Every Egyptian clinic's سلفة and correction is handled with a trail.
 

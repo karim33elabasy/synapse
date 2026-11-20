@@ -245,6 +245,7 @@ class CashDayView extends Equatable {
     required this.transfersMinor,
     this.expensesMinor = 0,
     this.expenses = const <DayExpense>[],
+    this.doctorPayoutsMinor = 0,
     required this.methods,
     required this.transfers,
     required this.lateCount,
@@ -266,6 +267,10 @@ class CashDayView extends Equatable {
   /// Each expense of the day, for the closing sheet and the printed report.
   final List<DayExpense> expenses;
 
+  /// Paid to doctors from the drawer (payouts and advances), net of withholding and reversals
+  /// (specs/015).
+  final int doctorPayoutsMinor;
+
   /// Every method used on the day, cash included.
   final List<MethodTotal> methods;
   final List<CashTransfer> transfers;
@@ -273,7 +278,7 @@ class CashDayView extends Equatable {
   /// Payments and transfers that reached the clinic after the day was closed.
   final int lateCount;
 
-  int get expectedMinor => day.openingMinor + cashInMinor + cashOutMinor - transfersMinor - expensesMinor;
+  int get expectedMinor => day.openingMinor + cashInMinor + cashOutMinor - transfersMinor - expensesMinor - doctorPayoutsMinor;
 
   @override
   List<Object?> get props => <Object?>[
@@ -285,6 +290,7 @@ class CashDayView extends Equatable {
     transfersMinor,
     expensesMinor,
     expenses,
+    doctorPayoutsMinor,
     methods,
     transfers,
     lateCount,

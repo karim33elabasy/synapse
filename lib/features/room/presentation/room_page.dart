@@ -14,6 +14,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/doctor_pay/presentation/my_statement_button.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
 import 'package:synapse/features/room/domain/room_view.dart';
@@ -111,9 +112,17 @@ class RoomPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(
-                  RoomStrings.roomTitle.tr(),
-                  style: context.type.headline.copyWith(color: c.textPrimary),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        RoomStrings.roomTitle.tr(),
+                        style: context.type.headline.copyWith(color: c.textPrimary),
+                      ),
+                    ),
+                    // The doctor's own statement, when their plan allows it (specs/015 T040).
+                    MyStatementButton(doctorId: cubit.doctorId),
+                  ],
                 ),
                 const SizedBox(height: AppSizes.s16),
                 const CallBarHost(),

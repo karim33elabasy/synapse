@@ -5,6 +5,7 @@ import 'package:synapse/core/strings/booking_policy_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
+import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
@@ -533,6 +534,14 @@ abstract class SettingsSearchIndex {
       trail: <String>[ExpenseStrings.settingsTitle],
       access: SettingsSearchAccess.expenses,
       keywords: <String>['إيجار', 'مرتبات', 'فواتير', 'rent', 'salaries', 'bills', 'recurring'],
+    ),
+    SettingsSearchEntry(
+      id: 'money.doctor_adjust',
+      route: AppRoutes.moneySettings,
+      labelKey: DoctorPayStrings.reasonsTitle,
+      trail: <String>[_money],
+      access: SettingsSearchAccess.clinic,
+      keywords: <String>['دكتور', 'مكافأة', 'جزاء', 'تعديل', 'doctor', 'bonus', 'penalty', 'adjust'],
     ),
     SettingsSearchEntry(
       id: 'money.cash_days',

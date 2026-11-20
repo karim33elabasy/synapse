@@ -48,6 +48,16 @@ abstract class AppRoutes {
   // Slice 006 (cash day).
   static const String cashDays = '/settings/cash-days';
 
+  // Slice 015 (doctor pay): the Money tab and a doctor's statement (`?from&to`, `yyyy-MM-dd`).
+  static const String money = '/money';
+  static const String moneyDoctor = '/money/doctor/:id';
+
+  static String moneyDoctorOf(String doctorId, {String? from, String? to}) {
+    final Map<String, String> q = <String, String>{'from': ?from, 'to': ?to};
+    final String path = '/money/doctor/$doctorId';
+    return q.isEmpty ? path : Uri(path: path, queryParameters: q).toString();
+  }
+
   // Slice 014 (clinic expenses).
   static const String expenses = '/expenses';
   static const String expensesMonth = '/expenses/month';
@@ -114,5 +124,5 @@ abstract class AppRoutes {
   ).toString();
   static String soon(String section) => '/coming-soon/$section';
 
-  static const List<String> soonSections = <String>['money', 'reports'];
+  static const List<String> soonSections = <String>['reports'];
 }

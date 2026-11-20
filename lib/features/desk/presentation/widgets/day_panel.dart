@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
+import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/strings/today_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -194,6 +195,8 @@ class MoneyCard extends StatelessWidget {
                   if (m.kind != 'cash')
                     line('${kindLabel(m.kind)} (${m.count})', fmt(m.totalMinor)),
                 if (d.expensesMinor != 0) line(ExpenseStrings.closingTitle.tr(), fmt(-d.expensesMinor)),
+                if (d.doctorPayoutsMinor != 0)
+                  line(DoctorPayStrings.closingPaidToDoctors.tr(), fmt(-d.doctorPayoutsMinor)),
                 const Divider(),
                 line(TodayStrings.moneyExpected.tr(), fmt(d.expectedMinor)),
                 if (canManage || onRecordExpense != null)

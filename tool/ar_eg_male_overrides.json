@@ -107,6 +107,30 @@
     "female": "خليكي مسجّلة",
     "male": "خليك مسجّل"
   },
+  "doctor_pay.desk.due": {
+    "female": "مستحق {} · اصرفي",
+    "male": "مستحق {} · اصرف"
+  },
+  "doctor_pay.money.pay": {
+    "female": "اصرفي",
+    "male": "اصرف"
+  },
+  "doctor_pay.money.set_pay": {
+    "female": "حدّدي الحساب",
+    "male": "حدّد الحساب"
+  },
+  "doctor_pay.pay.advance_save": {
+    "female": "اصرفي سلفة {}",
+    "male": "اصرف سلفة {}"
+  },
+  "doctor_pay.pay.save": {
+    "female": "اصرفي {}",
+    "male": "اصرف {}"
+  },
+  "doctor_pay.pay.save_ask": {
+    "female": "اطلبي موافقة واصرفي",
+    "male": "اطلب موافقة واصرف"
+  },
   "doctor_pay.preset_example.custom": {
     "female": "حدّدي كل جزء بنفسك من الإعدادات المتقدمة.",
     "male": "حدّد كل جزء بنفسك من الإعدادات المتقدمة."
@@ -262,6 +286,10 @@
   "guide.settings.offline": {
     "female": "محتاج نت. اللي غيرتيه محفوظ.",
     "male": "محتاج نت. اللي غيرته محفوظ."
+  },
+  "guide.steps.pay_doctors": {
+    "female": "اصرفي للدكاترة اللي ليهم مستحقات",
+    "male": "اصرف للدكاترة اللي ليهم مستحقات"
   },
   "money_settings.info.show_balance": {
     "female": "لما تبقى شغالة، الإيصال بيطبع كمان الباقي على المريض للعيادة بعد الدفعة دي. اقفليها لو مش عايزة المديونيات تتطبع.",

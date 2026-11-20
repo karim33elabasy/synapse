@@ -18,8 +18,8 @@ import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/utils/services_locator.dart';
-import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/presentation/billing_actions.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
@@ -247,6 +247,8 @@ class _NextStepsHostState extends State<NextStepsHost> {
       case 'start_for_real':
         _cubit.practiceEnded();
         await PracticeLauncher.startForReal();
+      case 'pay_doctors':
+        context.go(AppRoutes.money);
       case 'record_expense':
         await _recordExpense(GuideTriggers.expenseTemplateOf(s));
       case 'tick':

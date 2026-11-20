@@ -11,11 +11,17 @@ abstract class CashSql {
   /// Drawer expenses of the day, net of reversals (specs/014).
   static const String _expenses =
       'COALESCE((SELECT SUM(e.amount_minor) FROM expenses e WHERE e.cash_day_id = d.id), 0)';
+  /// Drawer doctor money of the day (specs/015): payouts and advances, the cash that left the drawer
+  /// (amount - withholding; a reversal, negative, brings back amount + withholding). As `v_cash_day`.
+  static const String _doctorPayouts =
+      'COALESCE((SELECT SUM(CASE WHEN dm.amount_minor > 0 THEN dm.amount_minor - dm.withholding_minor '
+      'ELSE dm.amount_minor + dm.withholding_minor END) FROM doctor_money dm WHERE dm.cash_day_id = d.id), 0)';
   static const String _late =
       '(CASE WHEN c.server_received_at IS NULL THEN 0 ELSE '
       '(SELECT COUNT(*) FROM payments p WHERE p.cash_day_id = d.id AND p.server_received_at > c.server_received_at) '
       '+ (SELECT COUNT(*) FROM cash_transfers t WHERE t.cash_day_id = d.id AND t.server_received_at > c.server_received_at) '
-      '+ (SELECT COUNT(*) FROM expenses e WHERE e.cash_day_id = d.id AND e.server_received_at > c.server_received_at) END)';
+      '+ (SELECT COUNT(*) FROM expenses e WHERE e.cash_day_id = d.id AND e.server_received_at > c.server_received_at) '
+      '+ (SELECT COUNT(*) FROM doctor_money dm WHERE dm.cash_day_id = d.id AND dm.server_received_at > c.server_received_at) END)';
 
   /// One row per day: the day, its device, its closing (when closed) and the three sums.
   static const String dayRows =
@@ -25,6 +31,7 @@ abstract class CashSql {
       'c.id AS closing_id, c.counted_minor, c.expected_minor AS closing_expected, c.difference_minor, '
       'c.difference_reason, c.method_totals, c.closed_by, c.closed_at, c.closed_elsewhere, '
       '$_cashIn AS cash_in, $_cashOut AS cash_out, $_transfers AS transfers, $_expenses AS expenses, '
+      '$_doctorPayouts AS doctor_payouts, '
       '$_late AS late_count '
       'FROM cash_days d LEFT JOIN devices dev ON dev.id = d.device_id '
       'LEFT JOIN members mo ON mo.id = d.opened_by '

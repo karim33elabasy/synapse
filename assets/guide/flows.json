@@ -310,6 +310,15 @@
      "applies_when": "visits_unpaid"
     },
     {
+     "key": "pay_doctors",
+     "text": "guide.steps.pay_doctors",
+     "hint": "guide.hints.pay_doctors",
+     "condition": "doctors_paid",
+     "action": "pay_doctors",
+     "needs": "doctors.pay",
+     "applies_when": "doctor_pay_used"
+    },
+    {
      "key": "count_close",
      "text": "guide.steps.count_close",
      "hint": "guide.hints.count_close",

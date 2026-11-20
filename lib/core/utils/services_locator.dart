@@ -164,8 +164,10 @@ import 'package:synapse/features/doctor_day/domain/repo/money_tasks_repo.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/absence_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
+import 'package:synapse/features/doctor_pay/data/doctor_pay_lookup_impl.dart';
 import 'package:synapse/features/doctor_pay/data/doctor_pay_repo_impl.dart';
 import 'package:synapse/features/doctor_pay/data/local_doctor_pay_datasource.dart';
+import 'package:synapse/features/doctor_pay/domain/doctor_pay_lookup.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_repo.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_usecases.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/doctor_pay_calculator.dart';
@@ -799,6 +801,14 @@ void registerDependencies({
   getIt.registerLazySingleton(() => UndoShiftUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordDoctorMoneyUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WriteEarningsUsecase(repo: getIt()));
+  // Doctor pay screens (specs/015 US3–US5): current plans, line names, shift period, print header.
+  getIt.registerLazySingleton<DoctorPayLookup>(
+    () => DoctorPayLookupImpl(db: getIt(), logo: getIt<LogoCache>()),
+  );
+  getIt.registerLazySingleton(() => WatchCurrentPlansUsecase(lookup: getIt()));
+  getIt.registerLazySingleton(() => LoadLineLabelsUsecase(lookup: getIt()));
+  getIt.registerLazySingleton(() => FindShiftPeriodUsecase(lookup: getIt()));
+  getIt.registerLazySingleton(() => LoadPayDocHeaderUsecase(lookup: getIt()));
   // Cash day (slice 006)
   getIt.registerLazySingleton<CashRepo>(
     () => CashRepoImpl(
