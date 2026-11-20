@@ -88,15 +88,22 @@ hooks:
     sqlite3:
       source: sqlite3mc
 
-# Microsoft Store package (MSIX). display_name must equal the name reserved in Partner Center
-# ("Synapse Medical", product 9PJR50P7J2P4), or the upload is refused. The Store signs it with Microsoft's own certificate for free,
-# so no code-signing certificate is bought. The Store identity is NOT kept here: CI passes it from
-# GitHub variables (MSIX_IDENTITY_NAME, MSIX_PUBLISHER, MSIX_PUBLISHER_DISPLAY_NAME), copied from
-# Partner Center › the app › Product identity. See docs/windows-release.md.
+# Microsoft Store package (MSIX), signed by the Store with Microsoft's certificate (free).
+# The identity is the app reserved in Partner Center (product 9PJR50P7J2P4, "Synapse Medical",
+# Product management › Product identity). These values are public: they are inside the package.
+# display_name must equal the reserved name, or the upload is refused. Build on a Windows PC:
+#   flutter build windows --release
+#   dart run msix:create --build-windows false
+# The file lands in build/windows/x64/runner/Release/*.msix (docs/windows-release.md).
 msix_config:
   display_name: Synapse Medical
+  identity_name: KarimElabasy.SynapseMedical
+  publisher: CN=4DC6CF97-765F-41A8-8A73-D2FD0641EAC8
+  publisher_display_name: Karim Elabasy
   logo_path: assets/images/brandkit/SYNAPSE-app-icon-1024.png
   capabilities: internetClient
   languages: ar-eg, ar-sa, en-us
   store: true
   install_certificate: false
+  # Store packages must end in .0; raise the first three numbers for every upload.
+  msix_version: 1.0.0.0

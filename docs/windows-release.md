@@ -27,6 +27,37 @@ The Store signs the MSIX package with Microsoft's own certificate, at no cost:
 - updates reach the clinics by themselves;
 - the listing can be hidden from search, so only clinics with the link install it.
 
+### Status (20 Nov 2026)
+
+Partner Center is set up as an individual developer account:
+- **App:** "Synapse Medical", product 9PJR50P7J2P4.
+- **Identity:** `KarimElabasy.SynapseMedical` / `CN=4DC6CF97-765F-41A8-8A73-D2FD0641EAC8` / `Karim Elabasy`. It is
+  now also in `pubspec.yaml` (`msix_config`), so a Windows PC builds the package with no flags.
+- **Done:** pricing (free, link only), properties and age ratings are saved.
+- **Left:** the package, the store listing, then Submit.
+
+### Build the package on a Windows PC (no CI needed)
+
+```powershell
+flutter build windows --release
+dart run msix:create --build-windows false
+```
+
+The `.msix` lands in `build\windows\x64\runner\Release\`. Upload it in Partner Center › the submission ›
+Packages. For every later upload, raise `msix_version` in `pubspec.yaml` (for example to 1.0.1.0); the last part
+must stay 0.
+
+### Privacy answers to correct before submitting
+
+The policy made on freeprivacypolicy.com does not match the app:
+- **Health data:** the app keeps patients' names, phones, birth dates, visits, diagnoses, invoices and payments. The
+  policy must say it handles health information on behalf of the clinic.
+- **Location and contacts:** the app does **not** read GPS location or the phone's contacts. Remove them.
+- **Camera:** the camera is used only to photograph a bill (expenses), on Android and iPad.
+- **Third-party providers:** the data is stored with Supabase (database and files) and synced with PowerSync. Name
+  them as service providers ("none" is wrong).
+- **E-mail:** no marketing e-mails; WhatsApp messages come in Phase 2.
+
 ### What the owner does once
 
 1. Create a free **company** developer account in Partner Center (the $99 company fee was removed in May 2026).
@@ -92,3 +123,49 @@ They are signed with the debug key for now. For Google Play:
 2. Keep it out of git; store it as a GitHub secret (base64).
 3. Add a release `signingConfig` to `android/app/build.gradle.kts`.
 4. Build `flutter build appbundle`.
+
+
+## Store listing text (paste into Partner Center › Store listings)
+
+**English: Synapse Medical**
+
+Short description: Clinic management for polyclinics in Egypt and the Gulf: patients, bookings, queue, billing,
+cash, expenses, doctor pay and reports. Works offline.
+
+Description:
+Synapse Medical runs the reception of a polyclinic from one screen.
+- Patients and families, with alerts, guardians and payers.
+- Bookings for every way a clinic works: by time, by period, by order of arrival, walk-ins.
+- The queue with patient calling by voice, in Arabic and English.
+- Visits, invoices, discounts with approval, payments, refunds and deposits.
+- The cash drawer: open, blind count, close, transfers.
+- Clinic expenses with bill photos.
+- Doctor pay: per shift, percent, percent after lab, per visit, salary + percent, or a guaranteed minimum.
+- Statements, payouts and advances.
+- Reports and a daily summary for the owner.
+- Roles and limits for every member of staff.
+
+Works without the internet and syncs when it is back. Arabic and English, right to left.
+
+**Arabic: Synapse Medical**
+
+وصف مختصر: إدارة العيادات والمجمعات الطبية في مصر والخليج: المرضى والحجز والدور والفواتير والخزنة والمصروفات
+وحسابات الدكاترة والتقارير. يعمل بدون إنترنت.
+
+الوصف:
+Synapse Medical يدير استقبال المجمع الطبي من شاشة واحدة.
+- المرضى والعائلات، مع التنبيهات وولي الأمر وجهة الدفع.
+- الحجز بكل طرق العيادات: بالمعاد، بالفترة، بأسبقية الحضور، أو من غير حجز.
+- الدور مع نداء المرضى بالصوت بالعربي والإنجليزي.
+- الكشوفات والفواتير، والخصومات بموافقة، والتحصيل والمرتجع والعربون.
+- الخزنة: فتح اليوم، العد، القفل، والتحويلات.
+- مصروفات العيادة مع صورة الفاتورة.
+- حسابات الدكاترة: بالشيفت، بالنسبة، نسبة بعد المعمل، بالكشف، مرتب ونسبة، أو حد أدنى مضمون.
+- كشوف الحساب والقبض والسلف.
+- التقارير وملخص اليوم لصاحب العيادة.
+- صلاحيات وحدود لكل موظف.
+
+يعمل بدون إنترنت ويتزامن لما النت يرجع. عربي وإنجليزي.
+
+Screenshots: at least one 1366×768 or larger, from the real app (desk, queue, a report). Search terms: clinic,
+polyclinic, dental, reception, queue, عيادة, مجمع طبي.
