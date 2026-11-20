@@ -53,6 +53,21 @@ jobs:
           name: SYNAPSE-windows
           path: SYNAPSE-windows.zip
           retention-days: 14
+      - name: Build clinic installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          New-Item -ItemType Directory -Force windows/installer/redist | Out-Null
+          Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile windows/installer/redist/vc_redist.x64.exe
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
+          & $iscc "/DAppVersion=$version" windows\installer\synapse.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SYNAPSE-windows-installer
+          path: build/installer/*.exe
+          retention-days: 14
       - name: Build review app (gallery and sample data)
         run: flutter build windows --release --dart-define=SYNAPSE_DEV_TOOLS=true
       - name: Zip review app

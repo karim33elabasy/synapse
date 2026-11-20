@@ -106,3 +106,17 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# Ship the Microsoft C++ runtime (msvcp140.dll, vcruntime140.dll,
+# vcruntime140_1.dll, ...) next to SYNAPSE.exe. flutter_windows.dll and the
+# plugin DLLs link against it dynamically, and a clean Windows install does not
+# have it, which is the classic "VCRUNTIME140.dll was not found" crash.
+# The Universal CRT is part of Windows 10/11, so it is not bundled.
+if(MSVC)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+  set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
+  include(InstallRequiredSystemLibraries)
+  install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+endif()

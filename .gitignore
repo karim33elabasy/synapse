@@ -54,3 +54,6 @@ test/goldens/failures/
 
 # Admin console connection (public values, but per deployment)
 admin/config.js
+
+# Optional VC++ redistributable for the Windows installer (downloaded, not committed)
+/windows/installer/redist/
