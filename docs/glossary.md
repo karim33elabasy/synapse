@@ -3989,3 +3989,141 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctor_pay.err.undo_shift` | ينفع تلغي بس العلامة اللي اتعملت باليد النهارده. | Only a mark made by hand today can be undone. |
 | `doctor_pay.err.money` | راجعي المبلغ والخصم والأقساط (من 1 لـ 24). | Check the amount, the withholding and the instalments (1 to 24). |
 | `doctor_pay.err.reason` | اكتبي السبب (لحد 200 حرف). | Write the reason (up to 200 characters). |
+| `doctor_pay.plan.title` | طريقة حساب الدكتور | Pay arrangement |
+| `doctor_pay.plan.help` | الدكتور ده بياخد فلوسه إزاي. اختاري طريقة جاهزة واكتبي أرقامها وبصّي على اليوم التجريبي. أي تغيير بيبدأ من تاريخ، فالشهور اللي فاتت بتفضل بحسابها القديم. | How this doctor is paid. Pick a ready way, type its numbers and check the sample day. A change starts from a date, so earlier months keep the rules they were earned under. |
+| `doctor_pay.plan.back` | رجوع لصفحة الدكتور | Back to the doctor |
+| `doctor_pay.plan.save` | حفظ طريقة الحساب | Save pay |
+| `doctor_pay.plan.saved` | طريقة الحساب اتحفظت | Pay arrangement saved |
+| `doctor_pay.plan.choose` | اختاري طريقة الحساب | Choose a way of paying |
+| `doctor_pay.plan.choose_help` | كل كارت طريقة من الطرق المعروفة في العيادات. بيسأل عن أرقامه بس، والباقي في الإعدادات المتقدمة. | Each card is a common way clinics pay doctors. It asks only for its own numbers; anything else is in Advanced. |
+| `doctor_pay.field.percent` | النسبة | Percent |
+| `doctor_pay.field.percent_help` | اكتبي نسبة الدكتور، مثلًا 50 أو 12.5. | Type the doctor's percent, for example 50 or 12.5. |
+| `doctor_pay.field.shift` | المبلغ عن الشيفت | Amount per shift |
+| `doctor_pay.field.shift_help` | بيتصرف عن كل شيفت الدكتور حضره حتى لو مفيش مرضى. شيفتين في اليوم يتحسبوا مرتين. | Paid for each shift the doctor attends, even with no patients. Two shifts in a day are paid twice. |
+| `doctor_pay.field.visit` | المبلغ عن الخدمة | Amount per service |
+| `doctor_pay.field.visit_help` | مبلغ ثابت عن كل خدمة اتدفعت، مهما كان سعرها. | A fixed amount for each service line paid, whatever its price. |
+| `doctor_pay.field.salary` | المرتب الشهري | Monthly salary |
+| `doctor_pay.field.salary_help` | بيتحسب يوم بيوم على مدار الشهر ويظهر في كشف الحساب. | Earned day by day through the month and shown on the statement. |
+| `doctor_pay.field.guarantee` | المبلغ المضمون في اليوم | Guaranteed amount per day |
+| `doctor_pay.field.guarantee_help` | في اليوم اللي الدكتور يحضره، ياخد الأعلى: المبلغ ده أو اللي النسبة جابته، مش الاتنين. | On a day the doctor attends, they get the higher of this amount and what the percent earned, never both. |
+| `doctor_pay.err.percent` | اكتبي نسبة من 0 لحد الأقصى المسموح، مثلًا 50 أو 12.5. | Type a percent from 0 to the most allowed, for example 50 or 12.5. |
+| `doctor_pay.custom.fixed` | الجزء الثابت | Fixed part |
+| `doctor_pay.custom.fixed_help` | مبلغ عن كل شيفت أو يوم حضور، أو مرتب شهري. | An amount for each shift or day attended, or a monthly salary. |
+| `doctor_pay.custom.fixed_amount` | المبلغ الثابت | Fixed amount |
+| `doctor_pay.custom.share` | نصيبه من كل خدمة | Share of each service |
+| `doctor_pay.custom.share_help` | اللي الدكتور بياخده من كل خدمة اتدفعت: نسبة أو مبلغ ثابت. | What the doctor earns on each service paid: a percent, or a fixed amount. |
+| `doctor_pay.custom.deduct_lab` | اخصم تكلفة المعمل أو الخامات قبل النسبة | Take the lab or material cost off before the percent |
+| `doctor_pay.custom.deduct_lab_help` | بيستخدم التكلفة المكتوبة على كل خدمة، أو فاتورة معمل مربوطة بالمريض. | Uses the cost set on each service, or a lab bill linked to the patient. |
+| `doctor_pay.custom.guarantee` | المبلغ المضمون | Guarantee |
+| `doctor_pay.custom.guarantee_help` | عن كل شيفت أو يوم أو شهر، الدكتور ياخد الأعلى: المضمون أو اللي اتكسب. | For each shift, day or month, the doctor gets the higher of the guarantee and what was earned. |
+| `doctor_pay.period.none` | مفيش | None |
+| `doctor_pay.period.shift` | بالشيفت | Per shift |
+| `doctor_pay.period.day` | باليوم | Per day |
+| `doctor_pay.period.month` | بالشهر | Per month |
+| `doctor_pay.share.none` | مفيش | None |
+| `doctor_pay.share.percent` | نسبة | Percent |
+| `doctor_pay.share.amount` | مبلغ ثابت | Fixed amount |
+| `doctor_pay.share.nothing` | ولا حاجة | Nothing |
+| `doctor_pay.preview.title` | يوم تجريبي | A sample day |
+| `doctor_pay.preview.help` | غيّري الأرقام علشان تشوفي الدكتور هياخد كام. الحساب هنا زي الحساب الحقيقي بالظبط. | Change the sample to see what the doctor would earn. It is worked out exactly like the real shares. |
+| `doctor_pay.sample.checkups` | عدد الكشوفات | Check-ups |
+| `doctor_pay.sample.checkups_help` | عدد الكشوفات في اليوم التجريبي. | How many check-ups in the sample day. |
+| `doctor_pay.sample.checkup_price` | سعر الكشف | Check-up price |
+| `doctor_pay.sample.help` | سعر للتجربة بس، مفيش حاجة بتتحفظ. | A made-up price for the sample; nothing is saved. |
+| `doctor_pay.sample.procedure` | سعر الإجراء | Procedure price |
+| `doctor_pay.sample.lab` | تكلفة المعمل بتاعته | Its lab cost |
+| `doctor_pay.sample.lab_help` | بتتخصم قبل النسبة لو طريقة الحساب بتخصم المعمل. | Taken off before the percent when the plan deducts the lab. |
+| `doctor_pay.sample.shifts` | الشيفتات اللي حضرها | Shifts attended |
+| `doctor_pay.sample.shifts_help` | للمبالغ اللي بالشيفت أو باليوم، وللمبلغ المضمون. | For amounts per shift or day, and for the guarantee. |
+| `doctor_pay.preview.checkups` | {} كشف بـ {} | {} check-ups at {} |
+| `doctor_pay.preview.procedure` | إجراء بـ {}، والمعمل {} | A procedure at {}, lab {} |
+| `doctor_pay.preview.fixed` | الثابت عن الشيفتات أو اليوم | Fixed for the shifts or day |
+| `doctor_pay.preview.top_up` | زيادة علشان يوصل للمضمون | Added to reach the guarantee |
+| `doctor_pay.preview.total` | الدكتور ياخد | The doctor earns |
+| `doctor_pay.preview.monthly` | وفوقهم المرتب الشهري {}، بيتحسب على مدار الشهر. | Plus the monthly salary of {}, earned through the month. |
+| `doctor_pay.advanced.title` | إعدادات متقدمة | Advanced |
+| `doctor_pay.advanced.help` | نسب مختلفة لكل خدمة أو تخصص أو فرع، ومين يشيل الخصم، ورسوم الكارت، والاستقطاع، ونصيب المساعد، والدكتور يشوف كشفه ولا لأ. | Different shares per service, category or branch, who carries a discount, card fees, withholding, the assistant's share, and whether the doctor sees their statement. |
+| `doctor_pay.advanced.show` | إظهار | Show |
+| `doctor_pay.advanced.hide` | إخفاء | Hide |
+| `doctor_pay.rules.title` | نسب مختلفة | Different shares |
+| `doctor_pay.rules.empty` | كل الخدمات بنفس النسبة. ضيفي قاعدة لخدمة أو تخصص أو فرع بيتحسب بشكل مختلف. | Every service earns the same share. Add a rule for a service, a category or a branch that earns differently. |
+| `doctor_pay.rules.add` | إضافة قاعدة | Add a rule |
+| `doctor_pay.rules.dialog_title` | نسبة مختلفة | A different share |
+| `doctor_pay.rules.scope` | على | For |
+| `doctor_pay.rules.scope_help` | القاعدة الأدق هي اللي بتتطبق: الخدمة، بعدين التخصص، بعدين الفرع، بعدين نسبة الدكتور. | The most specific rule wins: a service, then its category, then the branch, then the doctor's share. |
+| `doctor_pay.rules.scope_service` | خدمة | A service |
+| `doctor_pay.rules.scope_category` | تخصص | A category |
+| `doctor_pay.rules.scope_branch` | فرع | A branch |
+| `doctor_pay.rules.target` | أنهي واحد | Which one |
+| `doctor_pay.rules.target_help` | الخدمة أو التخصص أو الفرع اللي النسبة دي ليه. | The service, category or branch this share is for. |
+| `doctor_pay.rules.share_help` | نسبة أو مبلغ ثابت أو ولا حاجة (زي الإعادة المجانية). | A percent, a fixed amount, or nothing (for example free follow-ups). |
+| `doctor_pay.rules.why_target` | اختاري الخدمة أو التخصص أو الفرع. | Choose which service, category or branch. |
+| `doctor_pay.rules.keep` | تمام | Keep |
+| `doctor_pay.rules.remove` | شيل القاعدة | Remove |
+| `doctor_pay.discount.rule` | مين يشيل الخصم | Who carries a discount |
+| `doctor_pay.discount.rule_help` | بالمشاركة: النسبة على السعر بعد الخصم. العيادة: على السعر قبل الخصم. الدكتور: الخصم كله يتخصم من نصيبه. | Shared: the percent is on the price after the discount. Clinic: on the price before it. Doctor: the whole discount comes off the doctor's share. |
+| `doctor_pay.discount.shared` | بالمشاركة | Shared |
+| `doctor_pay.discount.clinic` | العيادة | The clinic |
+| `doctor_pay.discount.doctor` | الدكتور | The doctor |
+| `doctor_pay.basis.title` | النصيب بيتحسب إمتى | When the share is earned |
+| `doctor_pay.basis.help` | لما المريض يدفع (المعتاد)، أو أول ما الفاتورة تتعمل سواء اتدفعت أو لأ. | When the patient pays (the usual way), or as soon as the invoice is made, whether paid or not. |
+| `doctor_pay.basis.collection` | لما المريض يدفع | When the patient pays |
+| `doctor_pay.basis.production` | لما الفاتورة تتعمل | When the invoice is made |
+| `doctor_pay.card_fee` | رسوم الكارت | Card fee |
+| `doctor_pay.card_fee_help` | نسبة البنك على الدفع بالكارت، بتتخصم قبل نسبة الدكتور. لحد 10. | The bank's percent on card payments, taken off before the doctor's percent. Up to 10. |
+| `doctor_pay.withholding` | الاستقطاع | Withholding |
+| `doctor_pay.withholding_help` | نسبة بتتخصم من كل صرف (زي الضرايب). البرنامج بيطبق اللي بتكتبيه ومش بيدي نصيحة ضريبية. لحد 50. | A percent kept back from each payout (for example tax). The app applies what you type and gives no tax advice. Up to 50. |
+| `doctor_pay.assist` | لما الدكتور ده يساعد | When this doctor assists |
+| `doctor_pay.assist_help` | اللي الدكتور ده ياخده من خدمة متسجل فيها كمساعد. | What this doctor earns on a service where they are marked as the assistant. |
+| `doctor_pay.show_statement` | الدكتور يقدر يشوف كشف حسابه | The doctor may see their own statement |
+| `doctor_pay.show_statement_help` | بيظهر "كشف حسابي" في شاشة الأوضة بتاعة الدكتور، لحسابه هو بس. | Shows "My statement" on the doctor's room screen, for their own account only. |
+| `doctor_pay.from.title` | من إمتى، والنسخ القديمة | From when, and earlier versions |
+| `doctor_pay.from.help` | اليوم اللي طريقة الحساب دي بتبدأ منه. الشغل اللي قبله بيفضل بالحساب القديم. | The day this arrangement starts. Work before it keeps the arrangement it was earned under. |
+| `doctor_pay.from.date` | بتبدأ من | Starts on |
+| `doctor_pay.from.settled` | الحساب اتسوّى لحد {}، وأي تغيير يبدأ بعده. | Pay was settled up to {}; a change starts after it. |
+| `doctor_pay.backfill.since` | طبّق على الشغل من | Apply to work since |
+| `doctor_pay.backfill.help` | بيدي الدكتور نصيبه من المدفوعات من اليوم ده اللي لسه ملهاش نصيب (زي قبل ما طريقة الحساب تتحدد). عمره ما يرجع قبل آخر صرف. | Gives this doctor their shares for payments since this day that have none yet (for example before the plan was set). Never before the last payout. |
+| `doctor_pay.backfill.count` | عدّها الأول | Count them first |
+| `doctor_pay.backfill.apply` | طبّق على {} مدفوعات | Apply to {} payments |
+| `doctor_pay.backfill.found` | {} مدفوعات من {} لسه ملهاش نصيب، مجموعهم {}. | {} payments since {} have no share yet; together {}. |
+| `doctor_pay.backfill.none` | كل المدفوعات من {} ليها نصيبها خلاص. | Every payment since {} already has its share. |
+| `doctor_pay.backfill.done` | اتضاف {} نصيب. | {} shares added. |
+| `doctor_pay.history.title` | النسخ | Versions |
+| `doctor_pay.history.from` | من {}: {} | From {}: {} |
+| `doctor_pay.history.range` | من {} لـ {}: {} | {} to {}: {} |
+| `doctor_pay.why.loading` | بنقرا حساب الدكتور… | Reading the doctor's pay… |
+| `doctor_pay.why.no_right` | المالك بس أو اللي بيدير الدكاترة يقدر يغيّر الحساب. | Only the owner or a member who manages doctors can change pay. |
+| `doctor_pay.why.no_preset` | اختاري طريقة الحساب الأول. | Choose a way of paying first. |
+| `doctor_pay.why.field` | راجعي الأرقام اللي باللون الأحمر. | Check the numbers in red. |
+| `doctor_pay.words.not_set` | لسه متحددش حساب | No pay set |
+| `doctor_pay.words.per_shift` | {} في الشيفت | {} a shift |
+| `doctor_pay.words.percent` | {}% من اللي اتحصّل | {}% of what is collected |
+| `doctor_pay.words.percent_after_lab` | {}% بعد المعمل | {}% after lab |
+| `doctor_pay.words.per_visit` | {} في الكشف | {} a check-up |
+| `doctor_pay.words.salary_percent` | مرتب {} + {}% | Salary {} + {}% |
+| `doctor_pay.words.guarantee_percent` | الأعلى: {} في اليوم أو {}% | The higher of {} a day or {}% |
+| `doctor_pay.words.none` | من غير مستحقات | No pay |
+| `doctor_pay.words.custom` | طريقة مخصّصة | Custom arrangement |
+| `doctor_pay.cost.label` | تكلفة المعمل أو الخامات | Lab or material cost |
+| `doctor_pay.cost.help` | الخدمة دي عادةً بتكلّف كام معمل أو خامات. الدكتور اللي واخد نسبة بعد المعمل بتتخصم منه قبل النسبة. | What this service usually costs in lab or materials. A doctor paid a percent after lab has it taken off before the percent. |
+| `doctor_pay.cost.none` | مفيش | None |
+| `doctor_pay.cost.fixed` | مبلغ ثابت | Fixed amount |
+| `doctor_pay.cost.percent` | نسبة من السعر | Percent of the price |
+| `doctor_pay.cost.amount` | التكلفة للواحدة | Cost for one |
+| `doctor_pay.cost.amount_help` | زي سعر المعمل المعتاد للطربوش. بيتحسب مرة عن كل وحدة في الفاتورة. | For example a crown's usual lab price. Taken once for each unit on the invoice. |
+| `doctor_pay.cost.percent_field` | النسبة من السعر | Percent of the price |
+| `doctor_pay.cost.percent_help` | من السعر قبل أي خصم، مثلًا 30. | Of the price before any discount, for example 30. |
+| `doctor_pay.link.label` | لمريض / خدمة | For patient / service |
+| `doctor_pay.link.help` | خدمة المريض اللي فاتورة المعمل دي عشانها. تكلفتها بتتخصم من نصيب الدكتور بتاعها في يوم الفاتورة، والفاتورة جنبها. | The patient's service this lab bill is for. Its cost is taken off that doctor's share on the bill's day, with the bill beside it. |
+| `doctor_pay.link.none` | مش لمريض معيّن | Not for one patient |
+| `doctor_pay.assisted_by` | بمساعدة | Assisted by |
+| `doctor_pay.assisted_by_help` | دكتور تاني في الخدمة دي (مساعد أو تخدير). بياخد نصيبه حسب طريقة حسابه. | A second doctor on this service (an assistant or an anaesthetist). They earn by their own arrangement. |
+| `doctor_pay.assisted_none` | محدش | No one |
+| `doctor_pay.set_pay` | الحساب | Pay |
+| `doctor_pay.month.doctors_hint` | الأنصبة اللي اتكسبت والمبالغ الثابتة في الشهر. | Shares earned and fixed amounts of the month. |
+| `doctor_pay.month.net_after` | الصافي بعد الدكاترة | Net after doctors |
+| `doctor_pay.month.net_after_hint` | الدخل − المصاريف − أنصبة الدكاترة. | Income − expenses − doctors' shares. |
+| `guide.flows.doctor_pay_setup.title` | حدّدي كل دكتور بياخد إزاي | Set how each doctor is paid |
+| `guide.flows.doctor_pay_setup.desc` | الدكاترة اللي ملهمش طريقة حساب مش بياخدوا حاجة لحد ما تتحدد. | Doctors without a pay arrangement earn nothing until one is set. |
+| `guide.steps.set_doctor_pay` | حدّدي حساب {} دكاترة | Set the pay of {} doctors |
+| `guide.hints.set_doctor_pay` | بيفتح أول دكتور ملوش حساب. بيخلص لما كل الدكاترة اللي شغالين يبقى ليهم حساب. | Opens the first doctor with no pay set. Done when every working doctor has one. |

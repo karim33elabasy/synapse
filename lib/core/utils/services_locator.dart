@@ -166,8 +166,10 @@ import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.
 import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
 import 'package:synapse/features/doctor_pay/data/doctor_pay_repo_impl.dart';
 import 'package:synapse/features/doctor_pay/data/local_doctor_pay_datasource.dart';
+import 'package:synapse/features/doctor_pay/data/pay_links_repo_impl.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_repo.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_usecases.dart';
+import 'package:synapse/features/doctor_pay/domain/pay_links.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/doctor_pay_calculator.dart';
 import 'package:synapse/features/doctors/data/datasources/local_doctors_datasource.dart';
 import 'package:synapse/features/doctors/data/repo/doctors_repo_impl.dart';
@@ -799,6 +801,14 @@ void registerDependencies({
   getIt.registerLazySingleton(() => UndoShiftUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordDoctorMoneyUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WriteEarningsUsecase(repo: getIt()));
+  // Doctor pay links (specs/015 T023, T028, T029, T056): lab bills, backfill, month shares.
+  getIt.registerLazySingleton(() => LocalPayLinksDatasource(db: getIt(), identity: getIt()));
+  getIt.registerLazySingleton<PayLinksRepo>(() => PayLinksRepoImpl(local: getIt()));
+  getIt.registerLazySingleton(() => WatchLinkableLinesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => PreviewBackfillUsecase(repo: getIt(), pay: getIt()));
+  getIt.registerLazySingleton(() => ApplyBackfillUsecase(repo: getIt(), pay: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorsWithoutPlanUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDoctorSharesUsecase(repo: getIt()));
   // Cash day (slice 006)
   getIt.registerLazySingleton<CashRepo>(
     () => CashRepoImpl(

@@ -22,6 +22,8 @@ abstract class ServiceModel {
       presetKey: r['preset_key'] as String?,
       departmentName: r['department_name'] as String?,
       departmentColorIndex: (r['department_color'] as int?) ?? 0,
+      costKind: (r['cost_kind'] as String?) ?? 'none',
+      costValue: (r['cost_value'] as num?)?.toInt() ?? 0,
     );
   }
 }

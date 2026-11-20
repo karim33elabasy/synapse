@@ -256,6 +256,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         member: widget.member,
         createCubit: widget.createManageCubit,
         existing: s,
+        currency: _currency,
       ),
       onPrice: _prices == null ? null : _savePrice,
     );

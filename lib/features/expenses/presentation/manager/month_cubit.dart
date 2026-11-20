@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/doctor_pay/domain/pay_links.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
@@ -17,6 +18,7 @@ class MonthState extends Equatable {
     required this.month,
     this.branchId,
     this.rows = const <MonthMoneyRow>[],
+    this.shares = const <MonthMoneyRow>[],
     this.categories = const <ExpenseCategory>[],
     this.branches = const <DoctorBranchEntity>[],
     this.recordVat = false,
@@ -32,6 +34,9 @@ class MonthState extends Equatable {
 
   /// This month's and last month's money rows (the summary is worked out from them, never stored).
   final List<MonthMoneyRow> rows;
+
+  /// Doctors' shares of the same two months (specs/015 T056).
+  final List<MonthMoneyRow> shares;
   final List<ExpenseCategory> categories;
   final List<DoctorBranchEntity> branches;
   final bool recordVat;
@@ -39,8 +44,11 @@ class MonthState extends Equatable {
   final Failure? failure;
 
   /// Income, expenses by category, net and VAT for [month], with last month beside it (FR-022, FR-024).
-  MonthSummary get summary =>
-      MonthSummaryBuilder.build(month: month, rows: rows, branchId: branchId);
+  MonthSummary get summary => MonthSummaryBuilder.build(
+    month: month,
+    rows: <MonthMoneyRow>[...rows, ...shares],
+    branchId: branchId,
+  );
 
   /// Categories with money this month or last, largest first this month.
   List<String> get categoryIds {
@@ -68,6 +76,7 @@ class MonthState extends Equatable {
     String? branchId,
     bool clearBranch = false,
     List<MonthMoneyRow>? rows,
+    List<MonthMoneyRow>? shares,
     List<ExpenseCategory>? categories,
     List<DoctorBranchEntity>? branches,
     bool? recordVat,
@@ -78,6 +87,7 @@ class MonthState extends Equatable {
     month: month ?? this.month,
     branchId: clearBranch ? null : (branchId ?? this.branchId),
     rows: rows ?? this.rows,
+    shares: shares ?? this.shares,
     categories: categories ?? this.categories,
     branches: branches ?? this.branches,
     recordVat: recordVat ?? this.recordVat,
@@ -90,6 +100,7 @@ class MonthState extends Equatable {
     month,
     branchId,
     rows,
+    shares,
     categories,
     branches,
     recordVat,
@@ -106,6 +117,7 @@ class MonthCubit extends Cubit<MonthState> {
     required this.watchCategories,
     required this.watchRecordVat,
     required this.watchBranches,
+    this.watchShares,
   }) : thisMonth = DateTime(today.year, today.month),
        super(MonthState(month: DateTime(today.year, today.month)));
 
@@ -116,8 +128,12 @@ class MonthCubit extends Cubit<MonthState> {
   final WatchExpenseCategoriesUsecase watchCategories;
   final WatchRecordVatUsecase watchRecordVat;
   final WatchBranchesUsecase watchBranches;
+
+  /// Doctors' shares (specs/015); null leaves them at zero.
+  final WatchDoctorSharesUsecase? watchShares;
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
   StreamSubscription<Either<Failure, List<MonthMoneyRow>>>? _rows;
+  StreamSubscription<Either<Failure, List<MonthShare>>>? _shares;
 
   void _emit(MonthState s) {
     if (!isClosed) {
@@ -164,6 +180,27 @@ class MonthCubit extends Cubit<MonthState> {
             _emit(state.copyWith(rows: rows, loaded: true, clearFailure: true)),
       );
     });
+    unawaited(_shares?.cancel());
+    _shares = watchShares?.call(params: (fromDay: from, toDay: to)).listen((
+      Either<Failure, List<MonthShare>> r,
+    ) {
+      r.fold(
+        (_) {},
+        (List<MonthShare> v) => _emit(
+          state.copyWith(
+            shares: <MonthMoneyRow>[
+              for (final MonthShare s in v)
+                MonthMoneyRow(
+                  day: s.day,
+                  branchId: s.branchId,
+                  amountMinor: s.amountMinor,
+                  doctorShare: true,
+                ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   bool get atThisMonth => !state.month.isBefore(thisMonth);
@@ -178,6 +215,7 @@ class MonthCubit extends Cubit<MonthState> {
       state.copyWith(
         month: DateTime(m.year, m.month + by),
         rows: const <MonthMoneyRow>[],
+        shares: const <MonthMoneyRow>[],
         loaded: false,
       ),
     );
@@ -192,6 +230,7 @@ class MonthCubit extends Cubit<MonthState> {
   @override
   Future<void> close() {
     unawaited(_rows?.cancel());
+    unawaited(_shares?.cancel());
     for (final StreamSubscription<Object?> s in _subs) {
       unawaited(s.cancel());
     }

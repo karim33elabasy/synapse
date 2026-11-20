@@ -7,6 +7,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -168,6 +169,18 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               variant: AppButtonVariant.ghost,
               onPressed: () =>
                   showDoctorFollowUpDialog(context, doctor: doctor, actions: widget.actions),
+            ),
+          ),
+        // How the doctor is paid (specs/015 T023).
+        if (widget.actions.canManageDoctors)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton(
+              key: const ValueKey<String>('doctor_pay'),
+              label: DoctorPayStrings.tabPlan.tr(),
+              icon: AppIcons.wallet,
+              variant: AppButtonVariant.ghost,
+              onPressed: () => context.go(AppRoutes.doctorPayOf(doctor.id)),
             ),
           ),
         if (widget.actions.dayActions?.absence != null && widget.branchId != null) ...<Widget>[

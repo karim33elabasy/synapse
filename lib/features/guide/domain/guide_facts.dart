@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
-import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/guide_settings.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 
 /// This PC's cash day, as far as the guided steps need it.
@@ -128,6 +128,7 @@ class GuideFacts extends Equatable {
     this.lateDoctors = const <GuideLateDoctor>[],
     this.practice,
     this.dueExpenses = const <({String id, String name, int amountMinor})>[],
+    this.doctorsWithoutPlan = const <({String id, String name})>[],
     this.settings = const GuideSettings(),
     this.marks = const <String, GuideMark>{},
     this.access = const GuideAccess(),
@@ -164,6 +165,9 @@ class GuideFacts extends Equatable {
   /// Monthly expense bills due now and not recorded this month (specs/014 US4): template id, its
   /// name (item and payee) and the usual amount.
   final List<({String id, String name, int amountMinor})> dueExpenses;
+
+  /// Active doctors with no pay arrangement (specs/015 T023), by name.
+  final List<({String id, String name})> doctorsWithoutPlan;
   final GuideSettings settings;
   final Map<String, GuideMark> marks;
   final GuideAccess access;
@@ -187,6 +191,7 @@ class GuideFacts extends Equatable {
     lateDoctors,
     practice,
     dueExpenses,
+    doctorsWithoutPlan,
     settings,
     marks,
     access,

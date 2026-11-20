@@ -67,6 +67,7 @@ class ExpensesRepoImpl with RepoExecutor implements ExpensesRepo {
       templateId: d.templateId,
       approvalId: p.approvalId,
       photoPath: p.photoPath,
+      invoiceLineId: d.invoiceLineId,
     );
   });
 

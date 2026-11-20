@@ -270,7 +270,8 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
 
   void _draft(ExpenseDraft d) => _emit(state.copyWith(draft: d, failure: () => null));
 
-  void setCategory(String id) => _draft(state.draft.copyWith(categoryId: id));
+  void setCategory(String id) =>
+      _draft(state.draft.copyWith(categoryId: id, clearLine: id != state.draft.categoryId));
 
   /// A new amount; an approval for a smaller amount no longer covers it.
   void setAmount(int minor) {
@@ -286,22 +287,16 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
 
   void setAccount(String id) => _draft(state.draft.copyWith(accountId: id));
 
-  void setDate(DateTime? day) => _draft(
-    day == null
-        ? ExpenseDraft(
-            categoryId: state.draft.categoryId,
-            amountMinor: state.draft.amountMinor,
-            accountId: state.draft.accountId,
-            paidTo: state.draft.paidTo,
-            note: state.draft.note,
-            reference: state.draft.reference,
-            doctorId: state.draft.doctorId,
-            vatMinor: state.draft.vatMinor,
-            supplierTaxNo: state.draft.supplierTaxNo,
-            templateId: state.draft.templateId,
-            photoLocalPath: state.draft.photoLocalPath,
-          )
-        : state.draft.copyWith(spentAt: day),
+  void setDate(DateTime? day) =>
+      _draft(state.draft.copyWith(spentAt: day, clearSpentAt: day == null));
+
+  /// The patient's service a lab bill is for (null: none). Only a Lab item keeps it.
+  void setLinkedLine(String? id) =>
+      _draft(state.draft.copyWith(invoiceLineId: id, clearLine: id == null));
+
+  /// The chosen item is the clinic's Lab item: the bill can name the patient's service.
+  bool get isLab => state.categories.any(
+    (ExpenseCategory c) => c.id == state.draft.categoryId && c.presetKey == 'lab',
   );
 
   void setPaidTo(String v) => _draft(state.draft.copyWith(paidTo: v));
@@ -381,7 +376,9 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
       if (t != null && state.useAmountFromNow && amountChanged) {
         await saveTemplate(params: t.copyWith(amountMinor: d.amountMinor));
       }
-      _emit(state.copyWith(busy: false, savedId: id, draft: state.draft.copyWith(clearPhoto: true)));
+      _emit(
+        state.copyWith(busy: false, savedId: id, draft: state.draft.copyWith(clearPhoto: true)),
+      );
     });
   }
 

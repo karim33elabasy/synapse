@@ -160,14 +160,14 @@ The owner asked for few tests, so there are no others.
 
 **Independent test.** Set all seven presets on seven doctors. Each preview matches the test sheet (T015).
 
-- [ ] T019 [US1] `PayPlanCubit` in `lib/features/doctor_pay/presentation/manager/pay_plan_cubit.dart`. It holds:
+- [X] T019 [US1] `PayPlanCubit` in `lib/features/doctor_pay/presentation/manager/pay_plan_cubit.dart`. It holds:
   - the current version and its history;
   - the chosen preset and its fields;
   - the rules;
   - the earliest allowed date (the day after the last payout);
   - a preview recomputed through the calculator on every change;
   - save, and new version.
-- [ ] T020 [US1] `lib/features/doctor_pay/presentation/settings/pay_plan_screen.dart`. A route
+- [X] T020 [US1] `lib/features/doctor_pay/presentation/settings/pay_plan_screen.dart`. A route
   `/settings/doctors/:id/pay` (`AppRoutes.doctorPayOf`) shows, in order:
   1. the preset cards;
   2. the preset's own fields;
@@ -175,15 +175,15 @@ The owner asked for few tests, so there are no others.
   4. a folded "Advanced" section;
   5. "From date" with its guard message;
   6. the version history.
-- [ ] T021 [P] [US1] `lib/features/doctor_pay/presentation/settings/advanced_section.dart`: a rules table per
+- [X] T021 [P] [US1] `lib/features/doctor_pay/presentation/settings/advanced_section.dart`: a rules table per
   service, category or branch (add/edit/remove), who carries a discount, card fee, the basis, withholding, the
   assistant's share and "may see own statement".
-- [ ] T022 [P] [US1] The item cost field: "Lab or material cost" (none, fixed amount, or percent of the price) in the
+- [X] T022 [P] [US1] The item cost field: "Lab or material cost" (none, fixed amount, or percent of the price) in the
   service editor under `lib/features/catalog/presentation/`, saved through `merge_row`.
-- [ ] T023 [US1] Link "Pay" from the doctor's settings page and from Settings › Doctors. Add the guided step
+- [X] T023 [US1] Link "Pay" from the doctor's settings page and from Settings › Doctors. Add the guided step
   `doctor_pay_setup` ("Set how each doctor is paid", done when every active doctor has a plan) to
   `assets/guide/flows.json` and its registries (`guide_keys.dart`, `guide_facts.dart`, `guide_conditions.dart`).
-- [ ] T024 [P] [US1] Widget test `test/features/doctor_pay/pay_plan_preview_test.dart`: choosing "Percent after lab
+- [X] T024 [P] [US1] Widget test `test/features/doctor_pay/pay_plan_preview_test.dart`: choosing "Percent after lab
   50%" shows 700 for the crown with lab 600, and a date on or before the last payout disables Save with the reason.
 
 **Checkpoint**: The owner can set any doctor's pay and trust the preview.
@@ -196,20 +196,24 @@ The owner asked for few tests, so there are no others.
 
 **Independent test.** Run the T015 test month through the billing flows. The rows equal the sheet.
 
-- [ ] T025 [US2] Hook `lib/features/billing/data/datasources/local_billing_datasource.dart`.
+- [X] T025 [US2] Hook `lib/features/billing/data/datasources/local_billing_datasource.dart`.
   - **What triggers it:** in the same transaction that inserts a payment, a refund or a credit use.
   - **What it writes:** the calculator's `doctor_earnings` rows (id uuid v5 of `payment|line|role`), for lines whose
     doctor has a plan in force on the line's service date.
   - **Production basis:** write on invoice issue and reverse on void.
-- [ ] T026 [US2] Fill `invoice_lines.external_cost_minor` from the item's `cost_kind`/`cost_value` when a line is added
+- [X] T026 [US2] Fill `invoice_lines.external_cost_minor` from the item's `cost_kind`/`cost_value` when a line is added
   or its qty or price changes, in the same datasource.
-- [ ] T027 [US2] Shift marks: the first patient goes in (the queue's "in room" step in `lib/features/queue/`) during a
+- [X] T027 [US2] Shift marks: the first patient goes in (the queue's "in room" step in `lib/features/queue/`) during a
   `doctor_periods` window of that weekday and branch → `doctor_shifts_worked` with `how=first_patient`, through the
   repo. Add "Doctor arrived" (and Undo, the same day only) to the desk doctor card's menu.
-- [ ] T028 [US2] The linked lab bill: an optional "For patient / service" picker on a Lab-category expense in
+  - *As built:* the first-patient mark is written inside the queue's "went in" transaction
+    (`QueueRoomWriter._enter` → `ShiftAutoMark.firstPatientIn`). "Doctor arrived" / Undo on the desk doctor
+    card (`lib/features/desk/presentation/widgets/doctor_card.dart`) is built with US3 (T033) by the desk
+    work, through `MarkShiftUsecase` / `UndoShiftUsecase`.
+- [X] T028 [US2] The linked lab bill: an optional "For patient / service" picker on a Lab-category expense in
   `lib/features/expenses/presentation/expense_form_sheet.dart` (the patient's recent invoice lines). On save, the
   calculator's `costLinkAdjustment` row is written, `source=cost_link`, dated on the expense's day.
-- [ ] T029 [US2] "Apply to work since …" in the plan screen. It writes `source=backfill` earnings for payments since
+- [X] T029 [US2] "Apply to work since …" in the plan screen. It writes `source=backfill` earnings for payments since
   the date that have none, never before the last payout, and shows a count before writing.
 
 **Checkpoint**: Balances move by themselves as the clinic works.
@@ -341,10 +345,10 @@ of income gives the same total (quickstart Q11–Q12).
 **Independent test.** The month page shows income − expenses − doctors' shares = net (quickstart Q13). An assisted
 line pays both doctors.
 
-- [ ] T056 [US7] `lib/features/expenses/presentation/month_screen.dart` and `MonthSummaryBuilder`: replace "Doctors'
+- [X] T056 [US7] `lib/features/expenses/presentation/month_screen.dart` and `MonthSummaryBuilder`: replace "Doctors'
   shares: coming with doctor accounts" with the real figure (earnings plus period parts in the month), and net after
   it.
-- [ ] T057 [US7] "Assisted by" (optional doctor) on an invoice line in the billing line editor; it writes
+- [X] T057 [US7] "Assisted by" (optional doctor) on an invoice line in the billing line editor; it writes
   `invoice_lines.assistant_id`. The calculator then adds the assistant's row (`role=assistant`, `assist_kind`/
   `assist_value` of the assistant's plan).
 

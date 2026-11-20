@@ -8,12 +8,11 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
+import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
+import 'package:synapse/features/doctor_pay/domain/pay_links.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
 import 'package:synapse/features/expenses/domain/rules/template_due.dart';
-import 'package:synapse/features/guide/domain/today_entities.dart';
-import 'package:synapse/features/guide/domain/today_usecases.dart';
-import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/guide/domain/flow_def.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_engine.dart';
@@ -22,6 +21,8 @@ import 'package:synapse/features/guide/domain/guide_repo.dart';
 import 'package:synapse/features/guide/domain/guide_settings.dart';
 import 'package:synapse/features/guide/domain/guide_usecases.dart';
 import 'package:synapse/features/guide/domain/late_doctors.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
+import 'package:synapse/features/guide/domain/today_usecases.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
@@ -72,6 +73,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
     this.watchExpenseTemplates,
     this.watchRecordedTemplates,
     this.watchExpenseCategories,
+    this.watchDoctorsWithoutPlan,
     this.debounce = const Duration(milliseconds: 150),
   }) : super(const NextStepsState());
 
@@ -89,6 +91,9 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   final WatchExpenseTemplatesUsecase? watchExpenseTemplates;
   final WatchRecordedTemplatesUsecase? watchRecordedTemplates;
   final WatchExpenseCategoriesUsecase? watchExpenseCategories;
+
+  /// Doctors with no pay set (specs/015); without it the `doctor_pay_setup` flow stays empty.
+  final WatchDoctorsWithoutPlanUsecase? watchDoctorsWithoutPlan;
   final DateTime Function() now;
   final Duration debounce;
 
@@ -119,6 +124,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   String _recordedMonth = '';
   StreamSubscription<Object?>? _recordedSub;
   String _lang = 'ar';
+  List<UnpaidDoctor> _unpaid = const <UnpaidDoctor>[];
 
   /// The required steps of the shipped flows (a skip on them is refused).
   Set<String> get requiredSteps => _defs?.requiredSteps ?? const <String>{};
@@ -167,6 +173,12 @@ class NextStepsCubit extends Cubit<NextStepsState> {
         watchExpenseCategories!(params: const NoParams()),
         (List<ExpenseCategory> v) =>
             _categories = <String, ExpenseCategory>{for (final ExpenseCategory c in v) c.id: c},
+      );
+    }
+    if (watchDoctorsWithoutPlan != null) {
+      on<List<UnpaidDoctor>>(
+        watchDoctorsWithoutPlan!(params: const NoParams()),
+        (List<UnpaidDoctor> v) => _unpaid = v,
       );
     }
     _watchRecorded();
@@ -333,6 +345,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
           ? GuidePracticeFacts(start: _practiceStart!, now: _practiceNow, ended: _practiceEnded)
           : null,
       dueExpenses: _dueExpenses(t),
+      doctorsWithoutPlan: _unpaid,
       settings: _settings,
       marks: _marks,
       access: GuideAccess(

@@ -38,6 +38,8 @@ class ServiceEntity extends Equatable {
     this.presetKey,
     this.departmentName,
     this.departmentColorIndex = 0,
+    this.costKind = 'none',
+    this.costValue = 0,
   });
 
   /// A service for tests and gallery samples.
@@ -74,6 +76,11 @@ class ServiceEntity extends Equatable {
   final String? departmentName;
   final int departmentColorIndex;
 
+  /// The lab or material cost (specs/015 R5): `none`, `fixed` (minor units per unit) or
+  /// `percent` (basis points of the price).
+  final String costKind;
+  final int costValue;
+
   bool get needsPrice => clinicPrice == null;
 
   /// A price of zero: the service is given free of charge.
@@ -95,5 +102,7 @@ class ServiceEntity extends Equatable {
     presetKey,
     departmentName,
     departmentColorIndex,
+    costKind,
+    costValue,
   ];
 }

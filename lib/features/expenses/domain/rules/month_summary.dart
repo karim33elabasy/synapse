@@ -11,6 +11,7 @@ class MonthMoneyRow extends Equatable {
     this.categoryId,
     this.vatMinor = 0,
     this.refund = false,
+    this.doctorShare = false,
   });
 
   /// The clinic day, `yyyy-MM-dd`.
@@ -26,10 +27,22 @@ class MonthMoneyRow extends Equatable {
   final int vatMinor;
   final bool refund;
 
+  /// A doctors' share (specs/015 T056): earnings by day and branch, or a fixed part with an empty
+  /// branch (counted for the whole clinic only).
+  final bool doctorShare;
+
   bool get isExpense => categoryId != null;
 
   @override
-  List<Object?> get props => <Object?>[day, branchId, amountMinor, categoryId, vatMinor, refund];
+  List<Object?> get props => <Object?>[
+    day,
+    branchId,
+    amountMinor,
+    categoryId,
+    vatMinor,
+    refund,
+    doctorShare,
+  ];
 }
 
 /// Builds the month page's figures (specs/014 FR-022, FR-024): worked out from rows, never stored.
@@ -45,12 +58,18 @@ abstract class MonthSummaryBuilder {
       int payments = 0;
       int refunds = 0;
       int vat = 0;
+      int doctors = 0;
       final Map<String, int> byCategory = <String, int>{};
       for (final MonthMoneyRow r in rows) {
         if (!r.day.startsWith(prefix) || (branchId != null && r.branchId != branchId)) {
           continue;
         }
-        if (r.isExpense) {
+        if (r.doctorShare) {
+          // A fixed part has no branch: it belongs to the whole clinic.
+          if (branchId == null || r.branchId.isNotEmpty) {
+            doctors += r.amountMinor;
+          }
+        } else if (r.isExpense) {
           byCategory[r.categoryId!] = (byCategory[r.categoryId!] ?? 0) + r.amountMinor;
           vat += r.amountMinor < 0 ? -r.vatMinor : r.vatMinor;
         } else if (r.refund) {
@@ -66,6 +85,7 @@ abstract class MonthSummaryBuilder {
         refundsMinor: refunds,
         byCategory: byCategory,
         vatMinor: vat,
+        doctorsMinor: doctors,
       );
     }
 
@@ -80,6 +100,7 @@ abstract class MonthSummaryBuilder {
       refundsMinor: current.refundsMinor,
       byCategory: current.byCategory,
       vatMinor: current.vatMinor,
+      doctorsMinor: current.doctorsMinor,
       previous: prev,
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
@@ -98,16 +99,24 @@ class MonthScreen extends StatelessWidget {
                 lastMinor: last?.expensesMinor ?? 0,
                 currency: code,
               ),
+              // Doctors' shares (specs/015 T056): earnings and fixed parts of the month.
+              _FigureCard(
+                key: const ValueKey<String>('month_doctors'),
+                label: ExpenseStrings.monthDoctors.tr(),
+                hint: DoctorPayStrings.monthDoctorsHint.tr(),
+                minor: sum.doctorsMinor,
+                lastMinor: last?.doctorsMinor ?? 0,
+                currency: code,
+              ),
               _FigureCard(
                 key: const ValueKey<String>('month_net'),
-                label: ExpenseStrings.monthNet.tr(),
-                hint: ExpenseStrings.monthNetHint.tr(),
+                label: DoctorPayStrings.monthNetAfter.tr(),
+                hint: DoctorPayStrings.monthNetAfterHint.tr(),
                 minor: sum.netMinor,
                 lastMinor: last?.netMinor ?? 0,
                 currency: code,
                 signed: true,
               ),
-              const _DoctorsCard(),
               if (s.recordVat)
                 _FigureCard(
                   key: const ValueKey<String>('month_vat'),
@@ -277,37 +286,6 @@ class _FigureCard extends StatelessWidget {
                 style: t.numeric(t.caption).copyWith(color: c.textMuted),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Doctors' shares come with slice 015: said plainly, so the net is not read as profit after doctors.
-class _DoctorsCard extends StatelessWidget {
-  const _DoctorsCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors c = context.colors;
-    final AppTypography t = context.type;
-    return Container(
-      key: const ValueKey<String>('month_doctors'),
-      padding: const EdgeInsets.all(AppSizes.s20),
-      decoration: BoxDecoration(
-        color: c.surfaceSunken,
-        borderRadius: BorderRadius.circular(AppSizes.r12),
-        border: Border.all(color: c.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSizes.s4,
-        children: <Widget>[
-          Text(ExpenseStrings.monthDoctors.tr(), style: t.label.copyWith(color: c.textMuted)),
-          Text(
-            ExpenseStrings.monthDoctorsSoon.tr(),
-            style: t.subtitle.copyWith(color: c.textMuted),
           ),
         ],
       ),

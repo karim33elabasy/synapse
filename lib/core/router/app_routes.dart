@@ -89,6 +89,11 @@ abstract class AppRoutes {
   /// The doctor's page opened on Working hours (the week).
   static String doctorHoursOf(String id) => '/doctors/$id?tab=hours';
 
+  /// One doctor's pay arrangement (specs/015 US1).
+  static const String doctorPay = '/settings/doctors/:id/pay';
+
+  static String doctorPayOf(String id) => '/settings/doctors/$id/pay';
+
   static String doctorAbsenceOf(String absenceId, {bool calls = false}) =>
       '/doctors/absences/$absenceId${calls ? '?calls=1' : ''}';
   static const String thisPc = '/settings/this-pc';

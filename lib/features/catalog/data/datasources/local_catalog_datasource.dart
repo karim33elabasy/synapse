@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/catalog_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -431,6 +432,9 @@ class LocalCatalogDatasource {
         'code': _code(params.code),
         'duration_min': params.durationMin,
         'search_text': searchable,
+        if (params.costKind != null) CatalogItemsCols.costKind: params.costKind,
+        if (params.costKind != null)
+          CatalogItemsCols.costValue: params.costKind == 'none' ? 0 : params.costValue,
       };
 
       if (id == null) {
