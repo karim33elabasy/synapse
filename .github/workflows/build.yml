@@ -1,6 +1,6 @@
 # Analyses, tests and builds SYNAPSE on every push.
 # Artifacts: SYNAPSE-windows (clinic build), SYNAPSE-windows-installer, SYNAPSE-msix-store (when the
-# Store identity variables are set), SYNAPSE-android-apks, and SYNAPSE-windows-review (adds the design
+# Store identity variables are set), SYNAPSE-android-apks (on request), and SYNAPSE-windows-review (adds the design
 # gallery and sample-data tools). Download them from the run's page under "Artifacts".
 name: Build
 
@@ -9,6 +9,11 @@ on:
     branches: ['**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      android:
+        description: Also build the Android APKs
+        type: boolean
+        default: false
 
 concurrency:
   group: build-${{ github.ref }}
@@ -92,8 +97,10 @@ jobs:
           path: SYNAPSE-windows-review.zip
           retention-days: 14
 
+  # Android is built only on request (Run workflow › "Also build the Android APKs").
   android:
     name: Android app
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.android }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
