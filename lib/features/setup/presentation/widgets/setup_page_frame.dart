@@ -70,12 +70,13 @@ class SetupPageFrame extends StatelessWidget {
               if (!finish && !status.reviewMode)
                 AppStatusChip(
                   key: ValueKey<String>('setup_state_${page.wire}'),
-                  label: (done
-                          ? SetupStrings.done
-                          : page.required
-                          ? SetupStrings.toDo
-                          : SetupStrings.wizOptionalTag)
-                      .tr(),
+                  label:
+                      (done
+                              ? SetupStrings.done
+                              : page.required
+                              ? SetupStrings.toDo
+                              : SetupStrings.wizOptionalTag)
+                          .tr(),
                   tone: done ? AppTone.success : AppTone.neutral,
                   icon: done ? AppIcons.check : null,
                 ),
@@ -113,7 +114,10 @@ class _RecommendedNote extends StatelessWidget {
     return Container(
       key: const ValueKey<String>('setup_recommended'),
       padding: const EdgeInsets.all(AppSizes.s12),
-      decoration: BoxDecoration(color: c.primarySoft, borderRadius: BorderRadius.circular(AppSizes.r8)),
+      decoration: BoxDecoration(
+        color: c.primarySoft,
+        borderRadius: BorderRadius.circular(AppSizes.r8),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSizes.s8,
@@ -171,8 +175,14 @@ class SetupStepper extends StatelessWidget {
               height: AppSizes.s8,
               child: Row(
                 children: <Widget>[
-                  Expanded(flex: at + 1, child: ColoredBox(color: c.primary)),
-                  Expanded(flex: pages.length - at - 1, child: ColoredBox(color: c.surfaceSunken)),
+                  Expanded(
+                    flex: at + 1,
+                    child: ColoredBox(color: c.primary),
+                  ),
+                  Expanded(
+                    flex: pages.length - at - 1,
+                    child: ColoredBox(color: c.surfaceSunken),
+                  ),
                 ],
               ),
             ),
@@ -217,7 +227,9 @@ class _StepChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: done ? SetupStrings.stepDoneLabel.tr(args: <String>['$number', name]) : '$number. $name',
+      label: done
+          ? SetupStrings.stepDoneLabel.tr(args: <String>['$number', name])
+          : '$number. $name',
       child: AppChip(
         key: ValueKey<String>('setup_step_${page.wire}${done ? '_done' : ''}'),
         label: '$number. $name',
@@ -253,7 +265,9 @@ class SetupFooter extends StatelessWidget {
     final AppColors c = context.colors;
     return Container(
       padding: const EdgeInsetsDirectional.only(top: AppSizes.s12),
-      decoration: BoxDecoration(border: BorderDirectional(top: BorderSide(color: c.border))),
+      decoration: BoxDecoration(
+        border: BorderDirectional(top: BorderSide(color: c.border)),
+      ),
       child: Row(
         spacing: AppSizes.s12,
         children: <Widget>[

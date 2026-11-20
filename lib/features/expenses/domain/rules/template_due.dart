@@ -34,12 +34,19 @@ abstract class TemplateDue {
   }
 
   /// The templates due on [today], most late first; [recorded] holds the ids recorded this month.
-  static List<ExpenseTemplate> dueOf(List<ExpenseTemplate> all, Set<String> recorded, DateTime today) =>
+  static List<ExpenseTemplate> dueOf(
+    List<ExpenseTemplate> all,
+    Set<String> recorded,
+    DateTime today,
+  ) =>
       <ExpenseTemplate>[
         for (final ExpenseTemplate t in all)
           if (isDue(t, today: today, recordedThisMonth: recorded.contains(t.id))) t,
-      ]..sort((ExpenseTemplate a, ExpenseTemplate b) => daysLate(b, today).compareTo(daysLate(a, today)));
+      ]..sort(
+        (ExpenseTemplate a, ExpenseTemplate b) => daysLate(b, today).compareTo(daysLate(a, today)),
+      );
 
   /// `yyyy-MM` of [d], the month key the recorded-templates query takes.
-  static String monthKey(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}';
+  static String monthKey(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}';
 }

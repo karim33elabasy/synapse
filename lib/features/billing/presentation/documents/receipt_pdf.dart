@@ -95,10 +95,15 @@ abstract class ReceiptPdf {
                 if (PracticeSandbox.active.value)
                   pw.Container(
                     padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.orange800, width: 2)),
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: PdfColors.orange800, width: 2),
+                    ),
                     child: pw.Text(
                       SetupStrings.practiceReceipt.tr(),
-                      style: const PdfStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.orange800),
+                      style: const PdfStyle(
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.orange800,
+                      ),
                     ),
                   ),
               ],

@@ -48,5 +48,14 @@ class AlertEntity extends Equatable {
   );
 
   @override
-  List<Object?> get props => <Object?>[id, titleKey, bodyKey, createdAt, isRead, titleArgs, bodyArgs, route];
+  List<Object?> get props => <Object?>[
+    id,
+    titleKey,
+    bodyKey,
+    createdAt,
+    isRead,
+    titleArgs,
+    bodyArgs,
+    route,
+  ];
 }

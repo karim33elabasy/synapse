@@ -77,10 +77,8 @@ class _ToastView extends StatefulWidget {
 
 class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMixin {
   // The controller is the toast's lifetime: fade in, stay, fade out.
-  late final AnimationController _life = AnimationController(
-    vsync: this,
-    duration: widget.duration,
-  )..forward().whenComplete(widget.onDone);
+  late final AnimationController _life = AnimationController(vsync: this, duration: widget.duration)
+    ..forward().whenComplete(widget.onDone);
 
   @override
   void dispose() {

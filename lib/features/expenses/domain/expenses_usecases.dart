@@ -13,7 +13,8 @@ class WatchExpenseCategoriesUsecase extends StreamUsecase<List<ExpenseCategory>,
   final ExpensesRepo repo;
 
   @override
-  Stream<Either<Failure, List<ExpenseCategory>>> call({required NoParams params}) => repo.watchCategories();
+  Stream<Either<Failure, List<ExpenseCategory>>> call({required NoParams params}) =>
+      repo.watchCategories();
 }
 
 /// Adds or changes a category (name 1–40 characters in at least one language).
@@ -28,7 +29,9 @@ class SaveExpenseCategoryUsecase extends MainUsecase<Unit, ExpenseCategory> {
     final String en = params.nameEn.trim();
     if ((ar.isEmpty && en.isEmpty) || ar.length > 40 || en.length > 40) {
       return Future<Either<Failure, Unit>>.value(
-        const Left<Failure, Unit>(ValidationFailure(field: 'name', messageKey: 'expenses.err.category_name')),
+        const Left<Failure, Unit>(
+          ValidationFailure(field: 'name', messageKey: 'expenses.err.category_name'),
+        ),
       );
     }
     return repo.saveCategory(params);
@@ -41,7 +44,8 @@ class ReorderExpenseCategoriesUsecase extends MainUsecase<Unit, List<String>> {
   final ExpensesRepo repo;
 
   @override
-  Future<Either<Failure, Unit>> call({required List<String> params}) => repo.reorderCategories(params);
+  Future<Either<Failure, Unit>> call({required List<String> params}) =>
+      repo.reorderCategories(params);
 }
 
 class WatchExpenseAccountsUsecase extends StreamUsecase<List<ExpenseAccount>, NoParams> {
@@ -50,17 +54,20 @@ class WatchExpenseAccountsUsecase extends StreamUsecase<List<ExpenseAccount>, No
   final ExpensesRepo repo;
 
   @override
-  Stream<Either<Failure, List<ExpenseAccount>>> call({required NoParams params}) => repo.watchAccounts();
+  Stream<Either<Failure, List<ExpenseAccount>>> call({required NoParams params}) =>
+      repo.watchAccounts();
 }
 
 /// This PC's open cash day and its drawer (null when closed).
-class WatchOpenExpenseDayUsecase extends StreamUsecase<({String dayId, String accountId})?, NoParams> {
+class WatchOpenExpenseDayUsecase
+    extends StreamUsecase<({String dayId, String accountId})?, NoParams> {
   const WatchOpenExpenseDayUsecase({required this.repo});
 
   final ExpensesRepo repo;
 
   @override
-  Stream<Either<Failure, ({String dayId, String accountId})?>> call({required NoParams params}) => repo.watchOpenDay();
+  Stream<Either<Failure, ({String dayId, String accountId})?>> call({required NoParams params}) =>
+      repo.watchOpenDay();
 }
 
 class WatchExpensesUsecase extends StreamUsecase<List<Expense>, ExpenseFilter> {
@@ -69,7 +76,8 @@ class WatchExpensesUsecase extends StreamUsecase<List<Expense>, ExpenseFilter> {
   final ExpensesRepo repo;
 
   @override
-  Stream<Either<Failure, List<Expense>>> call({required ExpenseFilter params}) => repo.watchExpenses(params);
+  Stream<Either<Failure, List<Expense>>> call({required ExpenseFilter params}) =>
+      repo.watchExpenses(params);
 }
 
 /// Records one expense. The presentation checks `ExpenseRules.problem` first; this keeps the
@@ -84,12 +92,16 @@ class RecordExpenseUsecase extends MainUsecase<String, RecordExpenseParams> {
     final ExpenseDraft d = params.draft;
     if (d.categoryId == null || d.accountId == null || d.amountMinor <= 0) {
       return Future<Either<Failure, String>>.value(
-        const Left<Failure, String>(ValidationFailure(field: 'expense', messageKey: 'expenses.err.incomplete')),
+        const Left<Failure, String>(
+          ValidationFailure(field: 'expense', messageKey: 'expenses.err.incomplete'),
+        ),
       );
     }
     if (params.accountIsDrawer && params.cashDayId == null) {
       return Future<Either<Failure, String>>.value(
-        const Left<Failure, String>(ValidationFailure(field: 'account', messageKey: 'expenses.err.no_open_day')),
+        const Left<Failure, String>(
+          ValidationFailure(field: 'account', messageKey: 'expenses.err.no_open_day'),
+        ),
       );
     }
     return repo.record(params);
@@ -107,12 +119,16 @@ class ReverseExpenseUsecase extends MainUsecase<String, ReverseExpenseParams> {
     final String reason = params.reason.trim();
     if (reason.isEmpty || reason.length > 200) {
       return Future<Either<Failure, String>>.value(
-        const Left<Failure, String>(ValidationFailure(field: 'reason', messageKey: 'expenses.err.reason')),
+        const Left<Failure, String>(
+          ValidationFailure(field: 'reason', messageKey: 'expenses.err.reason'),
+        ),
       );
     }
     if (params.expense.isReversal || params.expense.isReversed) {
       return Future<Either<Failure, String>>.value(
-        const Left<Failure, String>(ValidationFailure(field: 'expense', messageKey: 'expenses.err.already_reversed')),
+        const Left<Failure, String>(
+          ValidationFailure(field: 'expense', messageKey: 'expenses.err.already_reversed'),
+        ),
       );
     }
     return repo.reverse(params);
@@ -134,7 +150,8 @@ class MyCategoryUseUsecase extends MainUsecase<Map<String, int>, NoParams> {
   final ExpensesRepo repo;
 
   @override
-  Future<Either<Failure, Map<String, int>>> call({required NoParams params}) => repo.myCategoryUse();
+  Future<Either<Failure, Map<String, int>>> call({required NoParams params}) =>
+      repo.myCategoryUse();
 }
 
 class WatchExpenseTemplatesUsecase extends StreamUsecase<List<ExpenseTemplate>, NoParams> {
@@ -143,7 +160,8 @@ class WatchExpenseTemplatesUsecase extends StreamUsecase<List<ExpenseTemplate>, 
   final ExpensesRepo repo;
 
   @override
-  Stream<Either<Failure, List<ExpenseTemplate>>> call({required NoParams params}) => repo.watchTemplates();
+  Stream<Either<Failure, List<ExpenseTemplate>>> call({required NoParams params}) =>
+      repo.watchTemplates();
 }
 
 /// Template ids already recorded in a month (`yyyy-MM`).
@@ -153,7 +171,8 @@ class WatchRecordedTemplatesUsecase extends StreamUsecase<Set<String>, String> {
   final ExpensesRepo repo;
 
   @override
-  Stream<Either<Failure, Set<String>>> call({required String params}) => repo.watchRecordedTemplates(params);
+  Stream<Either<Failure, Set<String>>> call({required String params}) =>
+      repo.watchRecordedTemplates(params);
 }
 
 class SaveExpenseTemplateUsecase extends MainUsecase<Unit, ExpenseTemplate> {
@@ -163,14 +182,17 @@ class SaveExpenseTemplateUsecase extends MainUsecase<Unit, ExpenseTemplate> {
 
   @override
   Future<Either<Failure, Unit>> call({required ExpenseTemplate params}) {
-    final bool ok = params.amountMinor > 0 &&
+    final bool ok =
+        params.amountMinor > 0 &&
         params.dayOfMonth >= 0 &&
         params.dayOfMonth <= 28 &&
         (params.paidTo ?? '').trim().length <= 80 &&
         (params.note ?? '').trim().length <= 300;
     if (!ok) {
       return Future<Either<Failure, Unit>>.value(
-        const Left<Failure, Unit>(ValidationFailure(field: 'template', messageKey: 'expenses.err.template')),
+        const Left<Failure, Unit>(
+          ValidationFailure(field: 'template', messageKey: 'expenses.err.template'),
+        ),
       );
     }
     return repo.saveTemplate(params);
@@ -178,14 +200,16 @@ class SaveExpenseTemplateUsecase extends MainUsecase<Unit, ExpenseTemplate> {
 }
 
 /// The month page's rows between two clinic days.
-class WatchMonthRowsUsecase extends StreamUsecase<List<MonthMoneyRow>, ({String fromDay, String toDay})> {
+class WatchMonthRowsUsecase
+    extends StreamUsecase<List<MonthMoneyRow>, ({String fromDay, String toDay})> {
   const WatchMonthRowsUsecase({required this.repo});
 
   final ExpensesRepo repo;
 
   @override
-  Stream<Either<Failure, List<MonthMoneyRow>>> call({required ({String fromDay, String toDay}) params}) =>
-      repo.watchMonthRows(params.fromDay, params.toDay);
+  Stream<Either<Failure, List<MonthMoneyRow>>> call({
+    required ({String fromDay, String toDay}) params,
+  }) => repo.watchMonthRows(params.fromDay, params.toDay);
 }
 
 class WatchRecordVatUsecase extends StreamUsecase<bool, NoParams> {
@@ -204,5 +228,6 @@ class WatchAccountExpensesUsecase extends StreamUsecase<List<AccountExpenseTotal
   final ExpensesRepo repo;
 
   @override
-  Stream<Either<Failure, List<AccountExpenseTotal>>> call({required String params}) => repo.watchAccountTotals(params);
+  Stream<Either<Failure, List<AccountExpenseTotal>>> call({required String params}) =>
+      repo.watchAccountTotals(params);
 }

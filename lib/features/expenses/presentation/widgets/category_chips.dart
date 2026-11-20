@@ -76,7 +76,10 @@ class CategoryChips extends StatelessWidget {
         Row(
           spacing: AppSizes.s4,
           children: <Widget>[
-            Text(ExpenseStrings.quickWhatFor.tr(), style: context.type.label.copyWith(color: c.textPrimary)),
+            Text(
+              ExpenseStrings.quickWhatFor.tr(),
+              style: context.type.label.copyWith(color: c.textPrimary),
+            ),
             AppInfoTip(body: ExpenseStrings.quickWhatForHelp.tr()),
           ],
         ),

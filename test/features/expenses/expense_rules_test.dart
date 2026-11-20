@@ -20,7 +20,11 @@ void main() {
     memberId: 'hala',
     displayName: 'Hala',
     roleKey: RoleKey.receptionist,
-    permissions: <Permission>{Permission.expensesRecord, Permission.expensesManage, Permission.cashOversee},
+    permissions: <Permission>{
+      Permission.expensesRecord,
+      Permission.expensesManage,
+      Permission.cashOversee,
+    },
     limits: RoleLimits(editDaysBack: 30),
   );
   const List<ExpenseAccount> accounts = <ExpenseAccount>[
@@ -36,7 +40,14 @@ void main() {
   });
 
   test('reception pays only from its own drawer; managers from any account', () {
-    expect(ExpenseRules.accountsFor(nour, accounts, thisPcDrawerId: 'drawer1').map((ExpenseAccount a) => a.id), <String>['drawer1']);
+    expect(
+      ExpenseRules.accountsFor(
+        nour,
+        accounts,
+        thisPcDrawerId: 'drawer1',
+      ).map((ExpenseAccount a) => a.id),
+      <String>['drawer1'],
+    );
     expect(ExpenseRules.accountsFor(hala, accounts, thisPcDrawerId: 'drawer1'), hasLength(3));
   });
 
@@ -73,7 +84,14 @@ void main() {
   test('the first missing thing is named', () {
     final DateTime today = DateTime(2026, 11, 20);
     ExpenseProblem? p(ExpenseDraft d, {bool drawer = true, bool dayOpen = true, int back = 0}) =>
-        ExpenseRules.problem(d, today: today, daysBack: back, drawer: drawer, dayOpen: dayOpen, recordVat: true);
+        ExpenseRules.problem(
+          d,
+          today: today,
+          daysBack: back,
+          drawer: drawer,
+          dayOpen: dayOpen,
+          recordVat: true,
+        );
     const ExpenseDraft empty = ExpenseDraft();
     expect(p(empty), ExpenseProblem.noCategory);
     expect(p(empty.copyWith(categoryId: 'c')), ExpenseProblem.noAmount);
@@ -89,24 +107,56 @@ void main() {
 
   test('expected cash takes expenses off and reversals back', () {
     expect(
-      ExpenseRules.expectedCash(openingMinor: 100000, cashInMinor: 60000, cashOutMinor: 0, transfersMinor: 0, expensesMinor: 15000),
+      ExpenseRules.expectedCash(
+        openingMinor: 100000,
+        cashInMinor: 60000,
+        cashOutMinor: 0,
+        transfersMinor: 0,
+        expensesMinor: 15000,
+      ),
       145000,
     );
     expect(
-      ExpenseRules.expectedCash(openingMinor: 100000, cashInMinor: 60000, cashOutMinor: -5000, transfersMinor: 20000, expensesMinor: 15000 - 15000),
+      ExpenseRules.expectedCash(
+        openingMinor: 100000,
+        cashInMinor: 60000,
+        cashOutMinor: -5000,
+        transfersMinor: 20000,
+        expensesMinor: 15000 - 15000,
+      ),
       135000,
     );
   });
 
   test('template due days: day 1, the last day, paused, already recorded', () {
-    const ExpenseTemplate rent = ExpenseTemplate(id: 't', branchId: 'b', categoryId: 'c', amountMinor: 2000000, accountId: 'bank', dayOfMonth: 1);
+    const ExpenseTemplate rent = ExpenseTemplate(
+      id: 't',
+      branchId: 'b',
+      categoryId: 'c',
+      amountMinor: 2000000,
+      accountId: 'bank',
+      dayOfMonth: 1,
+    );
     expect(TemplateDue.isDue(rent, today: DateTime(2026, 11, 1), recordedThisMonth: false), isTrue);
     expect(TemplateDue.daysLate(rent, DateTime(2026, 11, 4)), 3);
     expect(TemplateDue.isDue(rent, today: DateTime(2026, 11, 4), recordedThisMonth: true), isFalse);
-    expect(TemplateDue.isDue(rent.copyWith(isActive: false), today: DateTime(2026, 11, 4), recordedThisMonth: false), isFalse);
+    expect(
+      TemplateDue.isDue(
+        rent.copyWith(isActive: false),
+        today: DateTime(2026, 11, 4),
+        recordedThisMonth: false,
+      ),
+      isFalse,
+    );
     final ExpenseTemplate last = rent.copyWith(dayOfMonth: 0);
     expect(TemplateDue.dueDay(last, DateTime(2027, 2, 10)), DateTime(2027, 2, 28));
-    expect(TemplateDue.isDue(last, today: DateTime(2027, 2, 27), recordedThisMonth: false), isFalse);
-    expect(TemplateDue.nextDue(rent, DateTime(2026, 11, 4), recordedThisMonth: true), DateTime(2026, 12, 1));
+    expect(
+      TemplateDue.isDue(last, today: DateTime(2027, 2, 27), recordedThisMonth: false),
+      isFalse,
+    );
+    expect(
+      TemplateDue.nextDue(rent, DateTime(2026, 11, 4), recordedThisMonth: true),
+      DateTime(2026, 12, 1),
+    );
   });
 }

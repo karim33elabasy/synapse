@@ -34,7 +34,10 @@ import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart'
 Future<List<DoctorEntity>> _doctors() async {
   try {
     final r = await getIt<WatchDoctorsUsecase>()(params: const WatchDoctorsParams()).first;
-    final List<DoctorEntity> doctors = r.fold((_) => const <DoctorEntity>[], (List<DoctorEntity> d) => d);
+    final List<DoctorEntity> doctors = r.fold(
+      (_) => const <DoctorEntity>[],
+      (List<DoctorEntity> d) => d,
+    );
     return doctors;
   } catch (_) {
     return const <DoctorEntity>[];

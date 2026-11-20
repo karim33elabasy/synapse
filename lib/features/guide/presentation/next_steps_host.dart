@@ -269,9 +269,12 @@ class _NextStepsHostState extends State<NextStepsHost> {
     if (!getIt.isRegistered<WatchExpenseTemplatesUsecase>()) {
       return;
     }
-    final ExpenseTemplate? t = (await getIt<WatchExpenseTemplatesUsecase>()(
-      params: const NoParams(),
-    ).first).fold((_) => null, (List<ExpenseTemplate> l) => l.where((ExpenseTemplate x) => x.id == templateId).firstOrNull);
+    final ExpenseTemplate? t =
+        (await getIt<WatchExpenseTemplatesUsecase>()(params: const NoParams()).first).fold(
+          (_) => null,
+          (List<ExpenseTemplate> l) =>
+              l.where((ExpenseTemplate x) => x.id == templateId).firstOrNull,
+        );
     if (t != null && mounted) {
       await openExpenseForm(context, template: t);
     }
@@ -349,7 +352,7 @@ class _NextStepsHostState extends State<NextStepsHost> {
         ? panel(false)
         : ValueListenableBuilder<bool>(
             valueListenable: help,
-            builder: (BuildContext _, bool on, Widget? __) => panel(on),
+            builder: (BuildContext _, bool on, Widget? _) => panel(on),
           );
     if (desk != null) {
       body = BlocListener<DeskCubit, DeskState>(

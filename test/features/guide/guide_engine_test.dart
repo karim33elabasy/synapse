@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
-import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/flow_def.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_engine.dart';
 import 'package:synapse/features/guide/domain/guide_facts.dart';
 import 'package:synapse/features/guide/domain/guide_settings.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 
 /// The engine against the polyclinic situations of specs/013 research §2 (P1–P12) and the clinic

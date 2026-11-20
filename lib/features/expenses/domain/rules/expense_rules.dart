@@ -4,7 +4,18 @@ import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 
 /// Why an expense draft cannot be saved yet; each value names the first missing thing (FR-027).
-enum ExpenseProblem { noCategory, noAmount, noAccount, noOpenDay, tooLongPaidTo, tooLongNote, tooLongReference, tooLongTaxNo, badDate, badVat }
+enum ExpenseProblem {
+  noCategory,
+  noAmount,
+  noAccount,
+  noOpenDay,
+  tooLongPaidTo,
+  tooLongNote,
+  tooLongReference,
+  tooLongTaxNo,
+  badDate,
+  badVat,
+}
 
 /// The rules the PC applies before saving (the server checks them again and flags what breaks
 /// them, specs/014 R1). Pure: no clock, no database.
@@ -17,15 +28,22 @@ abstract class ExpenseRules {
 
   static bool isOwner(CurrentMember m) => m.roleKey == RoleKey.owner;
 
-  static bool canRecord(CurrentMember? m) => m != null && (isOwner(m) || m.can(Permission.expensesRecord));
+  static bool canRecord(CurrentMember? m) =>
+      m != null && (isOwner(m) || m.can(Permission.expensesRecord));
 
-  static bool canManage(CurrentMember? m) => m != null && (isOwner(m) || m.can(Permission.expensesManage));
+  static bool canManage(CurrentMember? m) =>
+      m != null && (isOwner(m) || m.can(Permission.expensesManage));
 
   /// Pays from any account (not only this PC's drawer).
-  static bool anyAccount(CurrentMember? m) => m != null && (canManage(m) || m.can(Permission.cashOversee));
+  static bool anyAccount(CurrentMember? m) =>
+      m != null && (canManage(m) || m.can(Permission.cashOversee));
 
   /// The accounts [m] may pay from: everything for managers, else only this PC's drawer.
-  static List<ExpenseAccount> accountsFor(CurrentMember? m, List<ExpenseAccount> all, {String? thisPcDrawerId}) {
+  static List<ExpenseAccount> accountsFor(
+    CurrentMember? m,
+    List<ExpenseAccount> all, {
+    String? thisPcDrawerId,
+  }) {
     if (anyAccount(m)) {
       return all;
     }
@@ -51,7 +69,12 @@ abstract class ExpenseRules {
 
   /// Reversal: a manager any time; the author only the same day while its cash day is open. Never a
   /// reversal, never twice (FR-012).
-  static bool canReverse(CurrentMember? m, Expense e, {required String today, required bool dayOpen}) {
+  static bool canReverse(
+    CurrentMember? m,
+    Expense e, {
+    required String today,
+    required bool dayOpen,
+  }) {
     if (m == null || e.isReversal || e.isReversed) {
       return false;
     }

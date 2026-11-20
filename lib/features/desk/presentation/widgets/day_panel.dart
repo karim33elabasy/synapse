@@ -194,7 +194,8 @@ class MoneyCard extends StatelessWidget {
                 for (final MethodTotal m in d.methods)
                   if (m.kind != 'cash')
                     line('${kindLabel(m.kind)} (${m.count})', fmt(m.totalMinor)),
-                if (d.expensesMinor != 0) line(ExpenseStrings.closingTitle.tr(), fmt(-d.expensesMinor)),
+                if (d.expensesMinor != 0)
+                  line(ExpenseStrings.closingTitle.tr(), fmt(-d.expensesMinor)),
                 if (d.doctorPayoutsMinor != 0)
                   line(DoctorPayStrings.closingPaidToDoctors.tr(), fmt(-d.doctorPayoutsMinor)),
                 const Divider(),
@@ -214,18 +215,18 @@ class MoneyCard extends StatelessWidget {
                           onPressed: onRecordExpense,
                         ),
                       if (canManage) ...<Widget>[
-                      AppButton(
-                        key: const ValueKey<String>('money_move_cash'),
-                        label: CashStrings.moveCashAction.tr(),
-                        variant: AppButtonVariant.soft,
-                        onPressed: () => showTransferDialog(context),
-                      ),
-                      AppButton(
-                        key: const ValueKey<String>('money_close_day'),
-                        label: TodayStrings.closeDayAction.tr(),
-                        variant: AppButtonVariant.secondary,
-                        onPressed: onClose,
-                      ),
+                        AppButton(
+                          key: const ValueKey<String>('money_move_cash'),
+                          label: CashStrings.moveCashAction.tr(),
+                          variant: AppButtonVariant.soft,
+                          onPressed: () => showTransferDialog(context),
+                        ),
+                        AppButton(
+                          key: const ValueKey<String>('money_close_day'),
+                          label: TodayStrings.closeDayAction.tr(),
+                          variant: AppButtonVariant.secondary,
+                          onPressed: onClose,
+                        ),
                       ],
                     ],
                   ),

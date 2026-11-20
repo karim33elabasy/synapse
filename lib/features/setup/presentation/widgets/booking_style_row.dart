@@ -50,7 +50,12 @@ class BookingStyleRow extends StatelessWidget {
 
   /// Sets [policy] at [n], plus the value the style needs when the node has none yet (the recipe's
   /// slot length or bookings per period).
-  static Future<void> choose(BuildContext context, PolicyNode n, BookingPolicy policy, ClinicRecipe recipe) async {
+  static Future<void> choose(
+    BuildContext context,
+    PolicyNode n,
+    BookingPolicy policy,
+    ClinicRecipe recipe,
+  ) async {
     final BookingPoliciesCubit cubit = context.read<BookingPoliciesCubit>()..select(n);
     await cubit.setValue(PolicyKey.policy, policy.wire);
     final BookingPoliciesState s = cubit.state;
@@ -93,7 +98,9 @@ class BookingStyleRow extends StatelessWidget {
                 title: label.tr(),
                 badge: p == recommended ? SetupStrings.recommendedFor.tr() : null,
                 selected: (own || node.level != PolicyLevel.institution) && here.policy == p,
-                onPressed: !enabled || s.busy ? null : () => unawaited(choose(context, node, p, recipe)),
+                onPressed: !enabled || s.busy
+                    ? null
+                    : () => unawaited(choose(context, node, p, recipe)),
               ),
           ],
         ),
@@ -171,7 +178,8 @@ class _PeriodMaxFieldState extends State<_PeriodMaxField> {
             onPressed: !widget.enabled
                 ? null
                 : () {
-                    final BookingPoliciesCubit cubit = context.read<BookingPoliciesCubit>()..select(widget.node);
+                    final BookingPoliciesCubit cubit = context.read<BookingPoliciesCubit>()
+                      ..select(widget.node);
                     unawaited(cubit.setValue(PolicyKey.periodMax, v));
                   },
           ),
@@ -230,7 +238,9 @@ class _DoctorLine extends StatelessWidget {
           child: Text(
             own
                 ? SetupStrings.styleDoctorOwn.tr(args: <String>[doctor.name, styleLabelKey(p).tr()])
-                : SetupStrings.styleDoctorFollows.tr(args: <String>[doctor.name, styleLabelKey(p).tr()]),
+                : SetupStrings.styleDoctorFollows.tr(
+                    args: <String>[doctor.name, styleLabelKey(p).tr()],
+                  ),
             style: context.type.body.copyWith(color: c.textPrimary),
           ),
         ),
@@ -241,7 +251,8 @@ class _DoctorLine extends StatelessWidget {
             onPressed: !enabled || s.busy
                 ? null
                 : () {
-                    final BookingPoliciesCubit cubit = context.read<BookingPoliciesCubit>()..select(doctor);
+                    final BookingPoliciesCubit cubit = context.read<BookingPoliciesCubit>()
+                      ..select(doctor);
                     unawaited(cubit.follow(PolicyKey.policy));
                   },
           ),

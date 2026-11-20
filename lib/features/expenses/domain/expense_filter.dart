@@ -45,5 +45,13 @@ class ExpenseFilter extends Equatable {
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   @override
-  List<Object?> get props => <Object?>[fromDay, toDay, branchId, categoryId, accountId, recordedBy, limit];
+  List<Object?> get props => <Object?>[
+    fromDay,
+    toDay,
+    branchId,
+    categoryId,
+    accountId,
+    recordedBy,
+    limit,
+  ];
 }

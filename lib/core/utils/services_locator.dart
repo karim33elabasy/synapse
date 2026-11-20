@@ -167,8 +167,8 @@ import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.
 import 'package:synapse/features/doctor_pay/data/doctor_pay_lookup_impl.dart';
 import 'package:synapse/features/doctor_pay/data/doctor_pay_repo_impl.dart';
 import 'package:synapse/features/doctor_pay/data/local_doctor_pay_datasource.dart';
-import 'package:synapse/features/doctor_pay/domain/doctor_pay_lookup.dart';
 import 'package:synapse/features/doctor_pay/data/pay_links_repo_impl.dart';
+import 'package:synapse/features/doctor_pay/domain/doctor_pay_lookup.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_repo.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_usecases.dart';
 import 'package:synapse/features/doctor_pay/domain/pay_links.dart';
@@ -787,7 +787,9 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchRecordVatUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAccountExpensesUsecase(repo: getIt()));
   // Doctor pay (specs/015): plans, rules, shift marks, insert-only earnings and money rows.
-  getIt.registerLazySingleton(() => LocalDoctorPayDatasource(db: getIt(), identity: getIt(), clock: getIt()));
+  getIt.registerLazySingleton(
+    () => LocalDoctorPayDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
   getIt.registerLazySingleton<DoctorPayRepo>(() => DoctorPayRepoImpl(local: getIt()));
   // The clinic of the member at work names the earning ids, so it is read when used.
   getIt.registerFactory(() => DoctorPayCalculator(orgId: getIt<CurrentIdentity>().orgId));

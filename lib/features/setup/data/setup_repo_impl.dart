@@ -66,7 +66,9 @@ class SetupRepoImpl with RepoExecutor implements SetupRepo {
   /// Saves on the server, or keeps the patch on this PC when the server cannot be reached. Only a
   /// refusal (not allowed, bad value) is returned as a failure.
   Future<Either<Failure, Unit>> _saveSetup(Map<String, dynamic> patch) async {
-    final Either<Failure, Unit> r = await clinicRules.saveClinicRules(patch: <String, dynamic>{'setup': patch});
+    final Either<Failure, Unit> r = await clinicRules.saveClinicRules(
+      patch: <String, dynamic>{'setup': patch},
+    );
     if (r.isRight()) {
       unawaited(_flush());
       return r;
@@ -109,7 +111,9 @@ class SetupRepoImpl with RepoExecutor implements SetupRepo {
         await datasource.clearPending();
         return;
       }
-      final Either<Failure, Unit> r = await clinicRules.saveClinicRules(patch: <String, dynamic>{'setup': patch});
+      final Either<Failure, Unit> r = await clinicRules.saveClinicRules(
+        patch: <String, dynamic>{'setup': patch},
+      );
       final bool refused = r.fold(
         (Failure f) => f is NotAllowedFailure || f is ValidationFailure,
         (_) => false,

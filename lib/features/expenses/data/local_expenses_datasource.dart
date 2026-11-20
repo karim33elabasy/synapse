@@ -21,7 +21,8 @@ class LocalExpensesDatasource {
   final CurrentIdentity identity;
 
   /// The id two PCs give the same preset category (the server makes the same one).
-  static String presetCategoryId(String orgId, String key) => DeterministicId.global('${orgId}expense_cat|$key');
+  static String presetCategoryId(String orgId, String key) =>
+      DeterministicId.global('${orgId}expense_cat|$key');
 
   static Map<String, dynamic> _json(Object? raw) {
     if (raw is String && raw.isNotEmpty) {
@@ -42,7 +43,9 @@ class LocalExpensesDatasource {
   // ---- categories ---------------------------------------------------------------------------
 
   Stream<List<ExpenseCategory>> watchCategories() => db
-      .watch('SELECT * FROM ${Tables.expenseCategories} WHERE ${CommonCols.deletedAt} IS NULL ORDER BY sort, id')
+      .watch(
+        'SELECT * FROM ${Tables.expenseCategories} WHERE ${CommonCols.deletedAt} IS NULL ORDER BY sort, id',
+      )
       .map((List<DbRow> rows) => rows.map(_category).toList());
 
   static ExpenseCategory _category(DbRow r) {
@@ -54,7 +57,8 @@ class LocalExpensesDatasource {
       presetKey: r[ExpenseCategoriesCols.presetKey] as String?,
       sort: (r[ExpenseCategoriesCols.sort] as num?)?.toInt() ?? 0,
       desk: _bool(r[ExpenseCategoriesCols.desk]),
-      isActive: r[ExpenseCategoriesCols.isActive] == null || _bool(r[ExpenseCategoriesCols.isActive]),
+      isActive:
+          r[ExpenseCategoriesCols.isActive] == null || _bool(r[ExpenseCategoriesCols.isActive]),
     );
   }
 
@@ -68,7 +72,10 @@ class LocalExpensesDatasource {
       ExpenseCategoriesCols.desk: c.desk ? 1 : 0,
       ExpenseCategoriesCols.isActive: c.isActive ? 1 : 0,
     };
-    final DbRow? old = await tx.getOptional('SELECT id FROM ${Tables.expenseCategories} WHERE id = ?', <Object?>[c.id]);
+    final DbRow? old = await tx.getOptional(
+      'SELECT id FROM ${Tables.expenseCategories} WHERE id = ?',
+      <Object?>[c.id],
+    );
     if (old == null) {
       await tx.insert(Tables.expenseCategories, <String, Object?>{'id': c.id, ...row});
     } else {
@@ -79,7 +86,9 @@ class LocalExpensesDatasource {
   /// New order for every category: one transaction.
   Future<void> reorderCategories(List<String> ids) => db.writeTransaction((DbTransaction tx) async {
     for (int i = 0; i < ids.length; i++) {
-      await tx.update(Tables.expenseCategories, ids[i], <String, Object?>{ExpenseCategoriesCols.sort: i + 1});
+      await tx.update(Tables.expenseCategories, ids[i], <String, Object?>{
+        ExpenseCategoriesCols.sort: i + 1,
+      });
     }
   });
 
@@ -124,7 +133,10 @@ class LocalExpensesDatasource {
       .map(
         (List<DbRow> rows) => rows.isEmpty
             ? null
-            : (dayId: rows.first['id']! as String, accountId: rows.first['cash_account_id']! as String),
+            : (
+                dayId: rows.first['id']! as String,
+                accountId: rows.first['cash_account_id']! as String,
+              ),
       );
 
   // ---- expenses -----------------------------------------------------------------------------
@@ -174,7 +186,9 @@ class LocalExpensesDatasource {
       accountId: (r[ExpensesCols.accountId] as String?) ?? '',
       spentAt: (r[ExpensesCols.spentAt] as String?) ?? '',
       recordedBy: (r[ExpensesCols.recordedBy] as String?) ?? '',
-      createdAt: DateTime.tryParse((r[CommonCols.createdAt] as String?) ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
+      createdAt:
+          DateTime.tryParse((r[CommonCols.createdAt] as String?) ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
       cashDayId: r[ExpensesCols.cashDayId] as String?,
       paidTo: r[ExpensesCols.paidTo] as String?,
       note: r[ExpensesCols.note] as String?,
@@ -284,13 +298,17 @@ class LocalExpensesDatasource {
       "WHERE recorded_by = ? AND created_at >= datetime('now', '-30 days') AND amount_minor > 0 GROUP BY category_id",
       <Object?>[identity.memberId],
     );
-    return <String, int>{for (final DbRow r in rows) r['category_id']! as String: (r['n'] as num?)?.toInt() ?? 0};
+    return <String, int>{
+      for (final DbRow r in rows) r['category_id']! as String: (r['n'] as num?)?.toInt() ?? 0,
+    };
   }
 
   // ---- templates ----------------------------------------------------------------------------
 
   Stream<List<ExpenseTemplate>> watchTemplates() => db
-      .watch('SELECT * FROM ${Tables.expenseTemplates} WHERE ${CommonCols.deletedAt} IS NULL ORDER BY day_of_month, id')
+      .watch(
+        'SELECT * FROM ${Tables.expenseTemplates} WHERE ${CommonCols.deletedAt} IS NULL ORDER BY day_of_month, id',
+      )
       .map(
         (List<DbRow> rows) => <ExpenseTemplate>[
           for (final DbRow r in rows)
@@ -303,7 +321,9 @@ class LocalExpensesDatasource {
               dayOfMonth: (r[ExpenseTemplatesCols.dayOfMonth] as num?)?.toInt() ?? 1,
               paidTo: r[ExpenseTemplatesCols.paidTo] as String?,
               note: r[ExpenseTemplatesCols.note] as String?,
-              isActive: r[ExpenseTemplatesCols.isActive] == null || _bool(r[ExpenseTemplatesCols.isActive]),
+              isActive:
+                  r[ExpenseTemplatesCols.isActive] == null ||
+                  _bool(r[ExpenseTemplatesCols.isActive]),
             ),
         ],
       );
@@ -324,12 +344,17 @@ class LocalExpensesDatasource {
       ExpenseTemplatesCols.categoryId: t.categoryId,
       ExpenseTemplatesCols.amountMinor: t.amountMinor,
       ExpenseTemplatesCols.accountId: t.accountId,
-      ExpenseTemplatesCols.paidTo: t.paidTo == null || t.paidTo!.trim().isEmpty ? null : t.paidTo!.trim(),
+      ExpenseTemplatesCols.paidTo: t.paidTo == null || t.paidTo!.trim().isEmpty
+          ? null
+          : t.paidTo!.trim(),
       ExpenseTemplatesCols.note: t.note == null || t.note!.trim().isEmpty ? null : t.note!.trim(),
       ExpenseTemplatesCols.dayOfMonth: t.dayOfMonth,
       ExpenseTemplatesCols.isActive: t.isActive ? 1 : 0,
     };
-    final DbRow? old = await tx.getOptional('SELECT id FROM ${Tables.expenseTemplates} WHERE id = ?', <Object?>[t.id]);
+    final DbRow? old = await tx.getOptional(
+      'SELECT id FROM ${Tables.expenseTemplates} WHERE id = ?',
+      <Object?>[t.id],
+    );
     if (old == null) {
       await tx.insert(Tables.expenseTemplates, <String, Object?>{'id': t.id, ...row});
     } else {
@@ -389,9 +414,8 @@ class LocalExpensesDatasource {
   // ---- clinic settings ----------------------------------------------------------------------
 
   /// `organizations.settings.expenses.record_vat`; without a stored value, on for SA, AE, BH and OM.
-  Stream<bool> watchRecordVat() => db
-      .watch('SELECT settings FROM ${Tables.organizations} LIMIT 1')
-      .map((List<DbRow> rows) {
+  Stream<bool> watchRecordVat() =>
+      db.watch('SELECT settings FROM ${Tables.organizations} LIMIT 1').map((List<DbRow> rows) {
         if (rows.isEmpty) {
           return false;
         }
@@ -406,5 +430,7 @@ class LocalExpensesDatasource {
 
   /// The clinic's currency (expenses carry it, the server checks it).
   Future<String> currency() async =>
-      ((await db.getOptional('SELECT currency FROM ${Tables.organizations} LIMIT 1'))?['currency'] as String?) ?? 'EGP';
+      ((await db.getOptional('SELECT currency FROM ${Tables.organizations} LIMIT 1'))?['currency']
+          as String?) ??
+      'EGP';
 }

@@ -37,52 +37,57 @@ class BookingStylePage extends StatelessWidget {
       );
     }
     return OnlineScope(
-      builder: (BuildContext context, bool online) => BlocBuilder<BookingPoliciesCubit, BookingPoliciesState>(
-        builder: (BuildContext context, BookingPoliciesState s) {
-          if (s.loading) {
-            return const AppSkeleton(rows: 4);
-          }
-          final List<PolicyNode> clinic = s.nodes.where((PolicyNode n) => n.level == PolicyLevel.institution).toList();
-          final List<PolicyNode> departments = s.nodes
-              .where((PolicyNode n) => n.level == PolicyLevel.department)
-              .toList();
-          final List<PolicyNode> doctors = s.nodes.where((PolicyNode n) => n.level == PolicyLevel.doctor).toList();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSizes.s20,
-            children: <Widget>[
-              if (!online)
-                Text(
-                  SettingsStrings.needsInternetHint.tr(),
-                  style: context.type.body.copyWith(color: context.colors.warning),
-                ),
-              for (final PolicyNode n in clinic)
-                BookingStyleRow(
-                  node: n,
-                  title: SetupStrings.styleWholeClinic.tr(),
-                  recipe: recipe,
-                  enabled: online,
-                  doctors: doctors.where((PolicyNode d) => d.departmentId == null).toList(),
-                ),
-              for (final PolicyNode n in departments)
-                BookingStyleRow(
-                  node: n,
-                  title: n.name,
-                  recipe: recipe,
-                  enabled: online,
-                  doctors: doctors.where((PolicyNode d) => d.departmentId == n.id).toList(),
-                ),
-              if (s.failure != null)
-                Text(
-                  s.failure!.messageKey.tr(),
-                  style: context.type.caption.copyWith(color: context.colors.danger),
-                ),
-              WorkModeQuestion(recipe: recipe, enabled: online),
-              if (rules) FollowUpQuestion(recipe: recipe, enabled: online),
-            ],
-          );
-        },
-      ),
+      builder: (BuildContext context, bool online) =>
+          BlocBuilder<BookingPoliciesCubit, BookingPoliciesState>(
+            builder: (BuildContext context, BookingPoliciesState s) {
+              if (s.loading) {
+                return const AppSkeleton(rows: 4);
+              }
+              final List<PolicyNode> clinic = s.nodes
+                  .where((PolicyNode n) => n.level == PolicyLevel.institution)
+                  .toList();
+              final List<PolicyNode> departments = s.nodes
+                  .where((PolicyNode n) => n.level == PolicyLevel.department)
+                  .toList();
+              final List<PolicyNode> doctors = s.nodes
+                  .where((PolicyNode n) => n.level == PolicyLevel.doctor)
+                  .toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSizes.s20,
+                children: <Widget>[
+                  if (!online)
+                    Text(
+                      SettingsStrings.needsInternetHint.tr(),
+                      style: context.type.body.copyWith(color: context.colors.warning),
+                    ),
+                  for (final PolicyNode n in clinic)
+                    BookingStyleRow(
+                      node: n,
+                      title: SetupStrings.styleWholeClinic.tr(),
+                      recipe: recipe,
+                      enabled: online,
+                      doctors: doctors.where((PolicyNode d) => d.departmentId == null).toList(),
+                    ),
+                  for (final PolicyNode n in departments)
+                    BookingStyleRow(
+                      node: n,
+                      title: n.name,
+                      recipe: recipe,
+                      enabled: online,
+                      doctors: doctors.where((PolicyNode d) => d.departmentId == n.id).toList(),
+                    ),
+                  if (s.failure != null)
+                    Text(
+                      s.failure!.messageKey.tr(),
+                      style: context.type.caption.copyWith(color: context.colors.danger),
+                    ),
+                  WorkModeQuestion(recipe: recipe, enabled: online),
+                  if (rules) FollowUpQuestion(recipe: recipe, enabled: online),
+                ],
+              );
+            },
+          ),
     );
   }
 }

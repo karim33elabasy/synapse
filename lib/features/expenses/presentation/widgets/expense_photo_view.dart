@@ -65,7 +65,9 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
 
   Future<void> _load() async {
     final String? local = await widget.uploads.localPathFor(widget.expenseId);
-    final String? url = local != null ? null : (_url ?? await widget.uploads.signedUrl(widget.photoPath));
+    final String? url = local != null
+        ? null
+        : (_url ?? await widget.uploads.signedUrl(widget.photoPath));
     if (mounted) {
       setState(() {
         _local = local;
@@ -91,7 +93,9 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
       spacing: AppSizes.s8,
       children: <Widget>[
         Icon(AppIcons.image, size: 18, color: c.textMuted),
-        Expanded(child: Text(text, style: context.type.caption.copyWith(color: c.textSecondary))),
+        Expanded(
+          child: Text(text, style: context.type.caption.copyWith(color: c.textSecondary)),
+        ),
       ],
     );
   }
@@ -99,7 +103,10 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return SizedBox(height: widget.height / 3, child: const Center(child: CircularProgressIndicator()));
+      return SizedBox(
+        height: widget.height / 3,
+        child: const Center(child: CircularProgressIndicator()),
+      );
     }
     final Widget? image = _local != null
         ? Image.file(File(_local!), height: widget.height, fit: BoxFit.contain)

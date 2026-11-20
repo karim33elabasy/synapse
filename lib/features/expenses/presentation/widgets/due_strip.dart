@@ -151,9 +151,7 @@ class _ExpenseDueStripState extends State<ExpenseDueStrip> {
                     key: ValueKey<String>('expense_due_record_${t.id}'),
                     label: ExpenseStrings.templatesRecord.tr(),
                     variant: AppButtonVariant.soft,
-                    onPressed: () => unawaited(
-                      openExpenseForm(context, template: t),
-                    ),
+                    onPressed: () => unawaited(openExpenseForm(context, template: t)),
                   ),
               ],
             ),

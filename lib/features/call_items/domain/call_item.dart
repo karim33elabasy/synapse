@@ -180,8 +180,7 @@ class CallItem extends Equatable {
       tries.where((CallTry t) => t.outcome == CallTryOutcome.noAnswer.value).length;
 
   /// Still to phone: not closed, nobody told the patient, fewer than three "no answer".
-  bool get needsCall =>
-      !closed && !told && !(outcome?.isFinal ?? false) && noAnswers < maxNoAnswer;
+  bool get needsCall => !closed && !told && !(outcome?.isFinal ?? false) && noAnswers < maxNoAnswer;
 
   /// The price changes for the patient.
   bool get priceChanges =>

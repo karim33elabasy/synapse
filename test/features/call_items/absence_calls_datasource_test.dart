@@ -80,20 +80,25 @@ void main() {
         (AffectedRow r) => r.appointmentId == id,
       );
 
-  Future<AbsenceDecision> decide(AbsenceEntity a, String id, RowChoice c, {int? old, int? now}) async =>
-      decisions.decide(
-        DecisionWrite(
-          params: DecideRowParams(
-            member: null,
-            absence: a,
-            row: await rowOf(a, id),
-            choice: c,
-            reasonText: 'Sick',
-          ),
-          oldPriceMinor: old,
-          newPriceMinor: now,
-        ),
-      );
+  Future<AbsenceDecision> decide(
+    AbsenceEntity a,
+    String id,
+    RowChoice c, {
+    int? old,
+    int? now,
+  }) async => decisions.decide(
+    DecisionWrite(
+      params: DecideRowParams(
+        member: null,
+        absence: a,
+        row: await rowOf(a, id),
+        choice: c,
+        reasonText: 'Sick',
+      ),
+      oldPriceMinor: old,
+      newPriceMinor: now,
+    ),
+  );
 
   Future<CallGroup> groupOf(AbsenceEntity a) async =>
       CallGrouping.group(await calls.watchAbsence(a.id).first).single;

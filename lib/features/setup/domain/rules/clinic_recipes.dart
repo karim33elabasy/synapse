@@ -84,8 +84,9 @@ class Recommended<T> extends Equatable {
   const Recommended(this.value, {required this.isRecommended});
 
   /// The saved value always wins over the recipe's.
-  factory Recommended.pick({required T? saved, required T recipe}) =>
-      saved != null ? Recommended<T>(saved, isRecommended: false) : Recommended<T>(recipe, isRecommended: true);
+  factory Recommended.pick({required T? saved, required T recipe}) => saved != null
+      ? Recommended<T>(saved, isRecommended: false)
+      : Recommended<T>(recipe, isRecommended: true);
 
   final T value;
   final bool isRecommended;
@@ -105,11 +106,11 @@ class ClinicRecipe extends Equatable {
     required this.workMode,
     required this.followUp,
     required this.printSlipOnArrival,
-    required List<_StaffRule> staff,
+    required this._staff,
     this.slotMinutes,
     this.periodMax,
     this.periods = const <RecipePeriod>[],
-  }) : _staff = staff;
+  });
 
   final ClinicKind kind;
   final FeeDue feeDue;
@@ -131,15 +132,25 @@ class ClinicRecipe extends Equatable {
   static ClinicRecipe of(ClinicKind? kind) => _recipes[kind ?? ClinicKind.other]!;
 
   /// The staff the guide suggests adding for a clinic with [branches] and [doctors].
-  List<StaffSuggestion> staffFor({required int branches, required int doctors}) => <StaffSuggestion>[
-    for (final _StaffRule r in _staff)
-      if (r.countFor(branches, doctors) > 0) StaffSuggestion(role: r.role, count: r.countFor(branches, doctors)),
-  ];
+  List<StaffSuggestion> staffFor({required int branches, required int doctors}) =>
+      <StaffSuggestion>[
+        for (final _StaffRule r in _staff)
+          if (r.countFor(branches, doctors) > 0)
+            StaffSuggestion(role: r.role, count: r.countFor(branches, doctors)),
+      ];
 
   static const RecipePeriod _morning10 = RecipePeriod(key: 'morning', fromMin: 600, toMin: 840);
   static const RecipePeriod _morning9 = RecipePeriod(key: 'morning', fromMin: 540, toMin: 840);
-  static const RecipePeriod _evening17to22 = RecipePeriod(key: 'evening', fromMin: 1020, toMin: 1320);
-  static const RecipePeriod _evening17to21 = RecipePeriod(key: 'evening', fromMin: 1020, toMin: 1260);
+  static const RecipePeriod _evening17to22 = RecipePeriod(
+    key: 'evening',
+    fromMin: 1020,
+    toMin: 1320,
+  );
+  static const RecipePeriod _evening17to21 = RecipePeriod(
+    key: 'evening',
+    fromMin: 1020,
+    toMin: 1260,
+  );
 
   static const Map<ClinicKind, ClinicRecipe> _recipes = <ClinicKind, ClinicRecipe>{
     ClinicKind.solo: ClinicRecipe._(
@@ -204,10 +215,7 @@ class ClinicRecipe extends Equatable {
       workMode: 'doctor_records',
       followUp: RecipeFollowUp(mode: FollowUpMode.auto, days: 7),
       printSlipOnArrival: true,
-      staff: <_StaffRule>[
-        _StaffRule('receptionist', count: 1),
-        _StaffRule('cashier', count: 1),
-      ],
+      staff: <_StaffRule>[_StaffRule('receptionist', count: 1), _StaffRule('cashier', count: 1)],
     ),
     ClinicKind.charity: ClinicRecipe._(
       kind: ClinicKind.charity,

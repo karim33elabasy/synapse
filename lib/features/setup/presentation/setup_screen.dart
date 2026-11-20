@@ -91,7 +91,11 @@ class _SetupScreenState extends State<SetupScreen> {
   void _next(SetupStatus s, List<SetupPage> pages, SetupPage page) {
     final (String, List<String>)? hint = setupMissingHint(page, s);
     if (hint != null) {
-      AppToast.show(context, message: hint.$1.tr(args: hint.$2), tone: AppTone.warning);
+      AppToast.show(
+        context,
+        message: hint.$1.tr(args: hint.$2),
+        tone: AppTone.warning,
+      );
     }
     if (page.hasDefault && !s.isPageDone(page)) {
       unawaited(_report(context.read<SetupCubit>().accept(page)));

@@ -173,6 +173,7 @@ class GuideFacts extends Equatable {
 
   /// Some doctor has a pay plan or pay rows: the clinic pays doctors through the app.
   final bool doctorPayUsed;
+
   /// Active doctors with no pay arrangement (specs/015 T023), by name.
   final List<({String id, String name})> doctorsWithoutPlan;
   final GuideSettings settings;

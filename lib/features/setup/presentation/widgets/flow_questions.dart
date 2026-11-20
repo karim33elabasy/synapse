@@ -53,7 +53,9 @@ class WorkModeQuestion extends StatelessWidget {
         final PolicyNode node = clinic;
         final bool own = s.overrides(node, PolicyKey.workMode);
         final Object? stored = PolicyKeyEditor.valueOf(s.settingsAt(node), PolicyKey.workMode);
-        final String value = own && _options.containsKey(stored) ? stored! as String : recipe.workMode;
+        final String value = own && _options.containsKey(stored)
+            ? stored! as String
+            : recipe.workMode;
         return AppSegmented<String>(
           key: const ValueKey<String>('setup_work_mode'),
           label: SetupStrings.workWho.tr(),
@@ -132,7 +134,8 @@ class _FollowUpFormState extends State<_FollowUpForm> {
   late String _mode = widget.saved.followUpMode ?? widget.recipe.mode.wire;
   late String _fee = _fresh ? (widget.recipe.paid ? 'paid' : 'free') : widget.saved.followUpFee;
   late final TextEditingController _days = TextEditingController(
-    text: '${_fresh ? (widget.recipe.days ?? widget.saved.followUpDays) : widget.saved.followUpDays}',
+    text:
+        '${_fresh ? (widget.recipe.days ?? widget.saved.followUpDays) : widget.saved.followUpDays}',
   )..addListener(_typed);
 
   void _typed() => setState(() {});
@@ -175,7 +178,10 @@ class _FollowUpFormState extends State<_FollowUpForm> {
               ('doctor_decides', BookingStrings.fuDoctor),
               (none, BookingStrings.fuNone),
             ])
-              AppSegment<String>(value: v, label: withRecommended(label.tr(), recommended: v == r.mode.wire)),
+              AppSegment<String>(
+                value: v,
+                label: withRecommended(label.tr(), recommended: v == r.mode.wire),
+              ),
           ],
           value: _mode,
           onChanged: (String v) => setState(() => _mode = v),
@@ -236,7 +242,10 @@ class _FollowUpFormState extends State<_FollowUpForm> {
         .toMap();
     unawaited(
       context.read<ClinicRulesCubit>().save(<String, dynamic>{
-        'booking': <String, dynamic>{'follow_up_days': rule['follow_up_days'], 'follow_up': rule['follow_up']},
+        'booking': <String, dynamic>{
+          'follow_up_days': rule['follow_up_days'],
+          'follow_up': rule['follow_up'],
+        },
       }),
     );
   }

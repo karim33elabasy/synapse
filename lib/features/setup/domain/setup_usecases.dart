@@ -22,7 +22,8 @@ class WatchPracticeCountsUsecase extends StreamUsecase<PracticeCounts, NoParams>
   final SetupRepo repo;
 
   @override
-  Stream<Either<Failure, PracticeCounts>> call({required NoParams params}) => repo.watchPracticeCounts();
+  Stream<Either<Failure, PracticeCounts>> call({required NoParams params}) =>
+      repo.watchPracticeCounts();
 }
 
 /// "Skip for now" (true) or reopening the guide later (false). Kept on this PC.

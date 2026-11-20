@@ -12,8 +12,8 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_button.dart';
-import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
@@ -50,7 +50,8 @@ class IdentityPage extends StatelessWidget {
           if (rules != null)
             BlocBuilder<ClinicRulesCubit, ClinicRulesState>(
               buildWhen: (ClinicRulesState a, ClinicRulesState b) =>
-                  a.rules?.patientWhatsapp != b.rules?.patientWhatsapp || (a.rules == null) != (b.rules == null),
+                  a.rules?.patientWhatsapp != b.rules?.patientWhatsapp ||
+                  (a.rules == null) != (b.rules == null),
               builder: (BuildContext context, ClinicRulesState s) => _IdentityForm(
                 // Rebuilt when a save (here or on another PC) changes what is stored.
                 key: ValueKey<String>(
@@ -72,7 +73,12 @@ class IdentityPage extends StatelessWidget {
 }
 
 class _IdentityForm extends StatefulWidget {
-  const _IdentityForm({required this.status, required this.whatsapp, required this.online, super.key});
+  const _IdentityForm({
+    required this.status,
+    required this.whatsapp,
+    required this.online,
+    super.key,
+  });
 
   final SetupStatus status;
   final String whatsapp;
@@ -84,9 +90,13 @@ class _IdentityForm extends StatefulWidget {
 
 class _IdentityFormState extends State<_IdentityForm> {
   late final TextEditingController _name = TextEditingController(text: widget.status.clinicName);
-  late final TextEditingController _nameEn = TextEditingController(text: widget.status.clinicNameEn);
+  late final TextEditingController _nameEn = TextEditingController(
+    text: widget.status.clinicNameEn,
+  );
   late final TextEditingController _phone = TextEditingController(text: widget.status.clinicPhone);
-  late final TextEditingController _address = TextEditingController(text: widget.status.clinicAddress);
+  late final TextEditingController _address = TextEditingController(
+    text: widget.status.clinicAddress,
+  );
   late final TextEditingController _whatsapp = TextEditingController(text: widget.whatsapp);
   late bool _sameAsPhone = widget.whatsapp.isEmpty || widget.whatsapp == widget.status.clinicPhone;
   String? _errorField;
@@ -95,7 +105,13 @@ class _IdentityFormState extends State<_IdentityForm> {
 
   @override
   void dispose() {
-    for (final TextEditingController c in <TextEditingController>[_name, _nameEn, _phone, _address, _whatsapp]) {
+    for (final TextEditingController c in <TextEditingController>[
+      _name,
+      _nameEn,
+      _phone,
+      _address,
+      _whatsapp,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -122,16 +138,20 @@ class _IdentityFormState extends State<_IdentityForm> {
       return;
     }
     setState(() => _busy = false);
-    r.fold((Failure f) {
-      if (f is ValidationFailure) {
-        setState(() {
-          _errorField = f.field;
-          _errorKey = f.messageKey;
-        });
-      } else {
-        AppToast.show(context, message: f.messageKey.tr(), tone: AppTone.danger);
-      }
-    }, (_) => AppToast.show(context, message: SetupStrings.identitySaved.tr(), tone: AppTone.success));
+    r.fold(
+      (Failure f) {
+        if (f is ValidationFailure) {
+          setState(() {
+            _errorField = f.field;
+            _errorKey = f.messageKey;
+          });
+        } else {
+          AppToast.show(context, message: f.messageKey.tr(), tone: AppTone.danger);
+        }
+      },
+      (_) =>
+          AppToast.show(context, message: SetupStrings.identitySaved.tr(), tone: AppTone.success),
+    );
   }
 
   @override

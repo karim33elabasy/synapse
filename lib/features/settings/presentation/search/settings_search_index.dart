@@ -96,7 +96,13 @@ abstract class SettingsSearchIndex {
       labelKey: SetupStrings.pageIdentity,
       trail: <String>[SetupStrings.menuEntry],
       access: SettingsSearchAccess.clinic,
-      keywords: <String>['اسم العيادة', 'تليفون العيادة', 'نوع العيادة', 'clinic name', 'clinic kind'],
+      keywords: <String>[
+        'اسم العيادة',
+        'تليفون العيادة',
+        'نوع العيادة',
+        'clinic name',
+        'clinic kind',
+      ],
     ),
     SettingsSearchEntry(
       id: 'setup_branches',
@@ -541,7 +547,16 @@ abstract class SettingsSearchIndex {
       labelKey: DoctorPayStrings.reasonsTitle,
       trail: <String>[_money],
       access: SettingsSearchAccess.clinic,
-      keywords: <String>['دكتور', 'مكافأة', 'جزاء', 'تعديل', 'doctor', 'bonus', 'penalty', 'adjust'],
+      keywords: <String>[
+        'دكتور',
+        'مكافأة',
+        'جزاء',
+        'تعديل',
+        'doctor',
+        'bonus',
+        'penalty',
+        'adjust',
+      ],
     ),
     SettingsSearchEntry(
       id: 'money.cash_days',

@@ -54,7 +54,8 @@ abstract class MonthSummaryBuilder {
     bool withPrevious = true,
   }) {
     MonthSummary of(DateTime m) {
-      final String prefix = '${m.year.toString().padLeft(4, '0')}-${m.month.toString().padLeft(2, '0')}';
+      final String prefix =
+          '${m.year.toString().padLeft(4, '0')}-${m.month.toString().padLeft(2, '0')}';
       int payments = 0;
       int refunds = 0;
       int vat = 0;

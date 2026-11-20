@@ -140,9 +140,8 @@ class LocalProfileDatasource implements MainProfileDatasource {
       .map((List<DbRow> r) => r.map(ProfileMappers.payer).toList(growable: false));
 
   @override
-  Stream<List<PatientFlag>> watchAllFlags() => db
-      .watch(ProfileSql.allFlags)
-      .map((List<DbRow> r) => r.map(_flag).toList(growable: false));
+  Stream<List<PatientFlag>> watchAllFlags() =>
+      db.watch(ProfileSql.allFlags).map((List<DbRow> r) => r.map(_flag).toList(growable: false));
 
   /// A flag row, with the built-in "Check phone" recognised by its id (specs/011 US3).
   PatientFlag _flag(DbRow r) {

@@ -99,13 +99,12 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
       widget.onChanged(_with(expense: 0));
       return;
     }
-    MoneyInput.parse(v, widget.currency).fold(
-      (String key) => setState(() => _expenseError = key),
-      (Money m) {
-        setState(() => _expenseError = null);
-        widget.onChanged(_with(expense: m.minor));
-      },
-    );
+    MoneyInput.parse(v, widget.currency).fold((String key) => setState(() => _expenseError = key), (
+      Money m,
+    ) {
+      setState(() => _expenseError = null);
+      widget.onChanged(_with(expense: m.minor));
+    });
   }
 
   static const Object _keep = Object();
@@ -168,7 +167,8 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
                 label: RolesStrings.rolesLimitExpense.tr(),
                 help: RolesStrings.rolesInfoExpense.tr(),
                 description: RolesStrings.rolesDescExpense.tr(),
-                hint: _expense.text.trim().isEmpty || (int.tryParse(_expense.text.trim()) ?? -1) == 0
+                hint:
+                    _expense.text.trim().isEmpty || (int.tryParse(_expense.text.trim()) ?? -1) == 0
                     ? RolesStrings.rolesExpenseNoLimit.tr()
                     : widget.currency.code,
                 enabled: widget.enabled,

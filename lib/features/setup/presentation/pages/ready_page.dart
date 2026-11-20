@@ -56,7 +56,10 @@ class ReadyPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s12,
       children: <Widget>[
-        Text(SetupStrings.finishSummary.tr(), style: context.type.subtitle.copyWith(color: c.textPrimary)),
+        Text(
+          SetupStrings.finishSummary.tr(),
+          style: context.type.subtitle.copyWith(color: c.textPrimary),
+        ),
         for (final SetupPage p in pages)
           if (p != SetupPage.finish) _SummaryRow(page: p, status: status, onGoTo: () => onGoTo(p)),
         for (final SetupPage p in access.hidden) _HiddenRow(page: p),
@@ -72,18 +75,21 @@ class ReadyPage extends StatelessWidget {
             (ready ? SetupStrings.readyStartTitle : SetupStrings.readyAlmostTitle).tr(),
             style: context.type.subtitle.copyWith(color: c.textPrimary),
           ),
-          Text(SetupStrings.readyStartBody.tr(), style: context.type.body.copyWith(color: c.textSecondary)),
+          Text(
+            SetupStrings.readyStartBody.tr(),
+            style: context.type.body.copyWith(color: c.textSecondary),
+          ),
           Wrap(
             spacing: AppSizes.s12,
             runSpacing: AppSizes.s12,
             children: <Widget>[
               if (!PracticeSandbox.active.value)
-              AppButton(
-                key: const ValueKey<String>('setup_practice'),
-                label: SetupStrings.practiceStart.tr(),
-                icon: AppIcons.play,
-                onPressed: () => unawaited(PracticeLauncher.start(context)),
-              ),
+                AppButton(
+                  key: const ValueKey<String>('setup_practice'),
+                  label: SetupStrings.practiceStart.tr(),
+                  icon: AppIcons.play,
+                  onPressed: () => unawaited(PracticeLauncher.start(context)),
+                ),
               AppButton(
                 key: const ValueKey<String>('setup_start_real'),
                 label: SetupStrings.startForReal.tr(),
@@ -127,11 +133,17 @@ class _SummaryRow extends StatelessWidget {
           color: done ? c.success : (optional ? c.textMuted : c.warning),
         ),
         Expanded(
-          child: Text(SetupPageTexts.of(page).name.tr(), style: context.type.body.copyWith(color: c.textPrimary)),
+          child: Text(
+            SetupPageTexts.of(page).name.tr(),
+            style: context.type.body.copyWith(color: c.textPrimary),
+          ),
         ),
         AppStatusChip(
-          label: (done ? SetupStrings.done : (optional ? SetupStrings.wizOptionalTag : SetupStrings.wizMissingTag))
-              .tr(),
+          label:
+              (done
+                      ? SetupStrings.done
+                      : (optional ? SetupStrings.wizOptionalTag : SetupStrings.wizMissingTag))
+                  .tr(),
           tone: done ? AppTone.success : (optional ? AppTone.neutral : AppTone.warning),
         ),
         AppButton(
@@ -160,7 +172,10 @@ class _HiddenRow extends StatelessWidget {
       children: <Widget>[
         Icon(AppIcons.lock, size: AppSizes.iconDesktop, color: c.textMuted),
         Expanded(
-          child: Text(SetupPageTexts.of(page).name.tr(), style: context.type.body.copyWith(color: c.textSecondary)),
+          child: Text(
+            SetupPageTexts.of(page).name.tr(),
+            style: context.type.body.copyWith(color: c.textSecondary),
+          ),
         ),
         AppStatusChip(label: SetupStrings.ownerToFinish.tr(), tone: AppTone.neutral),
       ],

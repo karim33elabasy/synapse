@@ -212,7 +212,9 @@ abstract final class CallGrouping {
     if (g.items.length == 1) {
       return itemChange(g.first, w);
     }
-    return <String>[for (final CallItem c in g.items) '${was(c, w)}: ${itemChange(c, w)}'].join('\n');
+    return <String>[
+      for (final CallItem c in g.items) '${was(c, w)}: ${itemChange(c, w)}',
+    ].join('\n');
   }
 
   /// "New price: 350 EGP (was 300 EGP)", or null when no price changes.
@@ -221,7 +223,10 @@ abstract final class CallGrouping {
     if (c == null) {
       return null;
     }
-    return w.tr(TaskStrings.callNewPrice, <String>[w.money(c.newPriceMinor!), w.money(c.oldPriceMinor!)]);
+    return w.tr(TaskStrings.callNewPrice, <String>[
+      w.money(c.newPriceMinor!),
+      w.money(c.oldPriceMinor!),
+    ]);
   }
 
   /// One line to read to the patient: who calls, why, what changed and the new price.
@@ -236,7 +241,12 @@ abstract final class CallGrouping {
         : <String>[for (final CallItem c in g.items) itemChange(c, w)].join(' / ');
     final String? price = priceText(g, w);
     return <String>[
-      w.tr(TaskStrings.callScript, <String>[g.patientName, g.doctorName, days.join(' / '), changes]),
+      w.tr(TaskStrings.callScript, <String>[
+        g.patientName,
+        g.doctorName,
+        days.join(' / '),
+        changes,
+      ]),
       ?price,
     ].join(' ');
   }

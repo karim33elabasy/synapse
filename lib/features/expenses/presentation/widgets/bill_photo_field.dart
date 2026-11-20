@@ -19,7 +19,12 @@ import 'package:synapse/core/widgets/app_info_tip.dart';
 /// and "Choose from gallery"; on a PC: "Choose a file" (JPG or PNG). The picture is shrunk, kept on
 /// this PC through [keep], and shown as a thumbnail with "Remove". Nothing here needs the internet.
 class BillPhotoField extends StatefulWidget {
-  const BillPhotoField({required this.localPath, required this.onChanged, required this.keep, super.key});
+  const BillPhotoField({
+    required this.localPath,
+    required this.onChanged,
+    required this.keep,
+    super.key,
+  });
 
   /// The kept photo, or null.
   final String? localPath;
@@ -32,7 +37,8 @@ class BillPhotoField extends StatefulWidget {
 
   /// Android and iOS take pictures with the camera; every other system picks a file.
   static bool get hasCamera =>
-      defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
   State<BillPhotoField> createState() => _BillPhotoFieldState();
@@ -79,7 +85,11 @@ class _BillPhotoFieldState extends State<BillPhotoField> {
     final PhotoShrinkResult r = await PhotoShrink.shrink(bytes);
     final Uint8List? jpg = r.bytes;
     if (jpg == null) {
-      _show(r.problem == PhotoShrinkProblem.tooLarge ? ExpenseStrings.photoTooLarge : ExpenseStrings.photoNotImage);
+      _show(
+        r.problem == PhotoShrinkProblem.tooLarge
+            ? ExpenseStrings.photoTooLarge
+            : ExpenseStrings.photoNotImage,
+      );
       return;
     }
     final String path = await widget.keep(jpg);
@@ -111,7 +121,10 @@ class _BillPhotoFieldState extends State<BillPhotoField> {
         Row(
           spacing: AppSizes.s4,
           children: <Widget>[
-            Text(ExpenseStrings.photoAdd.tr(), style: context.type.label.copyWith(color: c.textPrimary)),
+            Text(
+              ExpenseStrings.photoAdd.tr(),
+              style: context.type.label.copyWith(color: c.textPrimary),
+            ),
             AppInfoTip(body: ExpenseStrings.photoHelp.tr()),
           ],
         ),
@@ -140,7 +153,10 @@ class _BillPhotoFieldState extends State<BillPhotoField> {
             ],
           )
         else if (_busy)
-          Text(ExpenseStrings.photoWorking.tr(), style: context.type.caption.copyWith(color: c.textMuted))
+          Text(
+            ExpenseStrings.photoWorking.tr(),
+            style: context.type.caption.copyWith(color: c.textMuted),
+          )
         else
           Wrap(
             spacing: AppSizes.s8,

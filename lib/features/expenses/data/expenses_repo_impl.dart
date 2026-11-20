@@ -19,7 +19,8 @@ class ExpensesRepoImpl with RepoExecutor implements ExpensesRepo {
   static const Uuid _uuid = Uuid();
 
   @override
-  Stream<Either<Failure, List<ExpenseCategory>>> watchCategories() => executeStream(local.watchCategories);
+  Stream<Either<Failure, List<ExpenseCategory>>> watchCategories() =>
+      executeStream(local.watchCategories);
 
   @override
   Future<Either<Failure, Unit>> saveCategory(ExpenseCategory category) => execute<Unit>(() async {
@@ -34,10 +35,12 @@ class ExpensesRepoImpl with RepoExecutor implements ExpensesRepo {
   });
 
   @override
-  Stream<Either<Failure, List<ExpenseAccount>>> watchAccounts() => executeStream(local.watchAccounts);
+  Stream<Either<Failure, List<ExpenseAccount>>> watchAccounts() =>
+      executeStream(local.watchAccounts);
 
   @override
-  Stream<Either<Failure, ({String dayId, String accountId})?>> watchOpenDay() => executeStream(local.watchOpenDay);
+  Stream<Either<Failure, ({String dayId, String accountId})?>> watchOpenDay() =>
+      executeStream(local.watchOpenDay);
 
   @override
   Stream<Either<Failure, List<Expense>>> watchExpenses(ExpenseFilter filter) =>
@@ -95,10 +98,12 @@ class ExpensesRepoImpl with RepoExecutor implements ExpensesRepo {
   Future<Either<Failure, List<String>>> recentPayees() => execute<List<String>>(local.recentPayees);
 
   @override
-  Future<Either<Failure, Map<String, int>>> myCategoryUse() => execute<Map<String, int>>(local.myCategoryUse);
+  Future<Either<Failure, Map<String, int>>> myCategoryUse() =>
+      execute<Map<String, int>>(local.myCategoryUse);
 
   @override
-  Stream<Either<Failure, List<ExpenseTemplate>>> watchTemplates() => executeStream(local.watchTemplates);
+  Stream<Either<Failure, List<ExpenseTemplate>>> watchTemplates() =>
+      executeStream(local.watchTemplates);
 
   @override
   Stream<Either<Failure, Set<String>>> watchRecordedTemplates(String monthPrefix) =>

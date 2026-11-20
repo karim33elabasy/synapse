@@ -166,6 +166,7 @@ class ClinicRules {
     Reason(code: 'overcharged'),
     Reason(code: 'not_done'),
   ];
+
   /// Why an expense is reversed (specs/014 R11, list `expense_reverse`).
   static const List<Reason> defaultExpenseReverseReasons = <Reason>[
     Reason(code: 'entered_twice'),

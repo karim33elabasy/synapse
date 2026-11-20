@@ -134,7 +134,9 @@ abstract class CashModels {
       categoryAr: (names['ar'] as String?) ?? '',
       categoryEn: (names['en'] as String?) ?? '',
       recordedBy: (r['display_name'] as String?) ?? '',
-      at: DateTime.tryParse((r['created_at'] as String?) ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
+      at:
+          DateTime.tryParse((r['created_at'] as String?) ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
       paidTo: r['paid_to'] as String?,
       isReversal: r['reverses_expense_id'] != null,
     );

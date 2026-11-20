@@ -76,7 +76,16 @@ class QuickExpenseState extends Equatable {
   );
 
   @override
-  List<Object?> get props => <Object?>[loaded, categories, desk, payees, day, draft, busy, failureKey];
+  List<Object?> get props => <Object?>[
+    loaded,
+    categories,
+    desk,
+    payees,
+    day,
+    draft,
+    busy,
+    failureKey,
+  ];
 }
 
 /// One saved expense, for the toast and its Undo.
@@ -150,7 +159,9 @@ class QuickExpenseCubit extends Cubit<QuickExpenseState> {
   void start() {
     _subs
       ..add(
-        watchCategories(params: const NoParams()).listen((Either<Failure, List<ExpenseCategory>> r) {
+        watchCategories(params: const NoParams()).listen((
+          Either<Failure, List<ExpenseCategory>> r,
+        ) {
           final List<ExpenseCategory> all = r
               .getOrElse(() => const <ExpenseCategory>[])
               .where((ExpenseCategory c) => c.isActive)
@@ -200,9 +211,11 @@ class QuickExpenseCubit extends Cubit<QuickExpenseState> {
     }
   }
 
-  void pickCategory(String id) => _emit(state.copyWith(draft: state.draft.copyWith(categoryId: id), clearFailure: true));
+  void pickCategory(String id) =>
+      _emit(state.copyWith(draft: state.draft.copyWith(categoryId: id), clearFailure: true));
 
-  void setAmount(int minor) => _emit(state.copyWith(draft: state.draft.copyWith(amountMinor: minor), clearFailure: true));
+  void setAmount(int minor) =>
+      _emit(state.copyWith(draft: state.draft.copyWith(amountMinor: minor), clearFailure: true));
 
   void setPaidTo(String v) => _emit(state.copyWith(draft: state.draft.copyWith(paidTo: v)));
 
@@ -299,7 +312,9 @@ Future<bool> undoQuickExpense(
   required WatchOpenExpenseDayUsecase watchOpenDay,
   required ReverseExpenseUsecase reverse,
 }) async {
-  final OpenExpenseDay? day = (await watchOpenDay(params: const NoParams()).first).getOrElse(() => null);
+  final OpenExpenseDay? day = (await watchOpenDay(
+    params: const NoParams(),
+  ).first).getOrElse(() => null);
   if (day == null || day.dayId != saved.expense.cashDayId) {
     return false;
   }

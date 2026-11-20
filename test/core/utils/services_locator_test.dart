@@ -38,13 +38,13 @@ import 'package:synapse/features/catalog/domain/usecases/resolve_price_usecase.d
 import 'package:synapse/features/catalog/domain/usecases/set_branch_price_usecase.dart';
 import 'package:synapse/features/conflicts/domain/conflicts_repository.dart';
 import 'package:synapse/features/desk/domain/desk_repository.dart';
-import 'package:synapse/features/guide/domain/guide_usecases.dart';
-import 'package:synapse/features/guide/domain/today_usecases.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
+import 'package:synapse/features/guide/domain/guide_usecases.dart';
+import 'package:synapse/features/guide/domain/today_usecases.dart';
 import 'package:synapse/features/patients/domain/repo/merge_repo.dart';
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
 import 'package:synapse/features/patients/domain/repo/profile_repo.dart';

@@ -172,7 +172,8 @@ class AppRail extends StatelessWidget {
       return currentLocation.startsWith(AppRoutes.settings);
     }
     if (d.id == 'money') {
-      return currentLocation == AppRoutes.money || currentLocation.startsWith('${AppRoutes.money}/');
+      return currentLocation == AppRoutes.money ||
+          currentLocation.startsWith('${AppRoutes.money}/');
     }
     if (d.id == 'reports') {
       return currentLocation == AppRoutes.reports ||

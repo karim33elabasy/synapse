@@ -21,9 +21,8 @@ class ModelStore {
     required this.root,
     HttpClient Function()? client,
     this.mirrors = const <Uri>[],
-    void Function(String message)? log,
-  }) : _client = client ?? HttpClient.new,
-       _log = log;
+    this._log,
+  }) : _client = client ?? HttpClient.new;
 
   /// Folder of the voices (the app support folder + "tts").
   final Future<Directory> Function() root;

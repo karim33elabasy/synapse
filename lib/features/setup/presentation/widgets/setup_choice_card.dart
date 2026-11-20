@@ -56,7 +56,8 @@ class SetupChoiceCard extends StatelessWidget {
                 children: <Widget>[
                   Icon(icon, size: AppSizes.s32, color: selected ? c.primary : c.textSecondary),
                   const Spacer(),
-                  if (selected) Icon(AppIcons.checkCircle, size: AppSizes.iconDesktop, color: c.primary),
+                  if (selected)
+                    Icon(AppIcons.checkCircle, size: AppSizes.iconDesktop, color: c.primary),
                 ],
               ),
               Text(title, style: context.type.bodyStrong.copyWith(color: c.textPrimary)),

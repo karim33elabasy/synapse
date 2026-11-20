@@ -5,19 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
-import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/rules/clinic_recipes.dart';
+import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/presentation/pages/booking_style_page.dart';
 import 'package:synapse/features/setup/presentation/pages/branches_page.dart';
-import 'package:synapse/features/setup/presentation/pages/money_page.dart';
-import 'package:synapse/features/setup/presentation/pages/prices_page.dart';
-import 'package:synapse/features/setup/presentation/pages/specialties_page.dart';
-import 'package:synapse/features/setup/presentation/pages/staff_page.dart';
-import 'package:synapse/features/setup/presentation/setup_texts.dart';
 import 'package:synapse/features/setup/presentation/pages/doctors_page.dart';
 import 'package:synapse/features/setup/presentation/pages/identity_page.dart';
+import 'package:synapse/features/setup/presentation/pages/money_page.dart';
+import 'package:synapse/features/setup/presentation/pages/prices_page.dart';
 import 'package:synapse/features/setup/presentation/pages/ready_page.dart';
+import 'package:synapse/features/setup/presentation/pages/specialties_page.dart';
+import 'package:synapse/features/setup/presentation/pages/staff_page.dart';
 import 'package:synapse/features/setup/presentation/setup_screen.dart';
+import 'package:synapse/features/setup/presentation/setup_texts.dart';
 
 /// The content of one page of the guide.
 class SetupPageBody extends StatelessWidget {
@@ -59,11 +59,16 @@ class SetupPageBody extends StatelessWidget {
       case SetupPage.bookingStyle:
         return BookingStylePage(status: s, access: access);
       case SetupPage.money:
-        return MoneyPage(reviewMode: review, recommendedFeeDue: ClinicRecipe.of(s.kind).feeDue.wire);
+        return MoneyPage(
+          reviewMode: review,
+          recommendedFeeDue: ClinicRecipe.of(s.kind).feeDue.wire,
+        );
       case SetupPage.staff:
         return StaffPage(
           reviewMode: review,
-          suggestions: ClinicRecipe.of(s.kind).staffFor(branches: s.activeBranches, doctors: s.doctors),
+          suggestions: ClinicRecipe.of(
+            s.kind,
+          ).staffFor(branches: s.activeBranches, doctors: s.doctors),
           deskMembers: s.deskMembers,
           frontNoun: frontNounKey(s.kind).tr(),
         );

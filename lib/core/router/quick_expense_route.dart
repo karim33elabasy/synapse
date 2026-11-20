@@ -24,7 +24,9 @@ QuickExpenseFactory buildQuickExpenseFactory({
   final UploadQueue? uploads = getIt.isRegistered<UploadQueue>() ? getIt<UploadQueue>() : null;
   return QuickExpenseFactory(
     canRecord: canWrite && ExpenseRules.canRecord(member),
-    approvals: member != null && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
+    approvals: member != null && getIt.isRegistered<ApprovalAsker>()
+        ? getIt<ApprovalAsker>()
+        : null,
     uploads: uploads,
     openCashDay: canOpenDay ? openCashDay : null,
     loadCurrency: () async =>

@@ -32,7 +32,10 @@ class PracticeBar extends StatelessWidget {
           child: Container(
             key: const ValueKey<String>('practice_bar'),
             color: c.warning,
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16, vertical: AppSizes.s8),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSizes.s16,
+              vertical: AppSizes.s8,
+            ),
             child: Row(
               spacing: AppSizes.s12,
               children: <Widget>[

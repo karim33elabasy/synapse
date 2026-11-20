@@ -19,8 +19,10 @@ import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/files/upload_queue.dart';
 import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/licence/domain/clinic_day.dart';
 import 'package:synapse/core/licence/domain/trusted_clock.dart';
@@ -35,16 +37,15 @@ import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/router/app_routes.dart';
-import 'package:synapse/core/router/quick_expense_route.dart';
 import 'package:synapse/core/router/doctor_pay_route.dart';
 import 'package:synapse/core/router/money_routes.dart';
+import 'package:synapse/core/router/quick_expense_route.dart';
 import 'package:synapse/core/router/reports_routes.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
-import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
@@ -96,8 +97,6 @@ import 'package:synapse/features/conflicts/presentation/conflict_sheet.dart';
 import 'package:synapse/features/conflicts/presentation/manager/conflict_cubit.dart';
 import 'package:synapse/features/desk/data/open_conflicts_count.dart';
 import 'package:synapse/features/desk/presentation/desk_page.dart';
-import 'package:synapse/features/guide/domain/guide_usecases.dart';
-import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart'
     show showCompleteOnArrival;
@@ -111,29 +110,30 @@ import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart
 import 'package:synapse/features/doctor_day/presentation/manager/absence_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/patient_money_steps_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/patient_money_steps.dart';
+import 'package:synapse/features/doctor_pay/presentation/doctor_pay_factory.dart';
 import 'package:synapse/features/doctor_pay/presentation/settings/pay_plan_page.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
-import 'package:synapse/features/expenses/presentation/quick_expense_factory.dart';
-import 'package:synapse/features/doctor_pay/presentation/doctor_pay_factory.dart';
+import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expense_filter.dart';
 import 'package:synapse/features/expenses/domain/rules/expense_rules.dart';
-import 'package:synapse/features/expenses/presentation/expenses_screen.dart';
-import 'package:synapse/features/expenses/presentation/widgets/expense_photo_view.dart';
-import 'package:synapse/features/expenses/presentation/widgets/due_strip.dart';
 import 'package:synapse/features/expenses/presentation/expense_form_sheet.dart';
-import 'package:synapse/features/expenses/domain/expense_entities.dart';
-import 'package:synapse/core/files/upload_queue.dart';
+import 'package:synapse/features/expenses/presentation/expenses_screen.dart';
+import 'package:synapse/features/expenses/presentation/manager/expense_settings_cubit.dart';
 import 'package:synapse/features/expenses/presentation/manager/expenses_cubit.dart';
 import 'package:synapse/features/expenses/presentation/manager/month_cubit.dart';
 import 'package:synapse/features/expenses/presentation/month_screen.dart';
-import 'package:synapse/features/expenses/presentation/manager/expense_settings_cubit.dart';
+import 'package:synapse/features/expenses/presentation/quick_expense_factory.dart';
 import 'package:synapse/features/expenses/presentation/settings/expense_settings_screen.dart';
+import 'package:synapse/features/expenses/presentation/widgets/due_strip.dart';
+import 'package:synapse/features/expenses/presentation/widgets/expense_photo_view.dart';
+import 'package:synapse/features/guide/domain/guide_usecases.dart';
 import 'package:synapse/features/guide/presentation/manager/guided_steps_settings_cubit.dart';
-import 'package:synapse/features/guide/presentation/settings/guided_steps_settings_screen.dart';
 import 'package:synapse/features/guide/presentation/manager/help_cubit.dart';
+import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
+import 'package:synapse/features/guide/presentation/settings/guided_steps_settings_screen.dart';
 import 'package:synapse/features/guide/presentation/widgets/help_scope.dart';
 import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
 import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
@@ -2033,6 +2033,7 @@ abstract class AppRouter {
       period: thisMonth ? ExpensePeriod.month : ExpensePeriod.custom,
     );
   }
+
   /// Settings › Expenses is offered to whoever records, manages or oversees money (read-only
   /// without `expenses.manage`, specs/014 US2).
   static bool _canExpenses(BuildContext c) =>

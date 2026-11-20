@@ -11,8 +11,8 @@ import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_usecases.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/statement.dart';
-import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
 import 'package:synapse/features/doctor_pay/domain/pay_links.dart';
+import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
 import 'package:synapse/features/expenses/domain/rules/template_due.dart';
@@ -98,6 +98,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
 
   /// Every doctor's balance on a day (specs/015); without it `day_end.pay_doctors` stays hidden.
   final WatchDoctorBalancesUsecase? watchDoctorBalances;
+
   /// Doctors with no pay set (specs/015); without it the `doctor_pay_setup` flow stays empty.
   final WatchDoctorsWithoutPlanUsecase? watchDoctorsWithoutPlan;
   final DateTime Function() now;
@@ -276,7 +277,11 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   List<({String id, String name, int amountMinor})> _dueExpenses(DateTime t) {
     _watchRecorded();
     return <({String id, String name, int amountMinor})>[
-      for (final ExpenseTemplate x in TemplateDue.dueOf(_templates, _recordedTemplates, t.toLocal()))
+      for (final ExpenseTemplate x in TemplateDue.dueOf(
+        _templates,
+        _recordedTemplates,
+        t.toLocal(),
+      ))
         (id: x.id, name: _templateName(x), amountMinor: x.amountMinor),
     ];
   }

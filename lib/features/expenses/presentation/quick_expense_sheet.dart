@@ -47,7 +47,11 @@ Future<void> showQuickExpenseSheet(BuildContext context) async {
     builder: (_) => BlocProvider<QuickExpenseCubit>(
       create: (_) => f.createCubit()..start(),
       // The day is opened from the page behind the sheet: its providers live there.
-      child: QuickExpenseSheet(factory: f, currency: cur, onOpenDay: open == null ? null : () => open(context)),
+      child: QuickExpenseSheet(
+        factory: f,
+        currency: cur,
+        onOpenDay: open == null ? null : () => open(context),
+      ),
     ),
   );
   if (saved != null && context.mounted) {
@@ -55,9 +59,15 @@ Future<void> showQuickExpenseSheet(BuildContext context) async {
   }
 }
 
-String _money(int minor, CurrencyCode cur) => '${MoneyFormat.amount(Money(minor, cur))} ${cur.code}';
+String _money(int minor, CurrencyCode cur) =>
+    '${MoneyFormat.amount(Money(minor, cur))} ${cur.code}';
 
-void _savedToast(BuildContext context, QuickExpenseFactory f, QuickExpenseSaved saved, CurrencyCode cur) {
+void _savedToast(
+  BuildContext context,
+  QuickExpenseFactory f,
+  QuickExpenseSaved saved,
+  CurrencyCode cur,
+) {
   final int? expected = saved.expectedMinor;
   AppToast.show(
     context,
@@ -81,7 +91,12 @@ void _savedToast(BuildContext context, QuickExpenseFactory f, QuickExpenseSaved 
 
 /// The quick sheet itself: what for (chips), how much, paid to, a note, a photo, Save.
 class QuickExpenseSheet extends StatefulWidget {
-  const QuickExpenseSheet({required this.factory, required this.currency, this.onOpenDay, super.key});
+  const QuickExpenseSheet({
+    required this.factory,
+    required this.currency,
+    this.onOpenDay,
+    super.key,
+  });
 
   final QuickExpenseFactory factory;
   final CurrencyCode currency;
@@ -129,7 +144,9 @@ class _QuickExpenseSheetState extends State<QuickExpenseSheet> {
     String? approvalId;
     if (cubit.needsApproval) {
       final String note = s.draft.note.trim();
-      final String reason = note.isNotEmpty ? note : (s.category?.name(context.locale.languageCode) ?? '');
+      final String reason = note.isNotEmpty
+          ? note
+          : (s.category?.name(context.locale.languageCode) ?? '');
       approvalId = await widget.factory.approvals?.ask(
         context,
         kind: ApprovalKind.expense,
@@ -286,7 +303,10 @@ class _QuickExpenseSheetState extends State<QuickExpenseSheet> {
           fg: c.warning,
           bg: c.warningSoft,
         ),
-        Text(ExpenseStrings.quickNoDayHint.tr(), style: context.type.body.copyWith(color: c.textSecondary)),
+        Text(
+          ExpenseStrings.quickNoDayHint.tr(),
+          style: context.type.body.copyWith(color: c.textSecondary),
+        ),
         if (widget.onOpenDay != null)
           AppButton(
             key: const ValueKey<String>('quick_expense_open_day'),

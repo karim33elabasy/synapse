@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:synapse/core/db/practice_sandbox.dart';
-import 'package:synapse/core/strings/setup_strings.dart';
-import 'package:synapse/core/widgets/app_button.dart';
-import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 

@@ -31,10 +31,7 @@ Future<void> showAbsenceCallList(
   width: AppSizes.sheetWide,
   builder: (BuildContext sheet) => BlocProvider<AbsenceCallsCubit>(
     create: (_) => AbsenceCallsCubit(actions: actions, absenceId: absenceId)..watch(),
-    child: AbsenceCallListSheet(
-      doctorName: doctorName,
-      onClose: () => Navigator.of(sheet).pop(),
-    ),
+    child: AbsenceCallListSheet(doctorName: doctorName, onClose: () => Navigator.of(sheet).pop()),
   ),
 );
 

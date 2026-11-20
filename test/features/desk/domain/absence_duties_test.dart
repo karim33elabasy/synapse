@@ -84,10 +84,7 @@ void main() {
   });
 
   test('absence calls are not listed one by one', () {
-    expect(
-      lists(duties).now.where((DoNowItem i) => i.kind == DoNowKind.changeCall),
-      isEmpty,
-    );
+    expect(lists(duties).now.where((DoNowItem i) => i.kind == DoNowKind.changeCall), isEmpty);
   });
 
   test('a member who does not work the call list sees no summary', () {

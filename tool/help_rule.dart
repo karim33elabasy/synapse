@@ -24,9 +24,7 @@ const List<String> helpRulePaths = <String>[
 /// True when [path] (with '/' separators) is one of the daily screens.
 bool isDailyScreen(String path) {
   final String p = path.replaceAll(r'\', '/');
-  return helpRulePaths.any(
-    (String r) => r.endsWith('/') ? p.contains(r) : p.endsWith(r),
-  );
+  return helpRulePaths.any((String r) => r.endsWith('/') ? p.contains(r) : p.endsWith(r));
 }
 
 final RegExp _call = RegExp(r'(?<![\w.$])(AppTextField|AppPageHeader|AppButton)\(');

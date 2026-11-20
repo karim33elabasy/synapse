@@ -59,11 +59,11 @@ class UploadQueue {
   bool _running = false;
 
   /// Where a bill photo of an expense lives in the bucket.
-  static String expensePhotoPath(String orgId, String expenseId) => '$orgId/expenses/$expenseId.jpg';
+  static String expensePhotoPath(String orgId, String expenseId) =>
+      '$orgId/expenses/$expenseId.jpg';
 
   /// The wait before trying again after [attempts] failures.
-  static Duration delayAfter(int attempts) =>
-      backoff[(attempts - 1).clamp(0, backoff.length - 1)];
+  static Duration delayAfter(int attempts) => backoff[(attempts - 1).clamp(0, backoff.length - 1)];
 
   /// Keeps [bytes] in the app's folder on this PC and returns the file's path.
   Future<String> keep(Uint8List bytes, {String extension = 'jpg'}) async {
@@ -137,7 +137,10 @@ class UploadQueue {
       return null;
     }
     try {
-      return await c.storage.from(bucket).createSignedUrl(path, 600).timeout(const Duration(seconds: 10));
+      return await c.storage
+          .from(bucket)
+          .createSignedUrl(path, 600)
+          .timeout(const Duration(seconds: 10));
     } on Object {
       return null;
     }
@@ -265,7 +268,8 @@ class UploadQueue {
 
   Future<void> _forget(String id, File? file) async {
     await db.writeTransaction(
-      (DbTransaction tx) => tx.executeLocal('DELETE FROM ${Tables.uploadQueue} WHERE id = ?', <Object?>[id]),
+      (DbTransaction tx) =>
+          tx.executeLocal('DELETE FROM ${Tables.uploadQueue} WHERE id = ?', <Object?>[id]),
     );
     try {
       if (file != null && file.existsSync()) {

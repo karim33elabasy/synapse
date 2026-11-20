@@ -278,7 +278,13 @@ class CashDayView extends Equatable {
   /// Payments and transfers that reached the clinic after the day was closed.
   final int lateCount;
 
-  int get expectedMinor => day.openingMinor + cashInMinor + cashOutMinor - transfersMinor - expensesMinor - doctorPayoutsMinor;
+  int get expectedMinor =>
+      day.openingMinor +
+      cashInMinor +
+      cashOutMinor -
+      transfersMinor -
+      expensesMinor -
+      doctorPayoutsMinor;
 
   @override
   List<Object?> get props => <Object?>[
@@ -479,9 +485,19 @@ class DayExpense extends Equatable {
   final String? paidTo;
   final bool isReversal;
 
-  String category(String languageCode) =>
-      languageCode == 'en' && categoryEn.isNotEmpty ? categoryEn : (categoryAr.isNotEmpty ? categoryAr : categoryEn);
+  String category(String languageCode) => languageCode == 'en' && categoryEn.isNotEmpty
+      ? categoryEn
+      : (categoryAr.isNotEmpty ? categoryAr : categoryEn);
 
   @override
-  List<Object?> get props => <Object?>[id, amountMinor, categoryAr, categoryEn, recordedBy, at, paidTo, isReversal];
+  List<Object?> get props => <Object?>[
+    id,
+    amountMinor,
+    categoryAr,
+    categoryEn,
+    recordedBy,
+    at,
+    paidTo,
+    isReversal,
+  ];
 }

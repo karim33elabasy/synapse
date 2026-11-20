@@ -4,8 +4,8 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
-import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
 
 /// What the Today screen shows, read live from this PC's database (specs/006 research R10).

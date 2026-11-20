@@ -55,7 +55,9 @@ class DayExpensesLines extends StatelessWidget {
                 ),
                 Text(
                   fmt(-e.amountMinor),
-                  style: context.type.numeric(context.type.caption).copyWith(color: c.textSecondary),
+                  style: context.type
+                      .numeric(context.type.caption)
+                      .copyWith(color: c.textSecondary),
                 ),
               ],
             ),

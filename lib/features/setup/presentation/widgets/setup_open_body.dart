@@ -49,7 +49,10 @@ class SetupOpenBody extends StatelessWidget {
           variant: primary ? AppButtonVariant.soft : AppButtonVariant.secondary,
           onPressed: onOpen,
         ),
-        Text(SetupStrings.wizOpensScreen.tr(), style: context.type.caption.copyWith(color: c.textMuted)),
+        Text(
+          SetupStrings.wizOpensScreen.tr(),
+          style: context.type.caption.copyWith(color: c.textMuted),
+        ),
       ],
     );
   }
@@ -72,7 +75,9 @@ class SetupStateLine extends StatelessWidget {
           size: AppSizes.iconDesktop,
           color: done ? c.success : c.textMuted,
         ),
-        Expanded(child: Text(text, style: context.type.body.copyWith(color: c.textPrimary))),
+        Expanded(
+          child: Text(text, style: context.type.body.copyWith(color: c.textPrimary)),
+        ),
       ],
     );
   }

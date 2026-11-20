@@ -183,7 +183,9 @@ class _AlertLine extends StatelessWidget {
       children: <Widget>[
         Text(
           a.titleKey.tr(args: a.titleArgs),
-          style: context.type.bodyStrong.copyWith(color: a.route == null ? c.textPrimary : c.primary),
+          style: context.type.bodyStrong.copyWith(
+            color: a.route == null ? c.textPrimary : c.primary,
+          ),
         ),
         if (a.bodyKey != null)
           Text(

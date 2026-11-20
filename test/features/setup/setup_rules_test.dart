@@ -52,10 +52,14 @@ void main() {
     for (final dynamic raw in contract['cases'] as List<dynamic>) {
       final Map<String, dynamic> c = raw as Map<String, dynamic>;
       test(c['name'], () {
-        final ClinicKind? kind = c['kind'] == null ? null : ClinicKind.fromWire(c['kind'] as String);
+        final ClinicKind? kind = c['kind'] == null
+            ? null
+            : ClinicKind.fromWire(c['kind'] as String);
         final ClinicRecipe r = ClinicRecipe.of(kind);
-        final Map<String, dynamic> saved = (c['saved'] as Map<String, dynamic>?) ?? <String, dynamic>{};
-        final Map<String, dynamic> expectMap = (c['expect'] as Map<String, dynamic>?) ?? <String, dynamic>{};
+        final Map<String, dynamic> saved =
+            (c['saved'] as Map<String, dynamic>?) ?? <String, dynamic>{};
+        final Map<String, dynamic> expectMap =
+            (c['expect'] as Map<String, dynamic>?) ?? <String, dynamic>{};
         if (expectMap['fee_due'] case final Map<String, dynamic> e) {
           final Recommended<String> got = Recommended<String>.pick(
             saved: saved['fee_due'] as String?,
@@ -65,14 +69,21 @@ void main() {
           expect(got.isRecommended, e['recommended']);
         }
         if (expectMap['policy'] case final Map<String, dynamic> e) {
-          final Recommended<String> got = Recommended<String>.pick(saved: saved['policy'] as String?, recipe: r.policy);
+          final Recommended<String> got = Recommended<String>.pick(
+            saved: saved['policy'] as String?,
+            recipe: r.policy,
+          );
           expect(got.value, e['value']);
           expect(got.isRecommended, e['recommended']);
         }
         if (c['expect_staff'] case final List<dynamic> staff) {
-          expect(r.staffFor(branches: c['branches'] as int, doctors: c['doctors'] as int), <StaffSuggestion>[
-            for (final dynamic s in staff) StaffSuggestion(role: s['role'] as String, count: s['count'] as int),
-          ]);
+          expect(
+            r.staffFor(branches: c['branches'] as int, doctors: c['doctors'] as int),
+            <StaffSuggestion>[
+              for (final dynamic s in staff)
+                StaffSuggestion(role: s['role'] as String, count: s['count'] as int),
+            ],
+          );
         }
         if (c['expect_collector_role'] case final String role) {
           expect(r.collector.name, role);
@@ -102,19 +113,22 @@ void main() {
       expect(s.isPageDone(SetupPage.bookingStyle), isTrue);
     });
 
-    test('an unpriced service, a doctor without hours or a branch without a code keeps the page open', () {
-      const SetupStatus s = SetupStatus(
-        activeBranches: 2,
-        branchesWithoutCode: 1,
-        services: 5,
-        unpriced: 1,
-        doctors: 3,
-        doctorsWithoutHours: 1,
-      );
-      expect(s.isPageDone(SetupPage.branches), isFalse);
-      expect(s.isPageDone(SetupPage.prices), isFalse);
-      expect(s.isPageDone(SetupPage.doctors), isFalse);
-    });
+    test(
+      'an unpriced service, a doctor without hours or a branch without a code keeps the page open',
+      () {
+        const SetupStatus s = SetupStatus(
+          activeBranches: 2,
+          branchesWithoutCode: 1,
+          services: 5,
+          unpriced: 1,
+          doctors: 3,
+          doctorsWithoutHours: 1,
+        );
+        expect(s.isPageDone(SetupPage.branches), isFalse);
+        expect(s.isPageDone(SetupPage.prices), isFalse);
+        expect(s.isPageDone(SetupPage.doctors), isFalse);
+      },
+    );
 
     test('a payment method with no destination keeps money open even after saving', () {
       const SetupStatus s = SetupStatus(moneySaved: true, methodsWithoutDestination: 1);
@@ -139,7 +153,15 @@ void main() {
 
     test('a clinic already working before the guide is offered to mark it finished', () {
       expect(const SetupStatus(services: 4, doctors: 2, bookings: 10).looksMigrated, isTrue);
-      expect(SetupStatus(services: 4, doctors: 2, bookings: 10, finishedAt: DateTime(2026)).looksMigrated, isFalse);
+      expect(
+        SetupStatus(
+          services: 4,
+          doctors: 2,
+          bookings: 10,
+          finishedAt: DateTime(2026),
+        ).looksMigrated,
+        isFalse,
+      );
     });
 
     test('old page names still open the right page', () {

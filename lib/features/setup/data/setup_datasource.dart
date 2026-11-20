@@ -103,7 +103,10 @@ SELECT
 
   /// The clinic's `settings.setup` with this PC's waiting patch applied, the way the server
   /// merges it (`_setup_merge`).
-  static Map<String, dynamic> mergeSetup(Map<String, dynamic> synced, Map<String, dynamic> pending) {
+  static Map<String, dynamic> mergeSetup(
+    Map<String, dynamic> synced,
+    Map<String, dynamic> pending,
+  ) {
     final Set<String> accepted = <String>{
       ...(synced['accepted'] as List<dynamic>? ?? const <dynamic>[]).whereType<String>(),
       ...(pending['accepted'] as List<dynamic>? ?? const <dynamic>[]).whereType<String>(),
@@ -113,7 +116,9 @@ SELECT
       'accepted': accepted.toList()..sort(),
       'finished_at':
           synced['finished_at'] ??
-          (pending['finished'] == true ? (pending['finished_local_at'] ?? DateTime.now().toIso8601String()) : null),
+          (pending['finished'] == true
+              ? (pending['finished_local_at'] ?? DateTime.now().toIso8601String())
+              : null),
     };
   }
 
@@ -122,7 +127,9 @@ SELECT
     final Map<String, dynamic> settings = _json(r['settings']);
     final Map<String, dynamic> brand = _json(r['brand']);
     final Map<String, dynamic> setup = mergeSetup(
-      settings['setup'] is Map<String, dynamic> ? settings['setup'] as Map<String, dynamic> : const <String, dynamic>{},
+      settings['setup'] is Map<String, dynamic>
+          ? settings['setup'] as Map<String, dynamic>
+          : const <String, dynamic>{},
       _json(r['pending']),
     );
     final Object? finished = setup['finished_at'];
@@ -196,7 +203,9 @@ SELECT
   }
 
   /// Adds [patch] to the waiting offline patch (lists are merged as sets, `finished` stays true).
-  Future<void> addPending(Map<String, dynamic> patch) => db.writeTransaction((DbTransaction tx) async {
+  Future<void> addPending(Map<String, dynamic> patch) => db.writeTransaction((
+    DbTransaction tx,
+  ) async {
     final DbRow? row = await tx.getOptional(
       'SELECT ${DeviceSettingsCols.value} AS v FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?',
       <Object?>[pendingKey],

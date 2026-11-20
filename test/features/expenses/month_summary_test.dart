@@ -9,10 +9,33 @@ void main() {
     const MonthMoneyRow(day: '2026-11-18', branchId: 'B', amountMinor: 2000000),
     const MonthMoneyRow(day: '2026-11-19', branchId: 'A', amountMinor: -200000, refund: true),
     const MonthMoneyRow(day: '2026-11-01', branchId: 'A', amountMinor: 2000000, categoryId: 'rent'),
-    const MonthMoneyRow(day: '2026-11-10', branchId: 'B', amountMinor: 1000000, categoryId: 'salaries', vatMinor: 0),
-    const MonthMoneyRow(day: '2026-11-12', branchId: 'A', amountMinor: 115000, categoryId: 'utilities', vatMinor: 15000),
-    const MonthMoneyRow(day: '2026-11-12', branchId: 'A', amountMinor: -115000, categoryId: 'utilities', vatMinor: 15000),
-    const MonthMoneyRow(day: '2026-11-25', branchId: 'B', amountMinor: 100000, categoryId: 'cleaning'),
+    const MonthMoneyRow(
+      day: '2026-11-10',
+      branchId: 'B',
+      amountMinor: 1000000,
+      categoryId: 'salaries',
+      vatMinor: 0,
+    ),
+    const MonthMoneyRow(
+      day: '2026-11-12',
+      branchId: 'A',
+      amountMinor: 115000,
+      categoryId: 'utilities',
+      vatMinor: 15000,
+    ),
+    const MonthMoneyRow(
+      day: '2026-11-12',
+      branchId: 'A',
+      amountMinor: -115000,
+      categoryId: 'utilities',
+      vatMinor: 15000,
+    ),
+    const MonthMoneyRow(
+      day: '2026-11-25',
+      branchId: 'B',
+      amountMinor: 100000,
+      categoryId: 'cleaning',
+    ),
     const MonthMoneyRow(day: '2026-10-30', branchId: 'A', amountMinor: 500000, categoryId: 'rent'),
     const MonthMoneyRow(day: '2026-10-30', branchId: 'A', amountMinor: 1000000),
   ];
@@ -29,8 +52,16 @@ void main() {
   });
 
   test('each branch adds up to the clinic', () {
-    final MonthSummary a = MonthSummaryBuilder.build(month: DateTime(2026, 11), rows: rows, branchId: 'A');
-    final MonthSummary b = MonthSummaryBuilder.build(month: DateTime(2026, 11), rows: rows, branchId: 'B');
+    final MonthSummary a = MonthSummaryBuilder.build(
+      month: DateTime(2026, 11),
+      rows: rows,
+      branchId: 'A',
+    );
+    final MonthSummary b = MonthSummaryBuilder.build(
+      month: DateTime(2026, 11),
+      rows: rows,
+      branchId: 'B',
+    );
     expect(a.incomeMinor + b.incomeMinor, 4800000);
     expect(a.expensesMinor + b.expensesMinor, 3100000);
     expect(a.netMinor, 3000000 - 200000 - 2000000);
@@ -40,8 +71,20 @@ void main() {
     final MonthSummary m = MonthSummaryBuilder.build(
       month: DateTime(2026, 11),
       rows: const <MonthMoneyRow>[
-        MonthMoneyRow(day: '2026-11-12', branchId: 'A', amountMinor: 115000, categoryId: 'utilities', vatMinor: 15000),
-        MonthMoneyRow(day: '2026-11-13', branchId: 'A', amountMinor: 57500, categoryId: 'internet', vatMinor: 7500),
+        MonthMoneyRow(
+          day: '2026-11-12',
+          branchId: 'A',
+          amountMinor: 115000,
+          categoryId: 'utilities',
+          vatMinor: 15000,
+        ),
+        MonthMoneyRow(
+          day: '2026-11-13',
+          branchId: 'A',
+          amountMinor: 57500,
+          categoryId: 'internet',
+          vatMinor: 7500,
+        ),
       ],
       withPrevious: false,
     );

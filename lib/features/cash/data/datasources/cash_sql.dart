@@ -8,9 +8,11 @@ abstract class CashSql {
       "WHERE p.cash_day_id = d.id AND m.kind = 'cash' AND p.amount_minor < 0), 0)";
   static const String _transfers =
       'COALESCE((SELECT SUM(t.amount_minor) FROM cash_transfers t WHERE t.cash_day_id = d.id), 0)';
+
   /// Drawer expenses of the day, net of reversals (specs/014).
   static const String _expenses =
       'COALESCE((SELECT SUM(e.amount_minor) FROM expenses e WHERE e.cash_day_id = d.id), 0)';
+
   /// Drawer doctor money of the day (specs/015): payouts and advances, the cash that left the drawer
   /// (amount - withholding; a reversal, negative, brings back amount + withholding). As `v_cash_day`.
   static const String _doctorPayouts =

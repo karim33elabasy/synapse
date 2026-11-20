@@ -28,7 +28,13 @@ class ExpenseCategory extends Equatable {
     return preferred.isNotEmpty ? preferred : (languageCode == 'en' ? nameAr : nameEn);
   }
 
-  ExpenseCategory copyWith({String? nameAr, String? nameEn, int? sort, bool? desk, bool? isActive}) => ExpenseCategory(
+  ExpenseCategory copyWith({
+    String? nameAr,
+    String? nameEn,
+    int? sort,
+    bool? desk,
+    bool? isActive,
+  }) => ExpenseCategory(
     id: id,
     nameAr: nameAr ?? this.nameAr,
     nameEn: nameEn ?? this.nameEn,
@@ -190,12 +196,28 @@ class ExpenseTemplate extends Equatable {
   );
 
   @override
-  List<Object?> get props => <Object?>[id, branchId, categoryId, amountMinor, accountId, dayOfMonth, paidTo, note, isActive];
+  List<Object?> get props => <Object?>[
+    id,
+    branchId,
+    categoryId,
+    amountMinor,
+    accountId,
+    dayOfMonth,
+    paidTo,
+    note,
+    isActive,
+  ];
 }
 
 /// A money account an expense can be paid from (drawer, safe, bank, owner, wallet).
 class ExpenseAccount extends Equatable {
-  const ExpenseAccount({required this.id, required this.kind, required this.name, this.deviceId, this.branchId});
+  const ExpenseAccount({
+    required this.id,
+    required this.kind,
+    required this.name,
+    this.deviceId,
+    this.branchId,
+  });
 
   final String id;
 

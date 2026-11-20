@@ -18,7 +18,9 @@ String expenseProblemText(ExpenseProblem p) {
     case ExpenseProblem.tooLongNote:
       return ExpenseStrings.quickProblemNote.tr(args: <String>['${ExpenseRules.maxNote}']);
     case ExpenseProblem.tooLongReference:
-      return ExpenseStrings.quickProblemReference.tr(args: <String>['${ExpenseRules.maxReference}']);
+      return ExpenseStrings.quickProblemReference.tr(
+        args: <String>['${ExpenseRules.maxReference}'],
+      );
     case ExpenseProblem.tooLongTaxNo:
       return ExpenseStrings.quickProblemTaxNo.tr(args: <String>['${ExpenseRules.maxTaxNo}']);
     case ExpenseProblem.badDate:

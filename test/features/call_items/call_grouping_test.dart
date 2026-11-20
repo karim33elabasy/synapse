@@ -34,19 +34,20 @@ void main() {
 
   setUpAll(() => initializeDateFormatting());
 
-  AppointmentEntity appt(String id, {String contact = 'c-1', int starts = 600}) => AppointmentEntity(
-    id: id,
-    branchId: 'br-1',
-    doctorId: 'doc-hany',
-    contactId: contact,
-    kind: AppointmentKind.newVisit,
-    source: AppointmentSource.desk,
-    date: '2026-11-24',
-    status: AppointmentStatus.booked,
-    startsMin: starts,
-    patientName: 'Sara',
-    patientPhone: '+201001234567',
-  );
+  AppointmentEntity appt(String id, {String contact = 'c-1', int starts = 600}) =>
+      AppointmentEntity(
+        id: id,
+        branchId: 'br-1',
+        doctorId: 'doc-hany',
+        contactId: contact,
+        kind: AppointmentKind.newVisit,
+        source: AppointmentSource.desk,
+        date: '2026-11-24',
+        status: AppointmentStatus.booked,
+        startsMin: starts,
+        patientName: 'Sara',
+        patientPhone: '+201001234567',
+      );
 
   CallItem item(
     String id, {
@@ -98,12 +99,19 @@ void main() {
 
   test('change and script in English, with the new price', () {
     final CallWords en = words('en', 'en');
-    final CallGroup g = CallGrouping.group(<CallItem>[item('1', oldPrice: 30000, newPrice: 35000)])
-        .single;
-    expect(CallGrouping.changeText(g, en), 'Dr Mona sees you instead of Dr Hany, same time and number');
+    final CallGroup g = CallGrouping.group(<CallItem>[
+      item('1', oldPrice: 30000, newPrice: 35000),
+    ]).single;
+    expect(
+      CallGrouping.changeText(g, en),
+      'Dr Mona sees you instead of Dr Hany, same time and number',
+    );
     expect(CallGrouping.priceText(g, en), 'New price: 350 EGP (was 300 EGP).');
     final String script = CallGrouping.script(g, en);
-    expect(script, startsWith('Hello Sara, this is the clinic: Dr Hany is away on Tuesday 24 Nov.'));
+    expect(
+      script,
+      startsWith('Hello Sara, this is the clinic: Dr Hany is away on Tuesday 24 Nov.'),
+    );
     expect(script, contains('Dr Mona sees you instead of Dr Hany'));
     expect(script, endsWith('New price: 350 EGP (was 300 EGP).'));
     expect(CallGrouping.whatsappText(g, en), script);
@@ -115,8 +123,9 @@ void main() {
 
   test('change and script in Arabic, with the new price', () {
     final CallWords ar = words('ar-EG', 'ar');
-    final CallGroup g = CallGrouping.group(<CallItem>[item('1', oldPrice: 30000, newPrice: 35000)])
-        .single;
+    final CallGroup g = CallGrouping.group(<CallItem>[
+      item('1', oldPrice: 30000, newPrice: 35000),
+    ]).single;
     expect(CallGrouping.changeText(g, ar), 'Dr Mona هيكشف بدل Dr Hany في نفس المعاد ونفس الرقم');
     expect(CallGrouping.priceText(g, ar), 'السعر الجديد: 350 EGP (كان 300 EGP).');
     final String script = CallGrouping.script(g, ar);
