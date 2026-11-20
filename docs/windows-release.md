@@ -58,29 +58,14 @@ The policy made on freeprivacypolicy.com does not match the app:
   them as service providers ("none" is wrong).
 - **E-mail:** no marketing e-mails; WhatsApp messages come in Phase 2.
 
-### What the owner does once
+### What is left in Partner Center
 
-1. Create a free **company** developer account in Partner Center (the $99 company fee was removed in May 2026).
-2. Reserve the app name "SYNAPSE" (or the name you want in the Store).
-3. Open the app › **Product management › Product identity** and copy three values:
-   - `Package/Identity/Name` (like `12345Company.SYNAPSE`);
-   - `Package/Identity/Publisher` (like `CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX`);
-   - `Package/Properties/PublisherDisplayName`.
-4. In GitHub, go to the repository › **Settings › Secrets and variables › Actions › Variables** and add:
-
-   | Variable | Value from step 3 |
-   |---|---|
-   | `MSIX_IDENTITY_NAME` | Package/Identity/Name |
-   | `MSIX_PUBLISHER` | Package/Identity/Publisher |
-   | `MSIX_PUBLISHER_DISPLAY_NAME` | PublisherDisplayName |
-
-5. Push. The **Build** workflow then adds the artifact **SYNAPSE-msix-store** (`SYNAPSE.msix`).
-6. In Partner Center, create a submission:
-   - upload the `.msix`;
-   - fill in the store listing (Arabic and English), age rating and privacy policy URL;
-   - under **Discoverability**, choose "Make this product available but not discoverable in the Store" if only
-     clinics with the link should find it;
-   - submit for certification (usually 1–3 days).
+The identity is in `pubspec.yaml` and in the repository variables, so every **Build** run adds the artifact
+**SYNAPSE-msix-store** (`SYNAPSE.msix`). Then, in the draft submission:
+- upload the `.msix` under Packages;
+- fill in the store listing (Arabic and English, text below) and screenshots;
+- correct the privacy policy (above);
+- submit for certification (usually 1–3 days).
 
 The Inno Setup installer (`SYNAPSE-windows-installer`) is still built for PCs without the Store. It is unsigned, so
 Windows shows a SmartScreen warning ("More info › Run anyway"). Signing it needs an OV certificate (about $200–230 a
@@ -117,13 +102,8 @@ Paste this into Claude in Chrome after signing in to your Microsoft account:
 - `app-arm64-v8a-release.apk`: most phones and tablets;
 - `app-x86_64-release.apk`.
 
-They are signed with the debug key for now. For Google Play:
-1. Make an upload keystore (`keytool -genkey -v -keystore upload.jks -keyalg RSA -keysize 2048 -validity 10000
-   -alias upload`).
-2. Keep it out of git; store it as a GitHub secret (base64).
-3. Add a release `signingConfig` to `android/app/build.gradle.kts`.
-4. Build `flutter build appbundle`.
-
+They are signed with the debug key for now. Google Play signing is left for later (an upload keystore kept out of
+git, a release `signingConfig`, and `flutter build appbundle`).
 
 ## Store listing text (paste into Partner Center › Store listings)
 

@@ -70,18 +70,13 @@ jobs:
           path: build/installer/*.exe
           retention-days: 14
       - name: Build Microsoft Store package (MSIX, signed by the Store)
-        if: ${{ vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' }}
         shell: pwsh
         run: |
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
           dart run msix:create --build-windows false --store `
-            --identity-name "${{ vars.MSIX_IDENTITY_NAME }}" `
-            --publisher "${{ vars.MSIX_PUBLISHER }}" `
-            --publisher-display-name "${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}" `
             --version "$version.0" `
             --output-path build/msix --output-name SYNAPSE
       - uses: actions/upload-artifact@v4
-        if: ${{ vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' }}
         with:
           name: SYNAPSE-msix-store
           path: build/msix/*.msix
