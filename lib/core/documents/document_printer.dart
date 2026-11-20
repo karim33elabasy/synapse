@@ -43,4 +43,30 @@ class DocumentPrinter {
       return false;
     }
   }
+
+  /// Asks where to save [bytes] of another kind (an Excel file: [typeLabel] `Excel`, [extension]
+  /// `xlsx`); returns false when the person cancelled or saving failed.
+  Future<bool> saveFile(
+    Uint8List bytes, {
+    required String fileName,
+    required String typeLabel,
+    required String extension,
+    required String mimeType,
+  }) async {
+    try {
+      final FileSaveLocation? where = await getSaveLocation(
+        suggestedName: fileName,
+        acceptedTypeGroups: <XTypeGroup>[
+          XTypeGroup(label: typeLabel, extensions: <String>[extension]),
+        ],
+      );
+      if (where == null) {
+        return false;
+      }
+      await XFile.fromData(bytes, mimeType: mimeType, name: fileName).saveTo(where.path);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 }

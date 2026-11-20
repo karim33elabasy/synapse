@@ -34,7 +34,12 @@ class RailDestination {
 
 /// [tasks]: the member may write tasks for the staff (tasks.manage).
 /// [expenses]: the member records expenses (expenses.record).
-List<RailDestination> railDestinations({bool tasks = false, bool expenses = false}) {
+/// [reports]: the owner, or a member with reports.view (specs/015).
+List<RailDestination> railDestinations({
+  bool tasks = false,
+  bool expenses = false,
+  bool reports = false,
+}) {
   return <RailDestination>[
     const RailDestination(
       id: 'desk',
@@ -93,12 +98,14 @@ List<RailDestination> railDestinations({bool tasks = false, bool expenses = fals
       icon: AppIcons.money,
       route: AppRoutes.soon('money'),
     ),
-    RailDestination(
-      id: 'reports',
-      labelKey: ShellStrings.navReports,
-      icon: AppIcons.reports,
-      route: AppRoutes.soon('reports'),
-    ),
+    if (reports)
+      const RailDestination(
+        id: 'reports',
+        labelKey: ShellStrings.navReports,
+        icon: AppIcons.reports,
+        route: AppRoutes.reports,
+        isLive: true,
+      ),
     const RailDestination(
       id: 'settings',
       labelKey: ShellStrings.navSettings,
@@ -126,6 +133,7 @@ class AppRail extends StatelessWidget {
     this.footer,
     this.showTasks = false,
     this.showExpenses = false,
+    this.showReports = false,
     super.key,
   });
 
@@ -137,6 +145,9 @@ class AppRail extends StatelessWidget {
 
   /// Shows "Expenses" (for members who record expenses).
   final bool showExpenses;
+
+  /// Shows "Reports" (the owner and `reports.view`).
+  final bool showReports;
 
   /// A count shown on a destination (by id), e.g. open conflicts on the desk.
   final Map<String, int> badges;
@@ -151,6 +162,10 @@ class AppRail extends StatelessWidget {
     }
     if (d.id == 'settings') {
       return currentLocation.startsWith(AppRoutes.settings);
+    }
+    if (d.id == 'reports') {
+      return currentLocation == AppRoutes.reports ||
+          currentLocation.startsWith('${AppRoutes.reports}/');
     }
     if (d.id == 'expenses') {
       return currentLocation == AppRoutes.expenses ||
@@ -219,6 +234,7 @@ class AppRail extends StatelessWidget {
                 for (final RailDestination d in railDestinations(
                   tasks: showTasks,
                   expenses: showExpenses,
+                  reports: showReports,
                 ))
                   Padding(
                     padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4),

@@ -1,0 +1,111 @@
+import 'dart:typed_data';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/documents/document_printer.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
+import 'package:synapse/core/region/clinic_rules.dart';
+import 'package:synapse/core/region/clinic_rules_watcher.dart';
+import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/licence_strings.dart';
+import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/reports/domain/report_catalogue.dart';
+import 'package:synapse/features/reports/domain/report_spec.dart';
+import 'package:synapse/features/reports/presentation/manager/report_cubit.dart';
+import 'package:synapse/features/reports/presentation/manager/reports_home_cubit.dart';
+import 'package:synapse/features/reports/presentation/report_page.dart';
+import 'package:synapse/features/reports/presentation/reports_screen.dart';
+import 'package:synapse/features/reports/presentation/widgets/report_export_menu.dart';
+import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+
+/// The route builders of the Reports tab (specs/015 T053–T054), kept out of the main router so
+/// slice 015's two tabs do not edit the same lines.
+abstract class ReportsRoutes {
+  /// The owner, and members with `reports.view`.
+  static bool canSee(CurrentMember? m) =>
+      m != null && (m.roleKey == RoleKey.owner || m.can(Permission.reportsView));
+
+  /// `/reports`: today's summary and the list.
+  static Widget home(BuildContext context, {required DateTime today}) {
+    final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
+    return BlocProvider<ReportsHomeCubit>(
+      create: (_) => ReportsHomeCubit(
+        day: ReportPeriod.day(today),
+        watchSummary: getIt(),
+        loadOptions: getIt(),
+      )..start(),
+      child: ReportsScreen(
+        currency: rules.currency,
+        onOpen: (String id, {String? day, String? branchId}) =>
+            context.go(AppRoutes.reportOf(id, day: day, branchId: branchId)),
+      ),
+    );
+  }
+
+  /// `/reports/:id?day&branch`: one report.
+  static Widget page(BuildContext context, GoRouterState s, {required DateTime Function() today}) {
+    final ReportSpec<Object?>? spec = ReportCatalogue.byId(s.pathParameters['id'] ?? '');
+    if (spec == null) {
+      return const NotFoundScreen();
+    }
+    final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
+    final String? day = s.uri.queryParameters['day'];
+    final String? branch = s.uri.queryParameters['branch'];
+    final DateTime? on = day == null ? null : DateTime.tryParse(day);
+    ReportFilter? initial;
+    if (on != null || branch != null) {
+      final ReportPeriod period = on == null
+          ? ReportPeriod.of(
+              spec.id == 'daily_summary' ? ReportPeriodPreset.today : ReportPeriodPreset.thisMonth,
+              today(),
+              weekStart: rules.weekStart,
+            )
+          : (ReportPeriod.day(on) == ReportPeriod.day(today())
+                ? ReportPeriod.of(ReportPeriodPreset.today, on)
+                : ReportPeriod.custom(on, on));
+      initial = ReportFilter(period: period, branchId: branch);
+    }
+    return BlocProvider<ReportCubit>(
+      key: ValueKey<String>(s.uri.toString()),
+      create: (_) => ReportCubit(
+        spec: spec,
+        today: today,
+        weekStart: rules.weekStart,
+        watchReport: getIt(),
+        loadOptions: getIt(),
+        initial: initial,
+      )..start(),
+      child: ReportPage(
+        spec: spec,
+        currency: rules.currency,
+        exporter: exporter(context),
+        onBack: () => context.go(AppRoutes.reports),
+      ),
+    );
+  }
+
+  /// Print (when the licence allows it, else it says why), and save as PDF or Excel.
+  static ReportExporter exporter(BuildContext context) {
+    final DocumentPrinter printer = getIt<DocumentPrinter>();
+    return ReportExporter(
+      print: (Uint8List bytes, String name) async {
+        if (!printer.canPrint()) {
+          if (context.mounted) {
+            AppToast.show(context, message: LicenceStrings.printOff.tr(), tone: AppTone.warning);
+          }
+          return true;
+        }
+        return printer.print(bytes, name: name);
+      },
+      saveFile: printer.saveFile,
+      logo: getIt.isRegistered<LogoCache>() ? () => getIt<LogoCache>().bytes() : null,
+    );
+  }
+}

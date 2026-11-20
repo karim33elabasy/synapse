@@ -132,7 +132,7 @@ The owner asked for few tests, so there are no others.
     adjustment; a reversal.
   - **Late costs:** a cost link after a payout lands in the next period.
   - **Still to come:** worked out from unpaid lines.
-- [ ] T014 [P] Test first: `test/features/reports/report_rows_test.dart`. Income grouped by doctor, by service and by
+- [X] T014 [P] Test first: `test/features/reports/report_rows_test.dart`. Income grouped by doctor, by service and by
   branch gives the same total. The daily summary equals the closing figures. The doctors report equals the statements.
 - [X] T015 [P] Write the hand-calculated test month `docs/test-sheets/015-doctor-pay.md`: one doctor per preset,
   every kind of row, and the expected statement for each, to the unit.
@@ -263,7 +263,7 @@ file.
   - **Header:** plan versions used, opening balance.
   - **Table:** each row kind with its icon and colour.
   - **Footer:** totals, closing balance, still to come.
-- [ ] T038 [P] [US4] `lib/core/export/xlsx_writer.dart`: a minimal SpreadsheetML workbook in a zip, built with
+- [X] T038 [P] [US4] `lib/core/export/xlsx_writer.dart`: a minimal SpreadsheetML workbook in a zip, built with
   `archive`. It supports string and number cells, a bold header row and RTL sheets. Test it in
   `test/core/export/xlsx_writer_test.dart` (the file opens; cells round-trip).
 - [ ] T039 [US4] Statement print and PDF (A4, with the clinic header) in
@@ -301,32 +301,32 @@ file.
 **Independent test.** For a closed day, the summary equals the closing and the statements. For a month, each grouping
 of income gives the same total (quickstart Q11–Q12).
 
-- [ ] T045 [US6] `lib/features/reports/domain/report_spec.dart` and `report_filter.dart`:
+- [X] T045 [US6] `lib/features/reports/domain/report_spec.dart` and `report_filter.dart`:
   - the period (presets and custom), branch, doctor and group by;
   - a `ReportSpec` with an id, a title, filters, columns, a query and `toRows()`;
   - the totals row.
-- [ ] T046 [US6] `lib/features/reports/data/local_reports_datasource.dart`: the SQL for each spec over local tables,
+- [X] T046 [US6] `lib/features/reports/data/local_reports_datasource.dart`: the SQL for each spec over local tables,
   using the indexes. Check a year of 50,000 payments on a seeded local DB in under 5 s.
-- [ ] T047 [P] [US6] Daily summary spec (`specs/daily_summary.dart`): income by method, expenses, doctors' shares, net,
+- [X] T047 [P] [US6] Daily summary spec (`specs/daily_summary.dart`): income by method, expenses, doctors' shares, net,
   patients seen and new, no-shows, each drawer's difference, and a comparison with the same weekday last week.
-- [ ] T048 [P] [US6] Income spec (by day, method, doctor, service, category, branch) and Expenses and net spec (with
+- [X] T048 [P] [US6] Income spec (by day, method, doctor, service, category, branch) and Expenses and net spec (with
   doctors' shares).
-- [ ] T049 [P] [US6] Doctors spec (earned, paid, balance per doctor, from the statement builder) and Services spec
+- [X] T049 [P] [US6] Doctors spec (earned, paid, balance per doctor, from the statement builder) and Services spec
   (count, income, average price).
-- [ ] T050 [P] [US6] Cash days spec (opening, expected, counted, difference, late entries) and Debts spec (who owes,
+- [X] T050 [P] [US6] Cash days spec (opening, expected, counted, difference, late entries) and Debts spec (who owes,
   by age: 0–30, 31–60, 61–90, 90+).
-- [ ] T051 [P] [US6] Patients spec (new, returning, by source) and Appointments spec (booked, attended, no-show,
+- [X] T051 [P] [US6] Patients spec (new, returning, by source) and Appointments spec (booked, attended, no-show,
   cancelled; busiest hours and weekdays).
-- [ ] T052 [P] [US6] Activity log spec (who, what, when, reason; filter by member and action) from `audit_log`.
-- [ ] T053 [US6] `lib/features/reports/presentation/report_page.dart`:
+- [X] T052 [P] [US6] Activity log spec (who, what, when, reason; filter by member and action) from `audit_log`.
+- [X] T053 [US6] `lib/features/reports/presentation/report_page.dart`:
   - one page for any spec: a filter bar, a table with totals, and an optional bar chart;
   - an export menu with Print, PDF (`report_pdf.dart`) and Excel (T038).
 
   The screen and the exports all use `toRows()`.
-- [ ] T054 [US6] `lib/features/reports/presentation/reports_screen.dart` at route `/reports`: "Today" (the summary) on
+- [X] T054 [US6] `lib/features/reports/presentation/reports_screen.dart` at route `/reports`: "Today" (the summary) on
   the left, the grouped report list on the right (Money, Patients, Control). The rail entry Reports is for the owner
   and `reports.view`, without the "soon" tag.
-- [ ] T055 [US6] The summary notice in `lib/features/reports/presentation/summary_alert.dart` and the alerts bell. When
+- [X] T055 [US6] The summary notice in `lib/features/reports/presentation/summary_alert.dart` and the alerts bell. When
   sync brings the closing of a branch's last open cash day for a date, it adds "The day closed at {branch}: net {amount}"
   for members with `reports.view`. The alert opens the summary. Each branch and day is shown once.
 

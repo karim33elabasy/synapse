@@ -4977,7 +4977,217 @@
     "title": "Reports",
     "today": "Today",
     "summary": {
-      "title": "The day's summary"
+      "title": "The day's summary",
+      "hint": "Income by method, expenses, doctors' shares, net, patients, no-shows and each drawer's difference.",
+      "by_method": "Income by method",
+      "income": "Income",
+      "expenses": "Expenses",
+      "doctors": "Doctors' shares",
+      "net": "Net",
+      "seen": "Patients seen",
+      "new": "New patients",
+      "no_shows": "No-shows",
+      "drawers": "Drawers' differences",
+      "patients": "Patients",
+      "last_week": "Last week:",
+      "no_income": "No money in yet.",
+      "no_drawers": "No drawer was opened."
+    },
+    "title_help": "Every figure here is worked out on this PC from the synced data, so it works offline. Print, PDF and Excel show the same numbers as the screen.",
+    "today_help": "Today's income by method, expenses, doctors' shares and net, with the same day last week beside each figure.",
+    "open_summary": "Open the summary",
+    "open_summary_help": "The day's summary as a page you can print or save as PDF or Excel.",
+    "section": {
+      "money": "Money",
+      "patients": "Patients",
+      "control": "Control"
+    },
+    "back": "Back to reports",
+    "failed": "This report could not be worked out.",
+    "retry": "Try again",
+    "empty": "Nothing in these dates",
+    "empty_hint": "Pick other dates or another branch or doctor.",
+    "truncated": "Only the newest 2,000 rows are shown. Pick shorter dates to see the rest.",
+    "view": {
+      "table": "Table",
+      "chart": "Chart",
+      "help": "See the rows as a table with totals, or as bars."
+    },
+    "chart_of": "{} by row",
+    "export": {
+      "print": "Print",
+      "print_help": "Prints the report as it is on screen, with the clinic's name, the dates and the filters.",
+      "pdf": "PDF",
+      "pdf_help": "Saves the report as a PDF file.",
+      "excel": "Excel",
+      "excel_help": "Saves the rows as an Excel file for the accountant: the same numbers as the screen, amounts as numbers.",
+      "wait": "The report is still being worked out.",
+      "failed": "Printing could not start.",
+      "saved": "Saved."
+    },
+    "printed_at": "Printed {}",
+    "heading": {
+      "branch": "Branch: {}",
+      "doctor": "Doctor: {}",
+      "group": "By {}",
+      "member": "Done by: {}",
+      "action": "Action: {}"
+    },
+    "filter": {
+      "dates": "Dates",
+      "dates_help": "Which days the report covers. \"This week\" and \"This month\" end today; \"Dates…\" picks a range.",
+      "range_help": "Pick the first day, then the last day.",
+      "branch": "Branch",
+      "branch_help": "One branch, or the whole clinic.",
+      "all_branches": "All branches",
+      "doctor": "Doctor",
+      "doctor_help": "Only this doctor's work, or every doctor.",
+      "all_doctors": "All doctors",
+      "group": "Group by",
+      "group_help": "How the rows are split. Every split adds up to the same total.",
+      "member": "Who",
+      "member_help": "Only what this person did.",
+      "everyone": "Everyone",
+      "action": "Action",
+      "action_help": "Only one kind of action (create, update, void…).",
+      "all_actions": "All actions"
+    },
+    "period": {
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "last_month": "Last month",
+      "custom": "Dates…",
+      "range": "{} – {}"
+    },
+    "group": {
+      "day": "Day",
+      "month": "Month",
+      "method": "Payment method",
+      "doctor": "Doctor",
+      "service": "Service",
+      "category": "Specialty",
+      "branch": "Branch",
+      "source": "Heard of us from",
+      "hour": "Hour",
+      "weekday": "Day of the week"
+    },
+    "income": {
+      "title": "Income",
+      "hint": "What came in, less refunds, by day, method, doctor, service, specialty or branch."
+    },
+    "net": {
+      "title": "Expenses and net",
+      "hint": "Income − expenses − doctors' shares = net, day by day or month by month."
+    },
+    "doctors": {
+      "title": "Doctors",
+      "hint": "What each doctor earned, what was paid and the balance, from their statements."
+    },
+    "services": {
+      "title": "Services",
+      "hint": "How many of each service, for how much, and the average price."
+    },
+    "cash_days": {
+      "title": "Cash days",
+      "hint": "Each drawer's day: opening, expected, counted, difference and money that came after the closing."
+    },
+    "debts": {
+      "title": "Who owes",
+      "hint": "Patients with unpaid invoices, by how old the debt is: 0–30, 31–60, 61–90 and over 90 days."
+    },
+    "patients": {
+      "title": "New and returning patients",
+      "hint": "Patients seen, new (first visit) and returning, by day or by how they heard of the clinic."
+    },
+    "appointments": {
+      "title": "Appointments",
+      "hint": "Booked, attended, no-show and cancelled, and the busiest hours and days."
+    },
+    "activity": {
+      "title": "Activity log",
+      "hint": "Who did what and when, with the reason."
+    },
+    "col": {
+      "day": "Day",
+      "month": "Month",
+      "method": "Payment method",
+      "doctor": "Doctor",
+      "service": "Service",
+      "category": "Specialty",
+      "branch": "Branch",
+      "source": "Heard of us from",
+      "hour": "Hour",
+      "weekday": "Day of the week",
+      "item": "Item",
+      "payments": "Payments",
+      "received": "Received",
+      "refunded": "Refunded",
+      "income": "Income",
+      "share": "Share",
+      "expenses": "Expenses",
+      "doctor_shares": "Doctors' shares",
+      "net": "Net",
+      "opening": "Start balance",
+      "earned": "Earned",
+      "adjustments": "Adjustments",
+      "paid": "Paid",
+      "advances": "Advances",
+      "balance": "Balance",
+      "advance_left": "Advance left",
+      "count": "Count",
+      "invoiced": "Invoiced",
+      "average": "Average price",
+      "drawer": "Drawer",
+      "state": "State",
+      "opening_cash": "Opening",
+      "expected": "Expected",
+      "counted": "Counted",
+      "difference": "Difference",
+      "late": "After closing",
+      "patient": "Patient",
+      "phone": "Phone",
+      "age0": "0–30 days",
+      "age31": "31–60 days",
+      "age61": "61–90 days",
+      "age90": "Over 90 days",
+      "owed": "Owed",
+      "seen": "Seen",
+      "new": "New",
+      "returning": "Returning",
+      "new_share": "New share",
+      "booked": "Booked",
+      "attended": "Attended",
+      "no_show": "No-show",
+      "cancelled": "Cancelled",
+      "show_rate": "Came",
+      "when": "When",
+      "who": "Who",
+      "what": "What",
+      "action": "Action",
+      "reason": "Reason",
+      "this_period": "These dates",
+      "last_week": "A week earlier"
+    },
+    "total": "Total",
+    "none": {
+      "time": "No time",
+      "visit": "Deposits and money not on an invoice",
+      "method": "Other method",
+      "doctor": "No doctor",
+      "service": "Other service",
+      "category": "No specialty",
+      "branch": "Other branch",
+      "source": "Not asked",
+      "member": "Not known",
+      "drawer": "A drawer"
+    },
+    "day_closed": "Closed",
+    "day_open": "Still open",
+    "rows_count": "{} rows",
+    "alert": {
+      "day_closed": "The day closed at {}: net {}",
+      "day_closed_hint": "Every drawer of the branch is closed. Press to open the day's summary."
     }
   }
 }

@@ -15,6 +15,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/licence/domain/licence_recheck.dart';
 import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/tts/manager/tts_cubit.dart';
@@ -23,10 +24,12 @@ import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/desk/presentation/manager/duty_alerts_bridge.dart';
 import 'package:synapse/features/queue/presentation/manager/call_bar_cubit.dart';
+import 'package:synapse/features/reports/presentation/summary_alert.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
 
 ApprovalAlertsBridge? _approvalAlerts;
 DutyAlertsBridge? _dutyAlerts;
+SummaryAlertsBridge? _summaryAlerts;
 
 /// App-wide cubits only. Everything else is provided at its route.
 class AppProviders extends StatelessWidget {
@@ -63,6 +66,19 @@ class AppProviders extends StatelessWidget {
               clock: getIt(),
               branchId: () => getIt<CurrentIdentity>().branchId,
             );
+            // The owner's "day closed" notice (specs/015 T055).
+            unawaited(_summaryAlerts?.dispose());
+            _summaryAlerts = SummaryAlertsBridge(
+              watchDaysClosed: getIt(),
+              watchSummary: getIt(),
+              seenNotices: getIt(),
+              markSeen: getIt(),
+              raise: cubit.raise,
+              clock: getIt(),
+              currency: () => getIt<ClinicRulesWatcher>().current.currency,
+              routeOf: (String day, String branchId) =>
+                  AppRoutes.reportOf('daily_summary', day: day, branchId: branchId),
+            );
             return cubit;
           },
         ),
@@ -77,6 +93,7 @@ class AppProviders extends StatelessWidget {
               getIt<SessionIdentity>().setMember(member);
               _approvalAlerts?.setMember(member);
               _dutyAlerts?.setMember(member);
+              unawaited(_summaryAlerts?.setMember(member));
               // An unlock or a member switch works the licence out again.
               getIt<LicenceRecheck>().trigger();
               if (member != null) {

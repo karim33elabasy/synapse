@@ -36,6 +36,7 @@ import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/quick_expense_route.dart';
+import 'package:synapse/core/router/reports_routes.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
@@ -650,6 +651,34 @@ abstract class AppRouter {
                       )..start(),
                       child: MonthScreen(currency: getIt<ClinicRulesWatcher>().current.currency),
                     );
+                  },
+                ),
+              ),
+            ),
+            GoRoute(
+              path: AppRoutes.reports,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) {
+                    if (lock && !ReportsRoutes.canSee(_currentMember(c))) {
+                      return const NotFoundScreen();
+                    }
+                    return ReportsRoutes.home(c, today: _clinicToday());
+                  },
+                ),
+              ),
+            ),
+            GoRoute(
+              path: AppRoutes.reportPage,
+              pageBuilder: (BuildContext c, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) {
+                    if (lock && !ReportsRoutes.canSee(_currentMember(c))) {
+                      return const NotFoundScreen();
+                    }
+                    return ReportsRoutes.page(c, s, today: _clinicToday);
                   },
                 ),
               ),
