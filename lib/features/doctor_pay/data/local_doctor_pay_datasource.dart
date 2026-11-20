@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
@@ -240,6 +242,27 @@ class LocalDoctorPayDatasource {
                   ))?['currency']
                   as String?) ??
               'EGP';
+    // An adjustment or a reversal changes what a doctor is owed by hand: it is audited with its
+    // reason (constitution V). Payouts and advances are their own trail (insert-only rows).
+    final String? action = m.reversesId != null
+        ? 'doctor_money_reversed'
+        : (m.kind == DoctorMoneyKind.adjustment ? 'doctor_adjusted' : null);
+    if (action != null) {
+      await tx.insert(Tables.auditLog, <String, Object?>{
+        'actor_member_id': identity.memberId,
+        'entity': 'doctor_money',
+        'entity_id': m.id,
+        'action': action,
+        'diff': jsonEncode(<String, Object?>{
+          'doctor_id': m.doctorId,
+          'kind': m.kind.wire,
+          'amount_minor': m.amountMinor,
+          'reverses_id': m.reversesId,
+        }),
+        'reason': (m.reason ?? '').trim().isEmpty ? null : m.reason!.trim(),
+        'at': clock.now().toUtc().toIso8601String(),
+      });
+    }
     return tx.insert(Tables.doctorMoney, <String, Object?>{
       'id': m.id,
       DoctorMoneyCols.doctorId: m.doctorId,

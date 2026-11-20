@@ -294,10 +294,9 @@ file.
   `doctors.manage` it goes through an approval of kind `doctor_advance`.
 - [X] T042 [US5] "Adjust" on the statement (`doctors.manage`): amount, + or −, and a reason from the list
   `doctor_adjust` (defaults: bonus, penalty, correction, other) or free text. It writes `audit_log`.
-  - *Trail:* the insert-only `doctor_money` row (author, time, reason, server flags) is the trail. A separate
-    `audit_log` row is not written yet: the live `audit_log` checks have no `doctor_money` entity or adjust action,
-    so the upload would be refused. That needs a small server patch (entity `doctor_money`, action
-    `doctor_adjusted`) first.
+  - *Trail:* migration `20261210100200_doctor_pay_audit.sql` (applied on dev) adds entity `doctor_money` and
+    actions `doctor_adjusted` / `doctor_money_reversed`; `recordMoney` writes the `audit_log` row in the same
+    transaction.
 - [X] T043 [US5] "Reverse" on a payout, advance or adjustment: a reason is required; only one reversal per row.
 - [X] T044 [US5] The reasons list `doctor_adjust` in `ClinicRules` and Settings › Money › reason lists.
 
