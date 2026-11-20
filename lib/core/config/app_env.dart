@@ -1,12 +1,26 @@
-/// Build-time configuration, passed with `--dart-define-from-file=env/<name>.json`.
-/// Holds only public values (project URL, anon key, sync URL). No secret ever goes here
-/// (docs/SUPABASE.md §3).
+/// Build-time configuration. Every value here is PUBLIC: the project URL, the publishable key
+/// (`sb_publishable_…`) and the sync URL are inside every copy of the app anyway, and the data is
+/// protected by the database's rules (RLS) and permissions, not by hiding them. No secret ever goes
+/// here (never the service_role key) (docs/SUPABASE.md §3).
+///
+/// The defaults are the clinic project, so a plain `flutter run` / `flutter build` works on every
+/// platform. `--dart-define-from-file=env/<name>.json` still overrides them (another project, a
+/// test server).
 class AppEnv {
   const AppEnv._();
 
-  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  static const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
-  static const String powerSyncUrl = String.fromEnvironment('POWERSYNC_URL');
+  static const String supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://cusbnavrvygblecvqlcj.supabase.co',
+  );
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue: 'sb_publishable_EIR0Ifbi9qHL25GDS991fA_XZiUoBGE',
+  );
+  static const String powerSyncUrl = String.fromEnvironment(
+    'POWERSYNC_URL',
+    defaultValue: 'https://6af57b1cad4a50bf9ce248b6.powersync.journeyapps.com',
+  );
 
   /// Sent to the server at registration and on each connect (`devices.app_version`).
   static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.2.0');

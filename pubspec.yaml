@@ -53,6 +53,7 @@ dev_dependencies:
   mocktail: ^1.0.5
   bloc_test: ^10.0.0
   shared_preferences: ^2.5.6
+  msix: ^3.18.0
 
 flutter:
   uses-material-design: true
@@ -86,3 +87,15 @@ hooks:
   user_defines:
     sqlite3:
       source: sqlite3mc
+
+# Microsoft Store package (MSIX). The Store signs it with Microsoft's own certificate for free,
+# so no code-signing certificate is bought. The Store identity is NOT kept here: CI passes it from
+# GitHub variables (MSIX_IDENTITY_NAME, MSIX_PUBLISHER, MSIX_PUBLISHER_DISPLAY_NAME), copied from
+# Partner Center › the app › Product identity. See docs/windows-release.md.
+msix_config:
+  display_name: SYNAPSE
+  logo_path: assets/images/brandkit/SYNAPSE-app-icon-1024.png
+  capabilities: internetClient
+  languages: ar-eg, ar-sa, en-us
+  store: true
+  install_certificate: false
