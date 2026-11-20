@@ -3992,7 +3992,7 @@
     "call_next": "نادِ اللي بعده",
     "called_line": "اتنادى: {}",
     "went_in": "دخل ✓",
-    "not_here": "مش موجود ✗",
+    "not_here": "مش موجود",
     "called_toast": "{} اتنادى",
     "went_in_toast": "{} دخل عند الدكتور",
     "not_here_back": "{} هيتنادى تاني بعد {} مرضى",
