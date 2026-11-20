@@ -47,11 +47,17 @@ The `.msix` lands in `build\windows\x64\runner\Release\`. Upload it in Partner C
 Packages. For every later upload, raise `msix_version` in `pubspec.yaml` (for example to 1.0.1.0); the last part
 must stay 0.
 
+### Store positioning (owner's decision, 20 Nov 2026)
+
+List the app as a **Business** app (category Business › CRM), **not** as a health or medical app, so the Store asks
+for no extra health-app permissions or declarations. Keep this in every store listing, policy and form: describe it as
+clinic management (reception, bookings, billing, cash), not as a medical-records product.
+
 ### Privacy answers to correct before submitting
 
 The policy made on freeprivacypolicy.com does not match the app:
-- **Health data:** the app keeps patients' names, phones, birth dates, visits, diagnoses, invoices and payments. The
-  policy must say it handles health information on behalf of the clinic.
+- **Customer data:** the clinic enters its customers' names, phones, visits, invoices and payments. The free generator
+  has no field for this; "Others" is ticked under personal information. Business positioning (above): no health wording.
 - **Location and contacts:** the app does **not** read GPS location or the phone's contacts. Remove them.
 - **Camera:** the camera is used only to photograph a bill (expenses), on Android and iPad.
 - **Third-party providers:** the data is stored with Supabase (database and files) and synced with PowerSync. Name
