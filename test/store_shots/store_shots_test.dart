@@ -21,6 +21,7 @@ import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/router/app_router.dart';
+import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/services_locator.dart';
@@ -74,10 +75,12 @@ Future<void> _shoot(WidgetTester tester, Variant v, String dir) async {
     registerDependencies(
       database: t.db,
       clock: t.clock,
-      identity: SessionIdentity(practiceFallback: const TemporaryIdentity()),
+      identity: SessionIdentity(practiceFallback: _ShotIdentity(v.branchCode)),
       secureStore: InMemorySecureStore(),
     );
+    getIt<ClinicRulesWatcher>().start();
     await _seed(t, v);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
   });
   DevTools.debugOverride = false;
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -307,6 +310,15 @@ Future<void> _seed(TestDatabase t, Variant v) async {
   t.clock.current = t.clock.current.add(const Duration(minutes: 20));
 }
 
+class _ShotIdentity extends TemporaryIdentity {
+  const _ShotIdentity(this.code);
+
+  final String code;
+
+  @override
+  String get branchCode => code;
+}
+
 Future<void> _exec(AppDatabase db, String sql, List<Object?> args) =>
     db.writeTransaction((DbTransaction tx) => tx.executeLocal(sql, args));
 
@@ -324,6 +336,7 @@ class Variant {
     required this.patients,
     required this.phonePrefix,
     required this.phoneDigits,
+    required this.branchCode,
   });
 
   final String id;
@@ -338,6 +351,7 @@ class Variant {
   final List<String> patients;
   final String phonePrefix;
   final int phoneDigits;
+  final String branchCode;
 
   String phone(int i) {
     final String n = '${(i * 7919 + 1234567) % 10000000}'.padLeft(phoneDigits, '3');
@@ -384,6 +398,7 @@ const List<Variant> variants = <Variant>[
     ],
     phonePrefix: '+2010',
     phoneDigits: 8,
+    branchCode: 'NSR',
   ),
   Variant(
     id: 'ar-SA',
@@ -423,6 +438,7 @@ const List<Variant> variants = <Variant>[
     ],
     phonePrefix: '+9665',
     phoneDigits: 8,
+    branchCode: 'OLY',
   ),
   Variant(
     id: 'en',
@@ -462,5 +478,6 @@ const List<Variant> variants = <Variant>[
     ],
     phonePrefix: '+97150',
     phoneDigits: 7,
+    branchCode: 'DTN',
   ),
 ];
