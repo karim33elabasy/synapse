@@ -53,7 +53,13 @@ List the app as a **Business** app (category Business › CRM), **not** as a hea
 for no extra health-app permissions or declarations. Keep this in every store listing, policy and form: describe it as
 clinic management (reception, bookings, billing, cash), not as a medical-records product.
 
-### Privacy answers to correct before submitting
+### Privacy policy
+
+Live link (regenerated 20 Nov 2026, free): https://www.freeprivacypolicy.com/live/b3a54e76-cd6d-4148-bd50-156ca40e688e
+(set in Partner Center › Properties). Camera only; Supabase and PowerSync named as providers. The free text adds
+generator boilerplate about SMS marketing that the app does not do; replace it with a self-hosted policy later.
+
+### Privacy answers (as corrected)
 
 The policy made on freeprivacypolicy.com does not match the app:
 - **Customer data:** the clinic enters its customers' names, phones, visits, invoices and payments. The free generator
