@@ -51,6 +51,9 @@ abstract class InvoiceLinesCols {
   static const String externalCostMinor = 'external_cost_minor';
   static const String sort = 'sort';
 
+  /// A second earner on the line (assistant, anaesthetist; specs/015 R13), a doctor id.
+  static const String assistantId = 'assistant_id';
+
   /// The approval this row cites (slice 007); null when none was needed.
   static const String approvalId = 'approval_id';
 }

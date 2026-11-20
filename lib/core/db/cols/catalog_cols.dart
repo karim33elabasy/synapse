@@ -23,6 +23,12 @@ abstract class CatalogItemsCols {
   static const String presetKey = 'preset_key';
   static const String searchText = 'search_text';
   static const String isActive = 'is_active';
+
+  /// How the item's lab or material cost is known (specs/015 R5): none, fixed or percent.
+  static const String costKind = 'cost_kind';
+
+  /// Minor units when fixed (per unit), basis points of the price when percent.
+  static const String costValue = 'cost_value';
 }
 
 abstract class ItemPricesCols {

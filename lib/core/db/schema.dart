@@ -15,6 +15,7 @@ import 'package:synapse/core/db/cols/device_registration_cols.dart';
 import 'package:synapse/core/db/cols/device_settings_cols.dart';
 import 'package:synapse/core/db/cols/devices_cols.dart';
 import 'package:synapse/core/db/cols/doctor_day_status_cols.dart';
+import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
 import 'package:synapse/core/db/cols/doctors_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
 import 'package:synapse/core/db/cols/expenses_cols.dart';
@@ -312,6 +313,8 @@ const Schema appSchema = Schema(<Table>[
     Column.text(CatalogItemsCols.presetKey),
     Column.text(CatalogItemsCols.searchText),
     Column.integer(CatalogItemsCols.isActive),
+    Column.text(CatalogItemsCols.costKind),
+    Column.integer(CatalogItemsCols.costValue),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
@@ -765,12 +768,14 @@ const Schema appSchema = Schema(<Table>[
       Column.integer(InvoiceLinesCols.externalCostMinor),
       Column.integer(InvoiceLinesCols.sort),
       Column.text(InvoiceLinesCols.approvalId),
+      Column.text(InvoiceLinesCols.assistantId),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
     ],
     trackMetadata: true,
     indexes: <Index>[
       Index('invoice_lines_invoice', <IndexedColumn>[IndexedColumn(InvoiceLinesCols.invoiceId)]),
+      Index('invoice_lines_doctor', <IndexedColumn>[IndexedColumn(InvoiceLinesCols.doctorId)]),
     ],
   ),
   Table(
@@ -1156,6 +1161,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(ExpensesCols.photoPath),
       Column.text(ExpensesCols.spentAt),
       Column.text(ExpensesCols.recordedBy),
+      Column.text(ExpensesCols.invoiceLineId),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
     ],
@@ -1212,4 +1218,140 @@ const Schema appSchema = Schema(<Table>[
       Index('money_tasks_contact', <IndexedColumn>[IndexedColumn(MoneyTasksCols.contactId)]),
     ],
   ),
+  ...doctorPayTables,
 ]);
+
+/// Doctor pay (specs/015): plans, rules and shift marks merge; earnings and money are insert-only.
+const List<Table> doctorPayTables = <Table>[
+  Table(
+    Tables.doctorPayPlans,
+    <Column>[
+      Column.text(DoctorPayPlansCols.doctorId),
+      Column.text(DoctorPayPlansCols.validFrom),
+      Column.text(DoctorPayPlansCols.preset),
+      Column.text(DoctorPayPlansCols.basis),
+      Column.text(DoctorPayPlansCols.fixedKind),
+      Column.integer(DoctorPayPlansCols.fixedMinor),
+      Column.text(DoctorPayPlansCols.shareKind),
+      Column.integer(DoctorPayPlansCols.shareValue),
+      Column.text(DoctorPayPlansCols.discountRule),
+      Column.integer(DoctorPayPlansCols.deductExternal),
+      Column.integer(DoctorPayPlansCols.cardFeeBp),
+      Column.text(DoctorPayPlansCols.guaranteeKind),
+      Column.integer(DoctorPayPlansCols.guaranteeMinor),
+      Column.integer(DoctorPayPlansCols.withholdingBp),
+      Column.text(DoctorPayPlansCols.assistKind),
+      Column.integer(DoctorPayPlansCols.assistValue),
+      Column.integer(DoctorPayPlansCols.showStatement),
+      Column.text(DoctorPayPlansCols.note),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('doctor_pay_plans_doctor', <IndexedColumn>[
+        IndexedColumn(DoctorPayPlansCols.doctorId),
+        IndexedColumn(DoctorPayPlansCols.validFrom),
+      ]),
+    ],
+  ),
+  Table(
+    Tables.doctorPayRules,
+    <Column>[
+      Column.text(DoctorPayRulesCols.planId),
+      Column.text(DoctorPayRulesCols.scope),
+      Column.text(DoctorPayRulesCols.targetId),
+      Column.text(DoctorPayRulesCols.shareKind),
+      Column.integer(DoctorPayRulesCols.shareValue),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('doctor_pay_rules_plan', <IndexedColumn>[IndexedColumn(DoctorPayRulesCols.planId)]),
+    ],
+  ),
+  Table(
+    Tables.doctorShiftsWorked,
+    <Column>[
+      Column.text(DoctorShiftsWorkedCols.doctorId),
+      Column.text(DoctorShiftsWorkedCols.branchId),
+      Column.text(DoctorShiftsWorkedCols.date),
+      Column.text(DoctorShiftsWorkedCols.periodId),
+      Column.text(DoctorShiftsWorkedCols.how),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('doctor_shifts_worked_doctor', <IndexedColumn>[
+        IndexedColumn(DoctorShiftsWorkedCols.doctorId),
+        IndexedColumn(DoctorShiftsWorkedCols.date),
+      ]),
+    ],
+  ),
+  Table(
+    Tables.doctorEarnings,
+    <Column>[
+      Column.text(DoctorEarningsCols.doctorId),
+      Column.text(DoctorEarningsCols.branchId),
+      Column.text(DoctorEarningsCols.earnedOn),
+      Column.text(DoctorEarningsCols.source),
+      Column.text(DoctorEarningsCols.sourceId),
+      Column.text(DoctorEarningsCols.invoiceLineId),
+      Column.text(DoctorEarningsCols.role),
+      Column.integer(DoctorEarningsCols.baseMinor),
+      Column.integer(DoctorEarningsCols.costMinor),
+      Column.integer(DoctorEarningsCols.feeMinor),
+      Column.integer(DoctorEarningsCols.discountMinor),
+      Column.text(DoctorEarningsCols.ruleSource),
+      Column.text(DoctorEarningsCols.rateKind),
+      Column.integer(DoctorEarningsCols.rateValue),
+      Column.text(DoctorEarningsCols.planId),
+      Column.integer(DoctorEarningsCols.shareMinor),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('doctor_earnings_doctor', <IndexedColumn>[
+        IndexedColumn(DoctorEarningsCols.doctorId),
+        IndexedColumn(DoctorEarningsCols.earnedOn),
+      ]),
+      Index('doctor_earnings_line', <IndexedColumn>[IndexedColumn(DoctorEarningsCols.invoiceLineId)]),
+      Index('doctor_earnings_source', <IndexedColumn>[IndexedColumn(DoctorEarningsCols.sourceId)]),
+    ],
+  ),
+  Table(
+    Tables.doctorMoney,
+    <Column>[
+      Column.text(DoctorMoneyCols.doctorId),
+      Column.text(DoctorMoneyCols.branchId),
+      Column.text(DoctorMoneyCols.kind),
+      Column.integer(DoctorMoneyCols.amountMinor),
+      Column.integer(DoctorMoneyCols.withholdingMinor),
+      Column.text(DoctorMoneyCols.currency),
+      Column.text(DoctorMoneyCols.accountId),
+      Column.text(DoctorMoneyCols.cashDayId),
+      Column.integer(DoctorMoneyCols.instalments),
+      Column.text(DoctorMoneyCols.reason),
+      Column.text(DoctorMoneyCols.periodTo),
+      Column.text(DoctorMoneyCols.reversesId),
+      Column.text(DoctorMoneyCols.approvalId),
+      Column.text(DoctorMoneyCols.paidAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('doctor_money_doctor', <IndexedColumn>[
+        IndexedColumn(DoctorMoneyCols.doctorId),
+        IndexedColumn(DoctorMoneyCols.paidAt),
+      ]),
+      Index('doctor_money_day', <IndexedColumn>[IndexedColumn(DoctorMoneyCols.cashDayId)]),
+    ],
+  ),
+];

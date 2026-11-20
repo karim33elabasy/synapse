@@ -29,6 +29,12 @@ enum Permission {
   cashOversee('cash.oversee'),
   expensesRecord('expenses.record'),
   expensesManage('expenses.manage'),
+
+  /// Pay a doctor within the balance (specs/015).
+  doctorsPay('doctors.pay'),
+
+  /// The Reports tab and the day's summary (specs/015).
+  reportsView('reports.view'),
   adminApproveRequests('admin.approve_requests'),
   adminViewAuditLog('admin.view_audit_log');
 
@@ -58,6 +64,7 @@ enum Permission {
     cashManage,
     expensesRecord,
     expensesManage,
+    doctorsPay,
     staffManage,
     tasksManage,
     adminApproveRequests,

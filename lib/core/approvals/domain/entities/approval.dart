@@ -9,7 +9,10 @@ enum ApprovalKind {
   collect('collect'),
 
   /// An expense above the role's limit (specs/014).
-  expense('expense');
+  expense('expense'),
+
+  /// A doctor payout above the balance, given by someone without doctors.manage (specs/015).
+  doctorAdvance('doctor_advance');
 
   const ApprovalKind(this.value);
   final String value;

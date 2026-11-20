@@ -3402,11 +3402,15 @@
     "doctors": {
       "manage": {
         "title": "Manage doctors",
-        "hint": "Add doctors and their schedules."
+        "hint": "Add doctors and their schedules, set how each doctor is paid, give advances and make adjustments."
       },
       "absence": {
         "title": "Record doctor absence",
         "hint": "Mark a doctor away for a day, several days or part of a day, change it and end it"
+      },
+      "pay": {
+        "title": "Pay doctors",
+        "hint": "Pay a doctor what is due from the drawer, within the doctor's balance."
       }
     },
     "staff": {
@@ -3473,6 +3477,12 @@
         "title": "Manage expenses",
         "hint": "Pay from any account, approve and reverse expenses, set categories and monthly expenses."
       }
+    },
+    "reports": {
+      "view": {
+        "title": "See reports",
+        "hint": "Open the Reports tab and the day's summary, with every doctor's figures."
+      }
     }
   },
   "permission_groups": {
@@ -3483,7 +3493,8 @@
     "cash": "Cash",
     "clinic_setup": "Clinic setup",
     "staff_devices": "Staff and devices",
-    "approvals_audit": "Approvals and audit"
+    "approvals_audit": "Approvals and audit",
+    "reports": "Reports"
   },
   "roles": {
     "title": "Roles",
@@ -3617,8 +3628,10 @@
     "collect_over": "Take {} from the patient",
     "expense_over": "An expense of {} above the limit",
     "kind": {
-      "expense": "Expense"
-    }
+      "expense": "Expense",
+      "doctor_advance": "Doctor advance"
+    },
+    "doctor_advance_over": "An advance of {} to a doctor, above the balance"
   },
   "audit": {
     "title": "Audit log",
@@ -4923,6 +4936,48 @@
       "why_loading": "Loading the accounts",
       "accounts_today": "Expenses today",
       "accounts_today_desc": "Paid today from the safe, the bank, the owner or a wallet, from this PC's data"
+    }
+  },
+  "doctor_pay": {
+    "title": "Doctors' accounts",
+    "tab": {
+      "doctors": "Doctors",
+      "statement": "Statement",
+      "plan": "Pay arrangement"
+    },
+    "preset": {
+      "per_shift": "Per shift",
+      "percent": "Percent of what is collected",
+      "percent_after_lab": "Percent after lab",
+      "per_visit": "Per check-up",
+      "salary_percent": "Salary + percent",
+      "guarantee_percent": "The higher of a guarantee or a percent",
+      "none": "No pay",
+      "custom": "Custom"
+    },
+    "preset_example": {
+      "per_shift": "A fixed amount for each shift attended; two shifts in a day are paid twice.",
+      "percent": "A percent of what patients pay for this doctor's work.",
+      "percent_after_lab": "A percent of what is paid after the lab or material cost is taken off.",
+      "per_visit": "A fixed amount for each check-up; follow-ups can earn less or nothing.",
+      "salary_percent": "A monthly salary plus a percent of what is collected.",
+      "guarantee_percent": "The doctor gets the higher of a daily guaranteed amount and the percent, never both.",
+      "none": "Nothing is earned; the doctor still has a statement of the work done.",
+      "custom": "Set each part yourself in the advanced settings."
+    },
+    "err": {
+      "plan": "Check the numbers: a percent is up to 100%, and a fixed amount or guarantee needs an amount.",
+      "plan_period_paid": "Pay is already settled up to the last payout. Choose a later date.",
+      "undo_shift": "Only a mark made by hand today can be undone.",
+      "money": "Check the amount, the withholding and the instalments (1 to 24).",
+      "reason": "Write the reason (up to 200 characters)."
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "today": "Today",
+    "summary": {
+      "title": "The day's summary"
     }
   }
 }

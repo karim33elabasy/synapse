@@ -42,6 +42,7 @@ class RoleLimits {
     this.canApproveUpToPct = 0,
     this.maxDiscountMinor,
     this.maxExpenseMinor,
+    this.maxDoctorPayoutMinor,
   });
 
   final int maxDiscountPct;
@@ -56,6 +57,16 @@ class RoleLimits {
 
   /// The most one expense may be without an approval (specs/014); null or 0 means no limit.
   final int? maxExpenseMinor;
+
+  /// The most one doctor payout may be (specs/015); null or 0 means no limit. Above it the server
+  /// keeps the payout and flags it `over_payout_limit`.
+  final int? maxDoctorPayoutMinor;
+
+  /// Whether a payout of [amountMinor] is above this role's limit.
+  bool payoutOverLimit(int amountMinor) {
+    final int? max = maxDoctorPayoutMinor;
+    return max != null && max > 0 && amountMinor > max;
+  }
 
   /// Whether [amountMinor] needs an approval for this role.
   bool expenseNeedsApproval(int amountMinor) {
@@ -76,6 +87,7 @@ class RoleLimits {
       canApproveUpToPct: _int(j['can_approve_up_to_pct']) ?? 0,
       maxDiscountMinor: _int(j['max_discount_minor']),
       maxExpenseMinor: _int(j['max_expense_minor']),
+      maxDoctorPayoutMinor: _int(j['max_doctor_payout_minor']),
     );
   }
 
@@ -86,6 +98,7 @@ class RoleLimits {
     'can_approve_up_to_pct': canApproveUpToPct,
     if (maxDiscountMinor != null) 'max_discount_minor': maxDiscountMinor,
     if (maxExpenseMinor != null) 'max_expense_minor': maxExpenseMinor,
+    if (maxDoctorPayoutMinor != null) 'max_doctor_payout_minor': maxDoctorPayoutMinor,
   };
 
   /// A reason key, or null when the limits can be saved.
@@ -106,6 +119,9 @@ class RoleLimits {
     if ((maxExpenseMinor ?? 0) < 0) {
       return 'max_expense_minor';
     }
+    if ((maxDoctorPayoutMinor ?? 0) < 0) {
+      return 'max_doctor_payout_minor';
+    }
     return null;
   }
 
@@ -117,11 +133,19 @@ class RoleLimits {
       branches == other.branches &&
       canApproveUpToPct == other.canApproveUpToPct &&
       maxDiscountMinor == other.maxDiscountMinor &&
-      maxExpenseMinor == other.maxExpenseMinor;
+      maxExpenseMinor == other.maxExpenseMinor &&
+      maxDoctorPayoutMinor == other.maxDoctorPayoutMinor;
 
   @override
-  int get hashCode =>
-      Object.hash(maxDiscountPct, editDaysBack, branches, canApproveUpToPct, maxDiscountMinor, maxExpenseMinor);
+  int get hashCode => Object.hash(
+    maxDiscountPct,
+    editDaysBack,
+    branches,
+    canApproveUpToPct,
+    maxDiscountMinor,
+    maxExpenseMinor,
+    maxDoctorPayoutMinor,
+  );
 
   static int? _int(Object? v) => v is num ? v.toInt() : null;
 }
