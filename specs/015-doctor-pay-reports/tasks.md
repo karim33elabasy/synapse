@@ -94,7 +94,7 @@ The owner asked for few tests, so there are no others.
     `v_cash_day_late` gains `doctor_money`.
 - [X] T006 Apply P1 and P2 on dev through MCP. Verify them in a block that always rolls back (`raise exception` at the
   end), using contract cases 1–9, then run `get_advisors`. Add any covering-index fix as its own migration.
-- [X] T007 [P] (Dart half done: `schema.dart`, `tables.dart`; `powersync/sync-config.yaml` remains) Add the tables and columns to `lib/core/db/schema.dart` and `lib/core/db/tables.dart`. Add the five
+- [X] T007 [P] Add the tables and columns to `lib/core/db/schema.dart` and `lib/core/db/tables.dart`. Add the five
   streams and the new columns to `powersync/sync-config.yaml`.
 - [X] T008 Route the uploads in `lib/core/sync/data/synapse_connector.dart` and `upload_remote.dart`:
   - `doctor_money` → `record_doctor_money`;
