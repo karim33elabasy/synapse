@@ -88,12 +88,13 @@ hooks:
     sqlite3:
       source: sqlite3mc
 
-# Microsoft Store package (MSIX). The Store signs it with Microsoft's own certificate for free,
+# Microsoft Store package (MSIX). display_name must equal the name reserved in Partner Center
+# ("Synapse Medical", product 9PJR50P7J2P4), or the upload is refused. The Store signs it with Microsoft's own certificate for free,
 # so no code-signing certificate is bought. The Store identity is NOT kept here: CI passes it from
 # GitHub variables (MSIX_IDENTITY_NAME, MSIX_PUBLISHER, MSIX_PUBLISHER_DISPLAY_NAME), copied from
 # Partner Center › the app › Product identity. See docs/windows-release.md.
 msix_config:
-  display_name: SYNAPSE
+  display_name: Synapse Medical
   logo_path: assets/images/brandkit/SYNAPSE-app-icon-1024.png
   capabilities: internetClient
   languages: ar-eg, ar-sa, en-us
