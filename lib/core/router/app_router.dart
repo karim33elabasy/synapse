@@ -110,6 +110,7 @@ import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart
 import 'package:synapse/features/doctor_day/presentation/manager/absence_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/patient_money_steps_cubit.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/patient_money_steps.dart';
+import 'package:synapse/features/doctor_pay/presentation/settings/pay_plan_page.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_profile_screen.dart';
 import 'package:synapse/features/doctors/presentation/doctors_screen.dart';
@@ -506,7 +507,11 @@ abstract class AppRouter {
                             watchExpenseTemplates: getIt(),
                             watchRecordedTemplates: getIt(),
                             watchExpenseCategories: getIt(),
+<<<<<<< HEAD
                             watchDoctorBalances: getIt(),
+=======
+                            watchDoctorsWithoutPlan: getIt(),
+>>>>>>> worktree-agent-a6d06b383c48d7dc0
                             now: () => getIt<ClockService>().now(),
                           );
                           return cubit;
@@ -660,6 +665,7 @@ abstract class AppRouter {
                         watchCategories: getIt(),
                         watchRecordVat: getIt(),
                         watchBranches: getIt(),
+                        watchShares: getIt(),
                       )..start(),
                       child: MonthScreen(currency: getIt<ClinicRulesWatcher>().current.currency),
                     );
@@ -1389,6 +1395,22 @@ abstract class AppRouter {
                 ),
               ),
             ),
+            // A doctor's pay arrangement (specs/015 T020): the owner or doctors.manage edit it.
+            GoRoute(
+              path: AppRoutes.doctorPay,
+              pageBuilder: (_, GoRouterState s) => _page(
+                s,
+                Builder(
+                  builder: (BuildContext c) => PayPlanPage(
+                    doctorId: s.pathParameters['id'] ?? '',
+                    canEdit:
+                        !lock ||
+                        _currentMember(c)?.roleKey == RoleKey.owner ||
+                        _can(c, Permission.doctorsManage),
+                  ),
+                ),
+              ),
+            ),
             GoRoute(
               path: AppRoutes.doctorAbsence,
               pageBuilder: (_, GoRouterState s) => _page(
@@ -1775,6 +1797,7 @@ abstract class AppRouter {
         record: getIt(),
         saveDiagnosis: getIt(),
         approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
+        watchDoctors: getIt(),
       ),
       watchPatientDiagnoses: (String contactId) =>
           getIt<WatchPatientDiagnosesUsecase>()(params: contactId).map(

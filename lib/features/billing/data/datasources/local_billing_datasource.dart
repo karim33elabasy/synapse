@@ -24,6 +24,7 @@ import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/domain/rules/money_rules.dart';
+import 'package:synapse/features/doctor_pay/data/earnings_hook.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:uuid/uuid.dart';
@@ -52,6 +53,9 @@ class LocalBillingDatasource implements ArrivalHooks {
   String get _stamp => clock.now().toUtc().toIso8601String();
 
   static int _i(Object? v) => (v as num?)?.toInt() ?? 0;
+
+  /// Doctors' shares written with the money, in the same transaction (specs/015 T025).
+  EarningsHook get _earnings => EarningsHook(orgId: identity.orgId);
 
   // ---- reads ----
 
@@ -1375,6 +1379,7 @@ class LocalBillingDatasource implements ArrivalHooks {
           : (l.unitPriceMinor == l.listPriceMinor ? 'rule' : 'edited');
       await tx.insert(Tables.invoiceLines, <String, Object?>{
         'invoice_id': invoiceId,
+        InvoiceLinesCols.assistantId: l.assistantId,
         'item_id': l.itemId,
         'description': l.description,
         'qty': l.qty,
@@ -1388,7 +1393,13 @@ class LocalBillingDatasource implements ArrivalHooks {
         'invoice_discount_share_minor': lr.shareMinor,
         'total_minor': lr.totalMinor,
         'doctor_id': p.doctorId,
-        'external_cost_minor': 0,
+        // The item's lab or material cost (specs/015 T026), taken off a share that deducts it.
+        'external_cost_minor': await EarningsHook.externalCost(
+          tx,
+          itemId: l.itemId,
+          qty: l.qty,
+          unitPriceMinor: l.unitPriceMinor,
+        ),
         'sort': i,
         if (i == citing) 'approval_id': p.approvalId,
       });
@@ -1414,6 +1425,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         'subtotal_minor': r.subtotalMinor,
       }, _blank(p.invoiceDiscountReasonText) ?? p.invoiceDiscountReasonCode);
     }
+    await _earnings.afterInvoice(tx, invoiceId);
     await tx.insertEvent(
       contactId: p.contactId,
       typeKey: 'invoice_issued',
@@ -1471,15 +1483,17 @@ class LocalBillingDatasource implements ArrivalHooks {
         throw const ReasonRequiredFailure();
       }
     }
+    final String voidedAt = _stamp;
     final String voidId = await tx.insert(Tables.invoiceVoids, <String, Object?>{
       'id': ?id,
       'invoice_id': invoiceId,
       'reason_code': reasonCode,
       'reason_text': _blank(reasonText),
       'voided_by': identity.memberId,
-      'voided_at': _stamp,
+      'voided_at': voidedAt,
       'approval_id': approvalId,
     });
+    await _earnings.afterVoid(tx, invoiceId, voidId, voidedAt);
     await _audit(tx, 'invoices', 'invoice_voided', invoiceId, <String, Object?>{
       'reason_code': reasonCode,
     }, _blank(reasonText) ?? reasonCode);
@@ -1751,7 +1765,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       }
     }
     final String? accountId = await _destinationOf(tx, methodId, reversesPaymentId);
-    return tx.insert(Tables.payments, <String, Object?>{
+    final String paymentId = await tx.insert(Tables.payments, <String, Object?>{
       'id': ?id,
       'receipt_no': receiptNo,
       'group_id': groupId,
@@ -1772,6 +1786,12 @@ class LocalBillingDatasource implements ArrivalHooks {
       'cash_day_id': cashDayId,
       PaymentsCols.accountId: accountId,
     });
+    // A payment, credit use or refund on an invoice passes the doctors' shares (a deposit earns
+    // nothing until it is used).
+    if (invoiceId != null && kind != 'deposit') {
+      await _earnings.afterPayment(tx, paymentId);
+    }
+    return paymentId;
   }
 
   /// Where the money of a payment goes, snapshotted at collection (specs/012 R9): the method's account,
@@ -1838,5 +1858,6 @@ extension on VisitLineParams {
     discount: discount,
     discountReasonCode: discountReasonCode,
     discountReasonText: discountReasonText,
+    assistantId: assistantId,
   );
 }

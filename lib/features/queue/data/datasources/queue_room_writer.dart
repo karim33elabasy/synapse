@@ -7,6 +7,7 @@ import 'package:synapse/core/db/queue_step_log.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/doctor_pay/data/shift_auto_mark.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
@@ -362,6 +363,8 @@ class QueueRoomWriter {
       AppointmentsCols.status: AppointmentStatus.inRoom.value,
     });
     await tx.insertEvent(contactId: t['contact_id']! as String, typeKey: 'patient_in_room');
+    // The first patient in marks the doctor's shift attended (specs/015 T027).
+    await ShiftAutoMark.firstPatientIn(tx, t['id']! as String, at);
   }
 
   /// Turns off the doctor's ready signal; returns what it was, for Undo.

@@ -31,6 +31,7 @@ import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/billing/presentation/method_label.dart';
+import 'package:synapse/features/billing/presentation/widgets/assistant_field.dart';
 import 'package:synapse/features/billing/presentation/widgets/discount_dialog.dart';
 import 'package:synapse/features/billing/presentation/widgets/failure_line.dart';
 import 'package:synapse/features/billing/presentation/widgets/save_reason.dart';
@@ -532,6 +533,14 @@ class _LineRow extends StatelessWidget {
             maxLength: 40,
             onChanged: (String v) => cubit.setSite(id, v),
           ),
+          if (cubit.watchDoctors != null)
+            AssistantField(
+              key: ValueKey<String>('assistant_$id'),
+              watch: cubit.watchDoctors!,
+              exceptId: cubit.args.doctorId,
+              value: line.assistantId,
+              onChanged: (String? d) => cubit.setAssistant(id, d),
+            ),
           const SizedBox(height: AppSizes.s4),
           Wrap(
             spacing: AppSizes.s8,

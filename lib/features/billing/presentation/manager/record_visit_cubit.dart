@@ -93,6 +93,7 @@ class LineDraft extends Equatable {
     this.discountReasonCode,
     this.discountReasonText,
     this.site = '',
+    this.assistantId,
   });
 
   final ServiceEntity service;
@@ -106,6 +107,9 @@ class LineDraft extends Equatable {
 
   /// A tooth number or body part (max 40 characters), printed with the service.
   final String site;
+
+  /// "Assisted by" (specs/015 T057): a second doctor who earns on this line.
+  final String? assistantId;
 
   int get baseMinor => (unitMinor ?? 0) * qty;
   bool get needsPrice => priceLoaded && unitMinor == null;
@@ -121,6 +125,8 @@ class LineDraft extends Equatable {
     String? discountReasonCode,
     String? discountReasonText,
     String? site,
+    String? assistantId,
+    bool clearAssistant = false,
   }) => LineDraft(
     service: service,
     qty: qty ?? this.qty,
@@ -131,6 +137,7 @@ class LineDraft extends Equatable {
     discountReasonCode: clearDiscount ? null : (discountReasonCode ?? this.discountReasonCode),
     discountReasonText: clearDiscount ? null : (discountReasonText ?? this.discountReasonText),
     site: site ?? this.site,
+    assistantId: clearAssistant ? null : (assistantId ?? this.assistantId),
   );
 
   @override
@@ -144,6 +151,7 @@ class LineDraft extends Equatable {
     discountReasonCode,
     discountReasonText,
     site,
+    assistantId,
   ];
 }
 
@@ -455,6 +463,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     required this.record,
     this.saveDiagnosis,
     this.approvals,
+    this.watchDoctors,
     WatchPatientMoneyUsecase? watchMoney,
   }) : _hasMoney = watchMoney != null,
        super(
@@ -780,6 +789,14 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   void setSite(String serviceId, String text) =>
       _update(serviceId, (LineDraft l) => l.copyWith(site: text));
 
+  /// The doctors an "Assisted by" can name (specs/015 T057); null hides the field.
+  final WatchDoctorsUsecase? watchDoctors;
+
+  void setAssistant(String serviceId, String? doctorId) => _update(
+    serviceId,
+    (LineDraft l) => l.copyWith(assistantId: doctorId, clearAssistant: doctorId == null),
+  );
+
   /// The diagnoses to show: the doctor's specialty first (all of them when searching or asked).
   List<DiagnosisOption> get shownDiagnoses {
     final String q = SearchNormalizer.normalize(state.dxQuery);
@@ -972,6 +989,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
                 discount: l.discount,
                 discountReasonCode: l.discountReasonCode,
                 discountReasonText: l.discountReasonText,
+                assistantId: l.assistantId,
               ),
           ],
           collect: collect && takes

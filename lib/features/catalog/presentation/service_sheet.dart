@@ -26,6 +26,7 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/manage_params.dart';
+import 'package:synapse/features/catalog/presentation/item_cost_field.dart';
 import 'package:synapse/features/catalog/presentation/manager/manage_catalog_cubit.dart';
 
 /// Saves the clinic price of a just-saved service (null clears nothing: no price given).
@@ -126,6 +127,7 @@ class _ServiceFormState extends State<_ServiceForm> {
   bool _customLength = false;
   bool _more = false;
   Money? _price;
+  late ItemCost _cost;
 
   String get _otherCode => widget.languageCode == 'ar' ? 'en' : 'ar';
 
@@ -145,7 +147,11 @@ class _ServiceFormState extends State<_ServiceForm> {
         widget.departmentId ??
         (_departments.isEmpty ? null : _departments.first.id);
     _type = e?.serviceType ?? ServiceType.consultation;
-    _more = (e?.code ?? '').isNotEmpty || (e?.nameI18n[_otherCode] ?? '').isNotEmpty;
+    _cost = (kind: e?.costKind ?? 'none', value: e?.costValue ?? 0);
+    _more =
+        (e?.code ?? '').isNotEmpty ||
+        (e?.nameI18n[_otherCode] ?? '').isNotEmpty ||
+        _cost.kind != 'none';
   }
 
   DepartmentEntity? _selectedDepartment() {
@@ -184,6 +190,8 @@ class _ServiceFormState extends State<_ServiceForm> {
       code: _code.text.trim().isEmpty ? null : _code.text.trim(),
       confirmedDuplicate: confirmed,
       member: widget.member,
+      costKind: _cost.kind,
+      costValue: _cost.value,
     );
   }
 
@@ -414,6 +422,12 @@ class _ServiceFormState extends State<_ServiceForm> {
                   description: CatalogStrings.descCode.tr(),
                   ltr: true,
                 ),
+                if (widget.currency != null)
+                  ItemCostField(
+                    initial: _cost,
+                    currency: widget.currency!,
+                    onChanged: (ItemCost c) => _cost = c,
+                  ),
               ],
             ],
           ),

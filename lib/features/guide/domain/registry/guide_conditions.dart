@@ -69,6 +69,8 @@ abstract class GuideConditions {
       case 'expense_recorded_this_month':
         final String template = GuideTriggers.expenseTemplateOf(s);
         return !f.dueExpenses.any((({String id, String name, int amountMinor}) e) => e.id == template);
+      case 'every_doctor_has_plan':
+        return f.doctorsWithoutPlan.isEmpty;
     }
     return false;
   }

@@ -226,6 +226,7 @@ class ExpenseDraft extends Equatable {
     this.supplierTaxNo = '',
     this.templateId,
     this.photoLocalPath,
+    this.invoiceLineId,
   });
 
   final String? categoryId;
@@ -245,11 +246,15 @@ class ExpenseDraft extends Equatable {
   /// A shrunk photo on this PC, waiting to be saved with the expense.
   final String? photoLocalPath;
 
+  /// A lab bill's patient and service (specs/015 T028): the line its cost is taken from.
+  final String? invoiceLineId;
+
   ExpenseDraft copyWith({
     String? categoryId,
     int? amountMinor,
     String? accountId,
     DateTime? spentAt,
+    bool clearSpentAt = false,
     String? paidTo,
     String? note,
     String? reference,
@@ -261,11 +266,13 @@ class ExpenseDraft extends Equatable {
     String? templateId,
     String? photoLocalPath,
     bool clearPhoto = false,
+    String? invoiceLineId,
+    bool clearLine = false,
   }) => ExpenseDraft(
     categoryId: categoryId ?? this.categoryId,
     amountMinor: amountMinor ?? this.amountMinor,
     accountId: accountId ?? this.accountId,
-    spentAt: spentAt ?? this.spentAt,
+    spentAt: clearSpentAt ? null : (spentAt ?? this.spentAt),
     paidTo: paidTo ?? this.paidTo,
     note: note ?? this.note,
     reference: reference ?? this.reference,
@@ -274,6 +281,7 @@ class ExpenseDraft extends Equatable {
     supplierTaxNo: supplierTaxNo ?? this.supplierTaxNo,
     templateId: templateId ?? this.templateId,
     photoLocalPath: clearPhoto ? null : (photoLocalPath ?? this.photoLocalPath),
+    invoiceLineId: clearLine ? null : (invoiceLineId ?? this.invoiceLineId),
   );
 
   @override
@@ -290,6 +298,7 @@ class ExpenseDraft extends Equatable {
     supplierTaxNo,
     templateId,
     photoLocalPath,
+    invoiceLineId,
   ];
 }
 
@@ -301,6 +310,7 @@ class MonthSummary extends Equatable {
     this.refundsMinor = 0,
     this.byCategory = const <String, int>{},
     this.vatMinor = 0,
+    this.doctorsMinor = 0,
     this.previous,
   });
 
@@ -314,14 +324,26 @@ class MonthSummary extends Equatable {
   /// Category id → net expenses (reversals already taken off).
   final Map<String, int> byCategory;
   final int vatMinor;
+
+  /// Doctors' shares and fixed parts earned in the month (specs/015 T056).
+  final int doctorsMinor;
   final MonthSummary? previous;
 
   int get incomeMinor => paymentsMinor - refundsMinor;
 
   int get expensesMinor => byCategory.values.fold<int>(0, (int a, int b) => a + b);
 
-  int get netMinor => incomeMinor - expensesMinor;
+  /// Income − expenses − doctors' shares.
+  int get netMinor => incomeMinor - expensesMinor - doctorsMinor;
 
   @override
-  List<Object?> get props => <Object?>[month, paymentsMinor, refundsMinor, byCategory, vatMinor, previous];
+  List<Object?> get props => <Object?>[
+    month,
+    paymentsMinor,
+    refundsMinor,
+    byCategory,
+    vatMinor,
+    doctorsMinor,
+    previous,
+  ];
 }

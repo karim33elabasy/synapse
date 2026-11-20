@@ -742,6 +742,28 @@
     "name",
     "amount"
    ]
+  },
+  {
+   "key": "doctor_pay_setup",
+   "trigger": "doctors_without_plan",
+   "subject": "member_day",
+   "title": "guide.flows.doctor_pay_setup.title",
+   "desc": "guide.flows.doctor_pay_setup.desc",
+   "urgency": 2,
+   "can_turn_off": true,
+   "steps": [
+    {
+     "key": "set_doctor_pay",
+     "text": "guide.steps.set_doctor_pay",
+     "hint": "guide.hints.set_doctor_pay",
+     "condition": "every_doctor_has_plan",
+     "action": "open_doctor_pay",
+     "args": [
+      "count"
+     ],
+     "needs": "doctors.manage"
+    }
+   ]
   }
  ]
 }

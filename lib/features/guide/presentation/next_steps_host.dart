@@ -251,6 +251,10 @@ class _NextStepsHostState extends State<NextStepsHost> {
         context.go(AppRoutes.money);
       case 'record_expense':
         await _recordExpense(GuideTriggers.expenseTemplateOf(s));
+      case 'open_doctor_pay':
+        if (s.doctorId != null) {
+          context.go(AppRoutes.doctorPayOf(s.doctorId!));
+        }
       case 'tick':
         break;
     }

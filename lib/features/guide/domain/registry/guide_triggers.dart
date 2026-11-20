@@ -1,8 +1,8 @@
 import 'package:synapse/features/desk/domain/do_now.dart';
-import 'package:synapse/features/guide/domain/today_entities.dart';
 import 'package:synapse/features/guide/domain/guide_card.dart';
 import 'package:synapse/features/guide/domain/guide_facts.dart';
 import 'package:synapse/features/guide/domain/registry/guide_keys.dart';
+import 'package:synapse/features/guide/domain/today_entities.dart';
 
 /// Trigger key → the subjects a flow shows a card for (specs/013 contracts/flow-definition.md).
 abstract class GuideTriggers {
@@ -151,6 +151,24 @@ abstract class GuideTriggers {
               amountMinor: e.amountMinor,
               values: <String, String>{'name': e.name, 'amount': f.money(e.amountMinor)},
             ),
+        ];
+      case GuideKeys.doctorsWithoutPlan:
+        // One card while any working doctor has no pay set, for whoever may set it.
+        if (!f.access.can('doctors.manage') || f.doctorsWithoutPlan.isEmpty) {
+          return const <GuideSubject>[];
+        }
+        return <GuideSubject>[
+          GuideSubject(
+            id: 'doctor_pay_setup',
+            since: f.now,
+            branchId: f.branchId,
+            doctorId: f.doctorsWithoutPlan.first.id,
+            count: f.doctorsWithoutPlan.length,
+            values: <String, String>{
+              'count': '${f.doctorsWithoutPlan.length}',
+              'doctor': f.doctorsWithoutPlan.first.name,
+            },
+          ),
         ];
     }
     return const <GuideSubject>[];

@@ -12,6 +12,7 @@ import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_usecases.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/statement.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
+import 'package:synapse/features/doctor_pay/domain/pay_links.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
 import 'package:synapse/features/expenses/domain/rules/template_due.dart';
@@ -76,6 +77,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
     this.watchRecordedTemplates,
     this.watchExpenseCategories,
     this.watchDoctorBalances,
+    this.watchDoctorsWithoutPlan,
     this.debounce = const Duration(milliseconds: 150),
   }) : super(const NextStepsState());
 
@@ -96,6 +98,8 @@ class NextStepsCubit extends Cubit<NextStepsState> {
 
   /// Every doctor's balance on a day (specs/015); without it `day_end.pay_doctors` stays hidden.
   final WatchDoctorBalancesUsecase? watchDoctorBalances;
+  /// Doctors with no pay set (specs/015); without it the `doctor_pay_setup` flow stays empty.
+  final WatchDoctorsWithoutPlanUsecase? watchDoctorsWithoutPlan;
   final DateTime Function() now;
   final Duration debounce;
 
@@ -129,6 +133,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
   List<DoctorBalance> _balances = const <DoctorBalance>[];
   String _balancesDay = '';
   StreamSubscription<Object?>? _balancesSub;
+  List<UnpaidDoctor> _unpaid = const <UnpaidDoctor>[];
 
   /// The required steps of the shipped flows (a skip on them is refused).
   Set<String> get requiredSteps => _defs?.requiredSteps ?? const <String>{};
@@ -177,6 +182,12 @@ class NextStepsCubit extends Cubit<NextStepsState> {
         watchExpenseCategories!(params: const NoParams()),
         (List<ExpenseCategory> v) =>
             _categories = <String, ExpenseCategory>{for (final ExpenseCategory c in v) c.id: c},
+      );
+    }
+    if (watchDoctorsWithoutPlan != null) {
+      on<List<UnpaidDoctor>>(
+        watchDoctorsWithoutPlan!(params: const NoParams()),
+        (List<UnpaidDoctor> v) => _unpaid = v,
       );
     }
     _watchRecorded();
@@ -368,6 +379,7 @@ class NextStepsCubit extends Cubit<NextStepsState> {
       dueExpenses: _dueExpenses(t),
       doctorsDue: _doctorsDue(),
       doctorPayUsed: _balances.isNotEmpty,
+      doctorsWithoutPlan: _unpaid,
       settings: _settings,
       marks: _marks,
       access: GuideAccess(

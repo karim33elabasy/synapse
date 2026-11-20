@@ -130,6 +130,7 @@ class GuideFacts extends Equatable {
     this.dueExpenses = const <({String id, String name, int amountMinor})>[],
     this.doctorsDue = 0,
     this.doctorPayUsed = false,
+    this.doctorsWithoutPlan = const <({String id, String name})>[],
     this.settings = const GuideSettings(),
     this.marks = const <String, GuideMark>{},
     this.access = const GuideAccess(),
@@ -172,6 +173,8 @@ class GuideFacts extends Equatable {
 
   /// Some doctor has a pay plan or pay rows: the clinic pays doctors through the app.
   final bool doctorPayUsed;
+  /// Active doctors with no pay arrangement (specs/015 T023), by name.
+  final List<({String id, String name})> doctorsWithoutPlan;
   final GuideSettings settings;
   final Map<String, GuideMark> marks;
   final GuideAccess access;
@@ -197,6 +200,7 @@ class GuideFacts extends Equatable {
     dueExpenses,
     doctorsDue,
     doctorPayUsed,
+    doctorsWithoutPlan,
     settings,
     marks,
     access,

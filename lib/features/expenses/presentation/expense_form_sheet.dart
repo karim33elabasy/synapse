@@ -23,12 +23,14 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/doctor_pay/domain/pay_links.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/rules/expense_rules.dart';
 import 'package:synapse/features/expenses/presentation/manager/expense_form_cubit.dart';
 import 'package:synapse/features/expenses/presentation/widgets/bill_photo_field.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_form_fields.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_labels.dart';
+import 'package:synapse/features/expenses/presentation/widgets/linked_line_field.dart';
 
 /// Opens the full expense form ("Add expense", specs/014 US3), prefilled from [template] when given
 /// (US4 "Record"). The bill photo (US6) shows when this PC keeps photos.
@@ -77,6 +79,9 @@ Future<void> openExpenseForm(BuildContext context, {ExpenseTemplate? template}) 
       child: ExpenseFormSheet(
         currency: cur,
         approvals: getIt<ApprovalAsker>(),
+        linkableLines: getIt.isRegistered<WatchLinkableLinesUsecase>()
+            ? getIt<WatchLinkableLinesUsecase>()
+            : null,
       ),
     ),
   );
@@ -84,9 +89,12 @@ Future<void> openExpenseForm(BuildContext context, {ExpenseTemplate? template}) 
 
 /// The full form: the quick-sheet fields plus the account, date, reference, doctor and VAT.
 class ExpenseFormSheet extends StatelessWidget {
-  const ExpenseFormSheet({required this.currency, this.approvals, super.key});
+  const ExpenseFormSheet({required this.currency, this.approvals, this.linkableLines, super.key});
 
   final CurrencyCode currency;
+
+  /// The patients' services a Lab bill can be linked to (specs/015 T028); null hides the field.
+  final WatchLinkableLinesUsecase? linkableLines;
 
   /// Turns an expense above the role's limit into a request (null: no approvals here).
   final ApprovalAsker? approvals;
@@ -139,6 +147,13 @@ class ExpenseFormSheet extends StatelessWidget {
                   today: cubit.today,
                   daysBack: cubit.daysBack,
                   onDate: cubit.setDate,
+                ),
+              if (linkableLines != null && cubit.isLab)
+                LinkedLineField(
+                  watch: linkableLines!,
+                  today: cubit.today,
+                  value: s.draft.invoiceLineId,
+                  onChanged: cubit.setLinkedLine,
                 ),
               ExpenseTextFields(state: s, cubit: cubit),
               if (s.recordVat) ExpenseVatFields(currency: currency, state: s, cubit: cubit),

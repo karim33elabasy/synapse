@@ -15,6 +15,7 @@ class VisitLineParams extends Equatable {
     this.discount,
     this.discountReasonCode,
     this.discountReasonText,
+    this.assistantId,
   });
 
   final String itemId;
@@ -32,8 +33,12 @@ class VisitLineParams extends Equatable {
   final String? discountReasonCode;
   final String? discountReasonText;
 
+  /// The doctor who assisted on this line (specs/015 T057); earns by their own plan.
+  final String? assistantId;
+
   @override
   List<Object?> get props => <Object?>[
+    assistantId,
     itemId,
     description,
     qty,

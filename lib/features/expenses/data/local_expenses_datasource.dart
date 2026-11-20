@@ -6,6 +6,7 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/expenses_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
+import 'package:synapse/features/doctor_pay/data/earnings_hook.dart';
 import 'package:synapse/features/expenses/domain/account_expense_total.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expense_filter.dart';
@@ -217,9 +218,10 @@ class LocalExpensesDatasource {
     String? reversesExpenseId,
     String? reason,
     String? photoPath,
+    String? invoiceLineId,
   }) => db.writeTransaction((DbTransaction tx) async {
     String? clean(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
-    return tx.insert(Tables.expenses, <String, Object?>{
+    final String saved = await tx.insert(Tables.expenses, <String, Object?>{
       'id': id,
       ExpensesCols.branchId: branchId,
       ExpensesCols.categoryId: categoryId,
@@ -240,7 +242,29 @@ class LocalExpensesDatasource {
       ExpensesCols.photoPath: photoPath,
       ExpensesCols.spentAt: spentAt,
       ExpensesCols.recordedBy: identity.memberId,
+      ExpensesCols.invoiceLineId: invoiceLineId,
     });
+    // A lab bill linked to a patient's service corrects the doctor's share on its day (specs/015
+    // T028); reversing it takes the correction back.
+    final EarningsHook hook = EarningsHook(orgId: identity.orgId);
+    if (invoiceLineId != null && amountMinor > 0) {
+      await hook.afterLabBill(
+        tx,
+        expenseId: saved,
+        lineId: invoiceLineId,
+        amountMinor: amountMinor,
+        spentOn: spentAt,
+      );
+    }
+    if (reversesExpenseId != null) {
+      await hook.afterLabBillReversed(
+        tx,
+        reversalId: saved,
+        originalId: reversesExpenseId,
+        on: spentAt,
+      );
+    }
+    return saved;
   });
 
   /// The last names expenses were paid to (suggestions in the quick sheet).

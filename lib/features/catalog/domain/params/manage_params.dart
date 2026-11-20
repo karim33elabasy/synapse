@@ -16,11 +16,17 @@ class SaveServiceParams extends Equatable {
     this.price,
     this.confirmedDuplicate = false,
     this.member,
+    this.costKind,
+    this.costValue = 0,
   });
 
   final String? id;
   final String departmentId;
   final ServiceType serviceType;
+
+  /// The lab or material cost (`none`, `fixed`, `percent`; specs/015 T022); null leaves it as is.
+  final String? costKind;
+  final int costValue;
   final String name;
   final Map<String, String> nameI18n;
   final String? code;
@@ -42,6 +48,8 @@ class SaveServiceParams extends Equatable {
     durationMin,
     price,
     confirmedDuplicate,
+    costKind,
+    costValue,
   ];
 }
 

@@ -4525,6 +4525,10 @@
       "expense_due": {
         "title": "{} is due: {}",
         "desc": "A monthly bill whose day has come. Nothing is paid by itself."
+      },
+      "doctor_pay_setup": {
+        "title": "Set how each doctor is paid",
+        "desc": "Doctors without a pay arrangement earn nothing until one is set."
       }
     },
     "steps": {
@@ -4558,7 +4562,8 @@
       "check_internet": "No internet for {} hours: check the connection",
       "renew_licence": "The licence ends in {} days",
       "record_expense": "Record {}: {}",
-      "pay_doctors": "Pay the doctors who are due"
+      "pay_doctors": "Pay the doctors who are due",
+      "set_doctor_pay": "Set the pay of {} doctors"
     },
     "hints": {
       "practice_register": "Press New patient and write any name, for example \"Practice patient\".",
@@ -4608,7 +4613,8 @@
       "att_confirm_tomorrow": "Tomorrow's booking is not confirmed yet; a call cuts no-shows.",
       "att_cash_not_opened": "A fee is due but the drawer is closed.",
       "record_expense": "Opens the expense form filled in from the monthly bill. Change the amount if the bill differs.",
-      "pay_doctors": "Some doctors have money due. Pay each one from the Money tab; the drawer's expected cash goes down by what is paid."
+      "pay_doctors": "Some doctors have money due. Pay each one from the Money tab; the drawer's expected cash goes down by what is paid.",
+      "set_doctor_pay": "Opens the first doctor with no pay set. Done when every working doctor has one."
     },
     "close": {
       "waiting_title": "{} patients are still waiting",
@@ -4978,7 +4984,8 @@
       "plan_period_paid": "Pay is already settled up to the last payout. Choose a later date.",
       "undo_shift": "Only a mark made by hand today can be undone.",
       "money": "Check the amount, the withholding and the instalments (1 to 24).",
-      "reason": "Write the reason (up to 200 characters)."
+      "reason": "Write the reason (up to 200 characters).",
+      "percent": "Type a percent from 0 to the most allowed, for example 50 or 12.5."
     },
     "money": {
       "help": "Each doctor's balance from their pay arrangement: what they earned, less what was paid. Pay them from the drawer at the end of the shift.",
@@ -5003,7 +5010,14 @@
       "per_shift": "{} a shift",
       "per_day": "{} a day",
       "per_month": "{} a month",
-      "guarantee": "at least {}"
+      "guarantee": "at least {}",
+      "not_set": "No pay set",
+      "percent_after_lab": "{}% after lab",
+      "per_visit": "{} a check-up",
+      "salary_percent": "Salary {} + {}%",
+      "guarantee_percent": "The higher of {} a day or {}%",
+      "none": "No pay",
+      "custom": "Custom arrangement"
     },
     "pay": {
       "title": "Pay {}",
@@ -5152,6 +5166,166 @@
     },
     "closing": {
       "paid_to_doctors": "Paid to doctors"
+    },
+    "plan": {
+      "title": "Pay arrangement",
+      "help": "How this doctor is paid. Pick a ready way, type its numbers and check the sample day. A change starts from a date, so earlier months keep the rules they were earned under.",
+      "back": "Back to the doctor",
+      "save": "Save pay",
+      "saved": "Pay arrangement saved",
+      "choose": "Choose a way of paying",
+      "choose_help": "Each card is a common way clinics pay doctors. It asks only for its own numbers; anything else is in Advanced."
+    },
+    "field": {
+      "percent": "Percent",
+      "percent_help": "Type the doctor's percent, for example 50 or 12.5.",
+      "shift": "Amount per shift",
+      "shift_help": "Paid for each shift the doctor attends, even with no patients. Two shifts in a day are paid twice.",
+      "visit": "Amount per service",
+      "visit_help": "A fixed amount for each service line paid, whatever its price.",
+      "salary": "Monthly salary",
+      "salary_help": "Earned day by day through the month and shown on the statement.",
+      "guarantee": "Guaranteed amount per day",
+      "guarantee_help": "On a day the doctor attends, they get the higher of this amount and what the percent earned, never both."
+    },
+    "custom": {
+      "fixed": "Fixed part",
+      "fixed_help": "An amount for each shift or day attended, or a monthly salary.",
+      "fixed_amount": "Fixed amount",
+      "share": "Share of each service",
+      "share_help": "What the doctor earns on each service paid: a percent, or a fixed amount.",
+      "deduct_lab": "Take the lab or material cost off before the percent",
+      "deduct_lab_help": "Uses the cost set on each service, or a lab bill linked to the patient.",
+      "guarantee": "Guarantee",
+      "guarantee_help": "For each shift, day or month, the doctor gets the higher of the guarantee and what was earned."
+    },
+    "period": {
+      "none": "None",
+      "shift": "Per shift",
+      "day": "Per day",
+      "month": "Per month"
+    },
+    "share": {
+      "none": "None",
+      "percent": "Percent",
+      "amount": "Fixed amount",
+      "nothing": "Nothing"
+    },
+    "preview": {
+      "title": "A sample day",
+      "help": "Change the sample to see what the doctor would earn. It is worked out exactly like the real shares.",
+      "checkups": "{} check-ups at {}",
+      "procedure": "A procedure at {}, lab {}",
+      "fixed": "Fixed for the shifts or day",
+      "top_up": "Added to reach the guarantee",
+      "total": "The doctor earns",
+      "monthly": "Plus the monthly salary of {}, earned through the month."
+    },
+    "sample": {
+      "checkups": "Check-ups",
+      "checkups_help": "How many check-ups in the sample day.",
+      "checkup_price": "Check-up price",
+      "help": "A made-up price for the sample; nothing is saved.",
+      "procedure": "Procedure price",
+      "lab": "Its lab cost",
+      "lab_help": "Taken off before the percent when the plan deducts the lab.",
+      "shifts": "Shifts attended",
+      "shifts_help": "For amounts per shift or day, and for the guarantee."
+    },
+    "advanced": {
+      "title": "Advanced",
+      "help": "Different shares per service, category or branch, who carries a discount, card fees, withholding, the assistant's share, and whether the doctor sees their statement.",
+      "show": "Show",
+      "hide": "Hide"
+    },
+    "rules": {
+      "title": "Different shares",
+      "empty": "Every service earns the same share. Add a rule for a service, a category or a branch that earns differently.",
+      "add": "Add a rule",
+      "dialog_title": "A different share",
+      "scope": "For",
+      "scope_help": "The most specific rule wins: a service, then its category, then the branch, then the doctor's share.",
+      "scope_service": "A service",
+      "scope_category": "A category",
+      "scope_branch": "A branch",
+      "target": "Which one",
+      "target_help": "The service, category or branch this share is for.",
+      "share_help": "A percent, a fixed amount, or nothing (for example free follow-ups).",
+      "why_target": "Choose which service, category or branch.",
+      "keep": "Keep",
+      "remove": "Remove"
+    },
+    "discount": {
+      "rule": "Who carries a discount",
+      "rule_help": "Shared: the percent is on the price after the discount. Clinic: on the price before it. Doctor: the whole discount comes off the doctor's share.",
+      "shared": "Shared",
+      "clinic": "The clinic",
+      "doctor": "The doctor"
+    },
+    "basis": {
+      "title": "When the share is earned",
+      "help": "When the patient pays (the usual way), or as soon as the invoice is made, whether paid or not.",
+      "collection": "When the patient pays",
+      "production": "When the invoice is made"
+    },
+    "card_fee": "Card fee",
+    "card_fee_help": "The bank's percent on card payments, taken off before the doctor's percent. Up to 10.",
+    "withholding": "Withholding",
+    "withholding_help": "A percent kept back from each payout (for example tax). The app applies what you type and gives no tax advice. Up to 50.",
+    "assist": "When this doctor assists",
+    "assist_help": "What this doctor earns on a service where they are marked as the assistant.",
+    "show_statement": "The doctor may see their own statement",
+    "show_statement_help": "Shows \"My statement\" on the doctor's room screen, for their own account only.",
+    "from": {
+      "title": "From when, and earlier versions",
+      "help": "The day this arrangement starts. Work before it keeps the arrangement it was earned under.",
+      "date": "Starts on",
+      "settled": "Pay was settled up to {}; a change starts after it."
+    },
+    "backfill": {
+      "since": "Apply to work since",
+      "help": "Gives this doctor their shares for payments since this day that have none yet (for example before the plan was set). Never before the last payout.",
+      "count": "Count them first",
+      "apply": "Apply to {} payments",
+      "found": "{} payments since {} have no share yet; together {}.",
+      "none": "Every payment since {} already has its share.",
+      "done": "{} shares added."
+    },
+    "history": {
+      "title": "Versions",
+      "from": "From {}: {}",
+      "range": "{} to {}: {}"
+    },
+    "why": {
+      "loading": "Reading the doctor's pay…",
+      "no_right": "Only the owner or a member who manages doctors can change pay.",
+      "no_preset": "Choose a way of paying first.",
+      "field": "Check the numbers in red."
+    },
+    "cost": {
+      "label": "Lab or material cost",
+      "help": "What this service usually costs in lab or materials. A doctor paid a percent after lab has it taken off before the percent.",
+      "none": "None",
+      "fixed": "Fixed amount",
+      "percent": "Percent of the price",
+      "amount": "Cost for one",
+      "amount_help": "For example a crown's usual lab price. Taken once for each unit on the invoice.",
+      "percent_field": "Percent of the price",
+      "percent_help": "Of the price before any discount, for example 30."
+    },
+    "link": {
+      "label": "For patient / service",
+      "help": "The patient's service this lab bill is for. Its cost is taken off that doctor's share on the bill's day, with the bill beside it.",
+      "none": "Not for one patient"
+    },
+    "assisted_by": "Assisted by",
+    "assisted_by_help": "A second doctor on this service (an assistant or an anaesthetist). They earn by their own arrangement.",
+    "assisted_none": "No one",
+    "set_pay": "Pay",
+    "month": {
+      "doctors_hint": "Shares earned and fixed amounts of the month.",
+      "net_after": "Net after doctors",
+      "net_after_hint": "Income − expenses − doctors' shares."
     }
   },
   "reports": {

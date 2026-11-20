@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -180,6 +181,21 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
           tone: d.isActive ? AppTone.success : AppTone.neutral,
         ),
       ),
+      // How each doctor is paid (specs/015 T023).
+      if (widget.actions.canManageDoctors)
+        AppTableColumn<DoctorEntity>(
+          label: DoctorPayStrings.setPay.tr(),
+          cell: (BuildContext _, DoctorEntity d) => Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton(
+              key: ValueKey<String>('doctor_pay_${d.id}'),
+              label: DoctorPayStrings.setPay.tr(),
+              icon: AppIcons.wallet,
+              variant: AppButtonVariant.ghost,
+              onPressed: () => context.go(AppRoutes.doctorPayOf(d.id)),
+            ),
+          ),
+        ),
     ];
   }
 
