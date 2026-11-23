@@ -578,7 +578,17 @@
     "open_speech_test": "تجربة الكلام (النداء بالصوت)",
     "covered_for": "مين بيكشف على المريض",
     "own_doctor": "دكتوره",
-    "substitute": "بديل"
+    "substitute": "بديل",
+    "growth": "مكونات الرسايل",
+    "conversation_tile": "سطر محادثة",
+    "message_bubble": "الرسايل",
+    "window_chip": "شباك الرد",
+    "temperature_chip": "الحرارة",
+    "tag_chips": "التاجات",
+    "three_pane": "أعمدة الرسايل",
+    "selected": "متحدد",
+    "unknown_number": "رقم مش معروف",
+    "pane_width": "بعرض {}"
   },
   "auth": {
     "errors": {

@@ -578,7 +578,17 @@
     "open_speech_test": "Speech test (calling aloud)",
     "covered_for": "Who sees the patient",
     "own_doctor": "Own doctor",
-    "substitute": "Substitute"
+    "substitute": "Substitute",
+    "growth": "Inbox components",
+    "conversation_tile": "Conversation row",
+    "message_bubble": "Messages",
+    "window_chip": "Reply window",
+    "temperature_chip": "Temperature",
+    "tag_chips": "Tags",
+    "three_pane": "Inbox panes",
+    "selected": "Selected",
+    "unknown_number": "Unknown number",
+    "pane_width": "{} wide"
   },
   "auth": {
     "errors": {

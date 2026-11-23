@@ -167,6 +167,55 @@ Future<void> pumpComponent(
   await tester.pump();
 }
 
+/// Like [pumpComponent], with the real translation files loaded, for components that word
+/// themselves with `.tr()` (the Inbox chips and bubbles). Arabic loads the Egyptian file.
+Future<void> pumpTranslatedComponent(
+  WidgetTester tester,
+  Widget child, {
+  Locale locale = const Locale('en'),
+  bool dark = false,
+  Size size = const Size(800, 600),
+}) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  await tester.runAsync(EasyLocalization.ensureInitialized);
+  await setSurface(tester, size);
+  final bool rtl = locale.languageCode == 'ar';
+  final Locale start = rtl ? const Locale('ar', 'EG') : locale;
+  await tester.pumpWidget(
+    EasyLocalization(
+      supportedLocales: const <Locale>[Locale('ar', 'EG'), Locale('ar'), Locale('en')],
+      path: 'assets/translations',
+      startLocale: start,
+      fallbackLocale: const Locale('en'),
+      saveLocale: false,
+      assetLoader: const FileAssetLoader(),
+      child: Builder(
+        builder: (BuildContext context) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: dark ? AppTheme.dark(locale) : AppTheme.light(locale),
+          locale: context.locale,
+          supportedLocales: context.supportedLocales,
+          localizationsDelegates: context.localizationDelegates,
+          home: Directionality(
+            textDirection: rtl ? ui.TextDirection.rtl : ui.TextDirection.ltr,
+            child: AppDensity(
+              isTouch: false,
+              child: Builder(
+                builder: (BuildContext context) => Material(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: Padding(padding: const EdgeInsets.all(24), child: child),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+}
+
 /// The four combinations every shared component must look right in.
 const List<({String name, Locale locale, bool dark})> fourCombos =
     <({String name, Locale locale, bool dark})>[

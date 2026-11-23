@@ -578,7 +578,17 @@
     "open_speech_test": "تجربة الكلام (النداء الصوتي)",
     "covered_for": "من يفحص المريض",
     "own_doctor": "طبيبه",
-    "substitute": "بديل"
+    "substitute": "بديل",
+    "growth": "مكونات صندوق الرسائل",
+    "conversation_tile": "سطر محادثة",
+    "message_bubble": "الرسائل",
+    "window_chip": "نافذة الرد",
+    "temperature_chip": "الحرارة",
+    "tag_chips": "الوسوم",
+    "three_pane": "أعمدة الرسائل",
+    "selected": "محدد",
+    "unknown_number": "رقم غير معروف",
+    "pane_width": "بعرض {}"
   },
   "auth": {
     "errors": {

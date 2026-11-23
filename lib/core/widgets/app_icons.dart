@@ -87,6 +87,28 @@ abstract class AppIcons {
   static const IconData testTools = LucideIcons.flaskConical;
   static const IconData speech = LucideIcons.speech;
 
+  // Inbox (specs/016).
+  static const IconData hot = LucideIcons.flame;
+  static const IconData warm = LucideIcons.thermometer;
+  static const IconData cold = LucideIcons.snowflake;
+  static const IconData notInterested = LucideIcons.ban;
+  static const IconData unreachable = LucideIcons.wifiOff;
+  static const IconData timer = LucideIcons.timer;
+  static const IconData tick = LucideIcons.check;
+  static const IconData doubleTick = LucideIcons.checkCheck;
+  static const IconData byHand = LucideIcons.hand;
+  static const IconData unknownNumber = LucideIcons.hash;
+  static const IconData tag = LucideIcons.tag;
+  static const IconData temporary = LucideIcons.hourglass;
+  static const IconData details = LucideIcons.panelRight;
+  static const IconData voice = LucideIcons.mic;
+  static const IconData video = LucideIcons.video;
+  static const IconData file = LucideIcons.file;
+  static const IconData location = LucideIcons.mapPin;
+  static const IconData sticker = LucideIcons.sticker;
+  static const IconData contactCard = LucideIcons.contact;
+  static const IconData send = LucideIcons.send;
+
   static const IconData _back = LucideIcons.arrowLeft;
   static const IconData _next = LucideIcons.arrowRight;
   static const IconData _chevronStart = LucideIcons.chevronLeft;

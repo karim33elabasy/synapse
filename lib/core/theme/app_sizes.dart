@@ -45,4 +45,31 @@ abstract class AppSizes {
   static const double dialogMax = 560;
   static const double formMax = 720;
   static const double textMax = 920;
+
+  // Inbox (specs/016 ui-contract and the approved mock-up).
+  /// The conversation list and the person pane of `AppThreePane`.
+  static const double inboxPane = 340;
+
+  /// From this width the person pane sits beside the thread; below it, it is an overlay.
+  static const double bpInboxThreePanes = 1600;
+
+  /// The widest a message bubble grows.
+  static const double bubbleMax = 560;
+
+  /// Smallest height of a conversation row (`AppConversationTile`).
+  static const double conversationRowDesktop = 72;
+  static const double conversationRowTouch = 80;
+
+  /// The bar on the start side of a selected row.
+  static const double selectionBar = 3;
+
+  /// The small round counter beside a conversation (unread messages).
+  static const double countPill = 20;
+
+  /// Icons inside chips and message states.
+  static const double chipIcon = 14;
+
+  /// The tag picker card.
+  static const double tagPickerWidth = 360;
+  static const double tagPickerListMax = 320;
 }

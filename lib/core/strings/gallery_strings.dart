@@ -51,4 +51,14 @@ abstract class GalleryStrings {
   static const String coveredFor = 'gallery.covered_for';
   static const String ownDoctor = 'gallery.own_doctor';
   static const String substitute = 'gallery.substitute';
+  static const String growth = 'gallery.growth';
+  static const String conversationTile = 'gallery.conversation_tile';
+  static const String messageBubble = 'gallery.message_bubble';
+  static const String windowChip = 'gallery.window_chip';
+  static const String temperatureChip = 'gallery.temperature_chip';
+  static const String tagChips = 'gallery.tag_chips';
+  static const String threePane = 'gallery.three_pane';
+  static const String selected = 'gallery.selected';
+  static const String unknownNumber = 'gallery.unknown_number';
+  static const String paneWidth = 'gallery.pane_width';
 }
