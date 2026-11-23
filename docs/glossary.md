@@ -4468,3 +4468,377 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `app_config.update_title` | من فضلك حدّث Synapse | Please update Synapse |
 | `app_config.update_body` | النسخة دي قديمة ومش هتكمل شغل مع العيادة. حدّثها من Microsoft Store، وبياناتك هتفضل على الجهاز. | This version is too old to keep working with the clinic. Update it from the Microsoft Store; your data stays on this PC. |
 | `app_config.update_offline` | لازم نسخة أحدث. حدّث من Microsoft Store أول ما النت يرجع. | A newer version is required. Update from the Microsoft Store when you are online. |
+| `inbox.terms.lead` | ليد | Lead |
+| `inbox.terms.conversation` | محادثة | Conversation |
+| `inbox.terms.temperature` | الحرارة | Temperature |
+| `inbox.terms.tag` | تاج | Tag |
+| `inbox.terms.journey` | رحلة | Journey |
+| `inbox.terms.reply_window` | شباك الرد | Reply window |
+| `inbox.terms.free_window` | شباك الرسايل المجانية | Free window |
+| `inbox.terms.engagement` | التفاعل | Engagement |
+| `inbox.terms.send_by_hand` | الإرسال بالإيد | Send by hand |
+| `inbox.title` | الرسائل | Inbox |
+| `inbox.rail_badge` | {} مستنيين رد | {} waiting for a reply |
+| `inbox.list.search` | اسم، رقم أو كلمة | Name, number or word |
+| `inbox.list.filter` | فلتر | Filter |
+| `inbox.list.tab_waiting` | مستنيين رد | Waiting |
+| `inbox.list.tab_waiting_count` | مستنيين رد ({}) | Waiting ({}) |
+| `inbox.list.tab_all` | الكل | All |
+| `inbox.list.tab_mine` | بتوعي | Mine |
+| `inbox.list.tab_mine_hint` | المحادثات اللي انتي آخر واحدة رديتي فيها | Conversations you answered last |
+| `inbox.list.waiting_for` | مستني من {} | Waiting {} |
+| `inbox.list.ours` | احنا: {} | You: {} |
+| `inbox.list.ours_semantics` | رسالتنا: {} | Our message: {} |
+| `inbox.list.unread` | {} مش مقروءة | {} unread |
+| `inbox.list.loading_more` | بنحمّل كمان… | Loading more… |
+| `inbox.list.media_photo` | صورة | Photo |
+| `inbox.list.media_voice` | رسالة صوتية | Voice note |
+| `inbox.list.media_video` | فيديو | Video |
+| `inbox.list.media_document` | ملف | File |
+| `inbox.list.media_sticker` | استيكر | Sticker |
+| `inbox.list.media_location` | لوكيشن | Location |
+| `inbox.list.media_contact` | جهة اتصال | Contact card |
+| `inbox.list.media_other` | رسالة | Message |
+| `inbox.filters.title` | فلترة المحادثات | Filter conversations |
+| `inbox.filters.source` | المصدر | Came from |
+| `inbox.filters.source_ad` | إعلان | An ad |
+| `inbox.filters.whatsapp` | الواتساب على الرقم | WhatsApp on the number |
+| `inbox.filters.no_person` | لسه مش متسجّل | Has no person yet |
+| `inbox.filters.show` | اعرضي النتايج | Show results |
+| `inbox.filters.clear` | امسحي الفلاتر | Clear filters |
+| `inbox.filters.active` | {} فلتر شغالين | {} filters on |
+| `inbox.state.empty` | الرسايل اللي بتيجي على واتساب العيادة هتظهر هنا | Messages to the clinic's WhatsApp appear here |
+| `inbox.state.how_to_connect` | إزاي نربط الرقم | How to connect the number |
+| `inbox.state.empty_others` | واتساب العيادة لسه مش متوصّل. اسألي صاحب العيادة. | The clinic's WhatsApp is not connected yet. Ask the clinic owner. |
+| `inbox.state.empty_filter` | مفيش محادثات بالشروط دي | No conversations match |
+| `inbox.state.empty_waiting` | مفيش حد مستني رد | No one is waiting for a reply |
+| `inbox.state.empty_mine` | لسه مرديتيش على حد | You have not answered anyone yet |
+| `inbox.state.error` | مش قادرين نجيب الرسايل دلوقتي | We cannot load the messages right now |
+| `inbox.state.retry` | جرّبي تاني | Try again |
+| `inbox.state.offline` | من غير نت: تقدري تقري الرسايل، والإرسال محتاج نت | Offline: you can read; sending needs the internet |
+| `inbox.state.broken` | ربط الواتساب واقف. فريق Synapse اتبلّغ | The WhatsApp connection has stopped. The Synapse team was told |
+| `inbox.state.no_selection` | اختاري محادثة علشان تقريها | Pick a conversation to read it |
+| `inbox.state.loading` | بنحمّل المحادثات | Loading conversations |
+| `inbox.thread.details` | التفاصيل | Details |
+| `inbox.thread.back` | ارجعي للقايمة | Back to the list |
+| `inbox.thread.from_ad` | من إعلان: «{}» | From ad: "{}" |
+| `inbox.thread.from_ad_tip` | ميتا بعتت ده مع أول رسالة | Meta sent this with the first message |
+| `inbox.thread.today` | النهارده | Today |
+| `inbox.thread.yesterday` | امبارح | Yesterday |
+| `inbox.thread.new_messages` | رسايل جديدة ↓ | New messages ↓ |
+| `inbox.thread.load_earlier` | هاتي الرسايل الأقدم | Load earlier messages |
+| `inbox.thread.load_earlier_offline` | الرسايل الأقدم محتاجة نت | Earlier messages need the internet |
+| `inbox.thread.start` | ده أول المحادثة | This is the start of the conversation |
+| `inbox.window.open` | تقدري تردي عادي لمدة {} | You can reply freely for {} |
+| `inbox.window.closing` | فاضل أقل من ساعة على الرد العادي: {} | Less than an hour left to reply freely: {} |
+| `inbox.window.closed` | شباك الرد قفل. ابعتي بإيدك، أو استني لما الشخص يكتب | The free reply window has closed. Send by hand, or wait for the person to write |
+| `inbox.window.free` | الرسايل ببلاش لمدة {} | Messages are free for {} |
+| `inbox.window.chip_left` | فاضل {} | {} left |
+| `inbox.window.chip_closed` | الشباك قفل | Window closed |
+| `inbox.window.chip_free` | ببلاش {} | Free {} |
+| `inbox.window.hours_minutes` | {} س {} د | {} h {} m |
+| `inbox.window.hours` | {} س | {} h |
+| `inbox.window.minutes` | {} د | {} m |
+| `inbox.window.days_hours` | {} يوم {} س | {} d {} h |
+| `inbox.window.tip` | واتساب بيسمح للعيادة تكتب عادي لمدة 24 ساعة من آخر رسالة من الشخص. بعد كده ابعتي بإيدك. | WhatsApp lets the clinic write freely for 24 hours after the person's last message. After that, send by hand. |
+| `inbox.window.free_tip` | الشخص اللي جه من إعلان نقدر نبعتله ببلاش كام يوم. | A person who came from an ad can be messaged at no cost for a few days. |
+| `inbox.message.queued` | بتتبعت | Sending |
+| `inbox.message.sent` | اتبعتت | Sent |
+| `inbox.message.delivered` | وصلت | Delivered |
+| `inbox.message.read` | اتقرت | Read |
+| `inbox.message.failed` | ما اتبعتتش | Not sent |
+| `inbox.message.failed_reason` | ما اتبعتتش: {} | Not sent: {} |
+| `inbox.message.reason_offline` | النت فصل | no internet |
+| `inbox.message.reason_no_whatsapp` | الرقم ده مفيهوش واتساب | this number has no WhatsApp |
+| `inbox.message.reason_window` | شباك الرد كان قفل | the reply window had closed |
+| `inbox.message.reason_do_not_message` | الشخص ده طلب وقف الرسايل | this person asked not to be messaged |
+| `inbox.message.reason_other` | واتساب رفضها؛ جرّبي تاني بعدين | WhatsApp refused it; try again later |
+| `inbox.message.send_again` | ابعتي تاني | Send again |
+| `inbox.message.by_hand` | اتبعتت بالإيد | Sent by hand |
+| `inbox.message.by_member` | بعتها {} | Sent by {} |
+| `inbox.message.open` | افتحي | Open |
+| `inbox.message.media_gone` | مبقاش متاح | No longer available |
+| `inbox.message.media_loading` | بيحمّل… | Loading… |
+| `inbox.message.media_failed` | مقدرناش نفتح الملف. جرّبي تاني | Could not open the file. Try again |
+| `inbox.message.media_offline` | فتح الملفات محتاج نت | Opening files needs the internet |
+| `inbox.message.unsupported` | النوع ده من الرسايل مش بيظهر هنا. افتحي واتساب علشان تشوفيه | This kind of message cannot be shown here. Open WhatsApp to see it |
+| `inbox.message.deleted` | الرسالة دي اتمسحت | This message was deleted |
+| `inbox.message.semantics_ours` | رسالتنا، {}، {} | Our message, {}, {} |
+| `inbox.message.semantics_theirs` | رسالة من {}، {} | Message from {}, {} |
+| `inbox.question.number` | هل {} رقم الشخص ده؟ اتكتب في الشات | Is {} this person's number? It was typed in the chat |
+| `inbox.question.yes_add` | أيوه، ضيفيه | Yes, add it |
+| `inbox.question.who` | الرقم ده لأكتر من شخص. مين اللي بيكتب؟ | This number belongs to several people. Who is writing? |
+| `inbox.question.who_hint` | اختاري الشخص علشان الرسايل تروح للملف الصح | Pick the person so the messages go to the right file |
+| `inbox.question.someone_new` | حد جديد | Someone new |
+| `inbox.composer.hint` | اكتبي ردك… | Type a reply… |
+| `inbox.composer.keys` | Enter يبعت، Shift+Enter سطر جديد | Enter sends, Shift+Enter adds a line |
+| `inbox.composer.send` | ابعتي | Send |
+| `inbox.composer.counter` | {} / {} | {} / {} |
+| `inbox.composer.too_long` | الرسالة طويلة. قصّريها علشان تتبعت | The message is too long. Shorten it to send |
+| `inbox.composer.offline` | الإرسال محتاج نت | Sending needs the internet |
+| `inbox.composer.draft_kept` | كلامك محفوظ كمسودة | Your text is kept as a draft |
+| `inbox.composer.no_permission` | تقدري تقري بس، والرد محتاج صلاحية الرد | You can read, but replying needs the reply permission |
+| `inbox.composer.do_not_message` | الشخص ده طلب وقف الرسايل | This person asked not to be messaged |
+| `inbox.composer.no_whatsapp` | الرقم ده مفيهوش واتساب. حدّثي الرقم أو اتصلي | This number has no WhatsApp. Update the number or call |
+| `inbox.composer.not_connected` | واتساب العيادة مش متوصّل | The clinic's WhatsApp is not connected |
+| `inbox.manual.button` | ابعتي بإيدك | Send by hand |
+| `inbox.manual.title` | الإرسال بالإيد | Send by hand |
+| `inbox.manual.body` | واتساب هيفتح على الجهاز ده والكلام جاهز. ابعتيه من هناك، وارجعي قولي إنه اتبعت. | WhatsApp opens on this PC with the text ready. Send it there, then come back and say it was sent. |
+| `inbox.manual.text` | الرسالة | Message |
+| `inbox.manual.open_whatsapp` | افتحي في واتساب | Open in WhatsApp |
+| `inbox.manual.did_send` | الرسالة اتبعتت؟ | Did the message go? |
+| `inbox.manual.recorded` | اتسجّلت إنها اتبعتت بالإيد | Recorded as sent by hand |
+| `inbox.manual.left_today` | فاضل {} رسايل بالإيد النهارده | {} manual messages left today |
+| `inbox.manual.limit_reached` | رسايل الإيد بتاعة النهارده خلصت | Today's manual messages are used up |
+| `inbox.person.title` | الشخص | Person |
+| `inbox.person.new_lead` | ليد جديد | New lead |
+| `inbox.person.register` | سجّليه كمريض | Register as patient |
+| `inbox.person.link` | اربطي بمريض موجود | Link to an existing patient |
+| `inbox.person.link_search` | دوّري بالاسم أو التليفون | Search by name or phone |
+| `inbox.person.link_confirm` | نربط المحادثة دي بـ {}؟ | Link this conversation to {}? |
+| `inbox.person.link_confirm_body` | الرسايل والتاجات والمصدر هيتنقلوا لملف المريض. | The messages, tags and where the person came from move to the patient's file. |
+| `inbox.person.link_action` | اربطي | Link |
+| `inbox.person.linked` | اتربط بـ {} | Linked to {} |
+| `inbox.person.link_offline` | الربط محتاج نت | Linking needs the internet |
+| `inbox.person.last_visit` | آخر زيارة | Last visit |
+| `inbox.person.next_appointment` | الميعاد الجاي | Next appointment |
+| `inbox.person.no_visits` | لسه مفيش زيارات | No visits yet |
+| `inbox.person.no_appointment` | مفيش ميعاد محجوز | No appointment booked |
+| `inbox.person.book` | احجزي | Book |
+| `inbox.person.open_profile` | افتحي الملف | Open profile |
+| `inbox.person.came_from` | المصدر | Came from |
+| `inbox.person.came_ad` | إعلان: {} · {} | Ad: {} · {} |
+| `inbox.person.came_direct` | رسالة مباشرة | Direct message |
+| `inbox.person.came_walk_in` | جه العيادة مباشرة | Walk-in |
+| `inbox.person.first_message` | أول رسالة | First message |
+| `inbox.person.messages` | الرسايل | Messages |
+| `inbox.person.open_conversation` | افتحي المحادثة | Open conversation |
+| `inbox.person.no_messages` | لسه مفيش رسايل | No messages yet |
+| `inbox.person.do_not_message` | ممنوع الرسايل | Do not message |
+| `inbox.person.do_not_message_desc` | مفيش رسالة من السيستم هتروح للشخص ده ولا لأي حد على نفس الرقم. | No system message is sent to this person or to anyone sharing their number. |
+| `inbox.person.do_not_message_title` | ليه هنوقف الرسايل؟ | Why stop messages? |
+| `inbox.person.do_not_message_reason` | السبب | Reason |
+| `inbox.person.do_not_message_reason_hint` | مثلاً: طلب ده في التليفون | For example: asked on the phone |
+| `inbox.person.do_not_message_reason_missing` | اكتبي السبب | Write the reason |
+| `inbox.person.do_not_message_save` | وقّفي الرسايل | Stop messages |
+| `inbox.person.do_not_message_off` | الرسايل رجعت مسموحة | Messages are allowed again |
+| `inbox.whatsapp.title` | الواتساب على الرقم ده | WhatsApp on this number |
+| `inbox.whatsapp.confirmed` | واتساب مؤكد | WhatsApp confirmed |
+| `inbox.whatsapp.none` | مفيهوش واتساب | Has no WhatsApp |
+| `inbox.whatsapp.unknown` | مش متأكدين | Not sure |
+| `inbox.temperature.hot` | ساخن | Hot |
+| `inbox.temperature.warm` | وسط | Warm |
+| `inbox.temperature.cold` | بارد | Cold |
+| `inbox.temperature.not_interested` | مش مهتم | Not interested |
+| `inbox.temperature.unreachable` | مش بنوصله | Cannot be reached |
+| `inbox.temperature.not_yet` | لسه | Not yet |
+| `inbox.temperature.semantics` | الحرارة: {} | Temperature: {} |
+| `inbox.temperature.automatic` | تلقائي | Automatic |
+| `inbox.temperature.reason_fast_reply` | الرد جه في أقل من {} دقيقة | Replied within {} minutes |
+| `inbox.temperature.reason_asked_time` | طلب ميعاد | Asked for an appointment time |
+| `inbox.temperature.reason_recent_reply` | فيه رد في آخر {} يوم | Replied in the last {} days |
+| `inbox.temperature.reason_reads_no_reply` | بيقرا رسايلنا ومبيردش | Reads our messages but does not answer |
+| `inbox.temperature.reason_does_not_read` | رسايلنا بتوصل ومبتتقريش | Our messages arrive but are not read |
+| `inbox.temperature.reason_no_reply` | مفيش رد من {} يوم | No reply for {} days |
+| `inbox.temperature.reason_said_no` | طلب وقف الرسايل | Asked not to be messaged |
+| `inbox.temperature.reason_no_whatsapp` | الرقم مفيهوش واتساب | The number has no WhatsApp |
+| `inbox.temperature.reason_single` | لسه رسالة واحدة بس | Only one message so far |
+| `inbox.temperature.ready_hot_today` | ساخنين النهارده | Hot today |
+| `inbox.temperature.ready_reads_no_reply` | بيقروا ومبيردوش | Reads but does not answer |
+| `inbox.temperature.ready_unreachable` | مش بنوصلهم | Cannot be reached |
+| `inbox.temperature.sort_hottest` | الأسخن الأول | Hottest first |
+| `inbox.temperature.settings_desc` | إزاي بنحسب الحرارة من اللي الناس بتعمله مع رسايل العيادة. | How the temperature is worked out from what people do with the clinic's messages. |
+| `inbox.temperature.hot_minutes` | ساخن: الرد جه خلال (دقيقة) | Hot: replied within (minutes) |
+| `inbox.temperature.hot_minutes_desc` | رد بالسرعة دي في آخر يومين بيخلّي الشخص ساخن. | A reply this fast in the last 2 days makes a person hot. |
+| `inbox.temperature.reads_after` | بيقرا ومبيردش: بعد (رسالة) | Reads but does not answer: after (messages) |
+| `inbox.temperature.reads_after_desc` | قرا العدد ده من رسايلنا ورا بعض ومردّش على ولا واحدة. | Read this many of our messages in a row and answered none. |
+| `inbox.temperature.not_read_after` | مبيقراش: بعد (رسالة) | Does not read: after (messages) |
+| `inbox.temperature.not_read_after_desc` | العدد ده من رسايلنا وصل ورا بعض ومتقراش ولا واحدة. | This many of our messages arrived in a row and none was read. |
+| `inbox.temperature.cold_days` | بارد: مفيش رد من (يوم) | Cold: no reply for (days) |
+| `inbox.temperature.cold_days_desc` | لو مفيش رد العدد ده من الأيام، الشخص بيبقى بارد. | With no reply for this many days, a person turns cold. |
+| `inbox.temperature.single_not_yet` | رسالة واحدة بس تتحسب «لسه» | One message only counts as "Not yet" |
+| `inbox.temperature.single_not_yet_desc` | المحادثة اللي فيها رسالة واحدة بتاخد أقل درجة، ومكتوب عليها «تلقائي». | A conversation with a single message gets the lowest rating, marked automatic. |
+| `inbox.temperature.default_tip` | الرقم الأصلي: {} | Shipped default: {} |
+| `inbox.temperature.live_count` | بالأرقام دي: {} ساخن، {} وسط، {} بارد | With these numbers: {} hot, {} warm, {} cold |
+| `inbox.temperature.reset` | رجّعي الأرقام الأصلية | Back to defaults |
+| `inbox.temperature.reset_confirm` | نرجّع الأرقام الأصلية؟ | Put back the shipped numbers? |
+| `inbox.temperature.invalid` | اكتبي رقم صحيح من {} لـ {} | Enter a whole number from {} to {} |
+| `inbox.temperature.saved` | اتحفظ. الحرارة هتمشي على الأرقام الجديدة | Saved. Temperatures follow the new numbers |
+| `inbox.engagement.engaged` | متفاعل | Engaged |
+| `inbox.engagement.reads_no_reply` | بيقرا ومبيردش | Reads, no reply |
+| `inbox.engagement.does_not_read` | مبيقراش | Does not read |
+| `inbox.engagement.unreachable` | مش بنوصله | Cannot be reached |
+| `inbox.engagement.said_no` | قال لأ | Said no |
+| `inbox.engagement.unknown` | مش معروف | Unknown |
+| `inbox.engagement.reading_unknown` | مش عارفين بيقرا ولا لأ: علامة القراءة مقفولة | Reading unknown: read receipts are off |
+| `inbox.engagement.engaged_hint` | ردّ في آخر {} يوم | Replied in the last {} days |
+| `inbox.engagement.reads_no_reply_hint` | قرا آخر {} رسايل ومردّش على ولا واحدة | Read the last {} messages and answered none |
+| `inbox.engagement.does_not_read_hint` | آخر {} رسايل وصلت ومتقراش ولا واحدة | The last {} messages arrived and none was read |
+| `inbox.engagement.unreachable_hint` | الرسايل مبتوصلش للرقم ده | Messages do not reach this number |
+| `inbox.engagement.said_no_hint` | كتب «stop» أو داس «مش مهتم» | Wrote "stop" or pressed "Not interested" |
+| `inbox.engagement.unknown_hint` | لسه مفيش رسايل كفاية | Not enough messages yet |
+| `inbox.journey.title` | الرحلات | Journeys |
+| `inbox.journey.new` | + رحلة جديدة | + New journey |
+| `inbox.journey.new_title` | رحلة جديدة | New journey |
+| `inbox.journey.subject` | الموضوع | Subject |
+| `inbox.journey.subject_hint` | تخصص أو خدمة أو كلمتين | A specialty, a service or a few words |
+| `inbox.journey.stage` | المرحلة | Stage |
+| `inbox.journey.stage_lead` | ليد | Lead |
+| `inbox.journey.stage_booked` | حجز | Booked |
+| `inbox.journey.stage_attended` | حضر | Attended |
+| `inbox.journey.stage_plan` | عنده خطة علاج | Has a plan |
+| `inbox.journey.stage_completed` | خلّص | Completed |
+| `inbox.journey.stage_returned` | رجع تاني | Came back |
+| `inbox.journey.stage_lost` | مكمّلش | Lost |
+| `inbox.journey.lost_reason` | ليه مكمّلش؟ | Why did it stop? |
+| `inbox.journey.empty` | لسه مفيش رحلات | No journeys yet |
+| `inbox.board.reply` | رسالة {} مستنية رد من {} | {} has waited {} for a reply |
+| `inbox.board.hot` | ليد ساخن: كلّمي {} خلال ساعة | Hot lead: call {} within the hour |
+| `inbox.board.call_done` | المكالمة خلصت… | Call done… |
+| `inbox.board.confirm_number` | هل {} رقم {}؟ | Is {} {}'s number? |
+| `inbox.board.window_closing` | الرسايل المجانية لـ {} بتخلص بعد {} | Free messages to {} end in {} |
+| `inbox.board.update_number` | رسايلنا ما بتوصلش لـ {}. حدّثي الرقم | Messages do not reach {}. Update the number |
+| `inbox.board.send_by_hand` | ابعتي الرسالة دي لـ {} بإيدك | Send this message to {} by hand |
+| `inbox.board.yes` | أيوه | Yes |
+| `inbox.board.no` | لا | No |
+| `inbox.board.outcomes_title` | المكالمة كانت عاملة إيه؟ | How did the call go? |
+| `inbox.board.outcome_booked` | حجز | Booked |
+| `inbox.board.outcome_reached` | ردّ | Reached |
+| `inbox.board.outcome_no_answer` | مردّش | No answer |
+| `inbox.board.outcome_not_interested` | مش مهتم | Not interested |
+| `inbox.board.outcome_wrong_number` | رقم غلط | Wrong number |
+| `inbox.board.outcome_note` | ملاحظة (اختياري) | Note (optional) |
+| `inbox.board.outcome_saved` | المكالمة اتسجّلت | Call recorded |
+| `inbox.register.lead_match` | الشخص ده كتب للعيادة على واتساب يوم {}. هيتربطوا ببعض. | This person wrote to the clinic on WhatsApp on {}. They will be linked. |
+| `inbox.register.same_person` | ده نفس الشخص؟ | Is this the same person? |
+| `inbox.register.wrote_on` | كتب يوم {} | Wrote on {} |
+| `inbox.register.yes_link` | أيوه، اربطي | Yes, link |
+| `inbox.notice.new_message` | رسالة جديدة من {} | New message from {} |
+| `inbox.notice.many` | {} رسايل جديدة | {} new messages |
+| `inbox.notice.switch` | بلّغيني بالرسايل الجديدة | Tell me about new messages |
+| `inbox.notice.switch_desc` | جرس وإشعار ويندوز لما رسالة توصل. ليكي انتي بس. | A bell and a Windows notice when a message arrives. Only for you. |
+| `inbox.settings.title` | الرسايل | Messages |
+| `inbox.settings.connection` | الربط | Connection |
+| `inbox.settings.connection_desc` | فريق Synapse بس اللي يقدر يغيّر الربط. | Only the Synapse team can change the connection. |
+| `inbox.settings.state` | الحالة | State |
+| `inbox.settings.state_connected` | متوصّل | Connected |
+| `inbox.settings.state_stopped` | واقف | Stopped |
+| `inbox.settings.state_not_connected` | مش متوصّل | Not connected |
+| `inbox.settings.number` | الرقم | Number |
+| `inbox.settings.quality` | الجودة | Quality |
+| `inbox.settings.quality_high` | عالية | High |
+| `inbox.settings.quality_medium` | متوسطة | Medium |
+| `inbox.settings.quality_low` | واطية | Low |
+| `inbox.settings.daily_limit` | الحد اليومي | Daily limit |
+| `inbox.settings.free_used` | رسايل الخدمة المجانية الشهر ده | Free service messages this month |
+| `inbox.settings.key_expires` | مفتاح الربط بينتهي | Connection key expires |
+| `inbox.settings.send_test` | ابعتي تجربة | Send a test |
+| `inbox.settings.test_sent` | التجربة اتبعتت | Test sent |
+| `inbox.settings.refresh` | حدّثي | Refresh |
+| `inbox.settings.not_connected_title` | الواتساب لسه مش متوصّل | WhatsApp is not connected yet |
+| `inbox.settings.not_connected_body` | فريق Synapse هو اللي بيربط رقم العيادة. كلّميهم علشان نبدأ. | The Synapse team connects the clinic's number. Contact them to start. |
+| `inbox.settings.reply_limit` | مدة الرد (دقيقة) | Reply limit (minutes) |
+| `inbox.settings.reply_limit_desc` | الرسالة اللي تستنى أكتر من كده بتبقى مهمة في «المطلوب دلوقتي». | A message that waits longer than this becomes a task in Do now. |
+| `inbox.settings.reply_limit_tip` | الأصلي 30 دقيقة. كل ما يقل الرد بيبقى أسرع، والمهام بتزيد. | Default 30 minutes. Shorter means faster replies, and more tasks. |
+| `inbox.settings.manual_limit` | رسايل الإيد في اليوم | Manual messages a day |
+| `inbox.settings.manual_limit_desc` | عدد الرسايل اللي الفريق يقدر يبعتها بالإيد من واتساب كل يوم. | How many messages the team may send by hand from WhatsApp each day. |
+| `inbox.settings.manual_limit_tip` | الأصلي 50. رسايل كتير من تليفون واحد ممكن تخلّيه يتقفل. | Default 50. Too many messages from one phone can get it blocked. |
+| `inbox.settings.notices` | الإشعارات | Notices |
+| `inbox.keys.open_inbox` | افتحي الرسائل | Open the Inbox |
+| `inbox.keys.move` | اتحركي في القايمة، وافتحي | Move in the list, open |
+| `inbox.keys.prev_next` | المحادثة اللي قبل أو اللي بعد | Previous or next conversation |
+| `inbox.keys.send_line` | ابعتي / سطر جديد | Send / new line |
+| `inbox.keys.book` | احجزي للشخص ده | Book for this person |
+| `inbox.keys.close` | اقفلي اللوحة، أو ارجعي للقايمة | Close a sheet, or back to the list |
+| `tags.title` | التاجات | Tags |
+| `tags.people_count` | {} شخص | {} people |
+| `tags.catalogue.desc` | علامات على الناس: اهتماماتهم والعروض وجم منين. تاجات العيادة بتظهر الأول في الاختيار. | Labels for people: interests, offers and where they came from. Clinic tags come first in the picker. |
+| `tags.catalogue.col_color` | اللون | Colour |
+| `tags.catalogue.col_name` | الاسم | Name |
+| `tags.catalogue.col_specialty` | التخصص | Specialty |
+| `tags.catalogue.col_kind` | النوع | Kind |
+| `tags.catalogue.col_people` | الناس | People |
+| `tags.catalogue.col_archived` | مؤرشف | Archived |
+| `tags.catalogue.edit` | تعديل التاج | Edit tag |
+| `tags.catalogue.search` | دوّري في التاجات | Search tags |
+| `tags.catalogue.show_archived` | اعرضي المؤرشف | Show archived |
+| `tags.catalogue.archive` | أرشفي | Archive |
+| `tags.catalogue.archive_title` | نأرشف «{}»؟ | Archive "{}"? |
+| `tags.catalogue.archive_body` | مش هيظهر في الاختيار تاني. اللي عليهم التاج هيفضل عليهم، وتاريخه محفوظ. | It leaves the picker. People who have it keep it, and its history stays. |
+| `tags.catalogue.archived` | «{}» اتأرشف | "{}" archived |
+| `tags.catalogue.restore` | رجّعيه | Bring back |
+| `tags.catalogue.restored` | «{}» رجع | "{}" is back |
+| `tags.catalogue.read_only` | السيستم بيحطه، ومينفعش يتعدّل | Added by the system; it cannot be edited |
+| `tags.catalogue.what_adds_it` | إيه اللي بيحطه | What adds it |
+| `tags.catalogue.empty` | لسه مفيش تاجات. ضيفي أول واحد. | No tags yet. Add the first one. |
+| `tags.catalogue.empty_filter` | مفيش تاجات بالشروط دي | No tags match |
+| `tags.catalogue.error` | مش قادرين نجيب التاجات دلوقتي | We cannot load the tags right now |
+| `tags.catalogue.limit` | الشخص ممكن يبقى عليه لحد 100 تاج | A person can carry up to 100 tags |
+| `tags.form.name_en` | الاسم بالإنجليزي | English name |
+| `tags.form.name_ar` | الاسم بالعربي (اختياري) | Arabic name (optional) |
+| `tags.form.name_desc` | قصير علشان يكفي في الشريحة. بيظهر بلغة كل شاشة. | Short, so it fits on a chip. Shown in the language of each screen. |
+| `tags.form.desc_en` | الوصف بالإنجليزي (اختياري) | English description (optional) |
+| `tags.form.desc_ar` | الوصف بالعربي (اختياري) | Arabic description (optional) |
+| `tags.form.color_desc` | لون من التمن ألوان بتوع الأقسام. | One of the eight department colours. |
+| `tags.form.color_n` | لون {} | Colour {} |
+| `tags.form.specialty_any` | كل التخصصات | All specialties |
+| `tags.form.sub_specialty` | التخصص الفرعي (اختياري) | Sub-specialty (optional) |
+| `tags.form.kind_desc` | العادي بيفضل لحد ما يتشال. المؤقت بيخلص بعد كام يوم. «طول ما هو ليد» بيتشال لما الشخص يحجز. | Normal stays until removed. Temporary ends after some days. While a lead ends when the person books. |
+| `tags.form.days` | عدد الأيام | Days |
+| `tags.form.days_desc` | التاج بيتشال لوحده بعد العدد ده من الأيام. | The tag ends by itself after this many days. |
+| `tags.form.days_invalid` | اكتبي عدد أيام من 1 لـ {} | Enter days from 1 to {} |
+| `tags.form.name_missing` | اكتبي الاسم بالإنجليزي | Write the English name |
+| `tags.form.name_taken` | فيه تاج بنفس الاسم | A tag with this name already exists |
+| `tags.form.saved` | التاج اتحفظ | Tag saved |
+| `tags.kind.normal` | عادي | Normal |
+| `tags.kind.temporary` | مؤقت | Temporary |
+| `tags.kind.temporary_days` | مؤقت {} يوم | Temporary, {} days |
+| `tags.kind.stage` | طول ما هو ليد | While a lead |
+| `tags.kind.system` | سيستم | System |
+| `tags.kind.computed` | تلقائي | Automatic |
+| `tags.picker.title` | ضيفي تاج | Add a tag |
+| `tags.picker.search` | اكتبي علشان تدوّري | Type to search |
+| `tags.picker.enter_adds` | Enter يضيف | Enter adds |
+| `tags.picker.group_recent` | اتستخدمت قريب | Recently used |
+| `tags.picker.group_clinic` | تاجات العيادة | Clinic tags |
+| `tags.picker.group_synapse` | تاجات Synapse | Synapse tags |
+| `tags.picker.group_system` | تاجات السيستم (بتتحط لوحدها) | System tags (added by themselves) |
+| `tags.picker.empty` | مفيش تاج اسمه «{}» | No tag matches "{}" |
+| `tags.picker.create` | اعملي «{}» | Create "{}" |
+| `tags.picker.days_title` | لمدة كام يوم؟ | For how many days? |
+| `tags.picker.add` | ضيفي | Add |
+| `tags.picker.added` | «{}» اتضاف | "{}" added |
+| `tags.picker.removed` | «{}» اتشال | "{}" removed |
+| `tags.picker.undo` | تراجعي | Undo |
+| `tags.picker.remove` | شيلي التاج | Remove tag |
+| `tags.picker.ends` | بيخلص {} | Ends {} |
+| `tags.picker.automatic_tip` | السيستم بيحطه، ومينفعش يتشال بالإيد | Added by the system; it cannot be removed by hand |
+| `tags.picker.limit_reached` | الشخص ده عليه 100 تاج. شيلي واحد علشان تضيفي غيره. | This person already has 100 tags. Remove one to add another. |
+| `tags.picker.more` | +{} | +{} |
+| `tags.filter.has_all` | عليه كلهم | Has all |
+| `tags.filter.has_any` | عليه أي واحد | Has any |
+| `tags.filter.has_none` | مش عليه ولا واحد | Has none |
+| `tags.history.added` | ضافه {} يوم {} | Added by {} on {} |
+| `tags.history.removed` | شاله {} يوم {} | Removed by {} on {} |
+| `tags.history.ended` | خلص لوحده يوم {} | Ended by itself on {} |
+| `tags.system.is_lead` | ليد | Lead |
+| `tags.system.is_patient` | مريض | Patient |
+| `tags.system.wrote_on_whatsapp` | كتب على واتساب | Wrote on WhatsApp |
+| `tags.system.came_from_ad` | جه من إعلان | Came from an ad |
+| `tags.system.direct_message` | رسالة مباشرة | Direct message |
+| `tags.system.has_whatsapp` | عليه واتساب | Has WhatsApp |
+| `tags.system.no_whatsapp` | مفيهوش واتساب | No WhatsApp |
+| `tags.system.no_visit_6m` | مفيش زيارة من 6 شهور | No visit for 6 months |
+| `tags.system.no_visit_12m` | مفيش زيارة من 12 شهر | No visit for 12 months |
+| `tags.system.waiting_for_reply` | مستني رد | Waiting for a reply |
+| `tags.system.is_lead_why` | كتب للعيادة ولسه مجاش زيارة | Wrote to the clinic and has no visit yet |
+| `tags.system.is_patient_why` | عنده حجز أو زيارة | Has a booking or a visit |
+| `tags.system.wrote_on_whatsapp_why` | بعت رسالة على واتساب العيادة | Sent a message to the clinic's WhatsApp |
+| `tags.system.came_from_ad_why` | أول رسالة جت من إعلان | The first message came from an ad |
+| `tags.system.direct_message_why` | كتب من غير إعلان | Wrote without an ad |
+| `tags.system.has_whatsapp_why` | رسالة وصلت للرقم أو جت منه | A message reached the number or came from it |
+| `tags.system.no_whatsapp_why` | رسالتين ماقدروش يوصلوا للرقم | Two messages could not reach the number |
+| `tags.system.no_visit_why` | محسوبة من تاريخ آخر زيارة | Counted from the last visit date |
+| `tags.system.waiting_for_reply_why` | آخر رسالة منه لسه ملهاش رد | Their last message has no answer yet |
+| `tags.system.temperature_why` | بيمشي مع الحرارة | Follows the temperature |
+| `tags.system.engagement_why` | بيمشي مع اللي الشخص بيعمله مع رسايلنا | Follows what the person does with our messages |
