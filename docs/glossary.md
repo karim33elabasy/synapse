@@ -4463,3 +4463,8 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `permissions.tags.manage.title` | إدارة التاجات | Manage tags |
 | `permissions.tags.manage.hint` | عمل التاجات وتغيير أساميها وأرشفتها، وتغيير طريقة قياس الحرارة. | Create, rename and archive tags, and change how temperature is measured. |
 | `permission_groups.messages` | الرسايل | Messages |
+| `app_config.paused_title` | الجزء ده متوقف مؤقتًا للصيانة | This part is paused for maintenance |
+| `app_config.paused_body` | باقي البرنامج شغال عادي، والجزء ده هيرجع لوحده. | Everything else works as usual. It comes back by itself. |
+| `app_config.update_title` | من فضلك حدّث Synapse | Please update Synapse |
+| `app_config.update_body` | النسخة دي قديمة ومش هتكمل شغل مع العيادة. حدّثها من Microsoft Store، وبياناتك هتفضل على الجهاز. | This version is too old to keep working with the clinic. Update it from the Microsoft Store; your data stays on this PC. |
+| `app_config.update_offline` | لازم نسخة أحدث. حدّث من Microsoft Store أول ما النت يرجع. | A newer version is required. Update from the Microsoft Store when you are online. |

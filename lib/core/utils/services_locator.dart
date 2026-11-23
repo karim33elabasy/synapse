@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart' show Intl;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/alerts/data/alerts_repo_impl.dart';
 import 'package:synapse/core/alerts/data/alerts_service.dart';
 import 'package:synapse/core/alerts/domain/alerts_repo.dart';
@@ -316,6 +317,7 @@ Future<void> setupLocator({
   await getIt<NumberingService>().reconcile();
   await getIt<NumberingService>().reconcileMoney();
   getIt<ClinicRulesWatcher>().start();
+  getIt<AppConfigWatcher>().start();
   getIt<ClashWatcher>().start();
 }
 
@@ -542,6 +544,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchClinicRulesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveClinicRulesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ClinicRulesWatcher(watchClinicRules: getIt()));
+  getIt.registerLazySingleton(() => AppConfigWatcher(database: getIt()));
   // slice 010 booking
   getIt.registerLazySingleton(() => LocalDeskDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton<DeskRepository>(() => DeskRepositoryImpl(getIt()));
