@@ -23,8 +23,10 @@ Tags and thresholds live under Settings; ready lists live in Patients.
 
 ## /inbox
 
-Three panes at 1280 and up; the person pane becomes an overlay sheet below 1280; one pane at a time below 900
-(list → thread, with Back).
+Three panes at 1600 and up (list 340 · thread · person 340). From 1280 to 1599, including the 1366 reception PC, two
+panes: the person pane opens as an overlay from **Details** in the thread header, so the thread keeps about 700 of
+width. One pane at a time below 900 (list → thread, with Back). (Changed after the mock-up: at 1366 three panes left
+the thread too narrow.)
 
 ```text
 ┌────────────── 360 ──────────────┬──────────── flexible ────────────┬───── 360 ─────┐

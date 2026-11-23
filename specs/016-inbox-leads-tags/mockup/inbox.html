@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synapse Inbox mock-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tokens: docs/DESIGN_SYSTEM.md §2–§4 and "Sections that stand apart" */
+:root{
+  --canvas:#EDF0F4;--surface:#FFFFFF;--sunken:#EEF0F3;--raised:#FFFFFF;--border:#DCE1E8;--control:#8A93A3;
+  --t1:#101828;--t2:#475467;--t3:#667085;
+  --primary:#2F5BEA;--primaryHover:#264CC9;--primarySoft:#EAF0FF;--onPrimary:#FFFFFF;
+  --rail:#0B1533;--onRail:#C7D0E6;--signal:#0FB5A6;
+  --success:#137333;--successSoft:#E7F6EC;--warning:#B45309;--warningSoft:#FEF3E2;
+  --danger:#C62828;--dangerSoft:#FDECEC;--info:#1D6FB8;--infoSoft:#E8F2FB;
+  --shadow1:0 2px 12px rgba(16,24,40,.06);--shadow2:0 8px 24px rgba(16,24,40,.12);
+  --r6:6px;--r8:8px;--r12:12px;--r16:16px;
+  --quick:200ms cubic-bezier(.33,1,.68,1);
+}
+:root[data-theme="dark"]{
+  --canvas:#0B0F17;--surface:#121826;--sunken:#0E131D;--raised:#1A2233;--border:#263042;--control:#5B6781;
+  --t1:#F2F4F7;--t2:#B4BCCB;--t3:#8A94A6;
+  --primary:#6C8CFF;--primaryHover:#839EFF;--primarySoft:#1B2647;--onPrimary:#0B1533;
+  --rail:#080C14;--onRail:#B4BCCB;--signal:#2DD4BF;
+  --success:#4ADE80;--successSoft:#11281C;--warning:#FBBF24;--warningSoft:#2B2110;
+  --danger:#F87171;--dangerSoft:#2E1618;--info:#60A5FA;--infoSoft:#12243A;
+  --shadow1:0 0 0 rgba(0,0,0,0);--shadow2:0 8px 24px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--canvas);color:var(--t1);font:400 14px/22px "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif}
+:root[lang="ar"] body{font-family:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;line-height:24px}
+button{font:inherit;color:inherit;cursor:pointer}
+.ltr{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* Review toolbar (not part of the app) */
+.review{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:#000;color:#fff;font-size:12px}
+.review b{margin-inline-end:8px}
+.review button{background:#222;border:1px solid #444;border-radius:6px;padding:4px 10px;color:#fff}
+.review button[aria-pressed="true"]{background:#2F5BEA;border-color:#2F5BEA}
+.review .sp{flex:1}
+
+/* Shell */
+.app{display:grid;grid-template-columns:232px 1fr;height:calc(100vh - 40px);min-height:640px}
+.rail{background:var(--rail);color:var(--onRail);display:flex;flex-direction:column;padding:16px 12px;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;color:#fff;font-weight:600;letter-spacing:.5px}
+.brand i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--primary),var(--signal))}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-weight:500;font-size:13px}
+.nav svg{width:20px;height:20px;flex:none}
+.nav.active{background:#2F5BEA;color:#fff}
+.nav .badge{margin-inline-start:auto;background:#fff;color:#2F5BEA;border-radius:999px;font-size:11px;line-height:18px;padding:0 7px;font-weight:600}
+.nav.active .badge{background:#fff}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{height:56px;display:flex;align-items:center;gap:12px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border)}
+.search{flex:0 1 420px;height:36px;border-radius:var(--r8);background:var(--sunken);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--t3);font-size:13px}
+.kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px;color:var(--t3);background:var(--surface)}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);margin-inline-start:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--success)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:12px;flex:none}
+
+/* Three panes */
+.panes{flex:1;display:grid;grid-template-columns:340px minmax(0,1fr) 340px;gap:16px;padding:16px;min-height:0;position:relative}
+.pToggle{display:none}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r12);box-shadow:var(--shadow1);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+
+/* List */
+.listHead{padding:16px 16px 0}
+.h{display:flex;align-items:center;gap:10px;font:600 18px/26px inherit}
+.sicon{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--primarySoft);color:var(--primary)}
+.sicon svg{width:18px;height:18px}
+.tabs{display:flex;gap:4px;margin-top:12px;border-bottom:1px solid var(--border)}
+.tab{background:none;border:0;padding:8px 12px;font-weight:500;font-size:13px;color:var(--t2);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center}
+.tab[aria-selected="true"]{color:var(--primary);border-color:var(--primary)}
+.count{background:var(--sunken);border-radius:999px;padding:0 7px;font-size:11px;line-height:18px;color:var(--t2)}
+.tab[aria-selected="true"] .count{background:var(--primarySoft);color:var(--primary)}
+.filters{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.field{flex:1;height:36px;border:1px solid var(--control);border-radius:var(--r8);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--t3);font-size:13px;background:var(--surface)}
+.btn{height:36px;border-radius:var(--r8);padding:0 14px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--onPrimary)}
+.btn.soft{background:var(--primarySoft);border-color:transparent;color:var(--primary)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--t2)}
+.btn svg{width:16px;height:16px}
+.rows{overflow:auto;flex:1}
+.row{display:grid;grid-template-columns:40px 1fr auto;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);position:relative;cursor:pointer;transition:background var(--quick)}
+.row:hover{background:var(--sunken)}
+.row.sel{background:var(--primarySoft)}
+.row.sel::before{content:"";position:absolute;inset-inline-start:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--primary)}
+.row .name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.unread .name{font-weight:600}
+.row .last{color:var(--t3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--t3)}
+.unreadPill{background:var(--primary);color:var(--onPrimary);border-radius:999px;min-width:20px;text-align:center;font-size:11px;font-weight:600;line-height:20px;padding:0 6px}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:var(--r6);padding:0 8px;font-size:12px;line-height:22px;font-weight:500;white-space:nowrap}
+.chip svg{width:13px;height:13px}
+.hot{background:var(--dangerSoft);color:var(--danger)}
+.warm{background:var(--warningSoft);color:var(--warning)}
+.cold{background:var(--infoSoft);color:var(--info)}
+.neutral{background:var(--sunken);color:var(--t2)}
+.ok{background:var(--successSoft);color:var(--success)}
+.win-info{background:var(--infoSoft);color:var(--info)}
+.win-warn{background:var(--warningSoft);color:var(--warning)}
+
+/* Thread */
+.thHead{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.thHead .who{flex:1;min-width:0}
+.thHead .who b{font:600 16px/24px inherit;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thHead .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thHead .chip{flex:none}
+.thHead .sub{color:var(--t3);font-size:12px}
+.strip{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+.strip .chip{line-height:26px;padding:0 10px}
+.msgs{flex:1;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;gap:8px;background:var(--canvas)}
+.day{align-self:center;font-size:12px;color:var(--t3);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:0 10px;margin:8px 0}
+.b{max-width:560px;padding:8px 12px 6px;border-radius:var(--r12);border:1px solid var(--border);background:var(--surface);align-self:flex-start;box-shadow:var(--shadow1)}
+.b.out{align-self:flex-end;background:var(--primarySoft);border-color:transparent}
+.b.gap{margin-top:8px}
+.b .st{display:flex;gap:6px;align-items:center;justify-content:flex-end;font-size:11px;color:var(--t3);margin-top:2px}
+.ticks{display:inline-flex;align-items:center;gap:3px}
+.ticks svg{width:15px;height:15px}
+.read{color:var(--primary);font-weight:500}
+.b.fail{border-color:var(--danger);background:var(--dangerSoft)}
+.b.fail .st{color:var(--danger)}
+.media{display:flex;align-items:center;gap:10px;padding:8px;border:1px dashed var(--control);border-radius:var(--r8);margin-bottom:4px;min-width:240px}
+.media .i{width:36px;height:36px;border-radius:8px;background:var(--sunken);display:grid;place-items:center;color:var(--t2)}
+.label{font-size:11px;color:var(--t3);display:inline-flex;gap:4px;align-items:center}
+.banner{display:flex;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--border);background:var(--warningSoft);color:var(--t1)}
+.banner .ic{color:var(--warning)}
+.banner p{margin:0;flex:1;font-weight:500}
+.composer{display:flex;gap:8px;align-items:flex-end;padding:12px 16px;border-top:1px solid var(--border);background:var(--surface)}
+.composer .box{flex:1;min-height:40px;border:1px solid var(--control);border-radius:var(--r8);padding:8px 12px;color:var(--t3)}
+.hint{font-size:11px;color:var(--t3);padding:0 16px 8px;background:var(--surface)}
+
+/* Person pane */
+.pp{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.pTop{display:flex;gap:12px;align-items:center}
+.pTop .avatar{width:48px;height:48px;font-size:16px}
+.sec h4{margin:0 0 8px;display:flex;align-items:center;gap:8px;font:600 13px/18px inherit;color:var(--t2)}
+.sec{border-top:1px solid var(--border);padding-top:12px}
+.why{font-size:12px;color:var(--t3);margin-top:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.kv dt{color:var(--t3)}
+.kv dd{margin:0}
+.j{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r8);font-size:13px;margin-bottom:6px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.toggle{width:36px;height:20px;border-radius:999px;background:var(--control);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.desc{font-size:12px;color:var(--t3)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Second board */
+.board{display:none;padding:24px;gap:24px;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));height:calc(100vh - 40px);overflow:auto}
+.board.on{display:grid}
+.app.off{display:none}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r12);box-shadow:var(--shadow1);padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel > .h{font-size:16px}
+.do{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r8)}
+.do .k{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}
+.do .k svg{width:16px;height:16px}
+.do p{margin:0;flex:1;font-size:13px}
+.do small{display:block;color:var(--t3);font-size:12px}
+.state{border:1px dashed var(--border);border-radius:var(--r8);padding:16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;color:var(--t2)}
+.state svg{width:40px;height:40px;color:var(--signal)}
+.sk{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--sunken),var(--border),var(--sunken));background-size:200% 100%;animation:sh 1.4s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.picker{border:1px solid var(--border);border-radius:var(--r12);box-shadow:var(--shadow2);background:var(--raised);overflow:hidden}
+.picker .q{padding:10px 12px;border-bottom:1px solid var(--border)}
+.picker .grp{padding:8px 12px 4px;font-size:11px;color:var(--t3);font-weight:600}
+.picker .opt{display:flex;gap:10px;align-items:center;padding:8px 12px;font-size:13px}
+.picker .opt.f{background:var(--primarySoft)}
+.picker .opt small{margin-inline-start:auto;color:var(--t3);font-size:11px}
+.cdot{width:10px;height:10px;border-radius:50%;flex:none}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:1599px){.panes{grid-template-columns:340px minmax(0,1fr)} .person{display:none;position:absolute;top:16px;bottom:16px;inset-inline-end:16px;width:340px;z-index:5;box-shadow:var(--shadow2)} .person.open{display:flex} .pToggle{display:inline-flex}}
+@media (max-width:1279px){.app{grid-template-columns:72px 1fr} .nav span,.brand span{display:none} .nav .badge{position:absolute;margin:0;transform:translate(14px,-12px)} .nav{position:relative;justify-content:center}}
+@media (max-width:899px){.panes{grid-template-columns:1fr} .threadCard{display:none}}
+</style>
+</head>
+<body>
+<div class="review" role="toolbar" aria-label="Review">
+  <b>Synapse · Inbox mock-up (016)</b>
+  <button id="bLang" aria-pressed="true">العربية</button>
+  <button id="bTheme" aria-pressed="false">Dark</button>
+  <button id="bInbox" aria-pressed="true">Inbox</button>
+  <button id="bBoard" aria-pressed="false">States · Do now · Tags</button>
+  <span class="sp"></span><span>Not the app: a picture for approval. Resize the window to see the panes fold (1280 · 900).</span>
+</div>
+
+<div class="app" id="app">
+  <nav class="rail" aria-label="Main">
+    <div class="brand"><i></i><span>SYNAPSE</span></div>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="nDesk">الاستقبال</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-4-6"/></svg><span data-t="nPatients">المرضى</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span data-t="nCal">المواعيد</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-t="nQueue">الدور</span></a>
+    <a class="nav active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span data-t="nInbox">الرسائل</span><b class="badge">4</b></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg><span data-t="nReports">التقارير</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1A2 2 0 1 1 4.3 17l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1A2 2 0 1 1 7 4.3l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1A2 2 0 1 1 19.7 7l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-t="nSettings">الإعدادات</span></a>
+  </nav>
+
+  <main class="main">
+    <header class="top">
+      <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><span data-t="gSearch">دوّر على مريض بالاسم أو التليفون أو الرقم</span><span class="kbd ltr" style="margin-inline-start:auto">Ctrl K</span></div>
+      <span class="sync"><span class="dot"></span><span data-t="sync">متزامن</span></span>
+      <span class="avatar" style="background:#EAF0FF;color:#2F5BEA">م ع</span>
+    </header>
+
+    <section class="panes">
+      <!-- List -->
+      <div class="card" aria-label="Conversations">
+        <div class="listHead">
+          <div class="h"><span class="sicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span data-t="title">الرسائل</span></div>
+          <div class="tabs" role="tablist">
+            <button class="tab" role="tab" aria-selected="true"><span data-t="tWaiting">مستنيين رد</span><span class="count ltr">4</span></button>
+            <button class="tab" role="tab" aria-selected="false"><span data-t="tAll">الكل</span></button>
+            <button class="tab" role="tab" aria-selected="false"><span data-t="tMine">بتوعي</span></button>
+          </div>
+        </div>
+        <div class="filters">
+          <div class="field"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><span data-t="fSearch">اسم، رقم أو كلمة</span></div>
+          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18M6 12h12M10 19h4"/></svg><span data-t="fFilter">فلتر</span></button>
+        </div>
+        <div class="rows" role="list" aria-live="polite">
+          <div class="row sel unread" role="listitem">
+            <span class="avatar" style="background:#FDECEC;color:#C62828">س إ</span>
+            <div style="min-width:0"><div class="name" data-t="p1">سارة إبراهيم</div><div class="last" data-t="p1last">السعر كام؟ وفي تقسيط؟</div>
+              <div class="chips"><span class="chip hot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 1-3s0 3 3 3c0-4 1-7 1-10z"/></svg><span data-t="hot">ساخن</span></span><span class="chip win-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span class="ltr">5h 12m</span></span></div></div>
+            <div class="meta"><span class="ltr">12:41</span><span class="unreadPill ltr">2</span></div>
+          </div>
+          <div class="row unread" role="listitem">
+            <span class="avatar" style="background:#EEF0F3;color:#475467">#</span>
+            <div style="min-width:0"><div class="name ltr" style="text-align:start">+20 100 555 0142</div><div class="last" data-t="p2last">السلام عليكم، عايز أحجز</div>
+              <div class="chips"><span class="chip neutral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-t="notYet">لسه</span></span><span class="chip win-warn"><span data-t="waiting38">مستني من 38 د</span></span></div></div>
+            <div class="meta"><span class="ltr">11:02</span><span class="unreadPill ltr">1</span></div>
+          </div>
+          <div class="row" role="listitem">
+            <span class="avatar" style="background:#FEF3E2;color:#B45309">ع ش</span>
+            <div style="min-width:0"><div class="name" data-t="p3">عمر الشريف</div><div class="last" data-t="p3last">↩ تمام، هنستناك يوم السبت</div>
+              <div class="chips"><span class="chip warm"><span data-t="warm">وسط</span></span><span class="chip neutral" data-t="readNoReply">بيقرا ومبيردش</span></div></div>
+            <div class="meta"><span data-t="yday">امبارح</span></div>
+          </div>
+          <div class="row" role="listitem">
+            <span class="avatar" style="background:#E8F2FB;color:#1D6FB8">م س</span>
+            <div style="min-width:0"><div class="name" data-t="p4">منى السيد</div><div class="last"><span data-t="photo">📷 صورة</span></div>
+              <div class="chips"><span class="chip cold"><span data-t="cold">بارد</span></span></div></div>
+            <div class="meta"><span data-t="sat">السبت</span></div>
+          </div>
+          <div class="row" role="listitem">
+            <span class="avatar" style="background:#EEF0F3;color:#475467">ه م</span>
+            <div style="min-width:0"><div class="name" data-t="p5">هدى منصور</div><div class="last" data-t="p5last">↩ رسالتنا ما بتوصلش</div>
+              <div class="chips"><span class="chip neutral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1l22 22M16.7 16.7A10 10 0 0 1 12 18a9 9 0 0 1-7-3.3M5 5a10 10 0 0 1 14 0"/></svg><span data-t="unreach">مش بنوصلها</span></span></div></div>
+            <div class="meta"><span class="ltr">18/11</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thread -->
+      <div class="card threadCard" aria-label="Conversation">
+        <div class="thHead">
+          <span class="avatar" style="background:#FDECEC;color:#C62828">س إ</span>
+          <div class="who"><b data-t="p1">سارة إبراهيم</b>
+            <div class="sub"><span class="ltr">0100 123 4567</span> · <span data-t="fromAd">جت من إعلان: «عرض الزراعة»</span></div></div>
+          <span class="chip hot"><span data-t="hot">ساخن</span></span>
+          <span class="chip ok"><span data-t="waYes">✓ واتساب</span></span>
+          <button class="btn pToggle" onclick="document.querySelector('.person').classList.toggle('open')" aria-label="Person"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg><span data-t="personBtn">بياناتها</span></button><button class="btn primary"><span data-t="book">احجز</span><span class="kbd ltr" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.5)">F3</span></button>
+        </div>
+        <div class="strip" role="status">
+          <span class="chip win-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span data-t="window">تقدر ترد عادي لمدة</span> <b class="ltr">5h 12m</b></span>
+          <span class="chip ok"><span data-t="free">الرسايل ببلاش لمدة</span> <b class="ltr">2d 4h</b></span>
+        </div>
+        <div class="msgs">
+          <span class="day" data-t="today">النهارده</span>
+          <div class="b"><span data-t="m1">مساء الخير، شفت إعلان الزراعة. ممكن أعرف التفاصيل؟</span><div class="st"><span class="ltr">12:20</span></div></div>
+          <div class="b out gap"><span data-t="m2">أهلاً يا أستاذة سارة 👋 الزراعة بتبدأ بكشف وأشعة. تحبي نحجزلك كشف الأسبوع ده؟</span>
+            <div class="st"><span class="ltr">12:24</span><span class="ticks read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M1 13l4 4L15 7M9 13l4 4L23 7"/></svg><span data-t="readW">اتقرت</span></span></div></div>
+          <div class="b gap"><div class="media"><span class="i"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></span><div style="flex:1;display:flex;flex-direction:column"><b data-t="photoW">صورة</b><div class="label ltr">412 KB</div></div><button class="btn soft" data-t="open">افتح</button></div><span data-t="m3">دي أشعة قديمة عندي</span><div class="st"><span class="ltr">12:38</span></div></div>
+          <div class="b"><span data-t="m4">السعر كام؟ وفي تقسيط؟</span><div class="st"><span class="ltr">12:41</span></div></div>
+          <div class="b out gap fail"><span data-t="m5">هبعتلك الأسعار حالاً</span><div class="st"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><span data-t="failed">ما اتبعتتش: النت فصل</span><button class="btn ghost" style="height:24px;padding:0 6px;color:var(--danger)" data-t="again">ابعت تاني</button></div></div>
+        </div>
+        <div class="banner" role="alert">
+          <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <p><span data-t="q1">هل</span> <span class="ltr">0100 765 4321</span> <span data-t="q2">رقم سارة؟ كتبته في الشات</span></p>
+          <button class="btn primary" data-t="yes">أيوه، ضيفه</button><button class="btn" data-t="no">لا</button>
+        </div>
+        <div class="composer">
+          <div class="box" data-t="type">اكتب ردك… (Enter يبعت، Shift+Enter سطر جديد)</div>
+          <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg><span data-t="send">ابعت</span></button>
+        </div>
+      </div>
+
+      <!-- Person -->
+      <aside class="card person" aria-label="Person">
+        <div class="pp">
+          <div class="pTop"><span class="avatar" style="background:#FDECEC;color:#C62828">س إ</span>
+            <div><b data-t="p1" style="font-size:16px">سارة إبراهيم</b><div class="desc"><span data-t="lead">ليد جديد</span> · <span class="ltr">LOC-A-000231</span></div></div></div>
+          <div><span class="chip hot" style="line-height:26px"><span data-t="hot">ساخن</span></span><div class="why" data-t="hotWhy">ردّت في أقل من 10 دقايق وسألت عن السعر</div></div>
+          <div class="actions"><button class="btn primary" data-t="book">احجز</button><button class="btn" data-t="profile">افتح الملف</button><button class="btn" data-t="register">سجّلها مريضة</button></div>
+          <div class="sec"><h4 data-t="tags">التاجات</h4>
+            <div class="chips"><span class="chip" style="background:#EDE7FB;color:#5B3BB5" data-t="tg1">مهتمة بالتقسيط</span><span class="chip" style="background:#E6F6F4;color:#0F766E" data-t="tg2">زراعة</span><span class="chip neutral" data-t="tg3">جت من إعلان</span><button class="chip neutral" style="border:1px dashed var(--control)">+ <span data-t="addTag">تاج</span> <span class="kbd ltr">Ctrl T</span></button></div></div>
+          <div class="sec"><h4 data-t="journeys">الرحلات</h4>
+            <div class="j"><span data-t="j1">زراعة</span><span class="chip neutral" data-t="stLead">ليد</span></div>
+            <button class="btn ghost" data-t="newJ">+ رحلة جديدة</button></div>
+          <div class="sec"><h4 data-t="came">جت منين</h4>
+            <dl class="kv"><dt data-t="ad">الإعلان</dt><dd data-t="adName">عرض الزراعة · فيسبوك</dd><dt data-t="first">أول رسالة</dt><dd class="ltr" style="text-align:start">23/11 12:20</dd></dl></div>
+          <div class="sec"><div class="sw"><b data-t="dnm" style="font-size:13px">ما تبعتلهاش رسايل</b><span class="toggle" role="switch" aria-checked="false"></span></div>
+            <div class="desc" data-t="dnmD">مفيش رسالة من السيستم هتروح ليها ولا لأي حد على نفس الرقم.</div></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+</div>
+
+<!-- Board: states, Do now, tag picker -->
+<section class="board" id="board">
+  <div class="panel"><div class="h"><span class="sicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span data-t="doNow">المطلوب دلوقتي</span></div>
+    <div class="do"><span class="k" style="background:var(--warningSoft);color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><p data-t="d1">سارة إبراهيم مستنية رد من 38 دقيقة</p><button class="btn soft" data-t="open">افتح</button></div>
+    <div class="do"><span class="k" style="background:var(--dangerSoft);color:var(--danger)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 1-3s0 3 3 3c0-4 1-7 1-10z"/></svg></span><p><span data-t="d2">ليد ساخن: كلّمي سارة خلال ساعة</span><small data-t="d2s">سألت عن السعر والتقسيط</small></p><button class="btn primary" data-t="callDone">اتكلمت…</button></div>
+    <div class="do"><span class="k" style="background:var(--infoSoft);color:var(--info)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><p><span data-t="d3">ده رقم عمر؟</span> <span class="ltr">0100 765 4321</span></p><button class="btn" data-t="yesS">أيوه</button><button class="btn" data-t="no">لا</button></div>
+    <div class="do"><span class="k" style="background:var(--successSoft);color:var(--success)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg></span><p data-t="d4">الرسايل المجانية لسارة بتخلص بعد 5 ساعات</p><button class="btn soft" data-t="open">افتح</button></div>
+    <div class="do"><span class="k" style="background:var(--sunken);color:var(--t2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1l22 22M16.7 16.7A10 10 0 0 1 12 18a9 9 0 0 1-7-3.3"/></svg></span><p data-t="d5">رسايلنا ما بتوصلش لهدى. حدّثي رقمها</p><button class="btn" data-t="profile">افتح الملف</button></div>
+    <div class="do"><span class="k" style="background:var(--primarySoft);color:var(--primary)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></span><p><span data-t="d6">ابعتي الرسالة دي لعلي بإيدك</span><small data-t="d6s">«أهلاً يا علي، معادك بكرة الساعة 6…»</small></p><button class="btn primary" data-t="openWa">افتح في واتساب</button></div>
+  </div>
+
+  <div class="panel"><div class="h"><span class="sicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></span><span data-t="windows">شباك الرد (4 حالات)</span></div>
+    <span class="chip win-info" style="line-height:28px"><span data-t="w1">تقدر ترد عادي لمدة</span> <b class="ltr">5h 12m</b></span>
+    <span class="chip win-warn" style="line-height:28px"><span data-t="w2">فاضل أقل من ساعة على الرد العادي</span> <b class="ltr">0h 42m</b></span>
+    <span class="chip ok" style="line-height:28px"><span data-t="free">الرسايل ببلاش لمدة</span> <b class="ltr">2d 4h</b></span>
+    <span class="chip neutral" style="line-height:28px;white-space:normal" data-t="w4">شباك الرد قفل. ابعت بإيدك، أو استنى لما المريض يكتب</span>
+    <div class="h" style="margin-top:8px"><span data-t="temps">الدرجة (كلمة + أيقونة + لون)</span></div>
+    <div class="legend"><span class="chip hot" data-t="hot">ساخن</span><span class="chip warm" data-t="warm">وسط</span><span class="chip cold" data-t="cold">بارد</span><span class="chip neutral" data-t="notInt">مش مهتم</span><span class="chip neutral" data-t="unreach">مش بنوصلها</span><span class="chip neutral" data-t="notYet">لسه</span></div>
+    <div class="h" style="margin-top:8px"><span data-t="ticksT">حالة رسالتنا</span></div>
+    <div class="legend" style="font-size:12px;color:var(--t2)"><span data-t="s1">🕓 بتتبعت</span><span data-t="s2">✓ اتبعتت</span><span data-t="s3">✓✓ وصلت</span><span class="read" data-t="s4">✓✓ اتقرت</span><span style="color:var(--danger)" data-t="s5">⚠ ما اتبعتتش</span><span data-t="s6">✋ اتبعتت بالإيد</span></div>
+  </div>
+
+  <div class="panel"><div class="h"><span class="sicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8zM7 7h.01"/></svg></span><span data-t="picker">اختيار تاج (Ctrl T)</span></div>
+    <div class="picker">
+      <div class="q"><div class="field" style="border-color:var(--primary)"><span style="color:var(--t1)" data-t="pq">تقس</span></div></div>
+      <div class="grp" data-t="g1">تاجات العيادة</div>
+      <div class="opt f"><span class="cdot" style="background:#5B3BB5"></span><span data-t="tg1">مهتمة بالتقسيط</span><small data-t="cnt">124 شخص</small></div>
+      <div class="opt"><span class="cdot" style="background:#B45309"></span><span data-t="tgT">عرض التقسيط (مؤقت 30 يوم)</span><small data-t="cnt2">37 شخص</small></div>
+      <div class="grp" data-t="g2">تاجات السيستم (بتتحط لوحدها)</div>
+      <div class="opt" style="color:var(--t3)"><span class="cdot" style="background:var(--control)"></span><span data-t="tgS">سأل عن السعر</span><small data-t="auto">تلقائي</small></div>
+    </div>
+  </div>
+
+  <div class="panel"><div class="h"><span data-t="states">حالات القايمة</span></div>
+    <div class="state"><div class="sk" style="width:90%"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:80%"></div><small data-t="stLoad">بتحمّل (بيظهر بس لو أكتر من 200ms)</small></div>
+    <div class="state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><b data-t="stEmpty">الرسايل اللي بتيجي على واتساب العيادة هتظهر هنا</b><button class="btn soft" data-t="howConnect">إزاي نربط الرقم</button></div>
+    <div class="state"><b data-t="stErr">مش قادرين نجيب الرسايل دلوقتي</b><button class="btn" data-t="retry">جرّب تاني</button></div>
+    <div class="state" style="background:var(--warningSoft);border-style:solid;border-color:transparent"><b data-t="stOff">من غير نت: تقدر تقرا الرسايل، والإرسال محتاج نت</b></div>
+    <div class="state" style="background:var(--dangerSoft);border-style:solid;border-color:transparent"><b data-t="stBroken">ربط الواتساب واقف (التوكن انتهى). فريق Synapse اتبلّغ</b></div>
+  </div>
+</section>
+
+<script>
+const T={
+en:{nPatients:"Patients",nCal:"Calendar",nQueue:"Queue",nInbox:"Inbox",nReports:"Reports",nSettings:"Settings",gSearch:"Find a patient by name, phone or number",sync:"Up to date",title:"Inbox",tWaiting:"Waiting",tAll:"All",tMine:"Mine",fSearch:"Name, number or word",fFilter:"Filter",p1:"Sara Ibrahim",p1last:"How much is it? Can I pay in instalments?",hot:"Hot",p2last:"Hello, I want to book",notYet:"Not yet",waiting38:"Waiting 38 min",p3:"Omar El-Sherif",p3last:"↩ Great, see you on Saturday",warm:"Warm",readNoReply:"Reads, no reply",yday:"Yesterday",p4:"Mona El-Sayed",photo:"📷 Photo",cold:"Cold",sat:"Sat",p5:"Hoda Mansour",p5last:"↩ Our messages do not reach her",unreach:"Cannot be reached",fromAd:"From ad: \"Implants offer\"",waYes:"✓ WhatsApp",book:"Book",window:"You can reply freely for",free:"Messages are free for",today:"Today",m1:"Good evening, I saw the implants ad. Can I know more?",m2:"Hello Sara 👋 Implants start with a check-up and an X-ray. Shall we book you one this week?",readW:"Read",photoW:"Photo",open:"Open",m3:"This is an old X-ray of mine",m4:"How much is it? Can I pay in instalments?",m5:"I'll send you the prices now",failed:"Not sent: no internet",again:"Send again",q1:"Is",q2:"Sara's number? She typed it in the chat",yes:"Yes, add it",no:"No",type:"Type a reply… (Enter sends, Shift+Enter new line)",send:"Send",lead:"New lead",hotWhy:"Replied within 10 minutes and asked for the price",profile:"Open profile",register:"Register as patient",tags:"Tags",tg1:"Interested in instalments",tg2:"Implants",tg3:"Came from an ad",addTag:"Tag",journeys:"Journeys",j1:"Implants",stLead:"Lead",newJ:"+ New journey",came:"Came from",ad:"Ad",adName:"Implants offer · Facebook",first:"First message",dnm:"Do not message",dnmD:"No system message goes to her or to anyone on the same number.",doNow:"Do now",d1:"Sara Ibrahim has waited 38 minutes for a reply",d2:"Hot lead: call Sara within the hour",d2s:"Asked about the price and instalments",callDone:"Call done…",d3:"Is this Omar's number?",yesS:"Yes",d4:"Free messages to Sara end in 5 hours",d5:"Our messages do not reach Hoda. Update her number",d6:"Send this message to Ali by hand",d6s:"\"Hello Ali, your appointment is tomorrow at 6…\"",openWa:"Open in WhatsApp",personBtn:"Details",windows:"Reply window (4 states)",w1:"You can reply freely for",w2:"Less than an hour left to reply freely",w4:"The reply window has closed. Send by hand, or wait for the patient to write",temps:"Temperature (word + icon + colour)",notInt:"Not interested",ticksT:"Our message's state",s1:"🕓 Sending",s2:"✓ Sent",s3:"✓✓ Delivered",s4:"✓✓ Read",s5:"⚠ Not sent",s6:"✋ Sent by hand",picker:"Tag picker (Ctrl T)",pq:"instal",g1:"Clinic tags",tgT:"Instalments offer (temporary, 30 days)",cnt:"124 people",cnt2:"37 people",g2:"System tags (added by themselves)",tgS:"Asked about the price",auto:"Automatic",states:"List states",stLoad:"Loading (shown only after 200 ms)",stEmpty:"Messages to the clinic's WhatsApp appear here",howConnect:"How to connect the number",stErr:"We cannot load the messages right now",retry:"Try again",stOff:"Offline: you can read; sending needs the internet",stBroken:"The WhatsApp connection has stopped (the key expired). The Synapse team was told"},
+ar:{}
+};
+const ar={};document.querySelectorAll('[data-t]').forEach(e=>ar[e.dataset.t]=ar[e.dataset.t]||e.textContent);T.ar=ar;
+T.en.nDesk="Reception";
+let lang='ar';
+function apply(){document.querySelectorAll('[data-t]').forEach(e=>{const v=T[lang][e.dataset.t];if(v!==undefined)e.textContent=v});
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ document.getElementById('bLang').textContent=lang==='ar'?'العربية':'English';}
+document.getElementById('bLang').onclick=()=>{lang=lang==='ar'?'en':'ar';apply()};
+document.getElementById('bTheme').onclick=e=>{const d=document.documentElement;const dark=d.dataset.theme!=='dark';d.dataset.theme=dark?'dark':'light';e.target.setAttribute('aria-pressed',dark);e.target.textContent=dark?'Light':'Dark'};
+const app=document.getElementById('app'),board=document.getElementById('board');
+document.getElementById('bInbox').onclick=()=>{app.classList.remove('off');board.classList.remove('on');bInbox.setAttribute('aria-pressed',true);bBoard.setAttribute('aria-pressed',false)};
+document.getElementById('bBoard').onclick=()=>{app.classList.add('off');board.classList.add('on');bInbox.setAttribute('aria-pressed',false);bBoard.setAttribute('aria-pressed',true)};
+apply();
+</script>
+</body>
+</html>
