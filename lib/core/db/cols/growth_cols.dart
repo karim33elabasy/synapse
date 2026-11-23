@@ -1,0 +1,158 @@
+/// Columns of the growth engine tables (specs/016). Never write a column name as a literal elsewhere.
+abstract class ChannelConnectionsCols {
+  static const String channel = 'channel';
+  static const String phoneNumberId = 'phone_number_id';
+  static const String displayPhone = 'display_phone';
+  static const String status = 'status';
+  static const String brokenReason = 'broken_reason';
+  static const String quality = 'quality';
+  static const String messagingLimit = 'messaging_limit';
+  static const String tokenExpiresAt = 'token_expires_at';
+  static const String checkedAt = 'checked_at';
+  static const String freeServiceUsed = 'free_service_used';
+  static const String freeWindowHours = 'free_window_hours';
+  static const String replyLimitMinutes = 'reply_limit_minutes';
+  static const String manualDailyLimit = 'manual_daily_limit';
+}
+
+abstract class ChannelIdentitiesCols {
+  static const String channel = 'channel';
+  static const String address = 'address';
+  static const String platformUserId = 'platform_user_id';
+  static const String profileName = 'profile_name';
+  static const String contactId = 'contact_id';
+  static const String waState = 'wa_state';
+  static const String waStateBy = 'wa_state_by';
+  static const String undeliverableCount = 'undeliverable_count';
+  static const String permission = 'permission';
+  static const String permissionAt = 'permission_at';
+  static const String permissionSource = 'permission_source';
+  static const String lastInboundAt = 'last_inbound_at';
+  static const String lastDeliveredAt = 'last_delivered_at';
+  static const String lastReadAt = 'last_read_at';
+  static const String lastReplyAt = 'last_reply_at';
+  static const String sent90 = 'sent_90';
+  static const String delivered90 = 'delivered_90';
+  static const String read90 = 'read_90';
+  static const String replied90 = 'replied_90';
+  static const String medianReadSecs = 'median_read_secs';
+  static const String medianReplySecs = 'median_reply_secs';
+  static const String readsKnown = 'reads_known';
+  static const String engagement = 'engagement';
+}
+
+abstract class AdTouchesCols {
+  static const String contactId = 'contact_id';
+  static const String identityId = 'identity_id';
+  static const String channel = 'channel';
+  static const String adId = 'ad_id';
+  static const String clickId = 'click_id';
+  static const String headline = 'headline';
+  static const String sourceUrl = 'source_url';
+  static const String sourceType = 'source_type';
+  static const String touchedAt = 'touched_at';
+}
+
+abstract class ConversationsCols {
+  static const String identityId = 'identity_id';
+  static const String contactId = 'contact_id';
+  static const String connectionId = 'connection_id';
+  static const String lastMessageAt = 'last_message_at';
+  static const String lastMessagePreview = 'last_message_preview';
+  static const String lastDirection = 'last_direction';
+  static const String waitingSince = 'waiting_since';
+  static const String windowEndsAt = 'window_ends_at';
+  static const String freeEndsAt = 'free_ends_at';
+  static const String unreadCount = 'unread_count';
+  static const String firstTouchId = 'first_touch_id';
+  static const String pendingPhone = 'pending_phone';
+  static const String pendingPhoneAnswer = 'pending_phone_answer';
+  static const String needsPerson = 'needs_person';
+  static const String messageCount = 'message_count';
+  static const String rating = 'rating';
+  static const String ratingSource = 'rating_source';
+  static const String ratingAt = 'rating_at';
+}
+
+abstract class MessagesCols {
+  static const String conversationId = 'conversation_id';
+  static const String direction = 'direction';
+  static const String kind = 'kind';
+  static const String body = 'body';
+  static const String mediaId = 'media_id';
+  static const String mediaMime = 'media_mime';
+  static const String providerId = 'provider_id';
+  static const String sentVia = 'sent_via';
+  static const String state = 'state';
+  static const String sentAt = 'sent_at';
+  static const String deliveredAt = 'delivered_at';
+  static const String readAt = 'read_at';
+  static const String failedAt = 'failed_at';
+  static const String failureCode = 'failure_code';
+  static const String senderMemberId = 'sender_member_id';
+  static const String occurredAt = 'occurred_at';
+
+  /// Local only (never on the server): the person a manual message is for. `record_manual_message`
+  /// takes the person, because a first manual message has no conversation yet.
+  static const String contactId = 'contact_id';
+}
+
+abstract class OpportunitiesCols {
+  static const String contactId = 'contact_id';
+  static const String subjectKind = 'subject_kind';
+  static const String subjectId = 'subject_id';
+  static const String subjectText = 'subject_text';
+  static const String stage = 'stage';
+  static const String lostReason = 'lost_reason';
+  static const String touchId = 'touch_id';
+  static const String openedAt = 'opened_at';
+  static const String stageAt = 'stage_at';
+}
+
+abstract class TagsCols {
+  static const String key = 'key';
+  static const String nameEn = 'name_en';
+  static const String nameAr = 'name_ar';
+  static const String descriptionEn = 'description_en';
+  static const String descriptionAr = 'description_ar';
+  static const String colorIndex = 'color_index';
+  static const String departmentId = 'department_id';
+  static const String subSpecialty = 'sub_specialty';
+  static const String kind = 'kind';
+  static const String defaultDays = 'default_days';
+  static const String stage = 'stage';
+  static const String ruleKey = 'rule_key';
+  static const String owner = 'owner';
+  static const String sort = 'sort';
+  static const String archivedAt = 'archived_at';
+}
+
+abstract class ContactTagsCols {
+  static const String contactId = 'contact_id';
+  static const String tagId = 'tag_id';
+  static const String addedByKind = 'added_by_kind';
+  static const String addedBy = 'added_by';
+  static const String addedAt = 'added_at';
+  static const String expiresAt = 'expires_at';
+}
+
+abstract class EngagementSettingsCols {
+  static const String hotReplyMinutes = 'hot_reply_minutes';
+  static const String hotWithinDays = 'hot_within_days';
+  static const String readsNoReplyAfter = 'reads_no_reply_after';
+  static const String doesNotReadAfter = 'does_not_read_after';
+  static const String coldAfterDays = 'cold_after_days';
+}
+
+abstract class AppConfigCols {
+  static const String switches = 'switches';
+  static const String minVersion = 'min_version';
+  static const String messageEn = 'message_en';
+  static const String messageAr = 'message_ar';
+}
+
+/// Local only: inbox alerts already shown on this PC (so a sound plays once per message).
+abstract class InboxAlertMarksCols {
+  static const String messageId = 'message_id';
+  static const String shownAt = 'shown_at';
+}

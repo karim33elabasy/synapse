@@ -68,6 +68,29 @@ abstract class UploadRemote {
     required List<Map<String, dynamic>> rows,
   });
 
+  /// `tag_contact` / `untag_contact` (specs/016): one tag on one person; the server keeps the history.
+  Future<void> tagContact({
+    required String memberId,
+    required String contactId,
+    required String tagId,
+    String? expiresAt,
+  });
+  Future<void> untagContactRow({required String memberId, required String id});
+
+  /// `record_manual_message` / `mark_manual_message` (specs/016): a message sent by hand from the
+  /// assistant's own WhatsApp, then its outcome (`sent` or `no_whatsapp`).
+  Future<void> recordManualMessage({
+    required String memberId,
+    required String id,
+    required String contactId,
+    required String text,
+  });
+  Future<void> markManualMessage({
+    required String memberId,
+    required String id,
+    required String outcome,
+  });
+
   /// `server_now`: the server's clock, also recording that this PC was seen.
   Future<DateTime?> serverNow({
     required String memberId,
@@ -209,6 +232,48 @@ class SupabaseUploadRemote implements UploadRemote {
     await _client(
       memberId,
     ).rpc('record_doctor_earnings', params: <String, dynamic>{'p_rows': rows});
+  }
+
+  @override
+  Future<void> tagContact({
+    required String memberId,
+    required String contactId,
+    required String tagId,
+    String? expiresAt,
+  }) async {
+    await _client(memberId).rpc(
+      'tag_contact',
+      params: <String, dynamic>{'p_contact': contactId, 'p_tag': tagId, 'p_expires': expiresAt},
+    );
+  }
+
+  @override
+  Future<void> untagContactRow({required String memberId, required String id}) async {
+    await _client(memberId).rpc('untag_contact_row', params: <String, dynamic>{'p_id': id});
+  }
+
+  @override
+  Future<void> recordManualMessage({
+    required String memberId,
+    required String id,
+    required String contactId,
+    required String text,
+  }) async {
+    await _client(memberId).rpc(
+      'record_manual_message',
+      params: <String, dynamic>{'p_id': id, 'p_contact': contactId, 'p_text': text},
+    );
+  }
+
+  @override
+  Future<void> markManualMessage({
+    required String memberId,
+    required String id,
+    required String outcome,
+  }) async {
+    await _client(
+      memberId,
+    ).rpc('mark_manual_message', params: <String, dynamic>{'p_id': id, 'p_outcome': outcome});
   }
 
   @override

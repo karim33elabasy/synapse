@@ -82,6 +82,20 @@ abstract class Tables {
   static const String doctorShiftsWorked = 'doctor_shifts_worked';
   static const String doctorEarnings = 'doctor_earnings';
   static const String doctorMoney = 'doctor_money';
+  // Growth engine (specs/016). Tags, opportunities and engagement settings merge through merge_row;
+  // conversations and channel connections take only a few columns from devices (merge_row); contact tags
+  // go through tag_contact / untag_contact; messages only as manual ones (record_manual_message).
+  // Identities, ad touches and app config are made on the server and only downloaded.
+  static const String channelConnections = 'channel_connections';
+  static const String channelIdentities = 'channel_identities';
+  static const String adTouches = 'ad_touches';
+  static const String conversations = 'conversations';
+  static const String messages = 'messages';
+  static const String opportunities = 'opportunities';
+  static const String tags = 'tags';
+  static const String contactTags = 'contact_tags';
+  static const String engagementSettings = 'engagement_settings';
+  static const String appConfig = 'app_config';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -90,6 +104,7 @@ abstract class Tables {
   static const String syncIssues = 'sync_issues';
   static const String guidedSteps = 'guided_steps';
   static const String uploadQueue = 'upload_queue';
+  static const String inboxAlertMarks = 'inbox_alert_marks';
 
   /// Tables the PC writes and uploads. Each write carries `_metadata` naming its author.
   static const Set<String> withMetadata = <String>{
@@ -142,5 +157,12 @@ abstract class Tables {
     doctorShiftsWorked,
     doctorEarnings,
     doctorMoney,
+    channelConnections,
+    conversations,
+    messages,
+    opportunities,
+    tags,
+    contactTags,
+    engagementSettings,
   };
 }

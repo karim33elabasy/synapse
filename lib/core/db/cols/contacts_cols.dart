@@ -29,6 +29,11 @@ abstract class ContactsCols {
 
   /// Walk-in registered with the minimum details; the profile still needs completing (slice 010).
   static const String needsCompletion = 'needs_completion';
+  // Growth engine (specs/016): written on the server only.
+  static const String firstTouchId = 'first_touch_id';
+  static const String temperature = 'temperature';
+  static const String temperatureAt = 'temperature_at';
+  static const String doNotMessage = 'do_not_message';
 }
 
 abstract class ContactAlertsCols {

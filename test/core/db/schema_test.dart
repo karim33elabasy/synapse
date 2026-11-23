@@ -78,6 +78,17 @@ void main() {
       Tables.doctorShiftsWorked,
       Tables.doctorEarnings,
       Tables.doctorMoney,
+      Tables.channelConnections,
+      Tables.channelIdentities,
+      Tables.adTouches,
+      Tables.conversations,
+      Tables.messages,
+      Tables.opportunities,
+      Tables.tags,
+      Tables.contactTags,
+      Tables.engagementSettings,
+      Tables.appConfig,
+      Tables.inboxAlertMarks,
     });
   });
 
@@ -130,6 +141,7 @@ void main() {
       Tables.guidedSteps,
       Tables.approvalPinAttempts,
       Tables.uploadQueue,
+      Tables.inboxAlertMarks,
     ]) {
       expect(_t(name).localOnly, isTrue, reason: name);
     }

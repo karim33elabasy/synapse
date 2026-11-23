@@ -274,6 +274,13 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.doctorPayPlans:
       case Tables.doctorPayRules:
       case Tables.doctorShiftsWorked:
+      case Tables.tags:
+      case Tables.opportunities:
+      case Tables.engagementSettings:
+      case Tables.conversations:
+      case Tables.channelConnections:
+        // Growth tables (specs/016): merge_row takes only the columns the contract lets devices write
+        // (conversations: unread_count; channel connections: their two limits).
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -353,6 +360,54 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           throw const ChangeNotSendable('insert_only');
         }
         await remote.recordDoctorMoney(memberId: memberId, row: _moneyRow(e));
+      case Tables.contactTags:
+        // One active row per person and tag, with the same id on the PC and the server.
+        final Map<String, dynamic> row = <String, dynamic>{...?e.opData};
+        if (e.op == UpdateType.delete) {
+          await remote.untagContactRow(memberId: memberId, id: e.id);
+        } else {
+          final String? contactId = row['contact_id'] as String?;
+          final String? tagId = row['tag_id'] as String?;
+          if (contactId == null || tagId == null) {
+            // A patch of an existing row (a new end date) carries no person; it is sent again as
+            // the whole row by the next put, so it is refused here.
+            throw const ChangeNotSendable('invalid_value');
+          }
+          await remote.tagContact(
+            memberId: memberId,
+            contactId: contactId,
+            tagId: tagId,
+            expiresAt: row['expires_at'] as String?,
+          );
+        }
+      case Tables.messages:
+        // Only manual messages leave the PC this way; WhatsApp API messages go through wa-send online.
+        final Map<String, dynamic> row = <String, dynamic>{...?e.opData};
+        if (e.op == UpdateType.put) {
+          if (row['sent_via'] != 'manual' || row['contact_id'] == null) {
+            throw const ChangeNotSendable('server_only');
+          }
+          await remote.recordManualMessage(
+            memberId: memberId,
+            id: e.id,
+            contactId: row['contact_id'] as String,
+            text: row['body'] as String? ?? '',
+          );
+        } else if (e.op == UpdateType.patch) {
+          final Object? state = row['state'];
+          if (state == 'manual_sent') {
+            await remote.markManualMessage(memberId: memberId, id: e.id, outcome: 'sent');
+          } else if (state == 'failed' && row['failure_code'] == 'manual_no_whatsapp') {
+            await remote.markManualMessage(memberId: memberId, id: e.id, outcome: 'no_whatsapp');
+          } else {
+            throw const ChangeNotSendable('server_only');
+          }
+        } else {
+          throw const ChangeNotSendable('delete_not_allowed');
+        }
+      case Tables.channelIdentities:
+      case Tables.adTouches:
+      case Tables.appConfig:
       case Tables.reviewFlags:
         // Made on the server; the PC never sends it.
         throw const ChangeNotSendable('server_only');

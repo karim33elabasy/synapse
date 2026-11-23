@@ -163,6 +163,67 @@ class _Remote implements UploadRemote {
   }
 
   @override
+  Future<void> tagContact({
+    required String memberId,
+    required String contactId,
+    required String tagId,
+    String? expiresAt,
+  }) async {
+    final _Call c = _Call(
+      'tag_contact',
+      memberId,
+      Tables.contactTags,
+      '$contactId|$tagId',
+      <String, dynamic>{'expires_at': expiresAt},
+      null,
+    );
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
+  Future<void> untagContactRow({required String memberId, required String id}) async {
+    final _Call c = _Call(
+      'untag_contact_row',
+      memberId,
+      Tables.contactTags,
+      id,
+      const <String, dynamic>{},
+      null,
+    );
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
+  Future<void> recordManualMessage({
+    required String memberId,
+    required String id,
+    required String contactId,
+    required String text,
+  }) async {
+    final _Call c = _Call('record_manual_message', memberId, Tables.messages, id, <String, dynamic>{
+      'contact_id': contactId,
+      'text': text,
+    }, null);
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
+  Future<void> markManualMessage({
+    required String memberId,
+    required String id,
+    required String outcome,
+  }) async {
+    final _Call c = _Call('mark_manual_message', memberId, Tables.messages, id, <String, dynamic>{
+      'outcome': outcome,
+    }, null);
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
   Future<DateTime?> serverNow({
     required String memberId,
     required String deviceId,
