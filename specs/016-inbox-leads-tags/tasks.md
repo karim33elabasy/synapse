@@ -181,7 +181,7 @@ person can try.
 
 ## Phase 10: Polish
 
-- [ ] T049 Supabase advisors (security and performance) on dev; fix every new warning (FK indexes, function search paths).
+- [X] T049 Supabase advisors (security and performance) on dev; fix every new warning (FK indexes, function search paths). — Done 2026-11-23: two FK indexes added (`app_config.org_id`, `conversations (identity_id, org_id)`); unused-index notes are expected on new tables; security: no server-only function is callable by anon or authenticated, device RPCs check permissions inside. Re-run once at T052.
 - [ ] T050 Help rule: add the new screens and sheets to `tool/help_rule.dart` daily screens; every field has `help:`.
 - [ ] T051 Docs: `docs/SUPABASE.md` (new tables, functions, jobs, the two Edge Functions, Vault use, the manual-backup note that Vault secrets need the root key), `docs/glossary.md`, `docs/growth-engine-plan.md` "As built" notes for stations 1–2, `docs/backlog.md` (archive of messages to R2, phone push, coexistence after registration).
 - [ ] T052 Final gate: `dart format --set-exit-if-changed lib test`, `flutter analyze` with no errors or warnings, `dart run tool/check_ui_rules.dart`, the few tests of this spec, the pgTAP file; then the quickstart walk Q1–Q18 with Sherif on the test clinic and a feedback round recorded in `specs/016-inbox-leads-tags/feedback.md` before spec 017 starts.
