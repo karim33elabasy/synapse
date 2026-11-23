@@ -29,3 +29,6 @@ expenses.record
 expenses.manage
 doctors.pay
 reports.view
+inbox.view
+inbox.reply
+tags.manage

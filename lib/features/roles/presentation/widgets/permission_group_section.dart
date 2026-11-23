@@ -20,6 +20,7 @@ String permissionGroupKey(PermissionGroup g) => switch (g) {
   PermissionGroup.staffDevices => 'staff_devices',
   PermissionGroup.approvalsAudit => 'approvals_audit',
   PermissionGroup.reports => 'reports',
+  PermissionGroup.messages => 'messages',
 };
 
 /// One collapsible group of permissions with a "n of m" count and caution marks on sensitive keys.

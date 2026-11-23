@@ -9,6 +9,7 @@ enum PermissionGroup {
   staffDevices,
   approvalsAudit,
   reports,
+  messages,
 }
 
 /// One permission key with its group, the keys it needs and whether it is sensitive.
@@ -131,6 +132,14 @@ abstract final class PermissionCatalogue {
     ),
     PermissionDef('admin.view_audit_log', PermissionGroup.approvalsAudit, isSensitive: true),
     PermissionDef('reports.view', PermissionGroup.reports, isSensitive: true),
+    PermissionDef('inbox.view', PermissionGroup.messages),
+    PermissionDef('inbox.reply', PermissionGroup.messages, requires: <String>['inbox.view']),
+    PermissionDef(
+      'tags.manage',
+      PermissionGroup.messages,
+      requires: <String>['patients.view'],
+      isSensitive: true,
+    ),
   ];
 
   static final Map<String, PermissionDef> byKey = <String, PermissionDef>{

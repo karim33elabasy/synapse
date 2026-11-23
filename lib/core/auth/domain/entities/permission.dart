@@ -35,6 +35,11 @@ enum Permission {
 
   /// The Reports tab and the day's summary (specs/015).
   reportsView('reports.view'),
+
+  /// The inbox (specs/016): see conversations, reply to them, and manage tags.
+  inboxView('inbox.view'),
+  inboxReply('inbox.reply'),
+  tagsManage('tags.manage'),
   adminApproveRequests('admin.approve_requests'),
   adminViewAuditLog('admin.view_audit_log');
 
@@ -65,6 +70,8 @@ enum Permission {
     expensesRecord,
     expensesManage,
     doctorsPay,
+    inboxReply,
+    tagsManage,
     staffManage,
     tasksManage,
     adminApproveRequests,

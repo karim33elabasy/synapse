@@ -82,4 +82,11 @@ abstract class PermissionStrings {
   static const String permissionsReportsViewTitle = 'permissions.reports.view.title';
   static const String permissionsReportsViewHint = 'permissions.reports.view.hint';
   static const String permissionGroupsReports = 'permission_groups.reports';
+  static const String permissionsInboxViewTitle = 'permissions.inbox.view.title';
+  static const String permissionsInboxViewHint = 'permissions.inbox.view.hint';
+  static const String permissionsInboxReplyTitle = 'permissions.inbox.reply.title';
+  static const String permissionsInboxReplyHint = 'permissions.inbox.reply.hint';
+  static const String permissionsTagsManageTitle = 'permissions.tags.manage.title';
+  static const String permissionsTagsManageHint = 'permissions.tags.manage.hint';
+  static const String permissionGroupsMessages = 'permission_groups.messages';
 }

@@ -3489,6 +3489,22 @@
         "title": "See reports",
         "hint": "Open the Reports tab and the day's summary, with every doctor's figures."
       }
+    },
+    "inbox": {
+      "view": {
+        "title": "See messages",
+        "hint": "Open the inbox: WhatsApp conversations, new leads and who is waiting for a reply."
+      },
+      "reply": {
+        "title": "Reply to messages",
+        "hint": "Write to people from the clinic's WhatsApp, or send by hand from your own."
+      }
+    },
+    "tags": {
+      "manage": {
+        "title": "Manage tags",
+        "hint": "Create, rename and archive tags, and change how temperature is measured."
+      }
     }
   },
   "permission_groups": {
@@ -3500,7 +3516,8 @@
     "clinic_setup": "Clinic setup",
     "staff_devices": "Staff and devices",
     "approvals_audit": "Approvals and audit",
-    "reports": "Reports"
+    "reports": "Reports",
+    "messages": "Messages"
   },
   "roles": {
     "title": "Roles",

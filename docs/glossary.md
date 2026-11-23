@@ -4456,3 +4456,10 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `reports.summary.no_drawers` | مفيش درج اتفتح. | No drawer was opened. |
 | `reports.alert.day_closed` | اليوم اتقفل في {}: الصافي {} | The day closed at {}: net {} |
 | `reports.alert.day_closed_hint` | كل أدراج الفرع اتقفلت. الضغط هنا بيفتح ملخص اليوم. | Every drawer of the branch is closed. Press to open the day's summary. |
+| `permissions.inbox.view.title` | عرض الرسايل | See messages |
+| `permissions.inbox.view.hint` | فتح صندوق الرسايل: محادثات واتساب، والعملاء الجداد، ومين مستني رد. | Open the inbox: WhatsApp conversations, new leads and who is waiting for a reply. |
+| `permissions.inbox.reply.title` | الرد على الرسايل | Reply to messages |
+| `permissions.inbox.reply.hint` | الكتابة للناس من واتساب العيادة، أو الإرسال يدوي من واتساب الجهاز. | Write to people from the clinic's WhatsApp, or send by hand from your own. |
+| `permissions.tags.manage.title` | إدارة التاجات | Manage tags |
+| `permissions.tags.manage.hint` | عمل التاجات وتغيير أساميها وأرشفتها، وتغيير طريقة قياس الحرارة. | Create, rename and archive tags, and change how temperature is measured. |
+| `permission_groups.messages` | الرسايل | Messages |
