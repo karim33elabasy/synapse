@@ -38,6 +38,7 @@ class AppScaffoldShell extends StatelessWidget {
     this.onOpenPanel,
     this.onSignOut,
     this.openConflicts,
+    this.inboxWaiting,
     super.key,
   });
 
@@ -56,6 +57,9 @@ class AppScaffoldShell extends StatelessWidget {
 
   /// Open booking conflicts, shown as a badge on the Desk item.
   final ValueListenable<int>? openConflicts;
+
+  /// Conversations waiting for a reply, shown as a badge on the Inbox item (specs/016).
+  final ValueListenable<int>? inboxWaiting;
   final Widget child;
 
   @override
@@ -74,6 +78,11 @@ class AppScaffoldShell extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.f4): () => openWalkInSheet(context),
         const SingleActivator(LogicalKeyboardKey.f6): () => context.go(AppRoutes.queue),
         const SingleActivator(LogicalKeyboardKey.f9): () => _openSearch(context),
+        const SingleActivator(LogicalKeyboardKey.keyI, control: true): () {
+          if (_canInbox(context)) {
+            context.go(AppRoutes.inbox);
+          }
+        },
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _openSearch(context),
         const SingleActivator(LogicalKeyboardKey.keyB, control: true): () => openBookSheet(context),
         const SingleActivator(LogicalKeyboardKey.keyW, control: true, shift: true): () =>
@@ -110,6 +119,12 @@ class AppScaffoldShell extends StatelessWidget {
     final SessionState? s = context.read<SessionBloc?>()?.state;
     return s is SessionUnlocked &&
         (s.member.roleKey == RoleKey.owner || s.member.can(Permission.reportsView));
+  }
+
+  /// "Inbox" in the rail: members whose role sees conversations (specs/016).
+  static bool _canInbox(BuildContext context) {
+    final SessionState? s = context.read<SessionBloc?>()?.state;
+    return s is SessionUnlocked && s.member.can(Permission.inboxView);
   }
 
   /// On a Settings page the search looks through the settings; elsewhere it finds patients.
@@ -160,12 +175,19 @@ class AppScaffoldShell extends StatelessWidget {
       child: SafeArea(
         child: Row(
           children: <Widget>[
-            ValueListenableBuilder<int>(
-              valueListenable: openConflicts ?? _none,
-              builder: (BuildContext context, int n, Widget? _) => AppRail(
+            ListenableBuilder(
+              listenable: Listenable.merge(<Listenable>[
+                openConflicts ?? _none,
+                inboxWaiting ?? _none,
+              ]),
+              builder: (BuildContext context, Widget? _) => AppRail(
                 currentLocation: location,
                 expanded: wide,
-                badges: <String, int>{'desk': n},
+                badges: <String, int>{
+                  'desk': (openConflicts ?? _none).value,
+                  'inbox': (inboxWaiting ?? _none).value,
+                },
+                showInbox: _canInbox(context),
                 showTasks: _canManageTasks(context),
                 showExpenses: _canRecordExpenses(context),
                 showMoney: _canMoney(context),

@@ -227,5 +227,5 @@ const List<({String name, Locale locale, bool dark})> fourCombos =
 
 class _NoToastService implements AlertsService {
   @override
-  Future<void> show({required int id, required String title, String? body}) async {}
+  Future<void> show({required int id, required String title, String? body, String? route}) async {}
 }

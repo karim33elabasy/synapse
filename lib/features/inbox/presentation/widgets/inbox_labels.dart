@@ -1,0 +1,143 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
+import 'package:synapse/core/widgets/app_conversation_tile.dart';
+import 'package:synapse/core/widgets/app_message_bubble.dart';
+import 'package:synapse/core/widgets/app_tag_picker.dart';
+import 'package:synapse/core/widgets/app_temperature_chip.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
+import 'package:synapse/features/inbox/domain/entities/message_entity.dart';
+import 'package:synapse/features/inbox/domain/failures/inbox_failures.dart';
+
+/// The Inbox's words and the shared components' kinds for the domain's codes.
+abstract final class InboxLabels {
+  static AppTemperature? temperature(InboxTemperature? t) => switch (t) {
+    null => null,
+    InboxTemperature.hot => AppTemperature.hot,
+    InboxTemperature.warm => AppTemperature.warm,
+    InboxTemperature.cold => AppTemperature.cold,
+    InboxTemperature.notInterested => AppTemperature.notInterested,
+    InboxTemperature.unreachable => AppTemperature.unreachable,
+    InboxTemperature.notYet => AppTemperature.notYet,
+  };
+
+  static AppMediaKind? media(MessageKind? k) => switch (k) {
+    null || MessageKind.text => null,
+    MessageKind.image => AppMediaKind.photo,
+    MessageKind.audio => AppMediaKind.voice,
+    MessageKind.video => AppMediaKind.video,
+    MessageKind.document => AppMediaKind.document,
+    MessageKind.button || MessageKind.other => AppMediaKind.other,
+  };
+
+  /// Our message's state for the bubble; null for theirs and for one sent by hand.
+  static AppMessageStatus? status(MessageEntity m) {
+    if (!m.ours || m.byHand && m.state != MessageState.failed) {
+      return null;
+    }
+    return switch (m.state) {
+      MessageState.queued || MessageState.manualPending => AppMessageStatus.queued,
+      MessageState.sent || MessageState.manualSent => AppMessageStatus.sent,
+      MessageState.delivered => AppMessageStatus.delivered,
+      MessageState.read => AppMessageStatus.read,
+      MessageState.failed => AppMessageStatus.failed,
+      MessageState.received => null,
+    };
+  }
+
+  /// The plain reason a message was not sent.
+  static String? failedReason(MessageEntity m) {
+    if (m.state != MessageState.failed) {
+      return null;
+    }
+    return InboxSendFailure.keyOf(m.failureCode ?? '').tr();
+  }
+
+  static String waState(WaState s) => switch (s) {
+    WaState.confirmed => InboxStrings.whatsappConfirmed.tr(),
+    WaState.none => InboxStrings.whatsappNone.tr(),
+    WaState.unknown => InboxStrings.whatsappUnknown.tr(),
+  };
+
+  static String engagement(Engagement e) => switch (e) {
+    Engagement.engaged => InboxStrings.engagementEngaged.tr(),
+    Engagement.readsNoReply => InboxStrings.engagementReadsNoReply.tr(),
+    Engagement.doesNotRead => InboxStrings.engagementDoesNotRead.tr(),
+    Engagement.unreachable => InboxStrings.engagementUnreachable.tr(),
+    Engagement.saidNo => InboxStrings.engagementSaidNo.tr(),
+    Engagement.unknown => InboxStrings.engagementUnknown.tr(),
+  };
+
+  static String engagementHint(Engagement e) => switch (e) {
+    Engagement.engaged => InboxStrings.engagementEngagedHint.tr(args: <String>['14']),
+    Engagement.readsNoReply => InboxStrings.engagementReadsNoReplyHint.tr(args: <String>['3']),
+    Engagement.doesNotRead => InboxStrings.engagementDoesNotReadHint.tr(args: <String>['3']),
+    Engagement.unreachable => InboxStrings.engagementUnreachableHint.tr(),
+    Engagement.saidNo => InboxStrings.engagementSaidNoHint.tr(),
+    Engagement.unknown => InboxStrings.engagementUnknownHint.tr(),
+  };
+
+  /// The time of a list row: the time today, "Yesterday", the day name this week, else the date.
+  static String listTime(DateTime? utc, DateTime now, String lang) {
+    if (utc == null) {
+      return '';
+    }
+    final DateTime t = utc.toLocal();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime day = DateTime(t.year, t.month, t.day);
+    final int days = today.difference(day).inDays;
+    if (days <= 0) {
+      return clock(utc);
+    }
+    if (days == 1) {
+      return InboxStrings.threadYesterday.tr();
+    }
+    if (days < 7) {
+      return DateFormat.EEEE(lang == 'ar' ? 'ar' : 'en').format(t);
+    }
+    return '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}';
+  }
+
+  /// "12:24" on this PC's clock.
+  static String clock(DateTime utc) {
+    final DateTime t = utc.toLocal();
+    return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  /// A day separator: "Today", "Yesterday", or the weekday and date.
+  static String day(DateTime utc, DateTime now, String lang) {
+    final DateTime t = utc.toLocal();
+    final int days = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(t.year, t.month, t.day)).inDays;
+    if (days <= 0) {
+      return InboxStrings.threadToday.tr();
+    }
+    if (days == 1) {
+      return InboxStrings.threadYesterday.tr();
+    }
+    final String l = lang == 'ar' ? 'ar' : 'en';
+    return '${DateFormat.EEEE(l).format(t)} ${t.day} ${DateFormat.MMM(l).format(t)}';
+  }
+
+  /// The picker's options for [choices], in the reader's language.
+  static List<AppTagOption> tagOptions(List<TagChoice> choices, String lang) => <AppTagOption>[
+    for (final TagChoice c in choices)
+      AppTagOption(
+        id: c.id,
+        label: c.nameIn(lang),
+        otherLabel: c.nameIn(lang == 'ar' ? 'en' : 'ar'),
+        group: c.system
+            ? AppTagGroup.system
+            : (c.recent
+                  ? AppTagGroup.recent
+                  : (c.ownerSynapse ? AppTagGroup.synapse : AppTagGroup.clinic)),
+        colorIndex: c.colorIndex,
+        peopleCount: c.peopleCount,
+        temporaryDays: c.temporaryDays,
+        automatic: c.system,
+      ),
+  ];
+}

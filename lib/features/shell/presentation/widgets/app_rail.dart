@@ -4,6 +4,7 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -36,11 +37,13 @@ class RailDestination {
 /// [expenses]: the member records expenses (expenses.record).
 /// [money]: the member pays or manages doctors (the owner, doctors.manage or doctors.pay).
 /// [reports]: the owner, or a member with reports.view (specs/015).
+/// [inbox]: the member sees conversations (inbox.view, specs/016).
 List<RailDestination> railDestinations({
   bool tasks = false,
   bool expenses = false,
   bool money = false,
   bool reports = false,
+  bool inbox = false,
 }) {
   return <RailDestination>[
     const RailDestination(
@@ -78,6 +81,14 @@ List<RailDestination> railDestinations({
       route: AppRoutes.queue,
       isLive: true,
     ),
+    if (inbox)
+      const RailDestination(
+        id: 'inbox',
+        labelKey: InboxStrings.title,
+        icon: AppIcons.chat,
+        route: AppRoutes.inbox,
+        isLive: true,
+      ),
     if (tasks)
       const RailDestination(
         id: 'tasks',
@@ -139,8 +150,12 @@ class AppRail extends StatelessWidget {
     this.showExpenses = false,
     this.showMoney = false,
     this.showReports = false,
+    this.showInbox = false,
     super.key,
   });
+
+  /// Shows "Inbox" (members with `inbox.view`).
+  final bool showInbox;
 
   /// Shown at the bottom of the rail (the account menu), told whether labels fit.
   final Widget Function(bool expanded)? footer;
@@ -178,6 +193,10 @@ class AppRail extends StatelessWidget {
     if (d.id == 'reports') {
       return currentLocation == AppRoutes.reports ||
           currentLocation.startsWith('${AppRoutes.reports}/');
+    }
+    if (d.id == 'inbox') {
+      return currentLocation == AppRoutes.inbox ||
+          currentLocation.startsWith('${AppRoutes.inbox}/');
     }
     if (d.id == 'expenses') {
       return currentLocation == AppRoutes.expenses ||
@@ -248,6 +267,7 @@ class AppRail extends StatelessWidget {
                   expenses: showExpenses,
                   money: showMoney,
                   reports: showReports,
+                  inbox: showInbox,
                 ))
                   Padding(
                     padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4),

@@ -143,6 +143,13 @@ abstract class AppRoutes {
     return q.isEmpty ? '/reports/$id' : Uri(path: '/reports/$id', queryParameters: q).toString();
   }
 
+  // Slice 016 (the Inbox).
+  static const String inbox = '/inbox';
+  static const String inboxConversation = '/inbox/:conversationId';
+
+  /// One conversation of the Inbox (ids only, never a number or a name).
+  static String inboxOf(String conversationId) => '/inbox/$conversationId';
+
   static String soon(String section) => '/coming-soon/$section';
 
   static const List<String> soonSections = <String>[];

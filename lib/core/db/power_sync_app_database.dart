@@ -201,6 +201,21 @@ class _PowerSyncTransaction implements DbTransaction {
   }
 
   @override
+  Future<void> deleteEnded(String table, String id) async {
+    if (!Tables.hardDeletable.contains(table)) {
+      throw StateError('Rows of $table are never deleted');
+    }
+    _guard?.check(table);
+    // An update that sets `_deleted` is how PowerSync records a delete with its `_metadata`, so the
+    // upload knows which member removed the row.
+    await _ctx.execute(
+      'UPDATE $table SET _deleted = TRUE, ${RowStamper.metadataColumn} = ? '
+      'WHERE ${CommonCols.id} = ?',
+      <Object?>[_stamper.metadata(), id],
+    );
+  }
+
+  @override
   Future<int> deleteDevOnly(String table, String where, List<Object?> parameters) async {
     if (!DevTools.enabled) {
       throw StateError('Deleting rows is only allowed in development tools');

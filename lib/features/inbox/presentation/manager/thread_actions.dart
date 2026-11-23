@@ -1,0 +1,43 @@
+import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
+import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
+
+/// The use cases one open conversation needs, handed over together by the route.
+class ThreadActions {
+  const ThreadActions({
+    required this.watchConversation,
+    required this.watchThread,
+    required this.watchOnline,
+    required this.watchConnection,
+    required this.watchManualLeft,
+    required this.markRead,
+    required this.sendReply,
+    required this.resend,
+    required this.loadEarlier,
+    required this.openMedia,
+    required this.openMediaExternally,
+    required this.startManual,
+    required this.openWhatsapp,
+    required this.finishManual,
+    required this.answerPendingPhone,
+    required this.attach,
+    required this.sharedPeople,
+  });
+
+  final WatchConversationUsecase watchConversation;
+  final WatchThreadUsecase watchThread;
+  final WatchInboxOnlineUsecase watchOnline;
+  final WatchInboxConnectionUsecase watchConnection;
+  final WatchManualLeftUsecase watchManualLeft;
+  final MarkConversationReadUsecase markRead;
+  final SendReplyUsecase sendReply;
+  final ResendMessageUsecase resend;
+  final LoadEarlierMessagesUsecase loadEarlier;
+  final OpenMediaUsecase openMedia;
+  final OpenMediaExternallyUsecase openMediaExternally;
+  final StartManualMessageUsecase startManual;
+  final OpenWhatsappUsecase openWhatsapp;
+  final FinishManualMessageUsecase finishManual;
+  final AnswerPendingPhoneUsecase answerPendingPhone;
+  final AttachConversationUsecase attach;
+  final SharedPeopleUsecase sharedPeople;
+}

@@ -35,6 +35,7 @@ class AlertsRepoImpl implements AlertsRepo {
         id: alert.id.hashCode & 0x7fffffff,
         title: alert.titleKey.tr(args: alert.titleArgs),
         body: alert.bodyKey?.tr(args: alert.bodyArgs),
+        route: alert.route,
       );
     } catch (e) {
       // The toast is an extra; the alert is already in the list.

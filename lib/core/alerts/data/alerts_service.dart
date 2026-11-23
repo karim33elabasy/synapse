@@ -1,10 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 
 /// Raises an operating-system notification (a Windows toast). Optional: the in-app list
 /// is the alert, the toast is an extra.
 abstract class AlertsService {
-  Future<void> show({required int id, required String title, String? body});
+  /// [route] is where a click on the toast takes the person ([AlertTaps]).
+  Future<void> show({required int id, required String title, String? body, String? route});
+}
+
+/// Clicks on toasts that carry a route: the app listens once and opens the route (specs/016 T026).
+abstract final class AlertTaps {
+  static final StreamController<String> _taps = StreamController<String>.broadcast();
+
+  static Stream<String> get stream => _taps.stream;
+
+  static void add(String? route) {
+    if (route != null && route.startsWith('/')) {
+      _taps.add(route);
+    }
+  }
 }
 
 class LocalNotificationsAlertsService implements AlertsService {
@@ -24,6 +40,8 @@ class LocalNotificationsAlertsService implements AlertsService {
           ),
           linux: LinuxInitializationSettings(defaultActionName: 'Open'),
         ),
+        // A click on a toast while the app runs opens what it is about.
+        onDidReceiveNotificationResponse: (NotificationResponse r) => AlertTaps.add(r.payload),
       );
       return ok ?? false;
     } catch (e) {
@@ -33,11 +51,11 @@ class LocalNotificationsAlertsService implements AlertsService {
   }
 
   @override
-  Future<void> show({required int id, required String title, String? body}) async {
+  Future<void> show({required int id, required String title, String? body, String? route}) async {
     _ready ??= _init();
     if (!await _ready!) {
       return;
     }
-    await _plugin.show(id: id, title: title, body: body);
+    await _plugin.show(id: id, title: title, body: body, payload: route);
   }
 }

@@ -38,11 +38,18 @@ class AppTextField extends StatefulWidget {
     this.maxLength,
     this.obscureText = false,
     this.ltr = false,
+    this.minLines,
+    this.maxLines,
     super.key,
   });
 
   final TextEditingController? controller;
   final FocusNode? focusNode;
+
+  /// Multiline only: the field starts at [minLines] (3) and grows to [maxLines] (4) before it
+  /// scrolls (the Inbox reply box grows from 1 to 6).
+  final int? minLines;
+  final int? maxLines;
   final String? label;
 
   /// Short line under the field.
@@ -184,8 +191,8 @@ class _AppTextFieldState extends State<AppTextField> {
                   focusNode: _node,
                   autofocus: widget.autofocus,
                   enabled: widget.enabled,
-                  maxLines: multiline ? 4 : 1,
-                  minLines: multiline ? 3 : 1,
+                  maxLines: multiline ? (widget.maxLines ?? 4) : 1,
+                  minLines: multiline ? (widget.minLines ?? 3) : 1,
                   maxLength: widget.maxLength,
                   obscureText: widget.obscureText,
                   autocorrect: !widget.obscureText && !widget.ltr,

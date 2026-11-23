@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/alerts/data/alerts_service.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
@@ -35,10 +37,14 @@ class SynapseApp extends StatefulWidget {
 class _SynapseAppState extends State<SynapseApp> {
   late final GoRouter _router = widget.router ?? AppRouter.create(lock: widget.lockEnabled);
 
+  /// A click on a Windows notice opens its page (a conversation of the Inbox).
+  StreamSubscription<String>? _taps;
+
   @override
   void initState() {
     super.initState();
     LanguageSwitcher.contextProvider = () => _router.routerDelegate.navigatorKey.currentContext;
+    _taps = AlertTaps.stream.listen(_router.go);
     // The clinic's country picks the Arabic until someone chooses a language on this PC.
     if (getIt.isRegistered<RegionLanguage>()) {
       getIt<RegionLanguage>().start();
@@ -47,6 +53,12 @@ class _SynapseAppState extends State<SynapseApp> {
     if (getIt.isRegistered<MemberLanguage>()) {
       getIt<MemberLanguage>().start();
     }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_taps?.cancel());
+    super.dispose();
   }
 
   @override

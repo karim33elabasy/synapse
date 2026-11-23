@@ -4868,3 +4868,10 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.settings.test_to` | ابعتي الاختبار لـ | Send the test to |
 | `inbox.settings.test_to_hint` | رقم واتساب، بكود الدولة | A WhatsApp number, with the country code |
 | `inbox.settings.team_only` | بيظهر لفريق Synapse بس. | Shown to the Synapse team only. |
+| `inbox.list.search_help` | بيدوّر على اسم أو رقم أو كلمة من آخر رسالة | Finds a name, a number or a word from the last message |
+| `inbox.manual.needs_person` | حدّدي الأول مين اللي بيكتب | Say who is writing first |
+| `inbox.manual.text_help` | تقدري تعدّلي الكلام قبل ما واتساب يفتح | You can change the text before WhatsApp opens |
+| `inbox.manual.text_missing` | اكتبي الرسالة الأول | Write the message first |
+| `inbox.person.do_not_message_on` | الرسايل للشخص ده اتوقفت | Messages to this person are stopped |
+| `inbox.notice.body` | «{}» | "{}" |
+| `inbox.notice.many_body` | افتحي الرسايل علشان تقريها | Open the Inbox to read them |

@@ -1,0 +1,167 @@
+import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/messaging/window_rules.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_empty_state.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/core/widgets/app_three_pane.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
+import 'package:synapse/features/inbox/domain/entities/message_entity.dart';
+import 'package:synapse/features/inbox/presentation/manager/thread_cubit.dart';
+import 'package:synapse/features/inbox/presentation/widgets/blocking_questions.dart';
+import 'package:synapse/features/inbox/presentation/widgets/composer.dart';
+import 'package:synapse/features/inbox/presentation/widgets/manual_send_dialog.dart';
+import 'package:synapse/features/inbox/presentation/widgets/media_tile.dart';
+import 'package:synapse/features/inbox/presentation/widgets/message_list.dart';
+import 'package:synapse/features/inbox/presentation/widgets/thread_header.dart';
+
+/// One open conversation: header and window strip, the bubbles, the blocking questions and the
+/// reply box (or **Send by hand**).
+class ThreadView extends StatelessWidget {
+  const ThreadView({
+    required this.layout,
+    required this.canReply,
+    required this.draft,
+    required this.onDraft,
+    this.onBack,
+    this.onDetails,
+    this.onOpenProfile,
+    this.composerFocus,
+    super.key,
+  });
+
+  final AppPaneLayout layout;
+  final bool canReply;
+  final String draft;
+  final ValueChanged<String> onDraft;
+  final VoidCallback? onBack;
+  final VoidCallback? onDetails;
+  final ValueChanged<String>? onOpenProfile;
+  final FocusNode? composerFocus;
+
+  void _toast(BuildContext context, Failure? f) {
+    if (f == null || !context.mounted) {
+      return;
+    }
+    final bool offline = f is NeedsInternetFailure;
+    AppToast.show(
+      context,
+      message: offline ? InboxStrings.composerOffline.tr() : f.messageKey.tr(),
+      tone: offline ? AppTone.info : AppTone.danger,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThreadCubit cubit = context.read<ThreadCubit>();
+    return BlocBuilder<ThreadCubit, ThreadState>(
+      builder: (BuildContext context, ThreadState s) {
+        final ConversationEntity? cv = s.conversation;
+        if (!s.loaded) {
+          return const AppSkeleton(rows: 5);
+        }
+        if (cv == null) {
+          return AppEmptyState(
+            icon: s.failure == null ? AppIcons.chat : AppIcons.error,
+            title: s.failure == null
+                ? InboxStrings.stateNoSelection.tr()
+                : InboxStrings.stateError.tr(),
+          );
+        }
+        final WindowState window = WindowRules.at(
+          now: s.now,
+          windowEndsAt: cv.windowEndsAt,
+          freeEndsAt: cv.freeEndsAt,
+        );
+        final ComposerBlock block = s.block(canReply: canReply, windowOpen: window.canReply);
+        final String? contactId = cv.contactId;
+        final bool asked = cv.needsPerson || cv.pendingPhone != null;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            ThreadHeader(
+              conversation: cv,
+              window: window,
+              onBack: layout == AppPaneLayout.one ? onBack : null,
+              onDetails: layout == AppPaneLayout.three || contactId == null ? null : onDetails,
+              onOpenProfile: contactId == null || onOpenProfile == null
+                  ? null
+                  : () => onOpenProfile!(contactId),
+            ),
+            Expanded(
+              child: ColoredBox(
+                color: context.colors.canvas,
+                child: MessageList(
+                  key: ValueKey<String>('thread_${cv.id}'),
+                  messages: s.messages,
+                  now: s.now,
+                  senderName: cv.title,
+                  online: s.online,
+                  loadingEarlier: s.loadingEarlier,
+                  earlierDone: s.earlierDone,
+                  onLoadEarlier: () => unawaited(
+                    cubit.loadEarlier().then((Failure? f) {
+                      if (context.mounted) _toast(context, f);
+                    }),
+                  ),
+                  onSendAgain: (MessageEntity m) => unawaited(
+                    cubit.sendAgain(m).then((Failure? f) {
+                      if (context.mounted) _toast(context, f);
+                    }),
+                  ),
+                  mediaBuilder: (MessageEntity m) => MediaTile(
+                    key: ValueKey<String>('media_${m.id}'),
+                    message: m,
+                    now: s.now,
+                    fetch: cubit.fetchMedia,
+                    openExternally: cubit.openExternally,
+                  ),
+                ),
+              ),
+            ),
+            if (asked)
+              BlockingQuestions(
+                conversation: cv,
+                answerPhone: cubit.answerPhone,
+                attach: cubit.attach,
+                people: () async => (await cubit.actions.sharedPeople(
+                  params: cv.id,
+                )).fold((_) => const <SharedPerson>[], (List<SharedPerson> p) => p),
+              ),
+            if (!BlockingQuestions.blocks(cv))
+              Composer(
+                key: ValueKey<String>('composer_${cv.id}'),
+                block: block,
+                online: s.online,
+                draft: draft,
+                onDraft: onDraft,
+                focusNode: composerFocus,
+                manualLeft: s.manualLeft,
+                onSend: cubit.send,
+                onSendByHand: contactId == null
+                    ? null
+                    : () => unawaited(
+                        showManualSendDialog(
+                          context,
+                          text: draft,
+                          left: s.manualLeft,
+                          start: cubit.startManual,
+                          finish: cubit.finishManual,
+                        ),
+                      ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

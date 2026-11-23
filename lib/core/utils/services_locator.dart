@@ -98,6 +98,7 @@ import 'package:synapse/core/tts/data/tts_local_datasource.dart';
 import 'package:synapse/core/tts/data/tts_repo_impl.dart';
 import 'package:synapse/core/tts/domain/tts_repo.dart';
 import 'package:synapse/core/tts/domain/tts_usecases.dart';
+import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -198,6 +199,14 @@ import 'package:synapse/features/guide/domain/guide_repo.dart';
 import 'package:synapse/features/guide/domain/guide_usecases.dart';
 import 'package:synapse/features/guide/domain/today_repo.dart';
 import 'package:synapse/features/guide/domain/today_usecases.dart';
+import 'package:synapse/features/inbox/data/inbox_media_store.dart';
+import 'package:synapse/features/inbox/data/inbox_remote.dart';
+import 'package:synapse/features/inbox/data/inbox_repo_impl.dart';
+import 'package:synapse/features/inbox/data/local_inbox_datasource.dart';
+import 'package:synapse/features/inbox/data/local_person_datasource.dart';
+import 'package:synapse/features/inbox/domain/repo/inbox_repo.dart';
+import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
+import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
 import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
 import 'package:synapse/features/my_panel/domain/my_profile.dart';
@@ -329,6 +338,8 @@ Future<void> setupLocator({
   getIt<ClinicRulesWatcher>().start();
   getIt<AppConfigWatcher>().start();
   getIt<ClashWatcher>().start();
+  // Media opened in the system's app last time is not kept (specs/016 T027).
+  unawaited(getIt<DiscardMediaFilesUsecase>()(params: const NoParams()));
 }
 
 /// Registers everything by abstract type, in the order of docs/ARCHITECTURE.md section 5.
@@ -542,6 +553,53 @@ void registerDependencies({
   getIt.registerLazySingleton(
     () => RefreshMessagesHealthUsecase(repo: getIt(), member: workingMember),
   );
+  // The Inbox (specs/016 US1): local reads, online sending, media on request.
+  getIt.registerLazySingleton<InboxRepo>(
+    () => InboxRepoImpl(
+      local: LocalInboxDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+      person: LocalPersonDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+      remote: SupabaseInboxRemote(pool: getIt()),
+      media: InboxMediaStore(
+        tempDir: getTemporaryDirectory,
+        launch: (Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+      ),
+      identity: getIt(),
+      clock: getIt(),
+      launch: (Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchConversationsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => NextInboxPageUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchWaitingCountUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchConversationUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchThreadUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadEarlierMessagesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SendReplyUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => ResendMessageUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => OpenMediaUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => OpenMediaExternallyUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => DiscardMediaFilesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkConversationReadUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchInboxOnlineUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchInboxConnectionUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPersonMessagesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPersonConversationUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchUnnoticedMessagesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkMessagesNoticedUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchInboxPersonUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchTagChoicesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => AddPersonTagUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => RemovePersonTagUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SetDoNotMessageUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => AnswerPendingPhoneUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => AttachConversationUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SharedPeopleUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchManualLeftUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => StartManualMessageUsecase(repo: getIt(), member: workingMember),
+  );
+  getIt.registerLazySingleton(() => OpenWhatsappUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => FinishManualMessageUsecase(repo: getIt()));
   // Setup guide
   getIt.registerLazySingleton(() => LocalSetupDatasource(db: getIt()));
   getIt.registerLazySingleton<SetupRepo>(

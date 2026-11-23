@@ -12,7 +12,7 @@ class _Service implements AlertsService {
   bool fail = false;
 
   @override
-  Future<void> show({required int id, required String title, String? body}) async {
+  Future<void> show({required int id, required String title, String? body, String? route}) async {
     shown++;
     if (fail) {
       throw StateError('toast failed');

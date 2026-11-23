@@ -5631,7 +5631,8 @@
       "media_sticker": "Sticker",
       "media_location": "Location",
       "media_contact": "Contact card",
-      "media_other": "Message"
+      "media_other": "Message",
+      "search_help": "Finds a name, a number or a word from the last message"
     },
     "filters": {
       "title": "Filter conversations",
@@ -5738,7 +5739,10 @@
       "did_send": "Did the message go?",
       "recorded": "Recorded as sent by hand",
       "left_today": "{} manual messages left today",
-      "limit_reached": "Today's manual messages are used up"
+      "limit_reached": "Today's manual messages are used up",
+      "needs_person": "Say who is writing first",
+      "text_help": "You can change the text before WhatsApp opens",
+      "text_missing": "Write the message first"
     },
     "person": {
       "title": "Person",
@@ -5772,7 +5776,8 @@
       "do_not_message_reason_hint": "For example: asked on the phone",
       "do_not_message_reason_missing": "Write the reason",
       "do_not_message_save": "Stop messages",
-      "do_not_message_off": "Messages are allowed again"
+      "do_not_message_off": "Messages are allowed again",
+      "do_not_message_on": "Messages to this person are stopped"
     },
     "whatsapp": {
       "title": "WhatsApp on this number",
@@ -5881,7 +5886,9 @@
       "new_message": "New message from {}",
       "many": "{} new messages",
       "switch": "Tell me about new messages",
-      "switch_desc": "A bell and a Windows notice when a message arrives. Only for you."
+      "switch_desc": "A bell and a Windows notice when a message arrives. Only for you.",
+      "body": "\"{}\"",
+      "many_body": "Open the Inbox to read them"
     },
     "settings": {
       "title": "Messages",

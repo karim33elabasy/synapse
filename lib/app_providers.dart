@@ -23,6 +23,7 @@ import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/desk/presentation/manager/duty_alerts_bridge.dart';
+import 'package:synapse/features/inbox/presentation/inbox_alerts_bridge.dart';
 import 'package:synapse/features/queue/presentation/manager/call_bar_cubit.dart';
 import 'package:synapse/features/reports/presentation/summary_alert.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
@@ -31,6 +32,7 @@ import 'package:synapse/features/sign_in/presentation/manager/team_enter_cubit.d
 ApprovalAlertsBridge? _approvalAlerts;
 DutyAlertsBridge? _dutyAlerts;
 SummaryAlertsBridge? _summaryAlerts;
+InboxAlertsBridge? _inboxAlerts;
 
 /// App-wide cubits only. Everything else is provided at its route.
 class AppProviders extends StatelessWidget {
@@ -80,6 +82,15 @@ class AppProviders extends StatelessWidget {
               routeOf: (String day, String branchId) =>
                   AppRoutes.reportOf('daily_summary', day: day, branchId: branchId),
             );
+            // New WhatsApp messages (specs/016 T026).
+            unawaited(_inboxAlerts?.dispose());
+            _inboxAlerts = InboxAlertsBridge(
+              watchUnnoticed: getIt(),
+              markNoticed: getIt(),
+              watchNotices: getIt(),
+              raise: cubit.raise,
+              clock: getIt(),
+            );
             return cubit;
           },
         ),
@@ -95,6 +106,7 @@ class AppProviders extends StatelessWidget {
               _approvalAlerts?.setMember(member);
               _dutyAlerts?.setMember(member);
               unawaited(_summaryAlerts?.setMember(member));
+              unawaited(_inboxAlerts?.setMember(member));
               // An unlock or a member switch works the licence out again.
               getIt<LicenceRecheck>().trigger();
               if (member != null) {

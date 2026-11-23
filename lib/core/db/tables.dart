@@ -106,6 +106,10 @@ abstract class Tables {
   static const String uploadQueue = 'upload_queue';
   static const String inboxAlertMarks = 'inbox_alert_marks';
 
+  /// Tables whose rows are deleted when they end (only the active tags of a person; history keeps
+  /// the fact on the server, data-model.md). Every other row is soft-deleted.
+  static const Set<String> hardDeletable = <String>{contactTags};
+
   /// Tables the PC writes and uploads. Each write carries `_metadata` naming its author.
   static const Set<String> withMetadata = <String>{
     contacts,

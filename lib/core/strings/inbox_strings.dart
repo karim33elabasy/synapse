@@ -293,4 +293,11 @@ abstract class InboxStrings {
   static const String settingsTestTo = 'inbox.settings.test_to';
   static const String settingsTestToHint = 'inbox.settings.test_to_hint';
   static const String settingsTeamOnly = 'inbox.settings.team_only';
+  static const String listSearchHelp = 'inbox.list.search_help';
+  static const String manualNeedsPerson = 'inbox.manual.needs_person';
+  static const String manualTextHelp = 'inbox.manual.text_help';
+  static const String manualTextMissing = 'inbox.manual.text_missing';
+  static const String personDoNotMessageOn = 'inbox.person.do_not_message_on';
+  static const String noticeBody = 'inbox.notice.body';
+  static const String noticeManyBody = 'inbox.notice.many_body';
 }

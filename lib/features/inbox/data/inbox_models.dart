@@ -1,0 +1,80 @@
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/growth_cols.dart';
+import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
+import 'package:synapse/features/inbox/domain/entities/identity_entity.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
+import 'package:synapse/features/inbox/domain/entities/message_entity.dart';
+import 'package:synapse/features/inbox/domain/rules/inbox_rules.dart';
+
+/// Row → entity conversions of the Inbox. Parses defensively: a missing column takes a safe default.
+abstract final class InboxModels {
+  static DateTime? date(Object? v) => v is String ? DateTime.tryParse(v)?.toUtc() : null;
+
+  static int _int(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
+
+  static bool _bool(Object? v) => v == 1 || v == true || v == '1' || v == 'true';
+
+  /// A list row of [InboxSql.list].
+  static ConversationEntity conversation(DbRow r) {
+    final String preview = (r['preview'] as String?) ?? '';
+    final RegExpMatch? media = InboxRules.mediaPreview.firstMatch(preview);
+    final String? contactId = r['contact_id'] as String?;
+    return ConversationEntity(
+      id: r['id']! as String,
+      identityId: (r['identity_id'] as String?) ?? '',
+      address: (r['address'] as String?) ?? '',
+      contactId: contactId,
+      name: contactId == null ? null : r['full_name'] as String?,
+      isLead: r['lifecycle'] == InboxCodes.lifecycleLead,
+      lastMessageAt: date(r['last_message_at']),
+      preview: media == null ? preview : '',
+      lastKind: media == null ? null : MessageKind.fromValue(media.group(1)),
+      lastOurs: r['last_direction'] == InboxCodes.directionOut,
+      waitingSince: date(r['waiting_since']),
+      windowEndsAt: date(r['window_ends_at']),
+      freeEndsAt: date(r['free_ends_at']),
+      unreadCount: _int(r['unread_count']),
+      temperature: InboxTemperature.fromValue(r['temperature'] as String?),
+      waState: WaState.fromValue(r['wa_state'] as String?),
+      doNotMessage: _bool(r['do_not_message']) || r['permission'] == 'withdrawn',
+      adHeadline: r['ad_id'] == null ? null : (r['ad_headline'] as String?) ?? '',
+      pendingPhone: r['pending_phone'] as String?,
+      needsPerson: _bool(r['needs_person']),
+    );
+  }
+
+  /// A row of `messages` (local, or an older page from `messages_before`).
+  static MessageEntity message(Map<String, Object?> r) {
+    final MessageState state = MessageState.fromValue(r[MessagesCols.state] as String?);
+    return MessageEntity(
+      id: r[CommonCols.id]! as String,
+      conversationId: (r[MessagesCols.conversationId] as String?) ?? '',
+      ours: r[MessagesCols.direction] == InboxCodes.directionOut,
+      occurredAt:
+          date(r[MessagesCols.occurredAt]) ??
+          date(r[CommonCols.createdAt]) ??
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      kind: MessageKind.fromValue(r[MessagesCols.kind] as String?),
+      body: (r[MessagesCols.body] as String?) ?? '',
+      mediaId: r[MessagesCols.mediaId] as String?,
+      mediaMime: r[MessagesCols.mediaMime] as String?,
+      byHand: r[MessagesCols.sentVia] == InboxCodes.sentViaManual,
+      state: state,
+      failureCode: r[MessagesCols.failureCode] as String?,
+      senderMemberId: r[MessagesCols.senderMemberId] as String?,
+    );
+  }
+
+  static ChannelIdentityEntity identity(DbRow r) => ChannelIdentityEntity(
+    id: r[CommonCols.id]! as String,
+    address: (r[ChannelIdentitiesCols.address] as String?) ?? '',
+    profileName: r[ChannelIdentitiesCols.profileName] as String?,
+    contactId: r[ChannelIdentitiesCols.contactId] as String?,
+    waState: WaState.fromValue(r[ChannelIdentitiesCols.waState] as String?),
+    engagement: Engagement.fromValue(r[ChannelIdentitiesCols.engagement] as String?),
+    permissionWithdrawn: r[ChannelIdentitiesCols.permission] == 'withdrawn',
+    readsKnown: _bool(r[ChannelIdentitiesCols.readsKnown]),
+    medianReplySecs: (r[ChannelIdentitiesCols.medianReplySecs] as num?)?.toInt(),
+  );
+}

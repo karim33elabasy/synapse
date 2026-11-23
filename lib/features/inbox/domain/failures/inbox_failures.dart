@@ -1,0 +1,41 @@
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
+
+/// A refusal of `wa-send` the Inbox words plainly ([code] is the server's short code).
+class InboxSendFailure extends Failure {
+  const InboxSendFailure({required this.code, required super.messageKey})
+    : super(errorMessage: 'wa_send');
+
+  final String code;
+
+  /// The plain words for a `wa-send` or Meta code.
+  factory InboxSendFailure.of(String code) => InboxSendFailure(code: code, messageKey: keyOf(code));
+
+  static String keyOf(String code) => switch (code) {
+    'window_closed' => InboxStrings.messageReasonWindow,
+    'do_not_message' || 'opted_out' => InboxStrings.messageReasonDoNotMessage,
+    'no_whatsapp' || InboxFailureCodes.manualNoWhatsapp => InboxStrings.messageReasonNoWhatsapp,
+    'not_connected' || 'broken' || 'token_expired' => InboxStrings.composerNotConnected,
+    'needs_internet' => InboxStrings.messageReasonOffline,
+    _ => InboxStrings.messageReasonOther,
+  };
+
+  @override
+  List<Object?> get props => <Object?>[code, messageKey];
+}
+
+/// Meta no longer has the file (it keeps media 7 days).
+class MediaGoneFailure extends Failure {
+  const MediaGoneFailure()
+    : super(errorMessage: 'media_gone', messageKey: InboxStrings.messageMediaGone);
+}
+
+/// Today's manual messages are used up.
+class ManualLimitFailure extends Failure {
+  const ManualLimitFailure()
+    : super(errorMessage: 'manual_limit', messageKey: InboxStrings.manualLimitReached);
+}
+
+abstract final class InboxFailureCodes {
+  static const String manualNoWhatsapp = 'manual_no_whatsapp';
+}

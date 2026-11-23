@@ -40,6 +40,7 @@ import 'package:synapse/features/patients/presentation/widgets/patient_consent_s
 import 'package:synapse/features/patients/presentation/widgets/patient_details_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_flag_chips.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_header.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_messages_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_payer_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_profile_strip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_side_sections.dart';
@@ -319,6 +320,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                 birthDate: p.birthDate,
               ),
             ),
+            const PatientMessagesSection(),
             PatientDiagnosesSection(contactId: p.id),
             PatientMoneySection(contactId: p.id),
             PatientPayerSection(

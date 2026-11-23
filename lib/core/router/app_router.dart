@@ -18,6 +18,9 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
+import 'package:synapse/core/config/app_config.dart';
+import 'package:synapse/core/config/app_env.dart';
+import 'package:synapse/core/config/presentation/feature_gate.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/documents/document_printer.dart';
@@ -38,6 +41,7 @@ import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/doctor_pay_route.dart';
+import 'package:synapse/core/router/inbox_routes.dart';
 import 'package:synapse/core/router/money_routes.dart';
 import 'package:synapse/core/router/quick_expense_route.dart';
 import 'package:synapse/core/router/reports_routes.dart';
@@ -135,6 +139,9 @@ import 'package:synapse/features/guide/presentation/manager/help_cubit.dart';
 import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
 import 'package:synapse/features/guide/presentation/settings/guided_steps_settings_screen.dart';
 import 'package:synapse/features/guide/presentation/widgets/help_scope.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
+import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
+import 'package:synapse/features/inbox/presentation/inbox_waiting_count.dart';
 import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
 import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
 import 'package:synapse/features/my_panel/presentation/manager/my_panel_cubit.dart';
@@ -149,6 +156,7 @@ import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_messages_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
@@ -385,6 +393,7 @@ abstract class AppRouter {
                       location: state.uri.path,
                       registration: registration,
                       openConflicts: lock ? _openConflicts() : null,
+                      inboxWaiting: lock ? _inboxWaiting() : null,
                       userName: lock ? _userName(context) : null,
                       onLock: lock
                           ? () => context.read<SessionBloc>().add(const LockRequested())
@@ -398,19 +407,21 @@ abstract class AppRouter {
                               memberId: _memberId(context),
                             )
                           : null,
-                      child: SetupBanner(
-                        location: state.uri.path,
-                        watchUsecase:
-                            lock &&
-                                _can(context, Permission.settingsClinic) &&
-                                getIt.isRegistered<WatchSetupStatusUsecase>()
-                            ? getIt()
-                            : null,
-                        finishUsecase: getIt.isRegistered<SetSetupDismissedUsecase>()
-                            ? getIt()
-                            : null,
-                        access: _setupAccess(context, lock),
-                        child: child,
+                      child: _updateGate(
+                        SetupBanner(
+                          location: state.uri.path,
+                          watchUsecase:
+                              lock &&
+                                  _can(context, Permission.settingsClinic) &&
+                                  getIt.isRegistered<WatchSetupStatusUsecase>()
+                              ? getIt()
+                              : null,
+                          finishUsecase: getIt.isRegistered<SetSetupDismissedUsecase>()
+                              ? getIt()
+                              : null,
+                          access: _setupAccess(context, lock),
+                          child: child,
+                        ),
                       ),
                     ),
                   ),
@@ -768,26 +779,30 @@ abstract class AppRouter {
                         create: (BuildContext c) => c.read<PatientsFactory>().createTimelineCubit(),
                       ),
                     ],
-                    child: Builder(
-                      builder: (BuildContext c) => PatientProfileScreen(
-                        key: ValueKey<String>(s.pathParameters['id'] ?? ''),
-                        patientId: s.pathParameters['id'] ?? '',
-                        canSeeAlerts: _can(c, Permission.patientsAlertsView),
-                        canEditAlerts: _can(c, Permission.patientsEdit),
-                        canMerge: _can(c, Permission.patientsMerge),
-                        canCreate: _can(c, Permission.patientsCreate),
-                        canManagePayers: _can(c, Permission.settingsClinic),
-                        payerKinds: <PayerKind>[
-                          for (final String k
-                              in getIt<ClinicRulesWatcher>().current.patients.payerKinds)
-                            ?PayerKind.fromValue(k),
-                        ],
-                        canViewAudit: _can(c, Permission.adminViewAuditLog),
-                        recheckMonths:
-                            getIt<ClinicRulesWatcher>().current.patients.pregnancyRecheckMonths,
-                        hijri: getIt<ClinicRulesWatcher>().current.patients.hijri,
-                        idPolicy: _nationalIdPolicy(c),
-                        mergedFromCode: s.uri.queryParameters['from'],
+                    child: _patientMessages(
+                      s.pathParameters['id'] ?? '',
+                      show: (BuildContext c) => !lock || _can(c, Permission.inboxView),
+                      child: Builder(
+                        builder: (BuildContext c) => PatientProfileScreen(
+                          key: ValueKey<String>(s.pathParameters['id'] ?? ''),
+                          patientId: s.pathParameters['id'] ?? '',
+                          canSeeAlerts: _can(c, Permission.patientsAlertsView),
+                          canEditAlerts: _can(c, Permission.patientsEdit),
+                          canMerge: _can(c, Permission.patientsMerge),
+                          canCreate: _can(c, Permission.patientsCreate),
+                          canManagePayers: _can(c, Permission.settingsClinic),
+                          payerKinds: <PayerKind>[
+                            for (final String k
+                                in getIt<ClinicRulesWatcher>().current.patients.payerKinds)
+                              ?PayerKind.fromValue(k),
+                          ],
+                          canViewAudit: _can(c, Permission.adminViewAuditLog),
+                          recheckMonths:
+                              getIt<ClinicRulesWatcher>().current.patients.pregnancyRecheckMonths,
+                          hijri: getIt<ClinicRulesWatcher>().current.patients.hijri,
+                          idPolicy: _nationalIdPolicy(c),
+                          mergedFromCode: s.uri.queryParameters['from'],
+                        ),
                       ),
                     ),
                   ),
@@ -1629,6 +1644,25 @@ abstract class AppRouter {
               pageBuilder: (_, GoRouterState s) => _page(s, const ReadOnlyPage()),
             ),
             ...moneyRoutes(lock: lock, page: _page, member: _currentMember),
+            ...inboxRoutes(
+              lock: lock,
+              // `/inbox` and `/inbox/<id>` are one page, so the list stays while conversations open.
+              page: (GoRouterState s, Widget child) =>
+                  _page(s, child, key: const ValueKey<String>('inbox')),
+              can: _can,
+              book: (BuildContext c, InboxPerson p) => unawaited(
+                openBookSheet(
+                  c,
+                  patient: PatientSummaryEntity(
+                    id: p.contactId,
+                    code: p.code ?? '',
+                    fullName: p.name,
+                    phone: p.phone,
+                    updatedAt: getIt<ClockService>().now(),
+                  ),
+                ),
+              ),
+            ),
             GoRoute(
               path: AppRoutes.comingSoon,
               pageBuilder: (_, GoRouterState s) {
@@ -1651,7 +1685,54 @@ abstract class AppRouter {
     );
   }
 
+  /// The profile's "Messages" section, for members who see the Inbox (specs/016 T028).
+  static Widget _patientMessages(
+    String contactId, {
+    required bool Function(BuildContext c) show,
+    required Widget child,
+  }) {
+    if (!getIt.isRegistered<WatchPersonMessagesUsecase>()) {
+      return child;
+    }
+    return Builder(
+      builder: (BuildContext c) => !show(c)
+          ? child
+          : BlocProvider<PatientMessagesCubit>(
+              create: (_) => PatientMessagesCubit(
+                watchPersonMessagesUsecase: getIt(),
+                watchPersonConversationUsecase: getIt(),
+              )..watch(contactId),
+              child: child,
+            ),
+    );
+  }
+
   static OpenConflictsCount? _conflicts;
+  static InboxWaitingCount? _waiting;
+
+  static ValueListenable<int>? _inboxWaiting() {
+    if (!getIt.isRegistered<WatchWaitingCountUsecase>()) {
+      return null;
+    }
+    return _waiting ??= InboxWaitingCount(getIt<WatchWaitingCountUsecase>());
+  }
+
+  /// "Please update" when this version is below the lowest allowed one (online: blocks; offline:
+  /// a banner, so the desk keeps working).
+  static Widget _updateGate(Widget child) {
+    if (!getIt.isRegistered<AppConfigWatcher>() || !getIt.isRegistered<AppDatabase>()) {
+      return child;
+    }
+    return StreamBuilder<bool>(
+      stream: getIt<AppDatabase>().watchConnection().map((ConnectionStatus s) => s.connected),
+      builder: (BuildContext context, AsyncSnapshot<bool> online) => UpdateGate(
+        config: getIt<AppConfigWatcher>(),
+        appVersion: AppEnv.appVersion,
+        online: online.data ?? false,
+        child: child,
+      ),
+    );
+  }
 
   static ValueListenable<int>? _openConflicts() {
     if (!getIt.isRegistered<AppDatabase>()) {
@@ -2256,9 +2337,9 @@ abstract class AppRouter {
     );
   }
 
-  static Page<void> _page(GoRouterState state, Widget child) {
+  static Page<void> _page(GoRouterState state, Widget child, {LocalKey? key}) {
     return NoTransitionPage<void>(
-      key: state.pageKey,
+      key: key ?? state.pageKey,
       child: _LanguageKeyed(child: child),
     );
   }

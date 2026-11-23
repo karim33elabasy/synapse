@@ -1,0 +1,155 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/config/app_config.dart';
+import 'package:synapse/core/config/presentation/feature_gate.dart';
+import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
+import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
+import 'package:synapse/features/inbox/presentation/inbox_factory.dart';
+import 'package:synapse/features/inbox/presentation/inbox_screen.dart';
+import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dart';
+import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
+import 'package:synapse/features/inbox/presentation/manager/thread_actions.dart';
+import 'package:synapse/features/inbox/presentation/manager/thread_cubit.dart';
+import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+
+/// The Inbox (`/inbox`, `/inbox/:conversationId`, specs/016 US1), behind the `inbox` switch. Part of
+/// the composition root: it reads `getIt`. [can] answers for the unlocked member (always true when
+/// [lock] is false, in tests of single screens). [page] must give both paths the same page key, so
+/// opening a conversation keeps the list (and its place) instead of building a new page.
+List<RouteBase> inboxRoutes({
+  required bool lock,
+  required Page<void> Function(GoRouterState state, Widget child) page,
+  required bool Function(BuildContext context, Permission p) can,
+  required void Function(BuildContext context, InboxPerson person) book,
+}) {
+  bool allowed(BuildContext c) => !lock || can(c, Permission.inboxView);
+  Page<void> build(BuildContext c, GoRouterState s) {
+    if (!allowed(c) || !getIt.isRegistered<WatchConversationsUsecase>()) {
+      return page(s, const NotFoundScreen());
+    }
+    final String? id = s.pathParameters['conversationId'];
+    final InboxFactory f = inboxFactory(
+      canReply: !lock || can(c, Permission.inboxReply),
+      canTag: !lock || can(c, Permission.inboxView) || can(c, Permission.tagsManage),
+      canEditPerson: !lock || can(c, Permission.patientsEdit),
+    );
+    final bool canSettings = !lock || can(c, Permission.settingsClinic);
+    final ValueListenable<AppConfig> config = getIt.isRegistered<AppConfigWatcher>()
+        ? getIt<AppConfigWatcher>()
+        : ValueNotifier<AppConfig>(const AppConfig());
+    return page(
+      s,
+      FeatureGate(
+        config: config,
+        feature: AppConfig.inbox,
+        child: _InboxHost(factory: f, conversationId: id, canSettings: canSettings, book: book),
+      ),
+    );
+  }
+
+  return <RouteBase>[
+    GoRoute(path: AppRoutes.inbox, pageBuilder: build),
+    GoRoute(path: AppRoutes.inboxConversation, pageBuilder: build),
+  ];
+}
+
+/// The Inbox's cubit factory from the locator.
+InboxFactory inboxFactory({
+  required bool canReply,
+  required bool canTag,
+  required bool canEditPerson,
+}) {
+  final ClockService clock = getIt<ClockService>();
+  final ThreadActions actions = ThreadActions(
+    watchConversation: getIt(),
+    watchThread: getIt(),
+    watchOnline: getIt(),
+    watchConnection: getIt(),
+    watchManualLeft: getIt(),
+    markRead: getIt(),
+    sendReply: getIt(),
+    resend: getIt(),
+    loadEarlier: getIt(),
+    openMedia: getIt(),
+    openMediaExternally: getIt(),
+    startManual: getIt(),
+    openWhatsapp: getIt(),
+    finishManual: getIt(),
+    answerPendingPhone: getIt(),
+    attach: getIt(),
+    sharedPeople: getIt(),
+  );
+  return InboxFactory(
+    canReply: canReply,
+    canTag: canTag,
+    canEditPerson: canEditPerson,
+    discardMedia: getIt(),
+    createList: () => InboxListCubit(
+      clock: clock,
+      watchConversationsUsecase: getIt(),
+      nextInboxPageUsecase: getIt(),
+      watchWaitingCountUsecase: getIt(),
+      watchInboxConnectionUsecase: getIt(),
+      watchInboxOnlineUsecase: getIt(),
+    ),
+    createThread: (String id) => ThreadCubit(conversationId: id, clock: clock, actions: actions),
+    createPerson: (String contactId) => PersonCubit(
+      contactId: contactId,
+      watchInboxPersonUsecase: getIt(),
+      watchTagChoicesUsecase: getIt(),
+      addPersonTagUsecase: getIt(),
+      removePersonTagUsecase: getIt(),
+      setDoNotMessageUsecase: getIt(),
+    ),
+  );
+}
+
+/// Keeps one list cubit while the route moves between `/inbox` and `/inbox/<id>`.
+class _InboxHost extends StatefulWidget {
+  const _InboxHost({
+    required this.factory,
+    required this.conversationId,
+    required this.canSettings,
+    required this.book,
+  });
+
+  final InboxFactory factory;
+  final String? conversationId;
+  final bool canSettings;
+  final void Function(BuildContext context, InboxPerson person) book;
+
+  @override
+  State<_InboxHost> createState() => _InboxHostState();
+}
+
+class _InboxHostState extends State<_InboxHost> {
+  late final InboxListCubit _list = widget.factory.createList()..start();
+
+  @override
+  void dispose() {
+    _list.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<InboxListCubit>.value(
+      value: _list,
+      child: InboxScreen(
+        factory: widget.factory,
+        conversationId: widget.conversationId,
+        onOpen: (String id) => context.go(AppRoutes.inboxOf(id)),
+        onBackToList: () => context.go(AppRoutes.inbox),
+        onOpenProfile: (String contactId) => context.go(AppRoutes.patient(contactId)),
+        onBook: (InboxPerson p) => widget.book(context, p),
+        onHowToConnect: widget.canSettings ? () => context.go(AppRoutes.messagesSettings) : null,
+      ),
+    );
+  }
+}

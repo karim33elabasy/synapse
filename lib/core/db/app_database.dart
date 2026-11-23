@@ -80,6 +80,11 @@ abstract class DbTransaction {
     String source = 'manual',
   });
 
+  /// Removes one active row of a table whose rows are deleted when they end ([Tables.hardDeletable],
+  /// today only `contact_tags`, data-model.md). The change uploads as a delete carrying who made it.
+  /// Throws for any other table.
+  Future<void> deleteEnded(String table, String id);
+
   /// Removes rows. Development tools only (sample data): throws when dev tools are off.
   /// Real data is never deleted; use `deleted_at`.
   Future<int> deleteDevOnly(String table, String where, List<Object?> parameters);
