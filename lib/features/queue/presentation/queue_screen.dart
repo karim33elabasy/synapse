@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -728,7 +729,7 @@ class _QueueScreenState extends State<QueueScreen> {
                             DateFormat.Hm(lang).format(m.at.toLocal()),
                             '${m.ticketNo ?? ''} ${m.patientName ?? ''}',
                             <String>[action(m.action), ?m.reasonText].join(' — '),
-                            m.movedByName ?? '',
+                            memberNameLabel(m.movedByName ?? ''),
                           ],
                         ),
                         style: context.type.body,

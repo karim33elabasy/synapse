@@ -9,6 +9,7 @@ import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
@@ -31,6 +32,7 @@ class SettingsScreen extends StatelessWidget {
     this.canViewAudit = false,
     this.canBookingSettings = false,
     this.canExpenses = false,
+    this.canMessages = false,
     super.key,
   });
 
@@ -43,6 +45,9 @@ class SettingsScreen extends StatelessWidget {
 
   /// Records, manages or oversees expenses (Settings › Expenses; read-only without `expenses.manage`).
   final bool canExpenses;
+
+  /// Settings › Messages: `settings.clinic` or `inbox.view` (specs/016).
+  final bool canMessages;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +134,15 @@ class SettingsScreen extends StatelessWidget {
                           leading: const Icon(AppIcons.settings, size: 20),
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.clinicSettings),
+                        ),
+                      if (canMessages)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_messages'),
+                          title: InboxStrings.settingsTitle.tr(),
+                          description: InboxStrings.settingsHomeDesc.tr(),
+                          leading: const Icon(AppIcons.chat, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.messagesSettings),
                         ),
                       if (canReview)
                         AppListTile(

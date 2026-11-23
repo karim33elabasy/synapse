@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
@@ -18,11 +19,13 @@ import 'package:synapse/core/widgets/app_lock_screen.dart';
 import 'package:synapse/core/widgets/app_person_tile.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
+import 'package:synapse/features/sign_in/presentation/manager/team_enter_cubit.dart';
 import 'package:synapse/features/sign_in/presentation/widgets/credentials_form.dart';
 import 'package:synapse/features/sign_in/presentation/widgets/language_switch_button.dart';
 import 'package:synapse/features/sign_in/presentation/widgets/password_setup.dart';
 import 'package:synapse/features/sign_in/presentation/widgets/pin_entry.dart';
 import 'package:synapse/features/sign_in/presentation/widgets/pin_setup.dart';
+import 'package:synapse/features/sign_in/presentation/widgets/team_enter_dialog.dart';
 
 /// The lock screen: people signed in on this PC, PIN entry, "Sign in", choosing a PIN and a
 /// new password. Shown above the whole app while nobody is working; the screen underneath
@@ -107,6 +110,29 @@ class LockOverlay extends StatelessWidget {
           topEnd: const LanguageSwitchButton(),
           child: child,
         );
+    // The quiet "Synapse team" entry (specs/016 US7): its session is kept in memory only, so
+    // nobody is added to the list above.
+    final TeamEnterCubit Function()? team = context.read<LockCubitFactory?>()?.createTeamEnter;
+    Widget teamLink() => team == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsetsDirectional.only(top: AppSizes.s16),
+            child: Center(
+              child: AppButton(
+                key: const ValueKey<String>('lock_team'),
+                label: AuthStrings.teamName.tr(),
+                variant: AppButtonVariant.ghost,
+                onPressed: state.busy
+                    ? null
+                    : () async {
+                        final CurrentMember? m = await showTeamEnterDialog(context, create: team);
+                        if (m != null && context.mounted) {
+                          context.read<SessionBloc>().add(Unlocked(m));
+                        }
+                      },
+              ),
+            ),
+          );
     Widget back() => people.isEmpty && state.step != LockStep.choosePin
         ? const SizedBox.shrink()
         : Padding(
@@ -128,10 +154,16 @@ class LockOverlay extends StatelessWidget {
           return frame(
             title: AuthStrings.signIn.tr(),
             intro: AuthStrings.lockSignInIntro.tr(),
-            child: CredentialsForm(
-              busy: state.busy,
-              failure: state.failure,
-              onSubmit: (String n, String p) => cubit.signIn(signInName: n, password: p),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                CredentialsForm(
+                  busy: state.busy,
+                  failure: state.failure,
+                  onSubmit: (String n, String p) => cubit.signIn(signInName: n, password: p),
+                ),
+                teamLink(),
+              ],
             ),
           );
         }
@@ -169,6 +201,7 @@ class LockOverlay extends StatelessWidget {
                 variant: AppButtonVariant.secondary,
                 onPressed: cubit.showSignIn,
               ),
+              teamLink(),
             ],
           ),
         );
@@ -247,6 +280,7 @@ class LockOverlay extends StatelessWidget {
                 onSubmit: (String n, String p) => cubit.signIn(signInName: n, password: p),
               ),
               back(),
+              teamLink(),
             ],
           ),
         );

@@ -181,11 +181,13 @@ import 'package:synapse/features/settings/presentation/manager/approval_policy_c
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/licence_page_cubit.dart';
+import 'package:synapse/features/settings/presentation/manager/messages_settings_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/money_settings_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/patient_lists_cubits.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/sign_out_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
+import 'package:synapse/features/settings/presentation/messages_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/money_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/patient_rules_page.dart';
 import 'package:synapse/features/settings/presentation/payers_page.dart';
@@ -812,6 +814,7 @@ abstract class AppRouter {
                       canViewAudit: lock && _can(c, Permission.adminViewAuditLog),
                       canBookingSettings: lock && _can(c, Permission.bookingSettings),
                       canExpenses: lock && _canExpenses(c),
+                      canMessages: lock && _canMessages(c),
                     );
                   },
                 ),
@@ -984,6 +987,32 @@ abstract class AppRouter {
                               ),
                           ],
                           child: const ClinicSettingsScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'messages',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_canMessages(c)) {
+                          return const NotFoundScreen();
+                        }
+                        final CurrentMember? member = lock ? _currentMember(c) : null;
+                        return BlocProvider<MessagesSettingsCubit>(
+                          create: (_) => MessagesSettingsCubit(
+                            member: member,
+                            watchConnectionUsecase: getIt(),
+                            watchNoticesUsecase: getIt(),
+                            saveLimitsUsecase: getIt(),
+                            setNoticesUsecase: getIt(),
+                            sendTestUsecase: getIt(),
+                            refreshHealthUsecase: getIt(),
+                          )..start(),
+                          child: const MessagesSettingsScreen(),
                         );
                       },
                     ),
@@ -2042,6 +2071,10 @@ abstract class AppRouter {
       _can(c, Permission.expensesManage) ||
       _can(c, Permission.cashOversee) ||
       _can(c, Permission.settingsClinic);
+
+  /// Settings › Messages: the connection and limits (`settings.clinic`) or my own notices (`inbox.view`).
+  static bool _canMessages(BuildContext c) =>
+      _can(c, Permission.settingsClinic) || _can(c, Permission.inboxView);
 
   static CurrentMember? _currentMember(BuildContext context) {
     final SessionState s = context.read<SessionBloc>().state;

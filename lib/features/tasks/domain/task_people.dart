@@ -14,14 +14,17 @@ class TaskRole extends Equatable {
 }
 
 class TaskMember extends Equatable {
-  const TaskMember({required this.id, required this.name, this.roleId});
+  const TaskMember({required this.id, required this.name, this.roleId, this.isSystem = false});
 
   final String id;
   final String name;
   final String? roleId;
 
+  /// The hidden "Synapse team" member (specs/016 US7): named in history, never offered as a choice.
+  final bool isSystem;
+
   @override
-  List<Object?> get props => <Object?>[id, name, roleId];
+  List<Object?> get props => <Object?>[id, name, roleId, isSystem];
 }
 
 /// A branch a task can be kept to.

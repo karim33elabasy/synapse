@@ -439,6 +439,28 @@ void main() {
       expect(await local.read('m1'), isNull);
     });
 
+    test('the Synapse team member is never saved on this PC (specs/016 US7)', () async {
+      const MemberModel team = MemberModel(
+        id: 'team',
+        displayName: 'Synapse',
+        signInName: 'synapse.a.b',
+        roleKey: RoleKey.synapseTeam,
+        isActive: true,
+        hasPin: false,
+        mustChangePassword: false,
+        permissions: <Permission>{Permission.settingsClinic},
+        isSystem: true,
+      );
+      // Written directly: no quick sign-in row.
+      await local.recordSignIn(team);
+      expect(await local.savedMemberIds(), isEmpty);
+      // Through the password form: refused, and its session is forgotten again.
+      remote.member = team;
+      expect(_left(await repo.signIn(params: params)), isA<WrongCredentialsFailure>());
+      expect(remote.log, contains('forget:team'));
+      expect(await local.read('team'), isNull);
+    });
+
     test('discardSignIn forgets the session and the row', () async {
       remote.member = _member();
       await repo.signIn(params: params);

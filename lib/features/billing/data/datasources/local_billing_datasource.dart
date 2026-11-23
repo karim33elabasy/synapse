@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
 import 'package:synapse/core/db/cols/billing_cols.dart';
@@ -445,7 +446,10 @@ class LocalBillingDatasource implements ArrivalHooks {
   }
 
   Stream<List<RoleMoney>> watchRolesMoney() => db
-      .watch("SELECT id, key, permissions, limits FROM ${Tables.roles} ORDER BY key DESC")
+      .watch(
+        'SELECT id, key, permissions, limits FROM ${Tables.roles} r '
+        'WHERE ${SystemMember.rolesSql('r')} ORDER BY key DESC',
+      )
       .map((List<DbRow> rows) {
         const List<String> keys = <String>[
           'visits.record',

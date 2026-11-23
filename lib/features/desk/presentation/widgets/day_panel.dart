@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
@@ -189,7 +190,7 @@ class MoneyCard extends StatelessWidget {
               children: <Widget>[
                 line(TodayStrings.moneyOpenedAt.tr(args: <String>[fmt(d.day.openingMinor)]), ''),
                 if (d.openedByName.isNotEmpty)
-                  line(CashStrings.reportOpenedBy.tr(), d.openedByName),
+                  line(CashStrings.reportOpenedBy.tr(), memberNameLabel(d.openedByName)),
                 line(TodayStrings.moneyCashIn.tr(), fmt(d.cashInMinor + d.cashOutMinor)),
                 for (final MethodTotal m in d.methods)
                   if (m.kind != 'cash')

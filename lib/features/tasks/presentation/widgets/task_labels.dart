@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/domain/task_people.dart';
@@ -16,7 +17,7 @@ String taskRoleLabel(TaskRole r) => switch (r.key) {
 /// Who a task or routine is for, in words, with its branch when the clinic has more than one.
 String taskForLabel(TaskBase t, TaskPeople people) {
   final String who = switch (t.assignTo) {
-    TaskAssign.member => people.memberName(t.memberId) ?? '—',
+    TaskAssign.member => memberNameLabelOrNull(people.memberName(t.memberId)) ?? '—',
     TaskAssign.role => people.role(t.roleId) == null ? '—' : taskRoleLabel(people.role(t.roleId)!),
     TaskAssign.branch => TaskStrings.forEveryone.tr(),
   };
@@ -39,7 +40,8 @@ class TaskFor {
     const TaskFor(TaskAssign.branch, null, ''),
     for (final TaskRole r in p.roles)
       if (r.id != p.reception?.id) TaskFor(TaskAssign.role, r.id, taskRoleLabel(r)),
-    for (final TaskMember m in p.members) TaskFor(TaskAssign.member, m.id, m.name),
+    for (final TaskMember m in p.members)
+      if (!m.isSystem) TaskFor(TaskAssign.member, m.id, m.name),
   ];
 
   String get text => assign == TaskAssign.branch ? TaskStrings.forEveryone.tr() : label;

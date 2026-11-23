@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/open_cash_day.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -142,9 +143,11 @@ class LocalCashDatasource implements OpenCashDay {
       <Object?>[view.day.branchId],
     );
     Future<String> member(String id) async =>
-        ((await db.getOptional('SELECT display_name FROM ${Tables.members} WHERE id = ?', <Object?>[
-              id,
-            ]))?['display_name']
+        ((await db.getOptional(
+              'SELECT ${SystemMember.nameSql('m')} AS display_name '
+              'FROM ${Tables.members} m WHERE m.id = ?',
+              <Object?>[id],
+            ))?['display_name']
             as String?) ??
         '';
     Object? money;

@@ -26,6 +26,7 @@ import 'package:synapse/features/desk/presentation/manager/duty_alerts_bridge.da
 import 'package:synapse/features/queue/presentation/manager/call_bar_cubit.dart';
 import 'package:synapse/features/reports/presentation/summary_alert.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
+import 'package:synapse/features/sign_in/presentation/manager/team_enter_cubit.dart';
 
 ApprovalAlertsBridge? _approvalAlerts;
 DutyAlertsBridge? _dutyAlerts;
@@ -159,6 +160,7 @@ class AppProviders extends StatelessWidget {
             onUnlocked: onUnlocked,
             signOutUsecase: getIt(),
           ),
+          createTeamEnter: () => TeamEnterCubit(listClinicsUsecase: getIt(), enterUsecase: getIt()),
         ),
         child: child,
       ),

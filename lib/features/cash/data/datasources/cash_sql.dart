@@ -1,3 +1,5 @@
+import 'package:synapse/core/auth/system_member.dart';
+
 /// The cash day arithmetic as SQL, the same on the PC as `v_cash_day` is on the server (specs/006 R3).
 abstract class CashSql {
   static const String _cashIn =
@@ -29,7 +31,7 @@ abstract class CashSql {
   static const String dayRows =
       'SELECT d.id, d.branch_id, d.cash_account_id, d.device_id, d.business_date, d.opening_minor, '
       'd.previous_closing_minor, d.opening_difference_reason, d.opened_by, d.opened_at, d.auto_opened, '
-      'dev.name AS device_name, dev.code AS device_code, mo.display_name AS opened_by_name, '
+      "dev.name AS device_name, dev.code AS device_code, (CASE WHEN COALESCE(mo.is_system, 0) = 1 THEN '${SystemMember.nameMarker}' ELSE mo.display_name END) AS opened_by_name, "
       'c.id AS closing_id, c.counted_minor, c.expected_minor AS closing_expected, c.difference_minor, '
       'c.difference_reason, c.method_totals, c.closed_by, c.closed_at, c.closed_elsewhere, '
       '$_cashIn AS cash_in, $_cashOut AS cash_out, $_transfers AS transfers, $_expenses AS expenses, '
@@ -61,7 +63,8 @@ abstract class CashSql {
 
   /// The day's drawer expenses with their category and who recorded them (closing sheet and report).
   static const String expensesOfDay =
-      'SELECT e.id, e.amount_minor, e.paid_to, e.reverses_expense_id, e.created_at, c.name_i18n, m.display_name '
+      'SELECT e.id, e.amount_minor, e.paid_to, e.reverses_expense_id, e.created_at, c.name_i18n, '
+      "(CASE WHEN COALESCE(m.is_system, 0) = 1 THEN '${SystemMember.nameMarker}' ELSE m.display_name END) AS display_name "
       'FROM expenses e LEFT JOIN expense_categories c ON c.id = e.category_id '
       'LEFT JOIN members m ON m.id = e.recorded_by WHERE e.cash_day_id = ? ORDER BY e.created_at';
 

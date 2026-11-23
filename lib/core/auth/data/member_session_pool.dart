@@ -40,6 +40,13 @@ class MemberSessionPool {
   Set<String> get pendingMemberIds => Set<String>.unmodifiable(_pending.keys);
 
   final Map<String, SupabaseClient> _clients = <String, SupabaseClient>{};
+
+  /// Members whose session lives in memory only (the hidden "Synapse team" member, specs/016 US7):
+  /// never written to the secure store, so it is gone when the app closes.
+  final Set<String> _inMemory = <String>{};
+
+  /// Whether [memberId]'s session is held in memory only.
+  bool isInMemory(String memberId) => _inMemory.contains(memberId);
   final Map<String, StreamSubscription<AuthState>> _subscriptions =
       <String, StreamSubscription<AuthState>>{};
 
@@ -175,6 +182,40 @@ class MemberSessionPool {
     return client;
   }
 
+  /// Holds a session the server handed over ([accessToken], [refreshToken]) for [memberId] in memory
+  /// only: nothing is written to the secure store, now or when the token is refreshed, so the session
+  /// ends with the app. Used for the "Synapse team" entry (specs/016 US7). Throws when the server
+  /// refuses the tokens; the caller maps the exception.
+  Future<SupabaseClient> adoptInMemory(
+    String memberId, {
+    required String accessToken,
+    required String refreshToken,
+  }) async {
+    final SupabaseClient client = _newClient();
+    final StreamSubscription<AuthState> sub = client.auth.onAuthStateChange.listen(
+      _onAuthStateChange(() => memberId),
+      onError: (Object _) {},
+    );
+    _inMemory.add(memberId);
+    try {
+      await client.auth.setSession(refreshToken, accessToken: accessToken);
+    } catch (_) {
+      _inMemory.remove(memberId);
+      await sub.cancel();
+      unawaited(client.dispose());
+      rethrow;
+    }
+    await _subscriptions.remove(memberId)?.cancel();
+    _pending.remove(memberId);
+    final SupabaseClient? previous = _clients[memberId];
+    if (previous != null) {
+      unawaited(previous.dispose());
+    }
+    _clients[memberId] = client;
+    _subscriptions[memberId] = sub;
+    return client;
+  }
+
   /// A working access token for [memberId], refreshed when it has expired; null when the member
   /// has no usable session on this PC. Throws when a refresh is refused (the caller decides).
   Future<String?> accessToken(String memberId) async {
@@ -195,12 +236,15 @@ class MemberSessionPool {
   /// Remove a member's client and subscription (sign-out / session lost).
   Future<void> remove(String memberId) async {
     _pending.remove(memberId);
+    final bool inMemory = _inMemory.remove(memberId);
     final SupabaseClient? client = _clients.remove(memberId);
     await _subscriptions.remove(memberId)?.cancel();
     if (client != null) {
       unawaited(client.dispose());
     }
-    await _secureStore.delete(AuthConstants.sessionKey(memberId));
+    if (!inMemory) {
+      await _secureStore.delete(AuthConstants.sessionKey(memberId));
+    }
   }
 
   /// Dispose the whole pool (app shutdown).
@@ -210,6 +254,7 @@ class MemberSessionPool {
     }
     _subscriptions.clear();
     _pending.clear();
+    _inMemory.clear();
     await _sessionLost.close();
     for (final SupabaseClient client in _clients.values) {
       unawaited(client.dispose());
@@ -259,7 +304,8 @@ class MemberSessionPool {
       final AuthChangeEvent event = data.event;
       if (event == AuthChangeEvent.tokenRefreshed || event == AuthChangeEvent.signedIn) {
         final Session? session = data.session;
-        if (session != null) {
+        // A session held in memory only is never written down (specs/016 US7).
+        if (session != null && !_inMemory.contains(memberId)) {
           // Save the refreshed session before anything else (research R3).
           unawaited(
             _secureStore.write(AuthConstants.sessionKey(memberId), jsonEncode(session.toJson())),

@@ -180,24 +180,31 @@ void main() {
     expect(remote.sent.last['role_key'], 'owner');
   });
 
-  test('the staff list is read from the synced members, with roles', () async {
-    await t.db.writeTransaction((DbTransaction tx) async {
-      await tx.executeLocal(
-        "INSERT INTO roles (id, key, name, is_system, permissions) VALUES ('r1', 'owner', 'owner', 1, '{}')",
+  test(
+    'the staff list is read from the synced members, with roles; the Synapse team is hidden',
+    () async {
+      await t.db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal(
+          "INSERT INTO roles (id, key, name, is_system, permissions) VALUES ('r1', 'owner', 'owner', 1, '{}')",
+        );
+        await tx.executeLocal(
+          "INSERT INTO members (id, role_id, display_name, sign_in_name, is_active, must_change_password) "
+          "VALUES ('m1', 'r1', 'Sara', 'sara', 1, 0), ('m2', 'r1', 'Old Staff', 'old.staff', 0, 1)",
+        );
+        await tx.executeLocal(
+          "INSERT INTO members (id, role_id, display_name, sign_in_name, is_active, is_system) "
+          "VALUES ('team', 'r1', 'Synapse', 'synapse.a.b', 1, 1)",
+        );
+      });
+      final List<MemberEntity> list = (await repo.watchStaff().first).getOrElse(
+        () => <MemberEntity>[],
       );
-      await tx.executeLocal(
-        "INSERT INTO members (id, role_id, display_name, sign_in_name, is_active, must_change_password) "
-        "VALUES ('m1', 'r1', 'Sara', 'sara', 1, 0), ('m2', 'r1', 'Old Staff', 'old.staff', 0, 1)",
-      );
-    });
-    final List<MemberEntity> list = (await repo.watchStaff().first).getOrElse(
-      () => <MemberEntity>[],
-    );
-    expect(list.map((MemberEntity m) => m.displayName), <String>['Sara', 'Old Staff']);
-    expect(list.first.roleKey, RoleKey.owner);
-    expect(list.last.isActive, isFalse);
-    expect(list.last.mustChangePassword, isTrue);
-  });
+      expect(list.map((MemberEntity m) => m.displayName), <String>['Sara', 'Old Staff']);
+      expect(list.first.roleKey, RoleKey.owner);
+      expect(list.last.isActive, isFalse);
+      expect(list.last.mustChangePassword, isTrue);
+    },
+  );
 
   group('clinic settings', () {
     late ClinicSettingsRepoImpl clinic;

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/task_strings.dart';
@@ -243,7 +244,7 @@ class _TasksScreenState extends State<TasksScreen> {
       TaskStatus.problem => (TaskStrings.statusProblem, AppTone.danger),
       TaskStatus.cancelled || TaskStatus.open => (TaskStrings.statusTakenOff, AppTone.neutral),
     };
-    final String who = s.people.memberName(t.doneBy) ?? '';
+    final String who = memberNameLabelOrNull(s.people.memberName(t.doneBy)) ?? '';
     final String when = t.doneAt == null
         ? _day(t.dueDate)
         : DateFormat.MMMEd(context.locale.toString()).add_jm().format(t.doneAt!.toLocal());

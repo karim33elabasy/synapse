@@ -60,6 +60,12 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
         signInName: params.signInName,
         password: params.password,
       );
+      if (member.isSystem) {
+        // The hidden "Synapse team" member enters only through its own link, in memory: nothing
+        // of it may stay on this PC (specs/016 US7).
+        await remote.forget(memberId: member.id);
+        throw const WrongCredentialsFailure();
+      }
       await local.recordSignIn(member);
       await _forgetOtherClinics(member);
       final String? deviceId = await local.registeredDeviceId();

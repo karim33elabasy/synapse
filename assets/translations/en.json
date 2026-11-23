@@ -700,6 +700,24 @@
       "password_saved": "Your new password is saved.",
       "leave_title": "Switch user or sign out",
       "leave_help": "Switch user: the next person types their own PIN. Sign out: your name leaves this PC's sign-in list."
+    },
+    "team": {
+      "name": "Synapse team",
+      "intro": "For the Synapse team only. Enter your e-mail and passcode, then choose the clinic.",
+      "email": "E-mail",
+      "passcode": "Passcode",
+      "fill": "Enter the e-mail and the passcode",
+      "continue": "Show clinics",
+      "choose_clinic": "Choose the clinic to enter",
+      "search": "Search clinics",
+      "no_clinics": "No clinic matches",
+      "enter": "Enter {}",
+      "wrong": "The e-mail or the passcode is not right.",
+      "wrong_left": "The e-mail or the passcode is not right. Tries left: {}.",
+      "locked": "Too many wrong tries. Try again at {}.",
+      "locked_soon": "Too many wrong tries. Try again in 15 minutes.",
+      "other_clinic": "This PC belongs to {}. Choose that clinic, or use a PC of the other clinic.",
+      "offline": "This needs the internet. Connect and try again."
     }
   },
   "devices": {
@@ -5892,7 +5910,17 @@
       "manual_limit": "Manual messages a day",
       "manual_limit_desc": "How many messages the team may send by hand from WhatsApp each day.",
       "manual_limit_tip": "Default 50. Too many messages from one phone can get it blocked.",
-      "notices": "Notices"
+      "notices": "Notices",
+      "home_desc": "WhatsApp connection, reply limit and your own notices.",
+      "reply_limit_range": "Enter minutes from 5 to 1440.",
+      "manual_limit_range": "Enter a number from 0 to 500.",
+      "saved": "Message settings saved",
+      "read_only": "Only members who may change the clinic's settings can change these.",
+      "not_available": "Not available yet. This comes in a coming update.",
+      "refreshed": "Connection details refreshed",
+      "test_to": "Send the test to",
+      "test_to_hint": "A WhatsApp number, with the country code",
+      "team_only": "Shown to the Synapse team only."
     },
     "keys": {
       "open_inbox": "Open the Inbox",

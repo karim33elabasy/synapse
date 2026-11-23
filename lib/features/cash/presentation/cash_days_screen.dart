@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -105,7 +106,7 @@ class _CashDaysScreenState extends State<CashDaysScreen> {
                           key: ValueKey<String>('cash_day_${v.day.id}'),
                           title:
                               '${v.day.businessDate} · ${v.deviceName}'
-                              '${v.openedByName.isEmpty ? '' : ' · ${v.openedByName}'}',
+                              '${v.openedByName.isEmpty ? '' : ' · ${memberNameLabel(v.openedByName)}'}',
                           subtitle: Text(
                             '${CashStrings.daysOpening.tr()} ${_fmt(v.day.openingMinor)} · '
                             '${CashStrings.reviewExpected.tr()} ${_fmt(v.day.closing?.expectedMinor ?? v.expectedMinor)}'

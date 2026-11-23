@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/error_strings.dart';
@@ -189,7 +190,7 @@ class _Row extends StatelessWidget {
                   Text(
                     <String>[
                       when,
-                      if ((entry.memberName ?? '').isNotEmpty) entry.memberName!,
+                      if ((entry.memberName ?? '').isNotEmpty) memberNameLabel(entry.memberName!),
                     ].join('  ·  '),
                     style: context.type.caption.copyWith(color: c.textSecondary),
                   ),

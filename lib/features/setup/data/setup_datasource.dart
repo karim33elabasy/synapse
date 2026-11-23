@@ -65,8 +65,8 @@ SELECT
      WHERE is_active = 1 AND deleted_at IS NULL AND kind <> 'cash'
        AND dest_account_id IS NULL) AS methods_no_dest,
   (SELECT COUNT(*) FROM ${Tables.members} m JOIN ${Tables.roles} r ON r.id = m.role_id
-     WHERE m.is_active = 1 AND $_deskRole) AS desk_members,
-  (SELECT COUNT(*) FROM ${Tables.members} WHERE is_active = 1) AS staff,
+     WHERE m.is_active = 1 AND COALESCE(m.is_system, 0) = 0 AND $_deskRole) AS desk_members,
+  (SELECT COUNT(*) FROM ${Tables.members} WHERE is_active = 1 AND COALESCE(is_system, 0) = 0) AS staff,
   (SELECT COUNT(*) FROM ${Tables.appointments} WHERE deleted_at IS NULL) AS bookings,
   ${_setting(dismissedKey)} AS dismissed,
   ${_setting(pageKey)} AS page,

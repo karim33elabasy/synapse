@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/permission_strings.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
 
@@ -24,6 +25,8 @@ const Map<String, String> _names = <String, String>{
   'branch_manager': PermissionStrings.roleNameBranchManager,
   'accountant': PermissionStrings.roleNameAccountant,
   'doctor': PermissionStrings.roleNameDoctor,
+  // The hidden role of the Synapse team (specs/016 US7); never offered, named where it shows.
+  'synapse_team': AuthStrings.teamName,
 };
 
 const Map<String, String> _lines = <String, String>{

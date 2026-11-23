@@ -99,7 +99,7 @@ class ApprovalsLocal {
   static const String _approverSql =
       'SELECT m.id, m.display_name, m.pin_hash, r.permissions, r.limits '
       'FROM ${Tables.members} m JOIN ${Tables.roles} r ON r.id = m.role_id '
-      'WHERE m.is_active = 1 AND r.deleted_at IS NULL';
+      'WHERE m.is_active = 1 AND r.deleted_at IS NULL AND COALESCE(m.is_system, 0) = 0';
 
   Future<Approver?> approver(String memberId) async {
     final DbRow? r = await db.getOptional('$_approverSql AND m.id = ?', <Object?>[memberId]);

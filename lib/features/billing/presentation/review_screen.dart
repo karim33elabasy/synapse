@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
@@ -132,7 +133,9 @@ class ReviewScreen extends StatelessWidget {
                                         MoneyFormat.amount(Money(f.amountMinor, cur)),
                                       DateFormat.yMMMd(lang).add_Hm().format(f.createdAt.toLocal()),
                                       if (f.memberName.isNotEmpty)
-                                        BillingStrings.reviewBy.tr(args: <String>[f.memberName]),
+                                        BillingStrings.reviewBy.tr(
+                                          args: <String>[memberNameLabel(f.memberName)],
+                                        ),
                                     ].where((String t) => t.isNotEmpty).join(' · '),
                                     style: context.type.body,
                                   ),

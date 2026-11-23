@@ -13,6 +13,7 @@ class CurrentMember extends Equatable {
     required this.permissions,
     this.limits = const RoleLimits(),
     this.doctorId,
+    this.isSystem = false,
   });
 
   final String memberId;
@@ -23,6 +24,10 @@ class CurrentMember extends Equatable {
 
   /// The doctor this member is, when linked (slice 010).
   final String? doctorId;
+
+  /// The hidden "Synapse team" member (specs/016 US7). Its session lives in memory only: it is
+  /// never on the lock screen's list, and locking the PC ends its work on screen.
+  final bool isSystem;
 
   bool can(Permission p) => permissions.contains(p);
 
@@ -37,5 +42,6 @@ class CurrentMember extends Equatable {
     permissions,
     limits,
     doctorId,
+    isSystem,
   ];
 }

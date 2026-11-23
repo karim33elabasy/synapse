@@ -46,6 +46,37 @@ void main() {
   }
 
   blocTest<SessionBloc, SessionState>(
+    'the Synapse team works without being in the list; locking leaves it off the lock screen',
+    build: build,
+    act: (SessionBloc b) async {
+      b.add(const Started());
+      await Future<void>.delayed(Duration.zero);
+      repo.emit(<SignedInMemberEntity>[]);
+      await Future<void>.delayed(Duration.zero);
+      b.add(
+        const Unlocked(
+          CurrentMember(
+            memberId: 'team',
+            displayName: 'Synapse',
+            roleKey: RoleKey.synapseTeam,
+            permissions: <Permission>{Permission.settingsClinic},
+            isSystem: true,
+          ),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      repo.emit(<SignedInMemberEntity>[_p('mona')]);
+      await Future<void>.delayed(Duration.zero);
+      b.add(const LockRequested());
+    },
+    expect: () => <Matcher>[
+      isA<SessionNoMember>(),
+      isA<SessionUnlocked>(),
+      isA<SessionLocked>().having((SessionLocked s) => s.lastMemberId, 'lastMemberId', 'mona'),
+    ],
+  );
+
+  blocTest<SessionBloc, SessionState>(
     'Started with nobody signed in -> NoMember',
     build: build,
     act: (SessionBloc b) async {

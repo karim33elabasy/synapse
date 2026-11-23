@@ -1,3 +1,4 @@
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/tables.dart';
 
 /// The queue queries (specs/004 T038).
@@ -48,7 +49,7 @@ LEFT JOIN ${Tables.doctors} cf ON cf.id = t.covered_for_doctor_id
   static const String moves =
       '''
 SELECT m.id, m.ticket_id, m.action, m.reason_code, m.reason_text, m.moved_by, m.at, m.undoes,
-       t.ticket_no, c.full_name AS patient_name, mem.display_name AS moved_by_name
+       t.ticket_no, c.full_name AS patient_name, (CASE WHEN COALESCE(mem.is_system, 0) = 1 THEN '${SystemMember.nameMarker}' ELSE mem.display_name END) AS moved_by_name
 FROM ${Tables.queueMoves} m
 JOIN ${Tables.queueTickets} t ON t.id = m.ticket_id
 LEFT JOIN ${Tables.contacts} c ON c.id = t.contact_id

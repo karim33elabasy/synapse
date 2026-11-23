@@ -16,6 +16,7 @@ class MemberEntity extends Equatable {
     this.roleId,
     this.roleName,
     this.doctorId,
+    this.isSystem = false,
   });
 
   final String id;
@@ -38,6 +39,9 @@ class MemberEntity extends Equatable {
   /// The doctor this member is (slice 010): a Doctor sign-in sees only that doctor's room.
   final String? doctorId;
 
+  /// The hidden "Synapse team" member (specs/016 US7): kept in memory only, never listed.
+  final bool isSystem;
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -51,5 +55,6 @@ class MemberEntity extends Equatable {
     roleId,
     roleName,
     doctorId,
+    isSystem,
   ];
 }

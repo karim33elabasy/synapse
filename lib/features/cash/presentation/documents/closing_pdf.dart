@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
@@ -91,8 +92,8 @@ abstract class ClosingPdf {
             pw.SizedBox(height: 4),
             row(CashStrings.reportPc.tr(), v.deviceName),
             row(CashStrings.reportDate.tr(), v.day.businessDate),
-            row(CashStrings.reportOpenedBy.tr(), r.openedByName),
-            if (c != null) row(CashStrings.reportClosedBy.tr(), r.closedByName),
+            row(CashStrings.reportOpenedBy.tr(), memberNameLabel(r.openedByName)),
+            if (c != null) row(CashStrings.reportClosedBy.tr(), memberNameLabel(r.closedByName)),
             if (c != null && c.closedElsewhere)
               pw.Text(CashStrings.reportElsewhere.tr(), style: const PdfStyle(fontSize: 9)),
             pw.SizedBox(height: 8),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:powersync/powersync.dart' show CrudEntry, UpdateType;
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -100,7 +101,7 @@ class SyncIssuesStore {
       'SELECT i.id AS id, i.kind AS kind, i.reason_code AS reason_code, '
       'i.server_code AS server_code, i.entries AS entries, i.member_id AS member_id, '
       'i.made_at AS made_at, i.summary AS summary, i.status AS status, '
-      'i.attempts AS attempts, COALESCE(m.display_name, s.display_name) AS member_name '
+      "i.attempts AS attempts, COALESCE((CASE WHEN COALESCE(m.is_system, 0) = 1 THEN '${SystemMember.nameMarker}' ELSE m.display_name END), s.display_name) AS member_name "
       'FROM ${Tables.syncIssues} i '
       'LEFT JOIN ${Tables.members} m ON m.id = i.member_id '
       'LEFT JOIN ${Tables.memberSessions} s ON s.id = i.member_id ';

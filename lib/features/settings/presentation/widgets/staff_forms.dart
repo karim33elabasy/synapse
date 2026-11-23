@@ -17,8 +17,11 @@ import 'package:synapse/core/widgets/app_password_field.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 
-String roleLabel(RoleKey r) =>
-    (r == RoleKey.owner ? StaffStrings.roleOwner : StaffStrings.roleReceptionist).tr();
+String roleLabel(RoleKey r) => switch (r) {
+  RoleKey.owner => StaffStrings.roleOwner,
+  RoleKey.receptionist => StaffStrings.roleReceptionist,
+  RoleKey.synapseTeam => AuthStrings.teamName,
+}.tr();
 
 /// The member's role as shown in lists: a custom role by its name, a preset translated.
 String memberRoleLabel(MemberEntity m) =>
@@ -41,7 +44,8 @@ class RolePicker extends StatelessWidget {
       value: value,
       onChanged: onChanged,
       segments: <AppSegment<RoleKey>>[
-        for (final RoleKey r in RoleKey.values) AppSegment<RoleKey>(value: r, label: roleLabel(r)),
+        for (final RoleKey r in RoleKey.values)
+          if (r.assignable) AppSegment<RoleKey>(value: r, label: roleLabel(r)),
       ],
     );
   }

@@ -1,3 +1,4 @@
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 
@@ -58,6 +59,6 @@ abstract class BillingSql {
       "WHEN 'payments' THEN (SELECT amount_minor FROM ${Tables.payments} WHERE id = f.entity_id) "
       "WHEN 'cash_day_closings' THEN (SELECT difference_minor FROM ${Tables.cashDayClosings} WHERE id = f.entity_id) "
       "WHEN 'cash_transfers' THEN (SELECT amount_minor FROM ${Tables.cashTransfers} WHERE id = f.entity_id) ELSE 0 END AS amount_minor, "
-      "(SELECT display_name FROM ${Tables.members} WHERE id = json_extract(f.details, '\$.member_id')) AS by_name "
+      "(SELECT (CASE WHEN COALESCE(bm.is_system, 0) = 1 THEN '${SystemMember.nameMarker}' ELSE bm.display_name END) FROM ${Tables.members} bm WHERE bm.id = json_extract(f.details, '\$.member_id')) AS by_name "
       'FROM ${Tables.reviewFlags} f ORDER BY (f.status = \'open\') DESC, f.created_at DESC';
 }

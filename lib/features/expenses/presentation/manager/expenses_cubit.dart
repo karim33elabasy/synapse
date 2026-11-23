@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
@@ -230,7 +231,7 @@ class ExpensesCubit extends Cubit<ExpensesState> {
         final Map<String, String> people = <String, String>{...state.people};
         for (final Expense e in list) {
           if (e.recordedByName.isNotEmpty) {
-            people[e.recordedBy] = e.recordedByName;
+            people[e.recordedBy] = memberNameLabel(e.recordedByName);
           }
         }
         _emit(state.copyWith(expenses: list, people: people, loaded: true, clearFailure: true));

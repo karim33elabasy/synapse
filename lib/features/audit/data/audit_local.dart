@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/audit/domain/audit_entry.dart';
@@ -33,7 +34,7 @@ class AuditLocal {
     args.add(f.limit);
     final String sql =
         'SELECT a.id, a.action, a.at, a.entity, a.entity_id, a.reason, a.diff, '
-        'm.display_name AS member_name '
+        '${SystemMember.nameSql('m')} AS member_name '
         'FROM ${Tables.auditLog} a LEFT JOIN ${Tables.members} m ON m.id = a.actor_member_id '
         'WHERE $where ORDER BY a.at DESC LIMIT ?';
     return db.watch(sql, parameters: args).map((List<DbRow> rows) => rows.map(parse).toList());
@@ -42,7 +43,8 @@ class AuditLocal {
   /// Members that can be picked in the "Who" filter.
   Future<List<({String id, String name})>> members() async {
     final List<DbRow> rows = await db.getAll(
-      'SELECT id, display_name FROM ${Tables.members} ORDER BY display_name COLLATE NOCASE',
+      'SELECT id, display_name FROM ${Tables.members} m WHERE ${SystemMember.staffOnlySql('m')} '
+      'ORDER BY display_name COLLATE NOCASE',
     );
     return rows
         .map((DbRow r) => (id: r['id']! as String, name: (r['display_name'] ?? '') as String))

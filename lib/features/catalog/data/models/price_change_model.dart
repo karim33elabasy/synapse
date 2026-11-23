@@ -1,13 +1,15 @@
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 
 /// A row of the price history, with the name of the member who made the change.
 abstract class PriceChangeModel {
-  static const String historySql = '''
+  static const String historySql =
+      '''
 SELECT pc.id AS id, pc.item_id AS item_id, pc.scope AS scope, pc.old_minor AS old_minor,
   pc.new_minor AS new_minor, pc.currency AS currency, pc.bulk_id AS bulk_id, pc.note AS note,
-  pc.changed_at AS changed_at, m.display_name AS changed_by
+  pc.changed_at AS changed_at, (CASE WHEN COALESCE(m.is_system, 0) = 1 THEN '${SystemMember.nameMarker}' ELSE m.display_name END) AS changed_by
 FROM price_changes pc
 LEFT JOIN members m ON m.id = pc.updated_by
 WHERE pc.item_id = ?

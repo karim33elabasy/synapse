@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -46,7 +47,7 @@ class ExpenseRow extends StatelessWidget {
     ].join(' · ');
     final String meta = <String>[
       if (accountName.isNotEmpty) accountName,
-      if (e.recordedByName.isNotEmpty) e.recordedByName,
+      if (e.recordedByName.isNotEmpty) memberNameLabel(e.recordedByName),
       when,
     ].join(' · ');
     final String paidTo = (e.paidTo ?? '').trim();

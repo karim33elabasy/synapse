@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -51,6 +52,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
             'm.pin_hash AS pin_hash, '
             'm.must_change_password AS must_change, m.is_active AS is_active, m.gender AS gender '
             'FROM ${Tables.members} m LEFT JOIN ${Tables.roles} r ON r.id = m.role_id '
+            'WHERE ${SystemMember.staffOnlySql('m')} '
             'ORDER BY m.is_active DESC, m.display_name',
           )
           .map(

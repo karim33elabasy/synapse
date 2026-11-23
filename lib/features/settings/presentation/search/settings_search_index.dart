@@ -8,6 +8,7 @@ import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
@@ -255,6 +256,13 @@ abstract class SettingsSearchIndex {
       labelKey: _clinic,
       access: SettingsSearchAccess.clinic,
       keywords: <String>['عيادة', 'clinic'],
+    ),
+    SettingsSearchEntry(
+      id: 'messages',
+      route: AppRoutes.messagesSettings,
+      labelKey: InboxStrings.settingsTitle,
+      access: SettingsSearchAccess.clinic,
+      keywords: <String>['رسائل', 'رسايل', 'واتساب', 'whatsapp', 'messages'],
     ),
     SettingsSearchEntry(
       id: 'review',

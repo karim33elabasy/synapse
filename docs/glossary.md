@@ -4842,3 +4842,29 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tags.system.waiting_for_reply_why` | آخر رسالة منه لسه ملهاش رد | Their last message has no answer yet |
 | `tags.system.temperature_why` | بيمشي مع الحرارة | Follows the temperature |
 | `tags.system.engagement_why` | بيمشي مع اللي الشخص بيعمله مع رسايلنا | Follows what the person does with our messages |
+| `auth.team.name` | فريق Synapse | Synapse team |
+| `auth.team.intro` | لفريق Synapse بس. اكتبي الإيميل والرمز، وبعدين اختاري العيادة. | For the Synapse team only. Enter your e-mail and passcode, then choose the clinic. |
+| `auth.team.email` | الإيميل | E-mail |
+| `auth.team.passcode` | الرمز | Passcode |
+| `auth.team.fill` | اكتبي الإيميل والرمز | Enter the e-mail and the passcode |
+| `auth.team.continue` | اعرض العيادات | Show clinics |
+| `auth.team.choose_clinic` | اختاري العيادة اللي هتدخليها | Choose the clinic to enter |
+| `auth.team.search` | دوّري على عيادة | Search clinics |
+| `auth.team.no_clinics` | مفيش عيادة بالاسم ده | No clinic matches |
+| `auth.team.enter` | ادخل {} | Enter {} |
+| `auth.team.wrong` | الإيميل أو الرمز مش صح. | The e-mail or the passcode is not right. |
+| `auth.team.wrong_left` | الإيميل أو الرمز مش صح. المحاولات الباقية: {}. | The e-mail or the passcode is not right. Tries left: {}. |
+| `auth.team.locked` | محاولات غلط كتير. جرّبي تاني الساعة {}. | Too many wrong tries. Try again at {}. |
+| `auth.team.locked_soon` | محاولات غلط كتير. جرّبي تاني بعد ربع ساعة. | Too many wrong tries. Try again in 15 minutes. |
+| `auth.team.other_clinic` | الجهاز ده تبع {}. اختاري العيادة دي، أو استخدمي جهاز من العيادة التانية. | This PC belongs to {}. Choose that clinic, or use a PC of the other clinic. |
+| `auth.team.offline` | ده محتاج نت. وصّلي النت وجرّبي تاني. | This needs the internet. Connect and try again. |
+| `inbox.settings.home_desc` | ربط واتساب، وحد الرد، وتنبيهاتك. | WhatsApp connection, reply limit and your own notices. |
+| `inbox.settings.reply_limit_range` | اكتبي دقايق من 5 لـ 1440. | Enter minutes from 5 to 1440. |
+| `inbox.settings.manual_limit_range` | اكتبي رقم من 0 لـ 500. | Enter a number from 0 to 500. |
+| `inbox.settings.saved` | إعدادات الرسايل اتحفظت | Message settings saved |
+| `inbox.settings.read_only` | اللي يقدر يغيّر إعدادات العيادة بس هو اللي يغيّر دول. | Only members who may change the clinic's settings can change these. |
+| `inbox.settings.not_available` | لسه مش متاح. هييجي في تحديث جاي. | Not available yet. This comes in a coming update. |
+| `inbox.settings.refreshed` | بيانات الربط اتحدّثت | Connection details refreshed |
+| `inbox.settings.test_to` | ابعتي الاختبار لـ | Send the test to |
+| `inbox.settings.test_to_hint` | رقم واتساب، بكود الدولة | A WhatsApp number, with the country code |
+| `inbox.settings.team_only` | بيظهر لفريق Synapse بس. | Shown to the Synapse team only. |

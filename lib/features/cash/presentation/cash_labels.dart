@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
@@ -64,6 +65,6 @@ String kindLabel(String kind) {
 String dayExpenseText(DayExpense e, String languageCode) => <String>[
   e.category(languageCode),
   if ((e.paidTo ?? '').trim().isNotEmpty) e.paidTo!.trim(),
-  if (e.recordedBy.isNotEmpty) e.recordedBy,
+  if (e.recordedBy.isNotEmpty) memberNameLabel(e.recordedBy),
   if (e.isReversal) ExpenseStrings.closingReversal.tr(),
 ].join(' · ');

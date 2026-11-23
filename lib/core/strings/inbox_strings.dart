@@ -151,7 +151,8 @@ abstract class InboxStrings {
   static const String personDoNotMessageTitle = 'inbox.person.do_not_message_title';
   static const String personDoNotMessageReason = 'inbox.person.do_not_message_reason';
   static const String personDoNotMessageReasonHint = 'inbox.person.do_not_message_reason_hint';
-  static const String personDoNotMessageReasonMissing = 'inbox.person.do_not_message_reason_missing';
+  static const String personDoNotMessageReasonMissing =
+      'inbox.person.do_not_message_reason_missing';
   static const String personDoNotMessageSave = 'inbox.person.do_not_message_save';
   static const String personDoNotMessageOff = 'inbox.person.do_not_message_off';
   static const String whatsappTitle = 'inbox.whatsapp.title';
@@ -282,4 +283,14 @@ abstract class InboxStrings {
   static const String keysSendLine = 'inbox.keys.send_line';
   static const String keysBook = 'inbox.keys.book';
   static const String keysClose = 'inbox.keys.close';
+  static const String settingsHomeDesc = 'inbox.settings.home_desc';
+  static const String settingsReplyLimitRange = 'inbox.settings.reply_limit_range';
+  static const String settingsManualLimitRange = 'inbox.settings.manual_limit_range';
+  static const String settingsSaved = 'inbox.settings.saved';
+  static const String settingsReadOnly = 'inbox.settings.read_only';
+  static const String settingsNotAvailable = 'inbox.settings.not_available';
+  static const String settingsRefreshed = 'inbox.settings.refreshed';
+  static const String settingsTestTo = 'inbox.settings.test_to';
+  static const String settingsTestToHint = 'inbox.settings.test_to_hint';
+  static const String settingsTeamOnly = 'inbox.settings.team_only';
 }

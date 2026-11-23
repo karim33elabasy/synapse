@@ -188,6 +188,7 @@ const Schema appSchema = Schema(<Table>[
     Column.text(MembersCols.helpMode),
     Column.integer(MembersCols.helpDays),
     Column.text(MembersCols.helpLastDay),
+    Column.integer(MembersCols.isSystem),
   ]),
   Table(Tables.devices, <Column>[
     Column.text(CommonCols.orgId),

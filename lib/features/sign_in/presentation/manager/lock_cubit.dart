@@ -11,6 +11,7 @@ import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/sign_in/presentation/manager/team_enter_cubit.dart';
 
 /// Where the lock screen is.
 enum LockStep {
@@ -347,7 +348,10 @@ class LockCubit extends Cubit<LockScreenState> {
 
 /// Creates the lock cubit. Provided by `AppProviders` (composition root).
 class LockCubitFactory {
-  const LockCubitFactory(this.create);
+  const LockCubitFactory(this.create, {this.createTeamEnter});
 
   final LockCubit Function(void Function(CurrentMember member) onUnlocked) create;
+
+  /// The "Synapse team" entry (specs/016 US7); null hides its link.
+  final TeamEnterCubit Function()? createTeamEnter;
 }

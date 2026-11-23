@@ -194,6 +194,16 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
     if (current is SessionUnlocked) {
       _memberSub?.cancel();
       onMemberChanged?.call(null);
+      if (current.member.isSystem) {
+        // The Synapse team is never on the lock screen's list (specs/016 US7): it enters again
+        // through its own link.
+        emit(
+          _members.isEmpty
+              ? const SessionNoMember()
+              : SessionLocked(lastMemberId: _members.first.memberId, members: _members),
+        );
+        return;
+      }
       emit(SessionLocked(lastMemberId: current.member.memberId, members: _members));
     }
   }
@@ -211,6 +221,11 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
   void _applyMembers(List<SignedInMemberEntity> members, Emitter<SessionState> emit) {
     _members = members;
     final SessionState current = state;
+    if (current is SessionUnlocked && current.member.isSystem) {
+      // The Synapse team works from memory and is never in the saved list: changes to the list
+      // do not lock it out.
+      return;
+    }
     if (members.isEmpty) {
       onMemberChanged?.call(null);
       emit(const SessionNoMember());

@@ -5,6 +5,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
+import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_repo.dart';
 import 'package:synapse/features/reports/data/report_row_reader.dart';
@@ -55,8 +56,11 @@ class LocalReportsDatasource implements ReportSource {
         (DbRow r) => Rows.label(r['name'], r['name_i18n'], key: ReportStrings.noCategory),
       ),
       members: await read(
-        'SELECT id, display_name FROM ${Tables.members}',
-        (DbRow r) => ReportLabel.text(Rows.s(r['display_name'])),
+        'SELECT id, display_name, is_system FROM ${Tables.members}',
+        // The hidden member reads "Synapse team" (specs/016 US7).
+        (DbRow r) => r['is_system'] == 1
+            ? const ReportLabel.key(AuthStrings.teamName)
+            : ReportLabel.text(Rows.s(r['display_name'])),
       ),
     );
   }
@@ -319,7 +323,10 @@ class LocalReportsDatasource implements ReportSource {
         'SELECT id FROM ${Tables.doctors} WHERE deleted_at IS NULL AND is_active IS NOT 0 ORDER BY name',
         n.doctors,
       ),
-      members: await of('SELECT id FROM ${Tables.members} ORDER BY display_name', n.members),
+      members: await of(
+        'SELECT id FROM ${Tables.members} WHERE COALESCE(is_system, 0) = 0 ORDER BY display_name',
+        n.members,
+      ),
       actions: <String>[
         for (final DbRow r in await db.getAll(
           'SELECT DISTINCT action FROM ${Tables.auditLog} ORDER BY action',

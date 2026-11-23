@@ -94,4 +94,20 @@ abstract class AuthStrings {
   static const String panelPasswordSaved = 'auth.panel.password_saved';
   static const String panelLeaveTitle = 'auth.panel.leave_title';
   static const String panelLeaveHelp = 'auth.panel.leave_help';
+  static const String teamName = 'auth.team.name';
+  static const String teamIntro = 'auth.team.intro';
+  static const String teamEmail = 'auth.team.email';
+  static const String teamPasscode = 'auth.team.passcode';
+  static const String teamFill = 'auth.team.fill';
+  static const String teamContinue = 'auth.team.continue';
+  static const String teamChooseClinic = 'auth.team.choose_clinic';
+  static const String teamSearch = 'auth.team.search';
+  static const String teamNoClinics = 'auth.team.no_clinics';
+  static const String teamEnter = 'auth.team.enter';
+  static const String teamWrong = 'auth.team.wrong';
+  static const String teamWrongLeft = 'auth.team.wrong_left';
+  static const String teamLocked = 'auth.team.locked';
+  static const String teamLockedSoon = 'auth.team.locked_soon';
+  static const String teamOtherClinic = 'auth.team.other_clinic';
+  static const String teamOffline = 'auth.team.offline';
 }

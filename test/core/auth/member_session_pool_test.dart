@@ -375,6 +375,35 @@ void main() {
     });
   });
 
+  group('adoptInMemory (the Synapse team, specs/016 US7)', () {
+    test('holds the session but never writes it, not even after a refresh', () async {
+      pool = MemberSessionPool(
+        secureStore: store,
+        supabaseUrl: 'u',
+        supabaseAnonKey: 'k',
+        clientFactory: (String url, String key) {
+          final _Fake f = _Fake();
+          when(
+            () => f.auth.setSession(any(), accessToken: any(named: 'accessToken')),
+          ).thenAnswer((_) async => AuthResponse(session: _session('t1')));
+          made.add(f);
+          return f.client;
+        },
+      );
+      await pool.adoptInMemory('team', accessToken: 't1', refreshToken: 'r1');
+      final _Fake f = made.single;
+      f.events.add(AuthState(AuthChangeEvent.signedIn, _session('t1')));
+      f.events.add(AuthState(AuthChangeEvent.tokenRefreshed, _session('t2')));
+      await settle();
+      expect(pool.clientFor('team'), same(f.client));
+      expect(pool.isInMemory('team'), isTrue);
+      expect(await store.readAll(AuthConstants.sessionKeyPrefix), isEmpty);
+      await pool.remove('team');
+      expect(pool.clientFor('team'), isNull);
+      expect(pool.isInMemory('team'), isFalse);
+    });
+  });
+
   group('remove', () {
     test('deletes the key and the client without reporting a loss', () async {
       await store.write(AuthConstants.sessionKey('m1'), _saved('a'));

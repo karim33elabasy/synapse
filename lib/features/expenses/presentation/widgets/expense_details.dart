@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -91,7 +92,10 @@ class ExpenseDetails extends StatelessWidget {
               label: ExpenseStrings.detailsTime.tr(),
               value: intl.DateFormat.yMMMd(lang).add_jm().format(e.createdAt.toLocal()),
             ),
-            AppInfoRow(label: ExpenseStrings.listRecordedBy.tr(), value: text(e.recordedByName)),
+            AppInfoRow(
+              label: ExpenseStrings.listRecordedBy.tr(),
+              value: text(memberNameLabel(e.recordedByName)),
+            ),
             if (s.branches.length > 1)
               AppInfoRow(
                 label: ExpenseStrings.listBranch.tr(),

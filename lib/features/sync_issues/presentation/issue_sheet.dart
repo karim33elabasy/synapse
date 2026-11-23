@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
@@ -158,7 +159,7 @@ class _IssueBodyState extends State<_IssueBody> {
             label: SyncStrings.sheetWho.tr(),
             value: (issue.memberName ?? '').isEmpty
                 ? SyncStrings.sheetSomeone.tr()
-                : issue.memberName!,
+                : memberNameLabel(issue.memberName!),
           ),
           AppInfoRow(
             label: SyncStrings.sheetWhen.tr(),

@@ -113,6 +113,9 @@ abstract class AppRoutes {
   static const String staff = '/settings/staff';
   static const String clinicSettings = '/settings/clinic';
 
+  /// Settings › Messages: the WhatsApp connection, the reply limits and my own notices (specs/016).
+  static const String messagesSettings = '/settings/messages';
+
   /// Staff tasks and daily routines (tasks.manage).
   static const String tasks = '/tasks';
   static const String syncAttention = '/sync/attention';

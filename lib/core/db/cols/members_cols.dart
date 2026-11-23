@@ -20,4 +20,8 @@ abstract class MembersCols {
   /// Sign-in days counted for the automatic Help switch, and the last one counted.
   static const String helpDays = 'help_days';
   static const String helpLastDay = 'help_last_day';
+
+  /// The hidden "Synapse team" member of the clinic (specs/016 US7): never listed with the staff,
+  /// never saved for quick sign-in, shown as "Synapse team" in history.
+  static const String isSystem = 'is_system';
 }

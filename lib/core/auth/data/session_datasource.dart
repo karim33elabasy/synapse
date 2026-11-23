@@ -69,7 +69,8 @@ abstract class MainSessionDatasource {
   /// The device id of this PC, or null when it is not registered yet.
   Future<String?> registeredDeviceId();
 
-  /// Records that [member] signed in here: a fresh row with no failed PINs and no block.
+  /// Records that [member] signed in here: a fresh row with no failed PINs and no block. The
+  /// hidden "Synapse team" member is never recorded (specs/016 US7): its session lives in memory.
   Future<void> recordSignIn(MemberModel member);
 
   Future<void> removeSignIn(String memberId);
@@ -199,9 +200,12 @@ LEFT JOIN roles r ON r.id = m.role_id
   }
 
   @override
-  Future<void> recordSignIn(MemberModel member) {
+  Future<void> recordSignIn(MemberModel member) async {
+    if (member.isSystem) {
+      return;
+    }
     final String now = clock.now().toUtc().toIso8601String();
-    return db.writeTransaction((DbTransaction tx) async {
+    await db.writeTransaction((DbTransaction tx) async {
       await tx.executeLocal('DELETE FROM ${Tables.memberSessions} WHERE id = ?', <Object?>[
         member.id,
       ]);
@@ -259,6 +263,7 @@ LEFT JOIN roles r ON r.id = m.role_id
     return db
         .watch(
           '$_select WHERE (CASE WHEN m.id IS NOT NULL THEN m.is_active ELSE 1 END) = 1 '
+          'AND COALESCE(m.is_system, 0) = 0 '
           'AND $_thisClinic ORDER BY s.last_unlock_at DESC',
         )
         .map((List<DbRow> rows) => rows.map(_row).toList());

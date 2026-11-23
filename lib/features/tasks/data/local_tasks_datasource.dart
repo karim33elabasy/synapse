@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
@@ -45,13 +46,13 @@ class LocalTasksDatasource {
   Stream<TaskPeople> watchPeople() {
     return db
         .watch(
-          'SELECT r.id, r.key, r.name, NULL AS role_id, 0 AS is_member FROM ${Tables.roles} r '
-          'WHERE r.deleted_at IS NULL '
+          'SELECT r.id, r.key, r.name, NULL AS role_id, 0 AS is_member, 0 AS is_system '
+          'FROM ${Tables.roles} r WHERE r.deleted_at IS NULL AND ${SystemMember.rolesSql('r')} '
           'UNION ALL '
-          'SELECT m.id, NULL, m.display_name, m.role_id, 1 FROM ${Tables.members} m '
-          'WHERE m.is_active = 1 '
+          'SELECT m.id, NULL, ${SystemMember.nameSql('m')}, m.role_id, 1, COALESCE(m.is_system, 0) '
+          'FROM ${Tables.members} m WHERE m.is_active = 1 '
           'UNION ALL '
-          'SELECT b.id, NULL, b.name, NULL, 2 FROM ${Tables.branches} b WHERE b.is_active = 1',
+          'SELECT b.id, NULL, b.name, NULL, 2, 0 FROM ${Tables.branches} b WHERE b.is_active = 1',
         )
         .map((List<DbRow> rows) {
           final List<TaskRole> roles = <TaskRole>[];
@@ -63,7 +64,14 @@ class LocalTasksDatasource {
             if (r['is_member'] == 2) {
               branches.add(TaskBranch(id: id, name: name));
             } else if (r['is_member'] == 1) {
-              members.add(TaskMember(id: id, name: name, roleId: r['role_id'] as String?));
+              members.add(
+                TaskMember(
+                  id: id,
+                  name: name,
+                  roleId: r['role_id'] as String?,
+                  isSystem: r['is_system'] == 1,
+                ),
+              );
             } else {
               roles.add(TaskRole(id: id, key: r['key'] as String?, name: name));
             }

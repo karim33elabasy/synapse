@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/expenses_cols.dart';
@@ -142,7 +143,7 @@ class LocalExpensesDatasource {
   // ---- expenses -----------------------------------------------------------------------------
 
   static const String _expenseSelect =
-      'SELECT e.*, m.display_name AS recorded_by_name, '
+      "SELECT e.*, (CASE WHEN COALESCE(m.is_system, 0) = 1 THEN '${SystemMember.nameMarker}' ELSE m.display_name END) AS recorded_by_name, "
       '(SELECT r.id FROM expenses r WHERE r.reverses_expense_id = e.id LIMIT 1) AS reversed_by, '
       '(SELECT COUNT(*) FROM upload_queue q WHERE q.entity_id = e.id) AS photo_waiting, '
       "EXISTS (SELECT 1 FROM ${Tables.reviewFlags} f WHERE f.entity = 'expenses' AND f.entity_id = e.id "

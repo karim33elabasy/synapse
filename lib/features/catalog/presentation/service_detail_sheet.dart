@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -207,7 +208,7 @@ class _HistoryRow extends StatelessWidget {
     final String when = intl.DateFormat.yMMMd(
       context.locale.languageCode,
     ).add_jm().format(change.changedAt.toLocal());
-    final String who = (change.changedByName ?? '').trim();
+    final String who = memberNameLabel((change.changedByName ?? '').trim());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[

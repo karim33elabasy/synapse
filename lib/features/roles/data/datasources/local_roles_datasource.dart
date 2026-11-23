@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:synapse/core/auth/domain/entities/branch_entity.dart';
 import 'package:synapse/core/auth/domain/entities/role_limits.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/roles/domain/entities/role.dart';
@@ -12,11 +13,12 @@ class LocalRolesDatasource {
 
   final AppDatabase db;
 
-  static const String _sql =
+  static final String _sql =
       'SELECT r.id, r.key, r.name, r.is_system, r.permissions, r.limits, r.copied_from, '
       '(SELECT c.name FROM ${Tables.roles} c WHERE c.id = r.copied_from) AS copied_from_name, '
-      '(SELECT COUNT(*) FROM ${Tables.members} m WHERE m.role_id = r.id AND m.is_active = 1) AS member_count '
-      'FROM ${Tables.roles} r WHERE r.deleted_at IS NULL '
+      '(SELECT COUNT(*) FROM ${Tables.members} m WHERE m.role_id = r.id AND m.is_active = 1 '
+      'AND ${SystemMember.staffOnlySql('m')}) AS member_count '
+      'FROM ${Tables.roles} r WHERE r.deleted_at IS NULL AND ${SystemMember.rolesSql('r')} '
       'ORDER BY r.is_system DESC, r.name COLLATE NOCASE';
 
   Stream<List<Role>> watchRoles() =>

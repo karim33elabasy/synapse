@@ -31,13 +31,18 @@ import 'package:synapse/core/auth/data/session_datasource.dart';
 import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/data/session_remote.dart';
 import 'package:synapse/core/auth/data/session_repo_impl.dart';
+import 'package:synapse/core/auth/data/team_enter_remote.dart';
+import 'package:synapse/core/auth/data/team_enter_repo_impl.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/repo/device_repo.dart';
 import 'package:synapse/core/auth/domain/repo/idle_lock_repo.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
+import 'package:synapse/core/auth/domain/repo/team_enter_repo.dart';
 import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
+import 'package:synapse/core/auth/domain/usecases/team_enter_usecases.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/app_database.dart';
@@ -246,10 +251,15 @@ import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
 import 'package:synapse/features/room/data/room_repository_impl.dart';
 import 'package:synapse/features/room/domain/room_repository.dart';
 import 'package:synapse/features/settings/data/clinic_settings_repo_impl.dart';
+import 'package:synapse/features/settings/data/messages_remote.dart';
+import 'package:synapse/features/settings/data/messages_settings_datasource.dart';
+import 'package:synapse/features/settings/data/messages_settings_repo_impl.dart';
 import 'package:synapse/features/settings/data/settings_remote.dart';
 import 'package:synapse/features/settings/data/staff_repo_impl.dart';
 import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
+import 'package:synapse/features/settings/domain/repo/messages_settings_repo.dart';
 import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
+import 'package:synapse/features/settings/domain/usecases/messages_settings_usecases.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:synapse/features/setup/data/branch_local.dart';
 import 'package:synapse/features/setup/data/branch_remote.dart';
@@ -488,6 +498,17 @@ void registerDependencies({
       },
     ),
   );
+  // The quiet "Synapse team" entry (specs/016 US7): its session is kept in memory only.
+  getIt.registerLazySingleton<TeamEnterRemote>(() => SupabaseTeamEnterRemote(pool: getIt()));
+  getIt.registerLazySingleton<TeamEnterRepo>(
+    () => TeamEnterRepoImpl(
+      remote: getIt(),
+      registration: () =>
+          getIt.isRegistered<SessionIdentity>() ? getIt<SessionIdentity>().registration : null,
+    ),
+  );
+  getIt.registerLazySingleton(() => ListTeamClinicsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => EnterClinicAsTeamUsecase(repo: getIt()));
   getIt.registerLazySingleton<IdleLockRepo>(() => IdleLockRepoImpl(db: getIt()));
   getIt.registerSingleton<IssueReplayerRef>(IssueReplayerRef());
   getIt.registerLazySingleton<SyncRepo>(
@@ -499,6 +520,27 @@ void registerDependencies({
   );
   getIt.registerLazySingleton<ClinicSettingsRepo>(
     () => ClinicSettingsRepoImpl(db: getIt(), remote: getIt(), identity: getIt()),
+  );
+  // Settings › Messages (specs/016 T019).
+  getIt.registerLazySingleton<MessagesSettingsRepo>(
+    () => MessagesSettingsRepoImpl(
+      local: LocalMessagesSettingsDatasource(
+        db: getIt(),
+        settings: LocalDeviceSettingsDatasource(db: getIt()),
+      ),
+      remote: SupabaseMessagesRemote(pool: getIt()),
+      identity: getIt(),
+    ),
+  );
+  CurrentMember? workingMember() =>
+      getIt.isRegistered<SessionIdentity>() ? getIt<SessionIdentity>().member : null;
+  getIt.registerLazySingleton(() => WatchMessagesConnectionUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchMessageNoticesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveMessageLimitsUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SetMessageNoticesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SendTestMessageUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(
+    () => RefreshMessagesHealthUsecase(repo: getIt(), member: workingMember),
   );
   // Setup guide
   getIt.registerLazySingleton(() => LocalSetupDatasource(db: getIt()));

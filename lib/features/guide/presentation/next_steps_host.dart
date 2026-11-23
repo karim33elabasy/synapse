@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/licence/domain/entities/licence_view.dart';
@@ -126,7 +127,7 @@ class _NextStepsHostState extends State<NextStepsHost> {
         open: d != null,
         dayId: d?.day.id,
         openedBy: d?.day.openedBy,
-        openedByName: d?.openedByName ?? '',
+        openedByName: memberNameLabel(d?.openedByName ?? ''),
         openedAt: d?.day.openedAt,
       ),
     );
