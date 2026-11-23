@@ -1,8 +1,11 @@
 // platform-admin: the admin console's actions that need the Auth admin key. It verifies the
 // caller's token and that they are a platform admin, then acts with the service role. Every action
 // is written to platform_audit. Errors are returned as { "code": "<code>" } only.
-// Actions: create_clinic, reset_password, set_member_active, delete_clinic.
+// Actions: create_clinic, reset_password, set_member_active, delete_clinic; and for the growth engine
+// (specs/016 US7): list_team, set_system_admin, set_passcode, connect_whatsapp, disconnect_whatsapp,
+// whatsapp_status, get_app_config, set_app_config. WhatsApp keys go straight to Vault and are never logged.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import bcrypt from "npm:bcryptjs@2.4.3";
 
 // Internal address for sign-in names; the same as staff-admin and the app.
 const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
@@ -62,6 +65,22 @@ Deno.serve(async (req: Request) => {
         return await setMemberActive(admin, adminId, body);
       case "delete_clinic":
         return await deleteClinic(caller, admin, adminId, body);
+      case "list_team":
+        return await listTeam(admin);
+      case "set_system_admin":
+        return await setSystemAdmin(caller, admin, adminId, body);
+      case "set_passcode":
+        return await setPasscode(admin, adminId, body);
+      case "connect_whatsapp":
+        return await connectWhatsapp(admin, adminId, body);
+      case "disconnect_whatsapp":
+        return await disconnectWhatsapp(admin, adminId, body);
+      case "whatsapp_status":
+        return await whatsappStatus(admin, body);
+      case "get_app_config":
+        return await getAppConfig(admin);
+      case "set_app_config":
+        return await setAppConfig(admin, adminId, body);
       default:
         return fail(400, "invalid_input");
     }
@@ -231,4 +250,145 @@ async function deleteClinic(caller: Admin, admin: Admin, adminId: string, body: 
     files_removed: filesRemoved,
     files_left: filesFailed,
   });
+}
+
+// ---- Growth engine (specs/016 US7) ----
+
+async function isOwner(admin: Admin, adminId: string): Promise<boolean> {
+  const { data } = await admin.from("platform_admins").select("is_owner").eq("user_id", adminId).maybeSingle();
+  return data?.is_owner === true;
+}
+
+async function listTeam(admin: Admin) {
+  const { data, error } = await admin.from("platform_admins")
+    .select("user_id, display_name, passcode_hash, is_owner, locked_until, created_at").order("created_at");
+  if (error) return fail(500, "server_error");
+  const team = [];
+  for (const row of data ?? []) {
+    const u = await admin.auth.admin.getUserById(row.user_id as string);
+    team.push({
+      user_id: row.user_id,
+      email: u.data.user?.email ?? null,
+      display_name: row.display_name,
+      has_passcode: row.passcode_hash != null,
+      is_owner: row.is_owner,
+      locked_until: row.locked_until,
+    });
+  }
+  return json(200, { team });
+}
+
+// Owner only: add a Synapse admin by the e-mail of an existing account, or remove one.
+async function setSystemAdmin(caller: Admin, admin: Admin, adminId: string, body: Record<string, unknown>) {
+  if (!(await isOwner(admin, adminId))) return fail(403, "not_allowed");
+  if (body.add === true) {
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const name = typeof body.display_name === "string" ? body.display_name.trim() : "";
+    if (email.length < 3 || name.length < 2 || name.length > 60) return fail(400, "invalid_input");
+    const { error } = await caller.rpc("admin_add_platform_admin", { p_email: email });
+    if (error) return fail(400, /^[a-z_]+/.exec(error.message ?? "")?.[0] ?? "invalid_input");
+    const { data: found } = await admin.rpc("platform_admin_lookup", { p_email: email });
+    const userId = Array.isArray(found) && found[0] ? found[0].user_id : null;
+    if (userId) await admin.from("platform_admins").update({ display_name: name }).eq("user_id", userId);
+    await log(admin, adminId, "team_admin_added", null, { email, display_name: name });
+    return json(200, { ok: true });
+  }
+  const userId = body.user_id;
+  if (typeof userId !== "string" || !UUID.test(userId) || userId === adminId) return fail(400, "invalid_input");
+  const { error } = await caller.rpc("admin_remove_platform_admin", { p_user: userId });
+  if (error) return fail(400, "invalid_input");
+  // Their clinic sign-ins stop working at once.
+  const prefix = `synapse.${userId.slice(0, 8)}.`;
+  const { data: members } = await admin.from("members").select("id, user_id").like("sign_in_name", `${prefix}%`);
+  for (const m of members ?? []) {
+    await admin.auth.admin.updateUserById(m.user_id as string, { ban_duration: "876000h" });
+    await admin.from("members").update({ is_active: false, disabled_reason: "Synapse access removed" }).eq("id", m.id);
+  }
+  await log(admin, adminId, "team_admin_removed", null, { user_id: userId });
+  return json(200, { ok: true });
+}
+
+// Owner only: set an admin's passcode (stored as a bcrypt hash; the lock is cleared).
+async function setPasscode(admin: Admin, adminId: string, body: Record<string, unknown>) {
+  if (!(await isOwner(admin, adminId))) return fail(403, "not_allowed");
+  const userId = body.user_id;
+  const passcode = typeof body.passcode === "string" ? body.passcode : "";
+  if (typeof userId !== "string" || !UUID.test(userId)) return fail(400, "invalid_input");
+  if (passcode.length < 8 || passcode.length > 64) return fail(400, "passcode_invalid");
+  const hash = await bcrypt.hash(passcode, 10);
+  const { data, error } = await admin.from("platform_admins")
+    .update({ passcode_hash: hash, failed_tries: 0, locked_until: null }).eq("user_id", userId).select("user_id");
+  if (error) return fail(500, "server_error");
+  if (!data || data.length === 0) return fail(404, "not_found");
+  await log(admin, adminId, "team_passcode_set", null, { user_id: userId });
+  return json(200, { ok: true });
+}
+
+async function connectWhatsapp(admin: Admin, adminId: string, body: Record<string, unknown>) {
+  const orgId = body.org_id;
+  if (typeof orgId !== "string" || !UUID.test(orgId)) return fail(400, "invalid_input");
+  const str = (k: string) => (typeof body[k] === "string" ? (body[k] as string).trim() : "");
+  const expires = str("token_expires_at");
+  const { data, error } = await admin.rpc("platform_connect_whatsapp", {
+    p_org: orgId,
+    p_phone_number_id: str("phone_number_id"),
+    p_business_id: str("business_id"),
+    p_display_phone: str("display_phone"),
+    p_token: str("token"),
+    p_app_secret: str("app_secret"),
+    p_token_expires_at: expires ? new Date(expires).toISOString() : null,
+  });
+  if (error) {
+    const code = /^[a-z_]+/.exec(error.message ?? "")?.[0];
+    return fail(400, code === "number_in_use" ? "number_in_use" : "invalid_input");
+  }
+  // Never log the keys: only which number was connected.
+  await log(admin, adminId, "whatsapp_connected", orgId, { phone_number_id: str("phone_number_id") });
+  return json(200, {
+    connection_id: data.connection_id,
+    receiving_address: `${Deno.env.get("SUPABASE_URL")}/functions/v1/wa-webhook/${data.clinic_key}`,
+    verify_token: data.verify_token,
+  });
+}
+
+async function disconnectWhatsapp(admin: Admin, adminId: string, body: Record<string, unknown>) {
+  const orgId = body.org_id;
+  if (typeof orgId !== "string" || !UUID.test(orgId)) return fail(400, "invalid_input");
+  const { error } = await admin.rpc("platform_disconnect_whatsapp", { p_org: orgId });
+  if (error) return fail(500, "server_error");
+  await log(admin, adminId, "whatsapp_disconnected", orgId, {});
+  return json(200, { ok: true });
+}
+
+async function whatsappStatus(admin: Admin, body: Record<string, unknown>) {
+  const orgId = body.org_id;
+  if (typeof orgId !== "string" || !UUID.test(orgId)) return fail(400, "invalid_input");
+  const { data } = await admin.from("channel_connections")
+    .select("id, phone_number_id, display_phone, status, broken_reason, quality, messaging_limit, token_expires_at, checked_at, free_service_used")
+    .eq("org_id", orgId).is("deleted_at", null).maybeSingle();
+  return json(200, { connection: data ?? null });
+}
+
+async function getAppConfig(admin: Admin) {
+  const { data, error } = await admin.from("app_config").select("org_id, switches, min_version, message_en, message_ar, updated_at");
+  if (error) return fail(500, "server_error");
+  return json(200, { rows: data ?? [] });
+}
+
+async function setAppConfig(admin: Admin, adminId: string, body: Record<string, unknown>) {
+  const orgId = body.org_id === null || body.org_id === undefined ? null : body.org_id;
+  if (orgId !== null && (typeof orgId !== "string" || !UUID.test(orgId))) return fail(400, "invalid_input");
+  const minVersion = typeof body.min_version === "string" ? body.min_version.trim() : "";
+  if (minVersion && !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(minVersion)) return fail(400, "invalid_input");
+  const switches = body.switches && typeof body.switches === "object" ? body.switches : {};
+  const { error } = await admin.rpc("platform_set_app_config", {
+    p_org: orgId,
+    p_switches: switches,
+    p_min_version: minVersion,
+    p_message_en: typeof body.message_en === "string" ? body.message_en.trim().slice(0, 300) : "",
+    p_message_ar: typeof body.message_ar === "string" ? body.message_ar.trim().slice(0, 300) : "",
+  });
+  if (error) return fail(400, "invalid_input");
+  await log(admin, adminId, "app_config_set", orgId as string | null, { switches, min_version: minVersion || null });
+  return json(200, { ok: true });
 }
