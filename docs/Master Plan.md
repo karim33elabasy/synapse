@@ -706,6 +706,8 @@ A doctor earns when the patient pays, not when the work is done.
 
 ## 8. Phase 2 · The Journey engine
 
+> **23 Nov 2026:** Phase 2 is re-planned as a new milestone in `docs/growth-engine-plan.md` (Arabic). Where that file and sections 8–14 here differ, that file wins. Unfinished steps of the earlier specs are not carried over.
+
 Phase 2 starts only after Phase 1 is in daily use, and it reads the events Phase 1 already records (bookings, visits, services, diagnoses, payments, no-shows). In the first version we build the tags, rules and journeys for each clinic ourselves; the owner sees the results.
 
 A journey is a small program stored as JSON: one trigger, a graph of steps, a goal and settings. The engine runs it per contact inside Postgres, so it is powerful to design and cheap and reliable to run.
