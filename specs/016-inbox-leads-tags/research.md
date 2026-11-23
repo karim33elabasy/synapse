@@ -179,6 +179,17 @@ through the Store.
 - This spec records the facts later specs need: the first inbound message as permission (with its time), and the
   "do not message" state per number.
 
+## J. Trial results
+
+- **T3 (opening WhatsApp with the text filled in), 23 Nov 2026:** on Linux with no WhatsApp app, `https://wa.me/<digits>?text=…`
+  opened WhatsApp Web with the Arabic text. Windows with the Store app is still to try. Decision: the app tries
+  `whatsapp://send` first on Windows and falls back to `wa.me`.
+- **Name normalisation:** the app already has one, `search_normalize` in SQL and `SearchNormalizer.normalize` in Dart
+  (same rules: Arabic-Indic digits, tashkeel and tatweel removed, alef forms, ة, ى, ؤ, ئ). It is reused; no
+  `name_norm` column is added.
+- **Members:** an Auth user belongs to one member (`members.user_id` is unique), so the hidden Synapse-team member
+  needs its own internal Auth user per admin and clinic, made by `enter_clinic`.
+
 ## Sources
 
 - Meta: [webhook endpoint](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint),
