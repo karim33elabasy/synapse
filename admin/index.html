@@ -98,6 +98,14 @@ tbody tr:hover td { background: var(--sunken); }
 .login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .login .card { width: min(400px, 100%); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.hint { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+.issued { border: 1px solid var(--success); background: var(--success-soft); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; }
+.issued h3, .wa h3 { margin: 0 0 6px; }
+.copyrow { display: flex; gap: 8px; align-items: center; }
+.copyrow input { flex: 1; }
+.cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 12px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
 @media (max-width: 820px) {
   .app { grid-template-columns: 1fr; }
   nav { flex-direction: row; flex-wrap: wrap; border-inline-end: 0; border-bottom: 1px solid var(--border); }
@@ -156,7 +164,8 @@ tbody tr:hover td { background: var(--sunken); }
     <button data-view="overview" class="on">Overview</button>
     <button data-view="clinics">Clinics</button>
     <button data-view="activity">Admin activity</button>
-    <button data-view="admins">Platform admins</button>
+    <button data-view="switches">Switches</button>
+    <button data-view="admins">Synapse team</button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
     <button id="changePass">Change password</button>
@@ -207,13 +216,45 @@ tbody tr:hover td { background: var(--sunken); }
         <tbody id="logRows"></tbody>
       </table></div></div>
     </section>
+    <section data-page="switches" class="hidden">
+      <h1>Switches</h1>
+      <p class="sub">Pause a part of the app or ask for a newer version, for every clinic or for one. The apps pick it up at their next sync.</p>
+      <div class="card">
+        <form id="cfgForm" novalidate>
+          <label for="cfgScope">Applies to</label>
+          <select id="cfgScope" style="max-width:360px"></select>
+          <p class="hint" id="cfgScopeNote"></p>
+          <fieldset>
+            <legend>Features</legend>
+            <div class="cfg-grid">
+              <div><label for="swInbox">Inbox</label><select id="swInbox" data-switch="inbox"></select></div>
+              <div><label for="swSend">WhatsApp sending</label><select id="swSend" data-switch="whatsapp_send"></select></div>
+              <div><label for="swTags">Tags</label><select id="swTags" data-switch="tags"></select></div>
+            </div>
+            <p class="hint">A paused part shows "This part is paused for maintenance" with the message below.</p>
+          </fieldset>
+          <label for="cfgVersion">Lowest app version (x.y.z)</label>
+          <input id="cfgVersion" style="max-width:200px" inputmode="decimal" autocomplete="off" placeholder="1.4.0" aria-describedby="cfgVersionHint">
+          <p class="hint" id="cfgVersionHint"></p>
+          <div class="grid2">
+            <div><label for="cfgMsgEn">Message (English)</label><textarea id="cfgMsgEn" rows="3" maxlength="300" lang="en"></textarea></div>
+            <div><label for="cfgMsgAr">Message (Arabic)</label><textarea id="cfgMsgAr" rows="3" maxlength="300" dir="rtl" lang="ar"></textarea></div>
+          </div>
+          <div class="err" id="cfgErr"></div>
+          <div class="row" style="margin-top:6px"><span class="grow muted" id="cfgOwn"></span><button class="btn primary" type="submit" id="cfgSave">Save</button></div>
+        </form>
+      </div>
+    </section>
+
     <section data-page="admins" class="hidden">
       <div class="row" style="margin-bottom:16px">
-        <div class="grow"><h1>Platform admins</h1><p class="sub" style="margin:0">Who can use this console. Each person needs a Supabase Auth account first (Authentication → Users).</p></div>
-        <button class="btn primary" id="addAdmin">+ Add admin</button>
+        <div class="grow"><h1>Synapse team</h1><p class="sub" style="margin:0">Who can use this console and enter clinics. Each person needs a Supabase Auth account first (Authentication → Users).</p></div>
+        <button class="btn primary" id="addAdmin">+ Add person</button>
       </div>
+      <p class="muted">The passcode is used with the e-mail in the quiet "Synapse team" link on the Windows app's lock screen; five wrong tries lock it for 15 minutes.</p>
+      <p class="muted hidden" id="teamReadOnly">Only the Synapse owner can add, remove or set passcodes. You can see the list.</p>
       <div class="card"><div style="overflow:auto"><table>
-        <thead><tr><th>Email</th><th class="hide-sm">Added</th><th class="hide-sm">Last sign-in</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>E-mail</th><th>Passcode</th><th class="hide-sm">Locked until</th><th class="hide-sm">Last sign-in</th><th></th></tr></thead>
         <tbody id="adminRows"></tbody>
       </table></div></div>
     </section>
@@ -240,6 +281,7 @@ tbody tr:hover td { background: var(--sunken); }
       <button data-tab="licence">Licence</button>
       <button data-tab="billing">Billing health</button>
       <button data-tab="activity">Clinic activity</button>
+      <button data-tab="whatsapp">WhatsApp</button>
       <button data-tab="admin">Admin log</button>
       <button data-tab="danger" style="color:var(--danger)">Delete</button>
     </div>
@@ -282,12 +324,16 @@ const ERRORS = {
   staff_account: 'Clinic staff accounts cannot be platform admins.',
   cannot_remove_self: 'You cannot remove yourself. Ask another admin.',
   last_admin: 'There must always be at least one platform admin.',
+  passcode_invalid: 'The passcode must be 8–64 characters.',
+  number_in_use: 'This WhatsApp number is already connected to another clinic.',
 };
+const OWNER_ONLY = 'Only the Synapse owner can change the team. You can still see the list.';
 
 let sb = null;
 let clinics = [];
 let current = null;   // open clinic detail
 let tab = 'staff';
+let me = null;        // signed-in user id
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -372,6 +418,7 @@ async function enter() {
   }
   const { data } = await sb.auth.getUser();
   $('who').textContent = data.user ? data.user.email : '';
+  me = data.user ? data.user.id : null;
   show('app');
   go('overview');
 }
@@ -413,6 +460,7 @@ function go(view) {
   if (view === 'clinics') loadClinics();
   if (view === 'activity') loadLog();
   if (view === 'admins') loadAdmins();
+  if (view === 'switches') loadSwitches();
 }
 
 // ------------------------------------------------------------------------------------- overview
@@ -608,6 +656,8 @@ function renderPanel() {
         <div id="rolesHealth"><div class="empty">Loading…</div></div>`;
       loadRolesHealth(id);
     }).catch((e) => { body.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; });
+  } else if (tab === 'whatsapp') {
+    loadWhatsapp(body, c);
   } else if (tab === 'activity') {
     body.innerHTML = `<table><thead><tr><th>When</th><th>Action</th><th>By</th><th class="hide-sm">Reason</th></tr></thead><tbody>${
       d.activity.map((a) => `<tr style="cursor:default"><td>${fmtWhen(a.at)}</td><td>${esc(a.action)} <span class="muted">${esc(a.entity)}</span></td><td>${esc(a.by || '—')}</td><td class="hide-sm">${esc(a.reason || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nothing yet.</td></tr>'}</tbody></table>`;
@@ -852,32 +902,250 @@ async function loadLog() {
   } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
 }
 
-// -------------------------------------------------------------------------------- platform admins
+// --------------------------------------------------------------------------------- synapse team
+// The team list comes from the platform-admin function (list_team); adding, removing and passcodes are
+// for the Synapse owner only (the function answers not_allowed to anyone else).
+
+const fmtTime = (v) => v ? new Date(v).toLocaleString(undefined, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '—';
+// A team action: not_allowed means "not the owner" here, said kindly.
+async function teamAction(body) {
+  try { return await action(body); }
+  catch (x) { throw new Error(x.message === 'not_allowed' ? OWNER_ONLY : x.message); }
+}
 
 async function loadAdmins() {
   try {
-    const list = await rpc('admin_list_platform_admins');
-    $('adminRows').innerHTML = list.map((a) => `<tr style="cursor:default"><td>${esc(a.email || a.user_id)} ${a.is_me ? '<span class="chip active">you</span>' : ''}</td>
-      <td class="hide-sm">${fmtDate(a.added_at)}</td><td class="hide-sm">${fmtWhen(a.last_sign_in_at)}</td>
-      <td class="num">${a.is_me ? '' : `<button class="btn ghost danger" data-remove="${esc(a.user_id)}">Remove</button>`}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">No admins.</td></tr>';
-    $('adminRows').querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => {
-      const a = list.find((x) => x.user_id === b.dataset.remove);
-      dialog('Remove platform admin', `${a.email || a.user_id} will no longer be able to use this console. Their account itself stays.`, '', 'Remove', async () => {
-        await rpc('admin_remove_platform_admin', { p_user: a.user_id });
-        toast('Admin removed.');
-        await loadAdmins();
-      });
-    }));
-  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+    const [r, list] = await Promise.all([action({ action: 'list_team' }), rpc('admin_list_platform_admins').catch(() => [])]);
+    const team = (r && r.team) || [];
+    const extra = new Map((list || []).map((a) => [a.user_id, a]));
+    const owner = team.some((t) => t.user_id === me && t.is_owner);
+    $('addAdmin').classList.toggle('hidden', !owner);
+    $('teamReadOnly').classList.toggle('hidden', owner);
+    const now = Date.now();
+    $('adminRows').innerHTML = team.map((t) => {
+      const isMe = t.user_id === me;
+      const locked = t.locked_until && new Date(t.locked_until).getTime() > now;
+      const name = t.display_name || '—';
+      return `<tr style="cursor:default">
+        <td><strong>${esc(name)}</strong> ${t.is_owner ? '<span class="chip trial">owner</span>' : ''} ${isMe ? '<span class="chip active">you</span>' : ''}</td>
+        <td>${esc(t.email || t.user_id)}</td>
+        <td>${t.has_passcode ? '<span class="chip active">set</span>' : '<span class="chip">not set</span>'}</td>
+        <td class="hide-sm">${locked ? `<span class="chip expired">locked</span> ${esc(fmtTime(t.locked_until))}` : '—'}</td>
+        <td class="hide-sm">${fmtWhen((extra.get(t.user_id) || {}).last_sign_in_at)}</td>
+        <td class="num">${owner ? `<button class="btn ghost" data-passcode="${esc(t.user_id)}">Set passcode</button>${isMe ? '' : ` <button class="btn ghost danger" data-remove="${esc(t.user_id)}">Remove</button>`}` : ''}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="6" class="empty">No one yet.</td></tr>';
+    const find = (id) => team.find((x) => x.user_id === id);
+    $('adminRows').querySelectorAll('[data-passcode]').forEach((b) => b.addEventListener('click', () => passcodeDialog(find(b.dataset.passcode))));
+    $('adminRows').querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => removeTeamDialog(find(b.dataset.remove))));
+  } catch (e) { toast(e.message === 'not_allowed' ? OWNER_ONLY : (ERRORS[e.message] || ERRORS.server_error)); }
+}
+
+function removeTeamDialog(t) {
+  const who = t.display_name ? `${t.display_name} (${t.email || t.user_id})` : (t.email || t.user_id);
+  const form = dialog('Remove from the Synapse team', `${who} will no longer use this console or enter clinics; any clinic they are signed in to stops working for them at once. Their account itself stays.`, '', 'Remove', async () => {
+    await teamAction({ action: 'set_system_admin', add: false, user_id: t.user_id });
+    toast('Removed from the team.');
+    await loadAdmins();
+  });
+  const btn = form.querySelector('[type=submit]');
+  btn.classList.remove('primary'); btn.classList.add('danger-fill');
+}
+
+function passcodeDialog(t) {
+  const who = t.display_name || t.email || t.user_id;
+  dialog('Set passcode', `${who} types it with their e-mail in the "Synapse team" link of the Windows app. Setting it also clears a lock.`, `
+    <label for="pc1">Passcode (8–64 characters)</label><input id="pc1" name="p1" type="password" autocomplete="new-password" minlength="8" maxlength="64">
+    <label for="pc2">Repeat it</label><input id="pc2" name="p2" type="password" autocomplete="new-password" maxlength="64">`, 'Set passcode', async (f) => {
+      const p1 = f.elements.p1.value, p2 = f.elements.p2.value;
+      if (p1.length < 8 || p1.length > 64) throw new Error('passcode_invalid');
+      if (p1 !== p2) throw new Error('The two passcodes are different.');
+      try { await teamAction({ action: 'set_passcode', user_id: t.user_id, passcode: p1 }); }
+      finally { f.elements.p1.value = ''; f.elements.p2.value = ''; }
+      toast('Passcode set. Tell it to them in person.');
+      await loadAdmins();
+    });
 }
 
 $('addAdmin').addEventListener('click', () => {
-  dialog('Add platform admin', 'Gives an existing Supabase account full control of every clinic. Create the account first in Supabase (Authentication → Users → Add user).',
-    '<label>Email</label><input name="email" type="email" autocomplete="off" required>', 'Add admin', async (f) => {
-      await rpc('admin_add_platform_admin', { p_email: val(f, 'email').toLowerCase() });
-      toast('Admin added.');
+  dialog('Add to the Synapse team', 'Gives an existing Supabase account full control of every clinic. Create the account first in Supabase (Authentication → Users → Add user), then set a passcode here.', `
+    <label for="taEmail">E-mail</label><input id="taEmail" name="email" type="email" autocomplete="off" required>
+    <label for="taName">Display name (shown in clinics' history as the Synapse team)</label><input id="taName" name="display_name" maxlength="60" autocomplete="off" required>`, 'Add', async (f) => {
+      const email = val(f, 'email').toLowerCase(), name = val(f, 'display_name');
+      if (!email.includes('@')) throw new Error('Write the e-mail of an existing account.');
+      if (name.length < 2) throw new Error('Write a display name (at least 2 characters).');
+      await teamAction({ action: 'set_system_admin', add: true, email, display_name: name });
+      toast('Added. Set their passcode next.');
       await loadAdmins();
     });
+});
+
+// ------------------------------------------------------------------------------ clinic › whatsapp
+// The token and app secret are read from the inputs straight into the request and the inputs are
+// cleared right after; nothing here keeps or logs them. The receiving address and verify token are
+// shown once, after a successful connect, and are not stored either.
+
+const WA_STATE = { connected: ['active', 'connected'], broken: ['expired', 'broken'], not_connected: ['grace', 'not receiving yet'] };
+
+function loadWhatsapp(body, c) {
+  body.innerHTML = '<div class="empty">Loading…</div>';
+  action({ action: 'whatsapp_status', org_id: c.id }).then((r) => {
+    if (tab !== 'whatsapp' || !current || current.clinic.id !== c.id) return;
+    drawWhatsapp(body, c, r && r.connection, null);
+  }).catch((e) => { body.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; });
+}
+
+function drawWhatsapp(body, c, conn, issued) {
+  const soon = conn && conn.token_expires_at && new Date(conn.token_expires_at).getTime() - Date.now() < 14 * 864e5;
+  const [cls, label] = conn ? (WA_STATE[conn.status] || ['', conn.status]) : ['', 'not connected'];
+  const issuedHtml = issued ? `<div class="issued" role="status">
+      <h3>Finish in Meta</h3>
+      <p style="margin:0 0 6px">Paste these in the Meta app › WhatsApp › Configuration › Webhook, then subscribe to <span class="mono">messages</span>. They are shown only now.</p>
+      <label for="waAddr">Receiving address (Callback URL)</label>
+      <div class="copyrow"><input id="waAddr" class="mono" readonly value="${esc(issued.address)}"><button type="button" class="btn" data-copy="waAddr">Copy</button></div>
+      <label for="waVerify">Verify token</label>
+      <div class="copyrow"><input id="waVerify" class="mono" readonly value="${esc(issued.verify)}"><button type="button" class="btn" data-copy="waVerify">Copy</button></div>
+    </div>` : '';
+  const stateHtml = conn ? `<div class="row" style="margin-bottom:10px"><span class="grow"><span class="chip ${cls}">${esc(label)}</span>
+        ${conn.broken_reason ? ` <span class="muted">${esc(conn.broken_reason.replace(/_/g, ' '))}</span>` : ''}</span>
+        <button type="button" class="btn" id="waShowForm">Connect again with new keys</button>
+        <button type="button" class="btn danger" id="waDisconnect">Disconnect…</button></div>
+      <div class="kv">${[['Number', conn.display_phone || '—'], ['Phone number ID', conn.phone_number_id || '—'], ['Quality', conn.quality || '—'],
+        ['Messaging limit', conn.messaging_limit || '—'], ['Token expires', conn.token_expires_at ? fmtDate(conn.token_expires_at) : 'never'],
+        ['Free service messages this month', `${Number(conn.free_service_used || 0).toLocaleString()} of 1,000`], ['Last checked', fmtWhen(conn.checked_at)]]
+        .map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b style="font-size:15px">${esc(v)}</b></div>`).join('')}</div>
+      ${soon ? '<p><span class="chip grace">The token ends within 14 days</span> Make a new long-lived token and connect again.</p>' : ''}`
+    : `<p class="muted">Not connected. The clinic needs its own Meta business, a new number and a Meta app first; the steps are in <span class="mono">docs/whatsapp-setup.md</span>.</p>`;
+  body.innerHTML = `<div class="wa">${issuedHtml}${stateHtml}
+    <form id="waForm" class="card ${conn ? 'hidden' : ''}" novalidate autocomplete="off" style="box-shadow:none">
+      <h3>Connect with the Meta values</h3>
+      <p class="hint">From the clinic's Meta app › WhatsApp › API Setup, and the system user's token. Connecting again replaces the old keys.</p>
+      <div class="grid2">
+        <div><label for="waPhoneId">Phone number ID</label><input id="waPhoneId" name="phone_number_id" inputmode="numeric" autocomplete="off" placeholder="digits only"></div>
+        <div><label for="waBizId">WhatsApp Business account ID</label><input id="waBizId" name="business_id" inputmode="numeric" autocomplete="off" placeholder="digits only"></div>
+        <div><label for="waDisplay">Display phone (as clinics see it)</label><input id="waDisplay" name="display_phone" maxlength="32" autocomplete="off" placeholder="+20 …"></div>
+        <div><label for="waExpires">Token expiry date (optional)</label><input id="waExpires" name="token_expires_at" type="date"><p class="hint">Leave empty for a never-expiring token.</p></div>
+      </div>
+      <label for="waToken">Access token (system user)</label><input id="waToken" name="token" type="password" autocomplete="new-password" spellcheck="false">
+      <label for="waSecret">App secret (App settings › Basic)</label><input id="waSecret" name="app_secret" type="password" autocomplete="new-password" spellcheck="false">
+      <div class="err" id="waErr"></div>
+      <div class="row" style="margin-top:8px"><span class="grow"></span>${conn ? '<button type="button" class="btn ghost" id="waCancel">Cancel</button>' : ''}<button class="btn primary" type="submit" id="waConnect">Connect</button></div>
+    </form></div>`;
+  body.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copyField($(b.dataset.copy))));
+  const form = $('waForm');
+  if (conn) {
+    $('waShowForm').addEventListener('click', () => { form.classList.remove('hidden'); form.elements.phone_number_id.focus(); });
+    $('waCancel').addEventListener('click', () => { form.reset(); form.classList.add('hidden'); });
+    $('waDisconnect').addEventListener('click', () => disconnectDialog(c));
+  }
+  form.addEventListener('submit', (e) => { e.preventDefault(); connectWhatsapp(body, c, form); });
+}
+
+async function connectWhatsapp(body, c, form) {
+  const f = form.elements, err = $('waErr'), btn = $('waConnect');
+  err.textContent = '';
+  if (!/^[0-9]{5,30}$/.test(f.phone_number_id.value.trim())) { err.textContent = 'The Phone number ID is digits only (from WhatsApp › API Setup).'; return; }
+  if (!/^[0-9]{5,30}$/.test(f.business_id.value.trim())) { err.textContent = 'The WhatsApp Business account ID is digits only.'; return; }
+  if (f.token.value.trim().length < 20) { err.textContent = 'Paste the whole access token.'; return; }
+  if (f.app_secret.value.trim().length < 16) { err.textContent = 'Paste the whole app secret.'; return; }
+  btn.disabled = true;
+  try {
+    const r = await action({ action: 'connect_whatsapp', org_id: c.id, phone_number_id: f.phone_number_id.value.trim(),
+      business_id: f.business_id.value.trim(), display_phone: f.display_phone.value.trim(),
+      token: f.token.value.trim(), app_secret: f.app_secret.value.trim(), token_expires_at: f.token_expires_at.value || '' });
+    form.reset();
+    toast('Connected. Now finish the webhook in Meta.');
+    let conn = null;
+    try { conn = (await action({ action: 'whatsapp_status', org_id: c.id })).connection; } catch (_) { /* the state shows on the next open */ }
+    if (tab !== 'whatsapp' || !current || current.clinic.id !== c.id) return;
+    drawWhatsapp(body, c, conn, { address: r.receiving_address, verify: r.verify_token });
+    $('waAddr').focus();
+  } catch (x) {
+    f.token.value = ''; f.app_secret.value = '';
+    err.textContent = (ERRORS[x.message] || ERRORS.server_error) + ' Paste the token and app secret again.';
+  } finally { btn.disabled = false; }
+}
+
+function disconnectDialog(c) {
+  const form = dialog('Disconnect WhatsApp', `${c.name} stops receiving and sending WhatsApp messages. The token and app secret are deleted from the server; conversations stay. To connect again you need the Meta values again.`, '', 'Disconnect', async () => {
+    await action({ action: 'disconnect_whatsapp', org_id: c.id });
+    toast('WhatsApp disconnected.');
+    if (tab === 'whatsapp' && current && current.clinic.id === c.id) loadWhatsapp($('pBody'), c);
+  });
+  const btn = form.querySelector('[type=submit]');
+  btn.classList.remove('primary'); btn.classList.add('danger-fill');
+}
+
+async function copyField(input) {
+  try { await navigator.clipboard.writeText(input.value); toast('Copied.'); }
+  catch (_) { input.select(); toast('Selected. Press Ctrl+C to copy.'); }
+}
+
+// ------------------------------------------------------------------------------------- switches
+// One row for every clinic (org_id null) and optional rows per clinic. In the app a clinic's row wins
+// feature by feature, so for a clinic each feature can also "follow all clinics" (left out of its row).
+
+const VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
+let cfgRows = [];
+
+async function loadSwitches() {
+  try {
+    const [r] = await Promise.all([action({ action: 'get_app_config' }), clinics.length ? null : loadClinicList()]);
+    cfgRows = (r && r.rows) || [];
+    const scope = $('cfgScope'), keep = scope.value;
+    const own = new Set(cfgRows.filter((x) => x.org_id).map((x) => x.org_id));
+    scope.innerHTML = '<option value="">All clinics</option>' + clinics.slice().sort((a, b) => String(a.name).localeCompare(String(b.name)))
+      .map((c) => `<option value="${esc(c.id)}">${esc(c.name)}${own.has(c.id) ? ' · own settings' : ''}</option>`).join('');
+    scope.value = [...scope.options].some((o) => o.value === keep) ? keep : '';
+    const names = clinics.filter((c) => own.has(c.id)).map((c) => c.name);
+    $('cfgOwn').textContent = names.length ? `Clinics with their own settings: ${names.join(', ')}` : '';
+    fillSwitches();
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+async function loadClinicList() { clinics = await rpc('admin_list_clinics', { p_search: null }); }
+
+function fillSwitches() {
+  const org = $('cfgScope').value || null;
+  const global = cfgRows.find((x) => !x.org_id) || {};
+  const row = org ? (cfgRows.find((x) => x.org_id === org) || {}) : global;
+  const gs = global.switches || {}, rs = row.switches || {};
+  const onOff = (v) => (v === false ? 'off' : 'on');
+  document.querySelectorAll('#cfgForm select[data-switch]').forEach((sel) => {
+    const k = sel.dataset.switch;
+    sel.innerHTML = (org ? `<option value="">Same as all clinics (${onOff(gs[k])})</option>` : '') + '<option value="on">On</option><option value="off">Off (paused)</option>';
+    sel.value = org ? (typeof rs[k] === 'boolean' ? onOff(rs[k]) : '') : onOff(gs[k]);
+  });
+  $('cfgVersion').value = row.min_version || '';
+  $('cfgMsgEn').value = row.message_en || '';
+  $('cfgMsgAr').value = row.message_ar || '';
+  $('cfgScopeNote').textContent = org
+    ? 'This clinic\'s values win over "All clinics". An empty version or message follows "All clinics".'
+    : 'For every clinic, unless a clinic has its own value.';
+  $('cfgVersionHint').textContent = org
+    ? `Empty = same as all clinics (${global.min_version || 'none'}).`
+    : 'Older apps must update before they continue online. Empty = no lowest version.';
+  $('cfgErr').textContent = '';
+}
+
+$('cfgScope').addEventListener('change', fillSwitches);
+$('cfgForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('cfgErr'), btn = $('cfgSave');
+  err.textContent = '';
+  const org = $('cfgScope').value || null;
+  const version = $('cfgVersion').value.trim();
+  if (version && !VERSION.test(version)) { err.textContent = 'Write the version as three numbers, like 1.4.0.'; $('cfgVersion').focus(); return; }
+  const switches = {};
+  document.querySelectorAll('#cfgForm select[data-switch]').forEach((sel) => { if (sel.value) switches[sel.dataset.switch] = sel.value === 'on'; });
+  btn.disabled = true;
+  try {
+    await action({ action: 'set_app_config', org_id: org, switches, min_version: version,
+      message_en: $('cfgMsgEn').value.trim(), message_ar: $('cfgMsgAr').value.trim() });
+    toast(org ? 'Saved for this clinic.' : 'Saved for all clinics.');
+    await loadSwitches();
+  } catch (x) { err.textContent = ERRORS[x.message] || ERRORS.server_error; }
+  finally { btn.disabled = false; }
 });
 
 boot();

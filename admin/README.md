@@ -26,3 +26,11 @@ page does not ask for them.
 public host: the page with a strict Content-Security-Policy (only its own script and the pinned supabase-js,
 checked by hash, and only this Supabase project), `config.js` with the two public values, `robots.txt` and
 `noindex` so search engines skip it. It refuses a secret key. Publish only that folder, never this repository.
+
+## Growth engine pages (specs/016)
+
+- **Synapse team** (nav): the people who can use this console and enter clinics from the Windows app's
+  "Synapse team" link. Only the owner adds, removes and sets passcodes; others see the list.
+- **Clinic › WhatsApp** tab: connect the clinic's own WhatsApp number with its Meta values. The receiving address
+  and verify token are shown once after connecting. Steps for the clinic's Meta side: `docs/whatsapp-setup.md`.
+- **Switches** (nav): pause Inbox, WhatsApp sending or Tags and set the lowest app version, for all clinics or one.
