@@ -106,7 +106,9 @@ async function reply(ctx: Ctx, conversationId: string, clientId: string, text: u
     method: "POST",
     headers: { Authorization: `Bearer ${tok.token}`, "content-type": "application/json" },
     body: JSON.stringify({
-      messaging_product: "whatsapp", recipient_type: "individual", to: out.to, type: "text",
+      messaging_product: "whatsapp", recipient_type: "individual",
+      // A person known only by their WhatsApp username has a business-scoped user id instead of a phone.
+      ...(out.to ? { to: out.to } : { recipient: out.recipient }), type: "text",
       text: { preview_url: false, body },
     }),
   });

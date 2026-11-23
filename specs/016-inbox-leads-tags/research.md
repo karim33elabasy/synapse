@@ -210,3 +210,15 @@ through the Store.
   [pricing](https://www.powersync.com/pricing).
 - Flutter: [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications).
 - PostgreSQL: [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html).
+
+### J.4 Live trial with Meta's test number (2026-11-23)
+
+- Receiving works in development mode for a number on the test recipient list (publishing was not needed to receive).
+- **WhatsApp usernames are live:** a message from a user with a username came with only `from_user_id` / `contacts[].user_id`
+  (a business-scoped user id, BSUID, like `EG.…`) and `profile.username`, no `from` phone. Fixed in
+  `20261215100500_growth_bsuid.sql` and `…100510_growth_bsuid_link.sql`: such a person is stored under the BSUID with a
+  phone-less lead; any notice carrying both `wa_id` and `user_id` (statuses do) links the phone and matches the patient.
+- Sending to a BSUID uses the `recipient` field (Meta accepted the shape; the test number refuses it with 131030 because its
+  allow-list is phone-based). `wa-send` sends to the phone when known, else to the BSUID.
+- Timing: send → delivered 1.5 s (Meta's timestamps). Phone → app not measured yet (needs the app running).
+- Race to watch: a status that arrives before `wa_outbound_result` stores the provider id is dropped.
