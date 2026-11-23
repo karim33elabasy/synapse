@@ -17,7 +17,7 @@ import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/core/widgets/app_three_pane.dart';
 import 'package:synapse/core/widgets/app_window_chip.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/gallery_section.dart';
-import 'package:synapse/features/inbox/domain/rules/window_rules.dart';
+import 'package:synapse/core/messaging/window_rules.dart';
 
 /// The Inbox components of specs/016 in their main states. Sample people and numbers are
 /// made up (555 numbers).

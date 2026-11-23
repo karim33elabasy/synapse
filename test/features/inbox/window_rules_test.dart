@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:synapse/features/inbox/domain/rules/window_rules.dart';
+import 'package:synapse/core/messaging/window_rules.dart';
 
 void main() {
   final DateTime now = DateTime.utc(2026, 11, 23, 12);

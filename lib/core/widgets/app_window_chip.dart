@@ -6,7 +6,7 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
-import 'package:synapse/features/inbox/domain/rules/window_rules.dart';
+import 'package:synapse/core/messaging/window_rules.dart';
 
 /// Which window a chip shows: the 24-hour reply window, or the free entry window after an ad.
 enum AppWindowKind { reply, free }
