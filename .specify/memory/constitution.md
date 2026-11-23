@@ -33,7 +33,7 @@ reception work are caught while they are cheap to fix.
 
 - Screens read and write the local SQLite database (PowerSync) only. No Phase 1 daily-work screen
   may need the internet. Allowed exceptions: first sign-in on a device, heavy reports, the admin
-  console, attachment upload.
+  console, attachment upload, sending a message to a patient.
 - Lists are live queries: a screen updates by itself when local data changes, whether the change
   came from this device or from sync.
 - Row ids (UUID) and human numbers (patient code, ticket, invoice, receipt: branch code + device
@@ -174,6 +174,9 @@ reception work are caught while they are cheap to fix.
 - For money (visits, invoices, payments, cash day) and for sync, tests are written before the code.
 - `dart format`, `flutter analyze` with zero issues and `flutter test` pass before a task is marked
   done.
+- For the growth engine (specs 016 to 018) tests cover the risky logic only: receiving messages,
+  tenant isolation, matching leads and patients, engagement and temperature, tag rules, the flow
+  engine and its sending guards. The rules above are unchanged for Phase 1 modules.
 
 ### XI. Scope discipline
 
@@ -185,8 +188,9 @@ reception work are caught while they are cheap to fix.
 
 ### XII. Phase 2 guard rails
 
-- Consent and opt-out are checked when a message is queued and again when it is sent. Marketing
-  templates are never sent to a channel whose consent is `unknown`.
+- The default is to send. A number with no recorded permission is a warning shown to the person
+  who builds the flow, never a block. A person marked "do not message", or who wrote "stop",
+  receives no system message; this is checked when a message is queued and again when it is sent.
 - Message statuses only move forward.
 - The engine runs on the server only. Events recorded offline trigger automation when they arrive;
   a message whose moment has passed is skipped, not sent late.
@@ -318,4 +322,4 @@ Releases 1B, 2A and 2B follow the slice list in Master Plan §12, cut the same w
 - `docs/ARCHITECTURE.md` is the day-to-day coding guide and `docs/DESIGN_SYSTEM.md` the day-to-day
   design guide. Both are subordinate to this file.
 
-**Version**: 1.3.1 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-19
+**Version**: 1.4.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-23
