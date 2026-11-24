@@ -15,7 +15,8 @@ class InboxSendFailure extends Failure {
     'window_closed' => InboxStrings.messageReasonWindow,
     'do_not_message' || 'opted_out' => InboxStrings.messageReasonDoNotMessage,
     'no_whatsapp' || InboxFailureCodes.manualNoWhatsapp => InboxStrings.messageReasonNoWhatsapp,
-    'not_connected' || 'broken' || 'token_expired' => InboxStrings.composerNotConnected,
+    'token_expired' => InboxStrings.messageReasonTokenExpired,
+    'not_connected' || 'broken' => InboxStrings.composerNotConnected,
     'needs_internet' => InboxStrings.messageReasonOffline,
     _ => InboxStrings.messageReasonOther,
   };

@@ -5708,7 +5708,8 @@
       "unsupported": "This kind of message cannot be shown here. Open WhatsApp to see it",
       "deleted": "This message was deleted",
       "semantics_ours": "Our message, {}, {}",
-      "semantics_theirs": "Message from {}, {}"
+      "semantics_theirs": "Message from {}, {}",
+      "reason_token_expired": "Not sent: the clinic's WhatsApp key has expired. The Synapse team renews it."
     },
     "question": {
       "number": "Is {} this person's number? It was typed in the chat",

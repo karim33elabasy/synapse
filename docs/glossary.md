@@ -4875,3 +4875,4 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.person.do_not_message_on` | الرسايل للشخص ده اتوقفت | Messages to this person are stopped |
 | `inbox.notice.body` | «{}» | "{}" |
 | `inbox.notice.many_body` | افتحي الرسايل علشان تقريها | Open the Inbox to read them |
+| `inbox.message.reason_token_expired` | ما اتبعتتش: مفتاح واتساب العيادة خلص. فريق Synapse هيجدده. | Not sent: the clinic's WhatsApp key has expired. The Synapse team renews it. |

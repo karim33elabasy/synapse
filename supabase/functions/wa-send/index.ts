@@ -117,6 +117,11 @@ async function reply(ctx: Ctx, conversationId: string, clientId: string, text: u
   if (!res.ok || !providerId) {
     const code = metaCode(payload);
     await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: null, p_error: code });
+    if (code === "token_expired") {
+      // The console and Settings › Messages show the connection as broken until the team renews the token.
+      await ctx.admin.from("channel_connections").update({ status: "broken", broken_reason: "token_expired" })
+        .eq("id", out.connection_id as string);
+    }
     return fail(code === "window_closed" ? 409 : 502, code);
   }
   await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: providerId, p_error: null });

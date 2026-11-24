@@ -300,4 +300,5 @@ abstract class InboxStrings {
   static const String personDoNotMessageOn = 'inbox.person.do_not_message_on';
   static const String noticeBody = 'inbox.notice.body';
   static const String noticeManyBody = 'inbox.notice.many_body';
+  static const String messageReasonTokenExpired = 'inbox.message.reason_token_expired';
 }
