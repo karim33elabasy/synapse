@@ -258,6 +258,16 @@ To be filled by the trials of the quickstart (T1–T5).
   20 messages from a phone, record the time from the person's message to the clinic's answer here; if background
   work is cut short on the free plan, switch to the R6 fallback (one call to `flow-send` with `{ "org_id" }`).
 
+- **Next steps report, 50,000 visits (R19, T038) — measured 2026-11-24.** `test/features/automation/next_steps_test.dart`
+  ("a busy clinic") seeds a real local database (the app's PowerSync schema, as on a PC) with 50,000 visits of 12,000
+  patients over 170 days, 75,000 visit items over 60 services and diagnoses, 30,000 appointments, 2,000 flow runs and
+  10 rules, then times `LocalNextStepsDatasource.watch` (the screen's query, `NextStepsSql.report`) after one warm-up
+  run. On the build container (Linux, no other load): 30 days 211–223 ms, 90 days 384–435 ms, 180 days 637–734 ms
+  across two runs, all 60 lines; the test fails above 1 s. The seed is SQL in the test, not the gallery's sample-data
+  tool (that tool makes patients only). **Not measured on a clinic PC**: to do so, open the dev gallery's
+  sample data on a PC, run the same seed (the test's statements), open Automation › Next steps at 180 days and time
+  it; a slow PC near 1 s at 180 days should get an index on `visit_items (item_id)` first.
+
 ## Sources
 
 - Meta: [templates](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview),

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/automation/domain/entities/next_step.dart';
 import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/rule_params.dart';
 import 'package:synapse/features/automation/domain/rules/rule_rules.dart';
@@ -101,6 +102,8 @@ class RulesCubit extends Cubit<RulesState> {
       (await uc.delete(params: r.id)).fold((Failure f) => f, (_) => null);
 
   Future<Either<Failure, EntryPreview>> preview(RulePreviewParams p) => uc.preview(params: p);
+
+  Future<Either<Failure, int>> backfillCount(BackfillCountParams p) => uc.backfillCount(params: p);
 
   @override
   Future<void> close() {

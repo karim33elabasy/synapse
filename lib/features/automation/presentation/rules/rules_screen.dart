@@ -26,20 +26,62 @@ import 'package:synapse/features/automation/presentation/rules/widgets/rule_shee
 
 /// Automation › Rules (`/automation/rules`, ui-contract "Rules"): name, event, conditions, actions, priority, state
 /// and fires of 30 days; the editor in a side sheet. Works offline; the preview needs the internet.
-class RulesScreen extends StatelessWidget {
-  const RulesScreen({super.key});
+class RulesScreen extends StatefulWidget {
+  const RulesScreen({this.eventKey, this.itemId, super.key});
 
-  static Future<void> open(BuildContext context, [RuleEntity? rule]) {
+  /// From **Link to a flow** of the next-steps report (`?event=…&item=…`): a new rule opens prefilled once.
+  final String? eventKey;
+  final String? itemId;
+
+  static Future<void> open(
+    BuildContext context, [
+    RuleEntity? rule,
+    String? eventKey,
+    String? itemId,
+  ]) {
     final RulesCubit cubit = context.read<RulesCubit>();
     return showAppSideSheet<void>(
       context,
       width: AppSizes.sheetMedium,
       builder: (_) => BlocProvider<RulesCubit>.value(
         value: cubit,
-        child: RuleSheet(key: ValueKey<String?>(rule?.id), rule: rule),
+        child: RuleSheet(
+          key: ValueKey<String?>(rule?.id),
+          rule: rule,
+          eventKey: eventKey,
+          itemId: itemId,
+        ),
       ),
     );
   }
+
+  @override
+  State<RulesScreen> createState() => _RulesScreenState();
+}
+
+class _RulesScreenState extends State<RulesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    final String? event = widget.eventKey;
+    if (event != null && context.read<RulesCubit>().canManage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(RulesScreen.open(context, null, event, widget.itemId));
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const _RulesPage();
+}
+
+class _RulesPage extends StatelessWidget {
+  const _RulesPage();
+
+  static Future<void> open(BuildContext context, [RuleEntity? rule]) =>
+      RulesScreen.open(context, rule);
 
   static Future<void> _toggle(BuildContext context, RuleEntity r) async {
     final bool on = r.state == RuleState.active;

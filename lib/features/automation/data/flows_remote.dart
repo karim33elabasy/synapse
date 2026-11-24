@@ -9,7 +9,7 @@ import 'package:synapse/features/automation/domain/failures/automation_failures.
 
 /// The online part of flows and rules, with the working member's own session: `wa-templates test_flow` and the
 /// database functions the server contract gives members (`engine_enter`, `engine_enter_many`, `engine_stop_run`,
-/// `engine_stop_test`, `migrate_runs`, `flow_preview`, `rule_preview_conditions`). Every method throws; no connection or a 20-second wait reads as [NeedsInternetException].
+/// `engine_stop_test`, `migrate_runs`, `flow_preview`, `rule_preview_conditions`, `backfill_count`). Every method throws; no connection or a 20-second wait reads as [NeedsInternetException].
 abstract class FlowsRemote {
   Future<String> testFlow({
     required String memberId,
@@ -55,6 +55,9 @@ abstract class FlowsRemote {
     required Map<String, Object?> conditions,
     String? ruleId,
   });
+
+  /// `backfill_count`: patients who had the saved rule's service or diagnosis in the last [days] days.
+  Future<int> backfillCount({required String memberId, required String ruleId, required int days});
 }
 
 class SupabaseFlowsRemote implements FlowsRemote {
@@ -227,4 +230,17 @@ class SupabaseFlowsRemote implements FlowsRemote {
       'p_rule': ruleId,
     }),
   );
+
+  @override
+  Future<int> backfillCount({
+    required String memberId,
+    required String ruleId,
+    required int days,
+  }) async {
+    final Object? n = await _rpc(memberId, 'backfill_count', <String, Object?>{
+      'p_rule': ruleId,
+      'p_days': days,
+    });
+    return n is num ? n.toInt() : int.parse('$n');
+  }
 }

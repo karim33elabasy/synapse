@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/automation/domain/entities/next_step.dart';
 import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/rule_params.dart';
 import 'package:synapse/features/automation/domain/repo/flows_repo.dart';
@@ -82,6 +83,26 @@ class PreviewRuleUsecase extends MainUsecase<EntryPreview, RulePreviewParams> {
       RuleRules.canView(member()) ? repo.preview(params: params) : _notAllowed();
 }
 
+/// The activation dialog's count (decision 10, `automation.view`): online from the server, else from this PC.
+class BackfillCountUsecase extends MainUsecase<int, BackfillCountParams> {
+  const BackfillCountUsecase({required this.repo, required this.member});
+
+  final RulesRepo repo;
+  final MemberOf member;
+
+  @override
+  Future<Either<Failure, int>> call({required BackfillCountParams params}) async {
+    if (!RuleRules.canView(member())) {
+      return _notAllowed();
+    }
+    return BackfillPeriod.days.contains(params.days)
+        ? repo.backfillCount(params: params)
+        : const Left<Failure, int>(
+            ValidationFailure(field: 'days', messageKey: AutomationStrings.bfCountFailed),
+          );
+  }
+}
+
 /// The coach's "who would enter" of a flow (online, `automation.view`).
 class PreviewFlowUsecase extends MainUsecase<EntryPreview, String> {
   const PreviewFlowUsecase({required this.repo, required this.member});
@@ -149,6 +170,7 @@ class RulesUsecases {
     required this.setState,
     required this.delete,
     required this.preview,
+    required this.backfillCount,
   });
 
   final WatchRulesUsecase watch;
@@ -158,4 +180,5 @@ class RulesUsecases {
   final SetRuleStateUsecase setState;
   final DeleteRuleUsecase delete;
   final PreviewRuleUsecase preview;
+  final BackfillCountUsecase backfillCount;
 }

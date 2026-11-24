@@ -159,10 +159,18 @@ abstract class AppRoutes {
   static const String automationFlows = '/automation/flows';
   static const String automationRules = '/automation/rules';
   static const String automationMessages = '/automation/messages';
+  static const String automationNextSteps = '/automation/next-steps';
   static const String automationFlowPattern = '/automation/flows/:flowId';
   static const String automationFlowNumbersPattern = '/automation/flows/:flowId/numbers';
 
   /// A flow's editor, and its screen of numbers.
+  /// The Rules tab with a new rule open on [eventKey] and its service or diagnosis [itemId] (Next steps' **Link to
+  /// a flow**).
+  static String automationRuleFor(String eventKey, String itemId) => Uri(
+    path: automationRules,
+    queryParameters: <String, String>{'event': eventKey, 'item': itemId},
+  ).toString();
+
   static String automationFlow(String flowId) => '/automation/flows/$flowId';
 
   static String automationFlowNumbers(String flowId) => '/automation/flows/$flowId/numbers';

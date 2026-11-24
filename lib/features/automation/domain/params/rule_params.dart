@@ -14,6 +14,7 @@ class SaveRuleParams {
     this.actions = const <RuleAction>[],
     this.priority = 5,
     this.activate = false,
+    this.backfillDays,
   });
 
   final String? id;
@@ -29,6 +30,11 @@ class SaveRuleParams {
 
   /// Save and switch on (the server checks it when it arrives).
   final bool activate;
+
+  /// The answer to "N patients had this in the last D days — add them?" when a service or diagnosis rule is
+  /// switched on (decision 10): the days (30, 60 or 90) for Yes, null for No (the default). Written with the switch-on;
+  /// the server adds them once it accepts the rule.
+  final int? backfillDays;
 }
 
 class RuleStateParams {

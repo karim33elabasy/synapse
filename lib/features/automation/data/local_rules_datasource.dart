@@ -132,6 +132,7 @@ class LocalRulesDatasource {
       ]),
       RulesCols.priority: p.priority,
       if (p.activate) RulesCols.state: RuleState.active.code,
+      if (p.activate && RuleRules.isTreatment(p.eventKey)) RulesCols.backfillDays: p.backfillDays,
     };
     final String? id = p.id;
     if (id == null) {

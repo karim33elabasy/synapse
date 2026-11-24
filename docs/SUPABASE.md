@@ -1589,6 +1589,45 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 - **Owner steps.** Apply `20261220100380_engine_rules_actions.sql`, then run `supabase/tests/017_engine.test.sql`
   (plan 79; group 1 adds 1.10–1.17) through `tool/pgtap_wrap.py`. No sync change (rules and `events` already sync).
 
+**Phase 7 (US5, existing patients and upselling).**
+
+- `20261220100400_engine_station4.sql` (M5; written 2026-11-24, **not applied**). No drop, delete or truncate (its two
+  triggers are made with `create or replace trigger`). The whole file ran on dev in a transaction ended by a forced
+  raise, with a functional check on a throwaway clinic (a corrected visit enqueued once, the run's subject the visit
+  item, a 40-day-old visit backfilled, the answer written at activation replayed only through its rule and cleared);
+  nothing was kept.
+  - `_engine_visit_items_trigger()` → trigger `visit_items_engine` (after insert, or update of `item_id`, `kind`,
+    `deleted_at`, `visit_id`): a service or diagnosis of a visit not deleted and not older than 90 days raises
+    `service_recorded` / `diagnosis_recorded` once per (org, visit, item, event) through `engine_seen`, so a visit
+    saved again (items soft-deleted and inserted again) never fires twice. Data (`_engine_visit_item_data(item)`):
+    `item_id`, `item_kind`, `department_id` (the item's, else the visit's), `site`, `qty`, `doctor_id`, `branch_id`,
+    `visit_id`, `visit_item_id`, `subject_kind = 'visit_item'`, `subject_id`, `subject_at` (the visit's time), so a
+    rule's "Enter a flow" gives the run its subject and `{service_name}` / `{doctor_name}` render (`_engine_values`
+    already read a `visit_item` subject); "Open a journey" without an item takes the event's. The device's own
+    `diagnosis_recorded` rows in `events` stay for the timeline (`_engine_event_key` already ignores them).
+  - `engine_backfill(rule, days)` (member RPC, `automation.manage`; `not_allowed`, `invalid_value` for days other
+    than 30/60/90 or a rule without a service or diagnosis, `rule_not_active`) and `_engine_backfill` (server only):
+    one queue row per patient who had the rule's item in the period (their latest), `data.backfill = true`,
+    `data.only_rule = <rule>`; people the rule already acted on, or with the same event still queued, are left out;
+    returns how many were queued. The 72-hour "too old" guard already lets service and diagnosis events through.
+  - `_engine_rules_backfill_trigger()` → trigger `rules_engine_state_backfill` (after insert or update of `state`,
+    `backfill_days`, when `backfill_days` is set and the rule is active; it fires after `rules_engine_state`, so
+    `activate_rule` has accepted or refused the rule): replays `backfill_days` once and clears it. This is how the
+    app's answer reaches the server offline: the rule editor writes `backfill_days` with the switch-on.
+  - Anchor patch (marker `(engine_station4)`) of `engine_process_queue`: a backfilled event reaches no flow goal and
+    resumes no waiting run; an event with `only_rule` is acted on by that rule only.
+- **App.** Automation › **Next steps** (`/automation/next-steps`): the report of research R19 from this PC's synced
+  visits, visit items, appointments, flow runs, rules and catalogue (offline), 30/90/180 days (default 90), **Link to
+  a flow** opening the Rules tab with a new rule on that event and item (`/automation/rules?event=…&item=…`).
+  Switching on a service or diagnosis rule asks "N patients had "X" in the last [30/60/90] days. Add them?" (count
+  first: `backfill_count` when online and the rule is on the server, else the same count from this PC; **No**
+  focused); Yes writes `rules.backfill_days`. The journey action and the coach's "a care flow starts from a service
+  or diagnosis" (`care_not_from_treatment`, `check_flow` and `flow_checks.dart`) were already in place. No spend or
+  cost on these screens (decision 2).
+- **Owner steps.** Apply `20261220100400_engine_station4.sql`, then run `supabase/tests/017_engine.test.sql` (plan 88;
+  group 1 adds 1.18–1.26) through `tool/pgtap_wrap.py`. No sync change (`visits`, `visit_items`, `rules.backfill_days`
+  already sync).
+
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |
@@ -1596,3 +1635,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | M1–M3 applied to dev (M2 in four parts: `engine_rules_1`…`engine_rules_4`, same SQL as the file). pgTAP on dev: `017_engine` 58/58, `016_growth` 30/30. Advisors: no new findings beyond the intended server-only tables and member RPCs. `engine_functions_url` not set yet (set once `flow-send` is deployed) |
 | 2026-11-24 | 017 | US1: `flow-send` deployed (verify_jwt off); `…100350_engine_flows` applied to dev; `engine_functions_url` set; `wa-templates test_flow` written (deploy after the migration); flows list, editor, test sheet, flow screen, the profile's Flows section |
 | 2026-11-24 | 017 | US3: `…100380_engine_rules_actions` applied to dev (pgTAP 017 79/79, 016 30/30): `set_score` and `notify` rule actions, the `notify` flow step, `rule_preview_conditions`, `engine_enter_many`; Rules tab, patients-list entry, bell notes |
+| 2026-11-24 | 017 | US5: `…100400_engine_station4` written (not applied; dry-run on dev rolled back): `visit_items` events deduplicated through `engine_seen`, `engine_backfill` and the `backfill_days` replay; Next steps tab, backfill question on activation |

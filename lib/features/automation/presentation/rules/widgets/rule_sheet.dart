@@ -19,6 +19,7 @@ import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/rule_params.dart';
 import 'package:synapse/features/automation/domain/rules/rule_rules.dart';
 import 'package:synapse/features/automation/presentation/rules/manager/rules_cubit.dart';
+import 'package:synapse/features/automation/presentation/rules/widgets/backfill_dialog.dart';
 import 'package:synapse/features/automation/presentation/rules/widgets/rule_event_field.dart';
 import 'package:synapse/features/automation/presentation/rules/widgets/rule_labels.dart';
 import 'package:synapse/features/automation/presentation/rules/widgets/rule_preview_box.dart';
@@ -29,9 +30,13 @@ import 'package:synapse/features/automation/presentation/widgets/condition_tree_
 /// conditions, one to five actions, the priority, **How many would this affect?**, then Save or Save and switch on.
 /// A new rule when [rule] is null. Saving works offline; the server checks a rule switched on when it arrives.
 class RuleSheet extends StatefulWidget {
-  const RuleSheet({this.rule, super.key});
+  const RuleSheet({this.rule, this.eventKey, this.itemId, super.key});
 
   final RuleEntity? rule;
+
+  /// A new rule prefilled from **Link to a flow** of the next-steps report: the event and its service or diagnosis.
+  final String? eventKey;
+  final String? itemId;
 
   @override
   State<RuleSheet> createState() => _RuleSheetState();
@@ -43,8 +48,8 @@ class _RuleSheetState extends State<RuleSheet> {
   late final TextEditingController _nameAr = TextEditingController(text: _r?.nameAr ?? '');
   late final TextEditingController _descEn = TextEditingController(text: _r?.descriptionEn ?? '');
   late final TextEditingController _descAr = TextEditingController(text: _r?.descriptionAr ?? '');
-  late String? _event = _r?.eventKey;
-  late String? _item = _r?.eventItemId;
+  late String? _event = _r?.eventKey ?? widget.eventKey;
+  late String? _item = _r?.eventItemId ?? widget.itemId;
   late Map<String, Object?> _conditions = _r?.conditions ?? <String, Object?>{'all': <Object?>[]};
   late List<RuleAction> _actions =
       _r?.actions ?? const <RuleAction>[RuleAction(type: 'enter_flow')];
@@ -68,7 +73,7 @@ class _RuleSheetState extends State<RuleSheet> {
     super.dispose();
   }
 
-  SaveRuleParams _params({required bool activate}) => SaveRuleParams(
+  SaveRuleParams _params({required bool activate, int? backfillDays}) => SaveRuleParams(
     id: _r?.id,
     nameEn: _nameEn.text,
     nameAr: _nameAr.text,
@@ -80,12 +85,26 @@ class _RuleSheetState extends State<RuleSheet> {
     actions: _actions,
     priority: _priority,
     activate: activate,
+    backfillDays: backfillDays,
   );
 
   Future<void> _save({required bool activate}) async {
+    // Decision 10: switching on a service or diagnosis rule asks about the earlier patients first (default No).
+    final BackfillAnswer? answer = activate && _r?.state != RuleState.active
+        ? await askBackfill(
+            context,
+            cubit: context.read<RulesCubit>(),
+            eventKey: _event,
+            itemId: _item,
+            rule: _r,
+          )
+        : const BackfillAnswer(null);
+    if (answer == null || !mounted) {
+      return;
+    }
     setState(() => _busy = true);
     final Either<Failure, String> r = await context.read<RulesCubit>().save(
-      _params(activate: activate),
+      _params(activate: activate, backfillDays: answer.days),
     );
     if (!mounted) {
       return;
@@ -95,7 +114,12 @@ class _RuleSheetState extends State<RuleSheet> {
         _busy = false;
         _error = f;
       }),
-      (_) => _done(null, activate ? AutomationStrings.ruleActivated : AutomationStrings.ruleSaved),
+      (_) => _done(
+        null,
+        answer.days != null
+            ? AutomationStrings.ruleActivatedBackfill
+            : (activate ? AutomationStrings.ruleActivated : AutomationStrings.ruleSaved),
+      ),
     );
   }
 

@@ -4,15 +4,24 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/features/automation/data/flows_remote.dart';
+import 'package:synapse/features/automation/data/local_next_steps_datasource.dart';
 import 'package:synapse/features/automation/data/local_rules_datasource.dart';
+import 'package:synapse/features/automation/domain/entities/next_step.dart';
 import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/rule_params.dart';
 import 'package:synapse/features/automation/domain/repo/rules_repo.dart';
 
 class RulesRepoImpl with RepoExecutor implements RulesRepo {
-  const RulesRepoImpl({required this.local, required this.db, required this.identity, this.remote});
+  const RulesRepoImpl({
+    required this.local,
+    required this.counts,
+    required this.db,
+    required this.identity,
+    this.remote,
+  });
 
   final LocalRulesDatasource local;
+  final LocalNextStepsDatasource counts;
   final AppDatabase db;
   final CurrentIdentity identity;
 
@@ -57,5 +66,25 @@ class RulesRepoImpl with RepoExecutor implements RulesRepo {
             ruleId: params.ruleId,
           ),
         );
+      });
+
+  /// The server's count when it can give it (online, the rule uploaded); otherwise, or when it fails, this PC's.
+  @override
+  Future<Either<Failure, int>> backfillCount({required BackfillCountParams params}) =>
+      execute(() async {
+        final FlowsRemote? r = remote;
+        final String? ruleId = params.ruleId;
+        if (r != null && ruleId != null && (await db.watchConnection().first).connected) {
+          try {
+            return await r.backfillCount(
+              memberId: identity.memberId,
+              ruleId: ruleId,
+              days: params.days,
+            );
+          } on Object {
+            // Not uploaded yet, or no answer: the synced visits give the same count.
+          }
+        }
+        return counts.backfillCount(params);
       });
 }

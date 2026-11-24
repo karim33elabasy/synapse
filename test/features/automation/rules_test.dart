@@ -1,13 +1,21 @@
+import 'package:dartz/dartz.dart' hide State;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/features/automation/data/local_rules_datasource.dart';
+import 'package:synapse/features/automation/domain/entities/next_step.dart';
 import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/rule_params.dart';
 import 'package:synapse/features/automation/domain/rules/rule_rules.dart';
+import 'package:synapse/features/automation/presentation/rules/widgets/backfill_dialog.dart';
 
+import '../../helpers/pump_app.dart';
 import '../../helpers/test_database.dart';
 
 /// T033 and T036 (specs/017 US3): a rule's checks before saving (the same as the server's `activate_rule`), and a
@@ -146,5 +154,69 @@ void main() {
       await rules.delete(id);
       expect(await rules.watchRules().first, isEmpty);
     });
+
+    test(
+      'the backfill answer goes up with the switch-on of a service rule (decision 10)',
+      () async {
+        await rules.save(
+          const SaveRuleParams(
+            nameEn: 'After the procedure',
+            eventKey: 'service_recorded',
+            eventItemId: 'item-a',
+            actions: <RuleAction>[
+              RuleAction(type: 'enter_flow', params: <String, Object?>{'flow_id': 'flow-a'}),
+            ],
+            activate: true,
+            backfillDays: 60,
+          ),
+        );
+        final String queued = (await t.db.getAll(
+          'SELECT data FROM ps_crud',
+        )).map((DbRow r) => r['data']).join();
+        expect(queued, contains('"${RulesCols.backfillDays}":60'));
+      },
+    );
+  });
+
+  testWidgets('the backfill question: count first, follows the period, No is the default', (
+    WidgetTester tester,
+  ) async {
+    final List<int> asked = <int>[];
+    BackfillAnswer? answer;
+    await pumpTranslatedComponent(
+      tester,
+      Builder(
+        builder: (BuildContext context) => AppButton(
+          label: 'open',
+          onPressed: () async => answer = await showBackfillDialog(
+            context,
+            count: (BackfillCountParams p) async {
+              asked.add(p.days);
+              return Right<Failure, int>(p.days ~/ 10);
+            },
+            eventKey: 'service_recorded',
+            itemId: 'item-a',
+            itemName: 'Procedure A',
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('3 patients had "Procedure A" in the last 30 days. Add them?'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('60 days'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('6 patients had "Procedure A" in the last 60 days. Add them?'),
+      findsOneWidget,
+    );
+    expect(asked, <int>[30, 60]);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(answer?.days, isNull, reason: 'Enter answers No');
+    expect(find.byKey(const ValueKey<String>('backfill_dialog')), findsNothing);
   });
 }

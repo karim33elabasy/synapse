@@ -6021,3 +6021,37 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.rules.enter_many_done` | {} دخلوا، {} هيدخلوا بكرة (الحد اليومي)، {} اتخطّوا | {} entered, {} enter tomorrow (daily limit), {} skipped |
 | `automation.rules.note_title` | تنبيه من {} | Note from {} |
 | `automation.rules.note_body` | {} | {} |
+| `automation.next.title` | الخطوة الجاية | Next steps |
+| `automation.next.header` | خدمات وتشخيصات من غير خطوة جاية | Services and diagnoses with no next step |
+| `automation.next.header_help` | لكل خدمة وتشخيص اتسجلوا في المدة: كام مرة، وهل فيه قاعدة شغالة بعدها، وكام مريض منهم مالوش حجز بعدها ومش جوه أي flow. بيتحسب على الجهاز ده من الزيارات اللي اتزامنت، فبيشتغل من غير نت. | For each service and diagnosis recorded in the period: how many times, whether a switched-on rule follows it, and how many of those patients have no later booking and are in no flow. Worked out on this PC from the synced visits, so it works offline. |
+| `automation.next.desc` | مرتبة من الأكتر للأقل. «من غير خطوة جاية» يعني مفيش حجز بعد الزيارة ومش جوه أي flow. | Highest first. "No next step" means no booking after the visit and not inside any flow. |
+| `automation.next.period` | المدة | Period |
+| `automation.next.period_help` | الزيارات اللي اتسجلت في آخر 30 أو 90 أو 180 يوم. | Visits recorded in the last 30, 90 or 180 days. |
+| `automation.next.col_item` | الخدمة أو التشخيص | Service or diagnosis |
+| `automation.next.col_dept` | القسم | Department |
+| `automation.next.col_recorded` | اتسجلت | Recorded |
+| `automation.next.col_rule` | ليها قاعدة | Has a rule |
+| `automation.next.col_no_next` | مرضى من غير خطوة جاية | Patients with no next step |
+| `automation.next.kind_service` | خدمة | Service |
+| `automation.next.kind_diagnosis` | تشخيص | Diagnosis |
+| `automation.next.rule_yes` | أيوه | Yes |
+| `automation.next.rule_no` | لأ | No |
+| `automation.next.link` | اربطها بـ flow | Link to a flow |
+| `automation.next.no_manage` | صاحب العيادة وفريق Synapse بس هما اللي بيربطوا القواعد | Only the owner and the Synapse team link rules |
+| `automation.next.empty` | مفيش خدمة أو تشخيص اتسجل في المدة دي | No service or diagnosis was recorded in this period |
+| `automation.next.all_covered` | كل خدمة اتسجلت في المدة دي ليها خطوة جاية | Every service recorded in this period has a next step |
+| `automation.next.error` | التقرير ماتحسبش | The report could not be worked out |
+| `automation.next.removed_item` | اتشالت من الكتالوج | Removed from the catalogue |
+| `automation.backfill.title` | نضيف المرضى اللي عملوها قبل كده؟ | Add patients who had it before? |
+| `automation.backfill.question` | {} مريض عملوا «{}» في آخر {} يوم. نضيفهم؟ | {} patients had "{}" in the last {} days. Add them? |
+| `automation.backfill.counting` | بنعدّ… | Counting… |
+| `automation.backfill.count_failed` | ماقدرناش نعدّهم. قولي لأ وضيفيهم بعدين بالإيد لو محتاجة. | They could not be counted. Answer No and add them later by hand if needed. |
+| `automation.backfill.period` | في آخر | In the last |
+| `automation.backfill.period_help` | مين عملها في آخر 30 أو 60 أو 90 يوم. العدد بيتغير مع المدة قبل ما تردّي. | Who had it in the last 30, 60 or 90 days. The count changes with the period before you answer. |
+| `automation.backfill.days` | {} يوم | {} days |
+| `automation.backfill.desc` | العدد بيظهر الأول. لو قلتي لأ، القاعدة هتشتغل على اللي جايين بس. لو قلتي أيوه، هيعدّوا على شروط القاعدة وحدود العيادة زي الحالات الجديدة. | The count comes first. If you say No, the rule acts only on new cases. If you say Yes, they go through the rule's conditions and the clinic's limits, like new cases. |
+| `automation.backfill.no` | لأ | No |
+| `automation.backfill.yes` | أيوه، ضيفهم | Yes, add them |
+| `automation.backfill.yes_why` | استني العدد، أو قولي لأ | Wait for the count, or answer No |
+| `automation.rules.activated_backfill` | القاعدة اتشغلت. المرضى اللي قبل كده هيتضافوا أول ما توصل السيرفر | Rule switched on. The earlier patients are added once it reaches the server |
+| `automation.backfill.none` | محدش عملها في المدة دي | Nobody had it in this period |

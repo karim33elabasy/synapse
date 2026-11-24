@@ -7391,7 +7391,45 @@
       "enter_many_count": "Tick from 1 to 500 people",
       "enter_many_done": "{} entered, {} enter tomorrow (daily limit), {} skipped",
       "note_title": "Note from {}",
-      "note_body": "{}"
+      "note_body": "{}",
+      "activated_backfill": "Rule switched on. The earlier patients are added once it reaches the server"
+    },
+    "next": {
+      "title": "Next steps",
+      "header": "Services and diagnoses with no next step",
+      "header_help": "For each service and diagnosis recorded in the period: how many times, whether a switched-on rule follows it, and how many of those patients have no later booking and are in no flow. Worked out on this PC from the synced visits, so it works offline.",
+      "desc": "Highest first. \"No next step\" means no booking after the visit and not inside any flow.",
+      "period": "Period",
+      "period_help": "Visits recorded in the last 30, 90 or 180 days.",
+      "col_item": "Service or diagnosis",
+      "col_dept": "Department",
+      "col_recorded": "Recorded",
+      "col_rule": "Has a rule",
+      "col_no_next": "Patients with no next step",
+      "kind_service": "Service",
+      "kind_diagnosis": "Diagnosis",
+      "rule_yes": "Yes",
+      "rule_no": "No",
+      "link": "Link to a flow",
+      "no_manage": "Only the owner and the Synapse team link rules",
+      "empty": "No service or diagnosis was recorded in this period",
+      "all_covered": "Every service recorded in this period has a next step",
+      "error": "The report could not be worked out",
+      "removed_item": "Removed from the catalogue"
+    },
+    "backfill": {
+      "title": "Add patients who had it before?",
+      "question": "{} patients had \"{}\" in the last {} days. Add them?",
+      "counting": "Counting…",
+      "count_failed": "They could not be counted. Answer No and add them later by hand if needed.",
+      "period": "In the last",
+      "period_help": "Who had it in the last 30, 60 or 90 days. The count changes with the period before you answer.",
+      "days": "{} days",
+      "desc": "The count comes first. If you say No, the rule acts only on new cases. If you say Yes, they go through the rule's conditions and the clinic's limits, like new cases.",
+      "no": "No",
+      "yes": "Yes, add them",
+      "yes_why": "Wait for the count, or answer No",
+      "none": "Nobody had it in this period"
     }
   }
 }

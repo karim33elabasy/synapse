@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/automation/domain/entities/next_step.dart';
 import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/rule_params.dart';
 
@@ -23,4 +24,8 @@ abstract class RulesRepo {
 
   /// Online: who the conditions match now, the rule's fires of 30 days, WhatsApp states and permission.
   Future<Either<Failure, EntryPreview>> preview({required RulePreviewParams params});
+
+  /// "N patients had this in the last D days": the server's `backfill_count` when online and the rule is saved there,
+  /// else the same count from this PC's synced visits.
+  Future<Either<Failure, int>> backfillCount({required BackfillCountParams params});
 }

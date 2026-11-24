@@ -1,11 +1,12 @@
 -- specs/017 server contract, tests (few, by the owner's instruction): 1 rules, 2 runs, 3 guards, 4 AI (columns and
 -- settings of M1; extended by T053 with M6), 5 isolation. Written against M1-M3; T027 extends group 3 (fallbacks,
 -- Meta's codes, replies; needs 20261220100370_engine_safety), T036 extends group 1 (rule actions, entering by hand;
--- needs 20261220100380_engine_rules_actions), T041 and T053 extend it.
+-- needs 20261220100380_engine_rules_actions), T037 extends group 1 (station 4: visit events, a corrected visit, the
+-- backfill; needs 20261220100400_engine_station4), T041 and T053 extend it.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). The coach cases of group 3 are the same as
 -- test/features/automation/flow_checks_test.dart (constitution IV).
 begin;
-select plan(79);
+select plan(88);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -198,6 +199,78 @@ reset role;
 reset request.jwt.claims;
 select ok(exists (select 1 from public.audit_log where entity_id = pg_temp.v('f_race') and action = 'flow_entered_by_hand'),
   '1.17 entering by hand writes one audit row');
+
+-- Station 4 (T037, migration 20261220100400_engine_station4): a recorded service raises its event once per visit and
+-- item, with the visit item as the run's subject; a corrected visit does not fire twice; the backfill asked at
+-- activation (decision 10) replays the rule's service for the period chosen, only through that rule.
+insert into fx values ('dep_s4', gen_random_uuid()), ('doc_s4', gen_random_uuid()), ('svc_first', gen_random_uuid()),
+                      ('svc_next', gen_random_uuid());
+insert into fx select 'branch_s4', id from public.branches where org_id = pg_temp.org() order by created_at limit 1;
+insert into public.departments (id, org_id, name) values (pg_temp.v('dep_s4'), pg_temp.org(), 'Station four');
+insert into public.doctors (id, org_id, name, department_id) values (pg_temp.v('doc_s4'), pg_temp.org(), 'Doctor S4', pg_temp.v('dep_s4'));
+insert into public.catalog_items (id, org_id, department_id, kind, service_type, name, duration_min)
+values (pg_temp.v('svc_first'), pg_temp.org(), pg_temp.v('dep_s4'), 'service', 'procedure', 'Procedure one', 30),
+       (pg_temp.v('svc_next'), pg_temp.org(), pg_temp.v('dep_s4'), 'service', 'procedure', 'Procedure two', 30);
+create function pg_temp.visit(p_person text, p_ago interval) returns uuid language plpgsql as $$
+declare v uuid := gen_random_uuid(); i uuid := gen_random_uuid();
+begin
+  insert into public.visits (id, org_id, contact_id, branch_id, doctor_id, department_id, visited_at)
+  values (v, pg_temp.org(), pg_temp.v(p_person), pg_temp.v('branch_s4'), pg_temp.v('doc_s4'), pg_temp.v('dep_s4'), now() - p_ago);
+  insert into public.visit_items (id, org_id, visit_id, item_id, kind, site) values (i, pg_temp.org(), v, pg_temp.v('svc_first'), 'service', 'left');
+  insert into fx values ('vis_' || p_person, v), ('vi_' || p_person, i);
+  return v;
+end $$;
+-- Recorded before any rule listens: only a backfill can reach them.
+select pg_temp.person('p31', '+201000017031');
+select pg_temp.visit('p31', interval '45 days');
+select pg_temp.person('p32', '+201000017032');
+select pg_temp.visit('p32', interval '75 days');
+select pg_temp.flow('aftercare', 'care', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'w1', 'kind', 'wait', 'wait_kind', 'duration', 'wait_minutes', 600, 'next_key', 'e1'),
+  jsonb_build_object('step_key', 'e1', 'kind', 'end')));
+insert into fx values ('r_first_care', gen_random_uuid()), ('r_first_tag', gen_random_uuid());
+insert into public.rules (id, org_id, key, event_key, event_item_id, priority, actions, conditions, state)
+values (pg_temp.v('r_first_care'), pg_temp.org(), 'first_care', 'service_recorded', pg_temp.v('svc_first'), 5,
+        jsonb_build_array(jsonb_build_object('type', 'enter_flow', 'flow_id', pg_temp.v('f_aftercare')),
+                          jsonb_build_object('type', 'journey', 'item_id', pg_temp.v('svc_next'), 'stage', 'plan')),
+        '{"all": []}'::jsonb, 'active');
+select pg_temp.person('p30', '+201000017030');
+select pg_temp.visit('p30', interval '1 hour');
+select pg_temp.tick();
+select is((select subject_kind || ':' || subject_id from pg_temp.run('aftercare', 'p30')), 'visit_item:' || pg_temp.v('vi_p30'),
+  '1.18 a recorded service enters the flow with the visit item as its subject');
+select ok(exists (select 1 from public.opportunities where contact_id = pg_temp.v('p30') and subject_id = pg_temp.v('svc_next')
+                   and stage = 'plan' and deleted_at is null),
+  '1.19 the rule opens the next service''s journey at plan');
+-- The visit saved again: its item soft-deleted and inserted again.
+update public.visit_items set deleted_at = now() where id = pg_temp.v('vi_p30');
+insert into public.visit_items (id, org_id, visit_id, item_id, kind, site)
+values (gen_random_uuid(), pg_temp.org(), pg_temp.v('vis_p30'), pg_temp.v('svc_first'), 'service', 'left');
+select pg_temp.tick();
+select is((select count(*)::int from public.engine_queue where contact_id = pg_temp.v('p30') and event_key = 'service_recorded'), 1,
+  '1.20 a corrected visit does not fire twice');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a1700000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select is(public.backfill_count(pg_temp.v('r_first_care'), 30), 1, '1.21 the backfill count of 30 days');
+select is(public.backfill_count(pg_temp.v('r_first_care'), 60), 2, '1.22 the count follows the period');
+select is(public.engine_backfill(pg_temp.v('r_first_care'), 60), 1,
+  '1.23 the backfill leaves out people the rule already acted on');
+reset role;
+reset request.jwt.claims;
+select pg_temp.tick();
+select is((select entered_by || ':' || subject_id from pg_temp.run('aftercare', 'p31')), 'rule:' || pg_temp.v('vi_p31'),
+  '1.24 a backfilled patient enters although the visit is old');
+-- The device's answer written with the switch-on (rules.backfill_days) is replayed once, only through that rule.
+insert into public.rules (id, org_id, key, event_key, event_item_id, priority, actions, conditions, state, backfill_days)
+values (pg_temp.v('r_first_tag'), pg_temp.org(), 'first_tag', 'service_recorded', pg_temp.v('svc_first'), 5,
+        jsonb_build_array(jsonb_build_object('type', 'tag', 'tag_id', pg_temp.v('tag_lead'))), '{"all": []}'::jsonb, 'draft', 90);
+update public.rules set state = 'active' where id = pg_temp.v('r_first_tag');
+select pg_temp.tick();
+select ok(exists (select 1 from public.contact_tags where contact_id = pg_temp.v('p32') and tag_id = pg_temp.v('tag_lead'))
+          and (select count(*) from public.flow_runs where contact_id = pg_temp.v('p32')) = 0,
+  '1.25 the answer given at activation adds those people through that rule only');
+select is((select backfill_days from public.rules where id = pg_temp.v('r_first_tag')), null::smallint,
+  '1.26 the answer is cleared once replayed');
 
 -- (2) Runs.
 select is((select status || ':' || coalesce(waiting_for, '') from pg_temp.run('race', 'p1')) ~ '^waiting:send:', true,

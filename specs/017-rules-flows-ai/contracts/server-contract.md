@@ -114,7 +114,7 @@ Synapse team members only (the hidden member's session plus the admin check).
 | `save_flow_version(flow_id, steps jsonb)` | `merge_row` route | Validates and writes a draft version and its steps; refuses changes to a version a run uses |
 | `migrate_runs(flow_id, from_version, to_version, map jsonb)` | device (`automation.manage`) | Moves waiting runs by step key |
 | `engine_stop_run(run_id, reason)` | device | `automation.manage` or `patients.edit` |
-| `engine_backfill(rule_id, days)` | `activate_rule` | Re-enqueues the rule's service or diagnosis events from the last 30, 60 or 90 days; only when the member answered Yes in the activation dialog (default No) |
+| `engine_backfill(rule_id, days)` | member (`automation.manage`); the device's answer `rules.backfill_days`, replayed by the trigger `rules_engine_state_backfill` once `activate_rule` accepts the rule | Re-enqueues the rule's service or diagnosis events from the last 30, 60 or 90 days (one per person, `data.backfill` and `data.only_rule`: only that rule acts, no goal, no resumed wait; people the rule already acted on are left out); only when the member answered Yes in the activation dialog (default No) |
 | `backfill_count(rule_id, days)` | device online, the activation dialog | How many patients had the rule's service or diagnosis in the last 30/60/90 days (shown before the answer) |
 | `rule_preview(rule_id)` / `flow_preview(flow_id)` | device online, coach | Counts now and in the last 30 days; WhatsApp states and permission of those who would enter |
 | `ai_mark(conversation_id)` | `wa_ingest`, `engine_send_result`, `wa_outbound_result` (patched) | The rating selection of the data model |

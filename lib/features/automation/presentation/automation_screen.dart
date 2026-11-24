@@ -6,11 +6,12 @@ import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_tabs.dart';
 
-/// The tabs of Automation. Presets and Next steps join with their stories (US7, US5).
+/// The tabs of Automation. Presets joins with its story (US7).
 enum AutomationTab {
   flows(AppRoutes.automationFlows),
   rules(AppRoutes.automationRules),
-  messages(AppRoutes.automationMessages);
+  messages(AppRoutes.automationMessages),
+  nextSteps(AppRoutes.automationNextSteps);
 
   const AutomationTab(this.route);
 
@@ -20,11 +21,12 @@ enum AutomationTab {
     flows => AutomationStrings.flowsTitle,
     rules => AutomationStrings.ruleTitle,
     messages => AutomationStrings.msgTitle,
+    nextSteps => AutomationStrings.nextTitle,
   }.tr();
 }
 
 /// Automation (`/automation`, ui-contract "/automation"): the tabs, each in the URL (`/automation/flows`,
-/// `/automation/rules`, `/automation/messages`), above the chosen tab's page.
+/// `/automation/rules`, `/automation/messages`, `/automation/next-steps`), above the chosen tab's page.
 class AutomationScreen extends StatelessWidget {
   const AutomationScreen({required this.tab, required this.child, super.key});
 

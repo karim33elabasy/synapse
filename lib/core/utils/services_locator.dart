@@ -114,14 +114,18 @@ import 'package:synapse/features/automation/data/flows_remote.dart';
 import 'package:synapse/features/automation/data/flows_repo_impl.dart';
 import 'package:synapse/features/automation/data/local_flow_runs_datasource.dart';
 import 'package:synapse/features/automation/data/local_flows_datasource.dart';
+import 'package:synapse/features/automation/data/local_next_steps_datasource.dart';
 import 'package:synapse/features/automation/data/local_rules_datasource.dart';
 import 'package:synapse/features/automation/data/local_templates_datasource.dart';
+import 'package:synapse/features/automation/data/next_steps_repo_impl.dart';
 import 'package:synapse/features/automation/data/rules_repo_impl.dart';
 import 'package:synapse/features/automation/data/templates_repo_impl.dart';
 import 'package:synapse/features/automation/domain/repo/flows_repo.dart';
+import 'package:synapse/features/automation/domain/repo/next_steps_repo.dart';
 import 'package:synapse/features/automation/domain/repo/rules_repo.dart';
 import 'package:synapse/features/automation/domain/repo/templates_repo.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
+import 'package:synapse/features/automation/domain/usecases/next_steps_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/rule_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/billing/data/billing_remote.dart';
@@ -717,9 +721,14 @@ void registerDependencies({
   getIt.registerLazySingleton(
     () => LocalRulesDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
+  // Automation › Next steps (specs/017 US5): the report and the backfill dialog's count from this PC's visits.
+  getIt.registerLazySingleton(() => LocalNextStepsDatasource(db: getIt(), clock: getIt()));
+  getIt.registerLazySingleton<NextStepsRepo>(() => NextStepsRepoImpl(local: getIt()));
+  getIt.registerLazySingleton(() => WatchNextStepsUsecase(repo: getIt()));
   getIt.registerLazySingleton<RulesRepo>(
     () => RulesRepoImpl(
       local: getIt(),
+      counts: getIt(),
       db: getIt(),
       identity: getIt(),
       remote: SupabaseFlowsRemote(pool: getIt<MemberSessionPool>()),
@@ -731,6 +740,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetRuleStateUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => DeleteRuleUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => PreviewRuleUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => BackfillCountUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(
     () => RulesUsecases(
       watch: getIt(),
@@ -740,6 +750,7 @@ void registerDependencies({
       setState: getIt(),
       delete: getIt(),
       preview: getIt(),
+      backfillCount: getIt(),
     ),
   );
   getIt.registerLazySingleton(() => EnterFlowManyUsecase(repo: getIt(), member: workingMember));
