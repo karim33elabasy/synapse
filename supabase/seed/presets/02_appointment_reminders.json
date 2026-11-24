@@ -1,0 +1,252 @@
+{
+  "key": "appointment_reminders",
+  "kind": "bundle",
+  "name_en": "Appointment reminders",
+  "name_ar": "تذكير بالميعاد",
+  "description_en": "A booked appointment: a confirmation the day before with a change button, and an on-the-way message two hours before. Arrived = goal.",
+  "description_ar": "ميعاد اتحجز: تأكيد قبلها بيوم بزرار تغيير الميعاد، ورسالة الطريق قبلها بساعتين. الهدف: وصل للعيادة.",
+  "content": {
+    "format": 1,
+    "source": "docs/presets.md",
+    "wording_status": "draft",
+    "wording_note_en": "Draft wording from docs/presets.md, waiting for Sherif's corrections (task T004). Do not submit these templates to Meta before he approves them.",
+    "wording_note_ar": "صياغة مسودة من docs/presets.md مستنية تصحيح شريف (مهمة T004). ماتتبعتش القوالب دي لميتا قبل موافقته.",
+    "notes": [
+      "A booking closer than 24 hours gets the confirmation at once (the wait before it is already past)."
+    ],
+    "tags": [],
+    "templates": [
+      {
+        "key": "remind_confirm",
+        "kind": "template",
+        "language": "ar",
+        "name_en": "Reminder · confirmation",
+        "name_ar": "التذكير · تأكيد",
+        "body": "أهلاً {{first_name}}، بنفكّرك بميعادك في {{clinic_name}} يوم {{appointment_date}} الساعة {{appointment_time}} مع {{doctor_name}}.",
+        "buttons": [
+          {
+            "type": "quick_reply",
+            "key": "confirmed",
+            "text": "مؤكد"
+          },
+          {
+            "type": "quick_reply",
+            "key": "change_time",
+            "text": "عايز أغيّر الميعاد"
+          }
+        ],
+        "variable_fallbacks": {
+          "first_name": "حضرتك",
+          "doctor_name": "الدكتور"
+        },
+        "dialects": {
+          "gulf": {
+            "body": "هلا {{first_name}}، نذكّرك بموعدك في {{clinic_name}} يوم {{appointment_date}} الساعة {{appointment_time}} مع {{doctor_name}}.",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "confirmed",
+                "text": "مؤكد"
+              },
+              {
+                "type": "quick_reply",
+                "key": "change_time",
+                "text": "أبي أغيّر الموعد"
+              }
+            ]
+          },
+          "en": {
+            "language": "en",
+            "body": "Hello {{first_name}}, a reminder of your appointment at {{clinic_name}} on {{appointment_date}} at {{appointment_time}} with {{doctor_name}}.",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "confirmed",
+                "text": "Confirmed"
+              },
+              {
+                "type": "quick_reply",
+                "key": "change_time",
+                "text": "Change the time"
+              }
+            ],
+            "variable_fallbacks": {
+              "first_name": "there",
+              "doctor_name": "the doctor"
+            }
+          }
+        },
+        "category": "utility"
+      },
+      {
+        "key": "remind_on_the_way",
+        "kind": "template",
+        "language": "ar",
+        "name_en": "Reminder · on the way",
+        "name_ar": "التذكير · رسالة الطريق",
+        "body": "مستنيينك النهارده الساعة {{appointment_time}}. ده لوكيشن العيادة: {{branch_map_link}}",
+        "buttons": [],
+        "variable_fallbacks": {
+          "first_name": "حضرتك",
+          "doctor_name": "الدكتور"
+        },
+        "dialects": {
+          "gulf": {
+            "body": "ننتظرك اليوم الساعة {{appointment_time}}. هذا موقع العيادة: {{branch_map_link}}",
+            "buttons": []
+          },
+          "en": {
+            "language": "en",
+            "body": "We are expecting you today at {{appointment_time}}. The clinic's location: {{branch_map_link}}",
+            "buttons": [],
+            "variable_fallbacks": {
+              "first_name": "there",
+              "doctor_name": "the doctor"
+            }
+          }
+        },
+        "category": "utility"
+      },
+      {
+        "key": "remind_on_the_way_chat",
+        "kind": "session",
+        "language": "ar",
+        "name_en": "Reminder · on the way (conversation)",
+        "name_ar": "التذكير · رسالة الطريق (محادثة)",
+        "body": "مستنيينك النهارده الساعة {{appointment_time}}. ده لوكيشن العيادة: {{branch_map_link}}",
+        "buttons": [],
+        "variable_fallbacks": {
+          "first_name": "حضرتك",
+          "doctor_name": "الدكتور"
+        },
+        "dialects": {
+          "gulf": {
+            "body": "ننتظرك اليوم الساعة {{appointment_time}}. هذا موقع العيادة: {{branch_map_link}}",
+            "buttons": []
+          },
+          "en": {
+            "language": "en",
+            "body": "We are expecting you today at {{appointment_time}}. The clinic's location: {{branch_map_link}}",
+            "buttons": [],
+            "variable_fallbacks": {
+              "first_name": "there",
+              "doctor_name": "the doctor"
+            }
+          }
+        }
+      }
+    ],
+    "flows": [
+      {
+        "key": "appointment_reminders",
+        "name_en": "Appointment reminders",
+        "name_ar": "تذكير بالميعاد",
+        "kind": "care",
+        "priority": 8,
+        "reentry": "always",
+        "daily_entry_cap": 500,
+        "reply_stops": true,
+        "goal_event": "patient_arrived",
+        "steps": [
+          {
+            "step_key": "wait_day_before",
+            "kind": "wait",
+            "next_key": "confirm",
+            "wait_kind": "relative_to_subject",
+            "wait_minutes": -1440
+          },
+          {
+            "step_key": "confirm",
+            "kind": "message",
+            "next_key": "wait_answer",
+            "method": "wa_auto",
+            "not_after_minutes": 1,
+            "not_after_anchor": "subject",
+            "template_key": "remind_confirm"
+          },
+          {
+            "step_key": "wait_answer",
+            "kind": "wait",
+            "next_key": "is_change",
+            "else_key": "wait_two_hours",
+            "wait_kind": "until_event",
+            "wait_event": "replied",
+            "wait_max_minutes": 600
+          },
+          {
+            "step_key": "is_change",
+            "kind": "branch",
+            "next_key": "task_move",
+            "else_key": "wait_two_hours",
+            "condition": {
+              "all": [
+                {
+                  "field": "button",
+                  "op": "is",
+                  "value": [
+                    "change_time"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "step_key": "task_move",
+            "kind": "task",
+            "next_key": "end",
+            "task_title_en": "Move this appointment",
+            "task_title_ar": "غيّري ميعاد المراجع ده",
+            "task_role_key": "receptionist"
+          },
+          {
+            "step_key": "wait_two_hours",
+            "kind": "wait",
+            "next_key": "on_the_way",
+            "wait_kind": "relative_to_subject",
+            "wait_minutes": -120
+          },
+          {
+            "step_key": "on_the_way",
+            "kind": "message",
+            "next_key": "end",
+            "method": "wa_auto",
+            "not_after_minutes": 1,
+            "not_after_anchor": "subject",
+            "template_key": "remind_on_the_way",
+            "session_template_key": "remind_on_the_way_chat"
+          },
+          {
+            "step_key": "end",
+            "kind": "end"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "key": "appointment_reminders_booked",
+        "name_en": "Appointment booked",
+        "name_ar": "اتحجز ميعاد",
+        "priority": 8,
+        "event_key": "appointment_booked",
+        "conditions": {
+          "all": [
+            {
+              "field": "wa_state",
+              "op": "in",
+              "value": [
+                "confirmed"
+              ]
+            }
+          ]
+        },
+        "actions": [
+          {
+            "type": "enter_flow",
+            "flow_key": "appointment_reminders"
+          }
+        ]
+      }
+    ]
+  }
+}

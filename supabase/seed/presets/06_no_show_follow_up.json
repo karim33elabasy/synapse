@@ -1,0 +1,187 @@
+{
+  "key": "no_show_follow_up",
+  "kind": "bundle",
+  "name_en": "No-show follow-up",
+  "name_ar": "متابعة اللي ماجاش",
+  "description_en": "A missed appointment: a message two hours later offering a new time, and a call task the next day when there is no answer. A new booking = goal.",
+  "description_ar": "ميعاد فات من غير ما ييجي: رسالة بعد ساعتين بميعاد جديد، ومهمة مكالمة تاني يوم لو مفيش رد. الهدف: حجز جديد.",
+  "content": {
+    "format": 1,
+    "source": "docs/presets.md",
+    "wording_status": "draft",
+    "wording_note_en": "Draft wording from docs/presets.md, waiting for Sherif's corrections (task T004). Do not submit these templates to Meta before he approves them.",
+    "wording_note_ar": "صياغة مسودة من docs/presets.md مستنية تصحيح شريف (مهمة T004). ماتتبعتش القوالب دي لميتا قبل موافقته.",
+    "notes": [
+      "'If not do not message' is checked by every send already (a person marked 'do not message' is never sent to).",
+      "The 'Book a new time' button gives reception a task to book; Meta may treat this message as marketing ($0.0644 / $0.0455)."
+    ],
+    "tags": [
+      {
+        "key": "missed_once",
+        "name_en": "Missed once",
+        "name_ar": "ماجاش مرة",
+        "color_index": 1
+      }
+    ],
+    "templates": [
+      {
+        "key": "noshow_rebook",
+        "kind": "template",
+        "language": "ar",
+        "name_en": "No-show · a new time",
+        "name_ar": "ماجاش · ميعاد جديد",
+        "body": "{{first_name}}، افتقدناك النهارده في ميعادك مع {{doctor_name}}. نحجزلك ميعاد تاني يناسبك؟",
+        "buttons": [
+          {
+            "type": "quick_reply",
+            "key": "book_new",
+            "text": "احجزلي ميعاد جديد"
+          },
+          {
+            "type": "quick_reply",
+            "key": "talk_to_someone",
+            "text": "كلّم حد"
+          }
+        ],
+        "variable_fallbacks": {
+          "first_name": "حضرتك",
+          "doctor_name": "الدكتور"
+        },
+        "dialects": {
+          "gulf": {
+            "body": "{{first_name}}، افتقدناك اليوم في موعدك مع {{doctor_name}}. نحجز لك موعد ثاني يناسبك؟",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "book_new",
+                "text": "احجز لي موعد جديد"
+              },
+              {
+                "type": "quick_reply",
+                "key": "talk_to_someone",
+                "text": "كلّم أحد"
+              }
+            ]
+          },
+          "en": {
+            "language": "en",
+            "body": "{{first_name}}, we missed you today at your appointment with {{doctor_name}}. Shall we book you another time that suits you?",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "book_new",
+                "text": "Book a new time"
+              },
+              {
+                "type": "quick_reply",
+                "key": "talk_to_someone",
+                "text": "Talk to someone"
+              }
+            ],
+            "variable_fallbacks": {
+              "first_name": "there",
+              "doctor_name": "the doctor"
+            }
+          }
+        },
+        "category": "utility"
+      }
+    ],
+    "flows": [
+      {
+        "key": "no_show_follow_up",
+        "name_en": "No-show follow-up",
+        "name_ar": "متابعة اللي ماجاش",
+        "kind": "care",
+        "priority": 4,
+        "reentry": "after_days",
+        "reentry_days": 7,
+        "daily_entry_cap": 200,
+        "reply_stops": true,
+        "goal_event": "appointment_booked",
+        "steps": [
+          {
+            "step_key": "wait_2h",
+            "kind": "wait",
+            "next_key": "missed",
+            "wait_kind": "duration",
+            "wait_minutes": 120
+          },
+          {
+            "step_key": "missed",
+            "kind": "message",
+            "next_key": "wait_answer",
+            "method": "wa_auto",
+            "template_key": "noshow_rebook"
+          },
+          {
+            "step_key": "wait_answer",
+            "kind": "wait",
+            "next_key": "is_book",
+            "else_key": "task_call",
+            "wait_kind": "until_event",
+            "wait_event": "replied",
+            "wait_max_minutes": 1440
+          },
+          {
+            "step_key": "is_book",
+            "kind": "branch",
+            "next_key": "task_book",
+            "else_key": "end",
+            "condition": {
+              "all": [
+                {
+                  "field": "button",
+                  "op": "is",
+                  "value": [
+                    "book_new"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "step_key": "task_book",
+            "kind": "task",
+            "next_key": "end",
+            "task_title_en": "Book a new time",
+            "task_title_ar": "احجزي ميعاد جديد",
+            "task_role_key": "receptionist"
+          },
+          {
+            "step_key": "task_call",
+            "kind": "task",
+            "next_key": "end",
+            "task_title_en": "Call: missed yesterday's appointment",
+            "task_title_ar": "كلّمي المراجع: ماجاش لميعاده امبارح",
+            "task_role_key": "receptionist"
+          },
+          {
+            "step_key": "end",
+            "kind": "end"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "key": "no_show_follow_up_rule",
+        "name_en": "No-show",
+        "name_ar": "ماجاش للميعاد",
+        "priority": 4,
+        "event_key": "no_show",
+        "actions": [
+          {
+            "type": "tag",
+            "tag_key": "missed_once",
+            "days": 90
+          },
+          {
+            "type": "enter_flow",
+            "flow_key": "no_show_follow_up"
+          }
+        ]
+      }
+    ]
+  }
+}

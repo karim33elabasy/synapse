@@ -160,6 +160,7 @@ abstract class AppRoutes {
   static const String automationRules = '/automation/rules';
   static const String automationMessages = '/automation/messages';
   static const String automationNextSteps = '/automation/next-steps';
+  static const String automationPresets = '/automation/presets';
   static const String automationFlowPattern = '/automation/flows/:flowId';
   static const String automationFlowNumbersPattern = '/automation/flows/:flowId/numbers';
 

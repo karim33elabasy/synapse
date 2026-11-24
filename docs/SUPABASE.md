@@ -1652,6 +1652,66 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 - **Owner steps.** Apply `20261220100450_engine_coach.sql`, then run `supabase/tests/017_engine.test.sql` (plan 94)
   through `tool/pgtap_wrap.py`.
 
+
+**Phase 9 (US7, presets; the platform side of the engine).**
+
+- `20261220100600_engine_platform.sql` (M7; **written, not applied**; no drop, delete or truncate, no anchor patch:
+  only new functions). The whole file compiled on dev inside a transaction ended by a forced raise, and its preset,
+  cap and reconcile functions ran there on a throwaway clinic (blueprint stored, applied twice: flows paused with
+  their steps, rules and templates draft, Gulf and English text picked, tags reused, keys suffixed `_2`, the
+  department matched by hint, a missing item listed; saved back from the clinic flow with keys only; a clinic owner
+  refused `spend_set_cap` and `preset_apply`); nothing was kept.
+  - **Who acts for Synapse.** `platform_actor(org)` (authenticated): the platform admin behind the caller, either the
+    console session or the clinic's hidden Synapse team member (`synapse.<admin8>.<org8>`, role `synapse_team`,
+    `is_system`). `_platform_need(org, team)` returns it or raises `not_allowed`; a service-role or direct database
+    session is trusted (the seed script). Every console function writes its own `platform_audit` row.
+  - **Presets** (blueprints by key, never ids): `preset_save(org, flow, key?, names?, descriptions?, hints?)` copies a
+    flow's draft (else live) version with its templates, the tags it names and the rules that enter it;
+    `preset_save_blueprint(json)` stores a file's blueprint; both through `_preset_store` (a known key gets the next
+    version unless the content is the same; the shape is checked by `_preset_problems`). `preset_apply(org, preset,
+    dialect?)` writes new rows: tags reused by key (else made), templates `draft` in the clinic's dialect (Gulf
+    countries → `gulf`, else the blueprint's Egyptian text; `en` on request), flows `paused` with version 1 and its
+    steps, rules `draft`; departments matched by `department_hint`, items by preset key or name, roles by key, a
+    taken key gets `_2`…; what matches nothing is returned in `unmatched` (a rule whose item is missing keeps
+    `activation_problem = preset_item_missing: <name>`). `platform_preset_list(org?, archived?)`,
+    `platform_preset_get(preset, org?)` (with the org: tags that exist, keys taken, items missing, department),
+    `platform_preset_archive(preset, archived)` (console only).
+  - **Spend (decision 2).** `platform_spend_list()` (per clinic: today against the cap in the clinic's day, the
+    month, sends paid/free/waited, the 80%/100% alert times, the last reconciliation), `spend_set_cap(org, usd,
+    reason?)` (platform admins only, 0–1000 USD, `platform_audit` `spend_cap_set`; the hidden team member cannot),
+    `spend_reconcile_targets()` and `spend_reconcile_save(org, day, meta_usd_micro)` (service role only; a
+    difference of 20% of ours and at least USD 0.05 writes `spend_reconcile_diff`).
+  - **Console.** `platform_price_list()`, `platform_price_set(country, category, usd_micro, valid_from, note)`,
+    `platform_ai_get()` (no key, only `has_key`), `platform_ai_set(json)`, `platform_ai_set_key(key)` (Vault
+    `gemini_api_key`, write-only), `platform_ai_usage(days)`, `platform_engine_status()` (due and queued sends,
+    events waiting, last `growth-tick` from `cron.job_run_details`, `engine_calls`, failures and waits today, live
+    runs, the global switches).
+- **`platform-admin`** (written, **not deployed**: its new actions need M7). New actions, each run as the caller so
+  the database decides: `preset_list`, `preset_get`, `preset_save`, `preset_apply` (also for a clinic's hidden
+  Synapse team member, checked with `platform_actor`), `preset_archive`, `price_list`, `price_set`, `ai_get`,
+  `ai_set`, `ai_set_key`, `ai_usage`, `engine_status`, `spend_list`, `spend_set_cap`. `spend_reconcile` comes from
+  `growth_nightly` with `x-engine-secret` (checked with `engine_secret_ok`) and no user token: for each connected
+  clinic it reads `GET /{WABA}?fields=currency,pricing_analytics.start(..).end(..).granularity(HALF_HOUR)
+  .dimensions(["PRICING_CATEGORY"])` for the clinic's previous local day, sums `cost`, and stores it; any failure
+  (no token, Meta error, other currency, unexpected shape) writes `spend_reconcile_failed` and overwrites nothing.
+  **To verify live:** that field and its `cost` unit on Graph v26.0 with the clinic token. **Deploy note:**
+  `_engine_call` sends no `Authorization` header, so with `verify_jwt` on the gateway refuses the nightly call;
+  deploy `platform-admin` with `verify_jwt` off (the function checks the token itself for every other action) or
+  the reconciliation never runs.
+- **Seeds.** The six presets of `docs/presets.md` as `supabase/seed/presets/*.json`, each `"wording_status":
+  "draft"` until Sherif corrects the wording (T004); `tool/seed_presets.py` checks them and prints (or runs with
+  `--psql`) one `preset_save_blueprint` per file. **Not loaded into dev.**
+- **App.** Automation › **Presets** (`/automation/presets`), shown only to the hidden Synapse team member: cards by
+  specialty with what each holds and a "draft wording" mark, **Apply to this clinic** with "what will be created"
+  (then the first new flow opens); **Save as preset** on a flow's row (same member). Online through
+  `platform-admin`. The admin console's new page **Engine and spend**: the Engine card (with the global `engine` and
+  `ai` switches, also in Switches), Spend (bars at 80% amber / 100% red, the month, the Meta difference, **Change
+  cap**, recent spending events), Prices and Presets (archive / bring back). Spend still appears nowhere else but the
+  owner's Settings line.
+- **Owner steps.** Apply `20261220100600_engine_platform.sql`; deploy `platform-admin` (see the deploy note); run
+  `supabase/tests/017_engine.test.sql` (plan 103; group 6) through `tool/pgtap_wrap.py`; after Sherif's corrections,
+  set `"wording_status": "approved"` in the seed files and load them with `tool/seed_presets.py`.
+
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |
@@ -1661,3 +1721,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | US3: `…100380_engine_rules_actions` applied to dev (pgTAP 017 79/79, 016 30/30): `set_score` and `notify` rule actions, the `notify` flow step, `rule_preview_conditions`, `engine_enter_many`; Rules tab, patients-list entry, bell notes |
 | 2026-11-24 | 017 | US5: `…100400_engine_station4` applied to dev (pgTAP 017 88/88, 016 30/30): `visit_items` events deduplicated through `engine_seen`, `engine_backfill` and the `backfill_days` replay; Next steps tab, backfill question on activation |
 | 2026-11-24 | 017 | US6: `…100450_engine_coach` applied to dev (pgTAP 017 94/94, 016 30/30): `check_flow` reads a blank task title as none; coach estimate per person (automation.manage only), fixes, explanations and suggestions; pgTAP 017 plan 94 |
+| 2026-11-24 | 017 | US7: `…100600_engine_platform` written (not applied; compiled and dry-run on dev in a rolled-back transaction): presets save/apply, spend list/cap/reconcile, prices, AI settings, engine status; `platform-admin` actions written (not deployed); six draft preset blueprints and `tool/seed_presets.py` (not loaded); app Presets tab and Save as preset; admin console Engine and spend; pgTAP 017 plan 103 |

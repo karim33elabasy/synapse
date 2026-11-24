@@ -1,0 +1,226 @@
+{
+  "key": "post_procedure",
+  "kind": "bundle",
+  "name_en": "Post-procedure instructions",
+  "name_ar": "تعليمات بعد الإجراء",
+  "description_en": "After a procedure from the clinic's list: the instructions an hour later, then a check-in two days later with a pain button that alerts reception.",
+  "description_ar": "بعد إجراء من قايمة العيادة: التعليمات بعد ساعة، وبعد يومين رسالة اطمئنان بزرار ألم بينبّه الاستقبال.",
+  "department_hint": "dental أسنان",
+  "content": {
+    "format": 1,
+    "source": "docs/presets.md",
+    "wording_status": "draft",
+    "wording_note_en": "Draft wording from docs/presets.md, waiting for Sherif's corrections (task T004). Do not submit these templates to Meta before he approves them.",
+    "wording_note_ar": "صياغة مسودة من docs/presets.md مستنية تصحيح شريف (مهمة T004). ماتتبعتش القوالب دي لميتا قبل موافقته.",
+    "notes": [
+      "The procedure list is the rule's condition: the clinic picks its own services after applying (unmatched names show as 'missing').",
+      "One instructions template for every procedure here; the spec wants one per procedure, written by Sherif.",
+      "The 'urgent' mark of the pain task is not a field of a task step yet."
+    ],
+    "tags": [],
+    "templates": [
+      {
+        "key": "after_care",
+        "kind": "template",
+        "language": "ar",
+        "name_en": "After care · instructions",
+        "name_ar": "بعد الإجراء · التعليمات",
+        "body": "سلامتك يا {{first_name}}. بعد {{service_name}}: ماتاكلش ولا تشرب سخن لمدة ساعتين، وخد العلاج زي ما {{doctor_name}} كتبه. لو فيه نزيف أو ألم شديد كلّمنا على {{clinic_phone}}.",
+        "buttons": [],
+        "variable_fallbacks": {
+          "first_name": "حضرتك",
+          "doctor_name": "الدكتور"
+        },
+        "dialects": {
+          "gulf": {
+            "body": "سلامتك {{first_name}}. بعد {{service_name}}: لا تاكل ولا تشرب شي حار لمدة ساعتين، وخذ العلاج مثل ما كتبه {{doctor_name}}. إذا فيه نزيف أو ألم قوي كلّمنا على {{clinic_phone}}.",
+            "buttons": []
+          },
+          "en": {
+            "language": "en",
+            "body": "Get well soon, {{first_name}}. After your {{service_name}}: no hot food or drink for 2 hours, and take the medicine as {{doctor_name}} prescribed. If there is bleeding or strong pain, call us on {{clinic_phone}}.",
+            "buttons": [],
+            "variable_fallbacks": {
+              "first_name": "there",
+              "doctor_name": "the doctor"
+            }
+          }
+        },
+        "category": "utility"
+      },
+      {
+        "key": "after_check_in",
+        "kind": "template",
+        "language": "ar",
+        "name_en": "After care · check-in",
+        "name_ar": "بعد الإجراء · اطمئنان",
+        "body": "{{first_name}}، طمّنا عليك بعد {{service_name}}.",
+        "buttons": [
+          {
+            "type": "quick_reply",
+            "key": "all_good",
+            "text": "تمام الحمد لله"
+          },
+          {
+            "type": "quick_reply",
+            "key": "pain",
+            "text": "عندي ألم أو سؤال"
+          }
+        ],
+        "variable_fallbacks": {
+          "first_name": "حضرتك",
+          "doctor_name": "الدكتور"
+        },
+        "dialects": {
+          "gulf": {
+            "body": "{{first_name}}، طمّنا عليك بعد {{service_name}}.",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "all_good",
+                "text": "تمام الحمد لله"
+              },
+              {
+                "type": "quick_reply",
+                "key": "pain",
+                "text": "عندي ألم أو سؤال"
+              }
+            ]
+          },
+          "en": {
+            "language": "en",
+            "body": "{{first_name}}, how are you feeling after your {{service_name}}?",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "all_good",
+                "text": "All good"
+              },
+              {
+                "type": "quick_reply",
+                "key": "pain",
+                "text": "Pain or a question"
+              }
+            ],
+            "variable_fallbacks": {
+              "first_name": "there",
+              "doctor_name": "the doctor"
+            }
+          }
+        },
+        "category": "utility"
+      }
+    ],
+    "flows": [
+      {
+        "key": "post_procedure",
+        "name_en": "Post-procedure instructions",
+        "name_ar": "تعليمات بعد الإجراء",
+        "kind": "care",
+        "priority": 7,
+        "reentry": "always",
+        "daily_entry_cap": 500,
+        "reply_stops": true,
+        "steps": [
+          {
+            "step_key": "wait_hour",
+            "kind": "wait",
+            "next_key": "instructions",
+            "wait_kind": "duration",
+            "wait_minutes": 60
+          },
+          {
+            "step_key": "instructions",
+            "kind": "message",
+            "next_key": "wait_2d",
+            "method": "wa_auto",
+            "not_after_minutes": 720,
+            "not_after_anchor": "due",
+            "template_key": "after_care"
+          },
+          {
+            "step_key": "wait_2d",
+            "kind": "wait",
+            "next_key": "check_in",
+            "wait_kind": "duration",
+            "wait_minutes": 2880,
+            "wait_at_minute": 1080
+          },
+          {
+            "step_key": "check_in",
+            "kind": "message",
+            "next_key": "wait_answer",
+            "method": "wa_auto",
+            "template_key": "after_check_in"
+          },
+          {
+            "step_key": "wait_answer",
+            "kind": "wait",
+            "next_key": "is_pain",
+            "else_key": "end",
+            "wait_kind": "until_event",
+            "wait_event": "replied",
+            "wait_max_minutes": 1440
+          },
+          {
+            "step_key": "is_pain",
+            "kind": "branch",
+            "next_key": "task_pain",
+            "else_key": "end",
+            "condition": {
+              "all": [
+                {
+                  "field": "button",
+                  "op": "is",
+                  "value": [
+                    "pain"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "step_key": "task_pain",
+            "kind": "task",
+            "next_key": "end",
+            "task_title_en": "Pain after a procedure: tell the doctor",
+            "task_title_ar": "عنده ألم بعد الإجراء: بلّغي الدكتور",
+            "task_role_key": "receptionist"
+          },
+          {
+            "step_key": "end",
+            "kind": "end"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "key": "post_procedure_rule",
+        "name_en": "Procedure recorded",
+        "name_ar": "اتسجل إجراء",
+        "priority": 7,
+        "event_key": "service_recorded",
+        "conditions": {
+          "all": [
+            {
+              "field": "event_item",
+              "op": "in",
+              "value": [
+                "Extraction",
+                "Implant",
+                "Root canal"
+              ]
+            }
+          ]
+        },
+        "actions": [
+          {
+            "type": "enter_flow",
+            "flow_key": "post_procedure"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -78,6 +78,12 @@ tbody tr:hover td { background: var(--sunken); }
 .chip.grace { background: var(--warning-soft); color: var(--warning); }
 .chip.expired, .chip.suspended, .chip.off { background: var(--danger-soft); color: var(--danger); }
 .muted { color: var(--muted); }
+.chip.warn { background: var(--warning-soft); color: var(--warning); }
+.chip.ok { background: var(--success-soft); color: var(--success); }
+.meter { display: inline-block; width: 140px; height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; vertical-align: middle; margin-inline-end: 8px; }
+.meter i { display: block; height: 100%; background: var(--primary); }
+.meter i.warn { background: var(--warning); }
+.meter i.bad { background: var(--danger); }
 .empty { text-align: center; color: var(--muted); padding: 32px; }
 .panel { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(720px, 100vw); background: var(--surface); border-inline-start: 1px solid var(--border); box-shadow: var(--shadow); display: flex; flex-direction: column; z-index: 10; }
 .panel header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-start; }
@@ -165,6 +171,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="clinics">Clinics</button>
     <button data-view="activity">Admin activity</button>
     <button data-view="switches">Switches</button>
+    <button data-view="engine">Engine and spend</button>
     <button data-view="admins">Synapse team</button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
@@ -230,6 +237,8 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
               <div><label for="swInbox">Inbox</label><select id="swInbox" data-switch="inbox"></select></div>
               <div><label for="swSend">WhatsApp sending</label><select id="swSend" data-switch="whatsapp_send"></select></div>
               <div><label for="swTags">Tags</label><select id="swTags" data-switch="tags"></select></div>
+              <div><label for="swEngine">Automation engine</label><select id="swEngine" data-switch="engine"></select></div>
+              <div><label for="swAi">AI rating</label><select id="swAi" data-switch="ai"></select></div>
             </div>
             <p class="hint">A paused part shows "This part is paused for maintenance" with the message below.</p>
           </fieldset>
@@ -243,6 +252,42 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
           <div class="err" id="cfgErr"></div>
           <div class="row" style="margin-top:6px"><span class="grow muted" id="cfgOwn"></span><button class="btn primary" type="submit" id="cfgSave">Save</button></div>
         </form>
+      </div>
+    </section>
+
+    <section data-page="engine" class="hidden">
+      <h1>Engine and spend</h1>
+      <p class="sub">The growth engine of every clinic (specs/017): its state, WhatsApp spending against each clinic's daily cap, Meta's prices and the presets library. Only the Synapse team sees this.</p>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Engine</strong><button class="btn" id="engineRefresh">Refresh</button></div>
+        <div class="stats" id="engineStats" style="margin-bottom:8px"></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap" id="engineSwitches"></div>
+        <p class="hint">The switches here are the "all clinics" row of Switches; a clinic's own row there still wins for that clinic.</p>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Spend today</strong><button class="btn" id="spendRefresh">Refresh</button></div>
+        <p class="hint" style="margin:0 0 10px">Per clinic, today in the clinic's time zone, against its daily cap (decision 2). Alerts at 80% and 100% arrive here and in Admin activity, never on clinic screens. At 100% paid messages wait for the clinic's next day; free ones still go. Meta difference = Meta's pricing analytics minus our total for the last reconciled day (estimates until then).</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Clinic</th><th>Today / cap</th><th class="num">Month</th><th class="num hide-sm">Paid · free · waited</th><th class="num">Meta difference</th><th></th></tr></thead>
+          <tbody id="spendRows"></tbody>
+        </table></div>
+        <div id="spendAlerts" style="margin-top:12px"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Prices (Meta's rate card, USD per message)</strong><button class="btn primary" id="priceAdd">+ Price</button></div>
+        <p class="hint" style="margin:0 0 10px">The row with the latest "valid from" up to today wins. Clinics use these for estimates and the coach's cost.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Country</th><th>Category</th><th class="num">USD</th><th>Valid from</th><th class="hide-sm">Note</th><th></th></tr></thead>
+          <tbody id="priceRows"></tbody>
+        </table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Presets</strong><label class="row" style="gap:6px;margin:0"><input type="checkbox" id="presetArchived" style="width:auto"> Show archived</label></div>
+        <p class="hint" style="margin:0 0 10px">Ready-made flows with their messages, rules and tags. The Synapse team applies them to a clinic from the app's Automation › Presets tab; archiving hides one there and leaves what clinics already made.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Preset</th><th class="hide-sm">Specialty</th><th>Holds</th><th class="num">Version</th><th>Wording</th><th></th></tr></thead>
+          <tbody id="presetRows"></tbody>
+        </table></div>
       </div>
     </section>
 
@@ -326,6 +371,8 @@ const ERRORS = {
   last_admin: 'There must always be at least one platform admin.',
   passcode_invalid: 'The passcode must be 8–64 characters.',
   number_in_use: 'This WhatsApp number is already connected to another clinic.',
+  invalid_value: 'A value is not valid.',
+  key_taken: 'Another preset already uses this key.',
 };
 const OWNER_ONLY = 'Only the Synapse owner can change the team. You can still see the list.';
 
@@ -461,6 +508,7 @@ function go(view) {
   if (view === 'activity') loadLog();
   if (view === 'admins') loadAdmins();
   if (view === 'switches') loadSwitches();
+  if (view === 'engine') loadEngine();
 }
 
 // ------------------------------------------------------------------------------------- overview
@@ -1147,6 +1195,152 @@ $('cfgForm').addEventListener('submit', async (e) => {
   } catch (x) { err.textContent = ERRORS[x.message] || ERRORS.server_error; }
   finally { btn.disabled = false; }
 });
+
+// ------------------------------------------------------------------------- engine and spend (specs/017 US7)
+// Everything comes from platform-admin actions that run as the signed-in admin: the database refuses anyone else.
+
+const usd = (micro) => micro == null ? '—' : '$' + (micro / 1e6).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 4});
+const signedUsd = (micro) => micro == null ? '—' : (micro > 0 ? '+' : micro < 0 ? '−' : '') + usd(Math.abs(micro));
+let spendRows = [];
+
+async function loadEngine() {
+  await Promise.all([loadEngineStatus(), loadSpend(), loadPrices(), loadPresets()]);
+}
+
+async function loadEngineStatus() {
+  try {
+    const { status: st } = await action({ action: 'engine_status' });
+    const tick = st.last_tick ? fmtWhen(st.last_tick) : 'never';
+    const items = [['Sends due now', st.due_sends], ['Queued sends', st.queued_sends], ['Events waiting', st.queue],
+      ['Failed sends today', st.failures_today], ['Waited for the cap today', st.held_today], ['People in flows', st.live_runs],
+      ['Clinics stopped', st.paused_clinics]];
+    $('engineStats').innerHTML = items.map(([l, v]) => `<div class="card stat"><div class="label">${esc(l)}</div><div class="value">${esc(Number(v || 0).toLocaleString())}</div></div>`).join('')
+      + `<div class="card stat"><div class="label">Last tick</div><div class="value" style="font-size:18px">${esc(tick)}</div>${st.last_tick_failed ? `<div class="muted">a tick failed ${esc(fmtWhen(st.last_tick_failed))}</div>` : ''}${st.functions_url_set ? '' : '<div class="muted">Functions address not set: no sends leave yet.</div>'}</div>`;
+    const sw = st.switches || {};
+    $('engineSwitches').innerHTML = [['engine', 'Automation engine'], ['ai', 'AI rating']].map(([k, l]) =>
+      `<span>${esc(l)}: <span class="chip ${sw[k] === false ? 'off' : 'ok'}">${sw[k] === false ? 'off' : 'on'}</span></span>
+       <button class="btn" data-switch-flip="${k}">${sw[k] === false ? 'Turn on for all clinics' : 'Turn off for all clinics'}</button>`).join(' ');
+    $('engineSwitches').querySelectorAll('[data-switch-flip]').forEach((b) => b.addEventListener('click', () => flipSwitch(b.dataset.switchFlip, sw[b.dataset.switchFlip] === false)));
+  } catch (e) { $('engineStats').innerHTML = `<p class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</p>`; }
+}
+
+// Changes one switch of the "all clinics" row and keeps the rest of that row as it is.
+function flipSwitch(key, on) {
+  const label = key === 'ai' ? 'AI rating' : 'the automation engine';
+  dialog(on ? `Turn on ${label}?` : `Turn off ${label}?`,
+    on ? 'Every clinic without its own setting starts again at the next sync.'
+       : 'Every clinic without its own setting stops at the next sync. Nothing is lost; waiting messages wait.',
+    '', on ? 'Turn on' : 'Turn off', async () => {
+      const { rows } = await action({ action: 'get_app_config' });
+      const g = (rows || []).find((x) => !x.org_id) || {};
+      await action({ action: 'set_app_config', org_id: null, switches: { ...(g.switches || {}), [key]: on },
+        min_version: g.min_version || '', message_en: g.message_en || '', message_ar: g.message_ar || '' });
+      toast(on ? 'Turned on for all clinics.' : 'Turned off for all clinics.');
+      await loadEngineStatus();
+    });
+}
+
+async function loadSpend() {
+  try {
+    const { clinics: list } = await action({ action: 'spend_list' });
+    spendRows = list || [];
+    $('spendRows').innerHTML = spendRows.length ? spendRows.map((c) => {
+      const pct = c.cap_usd_micro > 0 ? Math.round(100 * c.today_usd_micro / c.cap_usd_micro) : 0;
+      const tone = pct >= 100 ? 'bad' : pct >= 80 ? 'warn' : '';
+      const flag = pct >= 100 ? '<span class="chip off">100%</span>' : pct >= 80 ? '<span class="chip warn">80%</span>' : '';
+      const r = c.reconciled;
+      return `<tr><td>${esc(c.name)}${c.connected ? '' : ' <span class="chip">not connected</span>'}${c.engine_paused ? ' <span class="chip off">stopped</span>' : ''}</td>
+        <td><span class="meter" role="img" aria-label="${pct}% of the cap"><i class="${tone}" style="width:${Math.min(pct, 100)}%"></i></span><span>${usd(c.today_usd_micro)} / ${usd(c.cap_usd_micro)}</span> ${flag}</td>
+        <td class="num">${usd(c.month_usd_micro)}</td>
+        <td class="num hide-sm">${esc(c.paid_sends)} · ${esc(c.free_sends)} · ${esc(c.held_sends)}</td>
+        <td class="num">${r ? `${signedUsd(r.diff_usd_micro)}<div class="muted">${esc(fmtDate(r.day))}</div>` : '—'}</td>
+        <td><button class="btn" data-cap="${esc(c.org_id)}">Change cap</button></td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="muted">No clinic has messaging settings yet.</td></tr>';
+    $('spendRows').querySelectorAll('[data-cap]').forEach((b) => b.addEventListener('click', () => capDialog(spendRows.find((c) => c.org_id === b.dataset.cap))));
+    const log = await rpc('admin_recent_log', { p_limit: 200 }).catch(() => []);
+    const alerts = (log || []).filter((a) => ['spend_80', 'spend_100', 'spend_reconcile_diff', 'spend_reconcile_failed', 'spend_cap_set'].includes(a.action)).slice(0, 20);
+    $('spendAlerts').innerHTML = alerts.length ? `<strong>Recent spending events</strong><ul style="margin:6px 0 0;padding-inline-start:18px">${alerts.map((a) =>
+      `<li>${esc(fmtWhen(a.at))} · ${esc(a.clinic || '—')} · ${esc(a.action)}</li>`).join('')}</ul>` : '';
+  } catch (e) { $('spendRows').innerHTML = `<tr><td colspan="6" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`; }
+}
+
+function capDialog(c) {
+  if (!c) return;
+  dialog(`Daily spending cap · ${c.name}`, 'Paid WhatsApp messages wait for the clinic\'s next day once today\'s spending reaches the cap; free messages still go. Only the Synapse team changes it; the clinic owner sees it read-only.', `
+    <label for="capUsd">Cap in USD a day (0–1000)</label>
+    <input id="capUsd" name="usd" type="number" min="0" max="1000" step="0.5" value="${esc(c.cap_usd_micro / 1e6)}" required style="max-width:160px">
+    <label for="capReason">Reason (kept in Admin activity)</label>
+    <input id="capReason" name="reason" maxlength="200" placeholder="Campaign week, agreed with the owner">`, 'Save cap', async (f) => {
+      const v = Number(f.elements.usd.value);
+      if (!Number.isFinite(v) || v < 0 || v > 1000) throw new Error('invalid_value');
+      await action({ action: 'spend_set_cap', org_id: c.org_id, usd: v, reason: val(f, 'reason') });
+      toast('Cap saved.');
+      await loadSpend();
+    });
+}
+
+async function loadPrices() {
+  try {
+    const { prices } = await action({ action: 'price_list' });
+    $('priceRows').innerHTML = (prices || []).length ? prices.map((p) => `<tr>
+      <td>${esc(p.country)}</td><td>${esc(p.category)}</td><td class="num">${usd(p.usd_micro)}</td>
+      <td>${esc(fmtDate(p.valid_from))} ${p.current ? '<span class="chip ok">in use</span>' : ''}</td>
+      <td class="hide-sm muted">${esc(p.note || '')}</td>
+      <td><button class="btn" data-price="${esc(p.id)}">New price</button></td></tr>`).join('')
+      : '<tr><td colspan="6" class="muted">No prices yet.</td></tr>';
+    $('priceRows').querySelectorAll('[data-price]').forEach((b) => b.addEventListener('click', () => priceDialog(prices.find((x) => x.id === b.dataset.price))));
+  } catch (e) { $('priceRows').innerHTML = `<tr><td colspan="6" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`; }
+}
+
+function priceDialog(p) {
+  const cats = ['marketing', 'utility', 'authentication', 'service'];
+  dialog(p ? `New price · ${p.country} ${p.category}` : 'New price', 'A new row from its date keeps the history; the same date replaces that row.', `
+    <div class="grid2">
+      <div><label for="prCountry">Country</label><select id="prCountry" name="country">${COUNTRIES.map(([k, n]) => `<option value="${k}" ${p && p.country === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <div><label for="prCategory">Category</label><select id="prCategory" name="category">${cats.map((c) => `<option ${p && p.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+    </div>
+    <div class="grid2">
+      <div><label for="prUsd">USD per message</label><input id="prUsd" name="usd" type="number" min="0" max="10" step="0.0001" value="${p ? esc(p.usd_micro / 1e6) : ''}" required></div>
+      <div><label for="prFrom">Valid from</label><input id="prFrom" name="valid_from" type="date" value="${esc(isoDay(new Date()))}" required></div>
+    </div>
+    <label for="prNote">Note (source)</label><input id="prNote" name="note" maxlength="300" placeholder="Meta rate card, ${esc(isoDay(new Date()))}">`, 'Save price', async (f) => {
+      const v = Number(f.elements.usd.value);
+      if (!Number.isFinite(v) || v < 0 || v > 10 || !val(f, 'valid_from')) throw new Error('invalid_value');
+      await action({ action: 'price_set', country: val(f, 'country'), category: val(f, 'category'),
+        usd_micro: Math.round(v * 1e6), valid_from: val(f, 'valid_from'), note: val(f, 'note') });
+      toast('Price saved.');
+      await loadPrices();
+    });
+}
+$('priceAdd').addEventListener('click', () => priceDialog(null));
+
+async function loadPresets() {
+  try {
+    const { presets } = await action({ action: 'preset_list', archived: $('presetArchived').checked });
+    $('presetRows').innerHTML = (presets || []).length ? presets.map((p) => `<tr>
+      <td><strong>${esc(p.name_en)}</strong>${p.name_ar ? `<div class="muted" dir="rtl" lang="ar">${esc(p.name_ar)}</div>` : ''}<div class="muted mono">${esc(p.key)}</div></td>
+      <td class="hide-sm">${esc(p.department_hint || 'any')}</td>
+      <td>${esc(`${p.flows} flow${p.flows === 1 ? '' : 's'}, ${p.rules} rule${p.rules === 1 ? '' : 's'}, ${p.templates} message${p.templates === 1 ? '' : 's'}, ${p.tags} tag${p.tags === 1 ? '' : 's'}`)}</td>
+      <td class="num">${esc(p.version)}</td>
+      <td>${p.wording_status === 'draft' ? '<span class="chip warn">draft wording</span>' : '<span class="chip ok">checked</span>'}</td>
+      <td>${p.archived_at ? `<span class="muted">archived ${esc(fmtDate(p.archived_at))}</span> <button class="btn" data-restore="${esc(p.id)}">Bring back</button>` : `<button class="btn danger" data-archive="${esc(p.id)}">Archive</button>`}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="muted">No presets yet. Load the shipped ones with tool/seed_presets.py.</td></tr>';
+    $('presetRows').querySelectorAll('[data-archive],[data-restore]').forEach((b) => b.addEventListener('click', () => {
+      const archive = !!b.dataset.archive, id = b.dataset.archive || b.dataset.restore;
+      const p = presets.find((x) => x.id === id);
+      dialog(archive ? `Archive "${p.name_en}"?` : `Bring back "${p.name_en}"?`,
+        archive ? 'It leaves the app\'s Presets tab. Flows clinics already made from it stay as they are.' : 'It shows in the app\'s Presets tab again.',
+        '', archive ? 'Archive' : 'Bring back', async () => {
+          await action({ action: 'preset_archive', preset_id: id, archived: archive });
+          toast(archive ? 'Preset archived.' : 'Preset back in the library.');
+          await loadPresets();
+        });
+    }));
+  } catch (e) { $('presetRows').innerHTML = `<tr><td colspan="6" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`; }
+}
+$('presetArchived').addEventListener('change', loadPresets);
+$('engineRefresh').addEventListener('click', loadEngineStatus);
+$('spendRefresh').addEventListener('click', loadSpend);
 
 boot();
 </script>

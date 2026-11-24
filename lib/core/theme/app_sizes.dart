@@ -78,4 +78,7 @@ abstract class AppSizes {
 
   /// The coach beside the flow editor at 1366 and up (specs/017 ui-contract.md).
   static const double coachPanel = 360;
+
+  /// One preset card in Automation › Presets (specs/017 ui-contract.md); cards wrap in rows.
+  static const double presetCard = 360;
 }

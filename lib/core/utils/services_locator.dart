@@ -118,14 +118,18 @@ import 'package:synapse/features/automation/data/local_next_steps_datasource.dar
 import 'package:synapse/features/automation/data/local_rules_datasource.dart';
 import 'package:synapse/features/automation/data/local_templates_datasource.dart';
 import 'package:synapse/features/automation/data/next_steps_repo_impl.dart';
+import 'package:synapse/features/automation/data/presets_remote.dart';
+import 'package:synapse/features/automation/data/presets_repo_impl.dart';
 import 'package:synapse/features/automation/data/rules_repo_impl.dart';
 import 'package:synapse/features/automation/data/templates_repo_impl.dart';
 import 'package:synapse/features/automation/domain/repo/flows_repo.dart';
 import 'package:synapse/features/automation/domain/repo/next_steps_repo.dart';
+import 'package:synapse/features/automation/domain/repo/presets_repo.dart';
 import 'package:synapse/features/automation/domain/repo/rules_repo.dart';
 import 'package:synapse/features/automation/domain/repo/templates_repo.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/next_steps_usecases.dart';
+import 'package:synapse/features/automation/domain/usecases/preset_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/rule_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/billing/data/billing_remote.dart';
@@ -725,6 +729,19 @@ void registerDependencies({
   getIt.registerLazySingleton(() => LocalNextStepsDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton<NextStepsRepo>(() => NextStepsRepoImpl(local: getIt()));
   getIt.registerLazySingleton(() => WatchNextStepsUsecase(repo: getIt()));
+  // Automation › Presets (specs/017 US7): the Synapse library through `platform-admin`, for the hidden Synapse
+  // team member only (checked here and on the server).
+  getIt.registerLazySingleton<PresetsRepo>(
+    () => PresetsRepoImpl(
+      db: getIt(),
+      identity: getIt(),
+      remote: SupabasePresetsRemote(pool: getIt<MemberSessionPool>()),
+    ),
+  );
+  getIt.registerLazySingleton(() => ListFlowPresetsUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => PreviewFlowPresetUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => ApplyFlowPresetUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SaveFlowAsPresetUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton<RulesRepo>(
     () => RulesRepoImpl(
       local: getIt(),

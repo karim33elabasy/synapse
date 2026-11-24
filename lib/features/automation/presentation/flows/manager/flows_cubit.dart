@@ -8,8 +8,11 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/automation/domain/entities/flow.dart';
 import 'package:synapse/features/automation/domain/params/flow_params.dart';
+import 'package:synapse/features/automation/domain/params/preset_params.dart';
 import 'package:synapse/features/automation/domain/rules/flow_rules.dart';
+import 'package:synapse/features/automation/domain/rules/preset_rules.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
+import 'package:synapse/features/automation/domain/usecases/preset_usecases.dart';
 
 class FlowsState extends Equatable {
   const FlowsState({this.flows = const <FlowEntity>[], this.loaded = false, this.failure});
@@ -31,6 +34,7 @@ class FlowsCubit extends Cubit<FlowsState> {
     required this.saveFlowSettingsUsecase,
     required this.setFlowStateUsecase,
     required this.duplicateFlowUsecase,
+    this.saveFlowAsPresetUsecase,
   }) : super(const FlowsState());
 
   /// Null where nothing is locked (tests and the gallery).
@@ -40,9 +44,14 @@ class FlowsCubit extends Cubit<FlowsState> {
   final SetFlowStateUsecase setFlowStateUsecase;
   final DuplicateFlowUsecase duplicateFlowUsecase;
 
+  /// **Save as preset** (Synapse team only, US7); null where presets are not set up.
+  final SaveFlowAsPresetUsecase? saveFlowAsPresetUsecase;
+
   StreamSubscription<Either<Failure, List<FlowEntity>>>? _sub;
 
   bool get canManage => FlowRules.canManage(member);
+
+  bool get canSavePreset => saveFlowAsPresetUsecase != null && PresetRules.canUse(member);
 
   void start() {
     _sub = watchFlowsUsecase(params: const NoParams()).listen((
@@ -85,6 +94,9 @@ class FlowsCubit extends Cubit<FlowsState> {
   Future<Either<Failure, String>> duplicate(FlowEntity f, String copyWord) => duplicateFlowUsecase(
     params: DuplicateFlowParams(flowId: f.id, copyWord: copyWord),
   );
+
+  Future<Either<Failure, int>> saveAsPreset(SavePresetParams p) async =>
+      saveFlowAsPresetUsecase?.call(params: p) ?? const Left<Failure, int>(NotAllowedFailure());
 
   @override
   Future<void> close() async {

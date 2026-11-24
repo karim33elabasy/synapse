@@ -1,0 +1,245 @@
+{
+  "key": "recall_6_months",
+  "kind": "bundle",
+  "name_en": "6-month recall",
+  "name_ar": "متابعة كل ٦ شهور",
+  "description_en": "After a scaling: a come-back message near six months, a call task when there is no answer, and a second message. Booked = goal.",
+  "description_ar": "بعد تنضيف الجير: رسالة رجوع قرب الست شهور، مهمة مكالمة لو مفيش رد، ورسالة تانية. الهدف: حجز.",
+  "department_hint": "dental أسنان",
+  "content": {
+    "format": 1,
+    "source": "docs/presets.md",
+    "wording_status": "draft",
+    "wording_note_en": "Draft wording from docs/presets.md, waiting for Sherif's corrections (task T004). Do not submit these templates to Meta before he approves them.",
+    "wording_note_ar": "صياغة مسودة من docs/presets.md مستنية تصحيح شريف (مهمة T004). ماتتبعتش القوالب دي لميتا قبل موافقته.",
+    "notes": [
+      "The rule needs the clinic's scaling service: it is matched by the item's preset key or name ('Scaling'); when the clinic names it otherwise the rule stays a draft that says so.",
+      "'Not after 210 days from the service' is kept as 'not more than 3 days late': the engine's 'not after' counts from when the message falls due or before the subject, not after it.",
+      "The optional nightly rule ('no visit for 6 months') waits for the computed tags of T050."
+    ],
+    "tags": [
+      {
+        "key": "recall_6m",
+        "name_en": "6-month recall",
+        "name_ar": "متابعة ٦ شهور",
+        "color_index": 5
+      }
+    ],
+    "templates": [
+      {
+        "key": "recall_due",
+        "kind": "template",
+        "language": "ar",
+        "name_en": "Recall · due",
+        "name_ar": "المتابعة · معادها",
+        "body": "أهلاً {{first_name}}، عدّى ٦ شهور على آخر تنضيف عند {{doctor_name}}. ده الوقت المناسب للمتابعة. نحجزلك؟",
+        "buttons": [
+          {
+            "type": "quick_reply",
+            "key": "book",
+            "text": "احجزلي"
+          },
+          {
+            "type": "quick_reply",
+            "key": "later",
+            "text": "بعدين"
+          }
+        ],
+        "variable_fallbacks": {
+          "first_name": "حضرتك",
+          "doctor_name": "الدكتور"
+        },
+        "dialects": {
+          "gulf": {
+            "body": "هلا {{first_name}}، مرّت ٦ شهور على آخر تنظيف عند {{doctor_name}}. هذا الوقت المناسب للمتابعة. نحجز لك؟",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "book",
+                "text": "احجز لي"
+              },
+              {
+                "type": "quick_reply",
+                "key": "later",
+                "text": "بعدين"
+              }
+            ]
+          },
+          "en": {
+            "language": "en",
+            "body": "Hello {{first_name}}, it has been 6 months since your last cleaning with {{doctor_name}}. This is the right time for a check-up. Shall we book you?",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "book",
+                "text": "Book me"
+              },
+              {
+                "type": "quick_reply",
+                "key": "later",
+                "text": "Later"
+              }
+            ],
+            "variable_fallbacks": {
+              "first_name": "there",
+              "doctor_name": "the doctor"
+            }
+          }
+        },
+        "category": "marketing"
+      },
+      {
+        "key": "recall_reminder",
+        "kind": "template",
+        "language": "ar",
+        "name_en": "Recall · reminder",
+        "name_ar": "المتابعة · تذكير",
+        "body": "{{first_name}}، لسه بنفكّرك بميعاد المتابعة. المواعيد المتاحة الأسبوع ده قليلة.",
+        "buttons": [
+          {
+            "type": "quick_reply",
+            "key": "book",
+            "text": "احجزلي"
+          }
+        ],
+        "variable_fallbacks": {
+          "first_name": "حضرتك",
+          "doctor_name": "الدكتور"
+        },
+        "dialects": {
+          "gulf": {
+            "body": "{{first_name}}، نذكّرك بموعد المتابعة. المواعيد المتاحة هالأسبوع قليلة.",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "book",
+                "text": "احجز لي"
+              }
+            ]
+          },
+          "en": {
+            "language": "en",
+            "body": "{{first_name}}, a reminder about your check-up. Few times are left this week.",
+            "buttons": [
+              {
+                "type": "quick_reply",
+                "key": "book",
+                "text": "Book me"
+              }
+            ],
+            "variable_fallbacks": {
+              "first_name": "there",
+              "doctor_name": "the doctor"
+            }
+          }
+        },
+        "category": "marketing"
+      }
+    ],
+    "flows": [
+      {
+        "key": "recall_6_months",
+        "name_en": "6-month recall",
+        "name_ar": "متابعة كل ٦ شهور",
+        "kind": "care",
+        "priority": 5,
+        "reentry": "after_days",
+        "reentry_days": 150,
+        "daily_entry_cap": 200,
+        "reply_stops": true,
+        "goal_event": "appointment_booked",
+        "steps": [
+          {
+            "step_key": "wait_6m",
+            "kind": "wait",
+            "next_key": "recall_1",
+            "wait_kind": "duration",
+            "wait_minutes": 252000,
+            "wait_at_minute": 660
+          },
+          {
+            "step_key": "recall_1",
+            "kind": "message",
+            "next_key": "wait_answer",
+            "method": "wa_auto",
+            "template_key": "recall_due"
+          },
+          {
+            "step_key": "wait_answer",
+            "kind": "wait",
+            "next_key": "is_later",
+            "else_key": "task_call",
+            "wait_kind": "until_event",
+            "wait_event": "replied",
+            "wait_max_minutes": 10080
+          },
+          {
+            "step_key": "is_later",
+            "kind": "branch",
+            "next_key": "wait_later",
+            "else_key": "end",
+            "condition": {
+              "all": [
+                {
+                  "field": "button",
+                  "op": "is",
+                  "value": [
+                    "later"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "step_key": "wait_later",
+            "kind": "wait",
+            "next_key": "recall_2",
+            "wait_kind": "duration",
+            "wait_minutes": 43200
+          },
+          {
+            "step_key": "task_call",
+            "kind": "task",
+            "next_key": "recall_2",
+            "task_title_en": "Call about the check-up",
+            "task_title_ar": "كلّمي المراجع عن ميعاد المتابعة",
+            "task_role_key": "receptionist"
+          },
+          {
+            "step_key": "recall_2",
+            "kind": "message",
+            "next_key": "end",
+            "method": "wa_auto",
+            "not_after_minutes": 4320,
+            "not_after_anchor": "due",
+            "template_key": "recall_reminder"
+          },
+          {
+            "step_key": "end",
+            "kind": "end"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "key": "recall_6_months_scaling",
+        "name_en": "Scaling recorded",
+        "name_ar": "اتسجل تنضيف جير",
+        "priority": 5,
+        "event_key": "service_recorded",
+        "event_item": "Scaling",
+        "actions": [
+          {
+            "type": "tag",
+            "tag_key": "recall_6m"
+          },
+          {
+            "type": "enter_flow",
+            "flow_key": "recall_6_months"
+          }
+        ]
+      }
+    ]
+  }
+}

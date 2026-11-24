@@ -6063,3 +6063,48 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.coach.suggest_ab` | A/B: الجانب {} كان أحسن (رد {}%، حجز {}%، قصاد {}% و{}% في الجانب {}). يستاهل تفكير إن الكل يمشي في الطريق ده. | A/B: side {} did better ({}% replied, {}% booked, against {}% and {}% on side {}). Sending everyone that way is worth considering. |
 | `automation.coach.suggest_drop` | خطوة {}: {}% من اللي وصلوا لها وقفوا عندها (اتخطت أو فشلت أو انتهت). وقتها وطريقتها وكلامها يستاهلوا مراجعة. | Step {}: {}% of the people who reached it stopped there (skipped, failed or expired). Its timing, method and wording are worth a look. |
 | `automation.coach.suggest_read` | خطوة {}: {}% قروها بس تقريبًا محدش رد. سؤال واضح أو أزرار رد ممكن تساعد. | Step {}: read by {}% but answered by almost no one. A clear question or reply buttons may help. |
+| `automation.presets.tab` | الجاهز | Presets |
+| `automation.presets.header` | الـ Presets الجاهزة | Presets |
+| `automation.presets.header_help` | flows جاهزة من مكتبة Synapse. فريق Synapse بس اللي بيشوف التاب ده وبيطبّقها على العيادة. | Ready-made flows from the Synapse library. Only the Synapse team sees this tab and applies them to a clinic. |
+| `automation.presets.desc` | كل preset بيجيب الـ flow بتاعه والرسايل والقواعد والتاجات. التطبيق بيعمل نسخ واقفة في العيادة دي: ابعت الرسايل لميتا واقراها، وبعدين شغّل الـ flow. | Each preset brings its flow, messages, rules and tags. Applying one makes paused copies in this clinic: submit its messages to Meta, read them, then switch the flow on. |
+| `automation.presets.team_only` | فريق Synapse | Synapse team |
+| `automation.presets.empty` | لسه مفيش presets في المكتبة. | No presets in the library yet. |
+| `automation.presets.error` | معرفناش نجيب الـ presets. اتأكد من النت وجرّب تاني. | The presets could not be loaded. Check the internet and try again. |
+| `automation.presets.retry` | جرّب تاني | Try again |
+| `automation.presets.holds` | {} flow · {} قاعدة · {} رسالة · {} تاج | {} flows · {} rules · {} messages · {} tags |
+| `automation.presets.draft_wording` | صياغة مسودة | Draft wording |
+| `automation.presets.draft_wording_tip` | رسايل الـ preset ده لسه محدش راجعها. اقراها قبل ما تبعتها لميتا. | The messages of this preset have not been checked yet. Read them before you submit them to Meta. |
+| `automation.presets.any_specialty` | أي تخصص | Any specialty |
+| `automation.presets.apply` | طبّقه على العيادة دي | Apply to this clinic |
+| `automation.presets.apply_title` | تطبّق «{}» على العيادة دي؟ | Apply "{}" to this clinic? |
+| `automation.presets.will_create` | اللي هيتعمل | What will be created |
+| `automation.presets.create_flows` | Flows واقفة: {} | Flows, paused: {} |
+| `automation.presets.create_rules` | قواعد مسودة: {} | Rules, as drafts: {} |
+| `automation.presets.create_templates` | رسايل مسودة تتبعت لميتا: {} | Messages, as drafts to submit to Meta: {} |
+| `automation.presets.create_tags` | تاجات جديدة: {} | New tags: {} |
+| `automation.presets.reuse_tags` | تاجات موجودة في العيادة وهتتستخدم: {} | Tags this clinic already has, reused: {} |
+| `automation.presets.keys_taken` | موجودين في العيادة وهيتعملوا تاني برقم: {} | Already in this clinic, made again with a number: {} |
+| `automation.presets.items_missing` | مش من خدمات العيادة دي (القاعدة هتفضل مسودة ومكتوب فيها كده): {} | Not among this clinic's services (the rule stays a draft that says so): {} |
+| `automation.presets.none` | مفيش | none |
+| `automation.presets.reading` | بنقرا اللي هيتعمل… | Reading what will be created… |
+| `automation.presets.apply_confirm` | طبّق | Apply |
+| `automation.presets.apply_wait` | استنى لحد ما تظهر قايمة اللي هيتعمل. | Wait until the list of what will be created is shown. |
+| `automation.presets.applied` | اتطبّق: {} flow واقفة، و{} قاعدة و{} رسالة مسودة. | Applied: {} flows paused, {} rules and {} messages as drafts. |
+| `automation.presets.applied_unmatched` | {} حاجة محتاجة تتراجع في القواعد. | {} parts need a look in the rules. |
+| `automation.presets.save_as` | احفظه كـ preset | Save as preset |
+| `automation.presets.save_title` | احفظ «{}» كـ preset | Save "{}" as a preset |
+| `automation.presets.save_desc` | بينسخ خطوات الـ flow المحفوظة برسايلها وتاجاتها والقواعد اللي بتدخّل فيه لمكتبة Synapse، بالمفاتيح، عشان عيادة تانية تستخدمه. نفس المفتاح تاني بيعمل نسخة جديدة. | Copies this flow's saved steps with their messages, tags and the rules that enter it into the Synapse library, by keys, so another clinic can use it. The same key again makes a new version. |
+| `automation.presets.key` | مفتاح الـ preset | Preset key |
+| `automation.presets.key_help` | حروف إنجليزي صغيرة وأرقام و_، ويبدأ بحرف. الحفظ بمفتاح موجود في المكتبة بيعمل النسخة اللي بعدها. | Lowercase English letters, digits and _, starting with a letter. Saving with a key the library has makes its next version. |
+| `automation.presets.key_bad` | استخدم من ٢ لـ ٦١ حرف إنجليزي صغير أو رقم أو _، ويبدأ بحرف. | Use 2 to 61 lowercase English letters, digits or _, starting with a letter. |
+| `automation.presets.name_en` | الاسم بالإنجليزي | Name in English |
+| `automation.presets.name_en_help` | إزاي الـ preset هيظهر لفريق Synapse. لو فاضي: اسم الـ flow بالإنجليزي. | How the preset is listed for the Synapse team. Empty: the flow's English name. |
+| `automation.presets.name_ar` | الاسم بالعربي | Name in Arabic |
+| `automation.presets.name_ar_help` | اسم الـ preset بالعربي. لو فاضي: اسم الـ flow بالعربي. | The Arabic name of the preset. Empty: the flow's Arabic name. |
+| `automation.presets.save` | احفظ الـ preset | Save preset |
+| `automation.presets.save_why` | اكتب مفتاح صح الأول. | Write a valid key first. |
+| `automation.presets.saved` | اتحفظ كـ preset نسخة {}. | Saved as preset version {}. |
+| `automation.presets.saving` | بنحفظ… | Saving… |
+| `automation.presets.err_invalid` | فيه جزء في الـ preset أو الـ flow مش صح. راجع الخطوات وجرّب تاني. | A part of this preset or flow is not valid. Check its steps and try again. |
+| `automation.presets.err_not_found` | الـ preset أو الـ flow ده مبقاش موجود. | That preset or flow is no longer there. |
+| `automation.presets.err_key_taken` | فيه preset تاني بنفس المفتاح. | Another preset already uses this key. |

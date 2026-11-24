@@ -3,11 +3,12 @@
 -- Meta's codes, replies; needs 20261220100370_engine_safety), T036 extends group 1 (rule actions, entering by hand;
 -- needs 20261220100380_engine_rules_actions), T037 extends group 1 (station 4: visit events, a corrected visit, the
 -- backfill; needs 20261220100400_engine_station4), T041 extends group 3 (the coach's server parity, 3.38-3.43; needs
--- 20261220100450_engine_coach), T053 extends it.
+-- 20261220100450_engine_coach), T042 adds group 6 (presets and the daily cap; needs 20261220100600_engine_platform),
+-- T053 extends it.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). The coach cases of group 3 are the same as
 -- test/features/automation/flow_checks_test.dart (constitution IV).
 begin;
-select plan(94);
+select plan(103);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -639,6 +640,68 @@ reset role;
 reset request.jwt.claims;
 select is((public.engine_render((pg_temp.send_of('g_util', 'd4')).id)) ->> 'connection_id', pg_temp.v('connA')::text,
   '5.5 a send of A uses A''s connection');
+
+-- (6) Presets and the platform (T042, migration 20261220100600_engine_platform): a blueprint uses keys, never ids;
+-- applying it to another clinic makes new rows there (flows paused, rules and templates draft, tags reused by key);
+-- the daily cap is changed only by the Synapse team (decision 2).
+set local request.jwt.claims to '{"role":"service_role"}';
+insert into fx select 'p6_saved', (public.preset_save(pg_temp.org(), pg_temp.v('f_race'), 'p6_race_copy') ->> 'id')::uuid;
+select ok((select content::text from public.presets where id = pg_temp.v('p6_saved')) not like '%' || pg_temp.org()::text || '%'
+          and (select content::text from public.presets where id = pg_temp.v('p6_saved')) not like '%' || pg_temp.v('f_race')::text || '%'
+          and (select content -> 'flows' -> 0 ->> 'key' from public.presets where id = pg_temp.v('p6_saved')) = 'race',
+  '6.1 a preset saved from a clinic flow names keys, never the clinic''s ids');
+insert into fx select 'p6_bp', (public.preset_save_blueprint(jsonb_build_object(
+  'key', 'p6_blueprint', 'name_en', 'P6 blueprint', 'content', jsonb_build_object(
+    'wording_status', 'draft',
+    'tags', jsonb_build_array(jsonb_build_object('key', 'p6_reused', 'name_en', 'Reused'),
+                              jsonb_build_object('key', 'p6_new', 'name_en', 'New')),
+    'templates', jsonb_build_array(jsonb_build_object('key', 'p6_tpl', 'kind', 'template', 'category', 'utility',
+                                     'body', 'Hello {{first_name}}', 'buttons', '[]'::jsonb)),
+    'flows', jsonb_build_array(jsonb_build_object('key', 'p6_flow', 'name_en', 'P6 flow', 'kind', 'care', 'steps',
+      jsonb_build_array(jsonb_build_object('step_key', 'tag_it', 'kind', 'tag', 'next_key', 'send', 'tag_key', 'p6_new', 'tag_action', 'add'),
+                        jsonb_build_object('step_key', 'send', 'kind', 'message', 'next_key', 'end', 'method', 'wa_auto', 'template_key', 'p6_tpl'),
+                        jsonb_build_object('step_key', 'end', 'kind', 'end')))),
+    'rules', jsonb_build_array(jsonb_build_object('key', 'p6_rule', 'event_key', 'no_show',
+      'conditions', jsonb_build_object('all', jsonb_build_array(jsonb_build_object('field', 'tags', 'op', 'has_none', 'value', jsonb_build_array('p6_reused')))),
+      'actions', jsonb_build_array(jsonb_build_object('type', 'tag', 'tag_key', 'p6_reused'),
+                                   jsonb_build_object('type', 'enter_flow', 'flow_key', 'p6_flow'))))))) ->> 'id')::uuid;
+insert into public.tags (id, org_id, key, name_en) values (gen_random_uuid(), pg_temp.v('orgB'), 'p6_reused', 'Reused in B');
+create temp table p6_out as select public.preset_apply(pg_temp.v('orgB'), pg_temp.v('p6_bp')) j;
+grant all on p6_out to public;
+select ok((select count(*) from public.flows f where f.org_id = pg_temp.v('orgB') and f.key = 'p6_flow' and f.state = 'paused'
+            and f.preset_id = pg_temp.v('p6_bp') and f.draft_version_id is not null and f.current_version_id is null) = 1
+          and (select count(*) from public.flow_steps s join public.flows f on f.draft_version_id = s.version_id
+                where f.org_id = pg_temp.v('orgB') and f.key = 'p6_flow' and s.org_id = pg_temp.v('orgB')) = 3,
+  '6.2 the preset''s flow is made paused in the target clinic with its steps');
+select ok((select count(*) from public.rules r where r.org_id = pg_temp.v('orgB') and r.key = 'p6_rule' and r.state = 'draft'
+            and r.actions @> jsonb_build_array(jsonb_build_object('type', 'enter_flow',
+                  'flow_id', (select f.id from public.flows f where f.org_id = pg_temp.v('orgB') and f.key = 'p6_flow')))) = 1
+          and (select count(*) from public.message_templates t where t.org_id = pg_temp.v('orgB') and t.key = 'p6_tpl'
+                and t.status = 'draft' and t.version = 1) = 1,
+  '6.3 its rule is a draft entering the new flow, its template a draft, all in the target clinic');
+select ok((select count(*) from public.tags t where t.org_id = pg_temp.v('orgB') and t.key = 'p6_reused' and t.deleted_at is null) = 1
+          and (select j -> 'tags_reused' from p6_out) = '["p6_reused"]'::jsonb
+          and (select r.conditions #>> '{all,0,value,0}' from public.rules r where r.org_id = pg_temp.v('orgB') and r.key = 'p6_rule')
+              = (select t.id::text from public.tags t where t.org_id = pg_temp.v('orgB') and t.key = 'p6_reused'),
+  '6.4 a tag the clinic already has is reused by key, and conditions name its id');
+select ok(not exists (select 1 from public.flows f where f.org_id = pg_temp.v('orgB') and f.key = 'p6_flow'
+                        and f.id in (select x.id from public.flows x where x.org_id = pg_temp.org()))
+          and (select public.preset_apply(pg_temp.v('orgB'), pg_temp.v('p6_bp')) -> 'flows' -> 0 ->> 'key') = 'p6_flow_2',
+  '6.5 new ids every time: applied again, the keys get a suffix');
+select is(public.spend_set_cap(pg_temp.v('orgB'), 7.5, 'pgTAP'), 7500000::bigint,
+  '6.6 the Synapse team sets a clinic''s daily cap (USD 7.50)');
+reset request.jwt.claims;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"b1700000-0000-4000-8000-00000000000b","role":"authenticated"}';
+select throws_ok(format($q$select public.spend_set_cap(%L, 100)$q$, pg_temp.v('orgB')), 'P0001', 'not_allowed',
+  '6.7 a clinic member (the owner) cannot change the daily cap');
+select throws_ok(format($q$select public.preset_apply(%L, %L)$q$, pg_temp.v('orgB'), pg_temp.v('p6_bp')), 'P0001', 'not_allowed',
+  '6.8 a clinic member cannot apply a preset');
+reset role;
+reset request.jwt.claims;
+select ok((select daily_spend_cap_usd_micro from public.messaging_settings where org_id = pg_temp.v('orgB')) = 7500000
+          and exists (select 1 from public.platform_audit a where a.action = 'spend_cap_set' and a.org_id = pg_temp.v('orgB')),
+  '6.9 only the Synapse team''s change stands, with its platform_audit row');
 
 select * from finish();
 rollback;

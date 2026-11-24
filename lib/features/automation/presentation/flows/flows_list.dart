@@ -27,6 +27,7 @@ import 'package:synapse/features/automation/domain/rules/flow_rules.dart';
 import 'package:synapse/features/automation/presentation/flows/manager/flows_cubit.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/flow_labels.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/flow_settings_sheet.dart';
+import 'package:synapse/features/automation/presentation/presets/widgets/save_preset_dialog.dart';
 
 /// Automation › Flows (ui-contract "Flows list"): kind, priority, name, state with a problem mark, people inside,
 /// entered and booked in 30 days (no spend: decision 2 keeps it to Settings and the admin console); Open,
@@ -219,6 +220,13 @@ class FlowsList extends StatelessWidget {
               ),
             ),
           ),
+        if (cubit.canSavePreset)
+          AppIconButton(
+            key: ValueKey<String>('flow_save_preset_${f.id}'),
+            icon: AppIcons.saved,
+            tooltip: AutomationStrings.presetsSaveAs.tr(),
+            onPressed: () => unawaited(_savePreset(context, cubit, f)),
+          ),
         AppIconButton(
           icon: AppIcons.copy,
           tooltip: AutomationStrings.flowDuplicate.tr(),
@@ -242,6 +250,17 @@ class FlowsList extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _savePreset(BuildContext context, FlowsCubit cubit, FlowEntity f) async {
+    final int? version = await showSavePresetDialog(context, flow: f, save: cubit.saveAsPreset);
+    if (version != null && context.mounted) {
+      AppToast.show(
+        context,
+        message: AutomationStrings.presetsSaved.tr(args: <String>['$version']),
+        tone: AppTone.success,
+      );
+    }
   }
 
   Future<void> _duplicate(BuildContext context, FlowsCubit cubit, FlowEntity f) async {

@@ -4,6 +4,11 @@
 // Actions: create_clinic, reset_password, set_member_active, delete_clinic; and for the growth engine
 // (specs/016 US7): list_team, set_system_admin, set_passcode, connect_whatsapp, disconnect_whatsapp,
 // whatsapp_status, get_app_config, set_app_config. WhatsApp keys go straight to Vault and are never logged.
+// Growth engine platform (specs/017 US7, migration 20261220100600_engine_platform): preset_list, preset_get,
+// preset_save, preset_apply (also for a clinic's hidden "Synapse team" member, for the app's Presets tab),
+// preset_archive, price_list, price_set, ai_get, ai_set, ai_set_key, ai_usage, engine_status, spend_list,
+// spend_set_cap; these run as the caller (the database checks who may) and write their own platform_audit rows.
+// spend_reconcile is called by growth_nightly with the engine secret (x-engine-secret) and no user token.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import bcrypt from "npm:bcryptjs@2.4.3";
 
@@ -11,6 +16,9 @@ import bcrypt from "npm:bcryptjs@2.4.3";
 const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
 const SIGN_IN_NAME = /^[a-z][a-z0-9.-]{2,31}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const GRAPH = `https://graph.facebook.com/${Deno.env.get("GRAPH_VERSION") ?? "v26.0"}`;
+// Actions a clinic's hidden Synapse team member may call too (the database checks the clinic).
+const TEAM_ACTIONS = new Set(["preset_list", "preset_get", "preset_save", "preset_apply"]);
 
 // The console is a static page served from another origin.
 const CORS = {
@@ -36,15 +44,6 @@ Deno.serve(async (req: Request) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    const caller = createClient(url, anonKey, {
-      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: userData, error: userError } = await caller.auth.getUser();
-    if (userError || !userData.user) return fail(401, "not_allowed");
-    const { data: isAdmin } = await caller.rpc("is_platform_admin");
-    if (isAdmin !== true) return fail(403, "not_allowed");
-
     let body: Record<string, unknown>;
     try {
       body = await req.json();
@@ -54,6 +53,29 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+
+    // The nightly job: no user, the engine secret instead; only spend_reconcile.
+    const engineSecret = req.headers.get("x-engine-secret");
+    if (engineSecret !== null) {
+      const { data: ok } = await admin.rpc("engine_secret_ok", { p_secret: engineSecret });
+      if (ok !== true || body.action !== "spend_reconcile") return fail(403, "not_allowed");
+      return await spendReconcile(admin);
+    }
+
+    const caller = createClient(url, anonKey, {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await caller.auth.getUser();
+    if (userError || !userData.user) return fail(401, "not_allowed");
+    const { data: isAdmin } = await caller.rpc("is_platform_admin");
+    if (isAdmin !== true) {
+      // A clinic's hidden Synapse team member reaches the presets of that clinic only.
+      const orgId = typeof body.org_id === "string" && UUID.test(body.org_id) ? body.org_id : null;
+      if (!TEAM_ACTIONS.has(String(body.action)) || orgId === null) return fail(403, "not_allowed");
+      const { data: actor } = await caller.rpc("platform_actor", { p_org: orgId });
+      if (typeof actor !== "string") return fail(403, "not_allowed");
+    }
     const adminId = userData.user.id;
 
     switch (body.action) {
@@ -81,6 +103,68 @@ Deno.serve(async (req: Request) => {
         return await getAppConfig(admin);
       case "set_app_config":
         return await setAppConfig(admin, adminId, body);
+      case "preset_list":
+        return await rpc(caller, "platform_preset_list", {
+          p_org: uuidOrNull(body.org_id),
+          p_archived: body.archived === true,
+        }, "presets");
+      case "preset_get":
+        if (!isUuid(body.preset_id)) return fail(400, "invalid_input");
+        return await rpc(caller, "platform_preset_get", { p_preset: body.preset_id, p_org: uuidOrNull(body.org_id) },
+          "preset");
+      case "preset_save":
+        if (!isUuid(body.org_id) || !isUuid(body.flow_id)) return fail(400, "invalid_input");
+        return await rpc(caller, "preset_save", {
+          p_org: body.org_id,
+          p_flow: body.flow_id,
+          p_key: text(body.key, 61),
+          p_name_en: text(body.name_en, 120),
+          p_name_ar: text(body.name_ar, 120),
+          p_description_en: text(body.description_en, 1000),
+          p_description_ar: text(body.description_ar, 1000),
+          p_department_hint: text(body.department_hint, 200),
+          p_country_hint: text(body.country_hint, 2),
+        }, "preset");
+      case "preset_apply":
+        if (!isUuid(body.org_id) || !isUuid(body.preset_id)) return fail(400, "invalid_input");
+        return await rpc(caller, "preset_apply", {
+          p_org: body.org_id,
+          p_preset: body.preset_id,
+          p_dialect: text(body.dialect, 10),
+        }, "applied");
+      case "preset_archive":
+        if (!isUuid(body.preset_id)) return fail(400, "invalid_input");
+        return await rpc(caller, "platform_preset_archive", { p_preset: body.preset_id, p_archived: body.archived !== false },
+          "ok");
+      case "price_list":
+        return await rpc(caller, "platform_price_list", {}, "prices");
+      case "price_set":
+        return await rpc(caller, "platform_price_set", {
+          p_country: text(body.country, 2) ?? "",
+          p_category: text(body.category, 20) ?? "",
+          p_usd_micro: typeof body.usd_micro === "number" ? Math.round(body.usd_micro) : null,
+          p_valid_from: text(body.valid_from, 10),
+          p_note: text(body.note, 300),
+        }, "id");
+      case "ai_get":
+        return await rpc(caller, "platform_ai_get", {}, "settings");
+      case "ai_set":
+        return await rpc(caller, "platform_ai_set", {
+          p_settings: body.settings && typeof body.settings === "object" ? body.settings : {},
+        }, "ok");
+      case "ai_set_key":
+        // The key goes straight to Vault; it is never logged or returned.
+        return await rpc(caller, "platform_ai_set_key", { p_key: typeof body.key === "string" ? body.key : "" }, "ok");
+      case "ai_usage":
+        return await rpc(caller, "platform_ai_usage", { p_days: typeof body.days === "number" ? body.days : 14 }, "usage");
+      case "engine_status":
+        return await rpc(caller, "platform_engine_status", {}, "status");
+      case "spend_list":
+        return await rpc(caller, "platform_spend_list", {}, "clinics");
+      case "spend_set_cap":
+        if (!isUuid(body.org_id) || typeof body.usd !== "number") return fail(400, "invalid_input");
+        return await rpc(caller, "spend_set_cap", { p_org: body.org_id, p_usd: body.usd, p_reason: text(body.reason, 200) },
+          "cap_usd_micro");
       default:
         return fail(400, "invalid_input");
     }
@@ -391,4 +475,108 @@ async function setAppConfig(admin: Admin, adminId: string, body: Record<string, 
   if (error) return fail(400, "invalid_input");
   await log(admin, adminId, "app_config_set", orgId as string | null, { switches, min_version: minVersion || null });
   return json(200, { ok: true });
+}
+
+// ---- Growth engine platform (specs/017 US7) ----
+
+const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+const uuidOrNull = (v: unknown) => (isUuid(v) ? v : null);
+const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+
+// Calls a database function as the caller (it checks who may and writes platform_audit); its refusal code comes
+// back as { code }.
+async function rpc(caller: Admin, fn: string, args: Record<string, unknown>, key: string) {
+  const { data, error } = await caller.rpc(fn, args);
+  if (error) {
+    const code = /^[a-z_]+/.exec(error.message ?? "")?.[0] ?? "server_error";
+    const known = ["not_allowed", "not_found", "invalid_value", "key_taken"];
+    return fail(code === "not_allowed" ? 403 : code === "not_found" ? 404 : 400,
+      known.includes(code) ? code : "server_error");
+  }
+  return json(200, { [key]: data ?? (key === "ok" ? true : null) });
+}
+
+type Target = { org_id: string; connection_id: string; business_id: string; day: string; day_start: string; day_end: string };
+
+// The nightly reconciliation (R13a): for each connected clinic, Meta's pricing analytics of its WhatsApp account for
+// the clinic's previous day, summed over pricing categories, against our own total. A failure of any kind (no
+// token, Meta refuses, an unexpected shape, a currency other than USD) never overwrites anything: it writes one
+// platform_audit row and the clinic is tried again the next night. To verify live: the field
+// `pricing_analytics` with HALF_HOUR granularity and its `cost` in the account's currency (Graph API v26.0), and
+// that the token's whatsapp_business_management permission can read it.
+async function spendReconcile(admin: Admin) {
+  const { data, error } = await admin.rpc("spend_reconcile_targets");
+  if (error) return fail(500, "server_error");
+  const targets = (Array.isArray(data) ? data : []) as Target[];
+  const started = Date.now();
+  let saved = 0;
+  let failed = 0;
+  for (const t of targets) {
+    if (Date.now() - started > 100_000) break; // the rest wait for tomorrow night
+    const result = await metaDayCost(admin, t);
+    if (typeof result === "string") {
+      failed++;
+      await admin.from("platform_audit").insert({
+        admin_id: null,
+        action: "spend_reconcile_failed",
+        org_id: t.org_id,
+        detail: { day: t.day, code: result },
+      });
+      continue;
+    }
+    const { data: diff, error: saveError } = await admin.rpc("spend_reconcile_save", {
+      p_org: t.org_id,
+      p_day: t.day,
+      p_meta_usd_micro: result,
+    });
+    if (saveError) {
+      failed++;
+      continue;
+    }
+    saved++;
+    console.log(JSON.stringify({ spend_reconcile: t.day, org: t.org_id, meta_usd_micro: result, diff_usd_micro: diff }));
+  }
+  return json(200, { checked: targets.length, saved, failed });
+}
+
+// Meta's cost of one clinic day in µUSD, or a failure code.
+async function metaDayCost(admin: Admin, t: Target): Promise<number | string> {
+  const { data } = await admin.rpc("wa_token_for", { p_connection: t.connection_id });
+  const row = Array.isArray(data) ? data[0] : data;
+  const token = row?.token ? String(row.token) : "";
+  if (!token) return "no_token";
+  const since = Math.floor(Date.parse(t.day_start) / 1000);
+  const until = Math.floor(Date.parse(t.day_end) / 1000);
+  if (!Number.isFinite(since) || !Number.isFinite(until) || until <= since) return "bad_day";
+  const fields = `currency,pricing_analytics.start(${since}).end(${until}).granularity(HALF_HOUR)` +
+    `.dimensions(["PRICING_CATEGORY"])`;
+  let body: Record<string, unknown>;
+  try {
+    const res = await fetch(`${GRAPH}/${encodeURIComponent(t.business_id)}?fields=${encodeURIComponent(fields)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(15_000),
+    });
+    body = await res.json();
+    if (!res.ok) {
+      const code = (body?.error as Record<string, unknown> | undefined)?.code;
+      return `meta_${typeof code === "number" ? code : res.status}`;
+    }
+  } catch {
+    return "network";
+  }
+  const currency = typeof body.currency === "string" ? body.currency : null;
+  if (currency !== null && currency !== "USD") return `currency_${currency.slice(0, 3)}`;
+  const analytics = body.pricing_analytics as { data?: unknown } | undefined;
+  if (!analytics || !Array.isArray(analytics.data)) return "no_analytics";
+  let total = 0;
+  for (const group of analytics.data as Array<{ data_points?: unknown }>) {
+    if (!Array.isArray(group?.data_points)) return "bad_shape";
+    for (const p of group.data_points as Array<{ cost?: unknown }>) {
+      if (p.cost === undefined || p.cost === null) continue;
+      const cost = Number(p.cost);
+      if (!Number.isFinite(cost) || cost < 0) return "bad_cost";
+      total += cost;
+    }
+  }
+  return Math.round(total * 1_000_000);
 }
