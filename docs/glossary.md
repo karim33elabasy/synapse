@@ -6108,3 +6108,54 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.presets.err_invalid` | فيه جزء في الـ preset أو الـ flow مش صح. راجع الخطوات وجرّب تاني. | A part of this preset or flow is not valid. Check its steps and try again. |
 | `automation.presets.err_not_found` | الـ preset أو الـ flow ده مبقاش موجود. | That preset or flow is no longer there. |
 | `automation.presets.err_key_taken` | فيه preset تاني بنفس المفتاح. | Another preset already uses this key. |
+| `automation.rating.ai_off` | تقييم الذكاء الاصطناعي مقفول دلوقتي | The AI rating is off for now |
+| `automation.rating.looks_right` | مظبوط | Looks right |
+| `automation.rating.check_hint` | ثقة قليلة: مش هيدخل في الحرارة غير لما حد يراجعه. | Low confidence: it counts in the temperature once someone checks it. |
+| `automation.rating.source_hand` | متغير باليد | Changed by hand |
+| `automation.rating.change_title` | غيّر التقييم | Change the rating |
+| `automation.rating.change_intro` | تقييمك هيفضل لحد ما توصل أكتر من 5 رسايل جديدة؛ بعدها الذكاء الاصطناعي يقيّم المحادثة تاني. | Your rating holds until more than five new messages arrive; then the AI rates the conversation again. |
+| `automation.rating.grade` | الدرجة | Grade |
+| `automation.rating.grade_help` | جاهز: عايز يحجز قريب. مهتم: بيسأل وبيفكر. هادي: بيسأل بس أو مش بيرد. | Ready: wants to book soon. Interested: asks and thinks. Quiet: just asking or not answering. |
+| `automation.rating.service` | الخدمة اللي بيسأل عنها | Service asked about |
+| `automation.rating.service_help` | خدمة من خدمات العيادة، أو كشف عام، أو مش واضحة. | One of the clinic's services, a general check-up, or not clear. |
+| `automation.rating.concerns` | المخاوف | Concerns |
+| `automation.rating.concerns_help` | اللي مخلّي الشخص متردد؛ علّم على ولا حاجة أو واحدة أو أكتر. | What holds the person back; tick none, one or several. |
+| `automation.rating.note` | ملاحظة | Note |
+| `automation.rating.note_help` | ليه غيّرته، في جملة قصيرة (لحد 200 حرف). بتتحفظ في سجل التقييمات. | Why you changed it, in one short sentence (up to 200 letters). Kept in the rating history. |
+| `automation.rating.choose_grade` | اختار الدرجة الأول | Choose a grade first |
+| `automation.rating.saved` | التقييم اتغيّر. هيفضل لحد ما توصل أكتر من 5 رسايل جديدة. | Rating changed. It holds until more than five new messages arrive. |
+| `automation.rating.checked_saved` | اتعلّم إنه اتراجع. التقييم دلوقتي بيدخل في الحرارة. | Marked as checked. The rating now counts in the temperature. |
+| `automation.rating.done` | اتقيّم | Rated |
+| `automation.rating.still_running` | التقييم شغال؛ الكارت هيتملا لما يخلص. | Rating goes on; the card fills in when it is done. |
+| `automation.rating.no_permission` | محتاج صلاحية فتح صندوق الرسايل | Needs permission to see the Inbox |
+| `inbox.temperature.reason_ai` | الذكاء الاصطناعي {}: {} | AI {}: {} |
+| `inbox.temperature.reason_hand` | متقيّم باليد | Rated by hand |
+| `inbox.temperature.intent_title` | تقييم الذكاء الاصطناعي في الحرارة | The AI rating in the temperature |
+| `inbox.temperature.intent_desc` | الحرارة بتجمع اللي الشخص بيعمله مع تقييم المحادثة. التقييم اللي ثقته قليلة بيدخل بس بعد ما الاستقبال يراجعه؛ وأي حجز أو زيارة في آخر 7 أيام بتخلي الشخص جاهز. | The temperature joins what the person does with the conversation's rating. A low-confidence rating counts only after reception checks it; a booking or a visit in the last 7 days always makes a person Ready. |
+| `inbox.temperature.intent_weight` | وزن تقييم الذكاء الاصطناعي (%) | Weight of the AI rating (%) |
+| `inbox.temperature.intent_weight_desc` | التقييم بيتحسب قد إيه قصاد اللي الشخص بيعمله. 0 يعني الحرارة من اللي بيعمله بس؛ 50 يعني الاتنين بنفس القدر. | How much the rating counts against what the person does. 0 leaves the temperature to what they do; 50 counts both the same. |
+| `inbox.temperature.hot_min` | جاهز من (درجة) | Ready from (score) |
+| `inbox.temperature.hot_min_desc` | مع حساب تقييم الذكاء الاصطناعي، الشخص اللي درجته كده أو أكتر يبقى جاهز. | With the AI rating counted, a person with this score or more is Ready. |
+| `inbox.temperature.warm_min` | مهتم من (درجة) | Interested from (score) |
+| `inbox.temperature.warm_min_desc` | تحت جاهز ومن الدرجة دي أو أكتر يبقى مهتم؛ أقل منها يبقى هادي. | Below Ready and at this score or more, a person is Interested; under it, Quiet. |
+| `inbox.temperature.min_order` | مهتم لازم يبدأ أقل من جاهز | Interested must start below Ready |
+| `tags.system.ai_hot` | متقيّم جاهز | Rated Ready |
+| `tags.system.ai_warm` | متقيّم مهتم | Rated Interested |
+| `tags.system.ai_cold` | متقيّم هادي | Rated Quiet |
+| `tags.system.ai_unrated` | مستني تقييم | Waiting for a rating |
+| `tags.system.ai_concern_price` | قلقان من: السعر | Concern: price |
+| `tags.system.ai_concern_clean` | قلقان من: النضافة | Concern: cleanliness |
+| `tags.system.ai_concern_fear` | قلقان من: الألم والخوف | Concern: pain and fear |
+| `tags.system.ai_concern_place` | قلقان من: المكان والمواعيد | Concern: place and times |
+| `tags.system.ai_concern_doctor` | قلقان من: خبرة الدكتور | Concern: the doctor's experience |
+| `tags.system.ai_concern_length` | قلقان من: مدة العلاج | Concern: length of treatment |
+| `tags.system.ai_low_confidence` | تقييم محتاج مراجعة | Rating to check |
+| `tags.system.in_any_flow` | جوه مسار | In a flow |
+| `tags.system.in_care_flow` | جوه مسار رعاية | In a care flow |
+| `tags.system.in_sales_flow` | جوه مسار مبيعات | In a sales flow |
+| `tags.system.service_no_next_step` | خدمة من غير خطوة جاية | Service with no next step |
+| `tags.system.ai_rating_why` | بيمشي مع آخر تقييم لمحادثة الشخص (ذكاء اصطناعي أو باليد) | Follows the latest rating of the person's conversation (AI or by hand) |
+| `tags.system.ai_unrated_why` | فيه محادثة مستنية تقييم آخر اليوم | A conversation waits for the end-of-day rating |
+| `tags.system.ai_low_confidence_why` | الذكاء الاصطناعي ماكانش متأكد ولسه محدش راجعه | The AI was not sure and nobody checked it yet |
+| `tags.system.in_flow_why` | الشخص جوه مسار شغال | The person is inside a running flow |
+| `tags.system.service_no_next_step_why` | عمل خدمة في آخر 90 يوم ومن غير حجز بعدها ولا مسار | Had a service in the last 90 days, with no booking after it and no flow |

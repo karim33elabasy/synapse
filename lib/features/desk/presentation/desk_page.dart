@@ -9,6 +9,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/not_here_rule.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
@@ -654,6 +655,8 @@ class _DeskPageState extends State<DeskPage> {
         if (contact != null) {
           context.go(AppRoutes.patient(contact));
         }
+      case DoNowKind.checkRating:
+        _told(await _cubit.ratingLooksRight(item), AutomationStrings.ratingCheckedSaved);
       default:
         return;
     }

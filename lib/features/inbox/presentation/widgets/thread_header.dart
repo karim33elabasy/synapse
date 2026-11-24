@@ -92,11 +92,7 @@ class ThreadHeader extends StatelessWidget {
                               builder: (BuildContext context, PressState s) => who,
                             ),
                     ),
-                    if (temp != null)
-                      AppTemperatureChip(
-                        temp,
-                        reason: InboxLabels.temperatureReason(cv.temperature, cv.engagement),
-                      ),
+                    if (temp != null) AppTemperatureChip(temp, reason: InboxLabels.reasonLine(cv)),
                     AppStatusChip(
                       label: InboxLabels.waState(cv.waState),
                       tone: switch (cv.waState) {
@@ -119,6 +115,14 @@ class ThreadHeader extends StatelessWidget {
                 ),
             ],
           ),
+          if (temp != null && cv.ratingSource != null && InboxLabels.reasonLine(cv) != null)
+            Text(
+              InboxLabels.reasonLine(cv)!,
+              key: const ValueKey<String>('inbox_reason_line'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: t.caption.copyWith(color: c.textSecondary),
+            ),
           if (cv.adHeadline != null)
             Row(
               spacing: AppSizes.s4,

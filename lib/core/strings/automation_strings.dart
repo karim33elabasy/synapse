@@ -796,4 +796,24 @@ abstract class AutomationStrings {
   static const String presetsErrInvalid = 'automation.presets.err_invalid';
   static const String presetsErrNotFound = 'automation.presets.err_not_found';
   static const String presetsErrKeyTaken = 'automation.presets.err_key_taken';
+  static const String ratingAiOff = 'automation.rating.ai_off';
+  static const String ratingLooksRight = 'automation.rating.looks_right';
+  static const String ratingCheckHint = 'automation.rating.check_hint';
+  static const String ratingSourceHand = 'automation.rating.source_hand';
+  static const String ratingChangeTitle = 'automation.rating.change_title';
+  static const String ratingChangeIntro = 'automation.rating.change_intro';
+  static const String ratingGrade = 'automation.rating.grade';
+  static const String ratingGradeHelp = 'automation.rating.grade_help';
+  static const String ratingService = 'automation.rating.service';
+  static const String ratingServiceHelp = 'automation.rating.service_help';
+  static const String ratingConcerns = 'automation.rating.concerns';
+  static const String ratingConcernsHelp = 'automation.rating.concerns_help';
+  static const String ratingNote = 'automation.rating.note';
+  static const String ratingNoteHelp = 'automation.rating.note_help';
+  static const String ratingChooseGrade = 'automation.rating.choose_grade';
+  static const String ratingSaved = 'automation.rating.saved';
+  static const String ratingCheckedSaved = 'automation.rating.checked_saved';
+  static const String ratingDone = 'automation.rating.done';
+  static const String ratingStillRunning = 'automation.rating.still_running';
+  static const String ratingNoPermission = 'automation.rating.no_permission';
 }

@@ -4,11 +4,11 @@
 -- needs 20261220100380_engine_rules_actions), T037 extends group 1 (station 4: visit events, a corrected visit, the
 -- backfill; needs 20261220100400_engine_station4), T041 extends group 3 (the coach's server parity, 3.38-3.43; needs
 -- 20261220100450_engine_coach), T042 adds group 6 (presets and the daily cap; needs 20261220100600_engine_platform),
--- T053 extends it.
+-- T053 extends group 4 (4.3-4.27; needs 20261220100500_engine_ai).
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). The coach cases of group 3 are the same as
 -- test/features/automation/flow_checks_test.dart (constitution IV).
 begin;
-select plan(103);
+select plan(128);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -612,11 +612,143 @@ select ok(exists (select 1 from public.check_flow((select draft_version_id from 
                    where c.code = 'loop' and c.severity = 'block'),
   '3.43 a "go to flow" circle through an archived flow blocks');
 
--- (4) AI (M1 only; T053 adds selection, claims and checks).
+-- (4) AI (M1's settings; T053 adds 4.3-4.27: selection, claims and checks; needs 20261220100500_engine_ai).
 select is((select enabled from public.ai_settings where id = 1), false, '4.1 AI rating is off until trial T5 passes');
 select is((select column_default from information_schema.columns
             where table_schema = 'public' and table_name = 'engagement_settings' and column_name = 'intent_weight'), '0',
   '4.2 the AI rating does not join the temperature yet');
+
+-- T053 (migration 20261220100500_engine_ai): the rating selection, its exclusions, the claim lock, the result checks
+-- in SQL, a hand rating that holds, the temperature's weights and a low confidence ignored until checked, Rate now.
+-- A message written as the writers write it (count, time), then the rating selection.
+create function pg_temp.say(p_person text, p_dir text, p_n int default 1, p_at timestamptz default now() - interval '2 days')
+returns void language plpgsql as $$
+declare v_cv uuid := (select id from public.conversations where contact_id = pg_temp.v(p_person));
+begin
+  for i in 1 .. p_n loop
+    insert into public.messages (id, org_id, conversation_id, direction, kind, body, sent_via, state, occurred_at)
+    values (gen_random_uuid(), pg_temp.org(), v_cv, p_dir, 'text', 'hello ' || i, 'api',
+            case when p_dir = 'in' then 'received' else 'sent' end, p_at + make_interval(secs => i));
+  end loop;
+  update public.conversations set message_count = message_count + p_n,
+         last_message_at = greatest(coalesce(last_message_at, p_at), p_at + make_interval(secs => p_n))
+   where id = v_cv;
+  perform public.ai_mark(v_cv);
+end $$;
+create function pg_temp.cv(p_person text) returns public.conversations language sql as $$
+  select * from public.conversations where contact_id = pg_temp.v(p_person)
+$$;
+
+select pg_temp.person('ai1', '+201000017501');
+select pg_temp.say('ai1', 'in');
+select ok((pg_temp.cv('ai1')).rating = 'cold' and (pg_temp.cv('ai1')).rating_source = 'automatic'
+          and not (pg_temp.cv('ai1')).needs_rating,
+  '4.3 one message: the automatic lowest rating, never the AI (FR-047)');
+select pg_temp.person('ai2', '+201000017502');
+select pg_temp.say('ai2', 'out', 3);
+select ok((pg_temp.cv('ai2')).rating_source = 'automatic' and not (pg_temp.cv('ai2')).needs_rating
+          and exists (select 1 from public.conversation_ratings r where r.conversation_id = (pg_temp.cv('ai2')).id
+                        and r.source = 'automatic'),
+  '4.4 only the clinic wrote: automatic, kept in the history, not rated');
+select pg_temp.say('ai2', 'in');
+select ok((pg_temp.cv('ai2')).needs_rating and (pg_temp.cv('ai2')).rating_priority = 1,
+  '4.5 the person answered: waits for the AI (FR-046)');
+select pg_temp.person('ai3', '+201000017503');
+insert into fx values ('touch_ai3', gen_random_uuid());
+insert into public.ad_touches (id, org_id, contact_id, channel, ad_id, touched_at)
+values (pg_temp.v('touch_ai3'), pg_temp.org(), pg_temp.v('ai3'), 'whatsapp', 'AD-17', now() - interval '3 days');
+update public.conversations set first_touch_id = pg_temp.v('touch_ai3') where contact_id = pg_temp.v('ai3');
+select pg_temp.say('ai3', 'in');
+select pg_temp.say('ai3', 'out');
+select is((pg_temp.cv('ai3')).rating_priority, 2::smallint, '4.6 an ad lead goes first (priority 2)');
+select pg_temp.person('ai4', '+201000017504');
+update public.contacts set do_not_message = true where id = pg_temp.v('ai4');
+select pg_temp.say('ai4', 'in');
+select pg_temp.say('ai4', 'out');
+select pg_temp.person('ai5', '+201000017505');
+update public.channel_identities set permission = 'withdrawn' where contact_id = pg_temp.v('ai5');
+select pg_temp.say('ai5', 'in');
+select pg_temp.say('ai5', 'out');
+select ok(not (pg_temp.cv('ai4')).needs_rating and not (pg_temp.cv('ai5')).needs_rating,
+  '4.7 "do not message" and "stop" are never rated');
+
+-- The claim: the AI switched on with a key (both rolled back with the test).
+select ok(public.ai_claim_batch(pg_temp.org(), false) ->> 'state' in ('off', 'no_key'),
+  '4.8 with the AI off or no key, nothing is claimed');
+update public.ai_settings set enabled = true, paused_until = null,
+       key_secret_id = vault.create_secret('test-key-not-real-0123456789', 'pgtap_017_gemini_' || gen_random_uuid(), 'pgTAP')
+ where id = 1;
+insert into fx select 'claim1', (select (x ->> 'conversation_id')::uuid
+  from jsonb_array_elements(public.ai_claim_batch(pg_temp.org(), false) -> 'items') x
+  where (x ->> 'conversation_id')::uuid = (pg_temp.cv('ai2')).id);
+select ok(pg_temp.v('claim1') is not null and (pg_temp.cv('ai2')).rating_claim_at is not null,
+  '4.9 a waiting conversation of an ended clinic day is claimed');
+select ok(not exists (select 1 from jsonb_array_elements(coalesce(public.ai_claim_batch(pg_temp.org(), false) -> 'items', '[]'))
+                       x where (x ->> 'conversation_id')::uuid = (pg_temp.cv('ai2')).id),
+  '4.10 a claimed conversation is not claimed again for 5 minutes');
+select is(public.ai_save_rating((pg_temp.cv('ai2')).id, (pg_temp.cv('ai2')).last_message_at,
+  '{"grade":"hot","score":101,"service_key":"unclear","concerns":0,"confidence":"high","reason":"x"}', 'gemini-3.1-flash-lite'),
+  'invalid', '4.11 a score of 101 is refused in SQL too');
+select ok((pg_temp.cv('ai2')).rating_claim_at is null and (pg_temp.cv('ai2')).needs_rating,
+  '4.12 a refused result goes back to the queue');
+update public.conversations set rating_claim_at = now() where contact_id = pg_temp.v('ai2');
+select is(public.ai_save_rating((pg_temp.cv('ai2')).id, (pg_temp.cv('ai2')).last_message_at,
+  jsonb_build_object('grade', 'hot', 'score', 80, 'service_key', 'item', 'item_id', gen_random_uuid(), 'concerns', 1,
+                     'confidence', 'high', 'reason', 'x'), 'gemini-3.1-flash-lite'),
+  'invalid', '4.13 a service that is not one of the clinic''s is refused');
+update public.conversations set rating_claim_at = now() where contact_id = pg_temp.v('ai2');
+select is(public.ai_save_rating((pg_temp.cv('ai2')).id, (pg_temp.cv('ai2')).last_message_at,
+  '{"grade":"cold","score":10,"service_key":"general_checkup","concerns":5,"confidence":"high","reason":"سأل فقط"}',
+  'gemini-3.1-flash-lite'), 'saved', '4.14 a good result is saved');
+select ok((pg_temp.cv('ai2')).rating_source = 'ai' and (pg_temp.cv('ai2')).ai_score = 10
+          and (pg_temp.cv('ai2')).ai_concerns = 5 and not (pg_temp.cv('ai2')).needs_rating
+          and exists (select 1 from public.conversation_ratings r where r.conversation_id = (pg_temp.cv('ai2')).id
+                        and r.source = 'ai' and r.score = 10),
+  '4.15 the conversation carries the rating and the history keeps it');
+
+-- The temperature (decision 6): engagement Ready (90) and an AI score of 10 at 50/50 make 50: Interested.
+update public.channel_identities set last_reply_at = now(), median_reply_secs = 60 where contact_id = pg_temp.v('ai2');
+select is(public.temperature_of(pg_temp.v('ai2')), 'hot', '4.16 weight 0: engagement alone (until trial T5)');
+update public.engagement_settings set intent_weight = 50 where org_id = pg_temp.org();
+select is(public.temperature_of(pg_temp.v('ai2')), 'warm', '4.17 50% intent + 50% engagement: 50 is Interested');
+update public.conversations set ai_confidence = 'low', rating_checked = false where contact_id = pg_temp.v('ai2');
+select is(public.temperature_of(pg_temp.v('ai2')), 'hot', '4.18 a low-confidence rating is ignored until checked');
+
+-- A hand rating (merge_row, as the owner of A): manual, checked, holds until more than five new messages.
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a1700000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select lives_ok(format($q$select public.merge_row('conversations', %L, 'PATCH',
+  '{"rating":"warm","ai_service_key":"unclear","ai_concerns":2,"ai_reason":"called back"}'::jsonb, now())$q$,
+  (pg_temp.cv('ai2')).id), '4.19 a member with inbox.view changes the rating by hand');
+reset role;
+reset request.jwt.claims;
+select ok((pg_temp.cv('ai2')).rating = 'warm' and (pg_temp.cv('ai2')).rating_source = 'manual'
+          and (pg_temp.cv('ai2')).rating_checked and (pg_temp.cv('ai2')).ai_score is null
+          and exists (select 1 from public.conversation_ratings r where r.conversation_id = (pg_temp.cv('ai2')).id
+                        and r.source = 'manual' and r.by_member is not null),
+  '4.20 the hand rating is kept with its member in the history');
+select pg_temp.say('ai2', 'in', 5, now());
+select ok(not (pg_temp.cv('ai2')).needs_rating, '4.21 a hand rating holds through five new messages');
+select pg_temp.say('ai2', 'in', 1, now() + interval '1 minute');
+select ok((pg_temp.cv('ai2')).needs_rating, '4.22 the sixth new message asks for the next AI rating (FR-053)');
+
+-- Rate now: a member of the clinic, its daily limit; a member of another clinic cannot.
+update public.ai_settings set rate_now_daily = 1 where id = 1;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a1700000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select is((public.engine_rate_now(null, (pg_temp.cv('ai3')).id) ->> 'queued')::int, 1, '4.23 Rate now puts the conversation first');
+select throws_ok(format($q$select public.engine_rate_now(null, %L)$q$, (pg_temp.cv('ai2')).id), 'P0001', 'limit_reached',
+  '4.24 the clinic''s daily Rate now limit holds');
+set local request.jwt.claims to '{"sub":"b1700000-0000-4000-8000-00000000000b","role":"authenticated"}';
+select throws_ok(format($q$select public.engine_rate_now(null, %L)$q$, (pg_temp.cv('ai3')).id), 'P0001', 'not_allowed',
+  '4.25 a member of another clinic cannot rate this clinic''s conversations');
+reset role;
+reset request.jwt.claims;
+select is((pg_temp.cv('ai3')).rating_priority, 3::smallint, '4.26 Rate now is priority 3');
+select ok(not has_function_privilege('authenticated', 'public.ai_claim_batch(uuid, boolean)', 'execute')
+          and not has_function_privilege('authenticated', 'public.ai_save_rating(uuid, timestamptz, jsonb, text)', 'execute')
+          and not has_function_privilege('authenticated', 'public.ai_key()', 'execute'),
+  '4.27 claiming, saving and the key are server only');
 
 -- (5) Isolation and permissions, as the owner of clinic B.
 select is((select permissions ->> 'automation.manage' from public.role_templates() where key = 'branch_manager'), null,

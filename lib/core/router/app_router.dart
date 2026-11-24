@@ -148,6 +148,7 @@ import 'package:synapse/features/guide/presentation/widgets/help_scope.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
+import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_waiting_count.dart';
 import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
 import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
@@ -527,6 +528,9 @@ abstract class AppRouter {
                                 answerPendingPhone: getIt(),
                                 openWhatsapp: getIt(),
                                 finishManual: getIt(),
+                                markRatingChecked: getIt.isRegistered<MarkRatingCheckedUsecase>()
+                                    ? getIt()
+                                    : null,
                               )
                             : null,
                       )..start(),

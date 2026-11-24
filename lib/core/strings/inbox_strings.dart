@@ -359,4 +359,15 @@ abstract class InboxStrings {
   static const String bubbleTemplateNamed = 'inbox.template.bubble_template_named';
   static const String bubbleButtons = 'inbox.template.bubble_buttons';
   static const String bubbleButtonsNamed = 'inbox.template.bubble_buttons_named';
+  static const String temperatureReasonAi = 'inbox.temperature.reason_ai';
+  static const String temperatureReasonHand = 'inbox.temperature.reason_hand';
+  static const String temperatureIntentTitle = 'inbox.temperature.intent_title';
+  static const String temperatureIntentDesc = 'inbox.temperature.intent_desc';
+  static const String temperatureIntentWeight = 'inbox.temperature.intent_weight';
+  static const String temperatureIntentWeightDesc = 'inbox.temperature.intent_weight_desc';
+  static const String temperatureHotMin = 'inbox.temperature.hot_min';
+  static const String temperatureHotMinDesc = 'inbox.temperature.hot_min_desc';
+  static const String temperatureWarmMin = 'inbox.temperature.warm_min';
+  static const String temperatureWarmMinDesc = 'inbox.temperature.warm_min_desc';
+  static const String temperatureMinOrder = 'inbox.temperature.min_order';
 }

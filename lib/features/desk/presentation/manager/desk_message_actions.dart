@@ -1,5 +1,6 @@
 import 'package:synapse/features/desk/domain/duties_repository.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
+import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
 
 /// What the Desk's message lines do (specs/016 US5 and US6), handed over together by the app.
 /// Without it the Desk shows no message lines.
@@ -11,6 +12,7 @@ class DeskMessageActions {
     required this.answerPendingPhone,
     required this.openWhatsapp,
     required this.finishManual,
+    this.markRatingChecked,
   });
 
   /// The outcomes dialog: an `events` row on the person (works offline).
@@ -30,4 +32,7 @@ class DeskMessageActions {
 
   /// "Sent" / "Has no WhatsApp" after WhatsApp opened (works offline).
   final FinishManualMessageUsecase finishManual;
+
+  /// "Looks right" on a low-confidence rating (specs/017 T049; works offline). Null hides the button.
+  final MarkRatingCheckedUsecase? markRatingChecked;
 }

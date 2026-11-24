@@ -1712,6 +1712,89 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
   `supabase/tests/017_engine.test.sql` (plan 103; group 6) through `tool/pgtap_wrap.py`; after Sherif's corrections,
   set `"wording_status": "approved"` in the seed files and load them with `tool/seed_presets.py`.
 
+**Phase 10 (US8, AI scoring and the final temperature).**
+
+- `20261220100500_engine_ai.sql` (M6; written 2026-11-24, **not applied**). Its number sorts before M7
+  (`…100600`, already applied) but it neither needs nor redefines M7: it only anchor-patches M7's `_preset_tree`.
+  No drop, delete or truncate (its triggers use `create or replace trigger`); it ends with one bounded pass of the
+  rating selection over the conversations of the last 30 days (an `update` through `ai_mark`). The whole file ran on
+  dev in a transaction ended by a forced raise, with a functional check (selection on the one dev conversation, claim
+  answered `off`, a score of 101 refused, a good result saved with its history row, the temperature at weight 0 and
+  50, a device's hand rating made manual and checked), and the computed-tag part separately the same way (after the
+  history fix); nothing was kept. `ai_settings.enabled` stays false, no key is set, `intent_weight` stays 0 on every
+  clinic (T053: 50 on the test clinic only after trial T5, T046).
+  - **Rating selection** `ai_mark(conversation)` (server only), called after every message written through
+    `_ai_mark_safe` (a failure writes one `engine_error` `platform_audit` row an hour and never loses the message):
+    one message or one side only → `rating = cold`, `rating_source = automatic` (a history row when it changes; a hand
+    rating holds); excluded (`_ai_excluded`: no person yet, "do not message", said stop, no WhatsApp on the number or a
+    flow call answered "wrong number" in 90 days, an appointment from today on not cancelled or missed) → not rated;
+    never rated with both sides, or rated with more than five messages since `rated_upto_at` → `needs_rating`;
+    priority 2 for an ad lead, 3 kept for Rate now. `new_since_rating` is counted from the messages.
+  - **Anchor patches** (marker `(engine_ai)`): `_wa_message`, `wa_outbound_result` (016's replies and, through
+    `wa_template_result`, the Inbox's template send) and `engine_send_result` call `_ai_mark_safe`;
+    `temperature_of` ends in `_temperature_join` (R30: facts first as before; a booking in the last 7 days not
+    cancelled or missed, or an arrival in the last 7 days → `hot`; with `intent_weight` 0 or no intent, 016's words;
+    else engagement hot 90 / warm 60 / cold 20 joined with the latest AI score (a low-confidence one only once
+    `rating_checked`) or hand grade: `hot` ≥ `hot_min`, `warm` ≥ `warm_min`, else `cold`); `set_temperature`
+    enqueues `temperature_changed` (`{from, to}`, only when a rule listens); `merge_row` takes
+    `engagement_settings.intent_weight / hot_min / warm_min` (`tags.manage`) and `conversations.rating, ai_item_id,
+    ai_service_key, ai_concerns, ai_reason, rating_checked` (`inbox.view`); `engine_condition`'s `tags` condition
+    counts computed tags `rule:<key>` through `_engine_computed_tag(contact, key)` (016's shipped keys and the new
+    `ai_hot/warm/cold`, `ai_unrated`, `ai_concern_*`, `ai_low_confidence`, `in_any_flow`, `in_care_flow`,
+    `in_sales_flow`, `service_no_next_step`); `_preset_tree` keeps `rule:<key>` as it is.
+  - **Hand ratings.** Triggers `conversations_rating_by_hand` (before) and `…_after` recognise a device's write by
+    its `field_times` (only `merge_row` writes them): the row becomes `rating_source = manual`, checked, no score or
+    confidence, `ai_reason` = the note, `needs_rating` false, `rated_upto_at` = the last message (it holds until more
+    than five new messages); a history row with the member, the temperature and `score_changed`. `rating_checked`
+    alone is "Looks right" (never unchecked from a device) and recomputes the temperature.
+    `set_rating_by_hand(conversation, grade, item?, concerns?, note?, service_key?)` (member RPC) does the same
+    through `merge_row`.
+  - **ai-rate's side.** `ai_key()` (Vault, service role only); `ai_claim_batch(org?, rate_now?)` (states `ok`,
+    `off`, `no_key`, `paused`, `budget`, `empty`; the day's requests and conversations, the clinic's share, the
+    clinic's ended day (R27, `_ai_day_start`) or Rate now; up to `batch_size` within `batch_tokens`, `for update
+    skip locked`, claimed 5 minutes; items with labels `c1…`, the last 50 messages or those after the last rating
+    with its reason, media kinds; the clinic's active services `s1…s60` in its language; the names to remove);
+    `ai_save_rating(conversation, upto, result, model)` (every value checked again; `saved`, `invalid`, `stale`
+    (a hand rating or nothing waiting), `gone`; conversation columns, history row, counter reset to the messages
+    after the included one, `ai_mark`, temperature, `score_changed {grade, score, source, confidence}`);
+    `ai_release(ids)`; `ai_usage_add(...)`; `ai_pause(reason)` (until the next midnight Pacific, `platform_audit`
+    `ai_paused`). `engine_rate_now(org?, conversation?)` (member RPC, `inbox.view`; `ai_off`, `limit_reached`
+    against `ai_settings.rate_now_daily` counted in `messaging_settings.rate_now_used` for the clinic's day,
+    `nothing_to_rate`) puts the conversation(s) at priority 3.
+  - Appointments: trigger `appointments_ai` (insert, or status, person or deletion changed) reruns the selection
+    of the person's conversations and the temperature (booked people are not rated; the 7-day rule). A change of
+    `intent_weight`, `hot_min` or `warm_min` recomputes the clinic's temperatures (trigger
+    `engagement_settings_intent_recompute`, 016's `_grow_settings_changed`).
+- **Edge Function `ai-rate`** (written, **not deployed**: it needs M6's functions). verify_jwt off: `growth_tick`
+  calls it through `_engine_call` with `x-engine-secret` and no token (checked with `engine_secret_ok`); the app
+  calls `{action: "rate_now", conversation_id}` with the member's session (`engine_rate_now` as the member).
+  No key → `{state: "no_key"}` (cron) or `409 no_key` (Rate now), nothing claimed. Per batch: `_shared/ai_batch.ts`
+  cleans (names, phones in Arabic and Western digits, e-mails, links → `[اسم]`, `[رقم]`, `[لينك]`; media →
+  `[صورة]`, `[رسالة صوتية]`, `[فيديو]`, `[ملف]`; 400 characters a message), one `generateContent` on
+  `ai_settings.model` (`gemini-3.1-flash-lite`) with the key in the `x-goog-api-key` header, `temperature 0`,
+  `responseJsonSchema` with enums, paced at `rpm`; results checked (R26), invalid JSON retried once then split;
+  `ai_save_rating` per good result, `ai_release` for the rest, `ai_usage_add`; HTTP 429 or two failures in a row →
+  `ai_pause`. Rate now answers when done or `202 still_running` after 50 s and finishes in the background. Nothing of
+  a conversation or of Gemini's answer is logged or stored beyond the rating columns. Tests:
+  `supabase/functions/_shared/ai_batch_test.ts` (`deno test supabase/functions/_shared/`; not run here: no Deno in
+  the build container).
+- **Admin console** (`admin/index.html`, Engine and spend): an **AI rating** card through the existing
+  `platform-admin` actions `ai_get`, `ai_set`, `ai_set_key`, `ai_usage` (no change to `platform-admin`): state (off,
+  no key, paused until…, on) with **Resume now**, model, today's requests and conversations against the budgets,
+  batch, pace, a clinic's share, Rate now a day; **Change settings** (switch, model, the seven numbers, refused
+  without a key); **Set key** (write-only to Vault); usage per clinic per day (14 days); the free-tier note.
+- **App.** Inbox person pane: the rating card (`rating_card.dart`, `RatingCubit`; grade, score, service, concerns,
+  reason, confidence, source; **Change** dialog writing through `merge_row` offline; **Rate now** online with its
+  disabled reasons; **Looks right** on a low-confidence rating); the thread header's two-part reason line ("AI 78:
+  … · Replied within 10 minutes"); Desk "Check the rating" gets **Looks right**. Settings › Temperature: weight of
+  the AI rating (0–100), Ready and Interested minimums (Interested below Ready), the live count joining the rating
+  and the 7-day booking rule. Computed tags `ai_*`, `in_*_flow`, `service_no_next_step` in filters and in rule
+  conditions (`rule:<key>`). No sync change (the columns already sync in `inbox` and `clinic`).
+- **Owner steps.** Apply `20261220100500_engine_ai.sql`; deploy `ai-rate` with verify_jwt off (with
+  `_shared/ai_batch.ts`); run `supabase/tests/017_engine.test.sql` (plan 128; group 4 adds 4.3–4.27) through
+  `tool/pgtap_wrap.py`; `deno test supabase/functions/_shared/`. Then trial T5 (T046): set the Gemini key in the
+  console, switch the AI on, compare with Sherif's grades, and only then set `intent_weight = 50` on the test clinic.
+
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |
@@ -1722,3 +1805,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | US5: `…100400_engine_station4` applied to dev (pgTAP 017 88/88, 016 30/30): `visit_items` events deduplicated through `engine_seen`, `engine_backfill` and the `backfill_days` replay; Next steps tab, backfill question on activation |
 | 2026-11-24 | 017 | US6: `…100450_engine_coach` applied to dev (pgTAP 017 94/94, 016 30/30): `check_flow` reads a blank task title as none; coach estimate per person (automation.manage only), fixes, explanations and suggestions; pgTAP 017 plan 94 |
 | 2026-11-24 | 017 | US7: `…100600_engine_platform` applied to dev (pgTAP 017 103/103, 016 30/30); platform-admin deployed verify_jwt off: presets save/apply, spend list/cap/reconcile, prices, AI settings, engine status; `platform-admin` actions written (not deployed); six draft preset blueprints and `tool/seed_presets.py` (not loaded); app Presets tab and Save as preset; admin console Engine and spend; pgTAP 017 plan 103 |
+| 2026-11-24 | 017 | US8 (T047–T053): `…100500_engine_ai` written (not applied; dry-run on dev rolled back): rating selection, claim/save/release/usage/pause, Rate now, hand ratings through merge_row, `temperature_of` with intent, computed tags on the server; `ai-rate` and `_shared/ai_batch.ts` written (not deployed), Deno test written (not run); admin AI card; Inbox rating card, reason line, Settings › Temperature weight and minimums, computed tags; pgTAP 017 plan 128 (not run) |

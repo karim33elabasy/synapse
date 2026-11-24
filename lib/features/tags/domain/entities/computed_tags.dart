@@ -27,6 +27,33 @@ abstract final class ComputedTags {
   static const String noVisit12m = 'no_visit_12m';
   static const String waitingForReply = 'waiting_for_reply';
 
+  // specs/017 (data model "Computed tags added"): the conversation's rating, the flows, the next step.
+  static const String aiHot = 'ai_hot';
+  static const String aiWarm = 'ai_warm';
+  static const String aiCold = 'ai_cold';
+  static const String aiUnrated = 'ai_unrated';
+  static const String aiConcernPrice = 'ai_concern_price';
+  static const String aiConcernClean = 'ai_concern_clean';
+  static const String aiConcernFear = 'ai_concern_fear';
+  static const String aiConcernPlace = 'ai_concern_place';
+  static const String aiConcernDoctor = 'ai_concern_doctor';
+  static const String aiConcernLength = 'ai_concern_length';
+  static const String aiLowConfidence = 'ai_low_confidence';
+  static const String inAnyFlow = 'in_any_flow';
+  static const String inCareFlow = 'in_care_flow';
+  static const String inSalesFlow = 'in_sales_flow';
+  static const String serviceNoNextStep = 'service_no_next_step';
+
+  /// The bit of each concern tag in `conversations.ai_concerns`.
+  static const Map<String, int> concernBits = <String, int>{
+    aiConcernPrice: 1,
+    aiConcernClean: 2,
+    aiConcernFear: 4,
+    aiConcernPlace: 8,
+    aiConcernDoctor: 16,
+    aiConcernLength: 32,
+  };
+
   /// Every shipped rule key, in the order the catalogue and the filter list them.
   static const List<String> keys = <String>[
     isLead,
@@ -47,6 +74,21 @@ abstract final class ComputedTags {
     noVisit6m,
     noVisit12m,
     waitingForReply,
+    aiHot,
+    aiWarm,
+    aiCold,
+    aiUnrated,
+    aiConcernPrice,
+    aiConcernClean,
+    aiConcernFear,
+    aiConcernPlace,
+    aiConcernDoctor,
+    aiConcernLength,
+    aiLowConfidence,
+    inAnyFlow,
+    inCareFlow,
+    inSalesFlow,
+    serviceNoNextStep,
   ];
 
   /// Shown in filters but not on a profile, where the header already says it.
@@ -95,6 +137,21 @@ abstract final class ComputedTags {
     noVisit6m => TagStrings.systemNoVisit6m,
     noVisit12m => TagStrings.systemNoVisit12m,
     waitingForReply => TagStrings.systemWaitingForReply,
+    aiHot => TagStrings.systemAiHot,
+    aiWarm => TagStrings.systemAiWarm,
+    aiCold => TagStrings.systemAiCold,
+    aiUnrated => TagStrings.systemAiUnrated,
+    aiConcernPrice => TagStrings.systemAiConcernPrice,
+    aiConcernClean => TagStrings.systemAiConcernClean,
+    aiConcernFear => TagStrings.systemAiConcernFear,
+    aiConcernPlace => TagStrings.systemAiConcernPlace,
+    aiConcernDoctor => TagStrings.systemAiConcernDoctor,
+    aiConcernLength => TagStrings.systemAiConcernLength,
+    aiLowConfidence => TagStrings.systemAiLowConfidence,
+    inAnyFlow => TagStrings.systemInAnyFlow,
+    inCareFlow => TagStrings.systemInCareFlow,
+    inSalesFlow => TagStrings.systemInSalesFlow,
+    serviceNoNextStep => TagStrings.systemServiceNoNextStep,
     _ => null,
   };
 
@@ -115,6 +172,19 @@ abstract final class ComputedTags {
     noWhatsapp => TagStrings.systemNoWhatsappWhy,
     noVisit6m || noVisit12m => TagStrings.systemNoVisitWhy,
     waitingForReply => TagStrings.systemWaitingForReplyWhy,
+    aiHot ||
+    aiWarm ||
+    aiCold ||
+    aiConcernPrice ||
+    aiConcernClean ||
+    aiConcernFear ||
+    aiConcernPlace ||
+    aiConcernDoctor ||
+    aiConcernLength => TagStrings.systemAiRatingWhy,
+    aiUnrated => TagStrings.systemAiUnratedWhy,
+    aiLowConfidence => TagStrings.systemAiLowConfidenceWhy,
+    inAnyFlow || inCareFlow || inSalesFlow => TagStrings.systemInFlowWhy,
+    serviceNoNextStep => TagStrings.systemServiceNoNextStepWhy,
     _ => null,
   };
 }

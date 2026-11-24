@@ -1,4 +1,5 @@
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 
 /// A refusal of `wa-send` the Inbox words plainly ([code] is the server's short code).
@@ -43,4 +44,25 @@ class ManualLimitFailure extends Failure {
 
 abstract final class InboxFailureCodes {
   static const String manualNoWhatsapp = 'manual_no_whatsapp';
+}
+
+/// A refusal of **Rate now** (`ai-rate`), in plain words ([code] is the server's short code).
+class RateNowFailure extends Failure {
+  const RateNowFailure({required this.code, required super.messageKey})
+    : super(errorMessage: 'rate_now');
+
+  final String code;
+
+  factory RateNowFailure.of(String code) => RateNowFailure(
+    code: code,
+    messageKey: switch (code) {
+      'limit_reached' => AutomationStrings.ratingLimit,
+      'nothing_to_rate' => AutomationStrings.ratingNothing,
+      'ai_off' || 'no_key' => AutomationStrings.ratingAiOff,
+      _ => InboxStrings.messageReasonOther,
+    },
+  );
+
+  @override
+  List<Object?> get props => <Object?>[code, messageKey];
 }

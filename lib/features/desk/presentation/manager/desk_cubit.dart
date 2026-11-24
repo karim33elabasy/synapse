@@ -31,6 +31,7 @@ import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
 import 'package:synapse/features/inbox/domain/rules/inbox_rules.dart';
+import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
@@ -849,6 +850,16 @@ class DeskCubit extends Cubit<DeskState> {
         params: PendingPhoneParams(conversationId: item.subjectId, yes: yes),
       ),
     );
+  }
+
+  /// "Looks right" on a "Check the rating" line (specs/017 T049): the low-confidence rating joins the temperature;
+  /// the line leaves once the row says checked (works offline).
+  Future<Failure?> ratingLooksRight(DoNowItem item) async {
+    final MarkRatingCheckedUsecase? u = messageActions?.markRatingChecked;
+    if (u == null) {
+      return const NotFoundFailure();
+    }
+    return _failure(await u(params: item.subjectId));
   }
 
   /// "Has no WhatsApp" on an "Update number" line: reception confirms it (online); the line

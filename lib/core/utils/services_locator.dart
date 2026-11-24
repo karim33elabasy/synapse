@@ -228,9 +228,14 @@ import 'package:synapse/features/inbox/data/inbox_remote.dart';
 import 'package:synapse/features/inbox/data/inbox_repo_impl.dart';
 import 'package:synapse/features/inbox/data/local_inbox_datasource.dart';
 import 'package:synapse/features/inbox/data/local_person_datasource.dart';
+import 'package:synapse/features/inbox/data/local_rating_datasource.dart';
+import 'package:synapse/features/inbox/data/rating_remote.dart';
+import 'package:synapse/features/inbox/data/rating_repo_impl.dart';
 import 'package:synapse/features/inbox/domain/repo/inbox_repo.dart';
+import 'package:synapse/features/inbox/domain/repo/rating_repo.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
+import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
 import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
 import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
 import 'package:synapse/features/my_panel/domain/my_profile.dart';
@@ -635,6 +640,19 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchUnnoticedMessagesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MarkMessagesNoticedUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchInboxPersonUsecase(repo: getIt()));
+  // The conversation's rating (specs/017 US8): read and changed by hand on this PC; Rate now through `ai-rate`.
+  getIt.registerLazySingleton<RatingRepo>(
+    () => RatingRepoImpl(
+      local: LocalRatingDatasource(db: getIt(), clock: getIt()),
+      identity: getIt(),
+      remote: SupabaseRatingRemote(pool: getIt<MemberSessionPool>()),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchConversationRatingUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchRatingServicesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RateByHandUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => MarkRatingCheckedUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => RateNowUsecase(repo: getIt(), member: workingMember));
   // Tags (specs/016 US3): the catalogue, people's tags and the filter; shared by the Inbox,
   // the profile, the patients list and Settings › Tags.
   getIt.registerLazySingleton(

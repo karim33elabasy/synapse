@@ -9,6 +9,7 @@ import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/automation/domain/catalogue/conditions.dart';
 import 'package:synapse/features/automation/domain/entities/flow_editor_data.dart';
+import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
 
 /// The condition tree of a rule or an if/else step (`{"all": [...]}` or `{"any": [...]}` of rows field · comparison ·
 /// value) on [AppConditionBuilder]. Only [fields] are offered; a row of another field (set by a preset) is kept as it
@@ -134,7 +135,12 @@ class ConditionTreeEditor extends StatelessWidget {
     }
     final Map<String, String> words = switch (field) {
       'button' => buttons,
-      'tags' ||
+      // The clinic's tags, then the computed ones (`rule:<key>`), which the server works out too (specs/017 T050).
+      'tags' => <String, String>{
+        for (final EditorOption t in tags) t.id: t.nameIn(lang),
+        for (final String k in ComputedTags.keys)
+          if (ComputedTags.nameKey(k) != null) ComputedTags.idOf(k): ComputedTags.nameKey(k)!.tr(),
+      },
       'event_tag' => <String, String>{for (final EditorOption t in tags) t.id: t.nameIn(lang)},
       'event_item' => <String, String>{for (final EditorOption t in items) t.id: t.nameIn(lang)},
       _ => <String, String>{

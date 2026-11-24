@@ -1,6 +1,8 @@
 import 'package:synapse/core/db/cols/catalog_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -73,6 +75,8 @@ abstract final class TagsSql {
       'WHERE ${ChannelIdentitiesCols.contactId} = ?) AS i, '
       '(SELECT COUNT(*) FROM ${Tables.visits} WHERE ${VisitsCols.contactId} = ?) AS v, '
       '(SELECT MAX(${ConversationsCols.lastMessageAt}) || COUNT(${ConversationsCols.waitingSince}) '
+      "|| COALESCE(MAX(${ConversationsCols.ratingAt}), '') || SUM(COALESCE(${ConversationsCols.needsRating}, 0)) "
+      '|| SUM(COALESCE(${ConversationsCols.ratingChecked}, 0)) '
       'FROM ${Tables.conversations} WHERE ${ConversationsCols.contactId} = ?) AS w';
 
   /// Rows of one person's tags (the 100 limit). Parameters: contact id.
@@ -124,6 +128,39 @@ abstract final class ComputedTagSql {
     <Object?>[sqlUtc(cutoff)],
   );
 
+  /// A value of the person's latest conversation rated by the AI or by hand (specs/017 computed tags).
+  static String _rated(String c, String col) =>
+      '(SELECT cr.$col FROM ${Tables.conversations} cr WHERE cr.${ConversationsCols.contactId} = $c.$_id '
+      "AND cr.$_del IS NULL AND cr.${ConversationsCols.ratingSource} IN ('ai', 'manual') "
+      'ORDER BY datetime(cr.${ConversationsCols.lastMessageAt}) DESC LIMIT 1)';
+
+  static String _conversation(String c, String cond) =>
+      'EXISTS (SELECT 1 FROM ${Tables.conversations} cq '
+      'WHERE cq.${ConversationsCols.contactId} = $c.$_id AND cq.$_del IS NULL AND $cond)';
+
+  /// A live run of the person: the runs where this PC has them (`automation.view`), else the server's count.
+  static String _inFlow(String c, String? kind) {
+    final String runs =
+        'EXISTS (SELECT 1 FROM ${Tables.flowRuns} fr WHERE fr.${FlowRunsCols.contactId} = $c.$_id '
+        "AND fr.${FlowRunsCols.status} IN ('active', 'waiting') AND COALESCE(fr.${FlowRunsCols.isTest}, 0) = 0"
+        "${kind == null ? '' : " AND fr.${FlowRunsCols.kind} = '$kind'"})";
+    return kind == null ? '(COALESCE($c.${ContactsCols.liveFlows}, 0) > 0 OR $runs)' : runs;
+  }
+
+  /// A service recorded in the last 90 days with no booking after it and no live run (station 4's report).
+  static SqlPart _serviceNoNextStep(String c, DateTime now) => SqlPart(
+    'EXISTS (SELECT 1 FROM ${Tables.visitItems} sv JOIN ${Tables.visits} vs '
+    'ON vs.$_id = sv.${VisitItemsCols.visitId} WHERE vs.${VisitsCols.contactId} = $c.$_id '
+    "AND vs.$_del IS NULL AND sv.$_del IS NULL AND sv.${VisitItemsCols.kind} = 'service' "
+    'AND datetime(vs.${VisitsCols.visitedAt}) >= datetime(?) '
+    'AND NOT EXISTS (SELECT 1 FROM ${Tables.appointments} sa WHERE sa.${AppointmentsCols.contactId} = $c.$_id '
+    "AND sa.$_del IS NULL AND sa.${AppointmentsCols.status} NOT IN ('cancelled', 'no_show') "
+    'AND (sa.${AppointmentsCols.date} > date(vs.${VisitsCols.visitedAt}) '
+    'OR datetime(sa.${CommonCols.createdAt}) > datetime(vs.${VisitsCols.visitedAt})))) '
+    'AND NOT ${_inFlow(c, null)}',
+    <Object?>[sqlUtc(now.subtract(const Duration(days: 90)))],
+  );
+
   /// The condition of [ruleKey] on the contact alias [c]; null for a key this app does not know
   /// (a newer app's tag): it then matches no one.
   static SqlPart? condition(String ruleKey, {required String c, required DateTime now}) {
@@ -160,6 +197,31 @@ abstract final class ComputedTagSql {
         'WHERE cw.${ConversationsCols.contactId} = $c.$_id AND cw.$_del IS NULL '
         'AND cw.${ConversationsCols.waitingSince} IS NOT NULL)',
       ),
+      ComputedTags.aiHot => SqlPart("${_rated(c, ConversationsCols.rating)} = 'hot'"),
+      ComputedTags.aiWarm => SqlPart("${_rated(c, ConversationsCols.rating)} = 'warm'"),
+      ComputedTags.aiCold => SqlPart("${_rated(c, ConversationsCols.rating)} = 'cold'"),
+      ComputedTags.aiConcernPrice ||
+      ComputedTags.aiConcernClean ||
+      ComputedTags.aiConcernFear ||
+      ComputedTags.aiConcernPlace ||
+      ComputedTags.aiConcernDoctor ||
+      ComputedTags.aiConcernLength => SqlPart(
+        '(COALESCE(${_rated(c, ConversationsCols.aiConcerns)}, 0) & ${ComputedTags.concernBits[ruleKey]}) > 0',
+      ),
+      ComputedTags.aiUnrated => SqlPart(
+        _conversation(c, 'COALESCE(cq.${ConversationsCols.needsRating}, 0) = 1'),
+      ),
+      ComputedTags.aiLowConfidence => SqlPart(
+        _conversation(
+          c,
+          "cq.${ConversationsCols.ratingSource} = 'ai' AND cq.${ConversationsCols.aiConfidence} = 'low' "
+          'AND COALESCE(cq.${ConversationsCols.ratingChecked}, 0) = 0',
+        ),
+      ),
+      ComputedTags.inAnyFlow => SqlPart(_inFlow(c, null)),
+      ComputedTags.inCareFlow => SqlPart(_inFlow(c, 'care')),
+      ComputedTags.inSalesFlow => SqlPart(_inFlow(c, 'sales')),
+      ComputedTags.serviceNoNextStep => _serviceNoNextStep(c, now),
       _ => null,
     };
   }

@@ -26,6 +26,9 @@ class ConversationEntity extends Equatable {
     this.adHeadline,
     this.pendingPhone,
     this.needsPerson = false,
+    this.ratingSource,
+    this.aiScore,
+    this.aiReason,
   });
 
   final String id;
@@ -72,6 +75,14 @@ class ConversationEntity extends Equatable {
   /// The number belongs to several people: "Who is writing?".
   final bool needsPerson;
 
+  /// The conversation's rating (specs/017 US8): `ai`, `manual` or `automatic`; null when not rated.
+  final String? ratingSource;
+
+  /// The AI's score 0–100 and its sentence, for the header's two-part reason line; null when the rating is not
+  /// the AI's or a low-confidence one nobody checked (it does not count yet).
+  final int? aiScore;
+  final String? aiReason;
+
   bool get isWaiting => waitingSince != null;
 
   /// The name, or the number when nobody is linked yet.
@@ -108,5 +119,8 @@ class ConversationEntity extends Equatable {
     adHeadline,
     pendingPhone,
     needsPerson,
+    ratingSource,
+    aiScore,
+    aiReason,
   ];
 }

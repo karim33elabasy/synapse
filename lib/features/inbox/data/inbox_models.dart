@@ -17,6 +17,9 @@ abstract final class InboxModels {
 
   static bool _bool(Object? v) => v == 1 || v == true || v == '1' || v == 'true';
 
+  static bool _countsAi(DbRow r) =>
+      r['rating_source'] == 'ai' && (r['ai_confidence'] != 'low' || _bool(r['rating_checked']));
+
   /// A list row of [InboxSql.list].
   static ConversationEntity conversation(DbRow r) {
     final String preview = (r['preview'] as String?) ?? '';
@@ -44,6 +47,10 @@ abstract final class InboxModels {
       adHeadline: r['ad_id'] == null ? null : (r['ad_headline'] as String?) ?? '',
       pendingPhone: r['pending_phone'] as String?,
       needsPerson: _bool(r['needs_person']),
+      ratingSource: r['rating_source'] as String?,
+      // A low-confidence AI rating nobody checked does not count in the temperature yet (decision 6).
+      aiScore: _countsAi(r) ? (r['ai_score'] as num?)?.toInt() : null,
+      aiReason: _countsAi(r) ? r['ai_reason'] as String? : null,
     );
   }
 

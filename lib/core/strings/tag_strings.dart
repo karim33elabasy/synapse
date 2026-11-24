@@ -102,4 +102,24 @@ abstract class TagStrings {
   static const String descArHelp = 'tags.help.desc_ar';
   static const String subSpecialtyHelp = 'tags.help.sub_specialty';
   static const String daysHelp = 'tags.help.days';
+  static const String systemAiHot = 'tags.system.ai_hot';
+  static const String systemAiWarm = 'tags.system.ai_warm';
+  static const String systemAiCold = 'tags.system.ai_cold';
+  static const String systemAiUnrated = 'tags.system.ai_unrated';
+  static const String systemAiConcernPrice = 'tags.system.ai_concern_price';
+  static const String systemAiConcernClean = 'tags.system.ai_concern_clean';
+  static const String systemAiConcernFear = 'tags.system.ai_concern_fear';
+  static const String systemAiConcernPlace = 'tags.system.ai_concern_place';
+  static const String systemAiConcernDoctor = 'tags.system.ai_concern_doctor';
+  static const String systemAiConcernLength = 'tags.system.ai_concern_length';
+  static const String systemAiLowConfidence = 'tags.system.ai_low_confidence';
+  static const String systemInAnyFlow = 'tags.system.in_any_flow';
+  static const String systemInCareFlow = 'tags.system.in_care_flow';
+  static const String systemInSalesFlow = 'tags.system.in_sales_flow';
+  static const String systemServiceNoNextStep = 'tags.system.service_no_next_step';
+  static const String systemAiRatingWhy = 'tags.system.ai_rating_why';
+  static const String systemAiUnratedWhy = 'tags.system.ai_unrated_why';
+  static const String systemAiLowConfidenceWhy = 'tags.system.ai_low_confidence_why';
+  static const String systemInFlowWhy = 'tags.system.in_flow_why';
+  static const String systemServiceNoNextStepWhy = 'tags.system.service_no_next_step_why';
 }

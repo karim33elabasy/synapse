@@ -77,6 +77,7 @@ String? doNowAltKey(DoNowKind k) => switch (k) {
   DoNowKind.confirmNumber => InboxStrings.boardNo,
   DoNowKind.updateNumber => InboxStrings.whatsappNone,
   DoNowKind.flowCall => InboxStrings.personOpenProfile,
+  DoNowKind.checkRating => AutomationStrings.ratingLooksRight,
   _ => null,
 };
 

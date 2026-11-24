@@ -3,6 +3,7 @@ import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/widgets/app_conversation_tile.dart';
 import 'package:synapse/core/widgets/app_message_bubble.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
+import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/entities/message_entity.dart';
 import 'package:synapse/features/inbox/domain/failures/inbox_failures.dart';
@@ -27,6 +28,21 @@ abstract final class InboxLabels {
     InboxTemperature.unreachable => InboxStrings.temperatureReasonNoWhatsapp.tr(),
     _ => engagementHint(e),
   };
+
+  /// The header's two-part reason line (specs/017 R30): the intent and what the person does, e.g. "AI 78: asked
+  /// about implants and price · Replied within 10 minutes". Only what the person does when not rated.
+  static String? reasonLine(ConversationEntity cv) {
+    final String? doing = temperatureReason(cv.temperature, cv.engagement);
+    final String? intent = cv.aiScore != null
+        ? InboxStrings.temperatureReasonAi.tr(
+            args: <String>['${cv.aiScore}', (cv.aiReason ?? '').trim()],
+          )
+        : cv.ratingSource == 'manual'
+        ? InboxStrings.temperatureReasonHand.tr()
+        : null;
+    final List<String> parts = <String>[?intent, ?doing];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
 
   static AppMediaKind? media(MessageKind? k) => switch (k) {
     null || MessageKind.text || MessageKind.template || MessageKind.interactive => null,

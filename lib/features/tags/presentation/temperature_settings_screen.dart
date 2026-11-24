@@ -24,9 +24,9 @@ import 'package:synapse/features/tags/domain/entities/engagement_settings.dart';
 import 'package:synapse/features/tags/presentation/manager/temperature_settings_cubit.dart';
 
 /// Settings › Temperature (specs/016 ui-contract, `tags.manage`): the five thresholds of the
-/// temperature with a description each, a live count ("With these numbers: 14 hot, 61 warm, 230
-/// cold") and **Back to defaults**. Saving writes the clinic's row; the clinic then recomputes
-/// everyone's temperature.
+/// temperature with a description each, and (specs/017 T050) the weight of the AI rating and the Ready and
+/// Interested minimums; a live count ("With these numbers: 14 ready, 61 interested, 230 quiet") and **Back to
+/// defaults**. Saving writes the clinic's row; the clinic then recomputes everyone's temperature.
 class TemperatureSettingsScreen extends StatelessWidget {
   const TemperatureSettingsScreen({super.key});
 
@@ -90,7 +90,30 @@ class TemperatureSettingsScreen extends StatelessWidget {
     InboxStrings.temperatureColdDays,
     InboxStrings.temperatureColdDaysDesc,
   ),
+  EngagementField.intentWeight => (
+    InboxStrings.temperatureIntentWeight,
+    InboxStrings.temperatureIntentWeightDesc,
+  ),
+  EngagementField.hotMin => (InboxStrings.temperatureHotMin, InboxStrings.temperatureHotMinDesc),
+  EngagementField.warmMin => (InboxStrings.temperatureWarmMin, InboxStrings.temperatureWarmMinDesc),
 };
+
+/// Why a typed number is refused: out of range, or Interested not below Ready.
+String? temperatureFieldError(
+  EngagementField f,
+  Map<EngagementField, String> text,
+  Set<EngagementField> bad,
+) {
+  if (!bad.contains(f)) {
+    return null;
+  }
+  if (f == EngagementField.warmMin &&
+      EngagementSettings.orderBroken(text) &&
+      f.accepts(int.tryParse(text[f] ?? ''))) {
+    return InboxStrings.temperatureMinOrder.tr();
+  }
+  return InboxStrings.temperatureInvalid.tr(args: <String>['${f.min}', '${f.max}']);
+}
 
 class _Form extends StatefulWidget {
   const _Form({required this.initial});
@@ -159,20 +182,29 @@ class _FormState extends State<_Form> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSizes.s16,
             children: <Widget>[
-              for (final EngagementField f in EngagementField.values)
+              for (final EngagementField f in EngagementField.values) ...<Widget>[
+                if (f == EngagementField.intentWeight) ...<Widget>[
+                  Text(
+                    InboxStrings.temperatureIntentTitle.tr(),
+                    style: t.subtitle.copyWith(color: c.textPrimary),
+                  ),
+                  Text(
+                    InboxStrings.temperatureIntentDesc.tr(),
+                    style: t.caption.copyWith(color: c.textSecondary),
+                  ),
+                ],
                 AppTextField(
                   key: ValueKey<String>('temperature_${f.column}'),
                   controller: _c[f],
                   label: temperatureFieldText(f).$1.tr(),
                   description: temperatureFieldText(f).$2.tr(),
                   help: InboxStrings.temperatureDefaultTip.tr(args: <String>['${f.fallback}']),
-                  errorText: s.invalid.contains(f)
-                      ? InboxStrings.temperatureInvalid.tr(args: <String>['${f.min}', '${f.max}'])
-                      : null,
+                  errorText: temperatureFieldError(f, _text, s.invalid),
                   kind: AppTextFieldKind.number,
                   enabled: cubit.canEdit,
                   onChanged: (_) => cubit.edited(_text),
                 ),
+              ],
               Text(
                 n == null
                     ? ''
@@ -202,9 +234,11 @@ class _FormState extends State<_Form> {
                       label: CommonStrings.save.tr(),
                       isLoading: s.busy,
                       onPressed: can && s.invalid.isEmpty ? () => unawaited(_save(cubit)) : null,
-                      disabledReason: InboxStrings.temperatureInvalid.tr(
-                        args: <String>['1', '${EngagementField.coldAfterDays.max}'],
-                      ),
+                      disabledReason: EngagementSettings.orderBroken(_text)
+                          ? InboxStrings.temperatureMinOrder.tr()
+                          : InboxStrings.temperatureInvalid.tr(
+                              args: <String>['0', '${EngagementField.coldAfterDays.max}'],
+                            ),
                     ),
                   ],
                 )

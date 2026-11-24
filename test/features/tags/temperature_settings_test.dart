@@ -19,15 +19,18 @@ void main() {
   test('shipped defaults', () {
     expect(
       <int>[for (final EngagementField f in EngagementField.values) f.fallback],
-      <int>[30, 2, 3, 3, 14],
+      <int>[30, 2, 3, 3, 14, 0, 70, 40],
     );
     expect(EngagementSettings.defaults, const EngagementSettings());
   });
 
   test('every field is a whole number in its range', () {
-    expect(EngagementSettings.invalid(text(<String>['30', '2', '3', '3', '14'])), isEmpty);
     expect(
-      EngagementSettings.invalid(text(<String>['0', '31', '3', '21', '366'])),
+      EngagementSettings.invalid(text(<String>['30', '2', '3', '3', '14', '50', '70', '40'])),
+      isEmpty,
+    );
+    expect(
+      EngagementSettings.invalid(text(<String>['0', '31', '3', '21', '366', '0', '70', '40'])),
       <EngagementField>{
         EngagementField.hotReplyMinutes,
         EngagementField.hotWithinDays,
@@ -35,18 +38,42 @@ void main() {
         EngagementField.coldAfterDays,
       },
     );
-    expect(EngagementSettings.invalid(text(<String>['', '2.5', 'x', '3', '14'])), hasLength(3));
     expect(
-      EngagementSettings.parse(text(<String>[' 45 ', '1', '20', '1', '365'])),
+      EngagementSettings.invalid(text(<String>['', '2.5', 'x', '3', '14', '0', '70', '40'])),
+      hasLength(3),
+    );
+    expect(
+      EngagementSettings.parse(text(<String>[' 45 ', '1', '20', '1', '365', '50', '75', '45'])),
       const EngagementSettings(
         hotReplyMinutes: 45,
         hotWithinDays: 1,
         readsNoReplyAfter: 20,
         doesNotReadAfter: 1,
         coldAfterDays: 365,
+        intentWeight: 50,
+        hotMin: 75,
+        warmMin: 45,
       ),
     );
-    expect(EngagementSettings.parse(text(<String>['1441', '2', '3', '3', '14'])), isNull);
+    expect(
+      EngagementSettings.parse(text(<String>['1441', '2', '3', '3', '14', '0', '70', '40'])),
+      isNull,
+    );
+  });
+
+  test('specs/017: the AI weight 0-100, and Interested starts below Ready', () {
+    expect(
+      EngagementSettings.invalid(text(<String>['30', '2', '3', '3', '14', '101', '70', '40'])),
+      <EngagementField>{EngagementField.intentWeight},
+    );
+    expect(
+      EngagementSettings.invalid(text(<String>['30', '2', '3', '3', '14', '50', '60', '60'])),
+      <EngagementField>{EngagementField.warmMin},
+    );
+    expect(
+      EngagementSettings.orderBroken(text(<String>['30', '2', '3', '3', '14', '50', '60', '61'])),
+      isTrue,
+    );
   });
 
   group('on this PC', () {
@@ -92,6 +119,23 @@ void main() {
       // Hot only below 5 minutes: Sara is warm now (she replied in the last 14 days).
       expect(
         await ds.preview(const EngagementSettings(hotReplyMinutes: 5)),
+        const TemperatureCounts(warm: 1, cold: 1),
+      );
+      // specs/017 R30: Sara's conversation rated Quiet by hand (20) at weight 50 with Ready engagement (90) makes
+      // 55: Interested; at weight 0 the rating does not count.
+      await t.db.writeTransaction(
+        (DbTransaction tx) => tx.executeLocal(
+          "UPDATE conversations SET rating = 'cold', rating_source = 'manual', rating_at = ? "
+          "WHERE contact_id = (SELECT contact_id FROM channel_identities WHERE id = 'i1')",
+          <Object?>[t.clock.now().toIso8601String()],
+        ),
+      );
+      expect(
+        await ds.preview(EngagementSettings.defaults),
+        const TemperatureCounts(hot: 1, cold: 1),
+      );
+      expect(
+        await ds.preview(const EngagementSettings(intentWeight: 50)),
         const TemperatureCounts(warm: 1, cold: 1),
       );
     });

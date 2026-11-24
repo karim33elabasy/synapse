@@ -242,6 +242,7 @@ class _Panes extends StatelessWidget {
                               ? null
                               : (InboxPerson p) => factory.linkLead!(context, p),
                           journeys: factory.journeys,
+                          rating: factory.rating?.call(id),
                         ),
                       ),
                     ),

@@ -19,6 +19,7 @@ class InboxFactory {
     this.linkLead,
     this.journeys,
     this.flows,
+    this.rating,
   });
 
   final InboxListCubit Function() createList;
@@ -49,4 +50,7 @@ class InboxFactory {
 
   /// The flows the person is inside, in the thread's header (specs/017 T032); null hides them.
   final Widget Function(String contactId, String name)? flows;
+
+  /// The conversation's rating card in the person pane (specs/017 T049); null hides it.
+  final Widget Function(String conversationId)? rating;
 }

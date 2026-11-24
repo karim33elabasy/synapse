@@ -16,18 +16,22 @@ import 'package:synapse/features/automation/domain/usecases/template_usecases.da
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
+import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_factory.dart';
 import 'package:synapse/features/inbox/presentation/inbox_screen.dart';
 import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dart';
 import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
+import 'package:synapse/features/inbox/presentation/manager/rating_cubit.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_actions.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_cubit.dart';
+import 'package:synapse/features/inbox/presentation/widgets/rating_card.dart';
 import 'package:synapse/features/patients/presentation/manager/journeys_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_flows_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/widgets/journeys_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/link_lead_dialog.dart';
 import 'package:synapse/features/patients/presentation/widgets/person_flow_chips.dart';
+import 'package:synapse/features/settings/domain/entities/messaging_rules.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 
 /// The Inbox (`/inbox`, `/inbox/:conversationId`, specs/016 US1), behind the `inbox` switch. Part of
@@ -54,6 +58,7 @@ List<RouteBase> inboxRoutes({
       canRegister: !lock || can(c, Permission.patientsCreate),
       canViewFlows: !lock || can(c, Permission.automationView),
       canStopFlows: !lock || can(c, Permission.automationManage) || can(c, Permission.patientsEdit),
+      canRate: !lock || can(c, Permission.inboxView),
     );
     final bool canSettings = !lock || can(c, Permission.settingsClinic);
     final ValueListenable<AppConfig> config = getIt.isRegistered<AppConfigWatcher>()
@@ -83,6 +88,7 @@ InboxFactory inboxFactory({
   bool canRegister = false,
   bool canViewFlows = false,
   bool canStopFlows = false,
+  bool canRate = false,
 }) {
   // Leads become patients through the patients' own sheet and link (specs/016 US2).
   final PatientsFactory patients = AppRouter.patientsFactory();
@@ -151,6 +157,23 @@ InboxFactory inboxFactory({
               activeFlowsUsecase: getIt(),
               enterFlowUsecase: getIt(),
               stopFlowRunUsecase: getIt(),
+            ),
+          ),
+    // specs/017 T049: the conversation's rating, Change and Rate now.
+    rating: !getIt.isRegistered<WatchConversationRatingUsecase>()
+        ? null
+        : (String conversationId) => ConversationRatingCard(
+            key: ValueKey<String>('inbox_rating_$conversationId'),
+            canChange: canRate,
+            create: () => RatingCubit(
+              conversationId: conversationId,
+              dailyLimit: MessagingRules.rateNowDaily,
+              watchRatingUsecase: getIt(),
+              watchServicesUsecase: getIt(),
+              watchOnlineUsecase: getIt(),
+              rateByHandUsecase: getIt(),
+              markCheckedUsecase: getIt(),
+              rateNowUsecase: getIt(),
             ),
           ),
     createList: () => InboxListCubit(

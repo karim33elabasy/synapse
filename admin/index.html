@@ -274,6 +274,16 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
         <div id="spendAlerts" style="margin-top:12px"></div>
       </div>
       <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">AI rating</strong><button class="btn" id="aiRefresh">Refresh</button><button class="btn" id="aiKey">Set key</button><button class="btn primary" id="aiEdit">Change settings</button></div>
+        <p class="hint" style="margin:0 0 10px">Gemini rates conversations at each clinic's end of day and on Rate now (specs/017 US8). The model, the budgets and the pace are settings here; the key goes to Vault and is never shown again. A 429 or two failures in a row pause the rating until the next midnight Pacific and land in Admin activity.</p>
+        <div class="stats" id="aiStats" style="margin-bottom:8px"></div>
+        <p class="hint" id="aiFreeNote" style="margin:0 0 10px"><strong>Free tier:</strong> on Google's free tier, what is sent may be used to improve Google's products. Names, phone numbers, links and media are removed before anything leaves, and nothing of a conversation or of the answer is stored. The real free limits of our project are visible only in AI Studio; set the daily budgets below them.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Day</th><th>Clinic</th><th class="num">Requests</th><th class="num">Conversations</th><th class="num hide-sm">Tokens in · out</th><th class="num">Errors</th><th class="num">Rate now</th></tr></thead>
+          <tbody id="aiUsageRows"></tbody>
+        </table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
         <div class="row" style="margin-bottom:8px"><strong class="grow">Prices (Meta's rate card, USD per message)</strong><button class="btn primary" id="priceAdd">+ Price</button></div>
         <p class="hint" style="margin:0 0 10px">The row with the latest "valid from" up to today wins. Clinics use these for estimates and the coach's cost.</p>
         <div style="overflow:auto"><table>
@@ -372,6 +382,7 @@ const ERRORS = {
   passcode_invalid: 'The passcode must be 8–64 characters.',
   number_in_use: 'This WhatsApp number is already connected to another clinic.',
   invalid_value: 'A value is not valid.',
+  ai_no_key: 'Set the Gemini key first.',
   key_taken: 'Another preset already uses this key.',
 };
 const OWNER_ONLY = 'Only the Synapse owner can change the team. You can still see the list.';
@@ -1204,7 +1215,7 @@ const signedUsd = (micro) => micro == null ? '—' : (micro > 0 ? '+' : micro < 
 let spendRows = [];
 
 async function loadEngine() {
-  await Promise.all([loadEngineStatus(), loadSpend(), loadPrices(), loadPresets()]);
+  await Promise.all([loadEngineStatus(), loadSpend(), loadAi(), loadPrices(), loadPresets()]);
 }
 
 async function loadEngineStatus() {
@@ -1338,6 +1349,89 @@ async function loadPresets() {
     }));
   } catch (e) { $('presetRows').innerHTML = `<tr><td colspan="6" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`; }
 }
+// AI rating (specs/017 US8, T051): ai_settings through platform_ai_get / _set / _set_key / _usage (M7).
+let aiSettings = null;
+const AI_FIELDS = [
+  ['daily_requests', 'Requests a day (all clinics)', 0, 100000, 'One request rates one batch.'],
+  ['daily_conversations', 'Conversations a day (all clinics)', 0, 1000000, 'Conversations rated in a day, all clinics together.'],
+  ['per_clinic_share', 'Share of one clinic (%)', 1, 100, 'At most this part of the day\'s conversations goes to one clinic (Rate now is outside it).'],
+  ['batch_size', 'Conversations per batch', 1, 50, 'Sent together in one request.'],
+  ['batch_tokens', 'Tokens per batch (about)', 1000, 200000, 'A batch stops growing at this size.'],
+  ['rpm', 'Requests a minute', 1, 1000, 'The pace of requests.'],
+  ['rate_now_daily', 'Rate now a day per clinic', 0, 1000, 'How often each clinic may press Rate now in its day.'],
+];
+
+async function loadAi() {
+  try {
+    const [{ settings: a }, { usage }] = await Promise.all([action({ action: 'ai_get' }), action({ action: 'ai_usage', days: 14 })]);
+    aiSettings = a;
+    const today = isoDay(new Date());
+    const todays = (usage || []).filter((u) => u.day === today);
+    const sum = (k) => todays.reduce((n, u) => n + Number(u[k] || 0), 0);
+    const paused = a.paused_until && new Date(a.paused_until) > new Date();
+    const state = !a.enabled ? '<span class="chip off">off</span>' : !a.has_key ? '<span class="chip warn">no key</span>'
+      : paused ? `<span class="chip warn">paused until ${esc(fmtWhen(a.paused_until))}</span>` : '<span class="chip ok">on</span>';
+    const items = [['Model', esc(a.model)], ['Requests today', `${sum('requests').toLocaleString()} / ${Number(a.daily_requests).toLocaleString()}`],
+      ['Conversations today', `${sum('conversations').toLocaleString()} / ${Number(a.daily_conversations).toLocaleString()}`],
+      ['Batch', `${esc(a.batch_size)} · ${Number(a.batch_tokens).toLocaleString()} tokens`], ['Pace', `${esc(a.rpm)} a minute`],
+      ['Share of a clinic', `${esc(a.per_clinic_share)}%`], ['Rate now a day', esc(a.rate_now_daily)]];
+    $('aiStats').innerHTML = `<div class="card stat"><div class="label">State</div><div class="value" style="font-size:18px">${state}</div>${a.has_key ? '<div class="muted">Key saved in Vault</div>' : '<div class="muted">No key yet</div>'}${paused ? '<div><button class="btn" id="aiResume" style="margin-top:6px">Resume now</button></div>' : ''}</div>`
+      + items.map(([l, v]) => `<div class="card stat"><div class="label">${esc(l)}</div><div class="value" style="font-size:18px">${v}</div></div>`).join('');
+    if (paused) $('aiResume').addEventListener('click', () => dialog('Resume the AI rating now?', 'The pause came from Google (429) or from failures. Resume only when the quota is back.', '', 'Resume', async () => {
+      await action({ action: 'ai_set', settings: { clear_pause: true } });
+      toast('AI rating resumed.');
+      await loadAi();
+    }));
+    $('aiUsageRows').innerHTML = (usage || []).length ? usage.map((u) => `<tr><td>${esc(fmtDate(u.day))}</td><td>${esc(u.name)}</td>
+      <td class="num">${esc(Number(u.requests).toLocaleString())}</td><td class="num">${esc(Number(u.conversations).toLocaleString())}</td>
+      <td class="num hide-sm">${esc(Number(u.tokens_in).toLocaleString())} · ${esc(Number(u.tokens_out).toLocaleString())}</td>
+      <td class="num">${u.errors ? `<span class="chip warn">${esc(u.errors)}</span>` : '0'}</td><td class="num">${esc(u.rate_now)}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="muted">No ratings in the last 14 days.</td></tr>';
+  } catch (e) {
+    $('aiStats').innerHTML = `<p class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</p>`;
+    $('aiUsageRows').innerHTML = '';
+  }
+}
+
+$('aiEdit').addEventListener('click', () => {
+  const a = aiSettings;
+  if (!a) return;
+  dialog('AI rating settings', 'Changes apply to the next batch. Keep the budgets under the free limits AI Studio shows for our project.', `
+    <label class="row" style="gap:6px"><input type="checkbox" name="enabled" style="width:auto" ${a.enabled ? 'checked' : ''}> Rate conversations (needs a key; switch on after trial T5)</label>
+    <label for="aiModel">Model</label>
+    <input id="aiModel" name="model" maxlength="80" value="${esc(a.model)}" required>
+    <p class="hint">Gemini model name, for example gemini-3.1-flash-lite.</p>
+    <div class="grid2">${AI_FIELDS.map(([k, l, min, max, h]) => `<div><label for="ai_${k}">${esc(l)}</label>
+      <input id="ai_${k}" name="${k}" type="number" min="${min}" max="${max}" step="1" value="${esc(a[k])}" required><p class="hint">${esc(h)}</p></div>`).join('')}</div>`,
+    'Save settings', async (f) => {
+      const settings = { enabled: f.elements.enabled.checked, model: val(f, 'model') };
+      if (!/^[a-z0-9][a-z0-9.\-]{2,79}$/.test(settings.model)) throw new Error('invalid_value');
+      for (const [k, , min, max] of AI_FIELDS) {
+        const v = Number(f.elements[k].value);
+        if (!Number.isInteger(v) || v < min || v > max) throw new Error('invalid_value');
+        settings[k] = v;
+      }
+      if (settings.enabled && !a.has_key) throw new Error('ai_no_key');
+      await action({ action: 'ai_set', settings });
+      toast('AI settings saved.');
+      await loadAi();
+    });
+});
+
+$('aiKey').addEventListener('click', () => {
+  dialog('Gemini key', 'The key is written to Vault and never shown again; a new key replaces the old one. Only the server reads it.', `
+    <label for="aiKeyValue">API key</label>
+    <input id="aiKeyValue" name="key" type="password" autocomplete="off" spellcheck="false" minlength="20" maxlength="200" required>`,
+    'Save key', async (f) => {
+      const k = f.elements.key.value.trim();
+      f.elements.key.value = '';
+      if (k.length < 20 || k.length > 200 || /\s/.test(k)) throw new Error('invalid_value');
+      await action({ action: 'ai_set_key', key: k });
+      toast('Key saved in Vault.');
+      await loadAi();
+    });
+});
+$('aiRefresh').addEventListener('click', loadAi);
 $('presetArchived').addEventListener('change', loadPresets);
 $('engineRefresh').addEventListener('click', loadEngineStatus);
 $('spendRefresh').addEventListener('click', loadSpend);

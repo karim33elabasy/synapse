@@ -68,6 +68,7 @@ class PersonPane extends StatelessWidget {
     this.onRegister,
     this.onLink,
     this.journeys,
+    this.rating,
     super.key,
   });
 
@@ -87,6 +88,9 @@ class PersonPane extends StatelessWidget {
 
   /// The person's journeys (from the patients part); null hides them.
   final Widget Function(String contactId)? journeys;
+
+  /// The open conversation's rating card (specs/017 T049); null hides it.
+  final Widget? rating;
 
   Future<void> _doNotMessage(BuildContext context, PersonCubit cubit, bool value) async {
     String? reason;
@@ -159,6 +163,7 @@ class PersonPane extends StatelessWidget {
                 ],
               ),
               Text(_reason(p), style: t.caption.copyWith(color: c.textSecondary)),
+              ?rating,
               if (p.isLead && p.linkWaiting)
                 AppStatusChip(
                   key: const ValueKey<String>('inbox_link_waiting'),

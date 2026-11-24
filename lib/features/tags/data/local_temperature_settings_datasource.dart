@@ -1,5 +1,6 @@
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
@@ -89,19 +90,66 @@ class LocalTemperatureSettingsDatasource {
       "OR $_i.${ChannelIdentitiesCols.engagement} = 'reads_no_reply')",
     );
     final String cold = sqlUtc(now.subtract(Duration(days: s.coldAfterDays)));
+    final DateTime today = DateTime(now.toLocal().year, now.toLocal().month, now.toLocal().day);
+    // What the person does as points (Ready 90, Interested 60, Quiet 20), joined with the intent by the weight
+    // (specs/017 R30); a booking or a visit in the last 7 days is Ready whatever the numbers.
+    const String eng = '(CASE WHEN h = 1 THEN 90 WHEN w = 1 THEN 60 ELSE 20 END)';
+    const String joined = 'ROUND(($eng * (100 - ?) + it * ?) / 100.0)';
+    const String word =
+        "CASE WHEN b = 1 THEN 'hot' WHEN ? = 0 OR it IS NULL THEN "
+        "(CASE WHEN h = 1 THEN 'hot' WHEN w = 1 THEN 'warm' ELSE 'cold' END) "
+        "WHEN $joined >= ? THEN 'hot' WHEN $joined >= ? THEN 'warm' ELSE 'cold' END";
     final DbRow? r = await db.getOptional(
-      'WITH f AS (SELECT $hot AS h, $warm AS w $people) '
-      'SELECT SUM(h) AS h, SUM(CASE WHEN h = 0 AND w = 1 THEN 1 ELSE 0 END) AS w, '
-      'SUM(CASE WHEN h = 0 AND w = 0 THEN 1 ELSE 0 END) AS k FROM f',
+      'WITH f AS (SELECT $hot AS h, $warm AS w, $_intent AS it, $_booked AS b $people), '
+      'g AS (SELECT $word AS t FROM f) '
+      "SELECT SUM(CASE WHEN t = 'hot' THEN 1 ELSE 0 END) AS h, "
+      "SUM(CASE WHEN t = 'warm' THEN 1 ELSE 0 END) AS w, "
+      "SUM(CASE WHEN t = 'cold' THEN 1 ELSE 0 END) AS k FROM g",
       <Object?>[
         sqlUtc(now.subtract(Duration(days: s.hotWithinDays))),
         s.hotReplyMinutes * 60,
         cold,
         cold,
+        sqlUtc(now.subtract(const Duration(days: 7))),
+        _day(today.subtract(const Duration(days: 7))),
+        _day(today),
+        s.intentWeight,
+        s.intentWeight,
+        s.intentWeight,
+        s.hotMin,
+        s.intentWeight,
+        s.intentWeight,
+        s.warmMin,
       ],
     );
     return _counts(r);
   }
+
+  static String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// The person's intent: the latest AI score (a low-confidence one only once checked) or hand grade as points;
+  /// null when there is none (`temperature_of`, research R30).
+  static const String _intent =
+      '(SELECT CASE WHEN cv.${ConversationsCols.ratingSource} = \'ai\' '
+      "AND cv.${ConversationsCols.aiConfidence} = 'low' AND COALESCE(cv.${ConversationsCols.ratingChecked}, 0) = 0 "
+      'THEN NULL '
+      "WHEN cv.${ConversationsCols.ratingSource} = 'ai' AND cv.${ConversationsCols.aiScore} IS NOT NULL "
+      'THEN cv.${ConversationsCols.aiScore} '
+      "ELSE CASE cv.${ConversationsCols.rating} WHEN 'hot' THEN 90 WHEN 'warm' THEN 60 WHEN 'cold' THEN 20 END END "
+      'FROM ${Tables.conversations} cv WHERE cv.${ConversationsCols.contactId} = c.${CommonCols.id} '
+      'AND cv.${CommonCols.deletedAt} IS NULL '
+      "AND cv.${ConversationsCols.ratingSource} IN ('ai', 'manual') AND cv.${ConversationsCols.rating} IS NOT NULL "
+      'ORDER BY datetime(cv.${ConversationsCols.ratingAt}) DESC LIMIT 1)';
+
+  /// Booked in the last 7 days (not cancelled or missed), or arrived in the last 7 days. Parameters: the UTC time
+  /// 7 days ago, the first and last local day.
+  static const String _booked =
+      'EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.${AppointmentsCols.contactId} = c.${CommonCols.id} '
+      'AND a.${CommonCols.deletedAt} IS NULL AND ((datetime(a.${CommonCols.createdAt}) > datetime(?) '
+      "AND a.${AppointmentsCols.status} NOT IN ('cancelled', 'no_show')) "
+      "OR (a.${AppointmentsCols.status} IN ('arrived', 'in_room', 'done') "
+      'AND a.${AppointmentsCols.date} BETWEEN ? AND ?)))';
 
   static TemperatureCounts _counts(DbRow? r) => TemperatureCounts(
     hot: ((r?['h'] as num?) ?? 0).toInt(),
