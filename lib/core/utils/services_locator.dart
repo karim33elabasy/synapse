@@ -110,9 +110,15 @@ import 'package:synapse/core/utils/secure_store.dart';
 import 'package:synapse/features/audit/data/audit_local.dart';
 import 'package:synapse/features/audit/domain/usecases/audit_usecases.dart';
 import 'package:synapse/features/automation/data/automation_remote.dart';
+import 'package:synapse/features/automation/data/flows_remote.dart';
+import 'package:synapse/features/automation/data/flows_repo_impl.dart';
+import 'package:synapse/features/automation/data/local_flow_runs_datasource.dart';
+import 'package:synapse/features/automation/data/local_flows_datasource.dart';
 import 'package:synapse/features/automation/data/local_templates_datasource.dart';
 import 'package:synapse/features/automation/data/templates_repo_impl.dart';
+import 'package:synapse/features/automation/domain/repo/flows_repo.dart';
 import 'package:synapse/features/automation/domain/repo/templates_repo.dart';
+import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/billing/data/billing_remote.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
@@ -647,6 +653,55 @@ void registerDependencies({
   getIt.registerLazySingleton(() => RefreshTemplatesUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => DeleteTemplateUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => TemplateValuesUsecase(repo: getIt()));
+  // Automation › Flows (specs/017 US1): flows, versions and steps offline; tests, entries by hand, stops and moving
+  // people between versions online with the working member's session.
+  getIt.registerLazySingleton(
+    () => LocalFlowsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton(() => LocalFlowRunsDatasource(db: getIt(), clock: getIt()));
+  getIt.registerLazySingleton<FlowsRepo>(
+    () => FlowsRepoImpl(
+      local: getIt(),
+      runs: getIt(),
+      db: getIt(),
+      identity: getIt(),
+      remote: SupabaseFlowsRemote(pool: getIt<MemberSessionPool>()),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchFlowsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchFlowProblemCountUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchFlowEditorUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchOnlineUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveFlowSettingsUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SaveFlowStepsUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SetFlowStateUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => EmergencyStopFlowUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => DuplicateFlowUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => WatchFlowNumbersUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPersonFlowsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchFlowRunUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SearchFlowPeopleUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ActiveFlowsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => TestFlowUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => StopTestUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => EnterFlowUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => StopFlowRunUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => MigrateFlowRunsUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(
+    () => FlowEditorUsecases(
+      watch: getIt(),
+      online: getIt(),
+      saveSteps: getIt(),
+      saveSettings: getIt(),
+      setState: getIt(),
+      emergencyStop: getIt(),
+      test: getIt(),
+      stopTest: getIt(),
+      watchRun: getIt(),
+      searchPeople: getIt(),
+      migrate: getIt(),
+    ),
+  );
   // Settings › Temperature (specs/016 T042).
   getIt.registerLazySingleton(
     () => LocalTemperatureSettingsDatasource(db: getIt(), identity: getIt(), clock: getIt()),

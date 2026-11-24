@@ -39,6 +39,7 @@ class AppScaffoldShell extends StatelessWidget {
     this.onSignOut,
     this.openConflicts,
     this.inboxWaiting,
+    this.automationProblems,
     super.key,
   });
 
@@ -60,6 +61,9 @@ class AppScaffoldShell extends StatelessWidget {
 
   /// Conversations waiting for a reply, shown as a badge on the Inbox item (specs/016).
   final ValueListenable<int>? inboxWaiting;
+
+  /// Flows that need attention (an activation refused, a message refused by Meta), on the Automation item.
+  final ValueListenable<int>? automationProblems;
   final Widget child;
 
   @override
@@ -81,6 +85,11 @@ class AppScaffoldShell extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.keyI, control: true): () {
           if (_canInbox(context)) {
             context.go(AppRoutes.inbox);
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.keyA, control: true, shift: true): () {
+          if (_canAutomation(context)) {
+            context.go(AppRoutes.automation);
           }
         },
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _openSearch(context),
@@ -125,6 +134,12 @@ class AppScaffoldShell extends StatelessWidget {
   static bool _canInbox(BuildContext context) {
     final SessionState? s = context.read<SessionBloc?>()?.state;
     return s is SessionUnlocked && s.member.can(Permission.inboxView);
+  }
+
+  /// "Automation" in the rail: members whose role sees flows (specs/017).
+  static bool _canAutomation(BuildContext context) {
+    final SessionState? s = context.read<SessionBloc?>()?.state;
+    return s is SessionUnlocked && s.member.can(Permission.automationView);
   }
 
   /// On a Settings page the search looks through the settings; elsewhere it finds patients.
@@ -180,6 +195,7 @@ class AppScaffoldShell extends StatelessWidget {
               listenable: Listenable.merge(<Listenable>[
                 openConflicts ?? _none,
                 inboxWaiting ?? _none,
+                automationProblems ?? _none,
               ]),
               builder: (BuildContext context, Widget? _) => AppRail(
                 currentLocation: location,
@@ -187,8 +203,10 @@ class AppScaffoldShell extends StatelessWidget {
                 badges: <String, int>{
                   'desk': (openConflicts ?? _none).value,
                   'inbox': (inboxWaiting ?? _none).value,
+                  'automation': (automationProblems ?? _none).value,
                 },
                 showInbox: _canInbox(context),
+                showAutomation: _canAutomation(context),
                 showTasks: _canManageTasks(context),
                 showExpenses: _canRecordExpenses(context),
                 showMoney: _canMoney(context),

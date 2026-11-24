@@ -5572,3 +5572,315 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.template.bubble_template_named` | قالب · {} | Template · {} |
 | `inbox.template.bubble_buttons` | رسالة بزراير | Message with buttons |
 | `inbox.template.bubble_buttons_named` | رسالة بزراير · {} | Message with buttons · {} |
+| `automation.rail.title` | الأتمتة | Automation |
+| `automation.flows.title` | الـ flows | Flows |
+| `automation.flows.title_help` | الـ flow هو خطوات بيمشي فيها الشخص: رسايل، انتظار، تفرّعات، تاجات، مهام. القواعد أو حد من الفريق بيدخّلوا الناس، والسيرفر بيشغّلها لكل عيادة حتى لو مفيش جهاز شغال. | A flow is a list of steps a person goes through: messages, waits, branches, tags, tasks. Rules or a member put people in; the server runs them for every clinic, also when no PC is on. |
+| `automation.flows.desc` | الرعاية دايمًا قبل المبيعات. وبين اتنين flow من نفس النوع، الأولوية الأعلى هي اللي تكسب. | Care always goes before sales. Between two flows of the same kind the higher priority wins. |
+| `automation.flows.empty` | مفيش flows لسه | No flows yet |
+| `automation.flows.empty_body` | ابدئي بـ flow جديد: ضيفي رسالة وانتظار ورسالة تانية، وبعدين جرّبيه على رقمك. | Start with a new flow: add a message, a wait and a second message, then test it on your number. |
+| `automation.flows.error` | مقدرناش نقرا الـ flows على الجهاز ده | Could not read the flows on this PC |
+| `automation.flows.new` | flow جديد | New flow |
+| `automation.flows.col_kind` | النوع | Kind |
+| `automation.flows.col_priority` | الأولوية | Priority |
+| `automation.flows.col_name` | الاسم | Name |
+| `automation.flows.col_state` | الحالة | State |
+| `automation.flows.col_inside` | جوه دلوقتي | Inside now |
+| `automation.flows.col_entered` | دخلوا (30 يوم) | Entered (30 days) |
+| `automation.flows.col_booked` | حجزوا (30 يوم) | Booked (30 days) |
+| `automation.flows.col_cost` | التكلفة (30 يوم) | Cost (30 days) |
+| `automation.flows.col_actions` | إجراءات | Actions |
+| `automation.flows.col_person` | الشخص | Person |
+| `automation.flows.col_step` | الخطوة | Step |
+| `automation.flows.col_next` | الجاي | Next |
+| `automation.flows.col_entered_at` | دخل | Entered |
+| `automation.flows.priority_tip` | الرعاية دايمًا قبل المبيعات. وبين اتنين flow من نفس النوع الرقم الأعلى يكسب؛ ولو متساويين الشخص بيفضل في الـ flow اللي دخله الأول. | Care always goes before sales. Between two flows of the same kind the higher number wins; on a tie the person stays in the flow they entered first. |
+| `automation.flows.problem_refused` | التفعيل اترفض: افتحيه عشان تعرفي السبب | Activation refused: open it to see why |
+| `automation.flows.problem_template` | رسالة فيه Meta رفضتها أو وقّفتها | A message of it was refused or paused by Meta |
+| `automation.flows.cost_estimate` | {} دولار (تقدير) | USD {} (estimate) |
+| `automation.flows.pause` | إيقاف مؤقت | Pause |
+| `automation.flows.resume` | كمّلي | Resume |
+| `automation.flows.activate` | فعّليه | Activate |
+| `automation.flows.paused` | الـ flow وقف مؤقتًا: الناس اللي جوه مستنيين مكانهم | Flow paused: people inside wait where they are |
+| `automation.flows.activated` | اتفعّل؛ السيرفر هيراجعه أول ما يوصله | Set active; the server checks it when it arrives |
+| `automation.flows.duplicate` | نسخة | Duplicate |
+| `automation.flows.copy_word` | نسخة | copy |
+| `automation.flows.archive` | أرشفة | Archive |
+| `automation.flows.archive_people` | فيه ناس جوه: وقّفيهم أو استني قبل الأرشفة | People are inside: stop them or wait before archiving |
+| `automation.flows.archived` | الـ flow اتأرشف | Flow archived |
+| `automation.flows.state_draft` | مسودة | Draft |
+| `automation.flows.state_active` | شغال | Active |
+| `automation.flows.state_paused` | واقف مؤقتًا | Paused |
+| `automation.flows.state_archived` | متأرشف | Archived |
+| `automation.flows.settings` | الإعدادات | Settings |
+| `automation.flows.save_settings` | احفظي الإعدادات | Save settings |
+| `automation.flows.name_en` | الاسم بالإنجليزي | Name in English |
+| `automation.flows.name_ar` | الاسم بالعربي | Name in Arabic |
+| `automation.flows.name_help` | اللي الفريق بيشوفه في القوايم والملف والأرقام. اسم واحد من الاتنين كفاية. | What the team sees in lists, the profile and the numbers. One of the two names is enough. |
+| `automation.flows.description_en` | الوصف بالإنجليزي | Description in English |
+| `automation.flows.description_ar` | الوصف بالعربي | Description in Arabic |
+| `automation.flows.description_help` | الـ flow ده معمول ليه، في جملة أو اتنين، للي هيفتحه بعدين. | What the flow is for, in one or two sentences, for whoever opens it later. |
+| `automation.flows.kind` | النوع | Kind |
+| `automation.flows.kind_desc` | رعاية: بعد علاج أو زيارة. مبيعات: عملاء جداد وعروض. الشخص اللي في flow رعاية مش بيدخل flow مبيعات لحد ما يخلص. | Care: after a treatment or a visit. Sales: leads and offers. A person in a care flow does not enter a sales flow until it ends. |
+| `automation.flows.kind_help` | قرار صاحب العيادة: الرعاية دايمًا تكسب المبيعات، عشان محدش ياخد عرض وهو في متابعة. | Decided by the owner: care always beats sales, so nobody gets an offer while being looked after. |
+| `automation.flows.priority` | الأولوية | Priority |
+| `automation.flows.priority_desc` | من 1 لـ 10، والعادي 5. الأعلى بيحل محل flow من نفس النوع الشخص فيه. | 1 to 10, 5 by default. The higher one replaces a flow of the same kind the person is in. |
+| `automation.flows.priority_help` | بين اتنين flow من نفس النوع الرقم الأعلى يكسب؛ ولو متساويين الشخص بيفضل في الأول والدخول الجديد بيتسجل "اتخطّى". | Between two flows of the same kind the higher number wins; on a tie the person stays in the flow they entered first and the new entry is recorded as skipped. |
+| `automation.flows.goal` | الهدف | Goal |
+| `automation.flows.goal_desc` | لما ده يحصل الشخص بيخرج من الـ flow فورًا، من أي خطوة، "وصل للهدف". | When this happens the person leaves the flow at once, from any step, as "goal reached". |
+| `automation.flows.goal_help` | غالبًا "اتحجز ميعاد". الـ flow اللي مالوش هدف بيفضل يبعت لحد آخر خطوة. | Usually "Appointment booked". A flow with no goal keeps sending until its last step. |
+| `automation.flows.no_goal` | من غير هدف | No goal |
+| `automation.flows.reply_stops` | الرد بيحوّل الشخص للاستقبال | A reply hands the person to reception |
+| `automation.flows.reply_stops_desc` | الضغط على الزراير عمره ما بيوقّف الـ flow؛ الكلام الحر أو زرار "عايز أكلم حد" بيحوّل الشخص للاستقبال. | Button presses never stop the flow; free text or the "Talk to someone" button hands the person to reception. |
+| `automation.flows.reply_stops_help` | سيبيه شغال إلا لو الـ flow بيبعت تذكيرات بس محدش بيرد عليها. | Leave it on unless the flow only sends reminders nobody answers. |
+| `automation.flows.reentry` | الدخول تاني | Entering again |
+| `automation.flows.reentry_help` | هل الشخص اللي عدّى على الـ flow قبل كده ينفع يدخله تاني. | Whether a person who already went through the flow may enter it again. |
+| `automation.flows.reentry_never` | أبدًا | Never |
+| `automation.flows.reentry_after_days` | بعد كام يوم | After some days |
+| `automation.flows.reentry_always` | دايمًا | Always |
+| `automation.flows.reentry_days` | أيام قبل الدخول تاني | Days before entering again |
+| `automation.flows.reentry_days_help` | بتتحسب من آخر مرة الشخص دخل (من 1 لـ 3650). | Counted from the last time the person entered (1 to 3650). |
+| `automation.flows.daily_cap` | أقصى دخول في اليوم | Entries a day at most |
+| `automation.flows.daily_cap_help` | فوق الرقم ده الباقيين بيدخلوا تاني يوم بالترتيب (من 1 لـ 5000؛ والعادي 200). | Above this, the others enter on the next day in the order they came (1 to 5000; 200 by default). |
+| `automation.flows.err_name` | اكتبي اسم (لحد 120 حرف) | Write a name (up to 120 letters) |
+| `automation.flows.err_priority` | الأولوية من 1 لـ 10 | The priority is 1 to 10 |
+| `automation.flows.err_cap` | اكتبي رقم من 1 لـ 5000 | Write a number from 1 to 5000 |
+| `automation.flows.err_reentry_days` | اكتبي عدد الأيام (من 1 لـ 3650) | Write the days (1 to 3650) |
+| `automation.flows.editor_help` | الخطوات بتمشي واحدة تحت التانية. التعديلات بتفضل في الشاشة دي لحد ما تحفظي؛ والـ flow اللي فيه ناس بيتعمله إصدار جديد، واللي جوه بيكمّلوا الإصدار اللي بدأوه. | Steps run one under another. Changes stay on this screen until you save; a flow with people inside gets a new version and the people inside finish the one they started. |
+| `automation.flows.save` | احفظي | Save |
+| `automation.flows.save_publish` | احفظي كإصدار جديد | Save as a new version |
+| `automation.flows.save_blocked` | صلّحي المشاكل اللي عليها "لازم يتصلح" الأول: الـ flow الشغال مش بيتغير وفيه مشاكل كده | Fix the problems marked "must fix" first: a live flow is not changed with them |
+| `automation.flows.saved` | اتحفظ على الجهاز؛ وهيوصل للسيرفر أول ما الجهاز يبقى أونلاين | Saved on this PC; it reaches the server when the PC is online |
+| `automation.flows.unsaved` | فيه تعديلات لسه متحفظتش | Changes not saved yet |
+| `automation.flows.leave_title` | تخرجي من غير ما تحفظي؟ | Leave without saving? |
+| `automation.flows.leave_body` | الخطوات اللي غيّرتيها في الشاشة دي هتضيع. | The steps you changed on this screen will be lost. |
+| `automation.flows.leave` | اخرجي | Leave |
+| `automation.flows.numbers` | الأرقام | Numbers |
+| `automation.flows.test` | جرّبيه على رقمي | Test on my number |
+| `automation.flows.test_no_steps` | ضيفي خطوات الأول | Add steps first |
+| `automation.flows.stop` | إيقاف طوارئ | Emergency stop |
+| `automation.flows.stopped` | الـ flow وقف: مفيش حاجة تانية هتتبعت منه | Flow stopped: nothing more is sent from it |
+| `automation.flows.stop_title` | إيقاف طوارئ: {} | Emergency stop: {} |
+| `automation.flows.stop_body` | {} شخص جوه. مفيش حاجة هتتبعت من الـ flow ده خلال دقيقة؛ وهيستنوا مكانهم لحد ما تكمّلي. | {} people are inside. Nothing more is sent from this flow within a minute; they wait where they are until you resume it. |
+| `automation.flows.stop_reason_wrong` | فيه رسالة غلط | A message is wrong |
+| `automation.flows.stop_reason_complaint` | مريض اشتكى | A patient complained |
+| `automation.flows.stop_reason_check` | عشان نراجعه | To check it |
+| `automation.flows.stop_typed` | أو اكتبي السبب | Or write the reason |
+| `automation.flows.activate_title` | تفعيل الـ flow ده | Activate this flow |
+| `automation.flows.refused_title` | الـ flow مينفعش يتفعّل لسه | The flow cannot be activated yet |
+| `automation.flows.refused_banner` | السيرفر رفض التفعيل: {} | The server refused the activation: {} |
+| `automation.flows.problem_at_step` | خطوة {}: {} | Step {}: {} |
+| `automation.flows.older_banner` | {} شخص لسه على الإصدار {} | {} people are still on version {} |
+| `automation.flows.move` | انقلي الناس لـ v{} | Move people to v{} |
+| `automation.flows.move_title` | نقل الناس للإصدار {} | Move people to version {} |
+| `automation.flows.move_desc` | الناس المستنيين على خطوة بيروحوا للخطوة اللي تختاريها؛ والخطوة اللي عليها "يفضلوا" ناسها بيفضلوا على الإصدار القديم. | People waiting on a step go to the step you choose; a step set to "Stay" keeps its people on the old version. |
+| `automation.flows.move_step_help` | الناس المستنيين على الخطوة دي يروحوا فين في الإصدار الجديد. | Where the people waiting on this step go in the new version. |
+| `automation.flows.move_stay` | يفضلوا على الإصدار القديم | Stay on the old version |
+| `automation.flows.move_none` | اختاري خطوة واحدة على الأقل | Choose at least one step |
+| `automation.flows.moved` | اتنقل {} شخص | {} people moved |
+| `automation.flows.version_draft` | مسودة v{} | Draft v{} |
+| `automation.flows.version_live` | شغال v{} ({} شخص جوه) | Live v{} ({} people inside) |
+| `automation.flows.add_step_title` | ضيفي خطوة | Add a step |
+| `automation.flows.continues_at` | بيكمّل من خطوة {} | Continues at step {} |
+| `automation.flows.step_title` | خطوة {} · {} | Step {} · {} |
+| `automation.flows.step_done` | تمام | Done |
+| `automation.flows.delete_step` | امسحي الخطوة | Delete step |
+| `automation.flows.delete_step_title` | تمسحي خطوة {} "{}"؟ | Delete step {} "{}"? |
+| `automation.flows.delete_step_body` | الخطوات اللي بعدها هتطلع مكانها. | The steps after it move up. |
+| `automation.flows.delete_step_lanes` | الفرعين بتوعها هيتمسحوا معاها ({} خطوة كمان). | Its two lanes go with it ({} more steps). |
+| `automation.flows.choose` | اختاري | Choose |
+| `automation.flows.none` | مش متحدد | Not set |
+| `automation.flows.yes` | أيوه | Yes |
+| `automation.flows.no` | لأ | No |
+| `automation.flows.in_any_flow` | أي flow | Any flow |
+| `automation.flows.conditions_full` | أقصى حاجة 20 شرط | Twenty conditions at most |
+| `automation.flows.unit_minutes` | دقايق | Minutes |
+| `automation.flows.unit_hours` | ساعات | Hours |
+| `automation.flows.unit_days` | أيام | Days |
+| `automation.flows.days` | {} يوم | {} days |
+| `automation.flows.hours` | {} ساعة | {} hours |
+| `automation.flows.minutes` | {} دقيقة | {} minutes |
+| `automation.flows.method` | بيتبعت بـ | Sent by |
+| `automation.flows.method_help` | واتساب تلقائي بيبعت على طول بقالب مقبول؛ بالإيد بيحط سطر "ابعت بالإيد" في "اعمل دلوقتي"؛ والمكالمة بتحط مهمة اتصال. الـ SMS والإيميل لسه مش جاهزين. | WhatsApp automatic sends at once with an approved template; by hand puts a "Send by hand" line in Do now; a call puts a call task. SMS and e-mail are not ready yet. |
+| `automation.flows.fallback_1` | لو ده فشل | If that fails |
+| `automation.flows.fallback_2` | ولو ده كمان فشل | If that fails too |
+| `automation.flows.fallback_help` | بيتستخدم لما الطريقة اللي قبله متقدرش تبعت (مفيش واتساب، القالب مش مقبول، Meta رفضت). آخر بديل غالبًا مهمة اتصال. | Used when the method before cannot send (no WhatsApp, template not approved, Meta refused). The last fallback is usually a call task. |
+| `automation.flows.no_fallback` | من غير بديل | No fallback |
+| `automation.flows.template` | القالب | Template |
+| `automation.flows.template_desc` | بيتبعت برا شباك الـ 24 ساعة؛ لازم Meta تكون وافقت عليه. | Sent outside the 24-hour window; Meta must have approved it. |
+| `automation.flows.template_help` | القالب المتعدّل بيفضل يبعت الإصدار المقبول لحد ما Meta توافق على الجديد. | An edited template keeps sending its approved version until Meta approves the new one. |
+| `automation.flows.session` | رسالة محادثة والشباك مفتوح | Conversation message while the window is open |
+| `automation.flows.session_desc` | بتتبعت بدل القالب لو الشخص كتب في آخر 24 ساعة: ببلاش، وبزراير. | Used instead of the template when the person wrote in the last 24 hours: free, with buttons. |
+| `automation.flows.session_help` | بتوفّر تمن القالب جوه الشباك المجاني. | Saves the template price inside the free window. |
+| `automation.flows.not_after` | مش بعد | Not after |
+| `automation.flows.not_after_desc` | متتبعتش متأخر عن كده بعد ميعادها (أو قبل الميعاد)؛ الرسالة المتأخرة بتتخطّى. | Never send later than this after its time (or before the appointment); a late message is skipped. |
+| `automation.flows.not_after_help` | فاضي: 24 ساعة، الحد لكل رسالة. | Empty: 24 hours, the limit for every message. |
+| `automation.flows.not_after_anchor` | بيتحسب من | Counted from |
+| `automation.flows.not_after_anchor_help` | "ميعادها": بعد الوقت اللي كانت المفروض تتبعت فيه. "الميعاد": المدة دي قبل الميعاد أو الزيارة اللي الـ flow عنها. | "Its time": after the moment the message was due. "The appointment": that long before the appointment or visit the flow is about. |
+| `automation.flows.anchor_due` | ميعادها | Its time |
+| `automation.flows.anchor_subject` | الميعاد | The appointment |
+| `automation.flows.pick_template` | اختاري قالب أو رسالة محادثة عشان تشوفي الشكل. | Choose a template or a conversation message to see the preview. |
+| `automation.flows.wait_kind` | الانتظار | Wait |
+| `automation.flows.wait_kind_help` | مدة؛ لحد ساعة معينة؛ لحد ما حاجة تحصل (بحد أقصى)؛ أو بالنسبة للميعاد. في التجربة كل انتظار دقيقة واحدة. | A duration; until a time of day; until something happens (with a maximum); or relative to the appointment. In a test every wait lasts one minute. |
+| `automation.flows.wait_duration` | مدة | A duration |
+| `automation.flows.wait_until_time` | لحد ساعة | Until a time |
+| `automation.flows.wait_until_event` | لحد ما حاجة تحصل | Until something happens |
+| `automation.flows.wait_relative` | حوالين الميعاد | Around the appointment |
+| `automation.flows.wait_for` | قد إيه | How long |
+| `automation.flows.wait_for_help` | رقم ووحدته: دقايق أو ساعات أو أيام. | A number and its unit: minutes, hours or days. |
+| `automation.flows.wait_side` | قبل ولا بعد | Before or after |
+| `automation.flows.wait_side_help` | "قبل": مثلًا 24 ساعة قبل الميعاد. "بعد": مثلًا 3 أيام بعد الزيارة. | "Before": e.g. 24 hours before the appointment. "After": e.g. 3 days after the visit. |
+| `automation.flows.wait_before` | قبل | Before |
+| `automation.flows.wait_after` | بعد | After |
+| `automation.flows.wait_then_time` | وبعدين استني لحد ساعة معينة | Then wait until a time of day |
+| `automation.flows.wait_then_time_help` | عشان الرسالة الجاية تتبعت في ساعة كويسة، مثلًا 10:00، مش بالليل. | So the next message goes at a good hour, e.g. 10:00, not at night. |
+| `automation.flows.wait_at` | الساعة | Time of day |
+| `automation.flows.wait_at_help` | بتوقيت العيادة. ساعات الهدوء (22:00–09:00) محترمة في كل الأحوال. | Clinic time. Quiet hours (22:00–09:00) are kept anyway. |
+| `automation.flows.wait_event` | إيه اللي يحصل | What happens |
+| `automation.flows.wait_event_help` | الشخص بيكمّل أول ما ده يحصله. | The person goes on as soon as this happens to them. |
+| `automation.flows.wait_max` | بحد أقصى | At most |
+| `automation.flows.wait_max_help` | لو محصلش حاجة لحد كده، الشخص بيكمّل برضه. | If nothing happens by then, the person goes on anyway. |
+| `automation.flows.tag` | التاج | Tag |
+| `automation.flows.tag_help` | تاج من تاجات العيادة (الإعدادات › التاجات). | A tag of the clinic (Settings › Tags). |
+| `automation.flows.tag_action` | إضافة ولا شيل | Add or remove |
+| `automation.flows.tag_action_help` | في التجربة ده بيظهر "كان هيعمل" ومش بيتطبق أبدًا. | In a test this is shown as "would do" and never applied. |
+| `automation.flows.tag_add` | إضافة | Add |
+| `automation.flows.tag_remove` | شيل | Remove |
+| `automation.flows.tag_days` | لمدة كام يوم | For how many days |
+| `automation.flows.tag_days_help` | فاضي: بيفضل لحد ما حد يشيله. | Empty: it stays until someone removes it. |
+| `automation.flows.stage` | مرحلة الرحلة | Journey stage |
+| `automation.flows.stage_help` | بينقل الرحلة المفتوحة للشخص للمرحلة دي. | Moves the person's open journey to this stage. |
+| `automation.flows.task_title_en` | المهمة بالإنجليزي | Task in English |
+| `automation.flows.task_title_ar` | المهمة بالعربي | Task in Arabic |
+| `automation.flows.task_title_help` | اللي الاستقبال بيشوفه في "اعمل دلوقتي"، مثلًا "اعرض العلاج الجاي". واحدة من الاتنين كفاية. | What reception sees in Do now, e.g. "Offer the next treatment". One of the two is enough. |
+| `automation.flows.task_role` | لمين | For |
+| `automation.flows.task_role_help` | الدور اللي هيعمل المكالمة؛ فاضي: أي حد في الاستقبال. | The role that does the call; empty: anyone at reception. |
+| `automation.flows.any_role` | أي حد | Anyone |
+| `automation.flows.notify_role` | بلّغي | Notify |
+| `automation.flows.notify_role_help` | الدور اللي هيوصله التنبيه. | The role that gets the note. |
+| `automation.flows.notify_text_en` | التنبيه بالإنجليزي | Note in English |
+| `automation.flows.notify_text_ar` | التنبيه بالعربي | Note in Arabic |
+| `automation.flows.notify_text_help` | جملة قصيرة، مثلًا "اتبعت عرض للمريض ده". | A short sentence, e.g. "An offer was sent to this patient". |
+| `automation.flows.split_percent` | نسبة A (%) | Share of A (%) |
+| `automation.flows.split_percent_help` | من 1 لـ 99؛ والباقي لـ B. شاشة الأرقام بتقارن بينهم. | 1 to 99; B gets the rest. The flow screen compares the two. |
+| `automation.flows.goto_target` | روحي لـ flow | Go to flow |
+| `automation.flows.goto_target_help` | الشخص بيخرج من الـ flow ده ويدخل التاني (وقواعد النوع والأولوية بتاعته بتتطبق). | The person leaves this flow and enters that one (its own rules of kind and priority apply). |
+| `automation.flows.sum_message_none` | لسه متختارتش رسالة | No message chosen yet |
+| `automation.flows.sum_wait` | انتظار {} | Wait {} |
+| `automation.flows.sum_then_until` | {} · وبعدين لحد {} | {} · then until {} |
+| `automation.flows.sum_wait_until_time` | انتظار لحد {} | Wait until {} |
+| `automation.flows.sum_wait_until_event` | انتظار لحد: {} (بحد أقصى {}) | Wait until: {} (at most {}) |
+| `automation.flows.sum_wait_before` | {} قبل الميعاد | {} before the appointment |
+| `automation.flows.sum_wait_after` | {} بعد الميعاد | {} after the appointment |
+| `automation.flows.sum_branch_empty` | لو: لسه مفيش شرط | If: no condition yet |
+| `automation.flows.sum_branch_all` | لو كل الـ {} شروط اتحققوا | If all of {} conditions hold |
+| `automation.flows.sum_branch_any` | لو أي شرط من الـ {} اتحقق | If any of {} conditions holds |
+| `automation.flows.sum_tag_add` | إضافة تاج "{}" | Add tag "{}" |
+| `automation.flows.sum_tag_remove` | إزالة تاج "{}" | Remove tag "{}" |
+| `automation.flows.sum_for_days` | {} لمدة {} يوم | {} for {} days |
+| `automation.flows.sum_stage` | نقل الرحلة لـ "{}" | Move the journey to "{}" |
+| `automation.flows.sum_task` | مهمة اتصال: {} | Call task: {} |
+| `automation.flows.sum_notify` | تبليغ {} | Notify {} |
+| `automation.flows.sum_split` | A/B: {}% A · {}% B | A/B: {}% A · {}% B |
+| `automation.flows.sum_goto` | الانتقال لـ "{}" | Go to "{}" |
+| `automation.flows.sum_end` | الـ flow بيخلص هنا | The flow ends here |
+| `automation.flows.sum_not_after` | مش بعد {} | not after {} |
+| `automation.flows.end_goal` | وصل للهدف | reached the goal |
+| `automation.flows.end_ended` | خلّص الـ flow | finished the flow |
+| `automation.flows.end_stopped` | اتوقف بالإيد | stopped by hand |
+| `automation.flows.end_handed_over` | اتحوّل للاستقبال بعد ما رد | handed to reception after a reply |
+| `automation.flows.end_merged` | اندمج مع ملف مكرر | merged with a duplicate |
+| `automation.flows.end_goto` | راح لـ flow تاني | went to another flow |
+| `automation.flows.end_replaced` | اتبدّل بـ flow أولويته أعلى | replaced by a flow with a higher priority |
+| `automation.flows.end_test_stopped` | التجربة وقفت | test stopped |
+| `automation.flows.skip_care_first` | اتخطّى: في flow رعاية | skipped: in a care flow |
+| `automation.flows.skip_lower_priority` | اتخطّى: في flow من نفس النوع أولويته زيها أو أعلى | skipped: already in a flow of the same kind with an equal or higher priority |
+| `automation.flows.skip_do_not_message` | متتبعتلوش رسايل | do not message |
+| `automation.flows.skip_quiet_hours` | ساعات الهدوء | quiet hours |
+| `automation.flows.skip_weekly_cap` | حد الأسبوع | weekly limit |
+| `automation.flows.skip_spend_cap` | حد الصرف اليومي | daily spending cap |
+| `automation.flows.skip_late` | متأخرة أكتر من 24 ساعة | more than 24 hours late |
+| `automation.flows.skip_not_after` | عدّت وقت "مش بعد" | past its "not after" |
+| `automation.flows.skip_no_phone` | مفيش رقم | no phone number |
+| `automation.flows.skip_no_whatsapp` | الرقم مالوش واتساب | no WhatsApp on the number |
+| `automation.flows.skip_not_ready` | الطريقة مش جاهزة (القالب مش مقبول أو الرقم مش متوصل) | method not ready (template not approved or number not connected) |
+| `automation.flows.skip_window_closed` | شباك الـ 24 ساعة كان مقفول | the 24-hour window was closed |
+| `automation.flows.skip_opt_out` | الشخص رفض رسايل التسويق عند Meta | the person refused marketing messages at Meta |
+| `automation.flows.skip_marketing_limit` | حد Meta لرسايل التسويق للشخص ده | Meta's marketing limit for this person |
+| `automation.flows.skip_test_only` | مفيش رقم تجربة | no test number |
+| `automation.flows.skip_run_ended` | الشخص خرج من الـ flow | the person left the flow |
+| `automation.flows.skip_paused` | الـ flow أو الإرسال واقف | flow or sending paused |
+| `automation.flows.skip_meta` | Meta رفضتها | refused by Meta |
+| `automation.flows.skip_other` | سبب تاني | other reason |
+| `automation.flows.would_tag_add` | كان هيضيف تاج | would add a tag |
+| `automation.flows.would_tag_remove` | كان هيشيل تاج | would remove a tag |
+| `automation.flows.would_stage` | كان هينقل الرحلة | would move the journey |
+| `automation.flows.would_task` | كان هيعمل مهمة اتصال | would make a call task |
+| `automation.flows.would_notify` | كان هيبلّغ الفريق | would notify the team |
+| `automation.flows.would_manual` | كان هيحط سطر "ابعت بالإيد" | would put a "Send by hand" line |
+| `automation.flows.would_goto` | كان هيروح لـ flow تاني | would go to another flow |
+| `automation.flows.would_other` | كان هيعمل خطوة | would do a step |
+| `automation.flows.test_pick_title` | التجربة تستخدم بيانات مين؟ | Whose details does the test use? |
+| `automation.flows.test_pick_desc` | الرسايل بتروح لرقم التجربة بتاع العيادة بس؛ واسم الشخص وبياناته بيملوا المتغيرات. ومفيش حاجة بتتغير على الشخص الحقيقي. | Messages go only to the clinic's test number; the person's name and details fill the variables. Nothing is changed on the real person. |
+| `automation.flows.test_pick_field` | الاسم أو الرقم | Name or phone |
+| `automation.flows.test_pick_help` | حرفين أو أكتر. | Two letters or more. |
+| `automation.flows.test_title` | تجربة ببيانات {} | Test with {}'s details |
+| `automation.flows.test_desc` | كل انتظار دقيقة واحدة. التاجات والمراحل والمهام والدرجات بتظهر "كان هيعمل" ومش بتتطبق؛ ومفيش حاجة بتتحسب في أرقام الـ flow. | Every wait lasts one minute. Tags, stages, tasks and scores are shown as "would do" and never applied; nothing counts in the flow's numbers. |
+| `automation.flows.test_running` | التجربة شغالة | Test running |
+| `automation.flows.test_ended_at` | التجربة خلصت: {} | Test ended: {} |
+| `automation.flows.test_ended` | التجربة خلصت | The test has ended |
+| `automation.flows.test_started` | بدأت؛ والرسايل بتروح لـ {} | Started; messages go to {} |
+| `automation.flows.test_sent` | اتبعت: {} | Sent: {} |
+| `automation.flows.test_would` | خطوة {}: {} | Step {}: {} |
+| `automation.flows.test_stop` | وقّفي التجربة | Stop test |
+| `automation.flows.numbers_title` | الأرقام: {} | Numbers: {} |
+| `automation.flows.numbers_help` | بتتحسب على السيرفر أول بأول. التجارب مش بتتحسب. الفلوس "بعد الـ flow" هي اللي الناس دول دفعوها خلال 120 يوم من دخولهم: ومش دليل إن الـ flow هو السبب. | Counted on the server as things happen. Tests never count. Money "after the flow" is what these people paid within 120 days of entering: it is not proof that the flow caused it. |
+| `automation.flows.last_days` | آخر {} يوم | Last {} days |
+| `automation.flows.fig_entered` | دخلوا | Entered |
+| `automation.flows.fig_goal` | وصلوا للهدف | Reached the goal |
+| `automation.flows.fig_booked` | حجزوا | Booked |
+| `automation.flows.fig_money` | فلوس بعد الـ flow | Money after the flow |
+| `automation.flows.fig_money_tip` | مدفوعات الناس دول خلال 120 يوم من دخولهم؛ ومش دليل إن الـ flow هو السبب. | Payments by these people within 120 days of entering; not proof the flow caused them. |
+| `automation.flows.fig_cost` | التكلفة | Cost |
+| `automation.flows.fig_cost_tip` | تقدير من أسعار Meta، وبيتبدّل بسعر Meta نفسه أول ما يوصل. | Estimated from Meta's prices, replaced by Meta's own price when it arrives. |
+| `automation.flows.fig_saved` | اتوفّر بالشباك المجاني | Saved by the free window |
+| `automation.flows.fig_saved_tip` | {} رسالة اتبعتت ببلاش جوه الشباك؛ ودي تكلفتهم لو كانوا رسايل خدمية. | {} messages went free inside the window; what they would have cost as utility messages. |
+| `automation.flows.no_numbers` | مفيش رسالة اتبعتت في الفترة دي لسه. | No message sent in this period yet. |
+| `automation.flows.skipped_title` | اللي اتخطّى واللي انتهى، بالسبب | Skipped and expired, by reason |
+| `automation.flows.skipped_line` | خطوة {}: {} | Step {}: {} |
+| `automation.flows.ab_title` | تجربة A/B | A/B test |
+| `automation.flows.ab_line` | {}: دخل {} · رد {} · حجز {} | {}: {} entered · {} replied · {} booked |
+| `automation.flows.inside_title` | الناس اللي جوه دلوقتي ({}) | People inside now ({}) |
+| `automation.flows.inside_empty` | مفيش حد جوه دلوقتي. | Nobody is inside now. |
+| `automation.flows.page_prev` | الصفحة اللي قبل | Previous page |
+| `automation.flows.page_next` | الصفحة اللي بعد | Next page |
+| `automation.flows.page_of` | صفحة {} من {} | Page {} of {} |
+| `automation.flows.stop_person` | وقّفيه للشخص ده | Stop for this person |
+| `automation.flows.stop_short` | وقّفي | Stop |
+| `automation.flows.stop_person_title` | توقّفي {} في "{}"؟ | Stop {} in "{}"? |
+| `automation.flows.stop_person_body` | الشخص هيخرج من الـ flow دلوقتي ومش هيوصله منه حاجة تاني. | The person leaves the flow now and gets nothing more from it. |
+| `automation.flows.stop_person_asked` | الشخص طلب نوقّف | The person asked us to stop |
+| `automation.flows.stop_person_booked` | حجز بالتليفون خلاص | Already booked by phone |
+| `automation.flows.person_stopped` | اتوقف للشخص ده | Stopped for this person |
+| `automation.flows.profile_help` | الـ flows اللي الشخص ده فيها دلوقتي واللي خلصت في آخر 90 يوم، وليه خلصت. | The flows this person is in now and those ended in the last 90 days, with why they ended. |
+| `automation.flows.profile_none` | مش في أي flow | Not in any flow |
+| `automation.flows.in_count` | في {} flow | In {} flows |
+| `automation.flows.at_step` | خطوة {} · {} | Step {} · {} |
+| `automation.flows.next_at` | الجاي {} | next {} |
+| `automation.flows.ended_line` | {}: {} · {} | {}: {} · {} |
+| `automation.flows.enter_menu` | دخّليه في flow… | Enter into a flow… |
+| `automation.flows.enter_title` | دخّلي {} في flow | Enter {} into a flow |
+| `automation.flows.enter_field` | الـ flow | Flow |
+| `automation.flows.enter_help` | الـ flows الشغالة بس. الرعاية قبل المبيعات والأولوية بيتطبقوا برضه: ممكن الدخول يتخطّى. | Only active flows. Care before sales and the priority still apply: the entry may be skipped. |
+| `automation.flows.enter_none` | مفيش flow شغال | No active flow |
+| `automation.flows.enter_pick` | اختاري flow | Choose a flow |
+| `automation.flows.enter` | دخّليه | Enter |
+| `automation.flows.entered` | دخل: أول خطوة هتشتغل خلال دقيقة | Entered: the first step runs within a minute |
+| `automation.flows.enter_tomorrow` | الحد اليومي للـ flow خلص: الشخص هيدخل بكرة | The flow's daily limit is reached: the person enters tomorrow |
+| `automation.flows.enter_skipped` | مدخلش: {} | Not entered: {} |
+| `automation.flows.tl_message` | رسالة تلقائية ({}) | Automatic message ({}) |
+| `automation.flows.tl_skipped` | رسالة "{}" اتخطّت: {} | Message of "{}" skipped: {} |
+| `automation.flows.tl_expired` | رسالة "{}" انتهى وقتها: {} | Message of "{}" expired: {} |
+| `automation.flows.tl_failed` | رسالة "{}" فشلت: {} | Message of "{}" failed: {} |
+| `automation.flows.tl_entered` | دخل الـ flow "{}" | Entered the flow "{}" |
+| `automation.flows.tl_ended` | خرج من الـ flow "{}": {} | Left the flow "{}": {} |
+| `automation.flows.condition_number_help` | رقم صحيح، مثلًا 2 زيارة أو 30 يوم. | A whole number, e.g. 2 visits or 30 days. |

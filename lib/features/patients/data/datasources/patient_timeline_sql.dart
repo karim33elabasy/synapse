@@ -94,6 +94,37 @@ abstract class PatientTimelineSql {
         "FROM ${Tables.events} WHERE event_type_key = 'message_task_outcome' "
         'AND contact_id IN ($_ids)',
       );
+      // specs/017 T026: messages sent by flows, and a run's skipped, expired and failed sends with their reason
+      // (runs are on this PC only for automation.view), and the person's entries into and exits from flows.
+      add(
+        "SELECT m.occurred_at AS at, m.id, 'changes' AS grp, 'flow_message' AS type, NULL AS branch_id, "
+        "NULL AS actor_id, json_object('flow', f.name_en, 'flow_ar', f.name_ar, 'state', m.state) AS args "
+        'FROM ${Tables.messages} m JOIN ${Tables.conversations} cv ON cv.id = m.conversation_id '
+        'LEFT JOIN ${Tables.flowRuns} r ON r.id = m.run_id LEFT JOIN ${Tables.flows} f ON f.id = r.flow_id '
+        'WHERE m.run_id IS NOT NULL AND m.deleted_at IS NULL AND cv.contact_id IN ($_ids)',
+      );
+      add(
+        "SELECT json_extract(j.value, '\$.at') AS at, r.id || ':' || j.key AS id, 'changes' AS grp, "
+        "'flow_skipped' AS type, NULL AS branch_id, NULL AS actor_id, json_object('flow', f.name_en, "
+        "'flow_ar', f.name_ar, 'result', json_extract(j.value, '\$.result'), "
+        "'reason', json_extract(j.value, '\$.reason')) AS args "
+        'FROM ${Tables.flowRuns} r JOIN ${Tables.flows} f ON f.id = r.flow_id, json_each(r.send_log) j '
+        'WHERE r.is_test = 0 AND r.contact_id IN ($_ids)',
+      );
+      add(
+        "SELECT r.entered_at AS at, r.id || ':in' AS id, 'changes' AS grp, 'flow_entered' AS type, "
+        "NULL AS branch_id, NULL AS actor_id, json_object('flow', f.name_en, 'flow_ar', f.name_ar) AS args "
+        'FROM ${Tables.flowRuns} r JOIN ${Tables.flows} f ON f.id = r.flow_id '
+        "WHERE r.is_test = 0 AND COALESCE(r.end_reason, '') NOT IN ('care_first', 'lower_priority') "
+        'AND r.contact_id IN ($_ids)',
+      );
+      add(
+        "SELECT r.ended_at AS at, r.id || ':out' AS id, 'changes' AS grp, 'flow_ended' AS type, "
+        "NULL AS branch_id, NULL AS actor_id, json_object('flow', f.name_en, 'flow_ar', f.name_ar, "
+        "'reason', COALESCE(r.end_reason, r.status)) AS args "
+        'FROM ${Tables.flowRuns} r JOIN ${Tables.flows} f ON f.id = r.flow_id '
+        'WHERE r.is_test = 0 AND r.ended_at IS NOT NULL AND r.contact_id IN ($_ids)',
+      );
       add(
         "SELECT created_at AS at, id, 'changes' AS grp, 'consent' AS type, NULL AS branch_id, "
         'created_by AS actor_id, json_object(\'from\', from_status, \'to\', to_status) AS args '

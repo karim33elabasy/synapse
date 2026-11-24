@@ -41,6 +41,7 @@ import 'package:synapse/features/patients/presentation/widgets/merge_patients_di
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_consent_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_details_section.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_flows_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_header.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_messages_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_payer_section.dart';
@@ -371,6 +372,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
             PatientDoNotMessageSection(canEdit: widget.canEditAlerts),
             const CameFromSection(),
             PatientJourneysSection(contactId: p.id, canEdit: widget.canEditAlerts),
+            PatientFlowsSection(personName: p.fullName),
             PatientDiagnosesSection(contactId: p.id),
             PatientMoneySection(contactId: p.id),
             PatientPayerSection(

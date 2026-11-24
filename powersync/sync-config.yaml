@@ -138,7 +138,7 @@ streams:
     with:
       auto_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'automation.view' = 1
     queries:
-      - SELECT id, org_id, flow_id, version_id, contact_id, identity_id, status, kind, priority, current_step_id, next_at, waiting_for, subject_kind, subject_id, subject_at, split_side, is_test, test_log, entered_at, ended_at, end_reason, entered_by, entered_by_ref, created_at, updated_at, server_received_at FROM flow_runs WHERE org_id IN auto_org AND is_recent
+      - SELECT id, org_id, flow_id, version_id, contact_id, identity_id, status, kind, priority, current_step_id, next_at, waiting_for, subject_kind, subject_id, subject_at, split_side, is_test, test_log, send_log, entered_at, ended_at, end_reason, entered_by, entered_by_ref, created_at, updated_at, server_received_at FROM flow_runs WHERE org_id IN auto_org AND is_recent
       - SELECT id, org_id, flow_id, version_id, step_id, day, split_side, entered, sent, delivered, read, replied, failed, skipped, expired, booked, paid_minor, cost_usd_micro, free_count, created_at, updated_at, server_received_at FROM flow_step_stats WHERE org_id IN auto_org
 
   # Slice 008: the renewal contact. Global, the same for every signed-in PC. Download only.

@@ -1463,8 +1463,52 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 - **Owner steps.** Apply M4. Deploy `wa-templates` (JWT on) and the new `wa-send`. Subscribe each clinic's app to the
   three template fields (`docs/whatsapp-setup.md` step 10).
 
+**Phase 4 (US1, flows).**
+
+- `20261220100350_engine_flows.sql` (written 2026-11-24, **not applied**; its only drops are the unique index
+  `flow_runs_live_flow_key`, replaced in the same transaction by two narrower ones, and `drop trigger if exists
+  payments_engine` before creating it; nothing is deleted). New column `flow_runs.send_log` (jsonb array: the run's
+  last 30 skipped, expired and failed sends with their reason; synced in the `automation` stream) written by
+  `_engine_run_log`, called from `_engine_dispatch` and `engine_send_result` (anchor patches; a test run writes the same
+  lines into `test_log`). Test runs never touch the real person (decision 5): the live-run uniqueness per flow is split
+  into `flow_runs_live_flow_real_key` and `flow_runs_live_flow_test_key`, and `engine_enter`'s `already_inside` ignores
+  test runs; a test send's conversation is made for the test number with no person; Meta's 131049 / 131050 / 131026
+  marks are not written for a test send; `engine_condition`'s `replied` and `button` also read the conversation the
+  run's own messages went to (so a test follows its buttons). New server-only `engine_test_flow(member, flow, version,
+  contact)` (a version of the flow and a test number required; an earlier live test of the flow ends `test_replaced`;
+  then `engine_enter(..., is_test => true)`; first `test_log` line `started` with the number) and member RPC
+  `engine_stop_test(run)` (`automation.manage`, test runs only). Money "after the flow" (decision 9): trigger
+  `payments_engine` after insert on `payments` adds `amount_minor` of a payment, deposit or refund to
+  `flow_step_stats.paid_minor` of every real run the person entered in the 120 days before (skipped entries excluded),
+  on the version's first step and the day of entry; an error there never stops a payment. Anchors raise unless found
+  once; a function already patched is skipped. The anchor part ran in a rolled-back transaction on dev with every
+  patch checked (`DRY_RUN_PART1_OK`); the functional dry run of the new functions and the trigger (a test run, its
+  one-minute wait and "would do" line, two tests in a row, `paid_minor` after a deposit) is written but did not run
+  (the SQL tool's confirmation got no answer): run it before applying.
+- **Edge Function `flow-send`** (verify_jwt off; deployed 2026-11-24, version 1): header `x-engine-secret` checked with
+  `engine_secret_ok` through the service role; body `{}` (all clinics) or `{ "org_id" }` (runs `engine_run_clinic`
+  first); until no work or 110 s: `engine_claim_sends(org, 200)` → `engine_render` (the guards again; a send that may
+  not go is routed by `_engine_dispatch(send, 'send')`) → token from `wa_token_for` → `POST /<phone_number_id>/messages`
+  (a template with named parameters and quick-reply payloads `run:<id>:<choice>`, interactive reply buttons, or text;
+  at most 20 a second per number) → `engine_send_result(send, provider_id, 'meta_<code>' | null, null)`. Each send is
+  handled once per call; a network error puts it back for 2 minutes. Answers `{ sent, skipped, waiting, failed }`;
+  errors are codes. Shared code `supabase/functions/_shared/engine_send.ts` (`runSends`, `runClinic`) for
+  `wa-templates test_flow` and the instant path of T029.
+- **`wa-templates test_flow`** (written, not deployed): `automation.manage`; a test number; `engine_test_flow`; then
+  the clinic's sends at once (15 s); answers `{ run_id, to }`. Errors `no_test_number`, `not_found`, `invalid_input`,
+  `not_allowed`.
+- **App:** the Automation shell (`/automation/flows`, `/automation/messages`), the flow editor (`/automation/flows/:id`)
+  and the flow screen (`/automation/flows/:id/numbers`). Online member RPCs: `engine_enter` (by hand),
+  `engine_stop_run` (with a reason), `migrate_runs`, `engine_stop_test`. Flows, versions and steps are written offline
+  through `merge_row`; the emergency stop writes `audit_log` `flow_emergency_stop` in the same local transaction.
+- **Owner steps.** Run the functional dry run, then apply `20261220100350_engine_flows.sql`; deploy `wa-templates`
+  (JWT on, with `_shared/engine_send.ts`) and `powersync/sync-config.yaml` (`flow_runs.send_log`, only after the
+  migration). Set `platform_settings.engine_functions_url` so `growth_tick` calls `flow-send`. Put the clinic's test
+  number in `messaging_settings.test_numbers` (Settings › Messaging rules comes with T031).
+
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |
 | 2026-11-24 | 017 | US2: M4 `…100300_engine_ingest` written (not applied); `wa-templates` written; `wa-send` reply sends interactive buttons |
 | 2026-11-24 | 017 | M1–M3 applied to dev (M2 in four parts: `engine_rules_1`…`engine_rules_4`, same SQL as the file). pgTAP on dev: `017_engine` 58/58, `016_growth` 30/30. Advisors: no new findings beyond the intended server-only tables and member RPCs. `engine_functions_url` not set yet (set once `flow-send` is deployed) |
+| 2026-11-24 | 017 | US1: `flow-send` deployed (verify_jwt off); `…100350_engine_flows` written (not applied); `wa-templates test_flow` written (deploy after the migration); flows list, editor, test sheet, flow screen, the profile's Flows section |

@@ -240,6 +240,7 @@ const List<Table> engineTables = <Table>[
       Column.text(FlowRunsCols.splitSide),
       Column.integer(FlowRunsCols.isTest),
       Column.text(FlowRunsCols.testLog),
+      Column.text(FlowRunsCols.sendLog),
       Column.text(FlowRunsCols.enteredAt),
       Column.text(FlowRunsCols.endedAt),
       Column.text(FlowRunsCols.endReason),

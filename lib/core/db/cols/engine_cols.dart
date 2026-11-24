@@ -175,6 +175,9 @@ abstract class FlowRunsCols {
   static const String splitSide = 'split_side';
   static const String isTest = 'is_test';
   static const String testLog = 'test_log';
+
+  /// The run's skipped, expired and failed sends with their reason (last 30), for the profile's timeline.
+  static const String sendLog = 'send_log';
   static const String enteredAt = 'entered_at';
   static const String endedAt = 'ended_at';
   static const String endReason = 'end_reason';

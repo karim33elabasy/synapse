@@ -15,6 +15,70 @@
     "female": "اختاري العيادة اللي هتدخليها",
     "male": "اختار العيادة اللي هتدخلها"
   },
+  "automation.flows.activate": {
+    "female": "فعّليه",
+    "male": "فعّله"
+  },
+  "automation.flows.archive_people": {
+    "female": "فيه ناس جوه: وقّفيهم أو استني قبل الأرشفة",
+    "male": "فيه ناس جوه: وقّفهم أو استنى قبل الأرشفة"
+  },
+  "automation.flows.daily_cap_help": {
+    "female": "فوق الرقم ده الباقيين بيدخلوا تاني يوم بالترتيب (من 1 لـ 5000؛ والافتراضي 200).",
+    "male": "فوق الرقم ده الباقيين بيدخلوا تاني يوم بالترتيب (من 1 لـ 5000؛ والعادي 200)."
+  },
+  "automation.flows.delete_step_title": {
+    "female": "تمسحي خطوة {} \"{}\"؟",
+    "male": "تمسح خطوة {} \"{}\"؟"
+  },
+  "automation.flows.empty_body": {
+    "female": "ابدئي بـ flow جديد: ضيفي رسالة وانتظار ورسالة تانية، وبعدين جرّبيه على رقمك.",
+    "male": "ابدأ بـ flow جديد: ضيف رسالة وانتظار ورسالة تانية، وبعدين جرّبه على رقمك."
+  },
+  "automation.flows.goto_target": {
+    "female": "روحي لـ flow",
+    "male": "روح لـ flow"
+  },
+  "automation.flows.leave_body": {
+    "female": "الخطوات اللي غيّرتيها في الشاشة دي هتضيع.",
+    "male": "الخطوات اللي غيّرتها في الشاشة دي هتضيع."
+  },
+  "automation.flows.priority_desc": {
+    "female": "من 1 لـ 10، والافتراضي 5. الأعلى بيحل محل flow من نفس النوع الشخص فيه.",
+    "male": "من 1 لـ 10، والعادي 5. الأعلى بيحل محل flow من نفس النوع الشخص فيه."
+  },
+  "automation.flows.problem_refused": {
+    "female": "التفعيل اترفض: افتحيه عشان تعرفي السبب",
+    "male": "التفعيل اترفض: افتحه عشان تعرف السبب"
+  },
+  "automation.flows.save_blocked": {
+    "female": "صلّحي المشاكل اللي عليها \"لازم يتصلح\" الأول: الـ flow الشغال مش بيتغير وفيه مشاكل كده",
+    "male": "صلّح المشاكل اللي عليها \"لازم يتصلح\" الأول: الـ flow الشغال مش بيتغير وفيه مشاكل كده"
+  },
+  "automation.flows.stop_person": {
+    "female": "وقّفيه للشخص ده",
+    "male": "وقّفه للشخص ده"
+  },
+  "automation.flows.stop_person_title": {
+    "female": "توقّفي {} في \"{}\"؟",
+    "male": "توقّف {} في \"{}\"؟"
+  },
+  "automation.flows.stop_short": {
+    "female": "وقّفي",
+    "male": "وقّف"
+  },
+  "automation.flows.test": {
+    "female": "جرّبيه على رقمي",
+    "male": "جرّبه على رقمي"
+  },
+  "automation.flows.test_stop": {
+    "female": "وقّفي التجربة",
+    "male": "وقّف التجربة"
+  },
+  "automation.flows.wait_then_time": {
+    "female": "وبعدين استني لحد ساعة معينة",
+    "male": "وبعدين استنى لحد ساعة معينة"
+  },
   "automation.messages.add_button": {
     "female": "زوّدي زرار",
     "male": "زوّد زرار"

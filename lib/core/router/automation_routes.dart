@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,60 +7,127 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/config/presentation/feature_gate.dart';
 import 'package:synapse/core/router/app_routes.dart';
-import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/utils/services_locator.dart';
-import 'package:synapse/core/widgets/app_icon_button.dart';
-import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
+import 'package:synapse/features/automation/presentation/automation_screen.dart';
+import 'package:synapse/features/automation/presentation/flows/flow_editor_screen.dart';
+import 'package:synapse/features/automation/presentation/flows/flow_numbers_screen.dart';
+import 'package:synapse/features/automation/presentation/flows/flows_list.dart';
+import 'package:synapse/features/automation/presentation/flows/manager/flow_editor_cubit.dart';
+import 'package:synapse/features/automation/presentation/flows/manager/flow_numbers_cubit.dart';
+import 'package:synapse/features/automation/presentation/flows/manager/flows_cubit.dart';
 import 'package:synapse/features/automation/presentation/messages/manager/messages_cubit.dart';
 import 'package:synapse/features/automation/presentation/messages/messages_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 
-/// Automation (specs/017), behind the `engine` switch and `automation.view`. Part of the composition root: it
-/// reads `getIt`. Today: Messages (`/automation/messages`, US2); the tabs and the rail entry come with T021.
+/// Automation (specs/017), behind the `engine` switch and `automation.view`: the tabs Flows and Messages (each in
+/// the URL), a flow's editor and its screen of numbers. Part of the composition root: it reads `getIt`.
 List<RouteBase> automationRoutes({
   required bool lock,
   required Page<void> Function(GoRouterState state, Widget child) page,
   required bool Function(BuildContext context, Permission p) can,
   required CurrentMember? Function(BuildContext context) member,
 }) {
+  /// The route's page, or "not found" for a member without automation.view (or before the engine is set up).
+  Page<void> gated(BuildContext c, GoRouterState s, Widget Function(BuildContext ctx) build) {
+    if ((lock && !can(c, Permission.automationView)) ||
+        !getIt.isRegistered<WatchTemplatesUsecase>() ||
+        !getIt.isRegistered<WatchFlowsUsecase>()) {
+      return page(s, const NotFoundScreen());
+    }
+    final ValueListenable<AppConfig> config = getIt.isRegistered<AppConfigWatcher>()
+        ? getIt<AppConfigWatcher>()
+        : ValueNotifier<AppConfig>(const AppConfig());
+    return page(
+      s,
+      FeatureGate(
+        config: config,
+        feature: AppConfig.engine,
+        child: Builder(builder: build),
+      ),
+    );
+  }
+
   return <RouteBase>[
+    GoRoute(path: AppRoutes.automation, redirect: (_, _) => AppRoutes.automationFlows),
+    GoRoute(
+      path: AppRoutes.automationFlows,
+      pageBuilder: (BuildContext c, GoRouterState s) => gated(
+        c,
+        s,
+        (BuildContext ctx) => AutomationScreen(
+          tab: AutomationTab.flows,
+          child: BlocProvider<FlowsCubit>(
+            create: (BuildContext x) => FlowsCubit(
+              member: lock ? member(x) : null,
+              watchFlowsUsecase: getIt(),
+              saveFlowSettingsUsecase: getIt(),
+              setFlowStateUsecase: getIt(),
+              duplicateFlowUsecase: getIt(),
+            )..start(),
+            child: const FlowsList(),
+          ),
+        ),
+      ),
+    ),
     GoRoute(
       path: AppRoutes.automationMessages,
+      pageBuilder: (BuildContext c, GoRouterState s) => gated(
+        c,
+        s,
+        (BuildContext ctx) => AutomationScreen(
+          tab: AutomationTab.messages,
+          child: BlocProvider<MessagesCubit>(
+            create: (BuildContext x) => MessagesCubit(
+              member: lock ? member(x) : null,
+              watchTemplatesUsecase: getIt(),
+              watchTemplatesContextUsecase: getIt(),
+              saveTemplateUsecase: getIt(),
+              submitTemplateUsecase: getIt(),
+              refreshTemplatesUsecase: getIt(),
+              deleteTemplateUsecase: getIt(),
+            )..start(),
+            child: const MessagesScreen(),
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.automationFlowNumbersPattern,
       pageBuilder: (BuildContext c, GoRouterState s) {
-        if ((lock && !can(c, Permission.automationView)) ||
-            !getIt.isRegistered<WatchTemplatesUsecase>()) {
-          return page(s, const NotFoundScreen());
-        }
-        final ValueListenable<AppConfig> config = getIt.isRegistered<AppConfigWatcher>()
-            ? getIt<AppConfigWatcher>()
-            : ValueNotifier<AppConfig>(const AppConfig());
-        return page(
+        final String id = s.pathParameters['flowId'] ?? '';
+        return gated(
+          c,
           s,
-          FeatureGate(
-            config: config,
-            feature: AppConfig.engine,
-            child: BlocProvider<MessagesCubit>(
-              create: (BuildContext ctx) => MessagesCubit(
-                member: lock ? member(ctx) : null,
-                watchTemplatesUsecase: getIt(),
-                watchTemplatesContextUsecase: getIt(),
-                saveTemplateUsecase: getIt(),
-                submitTemplateUsecase: getIt(),
-                refreshTemplatesUsecase: getIt(),
-                deleteTemplateUsecase: getIt(),
-              )..start(),
-              child: Builder(
-                builder: (BuildContext ctx) => MessagesScreen(
-                  leading: AppIconButton(
-                    key: const ValueKey<String>('back_from_messages'),
-                    icon: AppIcons.back(ctx),
-                    tooltip: CommonStrings.back.tr(),
-                    onPressed: () => ctx.canPop() ? ctx.pop() : ctx.go(AppRoutes.inbox),
-                  ),
-                ),
-              ),
-            ),
+          (BuildContext ctx) => BlocProvider<FlowNumbersCubit>(
+            key: ValueKey<String>('numbers_$id'),
+            create: (BuildContext x) => FlowNumbersCubit(
+              flowId: id,
+              member: lock ? member(x) : null,
+              watchFlowNumbersUsecase: getIt(),
+              stopFlowRunUsecase: getIt(),
+            )..start(),
+            child: FlowNumbersScreen(flowId: id),
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.automationFlowPattern,
+      pageBuilder: (BuildContext c, GoRouterState s) {
+        final String id = s.pathParameters['flowId'] ?? '';
+        return gated(
+          c,
+          s,
+          (BuildContext ctx) => BlocProvider<FlowEditorCubit>(
+            key: ValueKey<String>('editor_$id'),
+            create: (BuildContext x) => FlowEditorCubit(
+              flowId: id,
+              member: lock ? member(x) : null,
+              uc: getIt<FlowEditorUsecases>(),
+            )..start(),
+            child: const FlowEditorScreen(),
           ),
         );
       },

@@ -151,8 +151,17 @@ abstract class AppRoutes {
   /// One conversation of the Inbox (ids only, never a number or a name).
   static String inboxOf(String conversationId) => '/inbox/$conversationId';
 
-  /// Automation (specs/017). The tabs of `/automation` come with its shell (T021); Messages first (US2).
+  /// Automation (specs/017): `/automation` opens the Flows tab; each tab is in the URL.
+  static const String automation = '/automation';
+  static const String automationFlows = '/automation/flows';
   static const String automationMessages = '/automation/messages';
+  static const String automationFlowPattern = '/automation/flows/:flowId';
+  static const String automationFlowNumbersPattern = '/automation/flows/:flowId/numbers';
+
+  /// A flow's editor, and its screen of numbers.
+  static String automationFlow(String flowId) => '/automation/flows/$flowId';
+
+  static String automationFlowNumbers(String flowId) => '/automation/flows/$flowId/numbers';
 
   static String soon(String section) => '/coming-soon/$section';
 

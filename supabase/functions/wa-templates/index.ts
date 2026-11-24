@@ -1,9 +1,11 @@
 // wa-templates: a clinic's WhatsApp message templates at Meta, as the signed-in member (specs/017 US2, T015).
 // Actions: submit, refresh, delete (automation.manage / automation.view), send_template (inbox.reply: the Inbox's
-// template send when the reply window is closed, FR-023), test_flow (automation.manage; finished by T024).
+// template send when the reply window is closed, FR-023), test_flow (automation.manage: a test run of a flow on the
+// clinic's test numbers, T024).
 // Tokens come from Vault through wa_token_for and never leave the server; errors are { "code": "<code>" } only.
 // Meta names are <key>_v<version> (research R2); parameters are named (R1, R4).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { runClinic } from "../_shared/engine_send.ts";
 
 const GRAPH = `https://graph.facebook.com/${Deno.env.get("GRAPH_VERSION") ?? "v26.0"}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -362,7 +364,9 @@ async function sendTemplate(ctx: Ctx) {
   return json(200, { id: clientId, state: "sent" });
 }
 
-// test_flow: checks only until T024 starts the test run (R16, decision 5).
+// test_flow (T024, R16, decision 5): a test run of a version of the flow on a real person's details, sent only to the
+// clinic's test numbers, with one-minute waits and "would do" lines instead of tags, stages, tasks and scores. The run
+// starts at once and its first messages leave before the answer; growth_tick sends the rest.
 async function testFlow(ctx: Ctx) {
   const flowId = String(ctx.body.flow_id ?? "");
   const versionId = String(ctx.body.version_id ?? "");
@@ -370,10 +374,24 @@ async function testFlow(ctx: Ctx) {
   if (!UUID.test(flowId) || !UUID.test(versionId) || !UUID.test(contactId)) return fail(400, "invalid_input");
   const { data: flow } = await ctx.caller.from("flows").select("id, org_id").eq("id", flowId).maybeSingle();
   if (!flow) return fail(404, "not_found");
-  if (!(await memberWith(ctx.caller, flow.org_id as string, "automation.manage"))) return fail(403, "not_allowed");
+  const member = await memberWith(ctx.caller, flow.org_id as string, "automation.manage");
+  if (!member) return fail(403, "not_allowed");
   const { data: settings } = await ctx.admin.from("messaging_settings").select("test_numbers")
     .eq("org_id", flow.org_id).maybeSingle();
   const numbers = String(settings?.test_numbers ?? "").split(",").map((x) => x.trim()).filter((x) => x);
   if (!numbers.length) return fail(409, "no_test_number");
-  return fail(501, "not_ready_yet");
+  const { data: started, error } = await ctx.admin.rpc("engine_test_flow", {
+    p_member: member, p_flow: flowId, p_version: versionId, p_contact: contactId,
+  });
+  if (error) {
+    const code = dbCode(error);
+    return fail(code === "no_test_number" ? 409 : code === "not_found" ? 404 : 400, code);
+  }
+  const runId = String((started as { run_id?: string } | null)?.run_id ?? "");
+  try {
+    await runClinic(ctx.admin, flow.org_id as string, 15_000);
+  } catch {
+    // The run has started; growth_tick sends what is left within the minute.
+  }
+  return json(200, { run_id: runId, to: numbers[0] });
 }

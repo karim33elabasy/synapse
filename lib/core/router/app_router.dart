@@ -59,6 +59,8 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/audit/presentation/audit_screen.dart';
 import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
+import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
+import 'package:synapse/features/automation/presentation/flows/flow_problem_count.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
@@ -165,6 +167,7 @@ import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_flows_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_messages_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_reach_cubit.dart';
@@ -410,6 +413,7 @@ abstract class AppRouter {
                       registration: registration,
                       openConflicts: lock ? _openConflicts() : null,
                       inboxWaiting: lock ? _inboxWaiting() : null,
+                      automationProblems: lock ? _automationProblems() : null,
                       userName: lock ? _userName(context) : null,
                       onLock: lock
                           ? () => context.read<SessionBloc>().add(const LockRequested())
@@ -812,32 +816,39 @@ abstract class AppRouter {
                       ),
                     ],
                     child: _patientGrowth(
-                      child: _patientMessages(
+                      child: _patientFlows(
                         s.pathParameters['id'] ?? '',
-                        show: (BuildContext c) => !lock || _can(c, Permission.inboxView),
-                        reply: (BuildContext c) => !lock || _can(c, Permission.inboxReply),
-                        child: Builder(
-                          builder: (BuildContext c) => PatientProfileScreen(
-                            key: ValueKey<String>(s.pathParameters['id'] ?? ''),
-                            patientId: s.pathParameters['id'] ?? '',
-                            canSeeAlerts: _can(c, Permission.patientsAlertsView),
-                            canEditAlerts: _can(c, Permission.patientsEdit),
-                            canTag:
-                                _can(c, Permission.patientsEdit) || _can(c, Permission.tagsManage),
-                            canMerge: _can(c, Permission.patientsMerge),
-                            canCreate: _can(c, Permission.patientsCreate),
-                            canManagePayers: _can(c, Permission.settingsClinic),
-                            payerKinds: <PayerKind>[
-                              for (final String k
-                                  in getIt<ClinicRulesWatcher>().current.patients.payerKinds)
-                                ?PayerKind.fromValue(k),
-                            ],
-                            canViewAudit: _can(c, Permission.adminViewAuditLog),
-                            recheckMonths:
-                                getIt<ClinicRulesWatcher>().current.patients.pregnancyRecheckMonths,
-                            hijri: getIt<ClinicRulesWatcher>().current.patients.hijri,
-                            idPolicy: _nationalIdPolicy(c),
-                            mergedFromCode: s.uri.queryParameters['from'],
+                        lock: lock,
+                        child: _patientMessages(
+                          s.pathParameters['id'] ?? '',
+                          show: (BuildContext c) => !lock || _can(c, Permission.inboxView),
+                          reply: (BuildContext c) => !lock || _can(c, Permission.inboxReply),
+                          child: Builder(
+                            builder: (BuildContext c) => PatientProfileScreen(
+                              key: ValueKey<String>(s.pathParameters['id'] ?? ''),
+                              patientId: s.pathParameters['id'] ?? '',
+                              canSeeAlerts: _can(c, Permission.patientsAlertsView),
+                              canEditAlerts: _can(c, Permission.patientsEdit),
+                              canTag:
+                                  _can(c, Permission.patientsEdit) ||
+                                  _can(c, Permission.tagsManage),
+                              canMerge: _can(c, Permission.patientsMerge),
+                              canCreate: _can(c, Permission.patientsCreate),
+                              canManagePayers: _can(c, Permission.settingsClinic),
+                              payerKinds: <PayerKind>[
+                                for (final String k
+                                    in getIt<ClinicRulesWatcher>().current.patients.payerKinds)
+                                  ?PayerKind.fromValue(k),
+                              ],
+                              canViewAudit: _can(c, Permission.adminViewAuditLog),
+                              recheckMonths: getIt<ClinicRulesWatcher>()
+                                  .current
+                                  .patients
+                                  .pregnancyRecheckMonths,
+                              hijri: getIt<ClinicRulesWatcher>().current.patients.hijri,
+                              idPolicy: _nationalIdPolicy(c),
+                              mergedFromCode: s.uri.queryParameters['from'],
+                            ),
                           ),
                         ),
                       ),
@@ -1778,6 +1789,30 @@ abstract class AppRouter {
     );
   }
 
+  /// The profile's "Flows" section (specs/017 T026): runs for `automation.view`, else the count.
+  static Widget _patientFlows(String contactId, {required bool lock, required Widget child}) {
+    if (!getIt.isRegistered<WatchPersonFlowsUsecase>()) {
+      return child;
+    }
+    return Builder(
+      builder: (BuildContext c) => BlocProvider<PatientFlowsCubit>(
+        create: (_) => PatientFlowsCubit(
+          contactId: contactId,
+          canView: !lock || _can(c, Permission.automationView),
+          canEnter: !lock || _can(c, Permission.automationManage) || _can(c, Permission.inboxReply),
+          canStop:
+              !lock || _can(c, Permission.automationManage) || _can(c, Permission.patientsEdit),
+          watchPersonFlowsUsecase: getIt(),
+          watchOnlineUsecase: getIt(),
+          activeFlowsUsecase: getIt(),
+          enterFlowUsecase: getIt(),
+          stopFlowRunUsecase: getIt(),
+        )..start(),
+        child: child,
+      ),
+    );
+  }
+
   /// The profile's "Messages" section, for members who see the Inbox (specs/016 T028).
   static Widget _patientMessages(
     String contactId, {
@@ -1815,6 +1850,16 @@ abstract class AppRouter {
 
   static OpenConflictsCount? _conflicts;
   static InboxWaitingCount? _waiting;
+
+  static FlowProblemCount? _flowProblems;
+
+  /// The rail badge of Automation (specs/017 T021): flows that need attention.
+  static ValueListenable<int>? _automationProblems() {
+    if (!getIt.isRegistered<WatchFlowProblemCountUsecase>()) {
+      return null;
+    }
+    return _flowProblems ??= FlowProblemCount(getIt<WatchFlowProblemCountUsecase>());
+  }
 
   static ValueListenable<int>? _inboxWaiting() {
     if (!getIt.isRegistered<WatchWaitingCountUsecase>()) {
