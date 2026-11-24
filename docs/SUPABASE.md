@@ -1655,7 +1655,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 
 **Phase 9 (US7, presets; the platform side of the engine).**
 
-- `20261220100600_engine_platform.sql` (M7; **written, not applied**; no drop, delete or truncate, no anchor patch:
+- `20261220100600_engine_platform.sql` (M7; written and applied to dev 2026-11-24, pgTAP 017 103/103; `platform-admin` v4 deployed with verify_jwt off (it checks the user or the engine secret itself); no drop, delete or truncate, no anchor patch:
   only new functions). The whole file compiled on dev inside a transaction ended by a forced raise, and its preset,
   cap and reconcile functions ran there on a throwaway clinic (blueprint stored, applied twice: flows paused with
   their steps, rules and templates draft, Gulf and English text picked, tags reused, keys suffixed `_2`, the
@@ -1721,4 +1721,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | US3: `…100380_engine_rules_actions` applied to dev (pgTAP 017 79/79, 016 30/30): `set_score` and `notify` rule actions, the `notify` flow step, `rule_preview_conditions`, `engine_enter_many`; Rules tab, patients-list entry, bell notes |
 | 2026-11-24 | 017 | US5: `…100400_engine_station4` applied to dev (pgTAP 017 88/88, 016 30/30): `visit_items` events deduplicated through `engine_seen`, `engine_backfill` and the `backfill_days` replay; Next steps tab, backfill question on activation |
 | 2026-11-24 | 017 | US6: `…100450_engine_coach` applied to dev (pgTAP 017 94/94, 016 30/30): `check_flow` reads a blank task title as none; coach estimate per person (automation.manage only), fixes, explanations and suggestions; pgTAP 017 plan 94 |
-| 2026-11-24 | 017 | US7: `…100600_engine_platform` written (not applied; compiled and dry-run on dev in a rolled-back transaction): presets save/apply, spend list/cap/reconcile, prices, AI settings, engine status; `platform-admin` actions written (not deployed); six draft preset blueprints and `tool/seed_presets.py` (not loaded); app Presets tab and Save as preset; admin console Engine and spend; pgTAP 017 plan 103 |
+| 2026-11-24 | 017 | US7: `…100600_engine_platform` applied to dev (pgTAP 017 103/103, 016 30/30); platform-admin deployed verify_jwt off: presets save/apply, spend list/cap/reconcile, prices, AI settings, engine status; `platform-admin` actions written (not deployed); six draft preset blueprints and `tool/seed_presets.py` (not loaded); app Presets tab and Save as preset; admin console Engine and spend; pgTAP 017 plan 103 |
