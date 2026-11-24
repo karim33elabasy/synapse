@@ -24,6 +24,8 @@ class AutomationRemoteFailure extends Failure {
       'in_use' => AutomationStrings.msgErrInUse,
       'no_test_number' => AutomationStrings.msgErrNoTestNumber,
       'invalid_input' => AutomationStrings.msgErrInvalid,
+      'reason_required' => AutomationStrings.ruleEnterManyReasonNeeded,
+      'too_many' => AutomationStrings.ruleEnterManyCount,
       notUploaded => AutomationStrings.msgErrNotUploaded,
       _ => AutomationStrings.msgErrServer,
     };

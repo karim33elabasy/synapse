@@ -27,10 +27,10 @@ import 'package:synapse/features/automation/domain/rules/flow_rules.dart';
 import 'package:synapse/features/automation/presentation/flows/manager/flows_cubit.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/flow_labels.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/flow_settings_sheet.dart';
-import 'package:synapse/features/automation/presentation/messages/widgets/template_labels.dart';
 
 /// Automation › Flows (ui-contract "Flows list"): kind, priority, name, state with a problem mark, people inside,
-/// entered, booked and cost in 30 days (estimate); Open, Pause/Resume, Duplicate, Archive; **+ New flow**.
+/// entered and booked in 30 days (no spend: decision 2 keeps it to Settings and the admin console); Open,
+/// Pause/Resume, Duplicate, Archive; **+ New flow**.
 class FlowsList extends StatelessWidget {
   const FlowsList({super.key});
 
@@ -191,16 +191,6 @@ class FlowsList extends StatelessWidget {
         label: AutomationStrings.flowColBooked.tr(),
         endAligned: true,
         cell: (_, FlowEntity f) => number(f.booked30),
-      ),
-      AppTableColumn<FlowEntity>(
-        label: AutomationStrings.flowColCost.tr(),
-        endAligned: true,
-        cell: (_, FlowEntity f) => Text(
-          AutomationStrings.flowCostEstimate.tr(
-            args: <String>[TemplateLabels.usd(f.cost30UsdMicro)],
-          ),
-          style: t.numeric(t.body),
-        ),
       ),
       if (cubit.canManage)
         AppTableColumn<FlowEntity>(

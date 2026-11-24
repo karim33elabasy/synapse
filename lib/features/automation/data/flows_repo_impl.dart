@@ -12,8 +12,10 @@ import 'package:synapse/features/automation/domain/entities/flow.dart';
 import 'package:synapse/features/automation/domain/entities/flow_editor_data.dart';
 import 'package:synapse/features/automation/domain/entities/flow_numbers.dart';
 import 'package:synapse/features/automation/domain/entities/flow_run.dart';
+import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/failures/automation_failures.dart';
 import 'package:synapse/features/automation/domain/params/flow_params.dart';
+import 'package:synapse/features/automation/domain/params/rule_params.dart';
 import 'package:synapse/features/automation/domain/repo/flows_repo.dart';
 
 class FlowsRepoImpl with RepoExecutor implements FlowsRepo {
@@ -153,4 +155,35 @@ class FlowsRepoImpl with RepoExecutor implements FlowsRepo {
       map: params.map,
     ),
   );
+
+  @override
+  Future<Either<Failure, EnterManyResult>> enterMany({required EnterFlowManyParams params}) =>
+      execute(() async {
+        final Map<String, Object?> r = await (await _online()).enterMany(
+          memberId: identity.memberId,
+          flowId: params.flowId,
+          contactIds: params.contactIds,
+          reason: params.reason,
+        );
+        int n(Object? v) => v is num ? v.toInt() : 0;
+        return EnterManyResult(
+          entered: n(r['entered']),
+          waiting: n(r['waiting']),
+          skipped: n(r['skipped']),
+        );
+      });
+
+  @override
+  Future<Either<Failure, EntryPreview>> preview({required String flowId}) => execute(
+    () async => EntryPreview.fromJson(
+      await (await _online()).flowPreview(memberId: identity.memberId, flowId: flowId),
+      nowKey: 'inside_now',
+    ),
+  );
+
+  @override
+  Stream<Either<Failure, List<EngineNote>>> watchNotes({
+    required String memberId,
+    required DateTime since,
+  }) => executeStream(() => runs.watchNotes(memberId, since));
 }

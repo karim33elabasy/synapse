@@ -7,9 +7,9 @@ import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/automation/domain/failures/automation_failures.dart';
 
-/// The online part of flows, with the working member's own session: `wa-templates test_flow` and the database
-/// functions the server contract gives members (`engine_enter`, `engine_stop_run`, `engine_stop_test`,
-/// `migrate_runs`). Every method throws; no connection or a 20-second wait reads as [NeedsInternetException].
+/// The online part of flows and rules, with the working member's own session: `wa-templates test_flow` and the
+/// database functions the server contract gives members (`engine_enter`, `engine_enter_many`, `engine_stop_run`,
+/// `engine_stop_test`, `migrate_runs`, `flow_preview`, `rule_preview_conditions`). Every method throws; no connection or a 20-second wait reads as [NeedsInternetException].
 abstract class FlowsRemote {
   Future<String> testFlow({
     required String memberId,
@@ -35,6 +35,25 @@ abstract class FlowsRemote {
     required String fromVersionId,
     required String toVersionId,
     required Map<String, String> map,
+  });
+
+  /// `engine_enter_many`: `{entered, waiting, skipped, reasons}`.
+  Future<Map<String, Object?>> enterMany({
+    required String memberId,
+    required String flowId,
+    required List<String> contactIds,
+    required String reason,
+  });
+
+  /// `flow_preview`: `{inside_now, last_30, whatsapp}`.
+  Future<Map<String, Object?>> flowPreview({required String memberId, required String flowId});
+
+  /// `rule_preview_conditions`: `{now, last_30, whatsapp}`.
+  Future<Map<String, Object?>> rulePreview({
+    required String memberId,
+    required String orgId,
+    required Map<String, Object?> conditions,
+    String? ruleId,
   });
 }
 
@@ -170,4 +189,42 @@ class SupabaseFlowsRemote implements FlowsRemote {
     });
     return n is num ? n.toInt() : 0;
   }
+
+  static Map<String, Object?> _map(Object? r) => r is Map
+      ? <String, Object?>{for (final MapEntry<dynamic, dynamic> e in r.entries) '${e.key}': e.value}
+      : <String, Object?>{};
+
+  @override
+  Future<Map<String, Object?>> enterMany({
+    required String memberId,
+    required String flowId,
+    required List<String> contactIds,
+    required String reason,
+  }) async => _map(
+    await _rpc(memberId, 'engine_enter_many', <String, Object?>{
+      'p_flow': flowId,
+      'p_contacts': contactIds,
+      'p_reason': reason.trim().isEmpty ? null : reason.trim(),
+    }),
+  );
+
+  @override
+  Future<Map<String, Object?>> flowPreview({
+    required String memberId,
+    required String flowId,
+  }) async => _map(await _rpc(memberId, 'flow_preview', <String, Object?>{'p_flow': flowId}));
+
+  @override
+  Future<Map<String, Object?>> rulePreview({
+    required String memberId,
+    required String orgId,
+    required Map<String, Object?> conditions,
+    String? ruleId,
+  }) async => _map(
+    await _rpc(memberId, 'rule_preview_conditions', <String, Object?>{
+      'p_org': orgId,
+      'p_conditions': conditions,
+      'p_rule': ruleId,
+    }),
+  );
 }

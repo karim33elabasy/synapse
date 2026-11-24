@@ -82,7 +82,16 @@ class FlowEditorScreen extends StatelessWidget {
                 : () => unawaited(openStep(context, s.graph.steps[p.stepId]!)),
           ),
       ],
-      who: null,
+      who: s.who == null
+          ? null
+          : AppCoachWho(
+              now: s.who!.now,
+              last30: s.who!.last30,
+              confirmed: s.who!.confirmed,
+              unknown: s.who!.unknown,
+              none: s.who!.none,
+              noPermission: s.who!.noPermission,
+            ),
       whoOffline: !s.online,
       suggestions: <String>[if (cubit.state.dirty) AutomationStrings.flowUnsaved.tr()],
     );

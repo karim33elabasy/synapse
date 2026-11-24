@@ -1,10 +1,11 @@
 -- specs/017 server contract, tests (few, by the owner's instruction): 1 rules, 2 runs, 3 guards, 4 AI (columns and
 -- settings of M1; extended by T053 with M6), 5 isolation. Written against M1-M3; T027 extends group 3 (fallbacks,
--- Meta's codes, replies; needs 20261220100370_engine_safety), T041 and T053 extend it.
+-- Meta's codes, replies; needs 20261220100370_engine_safety), T036 extends group 1 (rule actions, entering by hand;
+-- needs 20261220100380_engine_rules_actions), T041 and T053 extend it.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). The coach cases of group 3 are the same as
 -- test/features/automation/flow_checks_test.dart (constitution IV).
 begin;
-select plan(71);
+select plan(79);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -155,6 +156,48 @@ select pg_temp.event(pg_temp.v('p4'), 'lead_created', now() - interval '5 days')
 select pg_temp.tick();
 select is((select count(*)::int from public.flow_runs where contact_id = pg_temp.v('p4')), 0,
   '1.9 an offline event whose moment passed is not acted on');
+-- The actions completed in T036 (migration 20261220100380_engine_rules_actions): set the rating, notify, and
+-- activation's checks of both; the notify step of a flow; entering a selection by hand (T035).
+insert into fx select 'role_owner', id from public.roles where org_id = pg_temp.org() and key = 'owner';
+select pg_temp.rule('rate_ready', 'tag_added', 5,
+  jsonb_build_array(jsonb_build_object('type', 'set_score', 'grade', 'hot'),
+                    jsonb_build_object('type', 'notify', 'role_id', pg_temp.v('role_owner'), 'text_en', 'Call now')),
+  jsonb_build_object('all', jsonb_build_array(jsonb_build_object('field', 'event_tag', 'op', 'in', 'value', jsonb_build_array(pg_temp.v('tag_yes'))))));
+select pg_temp.person('p6', '+201000017006');
+select public._tag(pg_temp.org(), pg_temp.v('p6'), pg_temp.v('tag_yes'), 'member', 'test', null, null);
+select pg_temp.tick();
+select is((select rating || ':' || rating_source from public.conversations where contact_id = pg_temp.v('p6')), 'hot:manual',
+  '1.10 set_score rates the latest conversation by hand');
+select ok(exists (select 1 from public.conversation_ratings where contact_id = pg_temp.v('p6') and source = 'manual'
+                   and grade = 'hot' and by_member is null and reason = 'rule:rate_ready'),
+  '1.11 the rating row is named after the rule');
+select is((select count(*)::int from public.events where contact_id = pg_temp.v('p6') and event_type_key = 'engine_notify'
+            and data ->> 'role_id' = pg_temp.v('role_owner')::text and data ->> 'text_en' = 'Call now'), 1,
+  '1.12 notify writes one bell note for the role');
+update public.rules set state = 'draft' where id = pg_temp.v('r_rate_ready');
+update public.rules set actions = '[{"type": "set_score"}]'::jsonb, state = 'active' where id = pg_temp.v('r_rate_ready');
+select is((select state || ':' || coalesce(activation_problem, '') from public.rules where id = pg_temp.v('r_rate_ready')),
+  'draft:bad_actions', '1.13 a rating without a grade is refused on activation');
+select pg_temp.flow('tell', 'care', 3, jsonb_build_array(
+  jsonb_build_object('step_key', 'n1', 'kind', 'notify', 'notify_role_id', pg_temp.v('role_owner'), 'notify_text_en', 'Arrived', 'next_key', 'e1'),
+  jsonb_build_object('step_key', 'e1', 'kind', 'end')));
+select pg_temp.person('p7', '+201000017007');
+select public.engine_enter(pg_temp.v('f_tell'), pg_temp.v('p7'), 'rule', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select is((select count(*)::int from public.events where contact_id = pg_temp.v('p7') and event_type_key = 'engine_notify'
+            and data ->> 'from_id' = pg_temp.v('f_tell')::text), 1, '1.14 a flow''s notify step writes the bell note');
+select pg_temp.person('p8', '+201000017008');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a1700000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select throws_ok(format($q$select public.engine_enter_many(%L, (select array_agg(gen_random_uuid()) from generate_series(1, 21)), null)$q$,
+                        pg_temp.v('f_race')),
+  'P0001', 'reason_required', '1.15 entering more than 20 people by hand needs a reason');
+select is((public.engine_enter_many(pg_temp.v('f_race'), array[pg_temp.v('p8')], null)) ->> 'entered', '1',
+  '1.16 a member enters a selection by hand');
+reset role;
+reset request.jwt.claims;
+select ok(exists (select 1 from public.audit_log where entity_id = pg_temp.v('f_race') and action = 'flow_entered_by_hand'),
+  '1.17 entering by hand writes one audit row');
 
 -- (2) Runs.
 select is((select status || ':' || coalesce(waiting_for, '') from pg_temp.run('race', 'p1')) ~ '^waiting:send:', true,

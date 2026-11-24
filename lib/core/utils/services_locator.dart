@@ -114,11 +114,15 @@ import 'package:synapse/features/automation/data/flows_remote.dart';
 import 'package:synapse/features/automation/data/flows_repo_impl.dart';
 import 'package:synapse/features/automation/data/local_flow_runs_datasource.dart';
 import 'package:synapse/features/automation/data/local_flows_datasource.dart';
+import 'package:synapse/features/automation/data/local_rules_datasource.dart';
 import 'package:synapse/features/automation/data/local_templates_datasource.dart';
+import 'package:synapse/features/automation/data/rules_repo_impl.dart';
 import 'package:synapse/features/automation/data/templates_repo_impl.dart';
 import 'package:synapse/features/automation/domain/repo/flows_repo.dart';
+import 'package:synapse/features/automation/domain/repo/rules_repo.dart';
 import 'package:synapse/features/automation/domain/repo/templates_repo.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
+import 'package:synapse/features/automation/domain/usecases/rule_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/billing/data/billing_remote.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
@@ -691,6 +695,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => EnterFlowUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => StopFlowRunUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => MigrateFlowRunsUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => PreviewFlowUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(
     () => FlowEditorUsecases(
       watch: getIt(),
@@ -704,8 +709,41 @@ void registerDependencies({
       watchRun: getIt(),
       searchPeople: getIt(),
       migrate: getIt(),
+      preview: getIt<PreviewFlowUsecase>(),
     ),
   );
+  // Automation › Rules (specs/017 US3): rules offline; "How many would this affect?", the coach's "who would enter"
+  // and entering a selection by hand online; the bell notes of rules and flow steps.
+  getIt.registerLazySingleton(
+    () => LocalRulesDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<RulesRepo>(
+    () => RulesRepoImpl(
+      local: getIt(),
+      db: getIt(),
+      identity: getIt(),
+      remote: SupabaseFlowsRemote(pool: getIt<MemberSessionPool>()),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchRulesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchRuleOptionsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveRuleUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SetRuleStateUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => DeleteRuleUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => PreviewRuleUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(
+    () => RulesUsecases(
+      watch: getIt(),
+      options: getIt(),
+      online: getIt(),
+      save: getIt(),
+      setState: getIt(),
+      delete: getIt(),
+      preview: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton(() => EnterFlowManyUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => WatchEngineNotesUsecase(repo: getIt()));
   // Settings › Messaging rules (specs/017 T031).
   getIt.registerLazySingleton(() => LocalMessagingRulesDatasource(db: getIt()));
   getIt.registerLazySingleton<MessagingRulesRepo>(() => MessagingRulesRepoImpl(local: getIt()));

@@ -9,6 +9,7 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/automation/domain/entities/flow.dart';
 import 'package:synapse/features/automation/domain/entities/flow_editor_data.dart';
 import 'package:synapse/features/automation/domain/entities/flow_step.dart';
+import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/flow_params.dart';
 import 'package:synapse/features/automation/domain/rules/flow_check_input.dart';
 import 'package:synapse/features/automation/domain/rules/flow_checks.dart';
@@ -27,6 +28,7 @@ class FlowEditorState extends Equatable {
     this.busy = false,
     this.failure,
     this.problems = const <FlowProblem>[],
+    this.who,
   });
 
   final FlowEditorData? data;
@@ -44,6 +46,9 @@ class FlowEditorState extends Equatable {
   final Failure? failure;
   final List<FlowProblem> problems;
 
+  /// The coach's "who would enter" (`flow_preview`), fetched when online; null until then.
+  final EntryPreview? who;
+
   bool get blocked => FlowChecks.blocks(problems);
 
   FlowEditorState copyWith({
@@ -55,6 +60,7 @@ class FlowEditorState extends Equatable {
     bool? busy,
     Failure? Function()? failure,
     List<FlowProblem>? problems,
+    EntryPreview? Function()? who,
   }) => FlowEditorState(
     data: data ?? this.data,
     graph: graph ?? this.graph,
@@ -64,6 +70,7 @@ class FlowEditorState extends Equatable {
     busy: busy ?? this.busy,
     failure: failure == null ? this.failure : failure(),
     problems: problems ?? this.problems,
+    who: who == null ? this.who : who(),
   );
 
   @override
@@ -76,6 +83,7 @@ class FlowEditorState extends Equatable {
     busy,
     failure,
     problems,
+    who,
   ];
 }
 
@@ -121,10 +129,27 @@ class FlowEditorCubit extends Cubit<FlowEditorState> {
           r.fold((_) {}, (bool on) {
             if (!isClosed) {
               emit(state.copyWith(online: on));
+              if (on && state.who == null) {
+                unawaited(_preview());
+              }
             }
           });
         }),
       );
+  }
+
+  /// Who would enter (online): inside now, entered by rules in 30 days, their WhatsApp states.
+  Future<void> _preview() async {
+    final MainUsecase<EntryPreview, String>? p = uc.preview;
+    if (p == null) {
+      return;
+    }
+    final Either<Failure, EntryPreview> r = await p(params: flowId);
+    r.fold((_) {}, (EntryPreview w) {
+      if (!isClosed) {
+        emit(state.copyWith(who: () => w));
+      }
+    });
   }
 
   static List<FlowProblem> _check(FlowEditorData d, FlowGraph g) => g.isEmpty

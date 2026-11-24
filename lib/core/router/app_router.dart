@@ -60,6 +60,8 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/audit/presentation/audit_screen.dart';
 import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
+import 'package:synapse/features/automation/domain/usecases/rule_usecases.dart';
+import 'package:synapse/features/automation/presentation/entry/flow_entry_cubit.dart';
 import 'package:synapse/features/automation/presentation/flows/flow_problem_count.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
@@ -779,6 +781,19 @@ abstract class AppRouter {
                               : null,
                         ),
                       ),
+                      // "Enter into a flow…" for the people listed (specs/017 T035).
+                      if (getIt.isRegistered<EnterFlowManyUsecase>())
+                        BlocProvider<FlowEntryCubit>(
+                          create: (BuildContext c) => FlowEntryCubit(
+                            canEnter:
+                                !lock ||
+                                _can(c, Permission.automationManage) ||
+                                _can(c, Permission.inboxReply),
+                            activeFlowsUsecase: getIt(),
+                            enterFlowManyUsecase: getIt(),
+                            watchOnlineUsecase: getIt(),
+                          )..start(),
+                        ),
                     ],
                     child: PatientsScreen(
                       registerRequest: q['new'] == '1'

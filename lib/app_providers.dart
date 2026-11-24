@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
 import 'package:synapse/core/approvals/manager/approval_alerts_bridge.dart';
@@ -23,6 +24,8 @@ import 'package:synapse/core/tts/manager/tts_cubit.dart';
 import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/automation/domain/usecases/rule_usecases.dart';
+import 'package:synapse/features/automation/presentation/engine_notes_alerts_bridge.dart';
 import 'package:synapse/features/desk/presentation/manager/duty_alerts_bridge.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_alerts_bridge.dart';
@@ -35,6 +38,7 @@ ApprovalAlertsBridge? _approvalAlerts;
 DutyAlertsBridge? _dutyAlerts;
 SummaryAlertsBridge? _summaryAlerts;
 InboxAlertsBridge? _inboxAlerts;
+EngineNotesAlertsBridge? _engineNotes;
 
 /// App-wide cubits only. Everything else is provided at its route.
 class AppProviders extends StatelessWidget {
@@ -94,6 +98,16 @@ class AppProviders extends StatelessWidget {
               raise: cubit.raise,
               clock: getIt(),
             );
+            // The notes of rules and flow steps for this member or their role (specs/017 T036).
+            unawaited(_engineNotes?.dispose());
+            _engineNotes = getIt.isRegistered<WatchEngineNotesUsecase>()
+                ? EngineNotesAlertsBridge(
+                    watchNotes: getIt(),
+                    raise: cubit.raise,
+                    clock: getIt(),
+                    lang: () => Intl.getCurrentLocale().split(RegExp('[-_]')).first,
+                  )
+                : null;
             return cubit;
           },
         ),
@@ -110,6 +124,7 @@ class AppProviders extends StatelessWidget {
               _dutyAlerts?.setMember(member);
               unawaited(_summaryAlerts?.setMember(member));
               unawaited(_inboxAlerts?.setMember(member));
+              unawaited(_engineNotes?.setMember(member));
               // An unlock or a member switch works the licence out again.
               getIt<LicenceRecheck>().trigger();
               if (member != null) {

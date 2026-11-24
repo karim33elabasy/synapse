@@ -5930,3 +5930,94 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.desk.flow_call_guide` | اتصلي بـ {}: الفلو طالب كده | Call {}: a flow asked for it |
 | `guide.hints.att_flow_call` | كلّمي الشخص، وبعدين دوسي «المكالمة خلصت…» واختاري النتيجة. الفلو بيكمل على حسب إجابتك. | Phone the person, then press "Call done…" and choose what came of it. The flow continues from your answer. |
 | `guide.hints.att_check_rating` | افتحي المحادثة واقريها: الذكاء الاصطناعي مكانش متأكد الشخص ده جاهز قد إيه. | Open the conversation and read it: the AI was not sure how ready this person is. |
+| `automation.rules.title` | القواعد | Rules |
+| `automation.rules.title_help` | القاعدة بتدخّل الناس في الـ flows لما حاجة تحصل: حدث، بيتراجع على شروط، وبعدين لحد خمس أفعال. | A rule puts people into flows when something happens: an event, checked against conditions, then up to five actions. |
+| `automation.rules.desc` | قواعد العيادة بتشتغل الأول بالأولوية، وبعدها قواعد السيستم. القاعدة عمرها ما بتشتغل على الحدث اللي هي عملته، والسلسلة بتقف بعد تلات خطوات. | The clinic's rules run first, by priority, then the system's rules. A rule never fires on its own event, and a chain stops after three steps. |
+| `automation.rules.new` | قاعدة جديدة | New rule |
+| `automation.rules.edit` | تعديل القاعدة | Edit rule |
+| `automation.rules.col_name` | الاسم | Name |
+| `automation.rules.col_when` | لما | When |
+| `automation.rules.col_if` | لو | If |
+| `automation.rules.col_do` | اعمل | Do |
+| `automation.rules.col_priority` | الأولوية | Priority |
+| `automation.rules.col_state` | الحالة | State |
+| `automation.rules.col_fired` | اشتغلت (30 يوم) | Fired (30 days) |
+| `automation.rules.empty` | لسه مفيش قواعد | No rules yet |
+| `automation.rules.empty_body` | القاعدة بتبدأ flow لما حاجة تحصل، زي ليد جديد جاي من إعلان. | A rule starts a flow when something happens, like a new lead from an ad. |
+| `automation.rules.error` | مقدرناش نقرا القواعد | The rules could not be read |
+| `automation.rules.everyone` | الكل | Everyone |
+| `automation.rules.more` | +{} كمان | +{} more |
+| `automation.rules.problem_event` | متشغلتش: الحدث مش معروف | Not switched on: the event is unknown |
+| `automation.rules.problem_conditions` | متشغلتش: فيه شرط ناقص | Not switched on: a condition is not complete |
+| `automation.rules.problem_actions` | متشغلتش: فيه فعل ناقص | Not switched on: an action is not complete |
+| `automation.rules.name_en` | الاسم (إنجليزي) | Name (English) |
+| `automation.rules.name_ar` | الاسم (عربي) | Name (Arabic) |
+| `automation.rules.name_help` | إزاي القاعدة هتظهر في القايمة. اكتبي واحد من الاتنين على الأقل. | How the rule shows in the list. Give at least one of the two. |
+| `automation.rules.description_en` | الوصف (إنجليزي) | Description (English) |
+| `automation.rules.description_ar` | الوصف (عربي) | Description (Arabic) |
+| `automation.rules.description_help` | القاعدة دي معمولة ليه، علشان اللي يقراها بعدين. اختياري. | What the rule is for, for whoever reads it later. Optional. |
+| `automation.rules.event_group` | نوع الحدث | Kind of event |
+| `automation.rules.event_group_help` | بيضيّق قايمة الأحداث: رسايل، ليدز ومرضى، مواعيد، علاج، فلوس، وقت، مهام، flows، باليد. | Narrows the list of events: messages, leads and patients, appointments, treatment, money, time, tasks, flows, by hand. |
+| `automation.rules.event` | لما ده يحصل | When this happens |
+| `automation.rules.event_help` | الحدث اللي بيشغّل القاعدة. معناه ومثال عليه بيظهروا تحته. | The event that starts the rule. Its meaning and an example show below it. |
+| `automation.rules.err_event` | اختاري الحدث | Choose the event |
+| `automation.rules.item` | الخدمة أو التشخيص | Service or diagnosis |
+| `automation.rules.item_help` | بس لما الحدث يكون فيه الخدمة أو التشخيص ده. "أي حاجة" بتشتغل على الكل. | Only when the event carries this service or diagnosis. Any reacts to all of them. |
+| `automation.rules.item_any` | أي حاجة | Any |
+| `automation.rules.conditions` | بس لو | Only if |
+| `automation.rules.conditions_help` | بيتراجع على الشخص وقت ما الحدث يحصل. من غير شروط القاعدة بتشتغل على الكل. | Checked on the person when the event happens. With no condition the rule fires for everyone. |
+| `automation.rules.actions` | اعملي ده | Do this |
+| `automation.rules.actions_help` | من فعل لخمسة، بيتعملوا بالترتيب. | One to five actions, done in order. |
+| `automation.rules.action_add` | زوّدي فعل | Add an action |
+| `automation.rules.actions_full` | لحد خمس أفعال بس | Up to five actions |
+| `automation.rules.action_remove` | شيلي الفعل ده | Remove this action |
+| `automation.rules.action_type` | الفعل {} | Action {} |
+| `automation.rules.action_type_help` | إيه اللي هيحصل للشخص. كل واحد مكتوب تحته بيعمل إيه. | What happens to the person. Each one says what it does below it. |
+| `automation.rules.action_incomplete` | كمّلي الفعل ده | Fill in this action |
+| `automation.rules.err_actions` | زوّدي فعل واحد على الأقل وكمّلي كل واحد | Add at least one action and fill each one in |
+| `automation.rules.err_conditions` | كمّلي الشرط الفاضي أو شيليه | Finish or remove the empty condition |
+| `automation.rules.err_name` | اكتبي اسم للقاعدة | Give the rule a name |
+| `automation.rules.flow` | الـ flow | Flow |
+| `automation.rules.flow_help` | الـ flow اللي الشخص هيدخله أو يخرج منه. الـ flow اللي مش شغال بتظهر حالته جنبه. | The flow the person enters or leaves. A flow that is not active shows its state. |
+| `automation.rules.grade` | التقييم | Rating |
+| `automation.rules.grade_help` | التقييم اللي آخر محادثة للشخص هتاخده، ومتعلّم إن القاعدة دي هي اللي حطّته. التقييم اليدوي الذكاء الاصطناعي مش بيغيّره. | The rating the person's latest conversation gets, marked as set by this rule. A rating set by hand is never changed by the AI. |
+| `automation.rules.journey_item` | خدمة الرحلة | Service of the journey |
+| `automation.rules.journey_item_help` | الخدمة اللي الرحلة عنها. في حدث علاج ممكن تبقى خدمة الحدث نفسه. | The service the journey is about. On a treatment event it can be the event's own service. |
+| `automation.rules.journey_from_event` | خدمة الحدث | The event's service |
+| `automation.rules.nobody` | مفيش | Nobody |
+| `automation.rules.notify_member` | أو الشخص ده من الفريق | Or this member |
+| `automation.rules.notify_member_help` | شخص واحد من الفريق التنبيه هيوصله في الجرس. اختاري دور أو شخص أو الاتنين. | One member who gets the note in their bell. Choose a role, a member, or both. |
+| `automation.rules.priority` | الأولوية | Priority |
+| `automation.rules.priority_help` | قواعد نفس الحدث بتشتغل من الرقم الأعلى للأقل؛ وقواعد العيادة قبل قواعد السيستم. | Rules of the same event run from the highest number down; the clinic's rules before the system's. |
+| `automation.rules.preview` | هتأثر على كام واحد؟ | How many would this affect? |
+| `automation.rules.preview_help` | بيعد مين بيطابق الشروط دلوقتي، والقاعدة اشتغلت كام مرة في 30 يوم، وحالة الواتساب بتاعتهم. محتاج نت. | Counts who matches the conditions now, how often the rule fired in 30 days, and their WhatsApp. Needs the internet. |
+| `automation.rules.preview_count` | احسبي | Count |
+| `automation.rules.preview_counting` | بنعد… | Counting… |
+| `automation.rules.preview_none` | لسه متحسبش | Not counted yet |
+| `automation.rules.save` | احفظي | Save |
+| `automation.rules.saved` | القاعدة اتحفظت | Rule saved |
+| `automation.rules.activate` | احفظي وشغّلي | Save and switch on |
+| `automation.rules.activated` | القاعدة اتشغلت. السيرفر هيراجعها أول ما توصله | Rule switched on. The server checks it when it arrives |
+| `automation.rules.pause` | وقّفي | Pause |
+| `automation.rules.paused` | القاعدة اتوقفت | Rule paused |
+| `automation.rules.resume` | شغّليها تاني | Switch on again |
+| `automation.rules.fix_first` | كمّلي الاسم والحدث وكل الأفعال الأول | Fill in the name, the event and every action first |
+| `automation.rules.delete` | امسحي القاعدة | Delete rule |
+| `automation.rules.delete_confirm` | تمسحي القاعدة "{}"؟ هتقف على طول. | Delete the rule "{}"? It stops at once. |
+| `automation.rules.deleted` | القاعدة اتمسحت | Rule deleted |
+| `automation.rules.lifecycle_lead` | ليد | Lead |
+| `automation.rules.lifecycle_active` | مريض | Patient |
+| `automation.rules.lifecycle_inactive` | مريض مش نشط | Inactive patient |
+| `automation.rules.permission_given` | وافق على الرسايل | Permission given |
+| `automation.rules.permission_withdrawn` | رجع في الموافقة | Permission withdrawn |
+| `automation.rules.enter_many_button` | دخّلي دول في flow… | Enter these into a flow… |
+| `automation.rules.enter_many_button_help` | بيدخّل الناس اللي في القايمة دي في flow باليد. تقدري تشيلي العلامة من أي حد الأول. محتاج نت. | Enters the people listed here into a flow by hand. You can untick anyone first. Needs the internet. |
+| `automation.rules.enter_many_title` | دخّلي {} شخص في flow | Enter {} people into a flow |
+| `automation.rules.enter_many_people_help` | كل اللي في القايمة متعلّم عليهم. شيلي العلامة من أي حد مش المفروض يدخل. الرعاية قبل المبيعات والأولوية والحد اليومي للـ flow بيتطبقوا برضه. | Everyone listed is ticked. Untick anyone who should not enter. Care before sales, the priority and the flow's daily limit still apply. |
+| `automation.rules.enter_many_reason` | السبب | Reason |
+| `automation.rules.enter_many_reason_help` | مطلوب لو أكتر من 20 شخص؛ بيتسجل في سجل المراجعة مع اسم اللي عمله. | Needed for more than 20 people; it is kept in the audit log with who did it. |
+| `automation.rules.enter_many_reason_needed` | اكتبي سبب لو أكتر من 20 شخص | Give a reason for more than 20 people |
+| `automation.rules.enter_many_count` | علّمي من 1 لـ 500 شخص | Tick from 1 to 500 people |
+| `automation.rules.enter_many_done` | {} دخلوا، {} هيدخلوا بكرة (الحد اليومي)، {} اتخطّوا | {} entered, {} enter tomorrow (daily limit), {} skipped |
+| `automation.rules.note_title` | تنبيه من {} | Note from {} |
+| `automation.rules.note_body` | {} | {} |

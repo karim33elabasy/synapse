@@ -6,6 +6,7 @@ import 'package:synapse/features/automation/domain/entities/flow.dart';
 import 'package:synapse/features/automation/domain/entities/flow_editor_data.dart';
 import 'package:synapse/features/automation/domain/entities/flow_numbers.dart';
 import 'package:synapse/features/automation/domain/entities/flow_run.dart';
+import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/flow_params.dart';
 import 'package:synapse/features/automation/domain/repo/flows_repo.dart';
 import 'package:synapse/features/automation/domain/rules/flow_rules.dart';
@@ -255,6 +256,7 @@ class FlowEditorUsecases {
     required this.watchRun,
     required this.searchPeople,
     required this.migrate,
+    this.preview,
   });
 
   final WatchFlowEditorUsecase watch;
@@ -268,4 +270,7 @@ class FlowEditorUsecases {
   final WatchFlowRunUsecase watchRun;
   final SearchFlowPeopleUsecase searchPeople;
   final MigrateFlowRunsUsecase migrate;
+
+  /// The coach's "who would enter" (online); null where it is not set up (tests).
+  final MainUsecase<EntryPreview, String>? preview;
 }

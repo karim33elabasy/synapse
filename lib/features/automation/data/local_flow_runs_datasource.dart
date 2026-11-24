@@ -10,6 +10,7 @@ import 'package:synapse/features/automation/data/flows_sql.dart';
 import 'package:synapse/features/automation/domain/entities/flow_editor_data.dart';
 import 'package:synapse/features/automation/domain/entities/flow_numbers.dart';
 import 'package:synapse/features/automation/domain/entities/flow_run.dart';
+import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/flow_params.dart';
 
 /// Runs and their numbers on this PC (downloaded for `automation.view`; written by the server only): the flow
@@ -211,5 +212,29 @@ class LocalFlowRunsDatasource {
           detail: r['phone'] as String?,
         ),
     ];
+  }
+
+  /// The bell notes for [memberId] or their role since [since] (synced `events`, any member).
+  Stream<List<EngineNote>> watchNotes(String memberId, DateTime since) => db
+      .watch(FlowsSql.notes, parameters: <Object?>[memberId, since.toUtc().toIso8601String()])
+      .map(
+        (List<DbRow> rows) => <EngineNote>[
+          for (final DbRow r in rows)
+            if (FlowModels.date(r['at']) != null) _note(r),
+        ],
+      );
+
+  static EngineNote _note(DbRow r) {
+    final Object? d = FlowModels.json(r['data']);
+    final Map<Object?, Object?> m = d is Map ? d : const <Object?, Object?>{};
+    return EngineNote(
+      id: r['id']! as String,
+      at: FlowModels.date(r['at'])!,
+      contactId: FlowModels.text(r['contact_id']),
+      textEn: FlowModels.text(m['text_en']),
+      textAr: FlowModels.text(m['text_ar']),
+      fromEn: FlowModels.text(m['from_en']),
+      fromAr: FlowModels.text(m['from_ar']),
+    );
   }
 }

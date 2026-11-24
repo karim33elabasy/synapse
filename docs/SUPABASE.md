@@ -1542,9 +1542,57 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
   `supabase/tests/017_engine.test.sql` (plan 71; group 3 adds 3.25–3.37) through `tool/pgtap_wrap.py`, then deploy
   `powersync/sync-config.yaml`. Run trial T002 and record it in research §G.
 
+**Phase 6 (US3, rules).**
+
+- `20261220100380_engine_rules_actions.sql` (written, not applied; ordered before M5 `…100400`). Rebuilds
+  `audit_log_action_check` from its live list plus `flow_entered_by_hand` (the only statement that drops something:
+  the check is dropped and added again, as M1 does). The rest has no drop, delete or truncate and ran on dev in a
+  transaction ended by a forced raise (all three anchor patches applied, `rule_preview_conditions` refused a
+  non-member); the constraint part was not dry-run.
+  - `_engine_set_score(org, contact, grade, rule, name)` (server only): the rule action "Set the rating" — a
+    hand-style rating of the person's latest conversation: a `conversation_ratings` row (`source = 'manual'`,
+    `by_member` null, `reason = 'rule:<rule name>'`, `upto_at` the last message), the conversation's `rating`,
+    `rating_source = 'manual'`, `rating_at`, `rating_checked`, `needs_rating = false`, `new_since_rating = 0`,
+    `rated_upto_at`; `set_temperature`; `score_changed` enqueued. M6 builds on the same row and columns (a manual
+    rating holds; the AI never overwrites it). No conversation → the action is not counted.
+  - `_engine_notify(org, contact, role, member, text_en, text_ar, from_kind, from_id, from_en, from_ar)` (server only):
+    the bell note of the rule action "Notify" and of the flow step `notify`. The app has no server-side bell table
+    (its bell, `AlertsRepo`, is fed on each PC by bridges reading synced rows), so the note is an `events` row
+    `engine_notify` (`source = 'server'`; data: `role_id`, `member_id`, texts, the rule's or flow's name) that syncs
+    to the clinic and that `EngineNotesAlertsBridge` turns into one bell alert for the member named or every member
+    of the role named (notes of the last 15 minutes, once per session). The engine (`_engine_event_key`) and the
+    timeline ignore the key. A role or member of another clinic writes nothing.
+  - Anchor patches (marker `(engine_rules_actions)`): `_engine_rule_actions` — `set_score` and `notify` (were
+    `continue` stubs); `engine_advance` — the `notify` step writes the note (a test run still only logs
+    "would notify"); `activate_rule` — `set_score` needs a grade (`hot`/`warm`/`cold`), `notify` a role or active
+    member of the clinic (else `bad_actions`).
+  - `rule_preview_conditions(org, conditions, rule default null)` (member RPC, `automation.view`): "How many would this
+    affect?" for the conditions being edited (no save or upload needed): `{now, last_30 (the rule's fires), whatsapp
+    {confirmed, unknown, none, no_permission}}`; a bad tree → `invalid_input`. `rule_preview(rule)` and
+    `flow_preview(flow)` are unchanged; the flow editor's coach shows `flow_preview` ("who would enter").
+  - `engine_enter_many(flow, contacts uuid[], reason default null)` (member RPC; `automation.manage` or `inbox.reply`):
+    "Enter into a flow…" for a selection of the patients list; 1–500 people (`too_many`), a reason of 3+ characters
+    for more than 20 (`reason_required`); `engine_enter(…, 'member', …)` per person (its checks and the daily cap's
+    spill-over to the next night apply; a person of another clinic is skipped); one `audit_log` row
+    (`flows`, `flow_entered_by_hand`, the reason, `{people, entered, waiting, skipped, reasons}`); answers
+    `{entered, waiting, skipped, reasons}`.
+- Already live and used as is: "every night" and "birthday" events (`growth_nightly`), the daily entry cap's
+  spill-over (`engine_enter` → `_enter` queue rows), `engine_enter` for one person from the profile, and the
+  tag / untag (016's `_tag` with `added_by_kind = 'function'` and a life span), enter / leave flow, journey and task
+  actions.
+- **App.** Automation › Rules (`/automation/rules`): list and editor (event picker grouped with explanations, the
+  service or diagnosis of a treatment event, conditions on `AppConditionBuilder`, one to five actions, priority,
+  **How many would this affect?**); rules saved, switched on, paused and deleted offline through `merge_row`
+  (`automation.manage`; the server's `activate_rule` refusal comes back as `activation_problem`). Patients list:
+  **Enter these into a flow…** (online, `engine_enter_many`). The flows list no longer shows a cost column
+  (decision 2).
+- **Owner steps.** Apply `20261220100380_engine_rules_actions.sql`, then run `supabase/tests/017_engine.test.sql`
+  (plan 79; group 1 adds 1.10–1.17) through `tool/pgtap_wrap.py`. No sync change (rules and `events` already sync).
+
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |
 | 2026-11-24 | 017 | US2: M4 `…100300_engine_ingest` written (not applied); `wa-templates` written; `wa-send` reply sends interactive buttons |
 | 2026-11-24 | 017 | M1–M3 applied to dev (M2 in four parts: `engine_rules_1`…`engine_rules_4`, same SQL as the file). pgTAP on dev: `017_engine` 58/58, `016_growth` 30/30. Advisors: no new findings beyond the intended server-only tables and member RPCs. `engine_functions_url` not set yet (set once `flow-send` is deployed) |
 | 2026-11-24 | 017 | US1: `flow-send` deployed (verify_jwt off); `…100350_engine_flows` applied to dev; `engine_functions_url` set; `wa-templates test_flow` written (deploy after the migration); flows list, editor, test sheet, flow screen, the profile's Flows section |
+| 2026-11-24 | 017 | US3: `…100380_engine_rules_actions` written (not applied; dry-run on dev without its audit-check rebuild): `set_score` and `notify` rule actions, the `notify` flow step, `rule_preview_conditions`, `engine_enter_many`; Rules tab, patients-list entry, bell notes |

@@ -157,6 +157,7 @@ abstract class AppRoutes {
   /// Automation (specs/017): `/automation` opens the Flows tab; each tab is in the URL.
   static const String automation = '/automation';
   static const String automationFlows = '/automation/flows';
+  static const String automationRules = '/automation/rules';
   static const String automationMessages = '/automation/messages';
   static const String automationFlowPattern = '/automation/flows/:flowId';
   static const String automationFlowNumbersPattern = '/automation/flows/:flowId/numbers';

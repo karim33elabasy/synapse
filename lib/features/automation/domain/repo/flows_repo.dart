@@ -4,7 +4,9 @@ import 'package:synapse/features/automation/domain/entities/flow.dart';
 import 'package:synapse/features/automation/domain/entities/flow_editor_data.dart';
 import 'package:synapse/features/automation/domain/entities/flow_numbers.dart';
 import 'package:synapse/features/automation/domain/entities/flow_run.dart';
+import 'package:synapse/features/automation/domain/entities/rule.dart';
 import 'package:synapse/features/automation/domain/params/flow_params.dart';
+import 'package:synapse/features/automation/domain/params/rule_params.dart';
 
 /// The clinic's flows (specs/017 US1). Editing, activating, pausing and the emergency stop work offline (merge_row;
 /// the server checks an activation when it arrives). Testing on a number, entering a person by hand, stopping a
@@ -56,4 +58,16 @@ abstract class FlowsRepo {
 
   /// Online: moves the waiting people of an older version; returns how many moved.
   Future<Either<Failure, int>> migrateRuns({required MigrateRunsParams params});
+
+  /// Online: enters a selection of people by hand (`engine_enter_many`).
+  Future<Either<Failure, EnterManyResult>> enterMany({required EnterFlowManyParams params});
+
+  /// Online: the coach's "who would enter" (`flow_preview`): inside now, entered by rules in 30 days, their WhatsApp.
+  Future<Either<Failure, EntryPreview>> preview({required String flowId});
+
+  /// The bell notes of rules and flow steps for [memberId] (or their role) since [since], newest first.
+  Stream<Either<Failure, List<EngineNote>>> watchNotes({
+    required String memberId,
+    required DateTime since,
+  });
 }

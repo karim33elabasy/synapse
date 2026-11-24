@@ -31,6 +31,8 @@ import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
+import 'package:synapse/features/automation/domain/entities/flow_editor_data.dart';
+import 'package:synapse/features/automation/presentation/entry/enter_many_button.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
@@ -410,6 +412,16 @@ class _PatientsScreenState extends State<PatientsScreen> {
           ActiveFiltersBar(state: state),
           const SizedBox(height: AppSizes.s12),
         ],
+        // Enter the people listed into a flow (specs/017 T035); nothing where automation is not offered.
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: EnterManyButton(
+            people: <EditorOption>[
+              for (final PatientSummaryEntity p in state.patients)
+                EditorOption(id: p.id, nameEn: p.fullName, detail: p.code),
+            ],
+          ),
+        ),
         Expanded(child: body),
         if (total > state.patients.length) ShowMoreRow(shown: state.patients.length, total: total),
       ],

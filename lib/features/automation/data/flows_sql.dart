@@ -1,7 +1,9 @@
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
+import 'package:synapse/core/db/cols/events_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
+import 'package:synapse/core/db/cols/members_cols.dart';
 import 'package:synapse/core/db/cols/roles_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 
@@ -203,4 +205,15 @@ abstract final class FlowsSql {
   static const String activeFlows =
       'SELECT $_id AS id, ${FlowsCols.key} AS key, ${FlowsCols.nameEn} AS name_en, ${FlowsCols.nameAr} AS name_ar '
       "FROM ${Tables.flows} WHERE $_del IS NULL AND ${FlowsCols.state} = 'active' ORDER BY ${FlowsCols.nameEn}";
+
+  /// The bell notes of rules and flow steps (`events` "engine_notify") for a member or their role since a moment
+  /// (`?1` member, `?2` timestamp), newest first.
+  static const String notes =
+      'SELECT e.$_id AS id, e.${EventsCols.contactId} AS contact_id, e.${EventsCols.occurredAt} AS at, '
+      'e.${EventsCols.data} AS data FROM ${Tables.events} e '
+      "WHERE e.${EventsCols.eventTypeKey} = 'engine_notify' AND e.${EventsCols.occurredAt} >= ?2 "
+      "AND (json_extract(e.${EventsCols.data}, '\$.member_id') = ?1 "
+      "OR json_extract(e.${EventsCols.data}, '\$.role_id') = "
+      '(SELECT m.${MembersCols.roleId} FROM ${Tables.members} m WHERE m.$_id = ?1)) '
+      'ORDER BY e.${EventsCols.occurredAt} DESC LIMIT 20';
 }

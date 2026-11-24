@@ -143,6 +143,34 @@
     "female": "قيّمي دلوقتي",
     "male": "قيّم دلوقتي"
   },
+  "automation.rules.action_add": {
+    "female": "زوّدي فعل",
+    "male": "زوّد فعل"
+  },
+  "automation.rules.activate": {
+    "female": "احفظي وشغّلي",
+    "male": "احفظ وشغّل"
+  },
+  "automation.rules.delete_confirm": {
+    "female": "تمسحي القاعدة \"{}\"؟ هتقف على طول.",
+    "male": "تمسح القاعدة \"{}\"؟ هتقف على طول."
+  },
+  "automation.rules.err_actions": {
+    "female": "زوّدي فعل واحد على الأقل وكمّلي كل واحد",
+    "male": "زوّد فعل واحد على الأقل وكمّل كل واحد"
+  },
+  "automation.rules.pause": {
+    "female": "وقّفي",
+    "male": "وقّف"
+  },
+  "automation.rules.preview_count": {
+    "female": "احسبي",
+    "male": "احسب"
+  },
+  "automation.rules.resume": {
+    "female": "شغّليها تاني",
+    "male": "شغّلها تاني"
+  },
   "automation.settings.fix_first": {
     "female": "صلّحي الخانات اللي باللون الأحمر الأول",
     "male": "صلّح الخانات اللي باللون الأحمر الأول"
