@@ -84,7 +84,11 @@ class _ComposerState extends State<Composer> {
     return KeyEventResult.ignored;
   }
 
-  bool get _canType => widget.block == ComposerBlock.none && widget.online;
+  /// "Not connected" only warns: the server decides on send, so a renewed key works at once
+  /// even before the new status has synced to this PC.
+  bool get _canType =>
+      (widget.block == ComposerBlock.none || widget.block == ComposerBlock.notConnected) &&
+      widget.online;
 
   Future<void> _send() async {
     final String text = _text.text;
@@ -114,10 +118,9 @@ class _ComposerState extends State<Composer> {
 
   String? _blockedText() => switch (widget.block) {
     ComposerBlock.noPermission => InboxStrings.composerNoPermission.tr(),
-    ComposerBlock.notConnected => InboxStrings.composerNotConnected.tr(),
     ComposerBlock.doNotMessage => InboxStrings.composerDoNotMessage.tr(),
     ComposerBlock.noWhatsapp => InboxStrings.composerNoWhatsapp.tr(),
-    ComposerBlock.windowClosed || ComposerBlock.none => null,
+    ComposerBlock.notConnected || ComposerBlock.windowClosed || ComposerBlock.none => null,
   };
 
   @override
@@ -136,7 +139,24 @@ class _ComposerState extends State<Composer> {
               fg: c.textSecondary,
               bg: c.surfaceSunken,
             )
-          : (widget.block == ComposerBlock.windowClosed ? _byHand(context) : _field(context)),
+          : widget.block == ComposerBlock.windowClosed
+          ? _byHand(context)
+          : widget.block == ComposerBlock.notConnected
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                AppBanner(
+                  message: InboxStrings.composerNotConnected.tr(),
+                  icon: AppIcons.warning,
+                  fg: c.warning,
+                  bg: c.warningSoft,
+                ),
+                const SizedBox(height: AppSizes.s8),
+                _field(context),
+              ],
+            )
+          : _field(context),
     );
   }
 
