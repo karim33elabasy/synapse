@@ -5,7 +5,6 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/channel_consent.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
-import 'package:synapse/features/patients/domain/entities/patient_flag.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
 import 'package:synapse/features/patients/domain/repo/profile_repo.dart';
 import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
@@ -41,22 +40,6 @@ class WatchPayersUsecase extends StreamUsecase<List<Payer>, NoParams> {
   final ProfileRepo repo;
   @override
   Stream<Either<Failure, List<Payer>>> call({required NoParams params}) => repo.watchPayers();
-}
-
-class WatchFlagCatalogueUsecase extends StreamUsecase<List<PatientFlag>, NoParams> {
-  const WatchFlagCatalogueUsecase({required this.repo});
-  final ProfileRepo repo;
-  @override
-  Stream<Either<Failure, List<PatientFlag>>> call({required NoParams params}) =>
-      repo.watchFlagCatalogue();
-}
-
-class WatchFlagsOfUsecase extends StreamUsecase<List<ContactFlag>, String> {
-  const WatchFlagsOfUsecase({required this.repo});
-  final ProfileRepo repo;
-  @override
-  Stream<Either<Failure, List<ContactFlag>>> call({required String params}) =>
-      repo.watchFlagsOf(contactId: params);
 }
 
 class WatchConsentsUsecase extends StreamUsecase<List<ChannelConsent>, String> {
@@ -231,50 +214,6 @@ class SavePayerUsecase extends MainUsecase<Payer, SavePayerParams> {
   }
 }
 
-class SaveFlagParams {
-  const SaveFlagParams({
-    this.id,
-    required this.name,
-    this.nameI18n = const <String, String>{},
-    this.colorIndex = 0,
-    this.isActive = true,
-    this.sort = 0,
-  });
-  final String? id;
-  final String name;
-  final Map<String, String> nameI18n;
-  final int colorIndex;
-  final bool isActive;
-  final int sort;
-}
-
-class SaveFlagUsecase extends MainUsecase<PatientFlag, SaveFlagParams> {
-  const SaveFlagUsecase({required this.repo});
-  final ProfileRepo repo;
-  @override
-  Future<Either<Failure, PatientFlag>> call({required SaveFlagParams params}) async {
-    final int n = params.name.trim().length;
-    if (n == 0 || n > 30) {
-      return const Left<Failure, PatientFlag>(
-        ValidationFailure(field: 'name', messageKey: PatientsStrings.flagNameBad),
-      );
-    }
-    if (params.colorIndex < 0 || params.colorIndex > 7) {
-      return const Left<Failure, PatientFlag>(
-        ValidationFailure(field: 'colorIndex', messageKey: PatientsStrings.flagNameBad),
-      );
-    }
-    return repo.saveFlag(
-      id: params.id,
-      name: params.name.trim(),
-      nameI18n: params.nameI18n,
-      colorIndex: params.colorIndex,
-      isActive: params.isActive,
-      sort: params.sort,
-    );
-  }
-}
-
 class WatchAllPayersUsecase extends StreamUsecase<List<Payer>, NoParams> {
   const WatchAllPayersUsecase({required this.repo});
   final ProfileRepo repo;
@@ -282,41 +221,11 @@ class WatchAllPayersUsecase extends StreamUsecase<List<Payer>, NoParams> {
   Stream<Either<Failure, List<Payer>>> call({required NoParams params}) => repo.watchAllPayers();
 }
 
-class WatchAllFlagsUsecase extends StreamUsecase<List<PatientFlag>, NoParams> {
-  const WatchAllFlagsUsecase({required this.repo});
-  final ProfileRepo repo;
-  @override
-  Stream<Either<Failure, List<PatientFlag>>> call({required NoParams params}) =>
-      repo.watchAllFlags();
-}
-
 class PayerUseUsecase extends MainUsecase<int, String> {
   const PayerUseUsecase({required this.repo});
   final ProfileRepo repo;
   @override
   Future<Either<Failure, int>> call({required String params}) => repo.payerUse(params);
-}
-
-class FlagUseUsecase extends MainUsecase<int, String> {
-  const FlagUseUsecase({required this.repo});
-  final ProfileRepo repo;
-  @override
-  Future<Either<Failure, int>> call({required String params}) => repo.flagUse(params);
-}
-
-class ToggleFlagParams {
-  const ToggleFlagParams({required this.contactId, required this.flagId, required this.on});
-  final String contactId;
-  final String flagId;
-  final bool on;
-}
-
-class ToggleFlagUsecase extends MainUsecase<Unit, ToggleFlagParams> {
-  const ToggleFlagUsecase({required this.repo});
-  final ProfileRepo repo;
-  @override
-  Future<Either<Failure, Unit>> call({required ToggleFlagParams params}) =>
-      repo.toggleFlag(contactId: params.contactId, flagId: params.flagId, on: params.on);
 }
 
 class SetConsentParams {

@@ -1,11 +1,11 @@
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
-import 'package:synapse/core/db/builtin_flags.dart';
+import 'package:synapse/core/db/builtin_tags.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
-import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
@@ -13,6 +13,7 @@ import 'package:synapse/features/call_items/data/call_items_sql.dart';
 import 'package:synapse/features/call_items/domain/call_grouping.dart';
 import 'package:synapse/features/call_items/domain/call_item.dart';
 import 'package:synapse/features/doctor_day/data/local_doctor_day_datasource.dart';
+import 'package:synapse/features/tags/data/local_tags_datasource.dart';
 
 /// Call items in local SQLite. Every write is synced through `merge_row`: opening comes with a
 /// choice (appointments.manage), working the calls needs appointments.view (specs/011 US3).
@@ -251,23 +252,20 @@ class LocalCallItemsDatasource {
         }
       });
 
-  /// Puts the built-in "Check phone" flag on the patient (once the flag has synced to this PC).
+  /// Puts the built-in "Check phone" tag on the patient (once the tag has synced to this PC; an
+  /// archived one or a person at the 100-tag limit is left as is: the call outcome still counts).
   Future<void> _checkPhone(DbTransaction tx, String contactId) async {
-    final String flagId = BuiltinFlags.checkPhoneIdOf(identity.orgId);
-    if (await tx.getOptional(CallItemsSql.flag, <Object?>[flagId]) == null) {
+    try {
+      await LocalTagsDatasource.tagIn(
+        tx,
+        orgId: identity.orgId,
+        memberId: identity.memberId,
+        contactId: contactId,
+        tagId: BuiltinTags.checkPhoneIdOf(identity.orgId),
+        now: clock.now(),
+      );
+    } on Failure {
       return;
-    }
-    final DbRow? link = await tx.getOptional(CallItemsSql.flagLink, <Object?>[contactId, flagId]);
-    if (link == null) {
-      await tx.insert(Tables.contactFlags, <String, Object?>{
-        CommonCols.id: DeterministicId.of(identity.orgId, '$contactId|$flagId'),
-        ContactFlagsCols.contactId: contactId,
-        ContactFlagsCols.flagId: flagId,
-      });
-    } else if (link[CommonCols.deletedAt] != null) {
-      await tx.update(Tables.contactFlags, link[CommonCols.id]! as String, <String, Object?>{
-        CommonCols.deletedAt: null,
-      });
     }
   }
 

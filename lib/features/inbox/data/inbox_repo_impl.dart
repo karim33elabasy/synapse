@@ -164,22 +164,6 @@ class InboxRepoImpl with RepoExecutor implements InboxRepo {
       executeStream(() => person.watchPerson(contactId));
 
   @override
-  Stream<Either<Failure, List<TagChoice>>> watchTagChoices() =>
-      executeStream(person.watchTagChoices);
-
-  @override
-  Future<Either<Failure, Unit>> addTag({required TagParams params}) => execute(() async {
-    await person.addTag(params);
-    return unit;
-  });
-
-  @override
-  Future<Either<Failure, Unit>> removeTag({required TagParams params}) => execute(() async {
-    await person.removeTag(params);
-    return unit;
-  });
-
-  @override
   Future<Either<Failure, Unit>> setDoNotMessage({required DoNotMessageParams params}) =>
       execute(() async {
         await (await _online()).setDoNotMessage(

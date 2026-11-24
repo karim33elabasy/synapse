@@ -22,11 +22,16 @@ import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dar
 import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_actions.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_cubit.dart';
+import 'package:synapse/features/tags/domain/entities/tag.dart';
+import 'package:synapse/features/tags/domain/repo/tags_repo.dart';
+import 'package:synapse/features/tags/domain/usecases/tags_usecases.dart';
 
 import '../../../helpers/fake_clock.dart';
 import '../../../helpers/pump_app.dart';
 
 class _Repo extends Mock implements InboxRepo {}
+
+class _Tags extends Mock implements TagsRepo {}
 
 final DateTime _now = DateTime.utc(2026, 11, 23, 12, 48);
 
@@ -166,8 +171,11 @@ void main() {
           InboxPerson(contactId: 'c1', name: rows.first.name!, phone: rows.first.address),
         ),
       );
-      when(() => repo.watchTagChoices()).thenAnswer((_) => _one<List<TagChoice>>(<TagChoice>[]));
 
+      final _Tags tags = _Tags();
+      when(
+        () => tags.watchCatalogue(includeArchived: false),
+      ).thenAnswer((_) => _one<List<TagEntity>>(<TagEntity>[]));
       final FakeClockService clock = FakeClockService(_now);
       final ThreadActions actions = ThreadActions(
         watchConversation: WatchConversationUsecase(repo: repo),
@@ -206,9 +214,9 @@ void main() {
         createPerson: (String id) => PersonCubit(
           contactId: id,
           watchInboxPersonUsecase: WatchInboxPersonUsecase(repo: repo),
-          watchTagChoicesUsecase: WatchTagChoicesUsecase(repo: repo),
-          addPersonTagUsecase: AddPersonTagUsecase(repo: repo, member: () => null),
-          removePersonTagUsecase: RemovePersonTagUsecase(repo: repo, member: () => null),
+          watchTagCatalogueUsecase: WatchTagCatalogueUsecase(repo: tags),
+          tagPersonUsecase: TagPersonUsecase(repo: tags, member: () => null),
+          untagPersonUsecase: UntagPersonUsecase(repo: tags, member: () => null),
           setDoNotMessageUsecase: SetDoNotMessageUsecase(repo: repo, member: () => null),
         ),
         canReply: true,

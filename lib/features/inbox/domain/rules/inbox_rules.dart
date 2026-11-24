@@ -1,5 +1,3 @@
-import 'package:synapse/core/utils/deterministic_id.dart';
-
 /// Small rules of the Inbox, shared by the screen and the data layer (pure Dart).
 abstract final class InboxRules {
   /// WhatsApp's longest text.
@@ -13,11 +11,6 @@ abstract final class InboxRules {
     final int n = text.trim().length;
     return n >= 1 && n <= maxText;
   }
-
-  /// The id of a person's tag, the same on every PC and on the server:
-  /// `_uuid_v5(org || 'contact_tag|' || contact || '|' || tag)`.
-  static String contactTagId(String orgId, String contactId, String tagId) =>
-      DeterministicId.global('${orgId}contact_tag|$contactId|$tagId');
 
   /// The WhatsApp links for a manual message, in the order to try: the desktop app first, then
   /// the web link (which opens the app or WhatsApp Web).

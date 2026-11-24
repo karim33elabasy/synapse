@@ -60,6 +60,8 @@ import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
 import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
+import 'package:synapse/features/tags/domain/repo/tags_repo.dart';
+import 'package:synapse/features/tags/domain/usecases/tags_usecases.dart';
 
 import '../../helpers/in_memory_secure_store.dart';
 import '../../helpers/test_database.dart';
@@ -130,17 +132,23 @@ void main() {
       getIt<WatchPatientAlertsUsecase>(),
       getIt<WatchPayerUsecase>(),
       getIt<WatchPayersUsecase>(),
-      getIt<WatchFlagCatalogueUsecase>(),
-      getIt<WatchFlagsOfUsecase>(),
       getIt<WatchConsentsUsecase>(),
       getIt<AddAlertUsecase>(),
       getIt<EditAlertUsecase>(),
       getIt<RemoveAlertUsecase>(),
       getIt<KeepPregnancyUsecase>(),
       getIt<SetPayerUsecase>(),
-      getIt<ToggleFlagUsecase>(),
       getIt<SetConsentUsecase>(),
       getIt<WatchPatientProfileUsecase>(),
+      // specs/016 US3 tags
+      getIt<TagsRepo>(),
+      getIt<WatchTagCatalogueUsecase>(),
+      getIt<WatchPersonTagsUsecase>(),
+      getIt<TagPersonUsecase>(),
+      getIt<UntagPersonUsecase>(),
+      getIt<SaveTagUsecase>(),
+      getIt<SetTagArchivedUsecase>(),
+      getIt<LoadTagSpecialtiesUsecase>(),
       getIt<JoinFamilyUsecase>(),
       getIt<LeaveFamilyUsecase>(),
       getIt<SetGuardianUsecase>(),

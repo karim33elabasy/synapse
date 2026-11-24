@@ -20,50 +20,6 @@ class WatchInboxPersonUsecase extends StreamUsecase<InboxPerson?, String> {
       repo.watchPerson(contactId: params);
 }
 
-class WatchTagChoicesUsecase extends StreamUsecase<List<TagChoice>, NoParams> {
-  const WatchTagChoicesUsecase({required this.repo});
-
-  final InboxRepo repo;
-
-  @override
-  Stream<Either<Failure, List<TagChoice>>> call({required NoParams params}) =>
-      repo.watchTagChoices();
-}
-
-/// Any member with `inbox.view` tags the people they talk to; the server checks the tag rules
-/// (archived, computed, at most 100) again on upload.
-class AddPersonTagUsecase extends MainUsecase<Unit, TagParams> {
-  const AddPersonTagUsecase({required this.repo, required this.member});
-
-  final InboxRepo repo;
-  final CurrentMember? Function() member;
-
-  @override
-  Future<Either<Failure, Unit>> call({required TagParams params}) async {
-    final CurrentMember? m = member();
-    if (m == null || !(m.can(Permission.inboxView) || m.can(Permission.tagsManage))) {
-      return const Left<Failure, Unit>(NotAllowedFailure());
-    }
-    return repo.addTag(params: params);
-  }
-}
-
-class RemovePersonTagUsecase extends MainUsecase<Unit, TagParams> {
-  const RemovePersonTagUsecase({required this.repo, required this.member});
-
-  final InboxRepo repo;
-  final CurrentMember? Function() member;
-
-  @override
-  Future<Either<Failure, Unit>> call({required TagParams params}) async {
-    final CurrentMember? m = member();
-    if (m == null || !(m.can(Permission.inboxView) || m.can(Permission.tagsManage))) {
-      return const Left<Failure, Unit>(NotAllowedFailure());
-    }
-    return repo.removeTag(params: params);
-  }
-}
-
 /// Online; needs `patients.edit`.
 class SetDoNotMessageUsecase extends MainUsecase<Unit, DoNotMessageParams> {
   const SetDoNotMessageUsecase({required this.repo, required this.member});

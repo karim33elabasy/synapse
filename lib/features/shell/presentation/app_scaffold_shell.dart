@@ -160,6 +160,7 @@ class AppScaffoldShell extends StatelessWidget {
       if (s.member.can(Permission.billingReview)) SettingsSearchAccess.review,
       if (s.member.can(Permission.adminViewAuditLog)) SettingsSearchAccess.audit,
       if (s.member.can(Permission.bookingSettings)) SettingsSearchAccess.booking,
+      if (s.member.can(Permission.tagsManage)) SettingsSearchAccess.tags,
       if (s.member.roleKey == RoleKey.owner ||
           s.member.can(Permission.expensesRecord) ||
           s.member.can(Permission.expensesManage) ||

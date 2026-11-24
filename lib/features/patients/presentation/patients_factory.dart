@@ -13,6 +13,7 @@ import 'package:synapse/features/patients/presentation/manager/set_guardian_cubi
 import 'package:synapse/features/patients/presentation/manager/timeline_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
+import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
 
 /// Creates the cubits a patient sheet needs. Provided at the route (the composition
 /// root), so sheets and dialogs never read the service locator themselves.
@@ -34,6 +35,7 @@ class PatientsFactory {
     this.createJourneysCubit,
     this.createCameFromCubit,
     this.createLinkLeadCubit,
+    this.createPersonTagsCubit,
   });
 
   final PatientCubit Function() createPatientCubit;
@@ -55,4 +57,7 @@ class PatientsFactory {
   final JourneysCubit Function()? createJourneysCubit;
   final CameFromCubit Function()? createCameFromCubit;
   final LinkLeadCubit Function()? createLinkLeadCubit;
+
+  /// A person's tags (specs/016 US3); null where tags are not set up.
+  final PersonTagsCubit Function(String contactId)? createPersonTagsCubit;
 }

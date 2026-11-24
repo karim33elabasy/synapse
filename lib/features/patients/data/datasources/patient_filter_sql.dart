@@ -7,6 +7,7 @@ import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
+import 'package:synapse/features/tags/data/tags_sql.dart';
 
 /// One built statement and its bound values, in order.
 class BuiltQuery {
@@ -90,13 +91,15 @@ abstract class PatientFilterSql {
       _dateText(DateTime(today.year - years, today.month, today.day));
 
   /// The list page, each row with `total`, and `last_visit_at` / `owed` when computed.
-  /// [normalizedQuery] is the normalised search text ('' = none); [today] is the local date.
+  /// [normalizedQuery] is the normalised search text ('' = none); [today] is the local date and
+  /// [now] the instant (temporary tags past their end no longer count).
   static BuiltQuery build({
     required PatientFilter filter,
     required String normalizedQuery,
     required PatientSort sort,
     required int limit,
     required DateTime today,
+    DateTime? now,
   }) {
     final List<String> where = <String>[
       '$_c.${CommonCols.deletedAt} IS NULL',
@@ -152,14 +155,15 @@ abstract class PatientFilterSql {
       where.add('$_c.${ContactsCols.firstBranchId} = ?');
       params.add(filter.firstBranchId);
     }
-    if (filter.flagIds.isNotEmpty) {
-      final List<String> ids = filter.flagIds.toList()..sort();
-      where.add(
-        '$_c.${CommonCols.id} IN (SELECT f.${ContactFlagsCols.contactId} FROM ${Tables.contactFlags} f '
-        'WHERE f.${CommonCols.deletedAt} IS NULL '
-        'AND f.${ContactFlagsCols.flagId} IN (${List<String>.filled(ids.length, '?').join(', ')}))',
-      );
-      params.addAll(ids);
+    // Tags: chained EXISTS / NOT EXISTS on `contact_tags (tag_id, contact_id)`, computed tags
+    // by their own conditions (specs/016 US3).
+    for (final SqlPart p in TagFilterSql.conditions(
+      filter.tags,
+      c: _c,
+      now: now ?? DateTime.utc(today.year, today.month, today.day),
+    )) {
+      where.add(p.sql);
+      params.addAll(p.params);
     }
     if (filter.alertKinds.isNotEmpty) {
       final List<AlertKind> kinds = filter.alertKinds.toList()
@@ -320,6 +324,12 @@ abstract class PatientFilterSql {
         sql.write('s.last_at IS NULL, s.last_at DESC, $_c.${CommonCols.updatedAt} DESC');
       case PatientSort.balance:
         sql.write('s.owed DESC, $_c.${CommonCols.updatedAt} DESC');
+      case PatientSort.hottest:
+        sql.write(
+          "CASE $_c.${ContactsCols.temperature} WHEN 'hot' THEN 0 WHEN 'warm' THEN 1 "
+          "WHEN 'cold' THEN 2 WHEN 'not_yet' THEN 3 WHEN 'not_interested' THEN 4 "
+          "WHEN 'unreachable' THEN 5 ELSE 6 END, $_c.${CommonCols.updatedAt} DESC",
+        );
     }
     sql.write(' LIMIT ?');
     params.add(limit);

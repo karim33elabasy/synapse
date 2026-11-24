@@ -83,7 +83,6 @@ abstract class AppRoutes {
   // Slice 009 (full patient profile).
   static const String patientRulesSettings = '/settings/patient-rules';
   static const String payersSettings = '/settings/payers';
-  static const String flagsSettings = '/settings/flags';
 
   // Slice 013 (guided steps).
   static const String guidedSteps = '/settings/guided-steps';
@@ -115,6 +114,7 @@ abstract class AppRoutes {
 
   /// Settings › Messages: the WhatsApp connection, the reply limits and my own notices (specs/016).
   static const String messagesSettings = '/settings/messages';
+  static const String tagsSettings = '/settings/tags';
 
   /// Staff tasks and daily routines (tasks.manage).
   static const String tasks = '/tasks';

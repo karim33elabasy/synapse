@@ -9,6 +9,7 @@ import 'package:synapse/features/patients/data/datasources/patient_filter_sql.da
 import 'package:synapse/features/patients/data/models/patient_model.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/tags/data/local_tags_datasource.dart';
 
 abstract class MainPatientFilterDatasource {
   Stream<FilteredPatients> watchFiltered({
@@ -27,10 +28,13 @@ abstract class MainPatientFilterDatasource {
 
 /// The filtered patient list, the filter sheet's choices and this PC's saved views.
 class LocalPatientFilterDatasource implements MainPatientFilterDatasource {
-  const LocalPatientFilterDatasource({required this.db, required this.clock});
+  const LocalPatientFilterDatasource({required this.db, required this.clock, required this.tags});
 
   final AppDatabase db;
   final ClockService clock;
+
+  /// The clinic's tags, for the tag filter.
+  final LocalTagsDatasource tags;
 
   /// `device_settings` key of the saved views (this PC only, never synced).
   static const String viewsKey = 'patients.saved_views';
@@ -49,6 +53,7 @@ class LocalPatientFilterDatasource implements MainPatientFilterDatasource {
       sort: sort,
       limit: limit,
       today: DateTime(now.year, now.month, now.day),
+      now: now,
     );
     return db.watch(q.sql, parameters: q.params).map((List<DbRow> rows) {
       final Map<String, DateTime> last = <String, DateTime>{};
@@ -133,11 +138,7 @@ class LocalPatientFilterDatasource implements MainPatientFilterDatasource {
         'SELECT id, name FROM ${Tables.branches} ORDER BY is_active DESC, name',
         i18n: false,
       ),
-      flags: await _options(
-        'SELECT id, name, name_i18n, color_index FROM ${Tables.patientFlags} '
-        'WHERE deleted_at IS NULL ORDER BY is_active DESC, sort, name',
-        colour: true,
-      ),
+      tags: await tags.watchCatalogue(includeArchived: true).first,
       payers: await _options(
         'SELECT id, name, name_i18n FROM ${Tables.payers} '
         'WHERE deleted_at IS NULL ORDER BY is_active DESC, name',

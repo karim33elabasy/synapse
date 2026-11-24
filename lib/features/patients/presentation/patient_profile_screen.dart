@@ -41,13 +41,15 @@ import 'package:synapse/features/patients/presentation/widgets/merge_patients_di
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_consent_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_details_section.dart';
-import 'package:synapse/features/patients/presentation/widgets/patient_flag_chips.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_header.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_messages_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_payer_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_profile_strip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_side_sections.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_timeline.dart';
+import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
+import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
+import 'package:synapse/features/tags/presentation/widgets/person_tags_section.dart';
 
 /// A patient's file: who they are, their details, family and history. One primary
 /// action: Edit.
@@ -56,6 +58,7 @@ class PatientProfileScreen extends StatefulWidget {
     required this.patientId,
     this.canSeeAlerts = false,
     this.canEditAlerts = false,
+    this.canTag = false,
     this.canMerge = false,
     this.canCreate = false,
     this.canManagePayers = false,
@@ -76,6 +79,9 @@ class PatientProfileScreen extends StatefulWidget {
   /// May read alert text; without it the strip shows kind words only.
   final bool canSeeAlerts;
   final bool canEditAlerts;
+
+  /// May put tags on people and take them off (`tags.manage` or `patients.edit`).
+  final bool canTag;
 
   /// May merge this file into another (permission `patients.merge`).
   final bool canMerge;
@@ -110,6 +116,9 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
   /// A merged id redirects once to its root.
   bool _redirected = false;
 
+  /// The patient's tags (specs/016 US3), when the route sets tags up.
+  PersonTagsCubit? _tags;
+
   @override
   void initState() {
     super.initState();
@@ -125,7 +134,15 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    _tags?.close();
+    super.dispose();
+  }
+
   void _watch() {
+    _tags?.close();
+    _tags = _maybeFactory()?.createPersonTagsCubit?.call(widget.patientId)?..start();
     context.read<WatchPatientCubit>().watch(widget.patientId);
     context.read<WatchFamilyCubit>().watch(widget.patientId);
     context.read<WatchFamilyBalancesCubit>().watch(widget.patientId);
@@ -135,12 +152,28 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     _maybeCameFrom()?.watch(widget.patientId);
   }
 
+  PatientsFactory? _maybeFactory() {
+    try {
+      return context.read<PatientsFactory>();
+    } on Object {
+      return null;
+    }
+  }
+
   CameFromCubit? _maybeCameFrom() {
     try {
       return context.read<CameFromCubit>();
     } on Object {
       return null;
     }
+  }
+
+  Future<void> _addTag() async {
+    final PersonTagsCubit? tags = _tags;
+    if (tags == null || !widget.canTag || !LicenceWriteScope.canWriteNow(context)) {
+      return;
+    }
+    await addPersonTag(context, tags);
   }
 
   Future<void> _addFamily() async {
@@ -361,6 +394,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.escape): () => context.go(AppRoutes.patients),
             const SingleActivator(LogicalKeyboardKey.keyF, control: true, shift: true): _addFamily,
+            const SingleActivator(LogicalKeyboardKey.keyT, control: true): _addTag,
             const SingleActivator(LogicalKeyboardKey.keyA, control: true, shift: true): () =>
                 _openAlerts(p),
           },
@@ -370,7 +404,17 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 PatientHeader(patient: p, onEdit: () => _edit(p)),
-                PatientFlagChips(patientId: p.id, canEdit: widget.canEditAlerts),
+                if (_tags != null)
+                  BlocProvider<PersonTagsCubit>.value(
+                    value: _tags!,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
+                      child: PersonTagsSection(
+                        canEdit: widget.canTag && LicenceWriteScope.canWrite(context),
+                        hiddenRuleKeys: ComputedTags.hiddenOnProfile,
+                      ),
+                    ),
+                  ),
                 _mergedBanner(p),
                 if (widget.canMerge && !p.isMerged && LicenceWriteScope.canWrite(context))
                   Padding(

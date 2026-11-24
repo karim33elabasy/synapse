@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
@@ -14,17 +13,17 @@ import 'package:synapse/features/inbox/domain/entities/ad_touch_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/identity_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
-import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
-import 'package:synapse/features/inbox/domain/rules/inbox_rules.dart';
+import 'package:synapse/features/tags/data/local_tags_datasource.dart';
+import 'package:synapse/features/tags/domain/entities/tag.dart';
 
-/// The person pane on this PC: who the person is, their tags, and the tag picker's choices. Tags
-/// are written locally and upload through `tag_contact` / `untag_contact_row`.
+/// The person pane on this PC: who the person is and their tags (read through the shared
+/// [LocalTagsDatasource]; the pane adds and removes tags with the tags feature's use cases).
 class LocalPersonDatasource {
-  const LocalPersonDatasource({required this.db, required this.identity, required this.clock});
+  const LocalPersonDatasource({required this.db, required this.clock, required this.tags});
 
   final AppDatabase db;
-  final CurrentIdentity identity;
   final ClockService clock;
+  final LocalTagsDatasource tags;
 
   static const String _at = CommonCols.updatedAt;
 
@@ -51,7 +50,10 @@ class LocalPersonDatasource {
       return null;
     }
     final DbRow? i = await db.getOptional(InboxSql.identityOf, <Object?>[contactId]);
-    final List<DbRow> tags = await db.getAll(InboxSql.personTags, <Object?>[contactId]);
+    final List<PersonTagEntity> stored = <PersonTagEntity>[
+      for (final PersonTagEntity t in await tags.personTags(contactId))
+        if (!t.isComputed) t,
+    ];
     final DbRow? visit = await db.getOptional(InboxSql.lastVisit, <Object?>[contactId]);
     final DateTime today = clock.now().toLocal();
     final String day =
@@ -84,91 +86,12 @@ class LocalPersonDatasource {
                   InboxModels.date(p['touched_at']) ??
                   DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
             ),
-      tags: <PersonTag>[
-        for (final DbRow t in tags)
-          PersonTag(
-            tagId: t['tag_id']! as String,
-            nameEn: (t['name_en'] as String?) ?? '',
-            nameAr: t['name_ar'] as String?,
-            colorIndex: (t['color_index'] as num?)?.toInt(),
-            expiresAt: InboxModels.date(t['expires_at']),
-          ),
-      ],
+      tags: stored,
       lastVisit: lastAt is String && lastAt.length >= 10 ? lastAt.substring(0, 10) : null,
       nextAppointment: next?['day'] as String?,
       linkWaiting: link != null && p['lifecycle'] == InboxCodes.lifecycleLead,
     );
   }
-
-  String get _device {
-    try {
-      return identity.deviceId;
-    } on Object {
-      return '';
-    }
-  }
-
-  Stream<List<TagChoice>> watchTagChoices() {
-    final String since = clock.now().subtract(const Duration(days: 30)).toUtc().toIso8601String();
-    return db
-        .watch(InboxSql.tagChoices, parameters: <Object?>[_device])
-        .map(
-          (List<DbRow> rows) => <TagChoice>[
-            for (final DbRow r in rows)
-              TagChoice(
-                id: r['id']! as String,
-                nameEn: (r['name_en'] as String?) ?? '',
-                nameAr: r['name_ar'] as String?,
-                colorIndex: (r['color_index'] as num?)?.toInt(),
-                ownerSynapse: r['owner'] == 'synapse',
-                system: r['kind'] == 'system' || r['owner'] == 'system',
-                temporaryDays: r['kind'] == 'temporary'
-                    ? ((r['default_days'] as num?)?.toInt() ?? 30)
-                    : null,
-                recent:
-                    (r['used_here'] is String) && (r['used_here']! as String).compareTo(since) >= 0,
-                peopleCount: (r['people'] as num?)?.toInt() ?? 0,
-              ),
-          ],
-        );
-  }
-
-  /// One active row per person and tag, with the same id as on the server; adding a tag the
-  /// person already has changes nothing.
-  Future<void> addTag(TagParams p) => db.writeTransaction((DbTransaction tx) async {
-    final String id = InboxRules.contactTagId(identity.orgId, p.contactId, p.tagId);
-    final DateTime now = clock.now().toUtc();
-    final String? expires = p.days == null
-        ? null
-        : now.add(Duration(days: p.days!)).toIso8601String();
-    final DbRow? existing = await tx.getOptional(
-      'SELECT ${CommonCols.id} FROM ${Tables.contactTags} WHERE ${CommonCols.id} = ?',
-      <Object?>[id],
-    );
-    if (existing != null) {
-      return;
-    }
-    await tx.insert(Tables.contactTags, <String, Object?>{
-      CommonCols.id: id,
-      ContactTagsCols.contactId: p.contactId,
-      ContactTagsCols.tagId: p.tagId,
-      ContactTagsCols.addedByKind: 'member',
-      ContactTagsCols.addedBy: identity.memberId,
-      ContactTagsCols.addedAt: now.toIso8601String(),
-      ContactTagsCols.expiresAt: expires,
-    });
-  });
-
-  Future<void> removeTag(TagParams p) => db.writeTransaction((DbTransaction tx) async {
-    final String id = InboxRules.contactTagId(identity.orgId, p.contactId, p.tagId);
-    final DbRow? existing = await tx.getOptional(
-      'SELECT ${CommonCols.id} FROM ${Tables.contactTags} WHERE ${CommonCols.id} = ?',
-      <Object?>[id],
-    );
-    if (existing != null) {
-      await tx.deleteEnded(Tables.contactTags, id);
-    }
-  });
 
   Future<List<SharedPerson>> sharedPeople(String conversationId) async {
     final List<DbRow> rows = await db.getAll(InboxSql.sharedPeople, <Object?>[conversationId]);

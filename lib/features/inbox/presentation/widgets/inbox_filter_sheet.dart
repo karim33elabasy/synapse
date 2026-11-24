@@ -13,15 +13,15 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_filter.dart';
-import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
+import 'package:synapse/features/tags/domain/entities/tag.dart';
 
 /// The filter sheet (`AppSideSheet` 480): temperature, tags, where they came from, WhatsApp on the
 /// number, and "has no person yet". Returns the new filter, or null when closed.
 Future<InboxFilter?> showInboxFilterSheet(
   BuildContext context, {
   required InboxFilter filter,
-  required List<TagChoice> tags,
+  required List<TagEntity> tags,
 }) {
   return showAppSideSheet<InboxFilter>(
     context,
@@ -33,7 +33,7 @@ class _FilterSheet extends StatefulWidget {
   const _FilterSheet({required this.initial, required this.tags});
 
   final InboxFilter initial;
-  final List<TagChoice> tags;
+  final List<TagEntity> tags;
 
   @override
   State<_FilterSheet> createState() => _FilterSheetState();
@@ -47,7 +47,8 @@ class _FilterSheetState extends State<_FilterSheet> {
   @override
   Widget build(BuildContext context) {
     final String lang = Localizations.localeOf(context).languageCode;
-    final List<TagChoice> tags = widget.tags.where((TagChoice t) => !t.system).toList();
+    // Stored clinic and Synapse tags: the Inbox filter reads `contact_tags`.
+    final List<TagEntity> tags = widget.tags.where((TagEntity t) => !t.isAutomatic).toList();
     return AppSideSheet(
       title: InboxStrings.filtersTitle.tr(),
       closeTooltip: CommonStrings.close.tr(),
@@ -89,7 +90,7 @@ class _FilterSheetState extends State<_FilterSheet> {
             _Group(
               title: TagStrings.title.tr(),
               children: <Widget>[
-                for (final TagChoice t in tags)
+                for (final TagEntity t in tags)
                   AppChip(
                     label: t.nameIn(lang),
                     dot: t.colorIndex == null ? null : context.colors.tag(t.colorIndex!).fg,

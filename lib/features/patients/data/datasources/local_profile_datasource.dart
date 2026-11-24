@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
-import 'package:synapse/core/db/builtin_flags.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
@@ -18,7 +17,6 @@ import 'package:synapse/features/patients/data/models/profile_mappers.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/channel_consent.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
-import 'package:synapse/features/patients/domain/entities/patient_flag.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
 
 /// Profile extras on the local database. Each write is one transaction.
@@ -49,16 +47,6 @@ class LocalProfileDatasource implements MainProfileDatasource {
   Stream<List<Payer>> watchPayers() => db
       .watch(ProfileSql.payers)
       .map((List<DbRow> r) => r.map(ProfileMappers.payer).toList(growable: false));
-
-  @override
-  Stream<List<PatientFlag>> watchFlagCatalogue() => db
-      .watch(ProfileSql.flagCatalogue)
-      .map((List<DbRow> r) => r.map(_flag).toList(growable: false));
-
-  @override
-  Stream<List<ContactFlag>> watchFlagsOf({required String contactId}) => db
-      .watch(ProfileSql.flagsOf, parameters: <Object?>[contactId])
-      .map((List<DbRow> r) => r.map(ProfileMappers.contactFlag).toList(growable: false));
 
   @override
   Stream<List<ChannelConsent>> watchConsents({required String contactId}) => db
@@ -131,25 +119,13 @@ class LocalProfileDatasource implements MainProfileDatasource {
   }
 
   //══════════════════════════════════════════════
-  // PAYER, FLAGS, CONSENTS
+  // PAYER, CONSENTS
   //══════════════════════════════════════════════
 
   @override
   Stream<List<Payer>> watchAllPayers() => db
       .watch(ProfileSql.allPayers)
       .map((List<DbRow> r) => r.map(ProfileMappers.payer).toList(growable: false));
-
-  @override
-  Stream<List<PatientFlag>> watchAllFlags() =>
-      db.watch(ProfileSql.allFlags).map((List<DbRow> r) => r.map(_flag).toList(growable: false));
-
-  /// A flag row, with the built-in "Check phone" recognised by its id (specs/011 US3).
-  PatientFlag _flag(DbRow r) {
-    final PatientFlag f = ProfileMappers.flag(r);
-    return f.id == BuiltinFlags.checkPhoneIdOf(identity.orgId)
-        ? f.withBuiltInKey(BuiltinFlags.checkPhone)
-        : f;
-  }
 
   static String? _i18nText(Map<String, String> m) {
     final Map<String, String> clean = <String, String>{
@@ -195,47 +171,8 @@ class LocalProfileDatasource implements MainProfileDatasource {
   }
 
   @override
-  Future<PatientFlag> saveFlag({
-    String? id,
-    required String name,
-    Map<String, String> nameI18n = const <String, String>{},
-    int colorIndex = 0,
-    bool isActive = true,
-    int sort = 0,
-  }) {
-    final String n = name.trim();
-    if (n.isEmpty || n.length > 30) {
-      throw const ValidationFailure(field: 'name', messageKey: PatientsStrings.flagNameBad);
-    }
-    return db.writeTransaction((DbTransaction tx) async {
-      final Map<String, Object?> row = <String, Object?>{
-        PatientFlagsCols.name: n,
-        PatientFlagsCols.nameI18n: _i18nText(nameI18n),
-        PatientFlagsCols.colorIndex: colorIndex.clamp(0, 7),
-        PatientFlagsCols.isActive: isActive ? 1 : 0,
-        PatientFlagsCols.sort: sort,
-      };
-      final String savedId;
-      if (id == null) {
-        savedId = await tx.insert(Tables.patientFlags, row);
-      } else {
-        if (await tx.getOptional(ProfileSql.flagById, <Object?>[id]) == null) {
-          throw const NotFoundException();
-        }
-        await tx.update(Tables.patientFlags, id, row);
-        savedId = id;
-      }
-      return ProfileMappers.flag((await tx.getOptional(ProfileSql.flagById, <Object?>[savedId]))!);
-    });
-  }
-
-  @override
   Future<int> payerUse(String id) async =>
       ((await db.getOptional(ProfileSql.payerUse, <Object?>[id]))?['n'] as int?) ?? 0;
-
-  @override
-  Future<int> flagUse(String id) async =>
-      ((await db.getOptional(ProfileSql.flagUse, <Object?>[id]))?['n'] as int?) ?? 0;
 
   @override
   Future<void> setPayer({required String contactId, String? payerId, String? memberNo}) {
@@ -245,30 +182,6 @@ class LocalProfileDatasource implements MainProfileDatasource {
         ContactsCols.payerId: payerId,
         ContactsCols.payerMemberNo: payerId == null || no == null || no.isEmpty ? null : no,
       });
-    });
-  }
-
-  @override
-  Future<void> toggleFlag({required String contactId, required String flagId, required bool on}) {
-    final String id = DeterministicId.of(identity.orgId, '$contactId|$flagId');
-    return db.writeTransaction((DbTransaction tx) async {
-      final DbRow? link = await tx.getOptional(ProfileSql.flagLink, <Object?>[contactId, flagId]);
-      if (link == null) {
-        if (on) {
-          await tx.insert(Tables.contactFlags, <String, Object?>{
-            CommonCols.id: id,
-            ContactFlagsCols.contactId: contactId,
-            ContactFlagsCols.flagId: flagId,
-          });
-        }
-        return;
-      }
-      final bool isOn = link[CommonCols.deletedAt] == null;
-      if (isOn != on) {
-        await tx.update(Tables.contactFlags, link[CommonCols.id]! as String, <String, Object?>{
-          CommonCols.deletedAt: on ? null : _now,
-        });
-      }
     });
   }
 

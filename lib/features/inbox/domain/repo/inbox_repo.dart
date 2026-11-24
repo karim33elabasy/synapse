@@ -63,15 +63,6 @@ abstract class InboxRepo {
   /// The person of a conversation (or of a profile), live.
   Stream<Either<Failure, InboxPerson?>> watchPerson({required String contactId});
 
-  /// The tags the picker offers.
-  Stream<Either<Failure, List<TagChoice>>> watchTagChoices();
-
-  /// Adds a tag (works offline; uploads through `tag_contact`).
-  Future<Either<Failure, Unit>> addTag({required TagParams params});
-
-  /// Removes a tag (works offline; uploads through `untag_contact_row`).
-  Future<Either<Failure, Unit>> removeTag({required TagParams params});
-
   /// Online: the "Do not message" switch (`set_do_not_message`).
   Future<Either<Failure, Unit>> setDoNotMessage({required DoNotMessageParams params});
 

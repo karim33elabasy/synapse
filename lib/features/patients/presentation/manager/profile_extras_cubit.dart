@@ -18,7 +18,7 @@ class SavingProfileExtrasState extends ProfileExtrasState {
   const SavingProfileExtrasState();
 }
 
-enum ExtrasChange { payerSet, payerAdded, flagToggled, consentSet }
+enum ExtrasChange { payerSet, payerAdded, consentSet }
 
 class DoneProfileExtrasState extends ProfileExtrasState {
   const DoneProfileExtrasState(this.change);
@@ -34,19 +34,17 @@ class FailureProfileExtrasState extends ProfileExtrasState {
   List<Object?> get props => <Object?>[failure];
 }
 
-/// Payer, flags and consent of one patient. The data itself comes from the profile stream;
+/// Payer and consent of one patient. The data itself comes from the profile stream;
 /// this cubit only reports how the last write ended.
 class ProfileExtrasCubit extends Cubit<ProfileExtrasState> {
   ProfileExtrasCubit({
     required this.setPayerUsecase,
     required this.savePayerUsecase,
-    required this.toggleFlagUsecase,
     required this.setConsentUsecase,
   }) : super(const IdleProfileExtrasState());
 
   final SetPayerUsecase setPayerUsecase;
   final SavePayerUsecase savePayerUsecase;
-  final ToggleFlagUsecase toggleFlagUsecase;
   final SetConsentUsecase setConsentUsecase;
 
   Future<void> setPayer(SetPayerParams params) =>
@@ -81,9 +79,6 @@ class ProfileExtrasCubit extends Cubit<ProfileExtrasState> {
       );
     });
   }
-
-  Future<void> toggleFlag(ToggleFlagParams params) =>
-      _run(ExtrasChange.flagToggled, () => toggleFlagUsecase(params: params));
 
   Future<void> setConsent(SetConsentParams params) =>
       _run(ExtrasChange.consentSet, () => setConsentUsecase(params: params));

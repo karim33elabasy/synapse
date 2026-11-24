@@ -19,6 +19,7 @@ import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_cubit.dart';
 import 'package:synapse/features/inbox/presentation/widgets/composer.dart';
+import 'package:synapse/features/tags/data/local_tags_datasource.dart';
 
 import '../../helpers/pump_app.dart';
 import '../../helpers/test_database.dart';
@@ -54,7 +55,11 @@ void main() {
     const TemporaryIdentity identity = TemporaryIdentity();
     repo = InboxRepoImpl(
       local: LocalInboxDatasource(db: t.db, identity: identity, clock: t.clock),
-      person: LocalPersonDatasource(db: t.db, identity: identity, clock: t.clock),
+      person: LocalPersonDatasource(
+        db: t.db,
+        clock: t.clock,
+        tags: LocalTagsDatasource(db: t.db, identity: identity, clock: t.clock),
+      ),
       remote: remote,
       media: null,
       identity: identity,

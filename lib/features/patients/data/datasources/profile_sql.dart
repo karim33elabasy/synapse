@@ -2,7 +2,7 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 
-/// SQL of the patient profile (alerts, payer, flags, consents). Bound parameters only.
+/// SQL of the patient profile (alerts, payer, consents). Bound parameters only.
 abstract class ProfileSql {
   static const String _alive = '${CommonCols.deletedAt} IS NULL';
 
@@ -33,45 +33,15 @@ abstract class ProfileSql {
   static const String payerById =
       'SELECT * FROM ${Tables.payers} WHERE ${CommonCols.id} = ? AND $_alive';
 
-  static const String flagById =
-      'SELECT * FROM ${Tables.patientFlags} WHERE ${CommonCols.id} = ? AND $_alive';
-
   /// Every payer, retired ones too (Settings).
   static const String allPayers =
       'SELECT * FROM ${Tables.payers} WHERE $_alive ORDER BY ${PayersCols.isActive} DESC, '
       '${PayersCols.name}';
 
-  /// Every flag, retired ones too (Settings).
-  static const String allFlags =
-      'SELECT * FROM ${Tables.patientFlags} WHERE $_alive '
-      'ORDER BY ${PatientFlagsCols.isActive} DESC, ${PatientFlagsCols.sort}, '
-      '${PatientFlagsCols.name}';
-
   /// Contacts using payer ?1.
   static const String payerUse =
       'SELECT COUNT(*) AS n FROM ${Tables.contacts} WHERE ${ContactsCols.payerId} = ? '
       'AND ${CommonCols.deletedAt} IS NULL';
-
-  /// Live links to flag ?1.
-  static const String flagUse =
-      'SELECT COUNT(*) AS n FROM ${Tables.contactFlags} WHERE ${ContactFlagsCols.flagId} = ? '
-      'AND ${CommonCols.deletedAt} IS NULL';
-
-  /// Flags the clinic offers, in display order.
-  static const String flagCatalogue =
-      'SELECT * FROM ${Tables.patientFlags} WHERE $_alive AND ${PatientFlagsCols.isActive} = 1 '
-      'ORDER BY ${PatientFlagsCols.sort}, ${PatientFlagsCols.name}';
-
-  /// Live flag links of contact ?1.
-  static const String flagsOf =
-      'SELECT * FROM ${Tables.contactFlags} '
-      'WHERE $_alive AND ${ContactFlagsCols.contactId} = ?';
-
-  /// The link of flag ?2 on patient ?1, live one first. Looked up by the pair, not the id: a
-  /// merge moves links to the survivor with their old ids.
-  static const String flagLink =
-      'SELECT * FROM ${Tables.contactFlags} WHERE ${ContactFlagsCols.contactId} = ? '
-      'AND ${ContactFlagsCols.flagId} = ? ORDER BY ${CommonCols.deletedAt} IS NULL DESC LIMIT 1';
 
   /// A live, unmerged patient (a guardian link must point at one).
   static const String liveContact =

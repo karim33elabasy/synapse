@@ -92,4 +92,5 @@ abstract class TagStrings {
   static const String systemWaitingForReplyWhy = 'tags.system.waiting_for_reply_why';
   static const String systemTemperatureWhy = 'tags.system.temperature_why';
   static const String systemEngagementWhy = 'tags.system.engagement_why';
+  static const String filterHelp = 'tags.filter.help';
 }

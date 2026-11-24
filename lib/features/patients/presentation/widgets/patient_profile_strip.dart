@@ -9,7 +9,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/features/patients/domain/entities/patient_profile.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
 
-/// One line under the header: how many alerts the patient has and which flags they carry.
+/// One line under the header: how many alerts the patient has (their tags sit above it).
 /// Shows nothing until the profile has loaded, and nothing is broken without it.
 class PatientProfileStrip extends StatelessWidget {
   const PatientProfileStrip({super.key});
@@ -37,7 +37,6 @@ class PatientProfileStrip extends StatelessWidget {
                 tone: n == 0 ? AppTone.neutral : AppTone.warning,
                 icon: n == 0 ? null : AppIcons.warning,
               ),
-              for (final flag in p.flags) AppStatusChip(label: flag.name, tone: AppTone.info),
             ],
           ),
         );

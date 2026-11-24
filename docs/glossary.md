@@ -4893,3 +4893,4 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `patients.views.leads` | الليدز | Leads |
 | `inbox.person.came_ad_hidden` | من إعلان | From an ad |
 | `inbox.question.offline` | الإجابة محتاجة نت. خانة الرد هتفتح بعد الإجابة. | Answering needs the internet. The reply box opens once this is answered. |
+| `tags.filter.help` | عليه كلهم: كل التاجات اللي اخترتيها. عليه أي واحد: واحد على الأقل. مش عليه ولا واحد: ولا واحد منهم. التاجات التلقائية بتتحسب من بيانات العيادة. | Has all: every chosen tag. Has any: at least one. Has none: none of them. Automatic tags are worked out from the clinic's data. |

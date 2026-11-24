@@ -16,16 +16,6 @@ class ResendParams {
   final String clientId;
 }
 
-class TagParams {
-  const TagParams({required this.contactId, required this.tagId, this.days});
-
-  final String contactId;
-  final String tagId;
-
-  /// A temporary tag's days; null keeps the tag's own default.
-  final int? days;
-}
-
 class DoNotMessageParams {
   const DoNotMessageParams({required this.contactId, required this.value});
 

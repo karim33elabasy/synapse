@@ -2,10 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/widgets/app_conversation_tile.dart';
 import 'package:synapse/core/widgets/app_message_bubble.dart';
-import 'package:synapse/core/widgets/app_tag_picker.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
-import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/entities/message_entity.dart';
 import 'package:synapse/features/inbox/domain/failures/inbox_failures.dart';
 
@@ -121,23 +119,4 @@ abstract final class InboxLabels {
     final String l = lang == 'ar' ? 'ar' : 'en';
     return '${DateFormat.EEEE(l).format(t)} ${t.day} ${DateFormat.MMM(l).format(t)}';
   }
-
-  /// The picker's options for [choices], in the reader's language.
-  static List<AppTagOption> tagOptions(List<TagChoice> choices, String lang) => <AppTagOption>[
-    for (final TagChoice c in choices)
-      AppTagOption(
-        id: c.id,
-        label: c.nameIn(lang),
-        otherLabel: c.nameIn(lang == 'ar' ? 'en' : 'ar'),
-        group: c.system
-            ? AppTagGroup.system
-            : (c.recent
-                  ? AppTagGroup.recent
-                  : (c.ownerSynapse ? AppTagGroup.synapse : AppTagGroup.clinic)),
-        colorIndex: c.colorIndex,
-        peopleCount: c.peopleCount,
-        temporaryDays: c.temporaryDays,
-        automatic: c.system,
-      ),
-  ];
 }

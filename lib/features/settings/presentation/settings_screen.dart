@@ -17,6 +17,7 @@ import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
+import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -33,6 +34,7 @@ class SettingsScreen extends StatelessWidget {
     this.canBookingSettings = false,
     this.canExpenses = false,
     this.canMessages = false,
+    this.canTags = false,
     super.key,
   });
 
@@ -48,6 +50,9 @@ class SettingsScreen extends StatelessWidget {
 
   /// Settings › Messages: `settings.clinic` or `inbox.view` (specs/016).
   final bool canMessages;
+
+  /// Settings › Tags: `tags.manage` (specs/016 US3).
+  final bool canTags;
 
   @override
   Widget build(BuildContext context) {
@@ -207,14 +212,14 @@ class SettingsScreen extends StatelessWidget {
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.payersSettings),
                         ),
-                      if (canEditClinic)
+                      if (canTags)
                         AppListTile(
-                          key: const ValueKey<String>('settings_flags'),
-                          title: PatientsStrings.flagsEntry.tr(),
-                          description: SettingsStrings.descHomeFlags.tr(),
-                          leading: const Icon(AppIcons.pulse, size: 20),
+                          key: const ValueKey<String>('settings_tags'),
+                          title: TagStrings.title.tr(),
+                          description: TagStrings.catalogueDesc.tr(),
+                          leading: const Icon(AppIcons.tag, size: 20),
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
-                          onPressed: () => context.go(AppRoutes.flagsSettings),
+                          onPressed: () => context.go(AppRoutes.tagsSettings),
                         ),
                       // Read-only for members without `settings.clinic` (specs/013 US6).
                       AppListTile(

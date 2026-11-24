@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/tags/domain/entities/tag.dart';
+import 'package:synapse/features/tags/domain/entities/tag_filter.dart';
 
 /// How the patient list is ordered.
 enum PatientSort {
@@ -9,7 +11,10 @@ enum PatientSort {
   name('name'),
   newest('newest'),
   lastVisit('last_visit'),
-  balance('balance');
+  balance('balance'),
+
+  /// Hot, warm, cold, not yet, not interested, cannot be reached (specs/016 "Hottest first").
+  hottest('hottest');
 
   const PatientSort(this.value);
 
@@ -71,7 +76,7 @@ class PatientFilter extends Equatable {
     this.area,
     this.source,
     this.firstBranchId,
-    this.flagIds = const <String>{},
+    this.tags = TagFilter.empty,
     this.alertKinds = const <AlertKind>{},
     this.payerId,
     this.incompleteOnly = false,
@@ -115,8 +120,8 @@ class PatientFilter extends Equatable {
   final String? source;
   final String? firstBranchId;
 
-  /// Has any of these flags.
-  final Set<String> flagIds;
+  /// Has all / any / none of these tags (stored or computed, specs/016 US3).
+  final TagFilter tags;
 
   /// Has any of these alert kinds.
   final Set<AlertKind> alertKinds;
@@ -155,7 +160,9 @@ class PatientFilter extends Equatable {
     area != null,
     source != null,
     firstBranchId != null,
-    flagIds.isNotEmpty,
+    tags.all.isNotEmpty,
+    tags.any.isNotEmpty,
+    tags.none.isNotEmpty,
     alertKinds.isNotEmpty,
     payerId != null,
     incompleteOnly,
@@ -186,7 +193,7 @@ class PatientFilter extends Equatable {
     String? Function()? area,
     String? Function()? source,
     String? Function()? firstBranchId,
-    Set<String>? flagIds,
+    TagFilter? tags,
     Set<AlertKind>? alertKinds,
     String? Function()? payerId,
     bool? incompleteOnly,
@@ -213,7 +220,7 @@ class PatientFilter extends Equatable {
       area: area == null ? this.area : area(),
       source: source == null ? this.source : source(),
       firstBranchId: firstBranchId == null ? this.firstBranchId : firstBranchId(),
-      flagIds: flagIds ?? this.flagIds,
+      tags: tags ?? this.tags,
       alertKinds: alertKinds ?? this.alertKinds,
       payerId: payerId == null ? this.payerId : payerId(),
       incompleteOnly: incompleteOnly ?? this.incompleteOnly,
@@ -257,7 +264,7 @@ class PatientFilter extends Equatable {
     'area': ?area,
     'source': ?source,
     'first_branch': ?firstBranchId,
-    if (flagIds.isNotEmpty) 'flags': flagIds.toList(),
+    if (!tags.isEmpty) 'tags': tags.toJson(),
     if (alertKinds.isNotEmpty) 'alerts': alertKinds.map((AlertKind k) => k.value).toList(),
     'payer': ?payerId,
     if (incompleteOnly) 'incomplete': true,
@@ -287,7 +294,12 @@ class PatientFilter extends Equatable {
       area: _str(j['area']),
       source: _str(j['source']),
       firstBranchId: _str(j['first_branch']),
-      flagIds: <String>{if (j['flags'] case final List<Object?> l) ...l.whereType<String>()},
+      // Views saved before tags kept "has any of these flags"; flags became tags with their ids.
+      tags: j['tags'] != null
+          ? TagFilter.fromJson(j['tags'])
+          : TagFilter(
+              any: <String>{if (j['flags'] case final List<Object?> l) ...l.whereType<String>()},
+            ),
       alertKinds: <AlertKind>{
         if (j['alerts'] case final List<Object?> l)
           for (final Object? v in l)
@@ -321,7 +333,7 @@ class PatientFilter extends Equatable {
     area,
     source,
     firstBranchId,
-    (flagIds.toList()..sort()).join(','),
+    tags,
     (alertKinds.map((AlertKind k) => k.value).toList()..sort()).join(','),
     payerId,
     incompleteOnly,
@@ -385,7 +397,7 @@ class SavedPatientView extends Equatable {
   List<Object?> get props => <Object?>[id, name, filter, sort];
 }
 
-/// One choice of a filter list (a doctor, a flag, a branch...).
+/// One choice of a filter list (a doctor, a payer, a branch...).
 class FilterOption extends Equatable {
   const FilterOption({
     required this.id,
@@ -398,7 +410,7 @@ class FilterOption extends Equatable {
   final String name;
   final Map<String, String> nameI18n;
 
-  /// Flags only: the tag colour.
+  /// The tag colour, when it has one.
   final int? colorIndex;
 
   String nameFor(String languageCode) {
@@ -416,7 +428,7 @@ class PatientFilterOptions extends Equatable {
     this.areas = const <String>[],
     this.sources = const <String>[],
     this.branches = const <FilterOption>[],
-    this.flags = const <FilterOption>[],
+    this.tags = const <TagEntity>[],
     this.payers = const <FilterOption>[],
     this.doctors = const <FilterOption>[],
     this.departments = const <FilterOption>[],
@@ -427,7 +439,9 @@ class PatientFilterOptions extends Equatable {
   final List<String> areas;
   final List<String> sources;
   final List<FilterOption> branches;
-  final List<FilterOption> flags;
+
+  /// The clinic's tags (archived ones too: people keep them) and the computed tags.
+  final List<TagEntity> tags;
   final List<FilterOption> payers;
   final List<FilterOption> doctors;
   final List<FilterOption> departments;
@@ -441,7 +455,7 @@ class PatientFilterOptions extends Equatable {
     areas,
     sources,
     branches,
-    flags,
+    tags,
     payers,
     doctors,
     departments,

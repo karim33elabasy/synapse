@@ -5,7 +5,6 @@ import 'package:synapse/features/patients/data/datasources/main_profile_datasour
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/channel_consent.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
-import 'package:synapse/features/patients/domain/entities/patient_flag.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
 import 'package:synapse/features/patients/domain/repo/profile_repo.dart';
 
@@ -25,14 +24,6 @@ class ProfileRepoImpl with RepoExecutor implements ProfileRepo {
   @override
   Stream<Either<Failure, List<Payer>>> watchPayers() =>
       executeStream(() => datasource.watchPayers());
-
-  @override
-  Stream<Either<Failure, List<PatientFlag>>> watchFlagCatalogue() =>
-      executeStream(() => datasource.watchFlagCatalogue());
-
-  @override
-  Stream<Either<Failure, List<ContactFlag>>> watchFlagsOf({required String contactId}) =>
-      executeStream(() => datasource.watchFlagsOf(contactId: contactId));
 
   @override
   Stream<Either<Failure, List<ChannelConsent>>> watchConsents({required String contactId}) =>
@@ -76,10 +67,6 @@ class ProfileRepoImpl with RepoExecutor implements ProfileRepo {
       executeStream(() => datasource.watchAllPayers());
 
   @override
-  Stream<Either<Failure, List<PatientFlag>>> watchAllFlags() =>
-      executeStream(() => datasource.watchAllFlags());
-
-  @override
   Future<Either<Failure, Payer>> savePayer({
     String? id,
     required PayerKind kind,
@@ -97,39 +84,7 @@ class ProfileRepoImpl with RepoExecutor implements ProfileRepo {
   );
 
   @override
-  Future<Either<Failure, PatientFlag>> saveFlag({
-    String? id,
-    required String name,
-    Map<String, String> nameI18n = const <String, String>{},
-    int colorIndex = 0,
-    bool isActive = true,
-    int sort = 0,
-  }) => execute(
-    () => datasource.saveFlag(
-      id: id,
-      name: name,
-      nameI18n: nameI18n,
-      colorIndex: colorIndex,
-      isActive: isActive,
-      sort: sort,
-    ),
-  );
-
-  @override
   Future<Either<Failure, int>> payerUse(String id) => execute(() => datasource.payerUse(id));
-
-  @override
-  Future<Either<Failure, int>> flagUse(String id) => execute(() => datasource.flagUse(id));
-
-  @override
-  Future<Either<Failure, Unit>> toggleFlag({
-    required String contactId,
-    required String flagId,
-    required bool on,
-  }) => execute(() async {
-    await datasource.toggleFlag(contactId: contactId, flagId: flagId, on: on);
-    return unit;
-  });
 
   @override
   Future<Either<Failure, ChannelConsent>> setConsent({

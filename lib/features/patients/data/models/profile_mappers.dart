@@ -7,7 +7,6 @@ import 'package:synapse/core/utils/age_util.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/channel_consent.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
-import 'package:synapse/features/patients/domain/entities/patient_flag.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
 
 /// Database row -> entity for the profile extras.
@@ -55,21 +54,6 @@ abstract class ProfileMappers {
     name: r[PayersCols.name] as String? ?? '',
     nameI18n: _i18n(r[PayersCols.nameI18n]),
     isActive: (r[PayersCols.isActive] as int? ?? 1) != 0,
-  );
-
-  static PatientFlag flag(DbRow r) => PatientFlag(
-    id: r[CommonCols.id] as String? ?? '',
-    name: r[PatientFlagsCols.name] as String? ?? '',
-    nameI18n: _i18n(r[PatientFlagsCols.nameI18n]),
-    colorIndex: r[PatientFlagsCols.colorIndex] as int? ?? 0,
-    isActive: (r[PatientFlagsCols.isActive] as int? ?? 1) != 0,
-    sort: r[PatientFlagsCols.sort] as int? ?? 0,
-  );
-
-  static ContactFlag contactFlag(DbRow r) => ContactFlag(
-    id: r[CommonCols.id] as String? ?? '',
-    contactId: r[ContactFlagsCols.contactId] as String? ?? '',
-    flagId: r[ContactFlagsCols.flagId] as String? ?? '',
   );
 
   static ChannelConsent consent(DbRow r) => ChannelConsent(

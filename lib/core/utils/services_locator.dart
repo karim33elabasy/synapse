@@ -291,6 +291,10 @@ import 'package:synapse/features/setup/domain/setup_repo.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 import 'package:synapse/features/setup/domain/staff_readiness.dart';
 import 'package:synapse/features/setup/domain/staff_readiness_usecases.dart';
+import 'package:synapse/features/tags/data/local_tags_datasource.dart';
+import 'package:synapse/features/tags/data/tags_repo_impl.dart';
+import 'package:synapse/features/tags/domain/repo/tags_repo.dart';
+import 'package:synapse/features/tags/domain/usecases/tags_usecases.dart';
 import 'package:synapse/features/tasks/data/local_tasks_datasource.dart';
 import 'package:synapse/features/tasks/data/tasks_repo_impl.dart';
 import 'package:synapse/features/tasks/domain/tasks_repo.dart';
@@ -474,7 +478,7 @@ void registerDependencies({
     () => LocalProfileDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
   getIt.registerLazySingleton<MainPatientFilterDatasource>(
-    () => LocalPatientFilterDatasource(db: getIt(), clock: getIt()),
+    () => LocalPatientFilterDatasource(db: getIt(), clock: getIt(), tags: getIt()),
   );
 
   // ====================== Repositories ====================
@@ -568,7 +572,7 @@ void registerDependencies({
   getIt.registerLazySingleton<InboxRepo>(
     () => InboxRepoImpl(
       local: LocalInboxDatasource(db: getIt(), identity: getIt(), clock: getIt()),
-      person: LocalPersonDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+      person: LocalPersonDatasource(db: getIt(), clock: getIt(), tags: getIt()),
       remote: SupabaseInboxRemote(pool: getIt()),
       media: InboxMediaStore(
         tempDir: getTemporaryDirectory,
@@ -598,9 +602,19 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchUnnoticedMessagesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MarkMessagesNoticedUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchInboxPersonUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => WatchTagChoicesUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => AddPersonTagUsecase(repo: getIt(), member: workingMember));
-  getIt.registerLazySingleton(() => RemovePersonTagUsecase(repo: getIt(), member: workingMember));
+  // Tags (specs/016 US3): the catalogue, people's tags and the filter; shared by the Inbox,
+  // the profile, the patients list and Settings › Tags.
+  getIt.registerLazySingleton(
+    () => LocalTagsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<TagsRepo>(() => TagsRepoImpl(local: getIt()));
+  getIt.registerLazySingleton(() => WatchTagCatalogueUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchPersonTagsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => TagPersonUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => UntagPersonUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SaveTagUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SetTagArchivedUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => LoadTagSpecialtiesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoNotMessageUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => AnswerPendingPhoneUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => AttachConversationUsecase(repo: getIt()));
@@ -1393,8 +1407,6 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchPatientAlertsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPayerUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPayersUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => WatchFlagCatalogueUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => WatchFlagsOfUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchConsentsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => AddAlertUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => EditAlertUsecase(repo: getIt()));
@@ -1402,12 +1414,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => KeepPregnancyUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetPayerUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SavePayerUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => SaveFlagUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAllPayersUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => WatchAllFlagsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => PayerUseUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => FlagUseUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => ToggleFlagUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetConsentUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientProfileUsecase(repo: getIt()));
 }

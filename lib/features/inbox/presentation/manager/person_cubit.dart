@@ -4,27 +4,31 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
-import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
+import 'package:synapse/features/tags/domain/entities/tag.dart';
+import 'package:synapse/features/tags/domain/params/tag_params.dart';
+import 'package:synapse/features/tags/domain/usecases/tags_usecases.dart';
 
 class PersonState extends Equatable {
   const PersonState({
     this.person,
-    this.choices = const <TagChoice>[],
+    this.choices = const <TagEntity>[],
     this.loaded = false,
     this.busy = false,
   });
 
   final InboxPerson? person;
-  final List<TagChoice> choices;
+
+  /// The clinic's tags (the picker leaves out the archived and computed ones).
+  final List<TagEntity> choices;
   final bool loaded;
 
   /// An online change (Do not message) is on its way.
   final bool busy;
 
-  PersonState copyWith({InboxPerson? person, List<TagChoice>? choices, bool? loaded, bool? busy}) =>
+  PersonState copyWith({InboxPerson? person, List<TagEntity>? choices, bool? loaded, bool? busy}) =>
       PersonState(
         person: person ?? this.person,
         choices: choices ?? this.choices,
@@ -41,17 +45,17 @@ class PersonCubit extends Cubit<PersonState> {
   PersonCubit({
     required this.contactId,
     required this.watchInboxPersonUsecase,
-    required this.watchTagChoicesUsecase,
-    required this.addPersonTagUsecase,
-    required this.removePersonTagUsecase,
+    required this.watchTagCatalogueUsecase,
+    required this.tagPersonUsecase,
+    required this.untagPersonUsecase,
     required this.setDoNotMessageUsecase,
   }) : super(const PersonState());
 
   final String contactId;
   final WatchInboxPersonUsecase watchInboxPersonUsecase;
-  final WatchTagChoicesUsecase watchTagChoicesUsecase;
-  final AddPersonTagUsecase addPersonTagUsecase;
-  final RemovePersonTagUsecase removePersonTagUsecase;
+  final WatchTagCatalogueUsecase watchTagCatalogueUsecase;
+  final TagPersonUsecase tagPersonUsecase;
+  final UntagPersonUsecase untagPersonUsecase;
   final SetDoNotMessageUsecase setDoNotMessageUsecase;
 
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
@@ -68,10 +72,8 @@ class PersonCubit extends Cubit<PersonState> {
         }),
       )
       ..add(
-        watchTagChoicesUsecase(params: const NoParams()).listen((
-          Either<Failure, List<TagChoice>> r,
-        ) {
-          r.fold((_) {}, (List<TagChoice> c) {
+        watchTagCatalogueUsecase(params: false).listen((Either<Failure, List<TagEntity>> r) {
+          r.fold((_) {}, (List<TagEntity> c) {
             if (!isClosed) {
               emit(state.copyWith(choices: c));
             }
@@ -80,12 +82,12 @@ class PersonCubit extends Cubit<PersonState> {
       );
   }
 
-  Future<Failure?> addTag(String tagId, {int? days}) async => (await addPersonTagUsecase(
-    params: TagParams(contactId: contactId, tagId: tagId, days: days),
+  Future<Failure?> addTag(String tagId, {int? days}) async => (await tagPersonUsecase(
+    params: PersonTagParams(contactId: contactId, tagId: tagId, days: days),
   )).fold((Failure f) => f, (_) => null);
 
-  Future<Failure?> removeTag(String tagId) async => (await removePersonTagUsecase(
-    params: TagParams(contactId: contactId, tagId: tagId),
+  Future<Failure?> removeTag(String tagId) async => (await untagPersonUsecase(
+    params: PersonTagParams(contactId: contactId, tagId: tagId),
   )).fold((Failure f) => f, (_) => null);
 
   /// Online: the change comes back through sync.

@@ -73,13 +73,6 @@ LEFT JOIN ${Tables.doctors} nd ON nd.id = ci.new_doctor_id
       'SELECT id FROM ${Tables.callItems} WHERE absence_id = ? AND appointment_id = ? '
       "AND status = 'open' AND deleted_at IS NULL";
 
-  /// A built-in flag, when it has synced to this PC (`[flagId]`).
-  static const String flag = 'SELECT id FROM ${Tables.patientFlags} WHERE id = ?';
-
-  /// The patient's link to a flag, on or off (`[contactId, flagId]`).
-  static const String flagLink =
-      'SELECT id, deleted_at FROM ${Tables.contactFlags} WHERE contact_id = ? AND flag_id = ?';
-
   static const String openIdsOfSource =
       "SELECT id FROM ${Tables.callItems} WHERE source_id = ? AND status = 'open' "
       'AND deleted_at IS NULL';

@@ -230,15 +230,6 @@ abstract final class InboxSql {
       "AND ${ChannelIdentitiesCols.channel} = 'whatsapp' "
       'ORDER BY ${ChannelIdentitiesCols.lastInboundAt} DESC LIMIT 1';
 
-  static const String personTags =
-      'SELECT ct.${ContactTagsCols.tagId} AS tag_id, ct.${ContactTagsCols.expiresAt} AS expires_at, '
-      'g.${TagsCols.nameEn} AS name_en, g.${TagsCols.nameAr} AS name_ar, '
-      'g.${TagsCols.colorIndex} AS color_index '
-      'FROM ${Tables.contactTags} ct JOIN ${Tables.tags} g ON g.$_id = ct.${ContactTagsCols.tagId} '
-      'WHERE ct.${ContactTagsCols.contactId} = ? AND g.$_del IS NULL '
-      "ORDER BY CASE g.${TagsCols.owner} WHEN 'clinic' THEN 0 ELSE 1 END, "
-      'g.${TagsCols.sort}, g.${TagsCols.nameEn}';
-
   static const String lastVisit =
       'SELECT MAX(${VisitsCols.visitedAt}) AS at FROM ${Tables.visits} '
       'WHERE ${VisitsCols.contactId} = ? AND $_del IS NULL';
@@ -247,20 +238,6 @@ abstract final class InboxSql {
       'SELECT MIN(${AppointmentsCols.date}) AS day FROM ${Tables.appointments} '
       'WHERE ${AppointmentsCols.contactId} = ? AND ${AppointmentsCols.date} >= ? '
       "AND ${AppointmentsCols.status} IN ('booked', 'confirmed') AND $_del IS NULL";
-
-  /// Tags a member may pick: not archived, not computed; with how many people have each and
-  /// whether this PC used it lately.
-  static const String tagChoices =
-      'SELECT g.$_id AS id, g.${TagsCols.nameEn} AS name_en, g.${TagsCols.nameAr} AS name_ar, '
-      'g.${TagsCols.colorIndex} AS color_index, g.${TagsCols.kind} AS kind, '
-      'g.${TagsCols.owner} AS owner, g.${TagsCols.defaultDays} AS default_days, '
-      '(SELECT COUNT(*) FROM ${Tables.contactTags} x WHERE x.${ContactTagsCols.tagId} = g.$_id) AS people, '
-      '(SELECT MAX(x.${ContactTagsCols.addedAt}) FROM ${Tables.contactTags} x '
-      'WHERE x.${ContactTagsCols.tagId} = g.$_id AND x.${CommonCols.deviceId} = ?) AS used_here '
-      'FROM ${Tables.tags} g '
-      "WHERE g.$_del IS NULL AND g.${TagsCols.archivedAt} IS NULL AND g.${TagsCols.kind} <> 'computed' "
-      "ORDER BY CASE g.${TagsCols.owner} WHEN 'clinic' THEN 0 WHEN 'synapse' THEN 1 ELSE 2 END, "
-      'g.${TagsCols.sort}, g.${TagsCols.nameEn}';
 
   /// Everyone on the number of a conversation (for "Who is writing?").
   static const String sharedPeople =

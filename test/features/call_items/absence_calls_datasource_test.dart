@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
-import 'package:synapse/core/db/builtin_flags.dart';
+import 'package:synapse/core/db/builtin_tags.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
 import 'package:synapse/features/call_items/data/local_call_items_datasource.dart';
@@ -182,15 +182,18 @@ void main() {
   });
 
   test('Wrong number closes the call and puts "Check phone" on the patient', () async {
-    final String flag = BuiltinFlags.checkPhoneIdOf(identity.orgId);
+    // The built-in flag became a tag with the same id (specs/016 T037).
+    final String flag = BuiltinTags.checkPhoneIdOf(identity.orgId);
     await t.db.writeTransaction((DbTransaction tx) async {
-      await tx.insert('patient_flags', <String, Object?>{
+      await tx.insert('tags', <String, Object?>{
         'id': flag,
-        'name': 'Check phone',
-        'name_i18n': '{"en":"Check phone","ar":"مراجعة رقم التليفون"}',
+        'key': 'flag_check_phone_abc123',
+        'name_en': 'Check phone',
+        'name_ar': 'مراجعة رقم التليفون',
         'color_index': 1,
+        'kind': 'normal',
+        'owner': 'clinic',
         'sort': 2,
-        'is_active': 1,
       });
     });
     await book('1', '10:00');
@@ -202,11 +205,11 @@ void main() {
     expect(g.state, CallGroupState.wrongNumber);
     expect(g.canMark, isFalse);
     final DbRow? link = await t.db.getOptional(
-      'SELECT deleted_at FROM contact_flags WHERE contact_id = ? AND flag_id = ?',
+      'SELECT added_by_kind FROM contact_tags WHERE contact_id = ? AND tag_id = ?',
       <Object?>['c-1', flag],
     );
     expect(link, isNotNull);
-    expect(link!['deleted_at'], isNull);
+    expect(link!['added_by_kind'], 'member');
     final DbRow? attempt = await t.db.getOptional(
       "SELECT outcome FROM reminder_calls WHERE rule_key = 'doctor_absent'",
     );

@@ -16,11 +16,12 @@ import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
+import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/strings/tts_strings.dart';
 
 /// Who may see an entry; the same permissions the Settings home checks.
-enum SettingsSearchAccess { everyone, clinic, staff, review, audit, booking, expenses }
+enum SettingsSearchAccess { everyone, clinic, staff, review, audit, booking, expenses, tags }
 
 /// The anchors (option ids) on the settings pages. A page wraps the option in
 /// `SettingsAnchor(id: SettingsAnchors.x, ...)`.
@@ -307,11 +308,11 @@ abstract class SettingsSearchIndex {
       keywords: <String>['تأمين', 'شركات', 'تعاقدات', 'insurance', 'companies', 'contracts'],
     ),
     SettingsSearchEntry(
-      id: 'flags',
-      route: AppRoutes.flagsSettings,
-      labelKey: PatientsStrings.flagsEntry,
-      access: SettingsSearchAccess.clinic,
-      keywords: <String>['تنبيهات', 'حساسية', 'تحذير', 'alerts', 'allergy', 'warning'],
+      id: 'tags',
+      route: AppRoutes.tagsSettings,
+      labelKey: TagStrings.title,
+      access: SettingsSearchAccess.tags,
+      keywords: <String>['وسوم', 'تاج', 'علامات', 'تصنيف', 'tags', 'labels', 'flags'],
     ),
     SettingsSearchEntry(
       id: 'guided_steps',

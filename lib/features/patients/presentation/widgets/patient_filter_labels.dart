@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
+import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
@@ -7,6 +9,9 @@ import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
+import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
+import 'package:synapse/features/tags/domain/entities/tag.dart';
+import 'package:synapse/features/tags/presentation/widgets/tag_labels.dart';
 
 /// String key of an order.
 String patientSortKey(PatientSort s) => switch (s) {
@@ -15,6 +20,7 @@ String patientSortKey(PatientSort s) => switch (s) {
   PatientSort.newest => PatientsStrings.sortNewest,
   PatientSort.lastVisit => PatientsStrings.sortLastVisit,
   PatientSort.balance => PatientsStrings.sortBalance,
+  PatientSort.hottest => InboxStrings.temperatureSortHottest,
 };
 
 /// The words for a "heard from" key; a key the app does not know is shown as stored.
@@ -35,7 +41,7 @@ String _genderLabel(String g) =>
 class ActiveFilterChip {
   const ActiveFilterChip({required this.id, required this.label, required this.without});
 
-  /// Stable key for tests and focus (`gender`, `flag_<id>`...).
+  /// Stable key for tests and focus (`gender`, `tag_all_<id>`...).
   final String id;
   final String label;
   final PatientFilter without;
@@ -65,7 +71,7 @@ String _nameOf(List<FilterOption>? list, String id, String lang) {
   return AppFormat.emptyValue;
 }
 
-/// Every filter that is on, as chips (each flag and alert kind is its own chip).
+/// Every filter that is on, as chips (each tag and alert kind is its own chip).
 List<ActiveFilterChip> activeFilterChips(PatientFilter f, PatientFilterOptions? o, String lang) {
   final List<ActiveFilterChip> out = <ActiveFilterChip>[];
   void add(String id, String label, PatientFilter without) =>
@@ -106,12 +112,25 @@ List<ActiveFilterChip> activeFilterChips(PatientFilter f, PatientFilterOptions? 
       f.copyWith(firstBranchId: () => null),
     );
   }
-  for (final String id in f.flagIds) {
-    add(
-      'flag_$id',
-      _nameOf(o?.flags, id, lang),
-      f.copyWith(flagIds: <String>{...f.flagIds}..remove(id)),
-    );
+  String tagName(String id) {
+    for (final TagEntity t in o?.tags ?? const <TagEntity>[]) {
+      if (t.id == id) {
+        return TagLabels.name(t, lang);
+      }
+    }
+    final String? key = ComputedTags.keyOf(id);
+    final String? word = key == null ? null : ComputedTags.nameKey(key);
+    return word?.tr() ?? AppFormat.emptyValue;
+  }
+
+  for (final (String part, String word, Set<String> ids) in <(String, String, Set<String>)>[
+    ('all', TagStrings.filterHasAll, f.tags.all),
+    ('any', TagStrings.filterHasAny, f.tags.any),
+    ('none', TagStrings.filterHasNone, f.tags.none),
+  ]) {
+    for (final String id in ids) {
+      add('tag_${part}_$id', _lv(word, tagName(id)), f.copyWith(tags: f.tags.without(id)));
+    }
   }
   for (final AlertKind k in f.alertKinds) {
     add(

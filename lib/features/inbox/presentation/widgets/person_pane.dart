@@ -19,8 +19,6 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_states.dart';
-import 'package:synapse/core/widgets/app_tag_chip.dart';
-import 'package:synapse/core/widgets/app_tag_picker.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
@@ -28,40 +26,30 @@ import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
+import 'package:synapse/features/tags/domain/entities/tag.dart';
+import 'package:synapse/features/tags/presentation/widgets/person_tag_chips.dart';
+import 'package:synapse/features/tags/presentation/widgets/tag_pickers.dart';
 
-/// Opens the tag picker for the person of [cubit] (Ctrl+T, or "+ Tag").
+/// Opens the tag picker for the person of [cubit] (Ctrl+T, or "+ Tag"); a temporary tag asks for
+/// its days.
 Future<void> showPersonTagPicker(BuildContext context, PersonCubit cubit) async {
-  final String lang = Localizations.localeOf(context).languageCode;
-  final Set<String> has = <String>{
-    for (final PersonTag t in cubit.state.person?.tags ?? const <PersonTag>[]) t.tagId,
-  };
-  final List<AppTagOption> options = InboxLabels.tagOptions(
-    cubit.state.choices.where((TagChoice c) => !has.contains(c.id)).toList(),
-    lang,
-  );
-  final AppTagOption? picked = await showAppDialog<AppTagOption>(
+  final PickedTag? picked = await pickPersonTag(
     context,
-    builder: (BuildContext d) => AppDialog(
-      title: TagStrings.pickerTitle.tr(),
-      body: AppTagPicker(options: options, onPick: (AppTagOption o) => Navigator.of(d).pop(o)),
-      actions: <Widget>[
-        AppButton(
-          label: CommonStrings.cancel.tr(),
-          variant: AppButtonVariant.ghost,
-          onPressed: () => Navigator.of(d).pop(),
-        ),
-      ],
-    ),
+    catalogue: cubit.state.choices,
+    has: <String>{
+      for (final PersonTagEntity t in cubit.state.person?.tags ?? const <PersonTagEntity>[])
+        t.tagId,
+    },
   );
-  if (picked == null || picked.automatic) {
+  if (picked == null) {
     return;
   }
-  final Failure? f = await cubit.addTag(picked.id, days: picked.temporaryDays);
+  final Failure? f = await cubit.addTag(picked.option.id, days: picked.days);
   if (context.mounted) {
     AppToast.show(
       context,
       message: f == null
-          ? TagStrings.pickerAdded.tr(args: <String>[picked.label])
+          ? TagStrings.pickerAdded.tr(args: <String>[picked.option.label])
           : f.messageKey.tr(),
       tone: f == null ? AppTone.success : AppTone.danger,
     );
@@ -207,30 +195,14 @@ class PersonPane extends StatelessWidget {
                 ),
               _Section(
                 title: TagStrings.title.tr(),
-                child: Wrap(
-                  spacing: AppSizes.s4 + AppSizes.s2,
-                  runSpacing: AppSizes.s4 + AppSizes.s2,
-                  children: <Widget>[
-                    for (final PersonTag tag in p.tags)
-                      AppTagChip(
-                        label: tag.nameIn(lang),
-                        colorIndex: tag.colorIndex,
-                        temporary: tag.expiresAt != null,
-                        ends: tag.expiresAt == null
-                            ? null
-                            : TagStrings.pickerEnds.tr(
-                                args: <String>[AppFormat.date(tag.expiresAt!.toLocal(), lang)],
-                              ),
-                        onRemove: canTag ? () => unawaited(cubit.removeTag(tag.tagId)) : null,
-                      ),
-                    if (canTag)
-                      AppTagAddChip(
-                        key: const ValueKey<String>('inbox_add_tag'),
-                        label: InboxStrings.termsTag.tr(),
-                        shortcut: 'Ctrl T',
-                        onPressed: () => unawaited(showPersonTagPicker(context, cubit)),
-                      ),
-                  ],
+                child: PersonTagChips(
+                  tags: p.tags,
+                  addKey: const ValueKey<String>('inbox_add_tag'),
+                  addLabel: InboxStrings.termsTag.tr(),
+                  onAdd: canTag ? () => unawaited(showPersonTagPicker(context, cubit)) : null,
+                  onRemove: canTag
+                      ? (PersonTagEntity tag) => unawaited(cubit.removeTag(tag.tagId))
+                      : null,
                 ),
               ),
               if (journeys != null) journeys!(p.contactId),

@@ -2,7 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
+import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -20,6 +22,8 @@ import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
+import 'package:synapse/core/widgets/app_tag_chip.dart';
+import 'package:synapse/core/widgets/app_tag_picker.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
@@ -28,6 +32,10 @@ import 'package:synapse/features/patients/presentation/manager/patient_views_cub
 import 'package:synapse/features/patients/presentation/widgets/filter_touch_chip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart';
+import 'package:synapse/features/tags/domain/entities/tag.dart';
+import 'package:synapse/features/tags/domain/entities/tag_filter.dart';
+import 'package:synapse/features/tags/presentation/widgets/tag_labels.dart';
+import 'package:synapse/features/tags/presentation/widgets/tag_pickers.dart';
 
 /// What the sheet hands back: the filters to apply and, for a saved view, its order.
 class PatientFilterChoice {
@@ -273,6 +281,75 @@ class _PatientFilterSheetState extends State<_PatientFilterSheet> {
     );
   }
 
+  /// One line of the tag filter ("Has all", "Has any", "Has none"): its tags, each removed by a
+  /// tap, and "+ Tag", which opens the picker with every tag (computed ones too).
+  Widget _tagPart(
+    BuildContext context,
+    PatientFilterOptions o,
+    String lang,
+    String part,
+    String title,
+    Set<String> ids,
+  ) {
+    TagEntity? tagOf(String id) {
+      for (final TagEntity t in o.tags) {
+        if (t.id == id) {
+          return t;
+        }
+      }
+      return null;
+    }
+
+    TagFilter withIds(Set<String> next) => switch (part) {
+      'all' => _f.tags.copyWith(all: next),
+      'any' => _f.tags.copyWith(any: next),
+      _ => _f.tags.copyWith(none: next),
+    };
+
+    Future<void> pick() async {
+      final AppTagOption? t = await showTagPickerDialog(
+        context,
+        title: title,
+        options: TagLabels.options(o.tags, lang, forFilter: true, except: _f.tags.ids),
+      );
+      if (t != null && mounted) {
+        setState(() => _f = _f.copyWith(tags: withIds(<String>{...ids, t.id})));
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSizes.s4,
+        children: <Widget>[
+          Text(title, style: context.type.caption.copyWith(color: context.colors.textSecondary)),
+          Wrap(
+            spacing: AppSizes.s8,
+            runSpacing: AppSizes.s8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              for (final String id in ids)
+                FilterTouchChip(
+                  key: ValueKey<String>('filter_tag_${part}_$id'),
+                  label: tagOf(id) == null ? id : TagLabels.name(tagOf(id)!, lang),
+                  tagIndex: tagOf(id)?.isAutomatic ?? true ? null : tagOf(id)?.colorIndex,
+                  selected: true,
+                  onPressed: () =>
+                      setState(() => _f = _f.copyWith(tags: withIds(<String>{...ids}..remove(id)))),
+                ),
+              AppTagAddChip(
+                key: ValueKey<String>('filter_tag_add_$part'),
+                label: InboxStrings.termsTag.tr(),
+                onPressed: pick,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _select({
     required String keyName,
     required String label,
@@ -413,33 +490,13 @@ class _PatientFilterSheetState extends State<_PatientFilterSheet> {
           ),
           const SizedBox(height: AppSizes.s16),
         ],
-        if (o.flags.isNotEmpty) ...<Widget>[
-          AppInfoLabel(
-            label: PatientsStrings.flagsTitle.tr(),
-            help: PatientsStrings.filterFlagsHelp.tr(),
-          ),
+        if (o.tags.isNotEmpty) ...<Widget>[
+          AppInfoLabel(label: TagStrings.title.tr(), help: TagStrings.filterHelp.tr()),
           const SizedBox(height: AppSizes.s8),
-          Wrap(
-            spacing: AppSizes.s8,
-            runSpacing: AppSizes.s8,
-            children: <Widget>[
-              for (final FilterOption flag in o.flags)
-                FilterTouchChip(
-                  key: ValueKey<String>('filter_flag_${flag.id}'),
-                  label: flag.nameFor(lang),
-                  tagIndex: flag.colorIndex,
-                  selected: _f.flagIds.contains(flag.id),
-                  onPressed: () => setState(() {
-                    final Set<String> next = <String>{..._f.flagIds};
-                    if (!next.remove(flag.id)) {
-                      next.add(flag.id);
-                    }
-                    _f = _f.copyWith(flagIds: next);
-                  }),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSizes.s16),
+          _tagPart(context, o, lang, 'all', TagStrings.filterHasAll.tr(), _f.tags.all),
+          _tagPart(context, o, lang, 'any', TagStrings.filterHasAny.tr(), _f.tags.any),
+          _tagPart(context, o, lang, 'none', TagStrings.filterHasNone.tr(), _f.tags.none),
+          const SizedBox(height: AppSizes.s8),
         ],
         AppInfoLabel(
           label: PatientsStrings.alertsTitle.tr(),

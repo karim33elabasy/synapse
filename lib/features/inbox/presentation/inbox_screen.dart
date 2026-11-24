@@ -23,6 +23,7 @@ import 'package:synapse/features/inbox/presentation/widgets/conversation_list.da
 import 'package:synapse/features/inbox/presentation/widgets/inbox_filter_sheet.dart';
 import 'package:synapse/features/inbox/presentation/widgets/person_pane.dart';
 import 'package:synapse/features/inbox/presentation/widgets/thread_view.dart';
+import 'package:synapse/features/tags/domain/entities/tag.dart';
 
 /// The Inbox (`/inbox`, `/inbox/:conversationId`, specs/016 US1): list · thread · person on the
 /// three-pane layout, folding to two and one pane by width. Reading works offline; sending needs
@@ -90,7 +91,7 @@ class _InboxScreenState extends State<InboxScreen> {
     final InboxFilter? f = await showInboxFilterSheet(
       context,
       filter: list.state.filter,
-      tags: person?.state.choices ?? const <TagChoice>[],
+      tags: person?.state.choices ?? const <TagEntity>[],
     );
     if (f != null) {
       list.setFilter(f);

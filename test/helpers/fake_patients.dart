@@ -23,7 +23,6 @@ import 'package:synapse/features/patients/domain/entities/merge_request.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
-import 'package:synapse/features/patients/domain/entities/patient_flag.dart';
 import 'package:synapse/features/patients/domain/entities/patient_history_entry_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
@@ -360,8 +359,6 @@ FakePatientsRepo registerFakeLocator([FakePatientsRepo? repo]) {
   getIt.registerLazySingleton(() => WatchPatientAlertsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPayerUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPayersUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => WatchFlagCatalogueUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => WatchFlagsOfUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchConsentsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => AddAlertUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => EditAlertUsecase(repo: getIt()));
@@ -369,12 +366,8 @@ FakePatientsRepo registerFakeLocator([FakePatientsRepo? repo]) {
   getIt.registerLazySingleton(() => KeepPregnancyUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetPayerUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SavePayerUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => SaveFlagUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAllPayersUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => WatchAllFlagsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => PayerUseUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => FlagUseUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => ToggleFlagUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetConsentUsecase(repo: getIt()));
   getIt.registerSingleton<ClinicRulesWatcher>(ClinicRulesWatcher(watchClinicRules: _NoRules()));
   getIt.registerLazySingleton<ClinicClosedNotice>(
@@ -427,7 +420,7 @@ class _PlainFilterRepo implements PatientFilterRepo {
   }
 }
 
-/// A profile with nothing on it: no alerts, flags, payer or consents. Writes are not expected.
+/// A profile with nothing on it: no alerts, payer or consents. Writes are not expected.
 class EmptyProfileRepo implements ProfileRepo {
   Stream<Either<Failure, T>> _one<T>(T v) => Stream<Either<Failure, T>>.value(Right<Failure, T>(v));
 
@@ -438,11 +431,6 @@ class EmptyProfileRepo implements ProfileRepo {
   Stream<Either<Failure, Payer?>> watchPayer({required String contactId}) => _one<Payer?>(null);
   @override
   Stream<Either<Failure, List<Payer>>> watchPayers() => _one(const <Payer>[]);
-  @override
-  Stream<Either<Failure, List<PatientFlag>>> watchFlagCatalogue() => _one(const <PatientFlag>[]);
-  @override
-  Stream<Either<Failure, List<ContactFlag>>> watchFlagsOf({required String contactId}) =>
-      _one(const <ContactFlag>[]);
   @override
   Stream<Either<Failure, List<ChannelConsent>>> watchConsents({required String contactId}) =>
       _one(const <ChannelConsent>[]);

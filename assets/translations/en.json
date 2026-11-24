@@ -6035,7 +6035,8 @@
     "filter": {
       "has_all": "Has all",
       "has_any": "Has any",
-      "has_none": "Has none"
+      "has_none": "Has none",
+      "help": "Has all: every chosen tag. Has any: at least one. Has none: none of them. Automatic tags are worked out from the clinic's data."
     },
     "history": {
       "added": "Added by {} on {}",

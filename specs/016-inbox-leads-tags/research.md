@@ -222,3 +222,14 @@ through the Store.
   allow-list is phone-based). `wa-send` sends to the phone when known, else to the BSUID.
 - Timing: send → delivered 1.5 s (Meta's timestamps). Phone → app not measured yet (needs the app running).
 - Race to watch: a status that arrives before `wa_outbound_result` stores the provider id is dropped.
+
+### J.5 Tag filter timing (2026-11-24)
+
+- `test/features/tags/tag_filter_speed_test.dart`: 50,000 people from the gallery's sample-data tool, three tags spread over
+  them (51,666 `contact_tags` rows), the patients list's own query (first page of 50 and the total) on the local SQLite
+  database of a Linux dev container.
+- Has all A,B 281 ms (8,333 people) · has any A,B,C 372 ms (36,666) · has none A,B,C 319 ms (13,334) · all + any + none
+  352 ms · all three, Hottest first 283 ms · has A + name "ahmed" 109 ms · Q13 (wrote on WhatsApp, not a patient) 81 ms.
+  Worst 372 ms, under the 1 s of SC-006. Most of it is the total count and the order over every match, not the
+  `EXISTS` lookups, which each use the `contact_tags (tag_id, contact_id)` index.
+- To repeat on a clinic PC (Windows, spinning disk), run the same test there; the paging stays the list's live limit.

@@ -43,7 +43,8 @@ List<RouteBase> inboxRoutes({
     final String? id = s.pathParameters['conversationId'];
     final InboxFactory f = inboxFactory(
       canReply: !lock || can(c, Permission.inboxReply),
-      canTag: !lock || can(c, Permission.inboxView) || can(c, Permission.tagsManage),
+      // `tag_contact` takes `tags.manage` or `patients.edit` (the server's rule).
+      canTag: !lock || can(c, Permission.tagsManage) || can(c, Permission.patientsEdit),
       canEditPerson: !lock || can(c, Permission.patientsEdit),
       canRegister: !lock || can(c, Permission.patientsCreate),
     );
@@ -133,9 +134,9 @@ InboxFactory inboxFactory({
     createPerson: (String contactId) => PersonCubit(
       contactId: contactId,
       watchInboxPersonUsecase: getIt(),
-      watchTagChoicesUsecase: getIt(),
-      addPersonTagUsecase: getIt(),
-      removePersonTagUsecase: getIt(),
+      watchTagCatalogueUsecase: getIt(),
+      tagPersonUsecase: getIt(),
+      untagPersonUsecase: getIt(),
       setDoNotMessageUsecase: getIt(),
     ),
   );

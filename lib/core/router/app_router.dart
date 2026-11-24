@@ -189,7 +189,6 @@ import 'package:synapse/features/settings/presentation/approval_policy_screen.da
 import 'package:synapse/features/settings/presentation/booking_policies/booking_policies_screen.dart';
 import 'package:synapse/features/settings/presentation/booking_policies/manager/booking_policies_cubit.dart';
 import 'package:synapse/features/settings/presentation/clinic_settings_screen.dart';
-import 'package:synapse/features/settings/presentation/flags_page.dart';
 import 'package:synapse/features/settings/presentation/licence_page.dart';
 import 'package:synapse/features/settings/presentation/manager/approval_policy_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dart';
@@ -230,6 +229,10 @@ import 'package:synapse/features/sign_in/presentation/switch_user.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/issue_action_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/sync_issues_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/needs_attention_screen.dart';
+import 'package:synapse/features/tags/domain/usecases/tags_usecases.dart';
+import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
+import 'package:synapse/features/tags/presentation/manager/tags_settings_cubit.dart';
+import 'package:synapse/features/tags/presentation/tags_settings_screen.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
 import 'package:synapse/features/tasks/presentation/tasks_screen.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
@@ -798,6 +801,8 @@ abstract class AppRouter {
                             patientId: s.pathParameters['id'] ?? '',
                             canSeeAlerts: _can(c, Permission.patientsAlertsView),
                             canEditAlerts: _can(c, Permission.patientsEdit),
+                            canTag:
+                                _can(c, Permission.patientsEdit) || _can(c, Permission.tagsManage),
                             canMerge: _can(c, Permission.patientsMerge),
                             canCreate: _can(c, Permission.patientsCreate),
                             canManagePayers: _can(c, Permission.settingsClinic),
@@ -841,6 +846,7 @@ abstract class AppRouter {
                       canBookingSettings: lock && _can(c, Permission.bookingSettings),
                       canExpenses: lock && _canExpenses(c),
                       canMessages: lock && _canMessages(c),
+                      canTags: lock && _can(c, Permission.tagsManage),
                     );
                   },
                 ),
@@ -1182,21 +1188,24 @@ abstract class AppRouter {
                   ),
                 ),
                 GoRoute(
-                  path: 'flags',
+                  path: 'tags',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
                     Builder(
                       builder: (BuildContext c) {
-                        if (lock && !_can(c, Permission.settingsClinic)) {
+                        if ((lock && !_can(c, Permission.tagsManage)) ||
+                            !getIt.isRegistered<WatchTagCatalogueUsecase>()) {
                           return const NotFoundScreen();
                         }
-                        return BlocProvider<FlagsAdminCubit>(
-                          create: (_) => FlagsAdminCubit(
-                            watchAllFlagsUsecase: getIt(),
-                            saveFlagUsecase: getIt(),
-                            flagUseUsecase: getIt(),
-                          )..watch(),
-                          child: const FlagsPage(),
+                        return BlocProvider<TagsSettingsCubit>(
+                          create: (_) => TagsSettingsCubit(
+                            member: lock ? _currentMember(c) : null,
+                            watchTagCatalogueUsecase: getIt(),
+                            saveTagUsecase: getIt(),
+                            setTagArchivedUsecase: getIt(),
+                            loadTagSpecialtiesUsecase: getIt(),
+                          )..start(),
+                          child: const TagsSettingsScreen(),
                         );
                       },
                     ),
@@ -2343,7 +2352,6 @@ abstract class AppRouter {
       createExtrasCubit: () => ProfileExtrasCubit(
         setPayerUsecase: getIt(),
         savePayerUsecase: getIt(),
-        toggleFlagUsecase: getIt(),
         setConsentUsecase: getIt(),
       ),
       createMergePreviewCubit: () => MergePreviewCubit(previewMergeUsecase: getIt()),
@@ -2364,6 +2372,15 @@ abstract class AppRouter {
           : null,
       createLinkLeadCubit: getIt.isRegistered<LinkLeadUsecase>()
           ? () => LinkLeadCubit(linkLeadUsecase: getIt(), linkGoesNowUsecase: getIt())
+          : null,
+      createPersonTagsCubit: getIt.isRegistered<WatchPersonTagsUsecase>()
+          ? (String contactId) => PersonTagsCubit(
+              contactId: contactId,
+              watchPersonTagsUsecase: getIt(),
+              watchTagCatalogueUsecase: getIt(),
+              tagPersonUsecase: getIt(),
+              untagPersonUsecase: getIt(),
+            )
           : null,
       createMergeCubit: () => MergeCubit(mergePatientsUsecase: getIt()),
       // The saved filter is a convenience: without a local database (tests) it is skipped.
