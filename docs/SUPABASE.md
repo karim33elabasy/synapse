@@ -1797,7 +1797,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 
 **Phase 11 (polish, T054–T057).**
 
-- `20261220100700_engine_polish.sql` (M8; written 2026-11-24, **not applied**). No drop, delete or truncate. The whole
+- `20261220100700_engine_polish.sql` (M8; written and applied to dev 2026-11-24; pgTAP 017 128/128, 016 30/30). No drop, delete or truncate. The whole
   file ran twice on dev in one transaction (the second pass skipped every patch by its marker), then a clinic was
   made through `create_clinic` and checked, and a forced raise rolled everything back.
   - **`create_clinic` seeds `engagement_settings`** (anchor patch, marker `(engine_polish)`, next to M1's
@@ -1872,4 +1872,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | US6: `…100450_engine_coach` applied to dev (pgTAP 017 94/94, 016 30/30): `check_flow` reads a blank task title as none; coach estimate per person (automation.manage only), fixes, explanations and suggestions; pgTAP 017 plan 94 |
 | 2026-11-24 | 017 | US7: `…100600_engine_platform` applied to dev (pgTAP 017 103/103, 016 30/30); platform-admin deployed verify_jwt off: presets save/apply, spend list/cap/reconcile, prices, AI settings, engine status; `platform-admin` actions written (not deployed); six draft preset blueprints and `tool/seed_presets.py` (not loaded); app Presets tab and Save as preset; admin console Engine and spend; pgTAP 017 plan 103 |
 | 2026-11-24 | 017 | US8 (T047–T053): `…100500_engine_ai` written (not applied; dry-run on dev rolled back): rating selection, claim/save/release/usage/pause, Rate now, hand ratings through merge_row, `temperature_of` with intent, computed tags on the server; `ai-rate` and `_shared/ai_batch.ts` written (not deployed), Deno test written (not run); admin AI card; Inbox rating card, reason line, Settings › Temperature weight and minimums, computed tags; pgTAP 017 plan 128 (not run) |
-| 2026-11-24 | 017 | Polish (T054–T057): `…100700_engine_polish` written (not applied; dry-run on dev twice in one transaction, rolled back): `create_clinic` seeds `engagement_settings` (+ backfill), call task titles fall back to the other language, 24 FK indexes from the performance advisor; advisor findings left on purpose listed under Phase 11; help rule covers the 017 screens outside Automation; glossary, growth-engine plan and backlog updated |
+| 2026-11-24 | 017 | Polish (T054–T057): `…100700_engine_polish` applied to dev (pgTAP 017 128/128, 016 30/30; dry-run on dev twice in one transaction, rolled back): `create_clinic` seeds `engagement_settings` (+ backfill), call task titles fall back to the other language, 24 FK indexes from the performance advisor; advisor findings left on purpose listed under Phase 11; help rule covers the 017 screens outside Automation; glossary, growth-engine plan and backlog updated |
