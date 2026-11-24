@@ -121,6 +121,13 @@ install(CODE "
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
+# The launcher entry and icons (GNOME takes the dock icon from a .desktop file named after
+# APPLICATION_ID). Run bundle/packaging/install-desktop-entry.sh once to add them for this user.
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/packaging/"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/packaging"
+  USE_SOURCE_PERMISSIONS
+  COMPONENT Runtime)
+
 # Install the AOT library on non-Debug builds only.
 if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

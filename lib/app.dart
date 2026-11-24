@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -9,9 +10,11 @@ import 'package:synapse/core/alerts/data/alerts_service.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
+import 'package:synapse/core/settings/manager/display_size_cubit.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_theme.dart';
+import 'package:synapse/core/theme/app_zoom.dart';
 import 'package:synapse/core/theme/density.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
@@ -81,28 +84,39 @@ class _SynapseAppState extends State<SynapseApp> {
       builder: (BuildContext context, Widget? child) {
         final MediaQueryData mq = MediaQuery.of(context);
         return MediaQuery(
-          // Text follows the system size, up to 130% (design system section 3).
-          data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
-          child: DensityScope(
-            child: widget.lockEnabled
-                ? LockLayer(
-                    navigatorContext: () => _router.routerDelegate.navigatorKey.currentContext,
-                    backButtonDispatcher: _router.backButtonDispatcher,
-                    registration: getIt.isRegistered<RegistrationGate>()
-                        ? getIt<RegistrationGate>()
-                        : null,
-                    onPersonPicked: getIt.isRegistered<MemberLanguage>()
-                        ? (String id) => getIt<MemberLanguage>().follow(id)
-                        : null,
-                    child: child ?? const SizedBox.shrink(),
-                  )
-                : (child ?? const SizedBox.shrink()),
+          data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: maxSystemTextScale)),
+          // The whole interface, lock screen, dialogs and menus included, at this PC's display
+          // size (Settings › This PC).
+          child: AppZoomScope(
+            chosen: context.watch<DisplaySizeCubit>().state,
+            onChanged: context.read<DisplaySizeCubit>().setSize,
+            child: DensityScope(
+              child: widget.lockEnabled
+                  ? LockLayer(
+                      navigatorContext: () => _router.routerDelegate.navigatorKey.currentContext,
+                      backButtonDispatcher: _router.backButtonDispatcher,
+                      registration: getIt.isRegistered<RegistrationGate>()
+                          ? getIt<RegistrationGate>()
+                          : null,
+                      onPersonPicked: getIt.isRegistered<MemberLanguage>()
+                          ? (String id) => getIt<MemberLanguage>().follow(id)
+                          : null,
+                      child: child ?? const SizedBox.shrink(),
+                    )
+                  : (child ?? const SizedBox.shrink()),
+            ),
           ),
         );
       },
     );
   }
 }
+
+/// The largest system text size the app follows. Text follows the system size up to 130%
+/// (design system section 3), except on Linux: GNOME's "Large text" (125%) on top of its display
+/// scaling made every screen too big, so there the Display size setting (Settings › This PC) is
+/// the one way to make text bigger.
+double get maxSystemTextScale => defaultTargetPlatform == TargetPlatform.linux ? 1.0 : 1.3;
 
 /// Lists also scroll by dragging with a mouse or trackpad.
 class AppScrollBehavior extends MaterialScrollBehavior {

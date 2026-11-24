@@ -16,6 +16,7 @@ import 'package:synapse/core/licence/domain/licence_recheck.dart';
 import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/settings/manager/display_size_cubit.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/tts/manager/tts_cubit.dart';
@@ -161,6 +162,12 @@ class AppProviders extends StatelessWidget {
         BlocProvider<ThemeCubit>(
           create: (_) =>
               ThemeCubit(watchThemeModeUsecase: getIt(), setThemeModeUsecase: getIt())..watch(),
+        ),
+        // How big the whole interface is drawn on this PC (Settings › This PC).
+        BlocProvider<DisplaySizeCubit>(
+          create: (_) =>
+              DisplaySizeCubit(watchDisplaySizeUsecase: getIt(), setDisplaySizeUsecase: getIt())
+                ..watch(),
         ),
       ],
       child: RepositoryProvider<LockCubitFactory>.value(

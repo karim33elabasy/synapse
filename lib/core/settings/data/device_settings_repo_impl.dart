@@ -18,4 +18,12 @@ class DeviceSettingsRepoImpl with RepoExecutor implements DeviceSettingsRepo {
   Future<Either<Failure, void>> setThemeMode({required ThemeModeSetting mode}) {
     return execute(() => datasource.setThemeMode(mode: mode));
   }
+
+  @override
+  Stream<Either<Failure, int?>> watchDisplaySize() => executeStream(datasource.watchDisplaySize);
+
+  @override
+  Future<Either<Failure, void>> setDisplaySize({required int? percent}) {
+    return execute(() => datasource.setDisplaySize(percent: percent));
+  }
 }

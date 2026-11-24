@@ -4954,3 +4954,6 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.journey.subject_help` | الشخص جاي علشان إيه، علشان العيادة تتابعه لحد الحجز. | What the person came for, so the clinic can follow it until a booking. |
 | `inbox.journey.lost_reason_help` | بيتحفظ على الرحلة، علشان العيادة تعرف الناس بتوقف ليه. | Kept on the journey, so the clinic can see why people stop. |
 | `inbox.person.link_search_help` | بيدوّر على مريض بالاسم أو الموبايل. اختاري المريض اللي هو الشخص ده. | Finds a patient by name or phone. Pick the patient who is this person. |
+| `devices.this_pc.display_size` | حجم العرض | Display size |
+| `devices.this_pc.display_size_description` | قد إيه كل حاجة باينة كبيرة على الجهاز ده. كل جهاز تاني بيفضل على الحجم بتاعه. | How big everything looks on this PC. Other PCs keep their own size. |
+| `devices.this_pc.display_size_help` | صغّري الشاشات عشان تشوفي حاجات أكتر مرة واحدة، أو كبّريها عشان القراية تبقى أسهل. من أي مكان في البرنامج: Ctrl و + بيكبّر، Ctrl و - بيصغّر، و Ctrl و 0 بيرجّع الحجم المعتاد للجهاز ده. | Make the screens smaller to see more at once, or bigger to read more easily. From anywhere in the app: Ctrl and + makes it bigger, Ctrl and - smaller, and Ctrl and 0 goes back to this PC's usual size. |

@@ -19,8 +19,10 @@ import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
 import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
+import 'package:synapse/core/settings/domain/display_size_usecases.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
+import 'package:synapse/core/settings/manager/display_size_cubit.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/theme/density.dart';
@@ -42,9 +44,12 @@ class FileAssetLoader extends AssetLoader {
 }
 
 class FakeDeviceSettingsRepo implements DeviceSettingsRepo {
-  FakeDeviceSettingsRepo([this.mode = ThemeModeSetting.light]);
+  FakeDeviceSettingsRepo([this.mode = ThemeModeSetting.light, this.displaySize]);
 
   ThemeModeSetting mode;
+
+  /// The display size saved on this PC; null while none was chosen.
+  int? displaySize;
 
   @override
   Stream<Either<Failure, ThemeModeSetting>> watchThemeMode() {
@@ -54,6 +59,17 @@ class FakeDeviceSettingsRepo implements DeviceSettingsRepo {
   @override
   Future<Either<Failure, void>> setThemeMode({required ThemeModeSetting mode}) async {
     this.mode = mode;
+    return const Right<Failure, void>(null);
+  }
+
+  @override
+  Stream<Either<Failure, int?>> watchDisplaySize() {
+    return Stream<Either<Failure, int?>>.value(Right<Failure, int?>(displaySize));
+  }
+
+  @override
+  Future<Either<Failure, void>> setDisplaySize({required int? percent}) async {
+    displaySize = percent;
     return const Right<Failure, void>(null);
   }
 }
@@ -78,11 +94,14 @@ Future<void> pumpApp(
 
   /// True to put the lock screen above the app (the caller provides the session cubits).
   bool lockEnabled = false,
+
+  /// The settings saved on this PC (theme and display size); a fresh one by default.
+  FakeDeviceSettingsRepo? deviceSettings,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   await tester.runAsync(EasyLocalization.ensureInitialized);
   await setSurface(tester, size);
-  final FakeDeviceSettingsRepo repo = FakeDeviceSettingsRepo(mode);
+  final FakeDeviceSettingsRepo repo = deviceSettings ?? FakeDeviceSettingsRepo(mode);
   await tester.pumpWidget(
     EasyLocalization(
       supportedLocales: const <Locale>[
@@ -112,6 +131,12 @@ Future<void> pumpApp(
             create: (_) => ThemeCubit(
               watchThemeModeUsecase: WatchThemeModeUsecase(repo: repo),
               setThemeModeUsecase: SetThemeModeUsecase(repo: repo),
+            )..watch(),
+          ),
+          BlocProvider<DisplaySizeCubit>(
+            create: (_) => DisplaySizeCubit(
+              watchDisplaySizeUsecase: WatchDisplaySizeUsecase(repo: repo),
+              setDisplaySizeUsecase: SetDisplaySizeUsecase(repo: repo),
             )..watch(),
           ),
           ...providers,

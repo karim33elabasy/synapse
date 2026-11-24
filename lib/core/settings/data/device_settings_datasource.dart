@@ -2,11 +2,18 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/device_settings_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/settings/domain/display_size.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 
 abstract class MainDeviceSettingsDatasource {
   Stream<ThemeModeSetting> watchThemeMode();
   Future<void> setThemeMode({required ThemeModeSetting mode});
+
+  /// This PC's display size in percent; null while none was chosen.
+  Stream<int?> watchDisplaySize();
+
+  /// Keeps [percent] as this PC's display size; null removes the choice.
+  Future<void> setDisplaySize({required int? percent});
 }
 
 class LocalDeviceSettingsDatasource implements MainDeviceSettingsDatasource {
@@ -15,6 +22,9 @@ class LocalDeviceSettingsDatasource implements MainDeviceSettingsDatasource {
   final AppDatabase db;
 
   static const String themeKey = 'theme_mode';
+
+  /// The display size chosen on this PC ('80' … '125'); missing means this PC's default.
+  static const String displaySizeKey = 'display_size';
 
   @override
   Stream<ThemeModeSetting> watchThemeMode() {
@@ -33,6 +43,22 @@ class LocalDeviceSettingsDatasource implements MainDeviceSettingsDatasource {
 
   @override
   Future<void> setThemeMode({required ThemeModeSetting mode}) => writeValue(themeKey, mode.value);
+
+  @override
+  Stream<int?> watchDisplaySize() => watchValue(displaySizeKey).map(DisplaySize.parse);
+
+  @override
+  Future<void> setDisplaySize({required int? percent}) {
+    if (percent == null) {
+      return db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal(
+          'DELETE FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?',
+          <Object?>[displaySizeKey],
+        );
+      });
+    }
+    return writeValue(displaySizeKey, '$percent');
+  }
 
   /// One value of this PC's own settings (never synced); null when it was never written.
   Future<String?> readValue(String key) async {

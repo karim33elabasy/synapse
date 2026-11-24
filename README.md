@@ -16,6 +16,33 @@ Clinic management system: Windows first, tablet-adaptive, offline-first, Arabic 
 - Windows is the product platform. The macOS runner works for development (the data key is kept in
   the classic keychain, which needs no signing entitlement).
 
+## Linux (development and testing)
+
+Build with `flutter build linux --release`; the bundle is `build/linux/x64/release/bundle/`.
+
+**Dock and launcher icon.** GNOME (Wayland especially) takes the icon from a desktop entry named
+after the app id `com.karimelabasy.synapse`, not from the window. Install it once for your user (no
+sudo; run it again after moving the bundle):
+
+```bash
+linux/packaging/install-desktop-entry.sh                       # the release bundle above
+linux/packaging/install-desktop-entry.sh /path/to/bundle/synapse
+linux/packaging/install-desktop-entry.sh --uninstall
+```
+
+It copies the icons (48 to 512 px, `linux/packaging/icons/`) into `~/.local/share/icons/hicolor/`,
+writes `~/.local/share/applications/com.karimelabasy.synapse.desktop` with `Exec=` pointing at the
+bundle, and refreshes the icon cache and desktop database when those tools exist. The build also
+copies the folder into the bundle, so `<bundle>/packaging/install-desktop-entry.sh` works from a
+copied bundle. Start SYNAPSE from the app grid; if the dock still shows the old icon, log out and in
+once.
+
+**Everything looks too big.** Settings › This PC › Display size (80 to 125%, this PC only), or Ctrl
+and + / - / 0 from anywhere in the app. On Linux the system "Large text" setting is not added on top
+(text follows the system size only up to 100%), and a screen narrower than 1280 logical pixels (GNOME
+display scaling at 150% or 200%) starts at 90%. Windows keeps 100% and text up to 130% unless the
+size is changed. The window fills the screen when the screen is smaller than its 1440 × 900 size.
+
 ## Running against a backend (slice 002)
 
 The app reads three public values at build time. Copy `env.example.json` to `env/dev.json`

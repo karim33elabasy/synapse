@@ -114,7 +114,12 @@ open licence (SIL OFL).
 - Digits are Western (0-9) in both languages by default; a clinic setting can switch Arabic UI to
   Arabic-Indic digits. Receipts follow the same setting.
 - No all-caps. No italic in Arabic. Text never shrinks below 12.
-- Text scales with the system setting up to 1.3 without breaking layouts.
+- Text scales with the system setting up to 1.3 without breaking layouts (on Linux up to 1.0: GNOME's
+  "Large text" on top of its display scaling made every screen too big there).
+- Display size (Settings › This PC, kept on that PC only): 80, 90, 100, 110 or 125%, applied to the
+  whole interface like a browser zoom (`lib/core/theme/app_zoom.dart`: layout at the window size
+  divided by the zoom, painted scaled back up). Ctrl and + / - / 0 change it from anywhere. Default
+  100%; a Linux PC whose screen is narrower than 1280 logical pixels starts at 90%.
 
 ## 4. Space, shape, depth and motion
 

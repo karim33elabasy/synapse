@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Synapse
+GenericName=Clinic management
+Comment=Clinic management: patients, booking, queue and money
+Exec=synapse
+Icon=com.karimelabasy.synapse
+StartupWMClass=com.karimelabasy.synapse
+StartupNotify=true
+Terminal=false
+Categories=Office;MedicalSoftware;
+Keywords=clinic;patients;booking;queue;

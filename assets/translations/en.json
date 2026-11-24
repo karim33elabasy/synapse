@@ -760,7 +760,10 @@
       "sign_out_title": "Sign out of this PC?",
       "sign_out_body": "You will need your password and the internet to sign in again.",
       "sign_out_confirm": "Sign out",
-      "sign_out_cancel": "Stay signed in"
+      "sign_out_cancel": "Stay signed in",
+      "display_size": "Display size",
+      "display_size_description": "How big everything looks on this PC. Other PCs keep their own size.",
+      "display_size_help": "Make the screens smaller to see more at once, or bigger to read more easily. From anywhere in the app: Ctrl and + makes it bigger, Ctrl and - smaller, and Ctrl and 0 goes back to this PC's usual size."
     }
   },
   "staff": {

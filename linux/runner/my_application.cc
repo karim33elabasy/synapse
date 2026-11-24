@@ -54,13 +54,36 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_default_size(window, 1440, 900);
 
-  // Window and taskbar icon: the brand app icon bundled with the Flutter assets.
-  g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
-  if (exe_path != nullptr) {
-    g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);
-    g_autofree gchar* icon_path = g_build_filename(
-        exe_dir, "data", "flutter_assets", "assets", "images", "brand", "app_icon.png", nullptr);
-    gtk_window_set_icon_from_file(window, icon_path, nullptr);
+  // A screen smaller than that (a laptop, or GNOME display scaling at 150% or 200%): fill it
+  // instead of opening a window larger than the screen.
+  GdkDisplay* display = gdk_display_get_default();
+  GdkMonitor* monitor =
+      display != nullptr ? gdk_display_get_primary_monitor(display) : nullptr;
+  if (monitor == nullptr && display != nullptr &&
+      gdk_display_get_n_monitors(display) > 0) {
+    monitor = gdk_display_get_monitor(display, 0);
+  }
+  if (monitor != nullptr) {
+    GdkRectangle area;
+    gdk_monitor_get_workarea(monitor, &area);
+    if (area.width < 1440 || area.height < 900) {
+      gtk_window_maximize(window);
+    }
+  }
+
+  // Window and taskbar icon. The themed icon named after the app id comes from the desktop entry
+  // (linux/packaging/install-desktop-entry.sh) and is also what GNOME's dock shows; until it is
+  // installed, the brand app icon bundled with the Flutter assets is used.
+  gtk_window_set_default_icon_name(APPLICATION_ID);
+  if (!gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), APPLICATION_ID)) {
+    g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
+    if (exe_path != nullptr) {
+      g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);
+      g_autofree gchar* icon_path =
+          g_build_filename(exe_dir, "data", "flutter_assets", "assets", "images",
+                           "brand", "app_icon.png", nullptr);
+      gtk_window_set_icon_from_file(window, icon_path, nullptr);
+    }
   }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
@@ -150,6 +173,10 @@ MyApplication* my_application_new() {
   // corresponding .desktop file. This ensures better integration by allowing
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
+  // On X11 the window's WM_CLASS class would otherwise be "Com.karimelabasy.synapse" (GTK
+  // capitalises the program name); GNOME matches it against StartupWMClass in the desktop entry.
+  // On Wayland the application id below is the app_id GNOME matches.
+  gdk_set_program_class(APPLICATION_ID);
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",

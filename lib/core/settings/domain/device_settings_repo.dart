@@ -9,4 +9,10 @@ abstract class DeviceSettingsRepo {
 
   /// Remember the appearance choice.
   Future<Either<Failure, void>> setThemeMode({required ThemeModeSetting mode});
+
+  /// Live display size of this PC in percent; null while none was chosen.
+  Stream<Either<Failure, int?>> watchDisplaySize();
+
+  /// Remember the display size; null goes back to this PC's default size.
+  Future<Either<Failure, void>> setDisplaySize({required int? percent});
 }

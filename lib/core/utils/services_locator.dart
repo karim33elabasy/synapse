@@ -78,6 +78,7 @@ import 'package:synapse/core/region/policy_repository_impl.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/settings/data/device_settings_repo_impl.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
+import 'package:synapse/core/settings/domain/display_size_usecases.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/sync/data/issue_replayer.dart';
@@ -1357,6 +1358,8 @@ void registerDependencies({
   // Settings
   getIt.registerLazySingleton(() => WatchThemeModeUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetThemeModeUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchDisplaySizeUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetDisplaySizeUsecase(repo: getIt()));
   // Calling patients aloud
   getIt.registerLazySingleton(() => WatchTtsSettingsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveTtsSettingsUsecase(repo: getIt()));

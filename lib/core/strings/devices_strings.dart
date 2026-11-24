@@ -26,4 +26,7 @@ abstract class DevicesStrings {
   static const String thisPcSignOutBody = 'devices.this_pc.sign_out_body';
   static const String thisPcSignOutConfirm = 'devices.this_pc.sign_out_confirm';
   static const String thisPcSignOutCancel = 'devices.this_pc.sign_out_cancel';
+  static const String thisPcDisplaySize = 'devices.this_pc.display_size';
+  static const String thisPcDisplaySizeDescription = 'devices.this_pc.display_size_description';
+  static const String thisPcDisplaySizeHelp = 'devices.this_pc.display_size_help';
 }
