@@ -10,12 +10,12 @@ Statuses are `text` with a `check`. "Synced" names who receives the table on dev
 | Table | Change |
 |---|---|
 | `conversations` | AI rating columns: `ai_item_id` (catalogue item or null), `ai_service_key` (`item`, `general_checkup`, `unclear`), `ai_concerns` smallint bitmask (1 price and instalments, 2 cleanliness, 4 pain and fear, 8 place and times, 16 doctor's experience, 32 length of treatment), `ai_score` smallint 0–100, `ai_confidence` (`high`, `medium`, `low`), `ai_reason` text ≤ 200, `rating_checked` bool (low confidence checked by reception), `rated_upto_at` (last message included), `new_since_rating` int, `needs_rating` bool, `rating_priority` smallint, `rating_claim_at` (server only, not synced). Existing `rating` (`hot`/`warm`/`cold`) is the grade; `rating_source` (`automatic`, `ai`, `manual`). Partial index `(rating_priority desc, last_message_at desc) where needs_rating` |
-| `messages` | `template_id`, `run_id`, `send_id` (the plan behind it), `reply_payload` text ≤ 256 (button id / payload), `context_provider_id` (the message answered), `pricing_category` (`marketing`, `utility`, `authentication`, `service`), `billable` bool, `cost_usd_micro` int (estimate, then actual). `kind` gains `template`, `interactive` |
+| `messages` | `template_id`, `run_id`, `send_id` (the plan behind it), `reply_payload` text ≤ 256 (button id / payload), `context_provider_id` (the message answered), `pricing_category` (`marketing`, `utility`, `authentication`, `service`), `billable` bool, `cost_usd_micro` int (estimate from `price_table` by category × the recipient's country, replaced by Meta's pricing from the status notice), `cost_confirmed` bool. `kind` gains `template`, `interactive` |
 | `channel_identities` | `permission_source` already has `meta_opt_out`: from now it blocks marketing only. New: `marketing_held_until` (Meta's per-person limit, 24 h) |
-| `engagement_settings` | `intent_weight` smallint 0–100 (default **0** until trial T5 passes, then 50), `hot_min` 70, `warm_min` 40 |
+| `engagement_settings` | `intent_weight` smallint 0–100 (decided 50; held at **0** on a clinic until trial T5 passes), `hot_min` 70, `warm_min` 40 (decision 6). The codes `hot`/`warm`/`cold`/`not_interested`/`unreachable`/`not_yet` stay; only display names change (Ready, Interested, Quiet, Not interested, Can't reach, New) |
 | `contacts` | `live_flows` smallint default 0 (server-written count of live runs, so members without `automation.view` see "in a flow" without syncing runs). Temperature keeps its column; its function changes |
 | `channel_connections` | `waba_status_fields` bool (the template notices are subscribed; set by the first template notice or by `wa-templates refresh`) |
-| `roles` | Permissions `automation.view`, `automation.manage`. Owner both; branch manager view; Synapse team all |
+| `roles` | Permissions `automation.view`, `automation.manage`. Owner both; branch manager view only; Synapse team all (decision 8) |
 
 ## New tables: configuration (edited on devices, synced to the clinic)
 
@@ -23,10 +23,11 @@ Statuses are `text` with a `check`. "Synced" names who receives the table on dev
 
 | Column | Default | Notes |
 |---|---|---|
-| `quiet_from`, `quiet_to` | 22:00, 09:00 | minutes of the day, clinic time |
-| `weekly_cap` | 4 | automatic messages per number per 7 days (all flows) |
-| `weekly_marketing_cap` | 2 | of which marketing |
-| `daily_spend_cap_usd_micro` | 3,000,000 | set by the Synapse team; members see it |
+| `quiet_from`, `quiet_to` | 22:00, 09:00 | minutes of the day, clinic time (decision 1) |
+| `weekly_cap` | 4 | automatic messages per number per 7 days (all flows) (decision 1) |
+| `weekly_marketing_cap` | 2 | of which marketing (decision 1) |
+| `daily_spend_cap_usd_micro` | 5,000,000 | USD 5 a day; changed only by the Synapse team in the admin console (decision 2) |
+| `spend_today_usd_micro`, `spend_month_usd_micro`, `spend_day` | 0 | server-written copy of `spend_days` for the owner's one line in Settings › Messages; shown nowhere else |
 | `test_numbers` | `''` | up to five E.164 numbers, comma-separated (SQLite has no arrays; parsed by the function) |
 | `engine_paused` | false | the clinic's emergency stop |
 | `rate_now_used`, `rate_now_day` | 0 | server-written counter for Rate now |
@@ -57,7 +58,7 @@ Unique `(org_id, key, version) where deleted_at is null`. Index `(org_id, status
 ### `flows` (synced to all)
 
 `key`, `name_en`, `name_ar`, `description_en`, `description_ar`, `department_id`, `sub_specialty`, `kind` (`care`,
-`sales`, `service`), `priority` smallint (1 highest), `state` (`draft`, `active`, `paused`, `archived`),
+`sales`) (decision 3), `priority` smallint 1–10 (default 5, set at activation, higher wins), `state` (`draft`, `active`, `paused`, `archived`),
 `current_version_id`, `draft_version_id`, `reentry` (`never`, `after_days`, `always`), `reentry_days`,
 `daily_entry_cap` (default 200), `reply_stops` bool (true), `goal_event`, `goal_conditions` jsonb,
 `activation_problem` text (set by the server when an activation is refused), `preset_id`, `activated_at`,
@@ -93,7 +94,8 @@ Unique `(org_id, key, version) where deleted_at is null`. Index `(org_id, status
 `synapse`, `system`), `priority`, `state` (`draft`, `active`, `paused`), `event_key`, `event_item_id` (a service or
 diagnosis the event must carry, for the station-4 report and a fast filter), `conditions` jsonb (tree: `all` / `any`
 of leaf conditions from FR-004), `actions` jsonb (1–5, validated), `backfill_days` (asked at activation),
-`fired_30d` int (server-written), `last_fired_at`, `preset_id`. Index `(org_id, event_key) where state = 'active'`.
+`fired_30d` int (server-written), `last_fired_at`, `preset_id`. `backfill_days` is null (the default answer No) or
+30, 60 or 90 (decision 10). Index `(org_id, event_key) where state = 'active'`.
 
 ## New tables: runtime
 
@@ -120,6 +122,7 @@ flow changes state. Lets writers skip the queue when nobody listens.
 |---|---|
 | `flow_id`, `version_id`, `contact_id`, `identity_id` | |
 | `status` | `active`, `waiting`, `goal`, `ended`, `stopped`, `handed_over`, `replaced`, `expired`, `failed`, `merged` |
+| `kind`, `priority` | copied from the flow at entry (decision 3): one live run per person per kind; higher priority replaces, a tie keeps the earlier run |
 | `current_step_id`, `next_at` | partial index `(next_at) where status in ('active','waiting')` |
 | `waiting_for` | an event key, a send id or a task id |
 | `subject_kind`, `subject_id`, `subject_at` | the appointment, visit or item and its time (reminders, "not after") |
@@ -128,7 +131,8 @@ flow changes state. Lets writers skip the queue when nobody listens.
 | `entered_at`, `ended_at`, `end_reason`, `entered_by` (`rule`, `member`, `preset_backfill`), `entered_by_ref` |
 | `is_recent` | true while active or ended in the last 90 days |
 
-Unique `(flow_id, contact_id) where status in ('active','waiting')` (one live run per flow and person).
+Unique `(flow_id, contact_id) where status in ('active','waiting')` (one live run per flow and person) and unique
+`(org_id, contact_id, kind) where status in ('active','waiting') and not is_test` (one live run per kind).
 
 ### `flow_sends` (server only)
 
@@ -140,7 +144,7 @@ Unique `(flow_id, contact_id) where status in ('active','waiting')` (one live ru
 | `category`, `estimated_usd_micro` | |
 | `due_at`, `first_due_at`, `not_after` | the 24 h limit counts from `first_due_at` |
 | `state` | `queued`, `claimed`, `sent`, `manual_pending`, `task_open`, `done`, `skipped`, `expired`, `failed`, `fell_back` |
-| `reason` | the fixed list of R13 and R7 |
+| `reason` | the fixed list of R13 and R7, plus the entry skips `care_first` and `lower_priority` (decision 3) |
 | `claimed_at` | a lock that frees itself after 3 minutes |
 | `message_id`, `task_id` | the `messages` row or the `flow_tasks` row it became |
 
@@ -156,8 +160,17 @@ task's role); the server turns it into the event `task_outcome`.
 ### `flow_step_stats` (synced to `automation.view`)
 
 One row per (flow, version, step, day, split side): `entered`, `sent`, `delivered`, `read`, `replied`, `failed`,
-`skipped` jsonb by reason, `expired`, `booked`, `paid_minor` (payments by the person within 30 days of entering; see
-open question), `cost_usd_micro`, `free_count`. Written by the server as things happen. Kept 24 months.
+`skipped` jsonb by reason, `expired`, `booked`, `paid_minor` (money "after the flow": payments by the person within
+120 days of entering, counted on the day of entry; decision 9), `cost_usd_micro`, `free_count`. Written by the server as things happen. Kept 24 months.
+
+### `spend_days` (server only; decision 2)
+
+`(org_id, day)` primary key, `day` in the clinic's time zone: `estimated_usd_micro` (sum of estimates of paid sends),
+`confirmed_usd_micro` (sum after Meta's pricing in status notices), `paid_sends`, `free_sends`, `held_sends` (waited
+for the cap), `alert80_at`, `alert100_at` (each also a `platform_audit` row), `meta_usd_micro` (from the nightly
+reconciliation with Meta's pricing analytics), `diff_usd_micro`, `reconciled_at`. Written by `engine_send_result`,
+`_wa_status` and `spend_reconcile`; shown in the admin console; copied to `messaging_settings.spend_*` for the owner.
+Kept 24 months.
 
 ### `rule_fires` (server only)
 
@@ -218,7 +231,12 @@ console.
   - never rated by AI and has an inbound message and an outbound message → `needs_rating = true`;
   - rated before and `new_since_rating > 5` → `needs_rating = true`;
   - a hand rating holds until the next of these.
-- **Temperature:** R30 of [research.md](research.md).
+- **Temperature:** R30 of [research.md](research.md): 50% intent + 50% engagement, `hot` (Ready) ≥ 70, `warm`
+  (Interested) ≥ 40, else `cold` (Quiet); low confidence ignored until checked; a booking or arrival in the last 7
+  days makes a lead `hot` (decision 6).
+- **Spend:** a paid send adds its estimate to `spend_days`; Meta's status notice replaces it; at 80% and 100% of
+  `daily_spend_cap_usd_micro` one `platform_audit` row each; at 100% paid sends wait for the next clinic day inside
+  their 24 hours, free sends go (decision 2).
 
 ## Computed tags added (no rows)
 
@@ -228,7 +246,7 @@ console.
 | `ai_unrated` | has a conversation that needs rating |
 | `ai_concern_price`, `ai_concern_clean`, `ai_concern_fear`, `ai_concern_place`, `ai_concern_doctor`, `ai_concern_length` | bitmask |
 | `ai_low_confidence` | low confidence, not checked |
-| `in_any_flow`, `in_sales_flow` | live run |
+| `in_any_flow`, `in_care_flow`, `in_sales_flow` | live run of any kind / of that kind |
 | `service_no_next_step` | had a service in 90 days with no later booking and no live run |
 
 ## Retention (FR-057)
@@ -240,6 +258,7 @@ console.
 | `engine_queue` | never | 7 days after processing |
 | `engine_seen` | never | 12 months |
 | `rule_fires` | never | 90 days |
+| `spend_days` | never (the owner's line is copied to `messaging_settings`) | 24 months |
 | `flow_step_stats` | all | 24 months |
 | `conversation_ratings` | never | 12 months, then monthly counts |
 | `ai_usage` | never | 24 months |

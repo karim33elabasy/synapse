@@ -19,6 +19,15 @@ between clinics. Existing patients get their next step from what the doctor reco
 with no next step. At the end of each clinic's day, conversations are scored by Gemini in batches inside a quota,
 and the temperature joins intent with engagement.
 
+**Owner's decisions (2026-11-24)** are in spec.md "Decided": quiet hours 22:00–09:00 and 4 automatic messages a week
+per number (2 marketing); a USD 5 daily spending cap per clinic set by the Synapse team, with spend tracked per
+message (estimate, then Meta's price), alerts at 80% and 100% to the Synapse team only, a nightly reconciliation, and
+the owner seeing spend only in Settings › Messages; flows are care or sales with priority 1–10 (care beats sales,
+higher priority replaces, a tie keeps the first run); only free text or "talk to someone" hands over; test mode shows
+side effects as "would do"; temperature 50/50 with the new names Ready / Interested / Quiet / Not interested / Can't
+reach / New; owner and Synapse team edit automation, branch manager views; money "after the flow" within 120 days;
+backfill asks with a 30/60/90-day count, default No.
+
 **How it is built.**
 - **The engine is SQL** inside Postgres (rules, runs, guards), driven by 016's every-minute `growth_tick`. It calls an
   Edge Function only when something must leave: `flow-send` for WhatsApp, `ai-rate` for Gemini.
@@ -55,7 +64,7 @@ checks under 100 ms locally; the "next steps" report under 1 s for 50,000 visits
 PowerSync 2 GB); the Gemini free quota; secrets on the server only; every growing table with a life rule; nothing
 dental-only; Arabic (three forms) and English
 
-**Scale/Scope**: 19 new tables, 7 changed; 7 migrations; 3 new Edge Functions and changes to 3; 1 new feature folder
+**Scale/Scope**: 20 new tables (with `spend_days`), 7 changed; 7 migrations; 3 new Edge Functions and changes to 3; 1 new feature folder
 (`automation`) and additions to `inbox`, `patients`, `desk`, `settings`, `tags`; 6 new shared components; about 450
 strings (with the step, event and condition explanations); 6 shipped presets; target 10 clinics
 
@@ -65,7 +74,7 @@ strings (with the step, event and condition explanations); 6 shipped presets; ta
 |---|---|---|
 | I. Runnable vertical slices | Eight stories, each ends in something Sherif uses on the test clinic; tasks grouped by story | Pass |
 | II. Offline-first | Flows, rules, templates, tasks, the report and the rating card read and write locally. Online-only: submitting a template, test on my number, Rate now, "how many would this affect" (all call Meta, Google or a heavy count) — the sending exception and the heavy-report exception | Pass |
-| III. Money is append-only | No money written. "Paid after entering" reads payments | n/a |
+| III. Money is append-only | No money written. "Money after the flow" (120 days) reads payments | n/a |
 | IV. The database is the authority | Guards, rules and activation checks in SQL; the Dart coach is a copy for instant feedback sharing the test cases; RLS on every table; permissions rechecked in every function | Pass |
 | V. Nothing is lost | Every rule fire, send, skip with its reason, run end and rating kept with a life rule; emergency stops logged in `audit_log` | Pass |
 | VI. Reception UX contract | Reception gains only "Do now" lines and the rating card; Sherif's screens explain every term | Pass |
@@ -85,7 +94,7 @@ Re-checked after design: still passing.
 
 ```text
 specs/017-rules-flows-ai/
-├── spec.md, plan.md, research.md (A–G, R1–R32), data-model.md, quickstart.md (T1–T5, Q1–Q20)
+├── spec.md, plan.md, research.md (A–G, R1–R32), data-model.md, quickstart.md (T1–T5, Q1–Q21)
 ├── contracts/server-contract.md, contracts/ui-contract.md
 ├── checklists/requirements.md
 └── mockup/automation.html          # made in Phase 1
@@ -168,7 +177,7 @@ Rating screens extend `inbox`; temperature weights extend `tags`.
 10. **US8 (P2): AI scoring.** M6, `ai-rate`, Rate now, the rating card, check-rating line, temperature weights; the
     accuracy trial gates the weight.
 11. **Polish.** pgTAP and advisors; docs (SUPABASE.md "Slice 017", whatsapp-setup template fields, glossary, growth
-    plan "as built", backlog); help rule; Sherif's walk Q1–Q20; feedback round before spec 018.
+    plan "as built", backlog); help rule; Sherif's walk Q1–Q21; feedback round before spec 018.
 
 ## Complexity Tracking
 

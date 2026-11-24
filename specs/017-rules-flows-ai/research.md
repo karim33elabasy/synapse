@@ -47,7 +47,9 @@ carry a `payload` we set (`run:<run_id>:<choice>`) so the answer routes without 
 
 **R5. Conversation messages with buttons.** Inside an open window: `type: "interactive"`, `interactive.type: "button"`,
 up to three reply buttons (title up to 20 characters, id up to 256). The reply comes back as
-`interactive.button_reply.id`; a template quick reply as `button.payload`. 016 stores only the title: this spec adds
+`interactive.button_reply.id`; a template quick reply as `button.payload`. A button press routes the run's branch
+and never counts as "a reply stops it"; only free text, or a button whose choice key is `talk_to_someone`, hands the
+person over (decision 4). 016 stores only the title: this spec adds
 `messages.reply_payload` and `messages.context_provider_id` (the `context.id` of the message answered).
 
 **R6. Answering in seconds (72-hour race).**
@@ -74,8 +76,7 @@ up to three reply buttons (title up to 20 characters, id up to 256). The reply c
 call, then stops before 120 s of wall clock; the rest go next minute.
 
 **R9. Category drift.** Meta may re-categorise a utility template as marketing. The status notice updates
-`message_templates.category`; the coach recomputes cost and warns when a care or service flow now carries a marketing
-template.
+`message_templates.category`; the coach recomputes cost and warns when a care flow now carries a marketing template.
 
 **R10. Per-person marketing limits.** Meta's cap is per person across all businesses and is not published; we cannot
 predict it, only react (R7). Our own weekly limit per number (R13) is the part we control.
@@ -105,9 +106,34 @@ predict it, only react (R7). Our own weekly limit per number (R13) is the part w
 `ok` or a reason: `do_not_message`, `stopped`, `meta_opt_out` (marketing only), `no_phone`, `no_whatsapp`,
 `not_ready` (connection or template), `test_only`, `quiet_hours` (wait), `weekly_cap` (wait), `spend_cap` (wait),
 `care_first` (wait), `expired_24h`, `not_after`, `paused`. "Wait" reasons move `due_at`; the 24 h and `not_after`
-limits always win. Defaults: quiet hours 22:00–09:00 clinic time; 4 automatic messages per number per 7 days of
-which 2 marketing; spending cap per clinic set by the Synapse team (default USD 3 a day, about 45 Egyptian marketing
-messages). These defaults are listed for the owner's decision in `checklists/requirements.md`.
+limits always win. **Decided by the owner (2026-11-24):** quiet hours 22:00–09:00 clinic time; 4 automatic messages
+per number per 7 days, at most 2 of them marketing; a daily spending cap per clinic of **USD 5** (about 75 Egyptian
+marketing messages at the seeded rate), changed only by the Synapse team in the admin console.
+
+**R13a. Spend tracking (decision 2).**
+- *Estimate:* when a paid send leaves, `engine_send_result` stores `cost_usd_micro` from `price_table` (category × the
+  recipient's country from the E.164 prefix, the clinic's country when unknown) on the message and adds it to
+  `spend_days(org, clinic day).estimated_usd_micro`. Free sends (free entry window, the month's free service
+  messages) add to `free_sends` only.
+- *Confirmation:* the status notice carries `pricing.billable`, `pricing.category` and `pricing.type`; `_wa_status`
+  re-prices the message by Meta's category (0 when not billable) and writes the result to `confirmed_usd_micro`.
+- *Cap:* `engine_send_check` compares the day's total (confirmed where known, else estimated) with
+  `daily_spend_cap_usd_micro`; at 80% and at 100% it writes one `platform_audit` row each (`spend_80`, `spend_100`,
+  once a day per clinic) that the admin console shows; nothing reaches clinic staff screens. At 100% paid sends wait
+  (`spend_cap`) for the next clinic day, still inside their 24 hours; free sends go.
+- *Reconciliation:* `growth_nightly` calls `platform-admin` (`spend_reconcile`) once a night; it reads Meta's pricing
+  analytics of each connected WhatsApp account (`GET /<WABA_ID>?fields=pricing_analytics…`, daily granularity) for
+  the previous day and stores `meta_usd_micro` and `diff_usd_micro` on `spend_days`. *Unverified:* the exact field
+  shape and its delay; checked in trial T1 and recorded in §G.
+- *Who sees it:* the admin console (today vs cap, month total, per clinic); the clinic owner in Settings › Messages
+  through the server-written `messaging_settings.spend_today_usd_micro` / `spend_month_usd_micro` (one small line).
+
+**R13b. Flow kind and priority (decision 3).** `flows.kind` is `care` or `sales`; `flows.priority` 1–10, default 5,
+higher wins. `engine_enter`: a person with a live care run does not enter a sales flow (entry skipped `care_first`);
+with a live run of the same kind, the higher priority wins (the old run ends `replaced`), and on a tie the earlier
+run stays and the entry is skipped `lower_priority`. A sales run that was live before a care run started keeps its
+place, but its messages wait (`care_first`) until the care run ends. Lists sort by kind (care first), then priority
+descending.
 
 **R14. Free entry window.** The window's end comes from 016 (`conversations.free_ends_at`). A send whose step is in
 the race preset and falls after `free_ends_at` is a coach warning ("this message is after the free window closes").
@@ -123,8 +149,8 @@ the race preset and falls after `free_ends_at` is a coach warning ("this message
   the message; the flow screen shows estimate and actual.
 
 **R16. Test mode.** A test run (`is_test`) uses the real person's values for variables, sends only to the clinic's
-test numbers (checked at send time too), turns every wait into one minute, logs side effects as "would do", and is
-excluded from statistics.
+test numbers (checked at send time too), turns every wait into one minute, never applies tags, stages, tasks or
+scores to the real person but logs each as "would do" (decision 5), and is excluded from statistics.
 
 **R17. Versions.** Saving a flow with people inside makes a new `flow_versions` row; publishing points the flow at it.
 Old versions are kept while a run uses them. A "move people to the new version" action maps old step keys to new
@@ -144,7 +170,8 @@ whether an active rule's event filter names it, and patients with no later appoi
 query with grouped `EXISTS`; measured on 50,000 visits in the quickstart.
 
 **R20. Backfill on activation.** `engine_backfill(rule_id, days)` replays the rule's event for items recorded in the
-last N days, through the same queue (limits and daily entry caps apply). Default off.
+last N days (30, 60 or 90, chosen in the activation dialog after its count is shown), through the same queue
+(limits and daily entry caps apply). The dialog's default answer is No (decision 10).
 
 **R21. Long waits.** A recall waiting 6 months is one run row with `next_at` in the future; the partial index on
 `next_at` keeps the tick cheap. Goal events (booked, arrived) end it early.
@@ -173,7 +200,7 @@ media by `[صورة]`, `[رسالة صوتية]`, `[ملف]`; each message cut t
 since the person's last start of conversation; on a re-rating, the previous rating's reason and the new messages
 only. Nothing of the text or of Gemini's answer is stored.
 
-**R25. The service list.** The clinic's catalogue items of kind `service` (names in the clinic's language, at most 60,
+**R25. The service list** (decided by the owner, 2026-11-24). The clinic's catalogue items of kind `service` (names in the clinic's language, at most 60,
 grouped by department), plus `general_checkup` and `unclear`. The result's service is mapped back to `catalog_items.id`.
 
 **R26. Checking results.** Accept a result only when its id is in the batch, every value is in its list, the score is
@@ -201,7 +228,11 @@ stays 0 until then).
 - `final = round(eng × (100 − w) + intent × w) / 100`, `w = intent_weight` (default 50); hot ≥ `hot_min` (70), warm ≥
   `warm_min` (40), else cold; with no intent, engagement alone;
 - a booking or arrival in the last 7 days makes a lead hot (what they did);
-- the reason line: "AI 78: asked about implants and price · replied within 10 minutes".
+- the reason line: "AI 78: asked about implants and price · replied within 10 minutes";
+- **decided by the owner (2026-11-24):** 50/50, hot ≥ 70, warm ≥ 40, low confidence ignored until checked, the
+  7-day booking rule. The codes stay; the display names become Ready (`hot`), Interested (`warm`), Quiet (`cold`),
+  Not interested, Can't reach (`unreachable`), New (`not_yet`); Egyptian جاهز، مهتم، هادي، مش مهتم، مش بنوصله، جديد;
+  Gulf and Modern Standard جاهز، مهتم، هادئ، غير مهتم، لا يمكن الوصول إليه، جديد.
 
 ## F. The app
 

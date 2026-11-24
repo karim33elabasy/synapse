@@ -2421,9 +2421,11 @@ under `inbox.terms`, `inbox.temperature`, `inbox.person` and `tags`.
 | Tag | تاج | وسم | وسم |
 | Engagement | التفاعل | التفاعل | التفاعل |
 | Temperature | الحرارة | الحرارة | الحرارة |
-| Hot / Warm / Cold | ساخن / وسط / بارد | ساخن / دافي / بارد | ساخن / دافئ / بارد |
-| Not interested | مش مهتم | مو مهتم | غير مهتم |
-| Cannot be reached | مش بنوصله | ما نقدر نوصله | يتعذّر الوصول إليه |
+| Ready / Interested / Quiet (temperature; codes `hot` / `warm` / `cold`, renamed by the owner 2026-11-24) | جاهز / مهتم / هادي | جاهز / مهتم / هادئ | جاهز / مهتم / هادئ |
+| Not interested (code `not_interested`) | مش مهتم | غير مهتم | غير مهتم |
+| Can't reach (code `unreachable`) | مش بنوصله | لا يمكن الوصول إليه | لا يمكن الوصول إليه |
+| New (temperature with one message only; code `not_yet`) | جديد | جديد | جديد |
+| Ready today (the ready list of people whose temperature is Ready) | جاهزين النهارده | الجاهزين اليوم | الجاهزون اليوم |
 | Do not message | ممنوع الرسايل | عدم المراسلة | عدم المراسلة |
 | Reply window (24 hours after the person's last message) | شباك الرد | نافذة الرد | نافذة الرد |
 | Free window (72 hours after an ad, when the clinic answers within 24 hours) | شباك الرسايل المجانية | نافذة الرسائل المجانية | نافذة الرسائل المجانية |
@@ -4654,12 +4656,12 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.whatsapp.confirmed` | واتساب مؤكد | WhatsApp confirmed |
 | `inbox.whatsapp.none` | مفيهوش واتساب | Has no WhatsApp |
 | `inbox.whatsapp.unknown` | مش متأكدين | Not sure |
-| `inbox.temperature.hot` | ساخن | Hot |
-| `inbox.temperature.warm` | وسط | Warm |
-| `inbox.temperature.cold` | بارد | Cold |
+| `inbox.temperature.hot` | جاهز | Ready |
+| `inbox.temperature.warm` | مهتم | Interested |
+| `inbox.temperature.cold` | هادي | Quiet |
 | `inbox.temperature.not_interested` | مش مهتم | Not interested |
-| `inbox.temperature.unreachable` | مش بنوصله | Cannot be reached |
-| `inbox.temperature.not_yet` | لسه | Not yet |
+| `inbox.temperature.unreachable` | مش بنوصله | Can't reach |
+| `inbox.temperature.not_yet` | جديد | New |
 | `inbox.temperature.semantics` | الحرارة: {} | Temperature: {} |
 | `inbox.temperature.automatic` | تلقائي | Automatic |
 | `inbox.temperature.reason_fast_reply` | الرد جه في أقل من {} دقيقة | Replied within {} minutes |
@@ -4671,23 +4673,23 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.temperature.reason_said_no` | طلب وقف الرسايل | Asked not to be messaged |
 | `inbox.temperature.reason_no_whatsapp` | الرقم مفيهوش واتساب | The number has no WhatsApp |
 | `inbox.temperature.reason_single` | لسه رسالة واحدة بس | Only one message so far |
-| `inbox.temperature.ready_hot_today` | ساخنين النهارده | Hot today |
+| `inbox.temperature.ready_hot_today` | جاهزين النهارده | Ready today |
 | `inbox.temperature.ready_reads_no_reply` | بيقروا ومبيردوش | Reads but does not answer |
-| `inbox.temperature.ready_unreachable` | مش بنوصلهم | Cannot be reached |
-| `inbox.temperature.sort_hottest` | الأسخن الأول | Hottest first |
+| `inbox.temperature.ready_unreachable` | مش بنوصلهم | Can't reach |
+| `inbox.temperature.sort_hottest` | الجاهزين الأول | Most ready first |
 | `inbox.temperature.settings_desc` | إزاي بنحسب الحرارة من اللي الناس بتعمله مع رسايل العيادة. | How the temperature is worked out from what people do with the clinic's messages. |
-| `inbox.temperature.hot_minutes` | ساخن: الرد جه خلال (دقيقة) | Hot: replied within (minutes) |
-| `inbox.temperature.hot_minutes_desc` | رد بالسرعة دي في آخر يومين بيخلّي الشخص ساخن. | A reply this fast in the last 2 days makes a person hot. |
+| `inbox.temperature.hot_minutes` | جاهز: الرد جه خلال (دقيقة) | Ready: replied within (minutes) |
+| `inbox.temperature.hot_minutes_desc` | رد بالسرعة دي في آخر يومين بيخلّي الشخص جاهز. | A reply this fast in the last 2 days makes a person ready. |
 | `inbox.temperature.reads_after` | بيقرا ومبيردش: بعد (رسالة) | Reads but does not answer: after (messages) |
 | `inbox.temperature.reads_after_desc` | قرا العدد ده من رسايلنا ورا بعض ومردّش على ولا واحدة. | Read this many of our messages in a row and answered none. |
 | `inbox.temperature.not_read_after` | مبيقراش: بعد (رسالة) | Does not read: after (messages) |
 | `inbox.temperature.not_read_after_desc` | العدد ده من رسايلنا وصل ورا بعض ومتقراش ولا واحدة. | This many of our messages arrived in a row and none was read. |
-| `inbox.temperature.cold_days` | بارد: مفيش رد من (يوم) | Cold: no reply for (days) |
-| `inbox.temperature.cold_days_desc` | لو مفيش رد العدد ده من الأيام، الشخص بيبقى بارد. | With no reply for this many days, a person turns cold. |
-| `inbox.temperature.single_not_yet` | رسالة واحدة بس تتحسب «لسه» | One message only counts as "Not yet" |
+| `inbox.temperature.cold_days` | هادي: مفيش رد من (يوم) | Quiet: no reply for (days) |
+| `inbox.temperature.cold_days_desc` | لو مفيش رد العدد ده من الأيام، الشخص بيبقى هادي. | With no reply for this many days, a person turns quiet. |
+| `inbox.temperature.single_not_yet` | رسالة واحدة بس تتحسب «جديد» | One message only counts as "New" |
 | `inbox.temperature.single_not_yet_desc` | المحادثة اللي فيها رسالة واحدة بتاخد أقل درجة، ومكتوب عليها «تلقائي». | A conversation with a single message gets the lowest rating, marked automatic. |
 | `inbox.temperature.default_tip` | الرقم الأصلي: {} | Shipped default: {} |
-| `inbox.temperature.live_count` | بالأرقام دي: {} ساخن، {} وسط، {} بارد | With these numbers: {} hot, {} warm, {} cold |
+| `inbox.temperature.live_count` | بالأرقام دي: {} جاهز، {} مهتم، {} هادي | With these numbers: {} ready, {} interested, {} quiet |
 | `inbox.temperature.reset` | رجّعي الأرقام الأصلية | Back to defaults |
 | `inbox.temperature.reset_confirm` | نرجّع الأرقام الأصلية؟ | Put back the shipped numbers? |
 | `inbox.temperature.invalid` | اكتبي رقم صحيح من {} لـ {} | Enter a whole number from {} to {} |
@@ -4695,7 +4697,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.engagement.engaged` | متفاعل | Engaged |
 | `inbox.engagement.reads_no_reply` | بيقرا ومبيردش | Reads, no reply |
 | `inbox.engagement.does_not_read` | مبيقراش | Does not read |
-| `inbox.engagement.unreachable` | مش بنوصله | Cannot be reached |
+| `inbox.engagement.unreachable` | مش بنوصله | Can't reach |
 | `inbox.engagement.said_no` | قال لأ | Said no |
 | `inbox.engagement.unknown` | مش معروف | Unknown |
 | `inbox.engagement.reading_unknown` | مش عارفين بيقرا ولا لأ: علامة القراءة مقفولة | Reading unknown: read receipts are off |
@@ -4721,7 +4723,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.journey.lost_reason` | ليه مكمّلش؟ | Why did it stop? |
 | `inbox.journey.empty` | لسه مفيش رحلات | No journeys yet |
 | `inbox.board.reply` | رسالة {} مستنية رد من {} | {} has waited {} for a reply |
-| `inbox.board.hot` | ليد ساخن: كلّمي {} خلال ساعة | Hot lead: call {} within the hour |
+| `inbox.board.hot` | ليد جاهز: كلّمي {} خلال ساعة | Ready lead: call {} within the hour |
 | `inbox.board.call_done` | المكالمة خلصت… | Call done… |
 | `inbox.board.confirm_number` | هل {} رقم {}؟ | Is {} {}'s number? |
 | `inbox.board.window_closing` | الرسايل المجانية لـ {} بتخلص بعد {} | Free messages to {} end in {} |
@@ -4922,8 +4924,8 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.person.came_ad_hidden` | من إعلان | From an ad |
 | `inbox.question.offline` | الإجابة محتاجة نت. خانة الرد هتفتح بعد الإجابة. | Answering needs the internet. The reply box opens once this is answered. |
 | `tags.filter.help` | عليه كلهم: كل التاجات اللي اخترتيها. عليه أي واحد: واحد على الأقل. مش عليه ولا واحد: ولا واحد منهم. التاجات التلقائية بتتحسب من بيانات العيادة. | Has all: every chosen tag. Has any: at least one. Has none: none of them. Automatic tags are worked out from the clinic's data. |
-| `inbox.temperature.hot_days` | ساخن: رد خلال آخر (أيام) | Hot: replied in the last (days) |
-| `inbox.temperature.hot_days_desc` | الرد السريع بيخلي الشخص ساخن العدد ده من الأيام. | A fast reply keeps a person hot for this many days. |
+| `inbox.temperature.hot_days` | جاهز: رد خلال آخر (أيام) | Ready: replied in the last (days) |
+| `inbox.temperature.hot_days_desc` | الرد السريع بيخلي الشخص جاهز العدد ده من الأيام. | A fast reply keeps a person ready for this many days. |
 | `inbox.board.alert_reply` | {} في انتظار رد | {} is waiting for a reply |
 | `inbox.board.outcome_needs_internet` | اتسجلت المكالمة. تغيير الرسائل محتاج إنترنت: اعمليه من الملف لما النت يرجع | Call recorded. The change to messages needs the internet: make it from the profile when online |
 | `inbox.manual.clinic_number_note` | الردود بتوصل للرسائل بس لو واتساب على الجهاز ده شغال برقم العيادة. | Answers reach the Inbox only when WhatsApp on this PC uses the clinic's number. |
@@ -4950,7 +4952,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.settings.title_help` | واتساب العيادة: متوصل ولا لأ، رسالة تجربة، التنبيهات وحدود الرد. | The clinic's WhatsApp: whether it is connected, a test message, notices and the limits for replies. |
 | `inbox.settings.test_to_help` | استخدمي موبايل معاكي، علشان تشوفي الرسالة بتوصل. | Use a phone you have with you, to see that the message arrives. |
 | `inbox.settings.saving_reason` | بيحفظ آخر تعديل… | Saving the last change… |
-| `inbox.temperature.settings_help` | حدّدي الدقايق والأيام اللي بتقرر الشخص ساخن ولا وسط ولا بارد. «رجّعي الأرقام الأصلية» بيرجّع الأرقام الأولانية. | Set the minutes and days that decide when a person is hot, warm or cold. Back to defaults puts the first numbers back. |
+| `inbox.temperature.settings_help` | حدّدي الدقايق والأيام اللي بتقرر الشخص جاهز ولا مهتم ولا هادي. «رجّعي الأرقام الأصلية» بيرجّع الأرقام الأولانية. | Set the minutes and days that decide when a person is ready, interested or quiet. Back to defaults puts the first numbers back. |
 | `inbox.journey.subject_help` | الشخص جاي علشان إيه، علشان العيادة تتابعه لحد الحجز. | What the person came for, so the clinic can follow it until a booking. |
 | `inbox.journey.lost_reason_help` | بيتحفظ على الرحلة، علشان العيادة تعرف الناس بتوقف ليه. | Kept on the journey, so the clinic can see why people stop. |
 | `inbox.person.link_search_help` | بيدوّر على مريض بالاسم أو الموبايل. اختاري المريض اللي هو الشخص ده. | Finds a patient by name or phone. Pick the patient who is this person. |

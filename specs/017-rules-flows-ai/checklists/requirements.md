@@ -35,9 +35,10 @@
   owner chose, not design choices of this spec; the requirements themselves do not depend on them.
 - One spec covers three stations (3, 4, 5), as the owner asked for few, large specs. Stories are ordered so that
   US1–US5 (P1) make a usable engine without the coach, presets or AI.
-- Shipped defaults chosen in this spec and listed for the owner's decision (see the hand-back report): quiet hours,
-  weekly limits, spending cap, the one-sales-flow conflict rule, button replies vs "a reply stops it", test-mode side
-  effects, AI weights, the AI service list, who may edit automation, "paid after entering", and backfill on
-  activation. Each has a default written into the spec so planning is not blocked.
+- **Decided (owner, 2026-11-24):** the ten questions first left open with defaults (quiet hours and weekly limits,
+  spending cap and spend tracking, flow kind and priority, button replies vs "a reply stops it", test-mode side
+  effects, the final temperature and its new display names, the AI service list, who may edit automation, "money
+  after the flow" within 120 days, backfill on activation) are closed. The decisions are listed in spec.md
+  "Decided" and written into the requirements, data model, contracts and tasks.
 - Trials before anything depends on them (quickstart T1–T5): template status notices, the instant path, `pg_net`
   from the tick, Meta's limit error shapes, AI accuracy on real conversations.

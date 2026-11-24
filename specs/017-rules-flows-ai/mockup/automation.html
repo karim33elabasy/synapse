@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synapse Automation mock-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tokens: identical to specs/016-inbox-leads-tags/mockup/inbox.html (docs/DESIGN_SYSTEM.md §2–§4) */
+:root{
+  --canvas:#EDF0F4;--surface:#FFFFFF;--sunken:#EEF0F3;--raised:#FFFFFF;--border:#DCE1E8;--control:#8A93A3;
+  --t1:#101828;--t2:#475467;--t3:#667085;
+  --primary:#2F5BEA;--primaryHover:#264CC9;--primarySoft:#EAF0FF;--onPrimary:#FFFFFF;
+  --rail:#0B1533;--onRail:#C7D0E6;--signal:#0FB5A6;
+  --success:#137333;--successSoft:#E7F6EC;--warning:#B45309;--warningSoft:#FEF3E2;
+  --danger:#C62828;--dangerSoft:#FDECEC;--info:#1D6FB8;--infoSoft:#E8F2FB;
+  --care:#0F766E;--careSoft:#E6F6F4;--sales:#5B3BB5;--salesSoft:#EDE7FB;
+  --shadow1:0 2px 12px rgba(16,24,40,.06);--shadow2:0 8px 24px rgba(16,24,40,.12);
+  --r6:6px;--r8:8px;--r12:12px;--r16:16px;
+  --quick:200ms cubic-bezier(.33,1,.68,1);
+}
+:root[data-theme="dark"]{
+  --canvas:#0B0F17;--surface:#121826;--sunken:#0E131D;--raised:#1A2233;--border:#263042;--control:#5B6781;
+  --t1:#F2F4F7;--t2:#B4BCCB;--t3:#8A94A6;
+  --primary:#6C8CFF;--primaryHover:#839EFF;--primarySoft:#1B2647;--onPrimary:#0B1533;
+  --rail:#080C14;--onRail:#B4BCCB;--signal:#2DD4BF;
+  --success:#4ADE80;--successSoft:#11281C;--warning:#FBBF24;--warningSoft:#2B2110;
+  --danger:#F87171;--dangerSoft:#2E1618;--info:#60A5FA;--infoSoft:#12243A;
+  --care:#2DD4BF;--careSoft:#0F2A27;--sales:#A78BFA;--salesSoft:#221A3A;
+  --shadow1:0 0 0 rgba(0,0,0,0);--shadow2:0 8px 24px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--canvas);color:var(--t1);font:400 14px/22px "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif}
+:root[lang="ar"] body{font-family:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;line-height:24px}
+button{font:inherit;color:inherit;cursor:pointer}
+.ltr{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* Review toolbar (not part of the app) */
+.review{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:#000;color:#fff;font-size:12px}
+.review b{margin-inline-end:8px}
+.review button{background:#222;border:1px solid #444;border-radius:6px;padding:4px 10px;color:#fff}
+.review button[aria-pressed="true"]{background:#2F5BEA;border-color:#2F5BEA}
+.review .sp{flex:1}
+
+/* Shell (as 016) */
+.app{display:grid;grid-template-columns:232px 1fr;min-height:calc(100vh - 40px)}
+.rail{background:var(--rail);color:var(--onRail);display:flex;flex-direction:column;padding:16px 12px;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;color:#fff;font-weight:600;letter-spacing:.5px}
+.brand i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--primary),var(--signal))}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-weight:500;font-size:13px}
+.nav svg{width:20px;height:20px;flex:none}
+.nav.active{background:#2F5BEA;color:#fff}
+.nav .badge{margin-inline-start:auto;background:#fff;color:#2F5BEA;border-radius:999px;font-size:11px;line-height:18px;padding:0 7px;font-weight:600}
+.nav .badge.warn{background:#FBBF24;color:#0B1533}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{height:56px;display:flex;align-items:center;gap:12px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border)}
+.search{flex:0 1 420px;height:36px;border-radius:var(--r8);background:var(--sunken);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--t3);font-size:13px}
+.kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px;color:var(--t3);background:var(--surface)}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);margin-inline-start:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--success)}
+.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:12px;flex:none}
+
+/* Page */
+.page{padding:16px 24px 24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.pageHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.h{display:flex;align-items:center;gap:10px;font:600 18px/26px inherit}
+.sicon{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--primarySoft);color:var(--primary);flex:none}
+.sicon svg{width:18px;height:18px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.tab{background:none;border:0;padding:8px 12px;font-weight:500;font-size:13px;color:var(--t2);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--primary);border-color:var(--primary)}
+.count{background:var(--sunken);border-radius:999px;padding:0 7px;font-size:11px;line-height:18px;color:var(--t2)}
+.tab[aria-selected="true"] .count{background:var(--primarySoft);color:var(--primary)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r12);box-shadow:var(--shadow1);min-width:0}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border)}
+.field{flex:0 1 320px;height:36px;border:1px solid var(--control);border-radius:var(--r8);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--t3);font-size:13px;background:var(--surface)}
+.btn{height:36px;border-radius:var(--r8);padding:0 14px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--onPrimary)}
+.btn.soft{background:var(--primarySoft);border-color:transparent;color:var(--primary)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--t2)}
+.btn.danger{background:var(--dangerSoft);border-color:transparent;color:var(--danger)}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+.btn svg{width:16px;height:16px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r8);overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:0 12px;height:32px;font-size:12px;color:var(--t2)}
+.seg button[aria-pressed="true"]{background:var(--primarySoft);color:var(--primary);font-weight:600}
+
+/* Chips */
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:var(--r6);padding:0 8px;font-size:12px;line-height:22px;font-weight:500;white-space:nowrap}
+.chip svg{width:13px;height:13px}
+.hot{background:var(--dangerSoft);color:var(--danger)}
+.warm{background:var(--warningSoft);color:var(--warning)}
+.cold{background:var(--infoSoft);color:var(--info)}
+.neutral{background:var(--sunken);color:var(--t2)}
+.ok{background:var(--successSoft);color:var(--success)}
+.bad{background:var(--dangerSoft);color:var(--danger)}
+.wait{background:var(--warningSoft);color:var(--warning)}
+.info{background:var(--infoSoft);color:var(--info)}
+.care{background:var(--careSoft);color:var(--care)}
+.sales{background:var(--salesSoft);color:var(--sales)}
+.prio{display:inline-grid;place-items:center;min-width:26px;height:22px;border-radius:var(--r6);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--t1)}
+
+/* Tables (AppTable) */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font-weight:600;color:var(--t2);text-align:start;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;font-size:12px;background:var(--surface);position:sticky;top:0}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:hover td{background:var(--sunken)}
+.tbl .num{text-align:end;font-variant-numeric:tabular-nums}
+.tbl .sub{display:block;color:var(--t3);font-size:12px}
+.tbl .grp td{background:var(--sunken);color:var(--t2);font-size:12px;font-weight:600;padding:6px 12px}
+.scroll{overflow-x:auto}
+.note{font-size:12px;color:var(--t3);padding:10px 16px;display:flex;gap:8px;align-items:center}
+.tip{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--control);font-size:10px;color:var(--t2);font-weight:600;flex:none}
+
+/* Flow editor */
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.edHead{padding:12px 16px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--border)}
+.edHead .row1{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.edHead .title{font:600 18px/26px inherit}
+.edHead .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--t2)}
+.steps{padding:16px;display:flex;flex-direction:column;gap:8px}
+.step{display:grid;grid-template-columns:28px 32px 1fr auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r8);background:var(--surface);cursor:pointer;transition:background var(--quick)}
+.step:hover{background:var(--sunken)}
+.step.sel{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset;background:var(--primarySoft)}
+.step.prob{border-inline-start:3px solid var(--danger)}
+.step.warnm{border-inline-start:3px solid var(--warning)}
+.step .n{width:24px;height:24px;border-radius:50%;background:var(--sunken);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--t2)}
+.step .ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--primarySoft);color:var(--primary)}
+.step .ic svg{width:16px;height:16px}
+.step .k{font-size:11px;color:var(--t3);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.step .s{font-weight:500}
+.step .m{font-size:12px;color:var(--t3);margin-top:2px}
+.step .drag{color:var(--control);font-size:16px;line-height:24px;user-select:none}
+.lane{margin-inline-start:28px;padding-inline-start:16px;border-inline-start:2px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.lane .lh{font-size:12px;font-weight:600;color:var(--t2);display:flex;gap:6px;align-items:center}
+.add{border:1px dashed var(--control);background:transparent;border-radius:var(--r8);height:36px;color:var(--t2);font-size:13px}
+.coach{position:sticky;top:56px;display:flex;flex-direction:column}
+.coach .sec{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.coach .sec:last-child{border-bottom:0}
+.coach h4{margin:0;font:600 13px/18px inherit;color:var(--t2);display:flex;gap:8px;align-items:center}
+.prob{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.prob .pi{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:700}
+.prob.block .pi{background:var(--dangerSoft);color:var(--danger)}
+.prob.warn .pi{background:var(--warningSoft);color:var(--warning)}
+.prob p{margin:0;flex:1}
+.prob .acts{display:flex;gap:6px;margin-top:4px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13px}
+.kv dt{color:var(--t2)}
+.kv dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+.big{font:600 20px/28px inherit}
+.desc{font-size:12px;color:var(--t3)}
+.est{font-size:11px;color:var(--t3)}
+
+/* Board (other states) */
+.board{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r12);box-shadow:var(--shadow1);padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel > .h{font-size:16px}
+.lbl{font-size:12px;color:var(--t2);font-weight:500}
+.input{height:36px;border:1px solid var(--control);border-radius:var(--r8);padding:0 10px;display:flex;align-items:center;font-size:13px;background:var(--surface);gap:8px}
+.bubble{max-width:320px;padding:8px 12px;border-radius:var(--r12);background:var(--primarySoft);align-self:flex-end;font-size:13px}
+.bubble .btns{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.bubble .btns span{background:var(--surface);border-radius:var(--r6);text-align:center;color:var(--primary);font-weight:500;padding:4px}
+.muted{color:var(--t3)}
+.stat{border:1px solid var(--border);border-radius:var(--r8);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.funnel{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.fr{display:grid;grid-template-columns:130px 1fr 48px;gap:8px;align-items:center}
+.fb{height:14px;border-radius:4px;background:var(--sunken);overflow:hidden;display:flex}
+.fb i{display:block;height:100%;background:var(--primary)}
+.fb i.r{background:var(--signal)}
+.dialog{border:1px solid var(--border);border-radius:var(--r12);box-shadow:var(--shadow2);background:var(--raised);padding:16px;display:flex;flex-direction:column;gap:12px}
+.dialog .acts{display:flex;gap:8px;justify-content:flex-end}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.toggle{width:36px;height:20px;border-radius:999px;background:var(--control);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+.view{display:none}.view.on{display:flex}
+.coachBtn{display:none}
+@media (max-width:1279px){.app{grid-template-columns:72px 1fr} .nav span,.brand span{display:none} .nav .badge{position:absolute;margin:0;transform:translate(14px,-12px)} .nav{position:relative;justify-content:center} .editor{grid-template-columns:1fr} .coach{display:none} .coachBtn{display:inline-flex}}
+@media (max-width:899px){.page{padding:12px} .stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="review" role="toolbar" aria-label="Review">
+  <b>Synapse · Automation mock-up (017)</b>
+  <button id="bLang" aria-pressed="true">العربية</button>
+  <button id="bTheme" aria-pressed="false">Dark</button>
+  <button data-v="flows" aria-pressed="true">Flows</button>
+  <button data-v="editor" aria-pressed="false">Flow editor · Coach</button>
+  <button data-v="rules" aria-pressed="false">Rules</button>
+  <button data-v="messages" aria-pressed="false">Messages</button>
+  <button data-v="next" aria-pressed="false">Next steps</button>
+  <button data-v="board" aria-pressed="false">Sheets · Numbers · Rating · Settings</button>
+  <span class="sp"></span><span>Not the app: a picture for approval. Names and numbers are made up. Resize to 1280 to see the coach fold into a button.</span>
+</div>
+
+<div class="app">
+  <nav class="rail" aria-label="Main">
+    <div class="brand"><i></i><span>SYNAPSE</span></div>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="nDesk">الاستقبال</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-4-6"/></svg><span data-t="nPatients">المرضى</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span data-t="nCal">المواعيد</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-t="nQueue">الدور</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span data-t="nInbox">الرسائل</span><b class="badge">4</b></a>
+    <a class="nav active" aria-current="page" title="Ctrl+Shift+A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg><span data-t="nAuto">الأتمتة</span><b class="badge warn" title="flows with a problem">1</b></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg><span data-t="nReports">التقارير</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8L7 17M17 7l2.8-2.8"/></svg><span data-t="nSettings">الإعدادات</span></a>
+  </nav>
+
+  <main class="main">
+    <header class="top">
+      <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><span data-t="gSearch">دوّر على مريض بالاسم أو التليفون أو الرقم</span><span class="kbd ltr" style="margin-inline-start:auto">Ctrl K</span></div>
+      <span class="sync"><span class="dot"></span><span data-t="sync">متزامن</span></span>
+      <span class="avatar" style="background:#EAF0FF;color:#2F5BEA">ش</span>
+    </header>
+
+    <div class="page">
+      <div class="pageHead">
+        <div class="h"><span class="sicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg></span><span data-t="nAuto">الأتمتة</span></div>
+      </div>
+      <div class="tabs" role="tablist" id="tabs">
+        <button class="tab" role="tab" data-v="flows" aria-selected="true"><span data-t="tFlows">الـ Flows</span><span class="count ltr">7</span></button>
+        <button class="tab" role="tab" data-v="rules" aria-selected="false"><span data-t="tRules">القواعد</span><span class="count ltr">6</span></button>
+        <button class="tab" role="tab" data-v="messages" aria-selected="false"><span data-t="tMessages">الرسايل</span><span class="count ltr">8</span></button>
+        <button class="tab" role="tab" aria-selected="false"><span data-t="tPresets">الجاهز</span><span class="chip neutral" style="line-height:18px" data-t="teamOnly">فريق Synapse</span></button>
+        <button class="tab" role="tab" data-v="next" aria-selected="false"><span data-t="tNext">الخطوة الجاية</span></button>
+      </div>
+
+      <!-- ============ FLOWS LIST ============ -->
+      <section class="view on" id="v-flows" style="flex-direction:column;gap:16px">
+        <div class="card">
+          <div class="bar">
+            <div class="field"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><span data-t="fSearchFlows">اسم الـ flow</span></div>
+            <div class="seg" role="group"><button aria-pressed="true" data-t="all">الكل</button><button aria-pressed="false" data-t="kCare">رعاية</button><button aria-pressed="false" data-t="kSales">مبيعات</button></div>
+            <span class="sp"></span>
+            <button class="btn"><span data-t="browsePresets">من الجاهز</span></button>
+            <button class="btn primary"><span>+</span><span data-t="newFlow">Flow جديد</span></button>
+          </div>
+          <div class="scroll">
+          <table class="tbl">
+            <thead><tr>
+              <th data-t="cKind">النوع</th>
+              <th><span data-t="cPrio">الأولوية</span> <span class="tip" title="">i</span></th>
+              <th data-t="cName">الاسم</th><th data-t="cSpec">التخصص</th><th data-t="cState">الحالة</th>
+              <th class="num" data-t="cInside">جوّه دلوقتي</th><th class="num" data-t="cEntered">دخلوا (30 يوم)</th><th class="num" data-t="cBooked">حجزوا (30 يوم)</th><th class="num" data-t="cCost">التكلفة (30 يوم، تقدير)</th><th></th>
+            </tr></thead>
+            <tbody>
+              <tr class="grp"><td colspan="10" data-t="gCare">رعاية: بتسبق المبيعات دايمًا</td></tr>
+              <tr><td><span class="chip care" data-t="kCare">رعاية</span></td><td><span class="prio ltr">8</span></td><td><b data-t="fRem">تذكير بالميعاد</b><span class="sub ltr">Appointment reminders</span></td><td data-t="spAll">كل التخصصات</td><td><span class="chip ok" data-t="stActive">شغّال</span></td><td class="num ltr">57</td><td class="num ltr">212</td><td class="num">—</td><td class="num ltr">$0.76</td><td><button class="btn sm ghost" data-t="open">افتح</button></td></tr>
+              <tr><td><span class="chip care" data-t="kCare">رعاية</span></td><td><span class="prio ltr">7</span></td><td><b data-t="fPost">تعليمات بعد الإجراء</b><span class="sub ltr">Post-procedure instructions</span></td><td data-t="spDental">أسنان</td><td><span class="chip ok" data-t="stActive">شغّال</span></td><td class="num ltr">12</td><td class="num ltr">64</td><td class="num">—</td><td class="num ltr">$0.00</td><td><button class="btn sm ghost" data-t="open">افتح</button></td></tr>
+              <tr style="background:var(--primarySoft)"><td><span class="chip care" data-t="kCare">رعاية</span></td><td><span class="prio ltr">6</span></td><td><b data-t="fCrown">طربوش بعد حشو العصب</b><span class="sub ltr">Crown after root canal</span></td><td data-t="spDental">أسنان</td><td><span class="chip ok" data-t="stActive">شغّال</span> <span class="chip bad" title=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span data-t="draftProblem">مسودة v3 فيها مشكلة</span></span></td><td class="num ltr">41</td><td class="num ltr">18</td><td class="num ltr">6</td><td class="num ltr">$1.26</td><td><button class="btn sm soft" data-t="open">افتح</button></td></tr>
+              <tr><td><span class="chip care" data-t="kCare">رعاية</span></td><td><span class="prio ltr">5</span></td><td><b data-t="fRecall">متابعة كل 6 شهور</b><span class="sub ltr">6-month recall</span></td><td data-t="spDental">أسنان</td><td><span class="chip ok" data-t="stActive">شغّال</span></td><td class="num ltr">388</td><td class="num ltr">95</td><td class="num ltr">14</td><td class="num ltr">$0.34</td><td><button class="btn sm ghost" data-t="open">افتح</button></td></tr>
+              <tr><td><span class="chip care" data-t="kCare">رعاية</span></td><td><span class="prio ltr">4</span></td><td><b data-t="fNoShow">متابعة اللي ماجاش</b><span class="sub ltr">No-show follow-up</span></td><td data-t="spAll">كل التخصصات</td><td><span class="chip neutral" data-t="stPaused">متوقف</span></td><td class="num ltr">0</td><td class="num ltr">9</td><td class="num ltr">3</td><td class="num ltr">$0.03</td><td><button class="btn sm ghost" data-t="open">افتح</button></td></tr>
+              <tr class="grp"><td colspan="10" data-t="gSales">مبيعات</td></tr>
+              <tr><td><span class="chip sales" data-t="kSales">مبيعات</span></td><td><span class="prio ltr">8</span></td><td><b data-t="fRace">سباق الـ 72 ساعة</b><span class="sub ltr">72-hour race</span></td><td data-t="spAll">كل التخصصات</td><td><span class="chip ok" data-t="stActive">شغّال</span></td><td class="num ltr">23</td><td class="num ltr">140</td><td class="num ltr">31</td><td class="num ltr">$0.00</td><td><button class="btn sm ghost" data-t="open">افتح</button></td></tr>
+              <tr><td><span class="chip sales" data-t="kSales">مبيعات</span></td><td><span class="prio ltr">5</span></td><td><b data-t="fWin">رجّع اللي سأل وماحجزش</b><span class="sub ltr">Win back askers</span></td><td data-t="spDental">أسنان</td><td><span class="chip neutral" data-t="stDraft">مسودة</span></td><td class="num ltr">0</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td><button class="btn sm ghost" data-t="open">افتح</button></td></tr>
+            </tbody>
+          </table>
+          </div>
+          <div class="note"><span class="tip">i</span><span data-t="prioTip">الرعاية بتسبق المبيعات دايمًا. بين اتنين من نفس النوع الرقم الأعلى بيكسب؛ ولو متساويين الشخص بيفضل في اللي دخله الأول.</span></div>
+        </div>
+      </section>
+
+      <!-- ============ FLOW EDITOR ============ -->
+      <section class="view" id="v-editor" style="flex-direction:column">
+        <div class="editor">
+          <div class="card">
+            <div class="edHead">
+              <div class="row1">
+                <button class="btn ghost sm" aria-label="Back">→</button>
+                <span class="title" data-t="fCrown">طربوش بعد حشو العصب</span>
+                <span class="chip care"><span data-t="kCare">رعاية</span> · <span class="ltr">6</span></span>
+                <span class="chip neutral"><span data-t="ver">مسودة v3 · شغّال v2</span> (<span class="ltr">41</span> <span data-t="inside">جوّه</span>)</span>
+                <span class="sp"></span>
+                <button class="btn coachBtn" data-t="coachBtn">المدرب (1 ⛔ · 2 ⚠)</button>
+                <button class="btn"><span data-t="test">جرّب على رقمي</span> <span class="kbd ltr">Ctrl ⇧ T</span></button>
+                <button class="btn primary" disabled title=""><span data-t="activate">شغّل v3</span></button>
+                <button class="btn" data-t="pause">إيقاف مؤقت</button>
+                <button class="btn danger" data-t="estop">إيقاف طوارئ</button>
+              </div>
+              <div class="row2">
+                <span><span data-t="goal">الهدف:</span> <b data-t="goalV">حجز</b></span> ·
+                <span data-t="replyStops">الرد بالكلام أو «كلّم حد» بيوقفه</span> ·
+                <span><span data-t="reentry">الدخول تاني:</span> <b data-t="never">أبدًا</b></span> ·
+                <span><span data-t="cap">حد الدخول اليومي:</span> <b class="ltr">200</b></span>
+                <span class="sp"></span><button class="btn sm" data-t="settings">الإعدادات</button><button class="btn sm ghost" data-t="moveTo">انقل الناس لـ v3</button>
+              </div>
+            </div>
+            <div class="steps" role="list">
+              <div class="step" role="listitem" tabindex="0"><span class="n ltr">1</span><span class="ic" style="background:var(--careSoft);color:var(--care)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg></span>
+                <div><div class="k" data-t="kStart">بيبدأ لما</div><div class="s" data-t="s1">اتسجلت خدمة · حشو عصب</div><div class="m" data-t="s1m">من قاعدة «حشو عصب ← طربوش» · قرار الدكتور في الكشف</div></div><span class="drag">⋮⋮</span></div>
+              <div class="step" role="listitem" tabindex="0"><span class="n ltr">2</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></span>
+                <div><div class="k" data-t="kWait">استنى</div><div class="s" data-t="s2">3 أيام · وبعدين لحد الساعة 10:00</div></div><span class="drag">⋮⋮</span></div>
+              <div class="step sel warnm" role="listitem" tabindex="0" aria-current="true"><span class="n ltr">3</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 6l8 7 8-7"/></svg></span>
+                <div><div class="k" data-t="kMsg">رسالة</div><div class="s" data-t="s3">«ميعاد الطربوش بتاعك»</div>
+                  <div class="chips" style="margin-top:4px"><span class="chip info" data-t="utility">خدمي</span><span class="chip ok">✔ <span data-t="approved">مقبول</span></span><span class="chip neutral" data-t="chain">واتساب تلقائي ← بالإيد ← مكالمة</span><span class="chip neutral" data-t="notAfter14">مش بعد 14 يوم</span></div></div><span class="drag">⋮⋮</span></div>
+              <div class="step" role="listitem" tabindex="0"><span class="n ltr">4</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg></span>
+                <div><div class="k" data-t="kIf">لو</div><div class="s" data-t="s4">ردّ أو حجز</div></div><span class="drag">⋮⋮</span></div>
+              <div class="lane">
+                <div class="lh"><span class="chip ok" data-t="yes">أيوه</span></div>
+                <div class="step" role="listitem" tabindex="0"><span class="n ltr">5</span><span class="ic" style="background:var(--sunken);color:var(--t2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></span>
+                  <div><div class="k" data-t="kEnd">النهاية</div><div class="s" data-t="s5">خلّص</div></div><span class="drag">⋮⋮</span></div>
+                <button class="add">+ <span data-t="addStep">ضيف خطوة</span></button>
+              </div>
+              <div class="lane">
+                <div class="lh"><span class="chip neutral" data-t="no">لأ</span></div>
+                <div class="step" role="listitem" tabindex="0"><span class="n ltr">6</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></span>
+                  <div><div class="k" data-t="kWait">استنى</div><div class="s" data-t="s6">4 أيام</div></div><span class="drag">⋮⋮</span></div>
+                <div class="step" role="listitem" tabindex="0"><span class="n ltr">7</span><span class="ic" style="background:var(--warningSoft);color:var(--warning)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span>
+                  <div><div class="k" data-t="kTask">مهمة للاستقبال</div><div class="s" data-t="s7">كلّمي المريض عن الطربوش</div><div class="m" data-t="s7m">الـ flow بيستنى النتيجة: حجز · اتكلمنا · ماردش · مش مهتم · رقم غلط</div></div><span class="drag">⋮⋮</span></div>
+                <div class="step prob" role="listitem" tabindex="0"><span class="n ltr">8</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 6l8 7 8-7"/></svg></span>
+                  <div><div class="k" data-t="kMsg">رسالة</div><div class="s" data-t="s8">«آخر تذكير بالطربوش»</div>
+                    <div class="chips" style="margin-top:4px"><span class="chip neutral" data-t="smsNotReady">SMS · لسه مش جاهز</span><span class="chip bad" data-t="noFallback">مفيش بديل جاهز</span></div></div><span class="drag">⋮⋮</span></div>
+                <button class="add">+ <span data-t="addStep">ضيف خطوة</span></button>
+              </div>
+              <button class="add">+ <span data-t="addStep">ضيف خطوة</span> <span class="kbd ltr">Ctrl Enter</span></button>
+            </div>
+          </div>
+
+          <aside class="card coach" aria-label="Coach">
+            <div class="sec"><div class="h" style="font-size:16px"><span class="sicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 0-4 12.7V18h8v-3.3A7 7 0 0 0 12 2zM9 22h6"/></svg></span><span data-t="coach">المدرب</span></div></div>
+            <div class="sec"><h4><span class="chip bad">⛔ <span class="ltr">1</span> <span data-t="mustFix">لازم يتصلح</span></span><span class="chip wait">⚠ <span class="ltr">2</span> <span data-t="consider">خد بالك</span></span></h4>
+              <div class="prob block"><span class="pi">!</span><div><p data-t="p1">خطوة 8: الـ SMS لسه مش جاهز ومفيش طريقة بديلة جاهزة، فالرسالة مش هتوصل لحد.</p><div class="acts"><button class="btn sm soft" data-t="fix1">خلّي البديل «واتساب بالإيد»</button><button class="btn sm ghost" data-t="show">ورّيني</button></div></div></div>
+              <div class="prob warn"><span class="pi">!</span><div><p data-t="p2">خطوة 3: المتغير {اسم الدكتور} ملوش نص بديل لو الاسم مش موجود.</p><div class="acts"><button class="btn sm ghost" data-t="show">ورّيني</button></div></div></div>
+              <div class="prob warn"><span class="pi">!</span><div><p data-t="p3">3 من 18 هيدخلوا مفيش عندهم موافقة مسجلة. ده تنبيه بس، مش منع.</p></div></div>
+            </div>
+            <div class="sec"><h4 data-t="costT">التكلفة (تقدير)</h4>
+              <dl class="kv"><dt data-t="c3">خطوة 3 · خدمي</dt><dd class="ltr">$0.0036</dd><dt data-t="c7">خطوة 7 · مكالمة</dt><dd data-t="free">ببلاش</dd><dt data-t="c8">خطوة 8 · خدمي</dt><dd class="ltr">$0.0036</dd></dl>
+              <div class="kv"><span data-t="perPerson">للشخص</span><b class="big ltr">$0.07</b><span data-t="perMonth">في الشهر</span><b class="ltr">≈ $1.30</b></div>
+              <div class="est" data-t="priceTip">أسعار ميتا لمصر، حدّثها فريق Synapse في 1 أكتوبر 2026. تقدير.</div>
+            </div>
+            <div class="sec"><h4 data-t="whoT">مين هيدخل</h4>
+              <div class="kv"><span data-t="in30">في آخر 30 يوم</span><b class="ltr">18</b></div>
+              <div class="chips"><span class="chip ok">✔ <span class="ltr">14</span> <span data-t="waOk">واتساب مؤكد</span></span><span class="chip neutral">? <span class="ltr">3</span> <span data-t="waUnknown">مش معروف</span></span><span class="chip bad">✖ <span class="ltr">1</span> <span data-t="waNone">مفيش واتساب</span></span></div>
+            </div>
+            <div class="sec"><h4 data-t="explainT">الخطوة دي إيه؟</h4>
+              <b data-t="explainH">رسالة</b>
+              <div class="desc" data-t="explainD">بتبعت قالب أو رسالة محادثة للشخص بالطريقة اللي تختاريها، ولو فشلت بتجرّب البديل.</div>
+              <div class="desc"><b data-t="example">مثال:</b> <span data-t="explainE">«حضرتك عملت حشو عصب، معاد الطربوش بقى مناسب».</span></div>
+              <div class="desc"><b data-t="when">إمتى:</b> <span data-t="explainW">لما عايزة تكلّمي الشخص. براه شباك الـ 24 ساعة لازم قالب مقبول من ميتا.</span></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ RULES ============ -->
+      <section class="view" id="v-rules" style="flex-direction:column">
+        <div class="card">
+          <div class="bar"><div class="field"><span data-t="fSearchRules">اسم القاعدة أو الحدث</span></div><span class="sp"></span><button class="btn primary">+ <span data-t="newRule">قاعدة جديدة</span></button></div>
+          <div class="scroll">
+          <table class="tbl">
+            <thead><tr><th data-t="cName">الاسم</th><th data-t="cWhen">لما</th><th data-t="cIf">لو</th><th data-t="cDo">اعمل</th><th data-t="cPrio">الأولوية</th><th data-t="cState">الحالة</th><th class="num" data-t="cFired">اشتغلت (30 يوم)</th></tr></thead>
+            <tbody>
+              <tr><td><b data-t="r1">ليد من إعلان ← السباق</b></td><td data-t="r1w">ليد جديد</td><td data-t="r1i">جاي من إعلان</td><td><div class="chips"><span class="chip neutral" data-t="aTag">+ تاج «من إعلان»</span><span class="chip sales" data-t="aRace">← سباق الـ 72 ساعة</span></div></td><td class="ltr">1</td><td><span class="chip ok" data-t="stActive">شغّال</span></td><td class="num ltr">140</td></tr>
+              <tr><td><b data-t="r2">حجز ← تذكير</b></td><td data-t="r2w">اتحجز ميعاد</td><td data-t="r2i">عنده واتساب</td><td><span class="chip care" data-t="aRem">← تذكير بالميعاد</span></td><td class="ltr">2</td><td><span class="chip ok" data-t="stActive">شغّال</span></td><td class="num ltr">212</td></tr>
+              <tr><td><b data-t="r3">حشو عصب ← طربوش</b></td><td data-t="r3w">اتسجلت خدمة: حشو عصب</td><td data-t="r3i">مفيش حجز طربوش</td><td><div class="chips"><span class="chip care" data-t="aCrown">← طربوش بعد العصب</span><span class="chip neutral" data-t="aJourney">رحلة «طربوش» · خطة</span></div></td><td class="ltr">3</td><td><span class="chip ok" data-t="stActive">شغّال</span></td><td class="num ltr">18</td></tr>
+              <tr><td><b data-t="r4">تنضيف جير ← متابعة 6 شهور</b></td><td data-t="r4w">اتسجلت خدمة: تنضيف جير</td><td>—</td><td><span class="chip care" data-t="aRecall">← متابعة كل 6 شهور</span></td><td class="ltr">4</td><td><span class="chip ok" data-t="stActive">شغّال</span></td><td class="num ltr">95</td></tr>
+              <tr><td><b data-t="r5">ماجاش ← متابعة</b></td><td data-t="r5w">ماجاش للميعاد</td><td data-t="r5i">مش «ممنوع الرسايل»</td><td><span class="chip care" data-t="aNoShow">← متابعة اللي ماجاش</span></td><td class="ltr">5</td><td><span class="chip neutral" data-t="stPaused">متوقف</span></td><td class="num ltr">9</td></tr>
+              <tr><td><b data-t="r6">كسر ← علاج طبيعي</b><span class="sub" data-t="r6s">عظام</span></td><td data-t="r6w">اتسجل تشخيص: كسر</td><td>—</td><td><span class="chip care" data-t="aPhysio">← علاج طبيعي</span></td><td class="ltr">6</td><td><span class="chip neutral" data-t="stDraft">مسودة</span></td><td class="num">—</td></tr>
+            </tbody>
+          </table>
+          </div>
+          <div class="note"><span class="tip">i</span><span data-t="rulesNote">قواعد العيادة بتشتغل الأول بالترتيب، وبعدها قواعد السيستم. «كام واحد هيتأثر؟» محتاجة نت.</span></div>
+        </div>
+      </section>
+
+      <!-- ============ MESSAGES ============ -->
+      <section class="view" id="v-messages" style="flex-direction:column">
+        <div class="card">
+          <div class="bar"><div class="field"><span data-t="fSearchMsgs">اسم الرسالة</span></div><span class="sp"></span><button class="btn primary">+ <span data-t="newMsg">رسالة جديدة</span></button></div>
+          <div class="scroll">
+          <table class="tbl">
+            <thead><tr><th data-t="cName">الاسم</th><th data-t="cMsgKind">النوع</th><th data-t="cCat">الفئة</th><th data-t="cLang">اللغة</th><th data-t="cMeta">حالة ميتا</th><th class="num" data-t="cUsed">مستخدمة في</th></tr></thead>
+            <tbody>
+              <tr><td><b data-t="m1">تذكير بالميعاد</b><span class="sub ltr">appointment_reminder_v1</span></td><td data-t="tpl">قالب</td><td><span class="chip info" data-t="utility">خدمي</span></td><td class="ltr">ar_EG</td><td><span class="chip ok">✔ <span data-t="approved">مقبول</span></span></td><td class="num"><span class="ltr">2</span> <span data-t="flowsW">flow</span></td></tr>
+              <tr><td><b data-t="m2">ميعاد الطربوش بتاعك</b><span class="sub ltr">crown_reminder_v2</span><span class="sub" data-t="m2s">النسخة 2 بتتراجع؛ النسخة 1 لسه بتتبعت</span></td><td data-t="tpl">قالب</td><td><span class="chip info" data-t="utility">خدمي</span></td><td class="ltr">ar_EG</td><td><span class="chip wait">🕓 <span data-t="submitted">اتبعت لميتا</span></span></td><td class="num"><span class="ltr">1</span> <span data-t="flowsW">flow</span></td></tr>
+              <tr><td><b data-t="m3">أهلاً بيك، اختار الخدمة</b><span class="sub ltr">race_welcome</span></td><td data-t="session">رسالة محادثة</td><td><span class="chip neutral">—</span></td><td class="ltr">ar_EG</td><td><span class="chip ok">✔ <span data-t="noReview">من غير مراجعة</span></span></td><td class="num"><span class="ltr">1</span> <span data-t="flowsW">flow</span></td></tr>
+              <tr><td><b data-t="m4">آخر فرصة للعرض</b><span class="sub ltr">race_last_chance_v1</span></td><td data-t="tpl">قالب</td><td><span class="chip sales" data-t="marketing">تسويقي</span></td><td class="ltr">ar_EG</td><td><span class="chip bad">✖ <span data-t="rejected">مرفوض</span></span><span class="sub" data-t="m4s">ميتا: الزرار بيودّي لرابط مش شغال · عدّلي وابعتي تاني</span></td><td class="num"><span class="ltr">1</span> <span data-t="flowsW">flow</span></td></tr>
+              <tr><td><b data-t="m5">وحشتنا، معاد المتابعة</b><span class="sub ltr">recall_6m_v1</span></td><td data-t="tpl">قالب</td><td><span class="chip sales" data-t="marketing">تسويقي</span><span class="sub" data-t="m5s">ميتا غيّرتها من خدمي</span></td><td class="ltr">ar_EG</td><td><span class="chip ok">✔ <span data-t="approved">مقبول</span></span></td><td class="num"><span class="ltr">1</span> <span data-t="flowsW">flow</span></td></tr>
+              <tr><td><b data-t="m6">تعليمات بعد الخلع</b><span class="sub ltr">post_extraction_v1</span></td><td data-t="tpl">قالب</td><td><span class="chip info" data-t="utility">خدمي</span></td><td class="ltr">ar_EG</td><td><span class="chip neutral">⏸ <span data-t="paused">متوقف من ميتا</span></span></td><td class="num"><span class="ltr">1</span> <span data-t="flowsW">flow</span></td></tr>
+              <tr><td><b data-t="m7">عرض التقسيط</b><span class="sub ltr">instalments_offer_v1</span></td><td data-t="tpl">قالب</td><td><span class="chip sales" data-t="marketing">تسويقي</span></td><td class="ltr">ar_EG</td><td><span class="chip neutral">⛔ <span data-t="disabled">اتقفل من ميتا</span></span></td><td class="num ltr">0</td></tr>
+              <tr><td><b data-t="m8">مسودة: سألت ومحجزتش</b><span class="sub ltr">win_back_v1</span></td><td data-t="tpl">قالب</td><td><span class="chip sales" data-t="marketing">تسويقي</span></td><td class="ltr">ar_EG</td><td><span class="chip neutral">✎ <span data-t="draft">مسودة</span></span></td><td class="num ltr">0</td></tr>
+            </tbody>
+          </table>
+          </div>
+          <div class="note"><span class="tip">i</span><span data-t="msgNote">كل قالب بيتراجع من ميتا لكل عيادة لوحده. قرار ميتا بيظهر هنا لوحده من غير ما تدوسي حاجة.</span></div>
+        </div>
+      </section>
+
+      <!-- ============ NEXT STEPS ============ -->
+      <section class="view" id="v-next" style="flex-direction:column">
+        <div class="card">
+          <div class="bar"><b data-t="nextT">خدمات وتشخيصات من غير خطوة جاية</b><span class="sp"></span><div class="seg"><button aria-pressed="false" class="ltr">30</button><button aria-pressed="true" class="ltr">90</button><button aria-pressed="false" class="ltr">180</button></div><span class="desc" data-t="days">يوم</span></div>
+          <div class="scroll">
+          <table class="tbl">
+            <thead><tr><th data-t="cItem">الخدمة أو التشخيص</th><th data-t="cDept">القسم</th><th class="num" data-t="cRec">اتسجلت</th><th data-t="cRule">ليها قاعدة</th><th class="num" data-t="cNoNext">مرضى من غير خطوة جاية</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><b data-t="i1">تنضيف جير</b><span class="sub" data-t="svc">خدمة</span></td><td data-t="spDental">أسنان</td><td class="num ltr">120</td><td><span class="chip ok">✔</span></td><td class="num ltr">0</td><td></td></tr>
+              <tr><td><b data-t="i2">خلع</b><span class="sub" data-t="svc">خدمة</span></td><td data-t="spDental">أسنان</td><td class="num ltr">41</td><td>—</td><td class="num"><b class="ltr">30</b></td><td><button class="btn sm soft" data-t="link">اربطها بـ flow</button></td></tr>
+              <tr><td><b data-t="i3">تسوس عميق</b><span class="sub" data-t="dx">تشخيص</span></td><td data-t="spDental">أسنان</td><td class="num ltr">38</td><td>—</td><td class="num"><b class="ltr">22</b></td><td><button class="btn sm soft" data-t="link">اربطها بـ flow</button></td></tr>
+              <tr><td><b data-t="i4">كسر</b><span class="sub" data-t="dx">تشخيص</span></td><td data-t="spOrtho">عظام</td><td class="num ltr">12</td><td>—</td><td class="num"><b class="ltr">11</b></td><td><button class="btn sm soft" data-t="link">اربطها بـ flow</button></td></tr>
+              <tr><td><b data-t="i5">حشو عصب</b><span class="sub" data-t="svc">خدمة</span></td><td data-t="spDental">أسنان</td><td class="num ltr">64</td><td><span class="chip ok">✔</span></td><td class="num ltr">9</td><td></td></tr>
+              <tr><td><b data-t="i6">تبييض</b><span class="sub" data-t="svc">خدمة</span></td><td data-t="spDental">أسنان</td><td class="num ltr">9</td><td>—</td><td class="num ltr">7</td><td><button class="btn sm soft" data-t="link">اربطها بـ flow</button></td></tr>
+            </tbody>
+          </table>
+          </div>
+          <div class="note"><span class="tip">i</span><span data-t="nextNote">من بيانات الجهاز ده، وبيشتغل من غير نت. «من غير خطوة جاية» = مفيش حجز بعدها ومش جوّه أي flow. مرتبة من الأكتر للأقل.</span></div>
+        </div>
+      </section>
+
+      <!-- ============ BOARD ============ -->
+      <section class="view" id="v-board" style="flex-direction:column">
+        <div class="board">
+          <div class="panel"><div class="h" data-t="sheetT">خطوة رسالة (الشيت الجانبي)</div>
+            <span class="lbl" data-t="method">طريقة الإرسال</span><div class="input"><span data-t="waAuto">واتساب تلقائي</span></div>
+            <span class="lbl" data-t="fb1">لو فشلت</span><div class="input"><span data-t="waHand">واتساب بالإيد</span></div>
+            <span class="lbl" data-t="fb2">ولو فشلت تاني</span><div class="input"><span data-t="callTask">مهمة مكالمة</span><span class="sp"></span><span class="chip neutral" data-t="smsEmail">SMS وإيميل: لسه مش جاهزين</span></div>
+            <span class="lbl" data-t="tplPick">القالب</span><div class="input"><span data-t="m2">ميعاد الطربوش بتاعك</span><span class="sp"></span><span class="chip info" data-t="utility">خدمي</span><span class="chip ok">✔ <span data-t="approved">مقبول</span></span></div>
+            <div class="sw"><span style="font-size:13px" data-t="useSession">استخدمي رسالة محادثة طول ما الشباك مفتوح (أرخص)</span><span class="toggle" role="switch" aria-checked="false"></span></div>
+            <span class="lbl" data-t="notAfter">مش بعد</span><div class="input"><span class="ltr">14</span> <span data-t="daysAfter">يوم من ميعادها</span></div>
+            <span class="lbl" data-t="preview">معاينة بقيم الشخص</span>
+            <div class="bubble"><span data-t="bubble">أهلاً يا مريض (أ)، دكتور (ب) شاف إن سنتك محتاجة طربوش بعد حشو العصب. تحب نحجزلك ميعاد؟</span><div class="btns"><span data-t="bBook">احجزلي</span><span data-t="bLater">بعدين</span><span data-t="bTalk">كلّم حد</span></div></div>
+            <div class="desc" data-t="btnNote">الزراير بتوجّه الـ flow بس. «كلّم حد» أو الكلام العادي بيسلّم الشخص للاستقبال.</div>
+          </div>
+
+          <div class="panel"><div class="h" data-t="numbersT">أرقام الـ flow (30 يوم)</div>
+            <div class="stats">
+              <div class="stat"><span class="desc" data-t="entered">دخلوا</span><b class="big ltr">18</b></div>
+              <div class="stat"><span class="desc" data-t="goalR">وصلوا للهدف</span><b class="big ltr">6</b></div>
+              <div class="stat"><span class="desc" data-t="bookedS">حجزوا</span><b class="big ltr">6</b></div>
+              <div class="stat"><span class="desc"><span data-t="moneyAfter">فلوس بعد الـ flow</span> <span class="tip" title="">i</span></span><b class="big"><span class="ltr">14,500</span> <span data-t="egp">ج.م</span></b></div>
+              <div class="stat"><span class="desc" data-t="costS">التكلفة</span><b class="big ltr">$1.26</b><span class="est" data-t="estActual">تقدير · الفعلي من ميتا $1.19</span></div>
+              <div class="stat"><span class="desc" data-t="savedS">وفّرها الشباك المجاني</span><b class="big ltr">$0.00</b></div>
+            </div>
+            <div class="desc" data-t="moneyTip">مدفوعات الناس دول خلال 120 يوم من دخولهم. مش دليل إن الـ flow هو السبب.</div>
+            <div class="funnel" role="img" aria-label="">
+              <div class="fr"><span data-t="fs3">3 · رسالة</span><span class="fb"><i style="width:100%"></i></span><span class="ltr">18</span></div>
+              <div class="fr"><span data-t="fsDel">وصلت</span><span class="fb"><i style="width:94%"></i></span><span class="ltr">17</span></div>
+              <div class="fr"><span data-t="fsRead">اتقرت</span><span class="fb"><i style="width:83%"></i></span><span class="ltr">15</span></div>
+              <div class="fr"><span data-t="fsRep">ردّوا</span><span class="fb"><i class="r" style="width:44%"></i></span><span class="ltr">8</span></div>
+              <div class="fr"><span data-t="fs7">7 · مكالمة</span><span class="fb"><i style="width:55%"></i></span><span class="ltr">10</span></div>
+            </div>
+            <div class="desc" data-t="skipped">اتخطّت: 1 «ممنوع الرسايل» · 1 «حد الأسبوع» · انتهت: 0</div>
+          </div>
+
+          <div class="panel"><div class="h" data-t="ratingT">كارت التقييم (في الرسائل)</div>
+            <div class="chips"><span class="chip hot" style="line-height:26px"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 1-3s0 3 3 3c0-4 1-7 1-10z"/></svg><span data-t="tHot">جاهز</span></span><b class="ltr">78</b><span class="chip neutral" data-t="svcImpl">زراعة</span><span class="chip neutral" data-t="cPrice">السعر والتقسيط</span></div>
+            <div class="desc" data-t="ratingWhy">AI 78: سأل عن الزراعة والسعر · ردّ خلال 10 دقايق</div>
+            <div class="desc"><span data-t="conf">الثقة: عالية</span> · <span data-t="src">AI · النهارده 23:10</span></div>
+            <div class="chips"><button class="btn sm" data-t="change">غيّري…</button><button class="btn sm soft" data-t="rateNow">قيّم دلوقتي</button></div>
+            <div class="lbl" data-t="tempNames">أسماء الحرارة الجديدة (الأكواد زي ما هي)</div>
+            <div class="legend"><span class="chip hot" data-t="tHot">جاهز</span><span class="chip warm" data-t="tWarm">مهتم</span><span class="chip cold" data-t="tCold">هادي</span><span class="chip neutral" data-t="tNotInt">مش مهتم</span><span class="chip neutral" data-t="tUnreach">مش بنوصله</span><span class="chip neutral" data-t="tNew">جديد</span></div>
+            <div class="lbl" data-t="tplSendT">الشباك مقفول: ابعت قالب</div>
+            <div class="input"><span data-t="m1">تذكير بالميعاد</span><span class="sp"></span><span class="chip ok">✔ <span data-t="approved">مقبول</span></span></div>
+            <div class="chips"><button class="btn primary sm" data-t="sendTpl">ابعت القالب</button><button class="btn sm" data-t="sendHand">ابعت بالإيد</button></div>
+          </div>
+
+          <div class="panel"><div class="h" data-t="backfillT">تشغيل قاعدة خدمة (رسالة تأكيد)</div>
+            <div class="dialog" role="dialog" aria-modal="true">
+              <b><span class="ltr">23</span> <span data-t="bf1">مريض عملوا «خلع» في آخر</span> <span class="seg" style="vertical-align:middle"><button aria-pressed="true" class="ltr">30</button><button aria-pressed="false" class="ltr">60</button><button aria-pressed="false" class="ltr">90</button></span> <span data-t="bf2">يوم. نضيفهم؟</span></b>
+              <div class="desc" data-t="bfD">العدد بيظهر الأول. لو قلتي لأ، القاعدة هتشتغل على اللي جايين بس.</div>
+              <div class="acts"><button class="btn primary" autofocus data-t="bfNo">لأ</button><button class="btn" data-t="bfYes">أيوه، ضيفهم</button></div>
+            </div>
+          </div>
+
+          <div class="panel"><div class="h" data-t="settingsT">الإعدادات › الرسايل</div>
+            <span class="lbl" data-t="quiet">ساعات الهدوء</span><div class="input ltr" style="justify-content:flex-end">22:00 – 09:00</div>
+            <span class="lbl" data-t="weekly">حد الأسبوع لكل رقم</span><div class="input"><span class="ltr">4</span> <span data-t="weeklyV">رسايل تلقائية، منهم 2 تسويقي بالكتير</span></div>
+            <span class="lbl" data-t="capL">سقف المصاريف اليومي</span><div class="input" style="background:var(--sunken)"><span class="ltr">$5</span> <span data-t="capV">في اليوم · بيحدده فريق Synapse</span></div>
+            <div class="desc" data-t="spendLine">صاحب العيادة بس: اتصرف النهارده $1.20 · الشهر ده $18.40 (تقدير)</div>
+            <span class="lbl" data-t="testNums">أرقام التجربة (لحد 5)</span><div class="input ltr" style="justify-content:flex-end">+20 1•• ••• ••01</div>
+            <div class="sw"><b style="font-size:13px;color:var(--danger)" data-t="stopAll">وقّف كل الرسايل التلقائية</b><span class="toggle" role="switch" aria-checked="false"></span></div>
+            <div class="desc" data-t="stopAllD">مفيش رسالة تلقائية هتطلع من العيادة لحد ما ترجّعيها.</div>
+          </div>
+
+          <div class="panel"><div class="h" data-t="adminT">لوحة الأدمن › المصاريف (فريق Synapse بس)</div>
+            <table class="tbl"><thead><tr><th data-t="clinic">العيادة</th><th data-t="today">النهارده / السقف</th><th class="num" data-t="month">الشهر</th><th class="num" data-t="diff">فرق ميتا</th></tr></thead>
+              <tbody>
+                <tr><td data-t="clA">عيادة (أ)</td><td><div class="fb" style="width:140px"><i style="width:24%"></i></div><span class="ltr desc">$1.20 / $5</span></td><td class="num ltr">$18.40</td><td class="num ltr">−$0.07</td></tr>
+                <tr><td data-t="clB">عيادة (ب)</td><td><div class="fb" style="width:140px"><i style="width:84%;background:var(--warning)"></i></div><span class="ltr desc">$4.20 / $5</span> <span class="chip wait">80%</span></td><td class="num ltr">$71.00</td><td class="num ltr">+$0.30</td></tr>
+                <tr><td data-t="clC">عيادة (ج)</td><td><div class="fb" style="width:140px"><i style="width:100%;background:var(--danger)"></i></div><span class="ltr desc">$5.00 / $5</span> <span class="chip bad">100%</span></td><td class="num ltr">$96.50</td><td class="num ltr">$0.00</td></tr>
+              </tbody></table>
+            <div class="desc" data-t="adminD">التنبيه عند 80% و100% بيوصل هنا وفي سجل المنصة، مش لشاشات العيادة. عند 100% المدفوع بيستنى بكرة والمجاني بيطلع.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+const T={en:{
+nDesk:"Reception",nPatients:"Patients",nCal:"Calendar",nQueue:"Queue",nInbox:"Inbox",nAuto:"Automation",nReports:"Reports",nSettings:"Settings",gSearch:"Find a patient by name, phone or number",sync:"Up to date",
+tFlows:"Flows",tRules:"Rules",tMessages:"Messages",tPresets:"Presets",teamOnly:"Synapse team",tNext:"Next steps",
+fSearchFlows:"Flow name",all:"All",kCare:"Care",kSales:"Sales",browsePresets:"From a preset",newFlow:"New flow",
+cKind:"Kind",cPrio:"Priority",cName:"Name",cSpec:"Specialty",cState:"State",cInside:"Inside now",cEntered:"Entered (30 days)",cBooked:"Booked (30 days)",cCost:"Cost (30 days, estimate)",
+gCare:"Care: always goes before sales",gSales:"Sales",fRem:"Appointment reminders",spAll:"All specialties",stActive:"Active",open:"Open",fPost:"Post-procedure instructions",spDental:"Dental",fCrown:"Crown after root canal",draftProblem:"Draft v3 has a problem",fRecall:"6-month recall",fNoShow:"No-show follow-up",stPaused:"Paused",fRace:"72-hour race",fWin:"Win back people who asked",stDraft:"Draft",
+prioTip:"Care always goes before sales. Between two flows of the same kind the higher number wins; on a tie the person stays in the flow they entered first.",
+ver:"Draft v3 · Active v2",inside:"inside",coachBtn:"Coach (1 ⛔ · 2 ⚠)",test:"Test on my number",activate:"Activate v3",pause:"Pause",estop:"Emergency stop",goal:"Goal:",goalV:"Booked",replyStops:"Free text or \"Talk to someone\" stops it",reentry:"Re-entry:",never:"never",cap:"Daily entry limit:",settings:"Settings",moveTo:"Move people to v3",
+kStart:"Starts when",s1:"Service recorded · Root canal",s1m:"From the rule \"Root canal → Crown\" · the doctor's decision at the visit",kWait:"Wait",s2:"3 days · then until 10:00",kMsg:"Message",s3:"\"Your crown appointment\"",utility:"Utility",approved:"Approved",chain:"WhatsApp automatic → by hand → call",notAfter14:"Not after 14 days",kIf:"If",s4:"Replied or booked",yes:"Yes",kEnd:"End",s5:"Done",addStep:"Add step",no:"No",s6:"4 days",kTask:"Task for reception",s7:"Call the patient about the crown",s7m:"The flow waits for the outcome: booked · reached · no answer · not interested · wrong number",s8:"\"Last reminder about the crown\"",smsNotReady:"SMS · not ready yet",noFallback:"No ready fallback",
+coach:"Coach",mustFix:"must fix",consider:"to consider",p1:"Step 8: SMS is not ready yet and there is no ready fallback, so the message would reach no one.",fix1:"Use \"WhatsApp by hand\" as the fallback",show:"Show",p2:"Step 3: the variable {doctor name} has no fallback text for when the name is missing.",p3:"3 of the 18 who would enter have no recorded permission. A warning only, not a block.",
+costT:"Cost (estimate)",c3:"Step 3 · Utility",c7:"Step 7 · Call",free:"Free",c8:"Step 8 · Utility",perPerson:"Per person",perMonth:"Per month",priceTip:"Meta's prices for Egypt, updated 1 Oct 2026 by the Synapse team. Estimate.",
+whoT:"Who would enter",in30:"In the last 30 days",waOk:"WhatsApp confirmed",waUnknown:"unknown",waNone:"no WhatsApp",
+explainT:"What is this step?",explainH:"Message",explainD:"Sends a template or a conversation message by the method you choose; if it fails it tries the fallback.",example:"Example:",explainE:"\"You had a root canal; it is time for your crown.\"",when:"When to use it:",explainW:"When you want to write to the person. Outside the 24-hour window it needs a template approved by Meta.",
+fSearchRules:"Rule or event name",newRule:"New rule",cWhen:"When",cIf:"If",cDo:"Do",cFired:"Fired (30 days)",
+r1:"Lead from an ad → race",r1w:"Lead created",r1i:"Came from an ad",aTag:"+ tag \"From ad\"",aRace:"→ 72-hour race",r2:"Booking → reminders",r2w:"Appointment booked",r2i:"Has WhatsApp",aRem:"→ Appointment reminders",r3:"Root canal → crown",r3w:"Service recorded: root canal",r3i:"No crown booking",aCrown:"→ Crown after root canal",aJourney:"\"Crown\" journey · plan",r4:"Scaling → 6-month recall",r4w:"Service recorded: scaling",aRecall:"→ 6-month recall",r5:"No-show → follow-up",r5w:"No-show",r5i:"Not \"do not message\"",aNoShow:"→ No-show follow-up",r6:"Fracture → physiotherapy",r6s:"Orthopaedics",r6w:"Diagnosis recorded: fracture",aPhysio:"→ Physiotherapy",
+rulesNote:"The clinic's rules run first, in order, then system rules. \"How many would this affect?\" needs the internet.",
+fSearchMsgs:"Message name",newMsg:"New message",cMsgKind:"Kind",cCat:"Category",cLang:"Language",cMeta:"Meta status",cUsed:"Used in",
+m1:"Appointment reminder",tpl:"Template",flowsW:"flows",m2:"Your crown appointment",m2s:"Version 2 under review; version 1 is still being sent",submitted:"Submitted",m3:"Welcome, choose a service",session:"Conversation message",noReview:"No review",m4:"Last chance for the offer",marketing:"Marketing",rejected:"Rejected",m4s:"Meta: the button links to a page that does not open · Edit and submit again",m5:"We miss you, your check-up",m5s:"Meta moved it from utility",m6:"After-extraction instructions",paused:"Paused by Meta",m7:"Instalments offer",disabled:"Disabled by Meta",m8:"Draft: asked, did not book",draft:"Draft",
+msgNote:"Meta reviews each template for each clinic separately. Meta's decision appears here by itself.",
+nextT:"Services and diagnoses with no next step",days:"days",cItem:"Service or diagnosis",cDept:"Department",cRec:"Recorded",cRule:"Has a rule",cNoNext:"Patients with no next step",i1:"Scaling",svc:"Service",i2:"Extraction",link:"Link to a flow",i3:"Deep caries",dx:"Diagnosis",i4:"Fracture",spOrtho:"Orthopaedics",i5:"Root canal",i6:"Whitening",
+nextNote:"From this device's data; works offline. \"No next step\" = no later booking and not inside any flow. Highest first.",
+sheetT:"Message step (side sheet)",method:"Method",waAuto:"WhatsApp automatic",fb1:"If it fails",waHand:"WhatsApp by hand",fb2:"If that fails too",callTask:"Call task",smsEmail:"SMS and e-mail: not ready yet",tplPick:"Template",useSession:"Use a conversation message while the window is open (cheaper)",notAfter:"Not after",daysAfter:"days after its time",preview:"Preview with the person's values",bubble:"Hello Patient A, Dr B found your tooth needs a crown after the root canal. Shall we book you a time?",bBook:"Book me",bLater:"Later",bTalk:"Talk to someone",btnNote:"Buttons only route the flow. \"Talk to someone\" or free text hands the person to reception.",
+numbersT:"Flow numbers (30 days)",entered:"Entered",goalR:"Reached the goal",bookedS:"Booked",moneyAfter:"Money after the flow",egp:"EGP",costS:"Cost",estActual:"Estimate · actual from Meta $1.19",savedS:"Saved by the free window",moneyTip:"Payments by these people within 120 days of entering. Not proof the flow caused them.",fs3:"3 · Message",fsDel:"Delivered",fsRead:"Read",fsRep:"Replied",fs7:"7 · Call",skipped:"Skipped: 1 \"do not message\" · 1 \"weekly limit\" · Expired: 0",
+ratingT:"Rating card (Inbox)",tHot:"Ready",svcImpl:"Implants",cPrice:"Price and instalments",ratingWhy:"AI 78: asked about implants and the price · replied within 10 minutes",conf:"Confidence: high",src:"AI · today 23:10",change:"Change…",rateNow:"Rate now",tempNames:"New temperature names (codes unchanged)",tWarm:"Interested",tCold:"Quiet",tNotInt:"Not interested",tUnreach:"Can't reach",tNew:"New",tplSendT:"The window is closed: send a template",sendTpl:"Send the template",sendHand:"Send by hand",
+backfillT:"Activating a service rule (confirmation)",bf1:"patients had \"Extraction\" in the last",bf2:"days. Add them?",bfD:"The count comes first. If you say No, the rule acts only on new cases.",bfNo:"No",bfYes:"Yes, add them",
+settingsT:"Settings › Messages",quiet:"Quiet hours",weekly:"Weekly limit per number",weeklyV:"automatic messages, at most 2 of them marketing",capL:"Daily spending cap",capV:"a day · set by the Synapse team",spendLine:"Owner only: spent today $1.20 · this month $18.40 (estimate)",testNums:"Test numbers (up to 5)",stopAll:"Stop all automatic messages",stopAllD:"No automatic message leaves the clinic until you turn this back.",
+adminT:"Admin console › Spend (Synapse team only)",clinic:"Clinic",today:"Today / cap",month:"Month",diff:"Meta difference",clA:"Clinic A",clB:"Clinic B",clC:"Clinic C",adminD:"Alerts at 80% and 100% arrive here and in the platform audit, not on clinic screens. At 100% paid messages wait for tomorrow; free ones go."
+},ar:{}};
+const ar={};document.querySelectorAll('[data-t]').forEach(e=>ar[e.dataset.t]=ar[e.dataset.t]||e.textContent);T.ar=ar;
+let lang='ar';
+function apply(){document.querySelectorAll('[data-t]').forEach(e=>{const v=T[lang][e.dataset.t];if(v!==undefined)e.textContent=v});
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ document.getElementById('bLang').textContent=lang==='ar'?'العربية':'English';}
+document.getElementById('bLang').onclick=()=>{lang=lang==='ar'?'en':'ar';apply()};
+document.getElementById('bTheme').onclick=e=>{const d=document.documentElement;const dark=d.dataset.theme!=='dark';d.dataset.theme=dark?'dark':'light';e.target.setAttribute('aria-pressed',dark);e.target.textContent=dark?'Light':'Dark'};
+function show(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ document.querySelectorAll('.review [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+ document.querySelectorAll('#tabs .tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===(v==='editor'?'flows':v)));}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+document.querySelectorAll('#v-flows .btn.soft').forEach(b=>b.addEventListener('click',()=>show('editor')));
+apply();
+</script>
+</body>
+</html>

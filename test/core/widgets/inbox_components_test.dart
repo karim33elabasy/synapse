@@ -26,8 +26,8 @@ void main() {
 
   testWidgets('the temperature is a word, also for screen readers', (WidgetTester tester) async {
     await pumpTranslatedComponent(tester, const AppTemperatureChip(AppTemperature.hot));
-    expect(find.text('Hot'), findsOneWidget);
-    expect(find.bySemanticsLabel('Temperature: Hot'), findsOneWidget);
+    expect(find.text('Ready'), findsOneWidget);
+    expect(find.bySemanticsLabel('Temperature: Ready'), findsOneWidget);
   });
 
   testWidgets('a read message says "Read"; a failed one says why and can be sent again', (
