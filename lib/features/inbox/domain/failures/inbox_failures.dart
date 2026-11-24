@@ -18,6 +18,10 @@ class InboxSendFailure extends Failure {
     'token_expired' => InboxStrings.messageReasonTokenExpired,
     'not_connected' || 'broken' => InboxStrings.composerNotConnected,
     'needs_internet' => InboxStrings.messageReasonOffline,
+    'not_ready' => InboxStrings.templateNotReady,
+    'marketing_limit' => InboxStrings.templateMarketingLimit,
+    'invalid_input' => InboxStrings.templateMissingValue,
+    'use_template_send' => InboxStrings.templateSendAgain,
     _ => InboxStrings.messageReasonOther,
   };
 

@@ -16,6 +16,9 @@ class MessageEntity extends Equatable {
     this.state = MessageState.received,
     this.failureCode,
     this.senderMemberId,
+    this.templateNameEn,
+    this.templateNameAr,
+    this.buttons = const <String>[],
   });
 
   final String id;
@@ -39,6 +42,13 @@ class MessageEntity extends Equatable {
   final String? failureCode;
   final String? senderMemberId;
 
+  /// The names of the template or conversation message it was sent from (specs/017).
+  final String? templateNameEn;
+  final String? templateNameAr;
+
+  /// The titles of its reply buttons (what the person could press).
+  final List<String> buttons;
+
   /// Meta keeps media for 7 days; after that the file cannot be opened.
   static const Duration mediaLife = Duration(days: 7);
 
@@ -59,6 +69,9 @@ class MessageEntity extends Equatable {
     state: state ?? this.state,
     failureCode: failureCode ?? this.failureCode,
     senderMemberId: senderMemberId,
+    templateNameEn: templateNameEn,
+    templateNameAr: templateNameAr,
+    buttons: buttons,
   );
 
   static final MessageEntity fake = MessageEntity(
@@ -83,5 +96,15 @@ class MessageEntity extends Equatable {
     state,
     failureCode,
     senderMemberId,
+    templateNameEn,
+    templateNameAr,
+    buttons,
   ];
+
+  /// The template's name in [lang], else the other one; null when it was not sent from one.
+  String? templateNameIn(String lang) {
+    final String? a = lang == 'ar' ? templateNameAr : templateNameEn;
+    final String? b = lang == 'ar' ? templateNameEn : templateNameAr;
+    return (a != null && a.trim().isNotEmpty) ? a : ((b != null && b.trim().isNotEmpty) ? b : null);
+  }
 }

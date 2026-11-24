@@ -30,6 +30,8 @@ const List<String> helpRulePaths = <String>[
   'lib/features/patients/presentation/widgets/link_lead_dialog.dart',
   'lib/features/patients/presentation/widgets/patient_reach.dart',
   'lib/features/patients/presentation/widgets/patient_messages_section.dart',
+  // Spec 017: Automation (messages, flows, rules) and the Inbox's template send.
+  'lib/features/automation/presentation/',
 ];
 
 /// True when [path] (with '/' separators) is one of the daily screens.

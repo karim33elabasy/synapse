@@ -5422,3 +5422,153 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `gallery.step_funnel` | المراحل خطوة بخطوة | Funnel by step |
 | `gallery.rating_card` | كارت التقييم | Rating card |
 | `gallery.template_status` | حالات القوالب | Template status chips |
+| `automation.messages.title` | الرسائل | Messages |
+| `automation.messages.title_help` | رسايل واتساب العيادة: قوالب بتراجعها Meta، ورسايل محادثة بتتبعت بس والشباك مفتوح. الـ flows والوارد بيبعتوها. | The clinic's WhatsApp messages: templates reviewed by Meta, and conversation messages sent only while the person's reply window is open. Flows and the Inbox send them. |
+| `automation.messages.desc` | القالب لازم Meta توافق عليه قبل ما يتبعت. لو عدّلتي قالب مقبول بيتعمل إصدار جديد، والقديم بيفضل يتبعت لحد ما Meta توافق على الجديد. | A template needs Meta's approval before it can be sent. Editing an approved one makes a new version; the old one keeps being sent until Meta approves the new one. |
+| `automation.messages.new` | رسالة جديدة | New message |
+| `automation.messages.refresh` | شوف قرارات Meta | Check Meta's decisions |
+| `automation.messages.refresh_help` | بيقرا حالة كل القوالب من Meta دلوقتي. القرارات عادة بتوصل لوحدها؛ استخدميه لو قرار اتأخر. | Reads the status of every template from Meta now. Decisions usually arrive by themselves; use this when one seems late. |
+| `automation.messages.refreshing` | بنقرا قرارات Meta… | Reading Meta's decisions… |
+| `automation.messages.refresh_none` | مفيش قالب اتبعت لـ Meta لسه | No template has been sent to Meta yet |
+| `automation.messages.refreshed` | قرارات Meta اتحدّثت | Meta's decisions are up to date |
+| `automation.messages.needs_internet` | محتاج نت | Needs the internet |
+| `automation.messages.error` | مقدرناش نقرا الرسايل على الجهاز ده | The messages could not be read on this PC |
+| `automation.messages.empty` | مفيش رسايل لسه | No messages yet |
+| `automation.messages.empty_body` | اكتبي أول رسالة، أو ابدئي من preset جاهز؛ الـ flows محتاجة قالب مقبول عشان تبعت. | Write the first one, or start from a preset; flows need an approved template to send. |
+| `automation.messages.col_name` | الاسم | Name |
+| `automation.messages.col_kind` | النوع | Kind |
+| `automation.messages.col_category` | الفئة | Category |
+| `automation.messages.col_language` | اللغة | Language |
+| `automation.messages.col_status` | الحالة | Status |
+| `automation.messages.col_used_by` | مستخدمة في | Used by |
+| `automation.messages.used_by` | {} flow | {} flows |
+| `automation.messages.note_newer_review` | الإصدار {} في المراجعة؛ الإصدار {} لسه بيتبعت | Version {} under review; version {} is still being sent |
+| `automation.messages.note_newer_draft` | الإصدار {} مسودة؛ الإصدار {} لسه بيتبعت | Version {} is a draft; version {} is still being sent |
+| `automation.messages.note_newer_rejected` | Meta رفضت الإصدار {}: {}. عدّلي وابعتي تاني | Version {} rejected by Meta: {}. Edit and submit again |
+| `automation.messages.note_rejected` | Meta: {} · عدّلي وابعتي تاني | Meta: {} · Edit and submit again |
+| `automation.messages.note_no_review` | من غير مراجعة: بتتبعت بس والشباك مفتوح | No review: sent only while the reply window is open |
+| `automation.messages.no_reason` | من غير سبب | no reason given |
+| `automation.messages.kind` | النوع | Kind |
+| `automation.messages.kind_help` | القالب ينفع يتبعت في أي وقت بس Meta بتراجعه الأول وبيتحاسب برّه الشبابيك المجانية. رسالة المحادثة مش محتاجة مراجعة وبتتبعت بس خلال 24 ساعة من آخر رسالة من الشخص. | A template can be sent at any time but Meta reviews it first and it costs money outside the free windows. A conversation message needs no review and is sent only inside the 24 hours after the person's last message. |
+| `automation.messages.kind_template_desc` | Meta بتراجعه؛ ينفع يبدأ محادثة في أي وقت. | Reviewed by Meta; can open a conversation at any time. |
+| `automation.messages.kind_session_desc` | من غير مراجعة؛ لحد 3 زراير رد؛ بس والشباك مفتوح. | No review; up to three reply buttons; only while the window is open. |
+| `automation.messages.name_en` | الاسم بالإنجليزي | Name in English |
+| `automation.messages.name_ar` | الاسم بالعربي | Name in Arabic |
+| `automation.messages.name_desc` | للفريق بس؛ الشخص مش بيشوفه. | For the team only; the person never sees it. |
+| `automation.messages.name_en_help` | منه بيتعمل اسم القالب عند Meta (حروف صغيرة ومعاه رقم الإصدار). لازم اسم واحد على الأقل من الاتنين. | Also makes Meta's name of the template (lowercase, with its version). One of the two names is needed. |
+| `automation.messages.name_ar_help` | الاسم اللي الفريق بيشوفه بالعربي. | The name the team sees in Arabic. |
+| `automation.messages.description_en` | الوصف بالإنجليزي | Description in English |
+| `automation.messages.description_ar` | الوصف بالعربي | Description in Arabic |
+| `automation.messages.description_help` | امتى تستخدموا الرسالة دي، للي هيعمل flows بعدين. | When to use this message, for whoever builds flows later. |
+| `automation.messages.category` | الفئة | Category |
+| `automation.messages.category_help` | Meta بتسعّر كل فئة بشكل مختلف وممكن تنقل القالب لفئة تانية بعد المراجعة؛ ساعتها المدرب بينبّه الـ flows اللي بتستخدمه. | Meta prices each category differently and may move a template to another category after review; the coach then warns the flows that use it. |
+| `automation.messages.category_utility_desc` | خدمي: عن حاجة الشخص عنده مع العيادة فعلًا (ميعاد، علاج، دفع). | Utility: about something the person already has with the clinic (an appointment, a treatment, a payment). |
+| `automation.messages.category_marketing_desc` | تسويقي: عروض، رسايل رجوع، وأي حاجة بتبيع. | Marketing: offers, come-back messages and anything that sells. |
+| `automation.messages.category_authentication_desc` | تأكيد هوية: أكواد لمرة واحدة بس. | Authentication: one-time codes only. |
+| `automation.messages.price_line` | حوالي {} دولار للرسالة في {} (تقدير). | About USD {} a message in {} (estimate). |
+| `automation.messages.price_unknown` | فريق Synapse لسه محطّش سعر لـ {}. | The Synapse team has not set a price for {} yet. |
+| `automation.messages.language` | اللغة | Language |
+| `automation.messages.language_help` | كل لغة قالب لوحده عند Meta. بتتحدد وإنتي بتعملي الرسالة ومش بتتغير. | Every language is its own template at Meta. It is chosen when the message is made and does not change. |
+| `automation.messages.language_ar` | عربي | Arabic |
+| `automation.messages.language_en` | إنجليزي | English |
+| `automation.messages.header` | العنوان | Header |
+| `automation.messages.header_help` | سطر أول عريض، لحد 60 حرف، وفيه متغير واحد بالكتير. | A bold first line, up to 60 characters, with at most one variable. |
+| `automation.messages.optional` | اختياري | Optional |
+| `automation.messages.body` | النص | Text |
+| `automation.messages.body_desc` | اللي الشخص هيقراه. حطي المتغيرات من القايمة اللي تحت مكان قيمها. | What the person reads. Put variables from the list below where their values go. |
+| `automation.messages.body_help` | لحد 1024 حرف. القالب مينفعش يبدأ أو يخلص بمتغير (Meta بترفضه). | Up to 1,024 characters. A template cannot start or end with a variable (Meta refuses it). |
+| `automation.messages.footer` | التذييل | Footer |
+| `automation.messages.footer_help` | سطر أخير صغير رمادي، لحد 60 حرف، من غير متغيرات. | A small grey last line, up to 60 characters, without variables. |
+| `automation.messages.variables` | المتغيرات | Variables |
+| `automation.messages.variables_desc` | دوسي على واحد عشان يتحط في النص مكان المؤشر. | Click one to put it in the text where the cursor is. |
+| `automation.messages.variables_help` | كل واحد بيتملي بقيمة الشخص نفسه وقت ما الرسالة تطلع؛ اكتبي بديل تحت لو القيمة مش موجودة. | Each is filled with the person's own value when the message leaves; give a fallback below for when it is missing. |
+| `automation.messages.fallbacks` | لو القيمة مش موجودة | When a value is missing |
+| `automation.messages.fallbacks_desc` | النص اللي بيتحط بدالها، عشان الرسالة متطلعش فيها فراغ. | The text used instead, so the message never shows an empty gap. |
+| `automation.messages.fallback_for` | بدل {} | Instead of {} |
+| `automation.messages.fallback_help` | لحد 60 حرف، زي "عزيزنا المريض". من غيره المدرب بينبّه. | Up to 60 characters, e.g. "dear patient". Without one, the coach warns. |
+| `automation.messages.fallback_none` | مفيش بديل | No fallback |
+| `automation.messages.buttons` | الزراير | Buttons |
+| `automation.messages.buttons_desc` | لحد عشرة: ردود سريعة، ولحد لينكين ومكالمة واحدة. | Up to ten: quick replies, up to two links and one call. |
+| `automation.messages.buttons_session_desc` | لحد 3 زراير رد، كل واحد 20 حرف. | Up to three reply buttons of 20 characters. |
+| `automation.messages.buttons_help` | دوسة الزرار بتمشّي الـ flow في فرعه ومش بتوقفه. الكلام الحر بس، أو زرار "عايز أكلم حد"، هو اللي بيسلّم الشخص للاستقبال. | A button press moves the flow along its branch and never stops it. Only free text, or the "talk to someone" button, hands the person to reception. |
+| `automation.messages.add_button` | زوّدي زرار | Add a button |
+| `automation.messages.buttons_full` | {} زراير بالكتير | At most {} buttons |
+| `automation.messages.button_type` | نوع الزرار | Button kind |
+| `automation.messages.button_type_help` | الرد السريع بيرد بدوسة واحدة؛ اللينك بيفتح صفحة؛ المكالمة بتتصل برقم. | A quick reply answers in one tap; a link opens a page; a call dials a number. |
+| `automation.messages.button_quick_reply` | رد سريع | Quick reply |
+| `automation.messages.button_url` | لينك | Link |
+| `automation.messages.button_phone` | مكالمة | Call |
+| `automation.messages.button_text` | كلام الزرار | Button text |
+| `automation.messages.button_text_help` | لحد {} حرف؛ وكل زرار كلامه مختلف. | Up to {} characters; each button's text is different. |
+| `automation.messages.button_url_field` | عنوان الصفحة | Page address |
+| `automation.messages.button_url_help` | بيبدأ بـ https:// ولازم يفتح؛ Meta بترفض اللينكات اللي مبتفتحش. | Starts with https:// and must open; Meta rejects links that do not. |
+| `automation.messages.button_phone_field` | رقم التليفون | Phone number |
+| `automation.messages.button_phone_help` | بكود الدولة، زي +20 أو +966. | With the country code, e.g. +20 or +966. |
+| `automation.messages.button_talk` | الزرار ده بيسلّم الشخص للاستقبال | This button hands the person to reception |
+| `automation.messages.button_talk_help` | استخدميه لـ "عايز أكلم حد": الـ flow بيقف والاستقبال بيرد. | Use it for "Talk to someone": the flow stops and reception answers. |
+| `automation.messages.remove_button` | شيلي الزرار ده | Remove this button |
+| `automation.messages.preview` | معاينة | Preview |
+| `automation.messages.preview_desc` | بقيم مثال، زي ما هتظهر على الموبايل. | With example values, as on a phone. |
+| `automation.messages.preview_empty` | النص هيظهر هنا. | The text appears here. |
+| `automation.messages.preview_missing` | [ناقص] | [missing] |
+| `automation.messages.save` | احفظي | Save |
+| `automation.messages.save_new_version` | احفظي كإصدار جديد | Save as a new version |
+| `automation.messages.submit` | ابعتي لـ Meta | Submit to Meta |
+| `automation.messages.submit_again` | عدّلي وابعتي تاني | Edit and submit again |
+| `automation.messages.saved` | اتحفظت | Saved |
+| `automation.messages.submitted` | اتبعتت لـ Meta للمراجعة. القرار عادة بييجي في خلال يوم. | Sent to Meta for review. The decision usually comes within a day. |
+| `automation.messages.approved_at_once` | Meta وافقت عليها على طول | Meta approved it at once |
+| `automation.messages.saved_not_submitted` | اتحفظت، بس متبعتتش لـ Meta: {} | Saved, but not sent to Meta: {} |
+| `automation.messages.saving` | بنحفظ… | Saving… |
+| `automation.messages.nothing_changed` | لسه متغيّرش حاجة | Nothing changed yet |
+| `automation.messages.no_permission` | تغيير الرسايل محتاج صلاحية "إدارة الأتمتة" | Changing messages needs the "Manage automation" permission |
+| `automation.messages.locked_reason` | في مراجعة Meta: ينفع يتغيّر بعد ما Meta ترد | Under Meta's review: it can change once Meta answers |
+| `automation.messages.new_version_note` | الحفظ بيعمل الإصدار {}؛ والإصدار {} بيفضل يتبعت لحد ما Meta توافق. | Saving makes version {}; version {} keeps being sent until Meta approves it. |
+| `automation.messages.delete` | امسحي | Delete |
+| `automation.messages.delete_title` | تمسحي "{}"؟ | Delete "{}"? |
+| `automation.messages.delete_body_local` | هتتشال من العيادة. الـ flows اللي بتستخدمها هتحتاج رسالة تانية. | It is removed from this clinic. Flows that use it will need another message. |
+| `automation.messages.delete_body_meta` | هتتمسح كمان عند Meta (محتاج نت). Meta مبتسمحش بنفس الاسم تاني لمدة 30 يوم. | It is also deleted at Meta (needs the internet). Meta does not let the same name be used again for 30 days. |
+| `automation.messages.deleted` | "{}" اتمسحت | "{}" deleted |
+| `automation.messages.err_name` | اكتبي اسم للرسالة بالإنجليزي أو العربي | Give the message a name in English or Arabic |
+| `automation.messages.err_category` | اختاري فئة | Choose a category |
+| `automation.messages.err_body` | اكتبي النص (لحد 1024 حرف) | Write the text (up to 1,024 characters) |
+| `automation.messages.err_unknown_variable` | فيه متغير مش في القايمة؛ استخدمي قايمة المتغيرات | A variable is not in the list; use the variables menu |
+| `automation.messages.err_variable_edge` | القالب مينفعش يبدأ أو يخلص بمتغير؛ زوّدي كلمة قبله أو بعده | A template cannot start or end with a variable; add a word before or after it |
+| `automation.messages.err_header` | العنوان لحد 60 حرف ومتغير واحد | The header has up to 60 characters and one variable |
+| `automation.messages.err_footer` | التذييل لحد 60 حرف ومن غير متغيرات | The footer has up to 60 characters and no variables |
+| `automation.messages.err_buttons` | راجعي الزراير: كل زرار كلامه مختلف، اللينك يبدأ بـ https:// والمكالمة رقم بكود الدولة | Check the buttons: each needs its own text, a link https:// and a call a number with its country code |
+| `automation.messages.err_meta` | Meta رفضتها. راجعي النص والزراير وجربي تاني | Meta refused it. Check the text and buttons, then try again |
+| `automation.messages.err_not_connected` | واتساب العيادة مش متوصّل | The clinic's WhatsApp is not connected |
+| `automation.messages.err_token_expired` | مفتاح واتساب العيادة خلص؛ فريق Synapse بيجدّده | The clinic's WhatsApp key has expired; the Synapse team renews it |
+| `automation.messages.err_in_use` | فيه flow شغّال بيبعت الرسالة دي؛ غيّري الـ flow الأول | An active flow sends this message; change the flow first |
+| `automation.messages.err_no_test_number` | زوّدي رقم تجربة في الإعدادات › الرسايل الأول | Add a test number in Settings › Messages first |
+| `automation.messages.err_invalid` | الرسالة مش مطابقة لقواعد Meta؛ راجعيها | Meta's rules are not met; check the message |
+| `automation.messages.err_not_uploaded` | آخر تعديلات الجهاز ده لسه موصلتش للسيرفر؛ جربي كمان شوية | This PC's last changes have not reached the server yet; try again in a moment |
+| `automation.messages.err_server` | حصلت مشكلة في السيرفر؛ جربي تاني | Something went wrong at the server; try again |
+| `inbox.template.send_button` | ابعتي قالب | Send a template |
+| `inbox.template.send_title` | الشباك مقفول: ابعتي قالب | The window is closed: send a template |
+| `inbox.template.send_desc` | القالب اللي Meta وافقت عليه بس هو اللي يقدر يفتح المحادثة تاني. القيم جاية من ملف الشخص؛ تقدري تغيّريها قبل ما تبعتي. | Only a template Meta approved can open the conversation again. The values come from the person's file; you can change them before sending. |
+| `inbox.template.session_title` | ابعتي رسالة بزراير | Send a message with buttons |
+| `inbox.template.session_desc` | رسالة محادثة جاهزة بزراير رد؛ بتتبعت بس والشباك مفتوح. | A ready conversation message with reply buttons; it can be sent only while the reply window is open. |
+| `inbox.template.pick` | الرسالة | Message |
+| `inbox.template.pick_help` | رسايل العيادة المقبولة، اللي اتعملت في الأتمتة › الرسايل. | The clinic's approved messages, made in Automation › Messages. |
+| `inbox.template.pick_first` | اختاري رسالة | Choose a message |
+| `inbox.template.none` | مفيش قالب مقبول لسه. اطلبي من اللي بيدير الأتمتة يبعت قالب لـ Meta. | No approved template yet. Ask whoever manages automation to submit one to Meta. |
+| `inbox.template.no_session` | مفيش رسالة محادثة بزراير لسه. | No conversation message with buttons yet. |
+| `inbox.template.value_help` | القيمة اللي هتتحط في الرسالة. | The value put in the message. |
+| `inbox.template.value_needed` | مطلوبة | Needed |
+| `inbox.template.value_fallback` | لو فاضية: "{}" | Empty: "{}" |
+| `inbox.template.missing_value` | املي كل قيمة ملهاش بديل | Fill every value that has no fallback |
+| `inbox.template.text` | النص | Text |
+| `inbox.template.text_help` | تقدري تغيّري النص؛ الزراير بتفضل زي ما هي. | You can change the text; the buttons stay as they are. |
+| `inbox.template.text_needed` | اكتبي النص (لحد 1024 حرف) | Write the text (up to 1,024 characters) |
+| `inbox.template.send` | ابعتي | Send |
+| `inbox.template.sending` | بنبعت… | Sending… |
+| `inbox.template.preview_time` | معاينة | Preview |
+| `inbox.template.not_ready` | القالب ده مش مقبول من Meta دلوقتي | This template is not approved by Meta now |
+| `inbox.template.marketing_limit` | Meta موقّفة الرسايل التسويقية للشخص ده ليوم | Meta is holding marketing messages to this person for a day |
+| `inbox.template.send_again` | ابعتي القالب تاني من "ابعتي قالب" | Send a template again from "Send a template" |
+| `inbox.template.bubble_template` | قالب | Template |
+| `inbox.template.bubble_template_named` | قالب · {} | Template · {} |
+| `inbox.template.bubble_buttons` | رسالة بزراير | Message with buttons |
+| `inbox.template.bubble_buttons_named` | رسالة بزراير · {} | Message with buttons · {} |

@@ -75,6 +75,12 @@ enum MessageKind {
   video('video'),
   document('document'),
   button('button'),
+
+  /// A template reviewed by Meta, sent by the Inbox or a flow (specs/017).
+  template('template'),
+
+  /// A conversation message with reply buttons (specs/017).
+  interactive('interactive'),
   other('other');
 
   const MessageKind(this.value);

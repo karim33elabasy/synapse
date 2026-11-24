@@ -102,6 +102,22 @@ class SendReplyUsecase extends MainUsecase<MessageEntity, ReplyParams> {
   }
 }
 
+/// The Inbox's template send when the window is closed (specs/017 FR-023, `inbox.reply`).
+class SendTemplateUsecase extends MainUsecase<MessageEntity, SendTemplateParams> {
+  const SendTemplateUsecase({required this.repo, required this.member});
+
+  final InboxRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, MessageEntity>> call({required SendTemplateParams params}) async {
+    if (!(member()?.can(Permission.inboxReply) ?? false)) {
+      return const Left<Failure, MessageEntity>(NotAllowedFailure());
+    }
+    return repo.sendTemplate(params: params);
+  }
+}
+
 class ResendMessageUsecase extends MainUsecase<MessageEntity, ResendParams> {
   const ResendMessageUsecase({required this.repo, required this.member});
 

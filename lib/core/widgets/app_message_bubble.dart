@@ -204,8 +204,16 @@ class AppMessageBubble extends StatelessWidget {
     this.onSendAgain,
     this.senderName,
     this.media,
+    this.label,
+    this.buttons = const <String>[],
     super.key,
   });
+
+  /// A small line above the text naming where it came from ("Template · Crown reminder", specs/017).
+  final String? label;
+
+  /// The titles of its reply buttons, shown under the text as the person sees them (not pressable here).
+  final List<String> buttons;
 
   /// The message text; empty for a media message without a caption.
   final String text;
@@ -241,9 +249,14 @@ class AppMessageBubble extends StatelessWidget {
       onSendAgain: onSendAgain,
       speak: false,
     );
+    final String said = <String>[
+      ?label,
+      text,
+      ...buttons,
+    ].where((String s) => s.isNotEmpty).join('. ');
     final String spoken = ours
-        ? InboxStrings.messageSemanticsOurs.tr(args: <String>[text, state._spoken()])
-        : InboxStrings.messageSemanticsTheirs.tr(args: <String>[senderName ?? '', text]);
+        ? InboxStrings.messageSemanticsOurs.tr(args: <String>[said, state._spoken()])
+        : InboxStrings.messageSemanticsTheirs.tr(args: <String>[senderName ?? '', said]);
     final Widget? m = media;
     return Align(
       alignment: ours ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
@@ -279,6 +292,10 @@ class AppMessageBubble extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   if (m != null) ...<Widget>[m, const SizedBox(height: AppSizes.s4)],
+                  if (label != null && label!.isNotEmpty)
+                    ExcludeSemantics(
+                      child: Text(label!, style: t.caption.copyWith(color: c.textMuted)),
+                    ),
                   if (text.isNotEmpty)
                     ExcludeSemantics(
                       child: SelectableText(
@@ -286,6 +303,28 @@ class AppMessageBubble extends StatelessWidget {
                         textDirection: textDir,
                         textAlign: TextAlign.start,
                         style: t.body.copyWith(color: c.textPrimary),
+                      ),
+                    ),
+                  for (final String b in buttons)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(top: AppSizes.s4),
+                      child: ExcludeSemantics(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSizes.s4,
+                            horizontal: AppSizes.s8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.surface,
+                            borderRadius: BorderRadius.circular(AppSizes.r8),
+                            border: Border.all(color: c.border),
+                          ),
+                          child: Text(
+                            b,
+                            textAlign: TextAlign.center,
+                            style: t.caption.copyWith(color: c.primary),
+                          ),
+                        ),
                       ),
                     ),
                   const SizedBox(height: AppSizes.s2),

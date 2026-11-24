@@ -5,12 +5,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/features/automation/domain/entities/message_template.dart';
+import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_extras.dart';
 import 'package:synapse/features/inbox/domain/entities/message_entity.dart';
 import 'package:synapse/features/inbox/domain/failures/inbox_failures.dart';
 import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
+import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_actions.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_state.dart';
@@ -100,21 +103,130 @@ class ThreadCubit extends Cubit<ThreadState> {
   /// writes nothing, so the composer keeps the text.
   Future<Failure?> send(String text) => _send(_uuid.v4(), text.trim());
 
-  Future<Failure?> _send(String clientId, String text) async {
+  /// The conversation message each local reply with buttons was sent from, so "Send again" keeps them.
+  final Map<String, MessageTemplateEntity> _sessions = <String, MessageTemplateEntity>{};
+
+  /// Sends a conversation message with its reply buttons (specs/017 R5) while the window is open.
+  Future<Failure?> sendSession(MessageTemplateEntity template, String text) {
+    final String clientId = _uuid.v4();
+    _sessions[clientId] = template;
+    return _send(clientId, text.trim());
+  }
+
+  /// Sends an approved template when the window is closed (specs/017 FR-023). A refusal is returned (the sheet
+  /// shows it and keeps the values); nothing stays behind as a failed bubble.
+  Future<Failure?> sendTemplate(
+    MessageTemplateEntity template,
+    Map<String, String> values,
+    String preview,
+  ) async {
+    final SendTemplateUsecase? send = actions.sendTemplate;
+    if (send == null) {
+      return const NotAllowedFailure();
+    }
     if (!state.online) {
       return const NeedsInternetFailure();
     }
+    final String clientId = _uuid.v4();
     final MessageEntity local = MessageEntity(
       id: clientId,
       conversationId: conversationId,
       ours: true,
       occurredAt: clock.now().toUtc(),
+      kind: MessageKind.template,
+      body: preview,
+      state: MessageState.queued,
+      templateNameEn: template.nameEn,
+      templateNameAr: template.nameAr,
+      buttons: _quickReplies(template),
+    );
+    _emit(state.copyWith(pending: <MessageEntity>[..._without(clientId), local]));
+    final Either<Failure, MessageEntity> r = await send(
+      params: SendTemplateParams(
+        conversationId: conversationId,
+        clientId: clientId,
+        templateId: template.id,
+        values: values,
+        preview: preview,
+      ),
+    );
+    if (isClosed) {
+      return null;
+    }
+    return r.fold(
+      (Failure f) {
+        _emit(state.copyWith(pending: _without(clientId)));
+        return f;
+      },
+      (MessageEntity sent) {
+        _replace(local.copyWith(state: sent.state));
+        return null;
+      },
+    );
+  }
+
+  /// Template sending is set up on this PC (Automation's messages are available).
+  bool get canUseTemplates => actions.watchTemplates != null && actions.sendTemplate != null;
+
+  /// The clinic's sendable messages of [kind], live (approved templates, or conversation messages).
+  Stream<List<MessageTemplateEntity>> templates(TemplateKind kind) {
+    final WatchSendableTemplatesUsecase? watch = actions.watchTemplates;
+    if (watch == null) {
+      return Stream<List<MessageTemplateEntity>>.value(const <MessageTemplateEntity>[]);
+    }
+    return watch(params: kind).map(
+      (Either<Failure, List<MessageTemplateEntity>> r) =>
+          r.fold((_) => const <MessageTemplateEntity>[], (List<MessageTemplateEntity> t) => t),
+    );
+  }
+
+  /// This person's values for the variables (names, the clinic, the branch); empty when unknown.
+  Future<Map<String, String>> templateValues() async {
+    final TemplateValuesUsecase? values = actions.templateValues;
+    if (values == null) {
+      return const <String, String>{};
+    }
+    final Map<String, String> v = (await values(
+      params: state.conversation?.contactId,
+    )).fold((_) => const <String, String>{}, (Map<String, String> v) => v);
+    final String? name = state.conversation?.name?.trim();
+    return <String, String>{
+      if (name != null && name.isNotEmpty) 'patient_name': name,
+      if (name != null && name.isNotEmpty) 'first_name': name.split(RegExp(r'\s+')).first,
+      ...v,
+    };
+  }
+
+  static List<String> _quickReplies(MessageTemplateEntity t) => <String>[
+    for (final TemplateButton b in t.buttons)
+      if (b.type == TemplateButtonType.quickReply) b.text,
+  ];
+
+  Future<Failure?> _send(String clientId, String text) async {
+    if (!state.online) {
+      return const NeedsInternetFailure();
+    }
+    final MessageTemplateEntity? session = _sessions[clientId];
+    final MessageEntity local = MessageEntity(
+      id: clientId,
+      conversationId: conversationId,
+      ours: true,
+      occurredAt: clock.now().toUtc(),
+      kind: session == null ? MessageKind.text : MessageKind.interactive,
       body: text,
       state: MessageState.queued,
+      templateNameEn: session?.nameEn,
+      templateNameAr: session?.nameAr,
+      buttons: session == null ? const <String>[] : _quickReplies(session),
     );
     _emit(state.copyWith(pending: <MessageEntity>[..._without(clientId), local]));
     final Either<Failure, MessageEntity> r = await actions.sendReply(
-      params: ReplyParams(conversationId: conversationId, clientId: clientId, text: text),
+      params: ReplyParams(
+        conversationId: conversationId,
+        clientId: clientId,
+        text: text,
+        templateId: session?.id,
+      ),
     );
     if (isClosed) {
       return null;

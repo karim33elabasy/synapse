@@ -109,8 +109,23 @@ class InboxRepoImpl with RepoExecutor implements InboxRepo {
           conversationId: params.conversationId,
           clientId: params.clientId,
           text: text,
+          templateId: params.templateId,
         );
         return _sent(params.clientId, params.conversationId, text, state);
+      });
+
+  @override
+  Future<Either<Failure, MessageEntity>> sendTemplate({required SendTemplateParams params}) =>
+      execute(() async {
+        final InboxRemote r = await _online();
+        final String state = await r.sendTemplate(
+          memberId: identity.memberId,
+          conversationId: params.conversationId,
+          clientId: params.clientId,
+          templateId: params.templateId,
+          values: params.values,
+        );
+        return _sent(params.clientId, params.conversationId, params.preview, state);
       });
 
   @override

@@ -40,6 +40,7 @@ import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/router/automation_routes.dart';
 import 'package:synapse/core/router/doctor_pay_route.dart';
 import 'package:synapse/core/router/inbox_routes.dart';
 import 'package:synapse/core/router/money_routes.dart';
@@ -1707,6 +1708,7 @@ abstract class AppRouter {
               pageBuilder: (_, GoRouterState s) => _page(s, const ReadOnlyPage()),
             ),
             ...moneyRoutes(lock: lock, page: _page, member: _currentMember),
+            ...automationRoutes(lock: lock, page: _page, can: _can, member: _currentMember),
             ...inboxRoutes(
               lock: lock,
               // `/inbox` and `/inbox/<id>` are one page, so the list stays while conversations open.

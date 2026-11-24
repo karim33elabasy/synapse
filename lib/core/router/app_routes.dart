@@ -151,6 +151,9 @@ abstract class AppRoutes {
   /// One conversation of the Inbox (ids only, never a number or a name).
   static String inboxOf(String conversationId) => '/inbox/$conversationId';
 
+  /// Automation (specs/017). The tabs of `/automation` come with its shell (T021); Messages first (US2).
+  static const String automationMessages = '/automation/messages';
+
   static String soon(String section) => '/coming-soon/$section';
 
   static const List<String> soonSections = <String>[];

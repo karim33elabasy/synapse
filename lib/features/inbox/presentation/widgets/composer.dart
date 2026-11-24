@@ -10,6 +10,7 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -30,6 +31,8 @@ class Composer extends StatefulWidget {
     required this.onSendByHand,
     required this.manualLeft,
     this.focusNode,
+    this.onSendTemplate,
+    this.onConversationMessage,
     super.key,
   });
 
@@ -47,6 +50,12 @@ class Composer extends StatefulWidget {
   final VoidCallback? onSendByHand;
   final int manualLeft;
   final FocusNode? focusNode;
+
+  /// **Send a template** when the window has closed (specs/017 FR-023); null hides it.
+  final VoidCallback? onSendTemplate;
+
+  /// The "+" that sends an approved conversation message with its buttons (specs/017 R5); null hides it.
+  final VoidCallback? onConversationMessage;
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -163,9 +172,18 @@ class _ComposerState extends State<Composer> {
   Widget _byHand(BuildContext context) {
     final bool none = widget.manualLeft <= 0;
     final VoidCallback? go = widget.onSendByHand;
+    final VoidCallback? template = widget.onSendTemplate;
     return Row(
       spacing: AppSizes.s12,
       children: <Widget>[
+        if (template != null)
+          AppButton(
+            key: const ValueKey<String>('inbox_send_template'),
+            label: InboxStrings.templateSendButton.tr(),
+            icon: AppIcons.send,
+            onPressed: widget.online ? template : null,
+            disabledReason: InboxStrings.composerOffline.tr(),
+          ),
         Expanded(
           child: Text(
             none
@@ -178,6 +196,7 @@ class _ComposerState extends State<Composer> {
           key: const ValueKey<String>('inbox_send_by_hand'),
           label: InboxStrings.manualButton.tr(),
           icon: AppIcons.byHand,
+          variant: template != null ? AppButtonVariant.secondary : AppButtonVariant.primary,
           onPressed: none || go == null ? null : go,
           disabledReason: none
               ? InboxStrings.manualLimitReached.tr()
@@ -204,6 +223,13 @@ class _ComposerState extends State<Composer> {
               crossAxisAlignment: CrossAxisAlignment.end,
               spacing: AppSizes.s8,
               children: <Widget>[
+                if (widget.onConversationMessage != null)
+                  AppIconButton(
+                    key: const ValueKey<String>('inbox_conversation_message'),
+                    icon: AppIcons.add,
+                    tooltip: InboxStrings.templateSessionTitle.tr(),
+                    onPressed: offline ? null : widget.onConversationMessage,
+                  ),
                 Expanded(
                   child: AppTextField(
                     key: const ValueKey<String>('inbox_composer'),

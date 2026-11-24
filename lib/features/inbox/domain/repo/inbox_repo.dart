@@ -39,6 +39,10 @@ abstract class InboxRepo {
   /// message.
   Future<Either<Failure, MessageEntity>> sendReply({required ReplyParams params});
 
+  /// Online: sends an approved template when the window is closed (specs/017 FR-023); the same client id twice is
+  /// one message.
+  Future<Either<Failure, MessageEntity>> sendTemplate({required SendTemplateParams params});
+
   /// Online: sends a failed message again with a new client id.
   Future<Either<Failure, MessageEntity>> resend({required ResendParams params});
 

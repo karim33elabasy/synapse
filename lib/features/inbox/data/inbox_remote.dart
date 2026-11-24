@@ -20,6 +20,16 @@ abstract class InboxRemote {
     required String conversationId,
     required String clientId,
     required String text,
+    String? templateId,
+  });
+
+  /// Sends an approved template through `wa-templates` (specs/017 FR-023); returns the message state.
+  Future<String> sendTemplate({
+    required String memberId,
+    required String conversationId,
+    required String clientId,
+    required String templateId,
+    required Map<String, String> values,
   });
 
   Future<String> resend({
@@ -72,6 +82,9 @@ class SupabaseInboxRemote implements InboxRemote {
   static const Duration timeout = Duration(seconds: 15);
   static const String function = 'wa-send';
 
+  /// Templates (specs/017): `send_template`.
+  static const String templatesFunction = 'wa-templates';
+
   final MemberSessionPool pool;
 
   SupabaseClient _client(String memberId) {
@@ -110,7 +123,11 @@ class SupabaseInboxRemote implements InboxRemote {
     throw e;
   }
 
-  Future<Map<String, dynamic>> _invoke(String memberId, Map<String, Object?> body) async {
+  Future<Map<String, dynamic>> _invoke(
+    String memberId,
+    Map<String, Object?> body, {
+    String function = SupabaseInboxRemote.function,
+  }) async {
     try {
       final dynamic data = (await _client(
         memberId,
@@ -135,13 +152,33 @@ class SupabaseInboxRemote implements InboxRemote {
     required String conversationId,
     required String clientId,
     required String text,
+    String? templateId,
   }) async {
     final Map<String, dynamic> r = await _invoke(memberId, <String, Object?>{
       'action': 'reply',
       'conversation_id': conversationId,
       'client_id': clientId,
       'text': text,
+      'template_id': ?templateId,
     });
+    return (r['state'] as String?) ?? 'sent';
+  }
+
+  @override
+  Future<String> sendTemplate({
+    required String memberId,
+    required String conversationId,
+    required String clientId,
+    required String templateId,
+    required Map<String, String> values,
+  }) async {
+    final Map<String, dynamic> r = await _invoke(memberId, <String, Object?>{
+      'action': 'send_template',
+      'conversation_id': conversationId,
+      'client_id': clientId,
+      'template_id': templateId,
+      'values': values,
+    }, function: templatesFunction);
     return (r['state'] as String?) ?? 'sent';
   }
 

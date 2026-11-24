@@ -42,6 +42,9 @@ abstract class AppSizes {
   // Sheets and dialogs.
   static const double sheetNarrow = 480;
   static const double sheetWide = 640;
+
+  /// Editors of Automation (a message, a rule): specs/017 ui-contract.
+  static const double sheetMedium = 560;
   static const double dialogMax = 560;
   static const double formMax = 720;
   static const double textMax = 920;

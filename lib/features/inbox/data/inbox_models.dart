@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
@@ -64,7 +66,28 @@ abstract final class InboxModels {
       state: state,
       failureCode: r[MessagesCols.failureCode] as String?,
       senderMemberId: r[MessagesCols.senderMemberId] as String?,
+      templateNameEn: r['t_name_en'] as String?,
+      templateNameAr: r['t_name_ar'] as String?,
+      buttons: _buttons(r['t_buttons']),
     );
+  }
+
+  /// The reply-button titles of a template's `buttons` JSON (quick replies only).
+  static List<String> _buttons(Object? v) {
+    if (v is! String || v.isEmpty) {
+      return const <String>[];
+    }
+    try {
+      final Object? d = jsonDecode(v);
+      return <String>[
+        if (d is List)
+          for (final Object? b in d)
+            if (b is Map && (b['type'] ?? 'quick_reply') == 'quick_reply' && b['text'] is String)
+              b['text'] as String,
+      ];
+    } on FormatException {
+      return const <String>[];
+    }
   }
 
   static ChannelIdentityEntity identity(DbRow r) => ChannelIdentityEntity(

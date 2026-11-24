@@ -1,3 +1,4 @@
+import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 
@@ -22,6 +23,9 @@ class ThreadActions {
     required this.attach,
     required this.sharedPeople,
     this.takeManualNote,
+    this.watchTemplates,
+    this.templateValues,
+    this.sendTemplate,
   });
 
   final WatchConversationUsecase watchConversation;
@@ -44,4 +48,13 @@ class ThreadActions {
 
   /// Once per PC: the manual dialog's note about the clinic's number. Null: never shown.
   final TakeManualNoteUsecase? takeManualNote;
+
+  /// The clinic's approved templates and conversation messages (specs/017); null hides template sending.
+  final WatchSendableTemplatesUsecase? watchTemplates;
+
+  /// The person's values for the variables, prefilled in the send sheet.
+  final TemplateValuesUsecase? templateValues;
+
+  /// The template send when the window is closed (`wa-templates send_template`).
+  final SendTemplateUsecase? sendTemplate;
 }

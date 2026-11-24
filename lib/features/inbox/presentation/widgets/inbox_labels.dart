@@ -29,7 +29,7 @@ abstract final class InboxLabels {
   };
 
   static AppMediaKind? media(MessageKind? k) => switch (k) {
-    null || MessageKind.text => null,
+    null || MessageKind.text || MessageKind.template || MessageKind.interactive => null,
     MessageKind.image => AppMediaKind.photo,
     MessageKind.audio => AppMediaKind.voice,
     MessageKind.video => AppMediaKind.video,
@@ -127,5 +127,21 @@ abstract final class InboxLabels {
     }
     final String l = lang == 'ar' ? 'ar' : 'en';
     return '${DateFormat.EEEE(l).format(t)} ${t.day} ${DateFormat.MMM(l).format(t)}';
+  }
+
+  /// "Template · Crown reminder" over a template or a conversation message with buttons (specs/017); null otherwise.
+  static String? templateLine(MessageEntity m, String lang) {
+    final String? name = m.templateNameIn(lang);
+    return switch (m.kind) {
+      MessageKind.template =>
+        name == null
+            ? InboxStrings.bubbleTemplate.tr()
+            : InboxStrings.bubbleTemplateNamed.tr(args: <String>[name]),
+      MessageKind.interactive =>
+        name == null
+            ? InboxStrings.bubbleButtons.tr()
+            : InboxStrings.bubbleButtonsNamed.tr(args: <String>[name]),
+      _ => null,
+    };
   }
 }

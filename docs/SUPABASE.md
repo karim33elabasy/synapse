@@ -1416,7 +1416,55 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 `flow_runs WHERE is_recent`, `flow_step_stats`. `inbox`: the new conversation and message columns (never
 `rating_claim_at`). `platform`: `price_table`, the `presets` catalogue (`archived_at IS NULL`, never `content`).
 
+**Phase 3 (US2, message templates).**
+
+- `20261220100300_engine_ingest.sql` (M4, written, **not applied yet**; nothing is dropped or deleted): `wa_ingest`
+  learns `message_template_status_update` (APPROVED, REJECTED with the reason, PENDING, PAUSED, DISABLED, IN_APPEAL,
+  REINSTATED, ARCHIVED / PENDING_DELETION / DELETED → `archived`, FLAGGED → quality red), `template_category_update`
+  and `message_template_quality_update` (entry id must be the connection's `business_id`; the template is found by
+  `meta_template_id`, else by its Meta name `<key>_v<version>` and language; the first notice sets
+  `channel_connections.waba_status_fields`). Its answer gains `org_id` and `engine_due` (rules or runs of that clinic
+  are due now: the instant path of T029). `_wa_message` stores `reply_payload` (button id or payload) and
+  `context_provider_id`, then calls `engine_on_reply` in its own block (an engine error never loses a message; one
+  `platform_audit` `engine_error` row an hour). `_wa_status` stores Meta's `pricing.category` (normalised to
+  marketing / utility / authentication / service) and `billable`, and the actual cost through `spend_add(..., true)`;
+  131050 now only marks `permission_source = meta_opt_out` (marketing only; 016 withdrew all permission) and 131049
+  sets `marketing_held_until` (24 h). New: `wa_template_status` (one status, category or quality change; an approved
+  replacement archives the version in `replaces_id`), `_wa_template_notice`, `wa_template_outbound` /
+  `wa_template_result` (the Inbox's template send: 016's checks plus an approved template of the clinic, marketing
+  opt-out and hold, a value or fallback for every variable; the estimated cost goes to `spend_add`).
+  `_engine_sendable_template` now falls back to the latest approved version of the key (a step that names v1 keeps
+  sending v2 once v1 is archived). All patches use exact anchors (raise unless found once; skip when applied); all new
+  functions are server only. Checked in a rolled-back transaction on dev (notice → v2 approved and v1 archived;
+  category change; button payload and context stored; template send and its spend; a priced status notice).
+- **Edge Function `wa-templates`** (JWT on; the member's session; errors `{ "code": … }`; Graph version from
+  `GRAPH_VERSION`, default `v26.0`; the token only through `wa_token_for`, the WABA id from
+  `channel_connections.business_id`):
+
+  | Action | Body | Does |
+  | --- | --- | --- |
+  | `submit` | `template_id` | `automation.manage`; a `template` in `draft` or `rejected`; Meta's body (R1: HEADER text, BODY, FOOTER, BUTTONS quick reply / URL / PHONE_NUMBER, `parameter_format: "named"` with an example per variable from its fallback or a neutral sample); a new one `POST /<WABA>/message_templates` named `<key>_v<version>`, a rejected one Meta already knows `POST /<template id>` (back to review); a name that already exists in that language is adopted; stores `meta_template_id`, `submitted`, `submitted_by/at`, then Meta's first answer through `wa_template_status` |
+  | `refresh` | `template_id` or `org_id` | `automation.view`; Meta's `status`, `category`, `quality_score`, `rejected_reason` for one template, or every non-draft template of the clinic (paged, at most 30 pages of 100) |
+  | `delete` | `template_id` | `automation.manage`; refused `in_use` while an active flow's live version sends it; a template Meta knows is deleted there by name and `hsm_id` (other languages stay); then `deleted_at` (and `archived`) |
+  | `send_template` | `conversation_id`, `client_id`, `template_id`, `values` | `inbox.reply`; `wa_template_outbound` → Meta `type: template` with named parameters and quick-reply payloads `msg:<message id>:<choice>` → `wa_template_result`. The same client id twice sends once |
+  | `test_flow` | `flow_id`, `version_id`, `contact_id` | `automation.manage`; checks only for now (`no_test_number`), then `501 not_ready_yet` until T024 |
+
+  Errors: `not_allowed`, `not_found`, `not_connected`, `token_expired` (also marks the connection broken),
+  `in_use`, `no_test_number`, `invalid_input`, `do_not_message`, `opted_out`, `marketing_limit`, `not_ready`,
+  `meta_<code>`.
+- **`wa-send reply`** takes an optional `template_id`: an approved conversation message (`kind = session`) of the
+  clinic with one to three quick replies goes as `type: interactive` reply buttons (ids `msg:<message id>:<choice>`,
+  titles ≤ 20, body ≤ 1,024; header and footer with their fallbacks); the row becomes `kind = interactive` with its
+  `template_id`. `resend` keeps the buttons; a failed template is sent again from the Inbox's template sheet
+  (`use_template_send`).
+- **App:** Automation › Messages (`/automation/messages`; list, editor, Submit to Meta, versions), the Inbox's
+  **Send a template** (window closed) and the "+" for a conversation message with buttons. A submit first waits for the
+  PC's uploads to reach the server (15 s), so Meta reads the text just saved.
+- **Owner steps.** Apply M4. Deploy `wa-templates` (JWT on) and the new `wa-send`. Subscribe each clinic's app to the
+  three template fields (`docs/whatsapp-setup.md` step 10).
+
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |
+| 2026-11-24 | 017 | US2: M4 `…100300_engine_ingest` written (not applied); `wa-templates` written; `wa-send` reply sends interactive buttons |
 | 2026-11-24 | 017 | M1–M3 applied to dev (M2 in four parts: `engine_rules_1`…`engine_rules_4`, same SQL as the file). pgTAP on dev: `017_engine` 58/58, `016_growth` 30/30. Advisors: no new findings beyond the intended server-only tables and member RPCs. `engine_functions_url` not set yet (set once `flow-send` is deployed) |

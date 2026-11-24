@@ -29,6 +29,9 @@ class AppConfig {
   static const String whatsappSend = 'whatsapp_send';
   static const String tags = 'tags';
 
+  /// Rules, flows and messages (specs/017).
+  static const String engine = 'engine';
+
   bool isOn(String feature) => switches[feature] ?? true;
 
   /// The note written by Synapse in the reader's language, or the other one, or null.

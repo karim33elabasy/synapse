@@ -13,6 +13,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_three_pane.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/automation/domain/entities/message_template.dart';
 import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/entities/message_entity.dart';
@@ -22,6 +23,7 @@ import 'package:synapse/features/inbox/presentation/widgets/composer.dart';
 import 'package:synapse/features/inbox/presentation/widgets/manual_send_dialog.dart';
 import 'package:synapse/features/inbox/presentation/widgets/media_tile.dart';
 import 'package:synapse/features/inbox/presentation/widgets/message_list.dart';
+import 'package:synapse/features/inbox/presentation/widgets/template_send_sheet.dart';
 import 'package:synapse/features/inbox/presentation/widgets/thread_header.dart';
 
 /// One open conversation: header and window strip, the bubbles, the blocking questions and the
@@ -148,6 +150,18 @@ class ThreadView extends StatelessWidget {
                 focusNode: composerFocus,
                 manualLeft: s.manualLeft,
                 onSend: cubit.send,
+                // specs/017: an approved template when the window is closed; a conversation message with
+                // buttons while it is open. Both need Automation's messages on this PC.
+                onSendTemplate: cubit.canUseTemplates
+                    ? () => unawaited(
+                        showTemplateSendSheet(context, cubit: cubit, kind: TemplateKind.template),
+                      )
+                    : null,
+                onConversationMessage: cubit.canUseTemplates
+                    ? () => unawaited(
+                        showTemplateSendSheet(context, cubit: cubit, kind: TemplateKind.session),
+                      )
+                    : null,
                 onSendByHand: contactId == null
                     ? null
                     : () => unawaited(() async {

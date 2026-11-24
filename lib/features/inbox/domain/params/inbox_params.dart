@@ -3,11 +3,40 @@ import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 /// A reply typed in the composer. [clientId] is made once per tap of Send, so trying the same
 /// message again is the same row on the server.
 class ReplyParams {
-  const ReplyParams({required this.conversationId, required this.clientId, required this.text});
+  const ReplyParams({
+    required this.conversationId,
+    required this.clientId,
+    required this.text,
+    this.templateId,
+  });
 
   final String conversationId;
   final String clientId;
   final String text;
+
+  /// A conversation message with reply buttons sent as [text] (specs/017 R5); null for plain text.
+  final String? templateId;
+}
+
+/// An approved template sent when the reply window is closed (specs/017 FR-023), with the values the member saw.
+class SendTemplateParams {
+  const SendTemplateParams({
+    required this.conversationId,
+    required this.clientId,
+    required this.templateId,
+    required this.values,
+    required this.preview,
+  });
+
+  final String conversationId;
+  final String clientId;
+  final String templateId;
+
+  /// Variable → value.
+  final Map<String, String> values;
+
+  /// The text as the person will read it (the local copy shown until sync brings the real row).
+  final String preview;
 }
 
 /// A failed message sent again; [clientId] is new.

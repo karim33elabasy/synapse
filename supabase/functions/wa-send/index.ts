@@ -1,5 +1,6 @@
 // wa-send: everything the app asks of a clinic's WhatsApp, as the signed-in member (specs/016 US1).
-// Actions: reply, resend, media_url, test, refresh_health. The token never leaves the server; errors are
+// Actions: reply (text, or since specs/017 an approved conversation message with reply buttons), resend, media_url,
+// test, refresh_health. The token never leaves the server; errors are
 // { "code": "<code>" } only. Sending is the one online exception of the offline-first app (constitution II).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -35,7 +36,8 @@ Deno.serve(async (req: Request) => {
     const ctx: Ctx = { caller, admin, body, userId: u.user.id };
     switch (body.action) {
       case "reply":
-        return await reply(ctx, String(body.conversation_id ?? ""), String(body.client_id ?? ""), body.text);
+        return await reply(ctx, String(body.conversation_id ?? ""), String(body.client_id ?? ""), body.text,
+          body.template_id);
       case "resend":
         return await resend(ctx);
       case "media_url":
@@ -77,7 +79,27 @@ function metaCode(payload: unknown): string {
   return code ? `meta_${code}` : "send_failed";
 }
 
-async function reply(ctx: Ctx, conversationId: string, clientId: string, text: unknown) {
+type Session = { id: string; header_text: string | null; footer: string | null; variable_fallbacks: Record<string, string>;
+  buttons: { type?: string; text?: string; key?: string }[] };
+
+// An approved conversation message (specs/017 R5) of the clinic, with at most three reply buttons.
+async function sessionTemplate(ctx: Ctx, org: string, id: unknown): Promise<Session | null | "invalid"> {
+  if (id == null) return null;
+  if (typeof id !== "string" || !UUID.test(id)) return "invalid";
+  const { data } = await ctx.caller.from("message_templates")
+    .select("id, org_id, kind, status, header_text, footer, buttons, variable_fallbacks")
+    .eq("id", id).is("deleted_at", null).maybeSingle();
+  if (!data || data.org_id !== org || data.kind !== "session" || data.status === "archived") return "invalid";
+  const buttons = ((data.buttons ?? []) as Session["buttons"]).filter((b) => (b.type ?? "quick_reply") === "quick_reply");
+  if (buttons.length < 1 || buttons.length > 3) return "invalid";
+  return { ...(data as unknown as Session), buttons };
+}
+
+// A header or footer of a conversation message: its variables take their fallback texts.
+const fill = (text: string | null, fallbacks: Record<string, string>) =>
+  (text ?? "").replace(/\{\{([a-z_]+)\}\}/g, (_, k: string) => fallbacks?.[k] ?? "").trim();
+
+async function reply(ctx: Ctx, conversationId: string, clientId: string, text: unknown, templateId?: unknown) {
   if (!UUID.test(conversationId) || !UUID.test(clientId) || typeof text !== "string") return fail(400, "invalid_input");
   const body = text.trim();
   if (body.length < 1 || body.length > 4096) return fail(400, "invalid_input");
@@ -86,6 +108,8 @@ async function reply(ctx: Ctx, conversationId: string, clientId: string, text: u
   if (!conv) return fail(404, "not_found");
   const member = await memberWith(ctx.caller, conv.org_id as string, "inbox.reply");
   if (!member) return fail(403, "not_allowed");
+  const session = await sessionTemplate(ctx, conv.org_id as string, templateId);
+  if (session === "invalid" || (session && body.length > 1024)) return fail(400, "invalid_input");
 
   const { data: out, error } = await ctx.admin.rpc("wa_outbound", {
     p_member: member, p_conversation: conversationId, p_id: clientId, p_text: body,
@@ -96,6 +120,10 @@ async function reply(ctx: Ctx, conversationId: string, clientId: string, text: u
   }
   // The same client id twice: already sent, nothing more to do.
   if (out.state !== "queued") return json(200, { id: clientId, state: out.state });
+  if (session) {
+    await ctx.admin.from("messages").update({ kind: "interactive", template_id: session.id })
+      .eq("id", clientId).eq("state", "queued");
+  }
 
   const tok = await tokenFor(ctx.admin, out.connection_id as string | null);
   if (!tok) {
@@ -108,8 +136,9 @@ async function reply(ctx: Ctx, conversationId: string, clientId: string, text: u
     body: JSON.stringify({
       messaging_product: "whatsapp", recipient_type: "individual",
       // A person known only by their WhatsApp username has a business-scoped user id instead of a phone.
-      ...(out.to ? { to: out.to } : { recipient: out.recipient }), type: "text",
-      text: { preview_url: false, body },
+      ...(out.to ? { to: out.to } : { recipient: out.recipient }),
+      ...(session ? { type: "interactive", interactive: interactive(session, clientId, body) }
+        : { type: "text", text: { preview_url: false, body } }),
     }),
   });
   const payload = await res.json().catch(() => ({}));
@@ -128,15 +157,35 @@ async function reply(ctx: Ctx, conversationId: string, clientId: string, text: u
   return json(200, { id: clientId, state: "sent" });
 }
 
+// Reply buttons (research R5): the id carries msg:<message id>:<choice key> so the answer is known; titles <= 20.
+function interactive(s: Session, clientId: string, body: string) {
+  const header = fill(s.header_text, s.variable_fallbacks).slice(0, 60);
+  const footer = fill(s.footer, s.variable_fallbacks).slice(0, 60);
+  return {
+    type: "button",
+    ...(header ? { header: { type: "text", text: header } } : {}),
+    body: { text: body },
+    ...(footer ? { footer: { text: footer } } : {}),
+    action: {
+      buttons: s.buttons.map((b, i) => ({
+        type: "reply",
+        reply: { id: `msg:${clientId}:${b.key || i}`.slice(0, 256), title: (b.text ?? "").slice(0, 20) },
+      })),
+    },
+  };
+}
+
 // A failed message sent again as a new message with the device's new client id; the failed one stays.
 async function resend(ctx: Ctx) {
   const messageId = String(ctx.body.message_id ?? "");
   if (!UUID.test(messageId)) return fail(400, "invalid_input");
-  const { data: msg } = await ctx.caller.from("messages").select("conversation_id, body, state, direction")
+  const { data: msg } = await ctx.caller.from("messages").select("conversation_id, body, state, direction, kind, template_id")
     .eq("id", messageId).maybeSingle();
   if (!msg) return fail(404, "not_found");
   if (msg.state !== "failed" || msg.direction !== "out") return fail(409, "not_failed");
-  return await reply(ctx, msg.conversation_id as string, String(ctx.body.client_id ?? ""), msg.body);
+  if (msg.kind === "template") return fail(409, "use_template_send");
+  return await reply(ctx, msg.conversation_id as string, String(ctx.body.client_id ?? ""), msg.body,
+    msg.kind === "interactive" ? msg.template_id : undefined);
 }
 
 // Streams a photo, voice note, video or document from Meta; nothing is stored. Meta keeps media 7 days.

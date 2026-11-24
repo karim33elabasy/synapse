@@ -109,6 +109,11 @@ import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/secure_store.dart';
 import 'package:synapse/features/audit/data/audit_local.dart';
 import 'package:synapse/features/audit/domain/usecases/audit_usecases.dart';
+import 'package:synapse/features/automation/data/automation_remote.dart';
+import 'package:synapse/features/automation/data/local_templates_datasource.dart';
+import 'package:synapse/features/automation/data/templates_repo_impl.dart';
+import 'package:synapse/features/automation/domain/repo/templates_repo.dart';
+import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/billing/data/billing_remote.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
 import 'package:synapse/features/billing/data/repo/billing_repo_impl.dart';
@@ -595,6 +600,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchThreadUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadEarlierMessagesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SendReplyUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SendTemplateUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => ResendMessageUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => OpenMediaUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => OpenMediaExternallyUsecase(repo: getIt()));
@@ -620,6 +626,27 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SaveTagUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => SetTagArchivedUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => LoadTagSpecialtiesUsecase(repo: getIt()));
+  // Automation › Messages (specs/017 US2): the clinic's templates and conversation messages; Meta through
+  // `wa-templates` with the working member's session. The Inbox sends them too.
+  getIt.registerLazySingleton(
+    () => LocalTemplatesDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<TemplatesRepo>(
+    () => TemplatesRepoImpl(
+      local: getIt(),
+      db: getIt(),
+      identity: getIt(),
+      remote: SupabaseAutomationRemote(pool: getIt<MemberSessionPool>()),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchTemplatesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchSendableTemplatesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchTemplatesContextUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveTemplateUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SubmitTemplateUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => RefreshTemplatesUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => DeleteTemplateUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => TemplateValuesUsecase(repo: getIt()));
   // Settings › Temperature (specs/016 T042).
   getIt.registerLazySingleton(
     () => LocalTemperatureSettingsDatasource(db: getIt(), identity: getIt(), clock: getIt()),

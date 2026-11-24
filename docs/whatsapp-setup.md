@@ -157,6 +157,42 @@ The token and app secret are typed **only in the admin console** (WhatsApp tab);
 ![screenshot: رسالة التجربة في Inbox](images/whatsapp-setup/18-test-inbox.png)
 ![screenshot: الرد واصل على الموبايل](images/whatsapp-setup/19-test-reply-phone.png)
 
+### 10. القوالب (Templates) — للـ flows والإرسال والشباك مقفول (specs/017)
+
+1. **نشترك في حقول القوالب:** في نفس صفحة **WhatsApp › Configuration › Webhook fields** (خطوة 7) اضغط
+   **Subscribe** على التلاتة دول كمان:
+   - `message_template_status_update` — قبول، رفض (ومعاه السبب)، إيقاف، تعطيل.
+   - `template_category_update` — لما Meta تنقل قالب لفئة تانية (مثلًا من خدمي لتسويقي).
+   - `message_template_quality_update` — جودة القالب (أخضر، أصفر، أحمر).
+
+   أول إشعار قالب يوصل بيعلّم الربط في لوحة التحكم إن الحقول دي شغالة. لو العيادة لسه مش مشتركة، القرارات مش
+   هتوصل لوحدها؛ ساعتها في التطبيق: **الأتمتة › الرسايل › شوف قرارات Meta** بيقراها بإيده.
+2. **صلاحية التوكن:** التوكن (خطوة 4) لازم يكون فيه `whatsapp_business_management` عشان Synapse تعمل القوالب
+   وتمسحها، و`whatsapp_business_messaging` عشان تبعت.
+3. **الحدود بتاعة Meta:**
+   - **250 قالب** للبيزنس اللي مش موثّق، و**6,000** للبيزنس الموثّق (Business verification).
+   - **100 قالب جديد في الساعة** بالكتير لكل حساب.
+   - كل لغة قالب لوحدها (العربي قالب والإنجليزي قالب تاني).
+   - اسم القالب عند Meta هو `<key>_v<الإصدار>` (زي `crown_reminder_v2`). تعديل قالب مقبول بيعمل إصدار جديد
+     بيتراجع لوحده، والقديم بيفضل يتبعت لحد ما الجديد يتقبل، وبعدها القديم بيتأرشف.
+   - القالب اللي يتمسح عند Meta، اسمه مينفعش يترجع يتستخدم **30 يوم**.
+   - القالب اللي ميتبعتش **12 شهر** Meta ممكن تأرشفه.
+4. **لما قالب يترفض — يعني إيه وإزاي نتصرف:**
+   - السبب بيظهر في **الأتمتة › الرسايل** جنب كلمة «مرفوض»، وفي سطر تحت اسم الرسالة.
+   - أشهر الأسباب: متغير في أول أو آخر النص، متغيرات كتير قصاد كلام قليل، لينك مبيفتحش، كلام تسويقي في
+     قالب «خدمي»، أو محتوى ممنوع في سياسات Meta (Commerce / Business policy).
+   - الحل الطبيعي: **عدّل وابعت تاني** من نفس الشاشة؛ نفس القالب بيرجع للمراجعة بنفس الاسم.
+   - **الاستئناف (Appeal):** لو شايفين إن الرفض غلط — `business.facebook.com` › **WhatsApp Manager › Message templates**
+     › نختار القالب › **Request review** (أو من **Business Support Home** › الحساب › القالب المرفوض). القرار عادة
+     خلال يوم لـ 3 أيام، ولما يتقبل بيوصلنا لوحده.
+   - **الإيقاف والتعطيل:** لو الناس عملت بلوك أو ريبورت كتير، Meta بتوقف القالب مؤقتًا (Paused) وبعدين ممكن تعطّله
+     (Disabled). الـ flows ساعتها بتروح للبديل (إرسال بالإيد أو مكالمة). نعدّل الكلام ونبعت إصدار جديد.
+5. **وسيلة الدفع للرسايل التسويقية:** رسايل القوالب **التسويقية** (والخدمية برّه الشبابيك المجانية) بتتحاسب، ومن
+   غير وسيلة دفع (خطوة 8) Meta بترفض إرسالها. كمان Synapse عندها **حد صرف يومي لكل عيادة** (افتراضي 5 دولار)
+   بيتغيّر من لوحة التحكم بس؛ لما يخلص، الرسايل المدفوعة بتستنى لليوم اللي بعده والمجانية بتمشي.
+6. **رقم تجربة:** في التطبيق › **الإعدادات › الرسايل** حط رقم تليفون (لحد 5 أرقام) عشان تجرّب الـ flows عليه
+   قبل ما تشغّلها.
+
 ### لما Synapse تتسجل كشركة / Tech Provider — إيه اللي هيتغير
 
 - **ربط بضغطة واحدة (Embedded Signup):** العيادة تدوس «Connect WhatsApp» جوه Synapse، تدخل بحساب فيسبوك،
@@ -312,6 +348,45 @@ step 7 is done. If it was closed before copying them, use **Connect again with n
 
 ![screenshot: the test message in the Inbox](images/whatsapp-setup/18-test-inbox.png)
 ![screenshot: the reply on the phone](images/whatsapp-setup/19-test-reply-phone.png)
+
+### 10. Templates — for flows and for sending when the window is closed (specs/017)
+
+1. **Subscribe the template fields:** on the same **WhatsApp › Configuration › Webhook fields** page (step 7), press
+   **Subscribe** on these three as well:
+   - `message_template_status_update` — approved, rejected (with the reason), paused, disabled.
+   - `template_category_update` — Meta moved a template to another category (e.g. utility to marketing).
+   - `message_template_quality_update` — the template's quality (green, yellow, red).
+
+   The first template notice that arrives marks the connection in the console as having these fields. Until a clinic
+   is subscribed, decisions do not arrive by themselves; in the app, **Automation › Messages › Check Meta's decisions**
+   reads them on demand.
+2. **Token permissions:** the token (step 4) needs `whatsapp_business_management` so Synapse can create and delete
+   templates, and `whatsapp_business_messaging` to send.
+3. **Meta's limits:**
+   - **250 templates** for an unverified business, **6,000** for a verified one (Business verification).
+   - At most **100 new templates an hour** per account.
+   - Every language is its own template (Arabic is one, English another).
+   - Meta's name of a template is `<key>_v<version>` (e.g. `crown_reminder_v2`). Editing an approved template submits
+     a new version for review; the old one keeps being sent until the new one is approved, then it is archived.
+   - A name deleted at Meta cannot be used again for **30 days**.
+   - Meta may archive a template that has not been sent for **12 months**.
+4. **When a template is rejected — what it means and what to do:**
+   - The reason shows in **Automation › Messages** next to "Rejected", and on a line under the message's name.
+   - Common reasons: a variable at the very start or end, many variables and few words, a link that does not open,
+     marketing words in a "utility" template, or content against Meta's Commerce or Business policy.
+   - The usual fix: **Edit and submit again** from the same screen; the same template goes back to review under the
+     same name.
+   - **Appeal:** when the rejection looks wrong — `business.facebook.com` › **WhatsApp Manager › Message templates** ›
+     choose the template › **Request review** (or **Business Support Home** › the account › the rejected template).
+     A decision usually comes in one to three days and reaches Synapse by itself once approved.
+   - **Paused and disabled:** after many blocks or reports Meta pauses a template, and may then disable it. Flows then
+     take their fallback (send by hand, or a call). Change the wording and submit a new version.
+5. **Payment method for marketing:** **marketing** template messages (and utility ones outside the free windows) are
+   charged, and without a payment method (step 8) Meta refuses to send them. Synapse also has a **daily spending cap
+   per clinic** (USD 5 by default), changed only in the admin console; once reached, paid messages wait for the next
+   day and free ones still go.
+6. **A test number:** in the app › **Settings › Messages**, add a phone number (up to five) to try flows on before
+   activating them.
 
 ### What changes when Synapse registers as a company / Tech Provider
 

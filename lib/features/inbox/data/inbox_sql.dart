@@ -1,6 +1,7 @@
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -170,10 +171,13 @@ abstract final class InboxSql {
       'SELECT COUNT(*) AS n FROM ${Tables.conversations} '
       'WHERE ${ConversationsCols.waitingSince} IS NOT NULL AND $_del IS NULL';
 
+  /// A thread's messages, with the name and buttons of the template or conversation message each was sent from.
   static const String messages =
-      'SELECT * FROM ${Tables.messages} '
-      'WHERE ${MessagesCols.conversationId} = ? AND $_del IS NULL '
-      'ORDER BY datetime(${MessagesCols.occurredAt}), $_id';
+      'SELECT m.*, t.${MessageTemplatesCols.nameEn} AS t_name_en, t.${MessageTemplatesCols.nameAr} AS t_name_ar, '
+      't.${MessageTemplatesCols.buttons} AS t_buttons FROM ${Tables.messages} m '
+      'LEFT JOIN ${Tables.messageTemplates} t ON t.$_id = m.${MessagesCols.templateId} '
+      'WHERE m.${MessagesCols.conversationId} = ? AND m.$_del IS NULL '
+      'ORDER BY datetime(m.${MessagesCols.occurredAt}), m.$_id';
 
   static const String connection =
       'SELECT * FROM ${Tables.channelConnections} '

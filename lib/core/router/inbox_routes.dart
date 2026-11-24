@@ -11,6 +11,7 @@ import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
@@ -99,6 +100,9 @@ InboxFactory inboxFactory({
     attach: getIt(),
     sharedPeople: getIt(),
     takeManualNote: getIt.isRegistered<TakeManualNoteUsecase>() ? getIt() : null,
+    watchTemplates: getIt.isRegistered<WatchSendableTemplatesUsecase>() ? getIt() : null,
+    templateValues: getIt.isRegistered<TemplateValuesUsecase>() ? getIt() : null,
+    sendTemplate: getIt.isRegistered<SendTemplateUsecase>() ? getIt() : null,
   );
   return InboxFactory(
     canReply: canReply,

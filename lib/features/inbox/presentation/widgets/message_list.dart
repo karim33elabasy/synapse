@@ -136,6 +136,8 @@ class _MessageListState extends State<MessageList> {
                       : null,
                   senderName: widget.senderName,
                   media: m.kind.isMedia ? widget.mediaBuilder(m) : null,
+                  label: InboxLabels.templateLine(m, lang),
+                  buttons: m.buttons,
                 ),
               ],
             );
