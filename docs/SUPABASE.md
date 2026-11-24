@@ -1361,7 +1361,7 @@ engagement and temperature, tags).
 Spec `specs/017-rules-flows-ai/`. The engine is SQL inside Postgres, driven by 016's `growth_tick`; it calls an Edge
 Function only when something must leave (`flow-send` for WhatsApp, `ai-rate` for Gemini; both are later tasks).
 
-**Migrations** (written 2026-11-24, **not applied yet**; the owner reviews and applies them; all functions
+**Migrations** (written 2026-11-24, applied to dev 2026-11-24; all functions
 `security definer`, `search_path = ''`, revoked from `public` and `anon`, server-only ones also from `authenticated`):
 
 - `20261220100000_engine_tables.sql` (M1): new synced tables `messaging_settings` (one row per clinic, id
@@ -1418,7 +1418,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 
 **Phase 3 (US2, message templates).**
 
-- `20261220100300_engine_ingest.sql` (M4, written, **not applied yet**; nothing is dropped or deleted): `wa_ingest`
+- `20261220100300_engine_ingest.sql` (M4, applied to dev 2026-11-24; nothing is dropped or deleted): `wa_ingest`
   learns `message_template_status_update` (APPROVED, REJECTED with the reason, PENDING, PAUSED, DISABLED, IN_APPEAL,
   REINSTATED, ARCHIVED / PENDING_DELETION / DELETED → `archived`, FLAGGED → quality red), `template_category_update`
   and `message_template_quality_update` (entry id must be the connection's `business_id`; the template is found by
