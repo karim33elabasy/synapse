@@ -2405,6 +2405,34 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.no_limit_help` | "من غير حد" هنا معناها إنك تمشي على المستوى اللي فوق، فبتتاح بس لما المستوى اللي فوق مالوش حد. | "No limit" here means following the level above, so it is open only when the level above has no limit. |
 | `sync.reason.walk_in_only` | الدكتور ده بيكشف بالدور حسب الحضور ومش بياخد حجز مسبق. ضيفي المريض على الدور يوم الكشف. | This doctor sees patients in order of arrival and takes no booking ahead. Add the patient to the queue on the day instead. |
 
+## Shared terms for messages, leads and tags (spec 016, 2026-11-24)
+
+The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA) / Modern Standard (ar). The keys are
+under `inbox.terms`, `inbox.temperature`, `inbox.person` and `tags`.
+
+| English | ar-EG | ar-SA | ar |
+| --- | --- | --- | --- |
+| Inbox | الرسائل | الرسائل | الرسائل |
+| Conversation | محادثة | محادثة | محادثة |
+| Lead (a person who wrote and is not a patient yet) | ليد | عميل محتمل | عميل محتمل |
+| Came from (where a person first came from: an ad, a direct message, a walk-in) | المصدر | المصدر | المصدر |
+| Journey (one need of one person, from the first message to the visit) | رحلة | رحلة | رحلة |
+| Lost (journey stage) | مكمّلش | ما كمّل | لم يكمل |
+| Tag | تاج | وسم | وسم |
+| Engagement | التفاعل | التفاعل | التفاعل |
+| Temperature | الحرارة | الحرارة | الحرارة |
+| Hot / Warm / Cold | ساخن / وسط / بارد | ساخن / دافي / بارد | ساخن / دافئ / بارد |
+| Not interested | مش مهتم | مو مهتم | غير مهتم |
+| Cannot be reached | مش بنوصله | ما نقدر نوصله | يتعذّر الوصول إليه |
+| Do not message | ممنوع الرسايل | عدم المراسلة | عدم المراسلة |
+| Reply window (24 hours after the person's last message) | شباك الرد | نافذة الرد | نافذة الرد |
+| Free window (72 hours after an ad, when the clinic answers within 24 hours) | شباك الرسايل المجانية | نافذة الرسائل المجانية | نافذة الرسائل المجانية |
+| Send by hand (from the WhatsApp open on the PC) | الإرسال بالإيد | الإرسال اليدوي | الإرسال اليدوي |
+
+Words the team uses but the screens do not show: **BSUID** (the business-scoped WhatsApp user id Meta sends for a
+person with a username instead of the phone), **Vault** (where each clinic's WhatsApp keys are kept on the server),
+**Synapse team** (our staff entering a clinic as its hidden member).
+
 ## Shared terms for the Desk, booking policies and setup (reviewed 2026-11-18)
 
 The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA) / Modern Standard (ar):
@@ -4910,3 +4938,19 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `guide.hints.att_window_closing` | رسالتنا مالهاش رد والرسايل المجانية قربت تخلص. تابعي دلوقتي. | Our message has no answer and free messages end soon. Follow up now. |
 | `guide.hints.att_update_number` | الرسايل مش بتوصل للرقم ده. اطلبي رقم جديد وغيريه في الملف. | Messages do not reach this number. Ask for a new number and change it on the profile. |
 | `guide.hints.att_send_by_hand` | افتحي واتساب على الجهاز ده، ابعتي الرسالة، وبعدها قولي إنها اتبعتت. | Open WhatsApp on this PC, send the message, then say it was sent. |
+| `tags.help.title` | التاجات بتعلّم على الناس. ضيفي تاج، عدّليه، أو أرشفيه لما مايبقاش مستخدم. | Tags label people. Add a tag, change it, or archive it when it is no longer used. |
+| `tags.help.search` | بيدوّر على التاج باسمه الإنجليزي أو العربي. | Finds a tag by its English or Arabic name. |
+| `tags.help.saving` | بيحفظ آخر تعديل… | Saving the last change… |
+| `tags.help.name_en` | لازم. بيظهر في الشاشات الإنجليزي، وفي الشاشات العربي كمان لو مفيش اسم عربي. | Needed. English screens show it, and Arabic screens too when there is no Arabic name. |
+| `tags.help.name_ar` | لو فاضي، الشاشات العربي بتعرض الاسم الإنجليزي. | Left empty, Arabic screens show the English name. |
+| `tags.help.desc_en` | بيقول التاج معناه إيه. بيظهر لما حد يسأل الشخص ده عليه التاج ليه. | Says what the tag means. It shows when someone asks why a person has this tag. |
+| `tags.help.desc_ar` | لو فاضي، الشاشات العربي بتعرض الوصف الإنجليزي. | Left empty, Arabic screens show the English description. |
+| `tags.help.sub_specialty` | مجال أضيق جوه التخصص، بيظهر جنبه في القايمة. | A narrower field inside the specialty, shown next to it in the list. |
+| `tags.help.days` | بيتحسب من يوم ما التاج يتحط على الشخص. | Counted from the day the tag is put on the person. |
+| `inbox.settings.title_help` | واتساب العيادة: متوصل ولا لأ، رسالة تجربة، التنبيهات وحدود الرد. | The clinic's WhatsApp: whether it is connected, a test message, notices and the limits for replies. |
+| `inbox.settings.test_to_help` | استخدمي موبايل معاكي، علشان تشوفي الرسالة بتوصل. | Use a phone you have with you, to see that the message arrives. |
+| `inbox.settings.saving_reason` | بيحفظ آخر تعديل… | Saving the last change… |
+| `inbox.temperature.settings_help` | حدّدي الدقايق والأيام اللي بتقرر الشخص ساخن ولا وسط ولا بارد. «رجّعي الأرقام الأصلية» بيرجّع الأرقام الأولانية. | Set the minutes and days that decide when a person is hot, warm or cold. Back to defaults puts the first numbers back. |
+| `inbox.journey.subject_help` | الشخص جاي علشان إيه، علشان العيادة تتابعه لحد الحجز. | What the person came for, so the clinic can follow it until a booking. |
+| `inbox.journey.lost_reason_help` | بيتحفظ على الرحلة، علشان العيادة تعرف الناس بتوقف ليه. | Kept on the journey, so the clinic can see why people stop. |
+| `inbox.person.link_search_help` | بيدوّر على مريض بالاسم أو الموبايل. اختاري المريض اللي هو الشخص ده. | Finds a patient by name or phone. Pick the patient who is this person. |

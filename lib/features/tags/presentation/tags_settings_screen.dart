@@ -61,7 +61,7 @@ class _TagsSettingsScreenState extends State<TagsSettingsScreen> {
     ];
   }
 
-  Future<void> _open(BuildContext context, TagEntity? tag) {
+  Future<void> _open(BuildContext context, [TagEntity? tag]) {
     final TagsSettingsCubit cubit = context.read<TagsSettingsCubit>();
     return showAppSideSheet<void>(
       context,
@@ -90,12 +90,13 @@ class _TagsSettingsScreenState extends State<TagsSettingsScreen> {
                 onPressed: () => context.go(AppRoutes.settings),
               ),
               title: TagStrings.title.tr(),
+              help: TagStrings.titleHelp.tr(),
               primaryAction: cubit.canManage
                   ? AppButton(
                       key: const ValueKey<String>('tags_add'),
                       label: TagStrings.pickerTitle.tr(),
                       icon: AppIcons.add,
-                      onPressed: () => _open(context, null),
+                      onPressed: () => _open(context),
                     )
                   : null,
             ),
@@ -110,6 +111,7 @@ class _TagsSettingsScreenState extends State<TagsSettingsScreen> {
                     kind: AppTextFieldKind.search,
                     prefixIcon: AppIcons.search,
                     placeholder: TagStrings.catalogueSearch.tr(),
+                    help: TagStrings.searchHelp.tr(),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),

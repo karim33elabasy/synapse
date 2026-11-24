@@ -190,6 +190,7 @@ class _TagSheetState extends State<TagSheet> {
                   key: const ValueKey<String>('tag_save'),
                   label: CommonStrings.save.tr(),
                   isLoading: _saving,
+                  disabledReason: TagStrings.savingReason.tr(),
                   onPressed: _saving ? null : _save,
                 ),
               ],
@@ -211,6 +212,7 @@ class _TagSheetState extends State<TagSheet> {
           controller: _nameEn,
           label: TagStrings.formNameEn.tr(),
           description: TagStrings.formNameDesc.tr(),
+          help: TagStrings.nameEnHelp.tr(),
           maxLength: TagRules.nameMax,
           errorText: _nameError,
           autofocus: _t == null,
@@ -221,11 +223,13 @@ class _TagSheetState extends State<TagSheet> {
           key: const ValueKey<String>('tag_name_ar'),
           controller: _nameAr,
           label: TagStrings.formNameAr.tr(),
+          help: TagStrings.nameArHelp.tr(),
           maxLength: TagRules.nameMax,
         ),
         AppTextField(
           controller: _descEn,
           label: TagStrings.formDescEn.tr(),
+          help: TagStrings.descEnHelp.tr(),
           kind: AppTextFieldKind.multiline,
           maxLength: TagRules.descriptionMax,
           ltr: true,
@@ -233,6 +237,7 @@ class _TagSheetState extends State<TagSheet> {
         AppTextField(
           controller: _descAr,
           label: TagStrings.formDescAr.tr(),
+          help: TagStrings.descArHelp.tr(),
           kind: AppTextFieldKind.multiline,
           maxLength: TagRules.descriptionMax,
         ),
@@ -280,6 +285,7 @@ class _TagSheetState extends State<TagSheet> {
         AppTextField(
           controller: _sub,
           label: TagStrings.formSubSpecialty.tr(),
+          help: TagStrings.subSpecialtyHelp.tr(),
           maxLength: TagRules.subSpecialtyMax,
         ),
         AppSegmented<TagKind>(
@@ -300,6 +306,7 @@ class _TagSheetState extends State<TagSheet> {
             controller: _days,
             label: TagStrings.formDays.tr(),
             description: TagStrings.formDaysDesc.tr(),
+            help: TagStrings.daysHelp.tr(),
             kind: AppTextFieldKind.number,
             maxLength: 4,
             errorText: _daysError,

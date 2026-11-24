@@ -20,6 +20,16 @@ const List<String> helpRulePaths = <String>[
   'lib/features/doctor_pay/presentation/',
   'lib/features/reports/presentation/',
   'lib/features/inbox/presentation/',
+  // Spec 016: tags and temperature settings, Settings > Messages, the patient profile's new
+  // sections and dialogs (came from, journeys, lead match/link, reach, messages).
+  'lib/features/tags/presentation/',
+  'lib/features/settings/presentation/messages_settings_screen.dart',
+  'lib/features/patients/presentation/widgets/came_from_section.dart',
+  'lib/features/patients/presentation/widgets/journeys_section.dart',
+  'lib/features/patients/presentation/widgets/lead_match_panel.dart',
+  'lib/features/patients/presentation/widgets/link_lead_dialog.dart',
+  'lib/features/patients/presentation/widgets/patient_reach.dart',
+  'lib/features/patients/presentation/widgets/patient_messages_section.dart',
 ];
 
 /// True when [path] (with '/' separators) is one of the daily screens.

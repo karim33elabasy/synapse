@@ -51,6 +51,7 @@ class MessagesSettingsScreen extends StatelessWidget {
                 onPressed: () => context.go(AppRoutes.settings),
               ),
               title: InboxStrings.settingsTitle.tr(),
+              help: InboxStrings.settingsTitleHelp.tr(),
             ),
             Expanded(
               child: OnlineScope(
@@ -162,6 +163,7 @@ class _ConnectionSection extends StatelessWidget {
           controller: to,
           label: InboxStrings.settingsTestTo.tr(),
           hint: InboxStrings.settingsTestToHint.tr(),
+          help: InboxStrings.settingsTestToHelp.tr(),
           kind: AppTextFieldKind.phone,
           autofocus: true,
           onSubmitted: (String v) => Navigator.of(d).pop(v),
@@ -343,6 +345,7 @@ class _LimitsCardState extends State<_LimitsCard> {
                 key: const ValueKey<String>('messages_save_limits'),
                 label: CommonStrings.save.tr(),
                 isLoading: widget.s.busy,
+                disabledReason: InboxStrings.settingsSavingReason.tr(),
                 onPressed: can
                     ? () => cubit.saveLimits(replyText: _reply.text, manualText: _manual.text)
                     : null,

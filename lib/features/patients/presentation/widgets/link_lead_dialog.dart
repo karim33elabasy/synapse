@@ -172,6 +172,7 @@ class _PickPatientDialogState extends State<_PickPatientDialog> {
             autofocus: true,
             kind: AppTextFieldKind.search,
             placeholder: InboxStrings.personLinkSearch.tr(),
+            help: InboxStrings.personLinkSearchHelp.tr(),
             onChanged: (String v) => context.read<WatchPatientsCubit>().search(v),
           ),
           BlocBuilder<WatchPatientsCubit, WatchPatientsState>(

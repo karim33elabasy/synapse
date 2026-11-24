@@ -106,6 +106,7 @@ class _DaysDialogState extends State<_DaysDialog> {
         controller: _days,
         label: TagStrings.formDays.tr(),
         description: TagStrings.formDaysDesc.tr(),
+        help: TagStrings.daysHelp.tr(),
         kind: AppTextFieldKind.number,
         maxLength: 4,
         autofocus: true,

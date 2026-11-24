@@ -54,7 +54,8 @@ Supabase or PowerSync documentation when the slice starts, then remove the mark.
 | Service role (secret) key | **No** | Supabase dashboard only; later Edge Function secrets. Never in the app, `assets/`, git, or this file |
 | Database password, PowerSync replication password | **No** | Password manager; PowerSync dashboard |
 | Member sessions | Per device | Windows credential store through `flutter_secure_storage` |
-| Meta WhatsApp tokens (Phase 2) | **No** | Edge Function secrets, per clinic |
+| Meta WhatsApp token, app secret and webhook verify token (spec 016) | **No** | Supabase Vault, three secrets per clinic connection (`wa_token_<connection id>`, `wa_app_secret_<…>`, `wa_verify_<…>`). `channel_secrets` holds only their Vault ids; only `security definer` functions called by Edge Functions with the service role read them. Entered once in the admin console, never logged |
+| Graph API version for `wa-send` | Not a secret | Edge Function secret `GRAPH_VERSION`; the code defaults to `v26.0` when it is not set |
 
 The anon key is safe to ship only because Row Level Security is on for every table. A table without
 RLS is readable by anyone who has the app.
@@ -78,7 +79,7 @@ RLS is readable by anyone who has the app.
    A migration that has reached the cloud project is never edited; fix forward with a new one.
    Changes are additive: new tables, new nullable columns, or columns with a default.
 9. **A table reaches devices only when all five exist:** the migration, the RLS policies, the sync
-   rule in `powersync/sync-rules.yaml`, the PowerSync client schema in `lib/core/sync/schema.dart`,
+   rule in `powersync/sync-config.yaml`, the PowerSync client schema in `lib/core/db/schema.dart`,
    and the name constants in `lib/core/db`. They are added in the same task.
 10. **Text codes, not enums:** statuses and kinds are `text` with a `check` constraint. A new value
     is a new migration that widens the check; Postgres enum types are not used (they are awkward to
@@ -631,6 +632,8 @@ Sixteen migrations on the dev project (`20261114100000` to `20261114101500`), re
 | Storage (attachments, 1B) | Private bucket, path `org_id/contact_id/file`, with a storage policy on the first path segment. Compress images on the device first |
 | `pg_cron` (1B, Phase 2) | Enable the extension in a migration; jobs are created in migrations too, so they exist in every environment |
 | Edge Functions (Phase 2) | Secrets with `supabase secrets set`; never in the repo |
+| Permission checks in Sync Streams (spec 016) | PowerSync reads a JSON boolean as the integer 1. A stream that joins `roles` must compare `r.permissions ->> 'inbox.view' = 1`, not `= 'true'`: the text comparison matches no member and the stream stays empty with no error (fixed for the `inbox`, `alerts` and `audit` streams on 2026-11-23, found by reading the live stream as a test receptionist) |
+| Vault secrets and backups (spec 016) | Vault secrets are encrypted with the project's root key. A manual backup or a copy of the database restored into another project cannot decrypt them unless that key comes too; plan to reconnect each clinic's WhatsApp (admin console, "Connect") after such a restore |
 
 ### A change "saves" and then goes back to what it was (beta fix, 2026-11-17)
 
@@ -686,6 +689,7 @@ results so everything rolls back.
 | 2026-11-14 | 005 | Sixteen money migrations, `record_money`, money pgTAP, admin billing health; eight tables, `brand` and role `limits` added to the PowerSync config (owner deploys it) |
 | 2026-11-15 | 006 | Cash day: twelve migrations, `record_money` extended, `settings.cash`, `cash.manage` and `cash.oversee`, pgTAP `cash_security` 6/6, admin cash block; four tables added to the PowerSync config (owner deploys it) |
 | 2026-11-17 | 009 | Patient profile: 14 migrations, payers, flags, alerts, consents, merges, 2 permissions; sync config extended (owner deploys it) |
+| 2026-11-23 | 016 | Growth engine part 1: migrations `20261215100000` to `…100710`, Edge Functions `wa-webhook`, `wa-send`, `team-enter` and `platform-admin` (growth actions), cron jobs `growth-nightly` and `growth-tick`, WhatsApp keys in Vault, the `inbox` sync stream. Details in "Slice 016" at the end of this file |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -1235,3 +1239,119 @@ results so everything rolls back.
 | --- | --- | --- |
 | 2026-11-20 | 015 | P1, P2 and the audit patch **applied** on dev. Checked in a rolled-back block: a drawer payout kept with no flags and a duplicate ignored; an advance flagged `no_permission` without approval and clean with one; `over_payout_limit`; `late_entry` on a closed day; expected cash drops by payout − withholding (95,000); a plan on the payout day is `plan_period_paid`; a mark on an absent day is `invalid_value` and the same mark twice is one row; an earnings batch twice is one set and another clinic's line is `bad_row`; another clinic reads none of the five tables and a receptionist's plan write is `not_allowed`. Advisors: nothing on the new tables apart from unused new indexes. |
 
+### Slice 016: messages inbox, leads and tags (growth engine part 1)
+
+Spec `specs/016-inbox-leads-tags/`. Each clinic connects its own WhatsApp number (Cloud API); messages arrive in
+the Inbox, a person who writes becomes a lead, and tags and a temperature (hot, warm, cold) describe people.
+
+**Migrations** (all functions `security definer`, `search_path = ''`, revoked from `public` and `anon`; the
+server-only ones also from `authenticated`):
+
+- `20261215100000_growth_tables.sql` (M1): `contacts` gains `lifecycle = 'lead'`, `first_touch_id`, `temperature`
+  (`hot`, `warm`, `cold`, `not_interested`, `unreachable`, `not_yet`), `temperature_at`, `do_not_message`;
+  `members.is_system` (the hidden Synapse team member); `platform_admins` gains `display_name`, `passcode_hash`,
+  `failed_tries`, `locked_until`, `is_owner`. New tables: `channel_connections` (one per clinic and channel, no
+  secret: state, `broken_reason`, quality, limit, token expiry, `reply_limit_minutes`, `manual_daily_limit`),
+  `channel_secrets` (server only: the receiving key `clinic_key` and the Vault ids), `channel_identities` (how a
+  person is known on a channel, with the 90-day engagement counters), `ad_touches` (insert-only), `conversations`,
+  `messages` (the state only moves forward), `opportunities` (journeys), `tags`, `contact_tags`, `tag_history`,
+  `tag_history_monthly`, `engagement_settings` (one row per clinic, id `_uuid_v5(org || 'engagement_settings')`),
+  `app_config` (remote switches and the lowest app version; `org_id` null = every clinic) and `wa_raw_events`
+  (raw notices, 7 days). No partitioned tables (PowerSync replicates each partition as its own table). RLS on all;
+  no select policy on `channel_secrets`, `tag_history`, `tag_history_monthly` or `wa_raw_events` (server only).
+  The synced ones are in the `powersync` publication. The old patient flags were copied into tags with the same
+  ids (`copy_flags_to_tags()`).
+- `20261215100100_growth_rules.sql` (M2): permissions `inbox.view`, `inbox.reply` and `tags.manage` (group
+  `messages`; owner and branch manager get all three, receptionist the first two); helpers `_grow_*`;
+  `engagement_of` / `set_engagement`, `temperature_of` / `set_temperature`; `tag_contact`, `untag_contact`;
+  `link_lead` (a lead joins the patient it became; the patient is kept); `answer_pending_phone`,
+  `attach_conversation`; receiving: `_wa_message`, `_wa_status` and `wa_ingest` (deduplicates by Meta's id, routes
+  by `phone_number_id`, creates a lead with code `WA-` and 8 characters); sending: `wa_outbound`,
+  `wa_outbound_result`; manual messages `record_manual_message`, `mark_manual_message`; `set_do_not_message`,
+  `set_wa_state`; `messages_before` (older messages, 50 at a time, online); triggers on `appointments` and
+  `queue_tickets` turn a lead into a patient when booked or arrived; `merge_row` accepts `tags`,
+  `engagement_settings` (`tags.manage`), `opportunities` (`patients.edit`), `conversations.unread_count`
+  (`inbox.view`) and the connection's two limits (`settings.clinic`).
+- `20261215100150_growth_rules_b.sql` (M2b): `people_by_tags` (has any / all / none, ids only) and the
+  `merge_contacts` patch: identities, conversations, ad touches, journeys and active tags move to the survivor;
+  "do not message" wins.
+- `20261215100160_growth_untag_row.sql`: `untag_contact_row(id)`, because a delete uploaded from a PC carries only
+  the row id.
+- `20261215100200_growth_jobs.sql` (M3): `growth_nightly()` and `growth_tick()` and their `pg_cron` jobs (below).
+- `20261215100300_growth_platform.sql` (M4): role key `synapse_team`; `platform_team_member`,
+  `platform_connect_whatsapp`, `platform_disconnect_whatsapp`, `wa_connection_for_key`, `wa_signature_result`
+  (five bad signatures in a row break the connection), `wa_token_for`, `platform_set_app_config`. Service role only.
+- `20261215100310_growth_admin_lookup.sql`: `platform_admin_lookup(p_email)` for `team-enter`.
+- `20261215100400_growth_fk_indexes.sql`: two covering indexes found by the advisor (`app_config.org_id`,
+  `conversations (identity_id, org_id)`).
+- `20261215100410_growth_reconnect_keeps_address.sql`: connecting a clinic again replaces only the token and app
+  secret; the receiving address and the verify token stay, so Meta's webhook does not have to be set up again.
+- `20261215100500_growth_bsuid.sql` and `20261215100510_growth_bsuid_link.sql`: WhatsApp usernames (below).
+- `20261215100520_growth_send_heals_status.sql`: a message Meta accepted turns a `broken` or `not_connected`
+  connection back to `connected`.
+- `20261215100600_growth_flags_to_tags.sql`: the screens use tags now. Flags made since the first copy are copied
+  again; while older PCs still write `patient_flags` / `contact_flags`, triggers mirror each write into `tags` /
+  `contact_tags`. The flag tables leave the sync streams (and the triggers go) once every PC runs this version.
+  "Wrong number" on a call may still put the built-in "Check phone" tag for call-list members (`_may_tag`).
+- `20261215100700_growth_temperature_recompute.sql`: saving the temperature thresholds recomputes engagement and
+  temperature at once (at most 5,000 identities and 5,000 people per save; the nightly job finishes the rest).
+- `20261215100710_growth_do_not_message_reason.sql`: `set_do_not_message(p_contact, p_value, p_reason)`; the reason
+  goes to the `audit_log` row. `p_reason` is optional, so older app versions keep working.
+
+**Edge Functions** (errors are `{ "code": "<code>" }` only; no token ever leaves the server):
+
+| Function | JWT | What it does |
+| --- | --- | --- |
+| `wa-webhook` | `--no-verify-jwt` (Meta sends none) | One path per clinic: `/functions/v1/wa-webhook/<clinic_key>`. GET answers Meta's check with that clinic's verify token (wrong token 403). POST refuses bodies over 3 MB, checks `X-Hub-Signature-256` over the raw bytes with the clinic's app secret (bad 401, unknown key 404), then calls `wa_ingest` and answers 200 for every signed notice so Meta never retries what was stored |
+| `wa-send` | on | As the signed-in member: `reply` (needs `inbox.reply`; the device's id makes a retry the same row), `resend`, `media_url` (streams media from Meta; nothing is stored; Meta keeps media 7 days), and for the Synapse team `test` (Meta's `hello_world` template) and `refresh_health` (quality, status, limit). Meta error 190 marks the connection `broken` / `token_expired`. Graph API version from the `GRAPH_VERSION` secret, default `v26.0` |
+| `team-enter` | `--no-verify-jwt` (no session yet) | The app's quiet "Synapse team" sign-in: `list_clinics`, `enter_clinic` with e-mail and passcode; five wrong passcodes lock the admin for 15 minutes; enters as the clinic's hidden `synapse_team` member. The app keeps that session in memory only |
+| `platform-admin` | on | New growth actions for the admin console: `list_team`, `set_system_admin` and `set_passcode` (platform owner only; bcrypt hash), `connect_whatsapp` (returns the receiving address and verify token once), `disconnect_whatsapp`, `whatsapp_status`, `get_app_config`, `set_app_config`. Every action goes to `platform_audit`; WhatsApp keys go straight to Vault and are never logged |
+
+**Cron jobs** (`pg_cron`, one job each for all clinics, created in M3):
+
+| Job | Schedule | What it does |
+| --- | --- | --- |
+| `growth-nightly` | `15 1 * * *` (01:15 UTC) | `growth_nightly()` in batches of 5,000 rows (at most 20 per step): clears `is_recent` on conversations and messages after 30 days, deletes `wa_raw_events` after 7 days, ends temporary tags that ran out and lead-stage tags on people who are no longer leads, folds tag history older than 12 months into monthly counts, recounts the 90-day counters, recomputes engagement and temperature, trims `pg_cron`'s own history |
+| `growth-tick` | `* * * * *` (every minute) | `growth_tick()`: a connection whose token runs out within 14 days gets `token_expiring`; an expired token makes it `broken` / `token_expired` |
+
+**Vault.** `platform_connect_whatsapp` stores each clinic's WhatsApp token, app secret and a new verify token with
+`vault.create_secret`; connecting again replaces the token and app secret, disconnecting deletes the secrets.
+Only `wa_connection_for_key` (for `wa-webhook`) and `wa_token_for` (for `wa-send`) read
+`vault.decrypted_secrets`, and both are revoked from `authenticated`. **Manual backups:** Vault secrets are
+encrypted with the project's root key. A backup restored into another project cannot decrypt them unless the root
+key comes too; after such a restore, reconnect each clinic's WhatsApp from the admin console.
+
+**Sync streams** (`powersync/sync-config.yaml`):
+
+- `clinic` stream: `tags`, `contact_tags`, `opportunities`, `engagement_settings`, `channel_connections` (no
+  secret in it) and the clinic's `app_config` row; `patient_flags` / `contact_flags` stay until every PC runs the
+  tags version.
+- `inbox` stream, only for members whose role holds `inbox.view`: `channel_identities`, `ad_touches`, and
+  `conversations` and `messages` `WHERE is_recent` (the last 30 days; older messages come online through
+  `messages_before`).
+- Global stream: the `app_config` row with `org_id IS NULL`.
+- **Lesson:** PowerSync reads JSON booleans as 1. A permission check in a stream compares
+  `r.permissions ->> 'inbox.view' = 1`; `= 'true'` matches nobody, silently (see §9).
+
+**WhatsApp usernames (BSUID).** Since the live trial (`research.md` §J.4), Meta may send a business-scoped user id
+(`from_user_id` / `contacts[].user_id`, like `EG.…`) and a username instead of the phone. Such a person is stored
+under that id with a lead that has no phone yet. Any notice that carries both the phone (`wa_id`) and the user id
+(statuses do) links the phone to the identity (`_wa_link_phone`) and matches the patient with that phone.
+`wa-send` sends to the phone when it is known, else to the BSUID in the `recipient` field. Known gap: a status that
+arrives before `wa_outbound_result` has stored Meta's id is dropped.
+
+**Function secrets.** `GRAPH_VERSION` (optional, default `v26.0`) for `wa-send`. The functions otherwise use the
+standard `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. No WhatsApp key is a function
+secret: they are in Vault.
+
+**Owner steps.** Deploy `powersync/sync-config.yaml` (PowerSync dashboard → Sync Streams → Validate → Deploy).
+Connect a clinic with the guide `docs/whatsapp-setup.md`.
+
+pgTAP: `supabase/tests/016_growth.test.sql` (receiving and deduplication, tenant isolation, leads and patients,
+engagement and temperature, tags).
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-23 | 016 | M1, M2, M2b, `growth_untag_row`, M3 (with both cron jobs), M4 and the admin lookup **applied** on dev. `wa-webhook`, `wa-send`, `team-enter` and `platform-admin` deployed; the Vault connect/disconnect cycle checked in a rolled-back test; `wa-webhook` checked live with a temporary connection (verify, signed notice stored as a lead, bad signature 401, unknown key 404; test rows and keys removed after). pgTAP `016_growth` 30/30 through `tool/pgtap_wrap.py`. Advisors: two FK indexes added (`…100400`) |
+| 2026-11-23 | 016 | Live trial with Meta's test number: receiving works in development mode; usernames arrive as a BSUID (`…100500`, `…100510`); reconnect keeps the address (`…100410`); a send heals the state (`…100520`); permission-gated streams fixed to `= 1` |
+| 2026-11-24 | 016 | `…100600` flags to tags, `…100700` temperature recompute on save, `…100710` reason for "do not message". All applied to dev (checked with `list_migrations` on 2026-11-24) |

@@ -46,6 +46,7 @@ class TemperatureSettingsScreen extends StatelessWidget {
             ),
             title: InboxStrings.termsTemperature.tr(),
             subtitle: InboxStrings.temperatureSettingsDesc.tr(),
+            help: InboxStrings.temperatureSettingsHelp.tr(),
           ),
           Expanded(
             child: !s.loaded

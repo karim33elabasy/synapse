@@ -325,4 +325,11 @@ abstract class InboxStrings {
   static const String whatsappChange = 'inbox.whatsapp.change';
   static const String whatsappSaved = 'inbox.whatsapp.saved';
   static const String boardAnswerSaved = 'inbox.board.answer_saved';
+  static const String settingsTitleHelp = 'inbox.settings.title_help';
+  static const String settingsTestToHelp = 'inbox.settings.test_to_help';
+  static const String settingsSavingReason = 'inbox.settings.saving_reason';
+  static const String temperatureSettingsHelp = 'inbox.temperature.settings_help';
+  static const String journeySubjectHelp = 'inbox.journey.subject_help';
+  static const String journeyLostReasonHelp = 'inbox.journey.lost_reason_help';
+  static const String personLinkSearchHelp = 'inbox.person.link_search_help';
 }

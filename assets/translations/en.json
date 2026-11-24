@@ -5793,7 +5793,8 @@
       "do_not_message_off": "Messages are allowed again",
       "do_not_message_on": "Messages to this person are stopped",
       "link_waiting": "Will link when online",
-      "came_ad_hidden": "From an ad"
+      "came_ad_hidden": "From an ad",
+      "link_search_help": "Finds a patient by name or phone. Pick the patient who is this person."
     },
     "whatsapp": {
       "title": "WhatsApp on this number",
@@ -5843,7 +5844,8 @@
       "invalid": "Enter a whole number from {} to {}",
       "saved": "Saved. Temperatures follow the new numbers",
       "hot_days": "Hot: replied in the last (days)",
-      "hot_days_desc": "A fast reply keeps a person hot for this many days."
+      "hot_days_desc": "A fast reply keeps a person hot for this many days.",
+      "settings_help": "Set the minutes and days that decide when a person is hot, warm or cold. Back to defaults puts the first numbers back."
     },
     "engagement": {
       "engaged": "Engaged",
@@ -5886,7 +5888,9 @@
       "lost_with": "Lost: {}",
       "first_enquiry": "First enquiry",
       "saved": "Journey saved",
-      "choose": "Choose…"
+      "choose": "Choose…",
+      "subject_help": "What the person came for, so the clinic can follow it until a booking.",
+      "lost_reason_help": "Kept on the journey, so the clinic can see why people stop."
     },
     "board": {
       "reply": "{} has waited {} for a reply",
@@ -5963,7 +5967,10 @@
       "refreshed": "Connection details refreshed",
       "test_to": "Send the test to",
       "test_to_hint": "A WhatsApp number, with the country code",
-      "team_only": "Shown to the Synapse team only."
+      "team_only": "Shown to the Synapse team only.",
+      "title_help": "The clinic's WhatsApp: whether it is connected, a test message, notices and the limits for replies.",
+      "test_to_help": "Use a phone you have with you, to see that the message arrives.",
+      "saving_reason": "Saving the last change…"
     },
     "keys": {
       "open_inbox": "Open the Inbox",
@@ -6081,6 +6088,17 @@
       "waiting_for_reply_why": "Their last message has no answer yet",
       "temperature_why": "Follows the temperature",
       "engagement_why": "Follows what the person does with our messages"
+    },
+    "help": {
+      "title": "Tags label people. Add a tag, change it, or archive it when it is no longer used.",
+      "search": "Finds a tag by its English or Arabic name.",
+      "saving": "Saving the last change…",
+      "name_en": "Needed. English screens show it, and Arabic screens too when there is no Arabic name.",
+      "name_ar": "Left empty, Arabic screens show the English name.",
+      "desc_en": "Says what the tag means. It shows when someone asks why a person has this tag.",
+      "desc_ar": "Left empty, Arabic screens show the English description.",
+      "sub_specialty": "A narrower field inside the specialty, shown next to it in the list.",
+      "days": "Counted from the day the tag is put on the person."
     }
   }
 }

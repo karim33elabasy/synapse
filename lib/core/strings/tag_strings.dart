@@ -93,4 +93,13 @@ abstract class TagStrings {
   static const String systemTemperatureWhy = 'tags.system.temperature_why';
   static const String systemEngagementWhy = 'tags.system.engagement_why';
   static const String filterHelp = 'tags.filter.help';
+  static const String titleHelp = 'tags.help.title';
+  static const String searchHelp = 'tags.help.search';
+  static const String savingReason = 'tags.help.saving';
+  static const String nameEnHelp = 'tags.help.name_en';
+  static const String nameArHelp = 'tags.help.name_ar';
+  static const String descEnHelp = 'tags.help.desc_en';
+  static const String descArHelp = 'tags.help.desc_ar';
+  static const String subSpecialtyHelp = 'tags.help.sub_specialty';
+  static const String daysHelp = 'tags.help.days';
 }

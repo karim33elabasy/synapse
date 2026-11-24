@@ -100,3 +100,15 @@ One line each: the idea, where it came from, and the slice or release it might j
 - Monthly salary split by branch in branch-filtered reports.
 - Friendly names for entities and actions in the activity log report.
 
+
+## From slice 016 (messages inbox, leads and tags)
+
+- Archive of messages to Cloudflare R2: messages older than 12 months move to storage instead of being kept in
+  the database (today `growth_nightly` only drops them from the devices after 30 days; research R12). Station 9.
+- Phone push notices for new messages: today each PC raises its own bell alert and Windows notice; a push sender
+  goes beside `InboxAlertsBridge` when the phone app exists (research R25). Station 9.
+- WhatsApp Coexistence (the clinic's number on the Business app and the API together, so manual sends come from
+  the clinic's own number and their answers reach the Inbox): needs a Tech Provider or a partner, so it waits for
+  the company's registration with Meta (research table A, spec "Coexistence is tried, not relied on").
+- "Connect in one click" for a clinic's WhatsApp (Embedded Signup) after the company's registration; today the
+  Synapse team connects each clinic by hand with `docs/whatsapp-setup.md`.

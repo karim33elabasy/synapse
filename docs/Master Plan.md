@@ -47,13 +47,13 @@ Two sets of rules govern every feature: how we build, and what the receptionist 
 **How we build**
 
 1. **Simple first.** One database, one backend (Supabase), one Flutter codebase. No microservices, no message brokers, no custom servers.
-2. **Offline-first.** The app reads and writes a local database; the server confirms and shares. No screen in Phase 1 may need the internet to do its daily job.
+2. **Offline-first.** The app reads and writes a local database; the server confirms and shares. No screen in Phase 1 may need the internet to do its daily job. Sending a message to a patient is an allowed online exception (constitution 1.4.0, II).
 3. **Near-zero running cost.** Free tiers while building and piloting; a small fixed bill only once clinics pay (section 3).
 4. **Money is never edited.** Invoices, payments, expenses and payouts are insert-only. A mistake is fixed by a reversing entry with a written reason.
 5. **Generic core, vertical presets.** Core tables speak of contacts, items and events. A clinic is a preset (labels, specialties, services, starter journeys); academies and medical sales become new presets, not new code.
 6. **Clean architecture, feature first.** Three layers per feature (domain, data, presentation), one use-case class per action, built as runnable vertical slices: every spec ends with a screen that works in the app (`docs/ARCHITECTURE.md`).
 7. **The database is the source of truth.** Rules that must never break (tenant isolation, permissions, totals, consent, dedupe) live in Postgres constraints, RLS and functions, not only in Flutter.
-8. **Consent beats everything.** Opt-out and quiet hours are checked at send time, every time.
+8. **"Do not message" beats everything.** The default is to send: a number with no recorded permission is a warning shown to the person who builds the flow, never a block. A person marked "do not message", or who wrote "stop", receives no system message; this, and quiet hours, are checked when a message is queued and again when it is sent (constitution 1.4.0, XII).
 9. **Safe by default.** Anything risky starts as a draft, needs a reason, or needs approval.
 10. **MVP discipline.** Build what the two pilot clinics need; every "later" idea goes to a backlog file, not into the code.
 
@@ -723,7 +723,7 @@ A journey is a small program stored as JSON: one trigger, a graph of steps, a go
 | Segment entry | Contact now matches "score above 50 and no visit in 90 days" (checked nightly) | Phase 2 |
 | Tag removed, webhook or API | Lead form on a website | Phase 2 |
 
-Every trigger also has **entry filters** (must have or must not have tags, attributes, channel consent) and a **re-entry policy**: never, after N days, or always.
+Every trigger also has **entry filters** (must have or must not have tags, attributes, a usable channel) and a **re-entry policy**: never, after N days, or always.
 
 ### 8.2 Step types
 
@@ -746,7 +746,7 @@ The **goal** is not a step: it is watched at every moment. When the goal event h
 - **Goal:** event type + filters, and an optional deadline (count as converted only within 30 days).
 - **Send window:** allowed hours and days in the org's timezone (for example 10:00 to 20:00, not Friday before 14:00). A message due outside the window waits for the next opening.
 - **Frequency cap:** at most N messages per contact per X days across all journeys; the org-level cap always wins.
-- **Exit rules:** leave when a tag is added (for example `do_not_contact`, `deceased`), when all channels are opted out, or after a maximum duration.
+- **Exit rules:** leave when a tag is added (for example `deceased`), when the person is marked "do not message" or wrote "stop" on every channel, or after a maximum duration.
 - **Priority:** when two journeys want to send on the same day, the higher priority sends and the other waits.
 - **Test mode:** sends only to listed staff numbers and shows each step's result immediately (waits are shortened to 1 minute).
 
@@ -756,7 +756,7 @@ The **goal** is not a step: it is watched at every moment. When the goal event h
 - Tags: has, has not, has any of, has all of.
 - Events: happened or not, how many times, within the last X days, with filters.
 - Messages in this journey: previous message delivered, read, clicked, replied, failed.
-- Channel: has a valid, opted-in WhatsApp / email / push.
+- Channel: has a valid WhatsApp / email / push that is not marked "do not message". Recorded permission can be a condition, but it is never required to send (constitution 1.4.0, XII).
 - Operators: equals, not equals, greater, less, in list, contains, is empty, within days. Groups combine with AND / OR.
 
 ### 8.5 How a journey is stored
@@ -764,7 +764,7 @@ The **goal** is not a step: it is watched at every moment. When the goal event h
 ```json
 {
   "trigger": { "type": "tag_added", "tag_key": "fracture_hand",
-               "filters": { "all": [ { "field": "channel.whatsapp", "op": "opted_in" } ] } },
+               "filters": { "all": [ { "field": "channel.whatsapp", "op": "can_message" } ] } },
   "settings": { "goal": { "event": "appointment_booked", "where": { "department": "physio" } },
                 "re_entry": { "policy": "after_days", "days": 90 },
                 "send_window": { "start": "10:00", "end": "20:00", "days": [0,1,2,3,4,6] },
@@ -855,7 +855,7 @@ These are the system event types seeded for every clinic. Any of them can be a t
 | No-show risk | `appointment_no_show` | 2 or more in 180 days | Add `no_show_risk` (reminders send an extra message) |
 | Engagement score | Click, reply, page view, form | Always | +10, +15, +5, +30 points |
 | Hot lead | Score threshold crossed | Score ≥ 50 | Add `hot_lead` |
-| Opt-out | `keyword_received` STOP or opt-out link | Always | Set consent to opted out, add `do_not_contact`, exit all journeys |
+| Opt-out | `keyword_received` STOP or opt-out link | Always | Mark the person "do not message", exit all journeys |
 | Unhappy patient | Rating reply | 1 to 3 | Add `unhappy`, exit promotions group, create owner task |
 | Bad number | `message_failed` | 2 hard failures | Mark channel invalid, create task "update phone" |
 | Source | `contact_created` | Source = ad or landing page | Add `from_ad` or `from_page` |
@@ -871,7 +871,7 @@ Each case below has a fixed answer built into the schema or the engine, so the m
 | --- | --- | --- |
 | Same tag added twice, or the event arrives twice | One enrollment only; events dedupe on `idempotency_key` | Partial unique index on enrollments; unique key on events |
 | Contact already in the same journey | Ignored, or re-entered per the re-entry policy after exit | `handle_event()` |
-| Contact opts out (replies STOP, link, or reception toggle) | Channel set to opted out; queued messages on that channel become `skipped`; enrollments with no usable channel exit `opted_out` | Checked at queue time and again at dispatch |
+| Contact opts out (replies STOP, link, or reception marks "do not message") | Channel marked "do not message"; queued messages on that channel become `skipped`; enrollments with no usable channel exit `opted_out` | Checked at queue time and again at dispatch |
 | Contact books before the journey ends | Exits immediately with `goal_reached`; queued messages canceled | Goal check on every event |
 | Message due at night or on a blocked day | Waits for the next send window | Dispatch and wait steps |
 | Too many messages from several journeys | Frequency cap delays or skips by priority | Dispatch |
@@ -891,9 +891,9 @@ Each case below has a fixed answer built into the schema or the engine, so the m
 | Medical privacy in message text | Templates never include the diagnosis by default; preview warns when a sensitive variable is used | Template editor |
 | One tenant sees another's data | RLS on every table; service-role code always filters `org_id`; a test suite checks isolation | Database |
 
-**Legal note for the meeting:** health data used for marketing needs explicit consent, recorded with time and source. Egypt's Personal Data Protection Law (No. 151 of 2020) and Gulf laws apply. The `contact_channels.consent_*` columns are the proof; never send to `unknown` consent on marketing templates.
+**Legal note for the meeting:** Egypt's Personal Data Protection Law (No. 151 of 2020) and Gulf laws apply. Where a patient gives permission it is recorded with time and source, and that record is the proof. By the owner's decision of 23 Nov 2026 (constitution 1.4.0, XII) the default is to send: unknown permission is a warning to the person who builds the flow, not a block. "Do not message" and "stop" are always respected. The legal review in section 15 stays open.
 
-**Shared phone numbers.** Because family members often share one number, the engine treats the phone as the unit for sending: an opt-out silences every contact on that number, the frequency cap counts messages per number, two journeys never message the same number in the same hour, and every message names the patient it is about ("for Omar's appointment").
+**Shared phone numbers.** Because family members often share one number, the engine treats the phone as the unit for sending: "do not message" or "stop" silences every contact on that number, the frequency cap counts messages per number, two journeys never message the same number in the same hour, and every message names the patient it is about ("for Omar's appointment").
 
 **Reception is part of the loop.** Journey steps can create tasks that appear in the reception colleague (section 7.2), and offline events from reception trigger journeys when they reach the server; a reminder whose moment has already passed is skipped, not sent late.
 
@@ -922,7 +922,7 @@ WhatsApp through Meta's Cloud API, connected directly, is the channel from the f
 
 **Before building 2A, confirm with Meta's current policies** which health-related messages are allowed as marketing templates and which must be utility templates. This decides how the funnel library in section 8.9 is worded.
 
-**Consent first.** A QR code at reception ("Scan to get your reminders and offers on WhatsApp") makes the patient send the first message. That message is the recorded proof of consent and links the number to the patient's file.
+**Permission when we can get it.** A QR code at reception ("Scan to get your reminders and offers on WhatsApp") makes the patient send the first message. That message is recorded as permission and links the number to the patient's file. It helps, but it is not required to send: the default is to send, and only "do not message" or "stop" blocks (constitution 1.4.0, XII).
 
 **Template variables (fixed list at first):** `{{first_name}}`, `{{full_name}}`, `{{clinic_name}}`, `{{branch_name}}`, `{{doctor_name}}`, `{{appointment_time}}`, `{{booking_link}}`, `{{unsubscribe_link}}`. Each has a fallback value when empty.
 
