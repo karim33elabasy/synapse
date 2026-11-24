@@ -1508,7 +1508,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 
 **Phase 5 (US4, methods, fallbacks and safety).**
 
-- `20261220100370_engine_safety.sql` (written 2026-11-24, **not applied**; adds two columns, two triggers and two
+- `20261220100370_engine_safety.sql` (written and applied to dev 2026-11-24, pgTAP 017 71/71, 016 30/30; adds two columns, two triggers and two
   functions; no drop, delete or truncate; the whole file ran on dev in a transaction ended by a forced raise, all
   five anchor patches applied): `messages.flow_id` and `flow_tasks.flow_id` (fk `flows`; trigger
   `_engine_flow_id_trigger` fills them from `run_id` on insert, backfilled) so reception's lines name the flow;
