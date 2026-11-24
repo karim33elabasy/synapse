@@ -61,4 +61,11 @@ abstract class GalleryStrings {
   static const String selected = 'gallery.selected';
   static const String unknownNumber = 'gallery.unknown_number';
   static const String paneWidth = 'gallery.pane_width';
+  static const String engine = 'gallery.engine';
+  static const String stepCard = 'gallery.step_card';
+  static const String conditionBuilder = 'gallery.condition_builder';
+  static const String coachPanel = 'gallery.coach_panel';
+  static const String stepFunnel = 'gallery.step_funnel';
+  static const String ratingCard = 'gallery.rating_card';
+  static const String templateStatus = 'gallery.template_status';
 }

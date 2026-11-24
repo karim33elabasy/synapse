@@ -32,6 +32,7 @@ import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
 import 'package:synapse/core/db/cols/subscriptions_cols.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
+import 'package:synapse/core/db/engine_schema.dart';
 import 'package:synapse/core/db/tables.dart';
 
 const List<Column> _stamps = <Column>[
@@ -87,6 +88,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(ContactsCols.temperature),
       Column.text(ContactsCols.temperatureAt),
       Column.integer(ContactsCols.doNotMessage),
+      Column.integer(ContactsCols.liveFlows),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -1223,6 +1225,7 @@ const Schema appSchema = Schema(<Table>[
     ],
   ),
   ...doctorPayTables,
+  ...engineTables,
   // Growth engine (specs/016).
   Table(Tables.channelConnections, <Column>[
     Column.text(ChannelConnectionsCols.channel),
@@ -1238,6 +1241,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(ChannelConnectionsCols.freeWindowHours),
     Column.integer(ChannelConnectionsCols.replyLimitMinutes),
     Column.integer(ChannelConnectionsCols.manualDailyLimit),
+    Column.integer(ChannelConnectionsCols.wabaStatusFields),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
@@ -1269,6 +1273,7 @@ const Schema appSchema = Schema(<Table>[
       Column.integer(ChannelIdentitiesCols.medianReplySecs),
       Column.integer(ChannelIdentitiesCols.readsKnown),
       Column.text(ChannelIdentitiesCols.engagement),
+      Column.text(ChannelIdentitiesCols.marketingHeldUntil),
       Column.text(CommonCols.createdAt),
       Column.text(CommonCols.updatedAt),
       Column.text(CommonCols.deletedAt),
@@ -1321,6 +1326,17 @@ const Schema appSchema = Schema(<Table>[
       Column.text(ConversationsCols.rating),
       Column.text(ConversationsCols.ratingSource),
       Column.text(ConversationsCols.ratingAt),
+      Column.text(ConversationsCols.aiItemId),
+      Column.text(ConversationsCols.aiServiceKey),
+      Column.integer(ConversationsCols.aiConcerns),
+      Column.integer(ConversationsCols.aiScore),
+      Column.text(ConversationsCols.aiConfidence),
+      Column.text(ConversationsCols.aiReason),
+      Column.integer(ConversationsCols.ratingChecked),
+      Column.text(ConversationsCols.ratedUptoAt),
+      Column.integer(ConversationsCols.newSinceRating),
+      Column.integer(ConversationsCols.needsRating),
+      Column.integer(ConversationsCols.ratingPriority),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -1353,6 +1369,15 @@ const Schema appSchema = Schema(<Table>[
       Column.text(MessagesCols.senderMemberId),
       Column.text(MessagesCols.occurredAt),
       Column.text(MessagesCols.contactId),
+      Column.text(MessagesCols.templateId),
+      Column.text(MessagesCols.runId),
+      Column.text(MessagesCols.sendId),
+      Column.text(MessagesCols.replyPayload),
+      Column.text(MessagesCols.contextProviderId),
+      Column.text(MessagesCols.pricingCategory),
+      Column.integer(MessagesCols.billable),
+      Column.integer(MessagesCols.costUsdMicro),
+      Column.integer(MessagesCols.costConfirmed),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -1445,6 +1470,9 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(EngagementSettingsCols.readsNoReplyAfter),
     Column.integer(EngagementSettingsCols.doesNotReadAfter),
     Column.integer(EngagementSettingsCols.coldAfterDays),
+    Column.integer(EngagementSettingsCols.intentWeight),
+    Column.integer(EngagementSettingsCols.hotMin),
+    Column.integer(EngagementSettingsCols.warmMin),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,

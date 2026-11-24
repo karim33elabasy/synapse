@@ -72,4 +72,7 @@ abstract class AppSizes {
   /// The tag picker card.
   static const double tagPickerWidth = 360;
   static const double tagPickerListMax = 320;
+
+  /// The coach beside the flow editor at 1366 and up (specs/017 ui-contract.md).
+  static const double coachPanel = 360;
 }

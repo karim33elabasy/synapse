@@ -32,3 +32,5 @@ reports.view
 inbox.view
 inbox.reply
 tags.manage
+automation.view
+automation.manage

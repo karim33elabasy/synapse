@@ -315,8 +315,17 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.engagementSettings:
       case Tables.conversations:
       case Tables.channelConnections:
+      case Tables.messagingSettings:
+      case Tables.messageTemplates:
+      case Tables.flows:
+      case Tables.flowVersions:
+      case Tables.flowSteps:
+      case Tables.rules:
+      case Tables.flowTasks:
         // Growth tables (specs/016): merge_row takes only the columns the contract lets devices write
-        // (conversations: unread_count; channel connections: their two limits).
+        // (conversations: unread_count; channel connections: their two limits). Engine tables (specs/017):
+        // automation.manage; a flow task only its outcome (inbox.reply). A flow or rule set active is checked by the
+        // server when it arrives; a refusal comes back as activation_problem on the row.
         if (e.op == UpdateType.delete) {
           // Catalog and doctor rows are never removed by sync; "turn off" is a mark.
           throw const ChangeNotSendable('delete_not_allowed');
@@ -455,6 +464,10 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.adTouches:
       case Tables.appConfig:
       case Tables.reviewFlags:
+      case Tables.flowRuns:
+      case Tables.flowStepStats:
+      case Tables.priceTable:
+      case Tables.presets:
         // Made on the server; the PC never sends it.
         throw const ChangeNotSendable('server_only');
       default:
@@ -470,6 +483,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     'follow_up',
     'weekdays',
     'plan',
+    'buttons',
+    'variable_fallbacks',
+    'goal_conditions',
+    'condition',
+    'conditions',
+    'actions',
   };
   static const Set<String> _booleanColumns = <String>{
     'is_active',
@@ -482,6 +501,8 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     'desk',
     'deduct_external',
     'show_statement',
+    'reply_stops',
+    'engine_paused',
   };
 
   /// The data `merge_row` receives: JSON columns decoded, booleans sent as true/false. A value that

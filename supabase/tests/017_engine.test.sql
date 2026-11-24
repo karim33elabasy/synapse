@@ -1,0 +1,399 @@
+-- specs/017 server contract, tests (few, by the owner's instruction): 1 rules, 2 runs, 3 guards, 4 AI (columns and
+-- settings of M1; extended by T053 with M6), 5 isolation. Written against M1-M3; T041 and T053 extend it.
+-- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). The coach cases of group 3 are the same as
+-- test/features/automation/flow_checks_test.dart (constitution IV).
+begin;
+select plan(58);
+
+create temp table fx (k text primary key, v uuid);
+grant all on fx to public;
+
+insert into auth.users (id, email) values
+  ('a1700000-0000-4000-8000-00000000000a', 'e17.a@staff.synapse.invalid'),
+  ('b1700000-0000-4000-8000-00000000000b', 'e17.b@staff.synapse.invalid');
+
+set local request.jwt.claims to '{"role":"service_role"}';
+insert into fx select 'orgA', public.create_clinic('Engine A', '[{"name":"Main","code":"EA"}]'::jsonb,
+  'a1700000-0000-4000-8000-00000000000a', 'Owner A', 'e17.a');
+insert into fx select 'orgB', public.create_clinic('Engine B', '[{"name":"Main","code":"EB"}]'::jsonb,
+  'b1700000-0000-4000-8000-00000000000b', 'Owner B', 'e17.b');
+reset request.jwt.claims;
+
+-- Quiet hours off and generous limits unless a test says otherwise; Egypt prices.
+update public.messaging_settings set quiet_from = 0, quiet_to = 0, weekly_cap = 50, weekly_marketing_cap = 50
+ where org_id in (select v from fx where k in ('orgA', 'orgB'));
+update public.organizations set settings = coalesce(settings, '{}'::jsonb) || '{"country":"EG"}'::jsonb, timezone = 'Africa/Cairo'
+ where id in (select v from fx where k in ('orgA', 'orgB'));
+insert into fx values ('connA', gen_random_uuid()), ('connB', gen_random_uuid());
+insert into public.channel_connections (id, org_id, phone_number_id, status)
+select (select v from fx where k = 'connA'), v, 'PN-A17', 'connected' from fx where k = 'orgA';
+insert into public.channel_connections (id, org_id, phone_number_id, status)
+select (select v from fx where k = 'connB'), v, 'PN-B17', 'connected' from fx where k = 'orgB';
+
+create function pg_temp.v(p_k text) returns uuid language sql as $$ select v from fx where k = p_k $$;
+create function pg_temp.org() returns uuid language sql as $$ select pg_temp.v('orgA') $$;
+
+-- A person of clinic A with a confirmed WhatsApp identity and a conversation.
+create function pg_temp.person(p_k text, p_phone text) returns uuid language plpgsql as $$
+declare v_c uuid := gen_random_uuid(); v_i uuid := gen_random_uuid();
+begin
+  insert into public.contacts (id, org_id, code, full_name, phone_e164) values (v_c, pg_temp.org(), 'E17-' || p_k, 'Person ' || p_k, p_phone);
+  insert into public.channel_identities (id, org_id, channel, address, contact_id, wa_state) values (v_i, pg_temp.org(), 'whatsapp', p_phone, v_c, 'confirmed');
+  insert into public.conversations (id, org_id, identity_id, contact_id, connection_id) values (gen_random_uuid(), pg_temp.org(), v_i, v_c, pg_temp.v('connA'));
+  insert into fx values (p_k, v_c);
+  return v_c;
+end $$;
+
+create function pg_temp.template(p_k text, p_category text, p_status text, p_kind text default 'template', p_body text default 'Hello {{patient_name}}')
+returns uuid language plpgsql as $$
+declare v uuid := gen_random_uuid();
+begin
+  insert into public.message_templates (id, org_id, key, kind, category, status, body, variable_fallbacks, buttons)
+  values (v, pg_temp.org(), p_k, p_kind, case when p_kind = 'template' then p_category end, p_status, p_body,
+          '{"patient_name": "there"}'::jsonb, '[{"type":"quick_reply","key":"book","text":"Book"}]'::jsonb);
+  insert into fx values ('t_' || p_k, v);
+  return v;
+end $$;
+
+-- A flow made through save_flow_version, then switched on (the activation trigger runs the blocking checks).
+create function pg_temp.flow(p_k text, p_kind text, p_priority int, p_steps jsonb, p_goal text default null, p_on boolean default true)
+returns uuid language plpgsql as $$
+declare v uuid := gen_random_uuid();
+begin
+  insert into public.flows (id, org_id, key, kind, priority, goal_event) values (v, pg_temp.org(), p_k, p_kind, p_priority, p_goal);
+  perform public.save_flow_version(v, p_steps, null);
+  if p_on then update public.flows set state = 'active' where id = v; end if;
+  insert into fx values ('f_' || p_k, v);
+  return v;
+end $$;
+
+create function pg_temp.tag(p_k text) returns uuid language plpgsql as $$
+declare v uuid := gen_random_uuid();
+begin
+  insert into public.tags (id, org_id, key, name_en) values (v, pg_temp.org(), p_k, p_k);
+  insert into fx values ('tag_' || p_k, v);
+  return v;
+end $$;
+
+create function pg_temp.rule(p_k text, p_event text, p_priority int, p_actions jsonb, p_conditions jsonb default '{"all": []}')
+returns uuid language plpgsql as $$
+declare v uuid := gen_random_uuid();
+begin
+  insert into public.rules (id, org_id, key, event_key, priority, actions, conditions, state)
+  values (v, pg_temp.org(), p_k, p_event, p_priority, p_actions, p_conditions, 'active');
+  insert into fx values ('r_' || p_k, v);
+  return v;
+end $$;
+
+create function pg_temp.event(p_contact uuid, p_type text, p_at timestamptz default now()) returns void language sql as $$
+  insert into public.events (id, org_id, contact_id, event_type_key, occurred_at, data, source)
+  values (gen_random_uuid(), pg_temp.org(), p_contact, p_type, p_at, '{}'::jsonb, 'server')
+$$;
+create function pg_temp.run(p_flow text, p_person text) returns public.flow_runs language sql as $$
+  select * from public.flow_runs where flow_id = pg_temp.v('f_' || p_flow) and contact_id = pg_temp.v(p_person)
+  order by (status in ('active', 'waiting')) desc, entered_at desc limit 1
+$$;
+create function pg_temp.tick() returns void language sql as $$
+  select public.engine_process_queue(500, pg_temp.org()); select public.engine_advance(1000, pg_temp.org());
+$$;
+
+select pg_temp.template('remind', 'utility', 'approved');
+select pg_temp.template('promo', 'marketing', 'approved');
+select pg_temp.template('later', 'utility', 'draft');
+select pg_temp.tag(x) from unnest(array['t1', 't2', 't3', 't4', 't5', 'yes', 'lead']) x;
+
+-- (1) Rules.
+select pg_temp.flow('race', 'sales', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'wa_auto', 'template_id', pg_temp.v('t_remind'), 'next_key', 'w1'),
+  jsonb_build_object('step_key', 'w1', 'kind', 'wait', 'wait_kind', 'duration', 'wait_minutes', 600, 'next_key', 'e1'),
+  jsonb_build_object('step_key', 'e1', 'kind', 'end')), 'appointment_booked');
+select pg_temp.rule('lead_race', 'lead_created', 5,
+  jsonb_build_array(jsonb_build_object('type', 'enter_flow', 'flow_id', pg_temp.v('f_race')),
+                    jsonb_build_object('type', 'tag', 'tag_id', pg_temp.v('tag_lead'))));
+select pg_temp.person('p1', '+201000017001');
+select pg_temp.event(pg_temp.v('p1'), 'lead_created');
+select pg_temp.tick();
+select is((select count(*)::int from public.flow_runs where contact_id = pg_temp.v('p1')), 1, '1.1 an event enters the flow');
+select pg_temp.event(pg_temp.v('p1'), 'lead_created');
+select pg_temp.tick();
+select is((select count(*)::int from public.flow_runs where contact_id = pg_temp.v('p1')), 1, '1.2 the same event again enters once');
+select ok(exists (select 1 from public.contact_tags where contact_id = pg_temp.v('p1') and tag_id = pg_temp.v('tag_lead')),
+  '1.3 the rule''s second action ran');
+select pg_temp.rule('only_t5', 'lead_created', 4, jsonb_build_array(jsonb_build_object('type', 'tag', 'tag_id', pg_temp.v('tag_t1'))),
+  jsonb_build_object('all', jsonb_build_array(jsonb_build_object('field', 'tags', 'op', 'has_any', 'value', jsonb_build_array(pg_temp.v('tag_t5'))))));
+select pg_temp.person('p2', '+201000017002');
+select pg_temp.event(pg_temp.v('p2'), 'lead_created');
+select pg_temp.tick();
+select ok(not exists (select 1 from public.contact_tags where contact_id = pg_temp.v('p2') and tag_id = pg_temp.v('tag_t1')),
+  '1.4 a false condition does not fire');
+select ok((select min(f.id) filter (where f.rule_id = pg_temp.v('r_lead_race')) < min(f.id) filter (where f.rule_id = pg_temp.v('r_only_t5'))
+             or not exists (select 1 from public.rule_fires x where x.rule_id = pg_temp.v('r_only_t5') and x.contact_id = pg_temp.v('p2'))
+           from public.rule_fires f where f.contact_id = pg_temp.v('p2')),
+  '1.5 rules run in priority order');
+-- A chain of tag rules: t1 -> t2 -> t3 -> t4 -> t5; the fourth level is never reached.
+select pg_temp.rule('c1', 'tag_added', 5, jsonb_build_array(jsonb_build_object('type', 'tag', 'tag_id', pg_temp.v('tag_t2'))),
+  jsonb_build_object('all', jsonb_build_array(jsonb_build_object('field', 'event_tag', 'op', 'in', 'value', jsonb_build_array(pg_temp.v('tag_t1'))))));
+select pg_temp.rule('c2', 'tag_added', 5, jsonb_build_array(jsonb_build_object('type', 'tag', 'tag_id', pg_temp.v('tag_t3'))),
+  jsonb_build_object('all', jsonb_build_array(jsonb_build_object('field', 'event_tag', 'op', 'in', 'value', jsonb_build_array(pg_temp.v('tag_t2'))))));
+select pg_temp.rule('c3', 'tag_added', 5, jsonb_build_array(jsonb_build_object('type', 'tag', 'tag_id', pg_temp.v('tag_t4'))),
+  jsonb_build_object('all', jsonb_build_array(jsonb_build_object('field', 'event_tag', 'op', 'in', 'value', jsonb_build_array(pg_temp.v('tag_t3'))))));
+select pg_temp.rule('c4', 'tag_added', 5, jsonb_build_array(jsonb_build_object('type', 'tag', 'tag_id', pg_temp.v('tag_t5'))),
+  jsonb_build_object('all', jsonb_build_array(jsonb_build_object('field', 'event_tag', 'op', 'in', 'value', jsonb_build_array(pg_temp.v('tag_t4'))))));
+select pg_temp.person('p3', '+201000017003');
+select public._tag(pg_temp.org(), pg_temp.v('p3'), pg_temp.v('tag_t1'), 'member', 'test', null, null);
+select pg_temp.tick(); select pg_temp.tick(); select pg_temp.tick(); select pg_temp.tick();
+select ok(exists (select 1 from public.contact_tags where contact_id = pg_temp.v('p3') and tag_id = pg_temp.v('tag_t4'))
+          and not exists (select 1 from public.contact_tags where contact_id = pg_temp.v('p3') and tag_id = pg_temp.v('tag_t5')),
+  '1.6 a chain stops at three levels');
+select ok(exists (select 1 from public.engine_queue where contact_id = pg_temp.v('p3') and result = 'depth_limit'),
+  '1.7 the fourth level is recorded as depth_limit');
+select ok(exists (select 1 from public.rule_fires where contact_id = pg_temp.v('p3') and skipped_reason = 'self_trigger'),
+  '1.8 a rule does not fire on its own event');
+select pg_temp.person('p4', '+201000017004');
+select pg_temp.event(pg_temp.v('p4'), 'lead_created', now() - interval '5 days');
+select pg_temp.tick();
+select is((select count(*)::int from public.flow_runs where contact_id = pg_temp.v('p4')), 0,
+  '1.9 an offline event whose moment passed is not acted on');
+
+-- (2) Runs.
+select is((select status || ':' || coalesce(waiting_for, '') from pg_temp.run('race', 'p1')) ~ '^waiting:send:', true,
+  '2.1 the first step is a message: the run waits for its send');
+select is((select state from public.flow_sends where run_id = (pg_temp.run('race', 'p1')).id), 'queued',
+  '2.2 the automatic send is queued for flow-send');
+select is((public.engine_send_result((select id from public.flow_sends where run_id = (pg_temp.run('race', 'p1')).id), 'wamid.E1', null, null)) ->> 'result',
+  'sent', '2.3 a send result stores the message');
+select is((public.engine_send_result((select id from public.flow_sends where run_id = (pg_temp.run('race', 'p1')).id), 'wamid.E1', null, null)) ->> 'result',
+  'ignored', '2.4 the same result twice is ignored (nothing sent twice)');
+select is((select count(*)::int from public.messages where send_id is not null and provider_id = 'wamid.E1'), 1, '2.5 one message row');
+select pg_temp.tick();
+select is((select waiting_for from pg_temp.run('race', 'p1')), 'time', '2.6 then the run waits on the wait step');
+update public.flow_runs set next_at = now() - interval '1 second' where id = (pg_temp.run('race', 'p1')).id;
+select pg_temp.tick();
+select is((select status || '/' || end_reason from pg_temp.run('race', 'p1')), 'ended/end', '2.7 after the wait it reaches the end');
+
+-- Branch on a button: message with a quick reply, wait for the reply, branch on the button.
+select pg_temp.flow('btn', 'care', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'wa_auto', 'template_id', pg_temp.v('t_remind'), 'next_key', 'w1'),
+  jsonb_build_object('step_key', 'w1', 'kind', 'wait', 'wait_kind', 'until_event', 'wait_event', 'replied', 'wait_max_minutes', 600, 'next_key', 'b1'),
+  jsonb_build_object('step_key', 'b1', 'kind', 'branch', 'condition',
+    jsonb_build_object('all', jsonb_build_array(jsonb_build_object('field', 'button', 'op', 'is', 'value', jsonb_build_array('book')))),
+    'next_key', 'tg', 'else_key', 'e1'),
+  jsonb_build_object('step_key', 'tg', 'kind', 'tag', 'tag_id', pg_temp.v('tag_yes'), 'next_key', 'e1'),
+  jsonb_build_object('step_key', 'e1', 'kind', 'end')));
+select pg_temp.person('p5', '+201000017005');
+select public.engine_enter(pg_temp.v('f_btn'), pg_temp.v('p5'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select public.engine_send_result((select id from public.flow_sends where run_id = (pg_temp.run('btn', 'p5')).id), 'wamid.E5', null, null);
+select pg_temp.tick();
+insert into public.messages (id, org_id, conversation_id, direction, kind, body, sent_via, state, occurred_at, reply_payload)
+select gen_random_uuid(), pg_temp.org(), cv.id, 'in', 'button', 'Book', 'api', 'received', now(), 'run:' || (pg_temp.run('btn', 'p5')).id || ':book'
+  from public.conversations cv where cv.contact_id = pg_temp.v('p5');
+select public.engine_on_reply(cv.id, m.id) from public.conversations cv join public.messages m on m.conversation_id = cv.id
+ where cv.contact_id = pg_temp.v('p5') and m.direction = 'in';
+select pg_temp.tick();
+select isnt((select status from pg_temp.run('btn', 'p5')), 'handed_over', '2.8 a button press never hands over');
+select ok(exists (select 1 from public.contact_tags where contact_id = pg_temp.v('p5') and tag_id = pg_temp.v('tag_yes')),
+  '2.9 the button routes the branch');
+-- Free text, and "talk to someone", hand over a "reply stops it" run that is not waiting for a reply.
+select pg_temp.person('p6', '+201000017006');
+select public.engine_enter(pg_temp.v('f_race'), pg_temp.v('p6'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+insert into public.messages (id, org_id, conversation_id, direction, kind, body, sent_via, state, occurred_at)
+select gen_random_uuid(), pg_temp.org(), cv.id, 'in', 'text', 'Can I come tomorrow?', 'api', 'received', now()
+  from public.conversations cv where cv.contact_id = pg_temp.v('p6');
+select public.engine_on_reply(cv.id, m.id) from public.conversations cv join public.messages m on m.conversation_id = cv.id
+ where cv.contact_id = pg_temp.v('p6') and m.direction = 'in';
+select is((select status from pg_temp.run('race', 'p6')), 'handed_over', '2.10 free text hands the person to reception');
+-- The goal ends the run from any step.
+select pg_temp.person('p7', '+201000017007');
+select public.engine_enter(pg_temp.v('f_race'), pg_temp.v('p7'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select pg_temp.event(pg_temp.v('p7'), 'appointment_booked');
+select pg_temp.tick();
+select is((select status from pg_temp.run('race', 'p7')), 'goal', '2.11 a booking ends the flow at the goal');
+-- A new version leaves live runs on the old one.
+select pg_temp.person('p8', '+201000017008');
+select public.engine_enter(pg_temp.v('f_race'), pg_temp.v('p8'), 'member', null, '{}'::jsonb, false);
+insert into fx select 'race_v1', current_version_id from public.flows where id = pg_temp.v('f_race');
+select public.save_flow_version(pg_temp.v('f_race'), jsonb_build_array(jsonb_build_object('step_key', 'e1', 'kind', 'end')), 'v2');
+update public.flows set updated_at = now() where id = pg_temp.v('f_race');
+select isnt((select current_version_id from public.flows where id = pg_temp.v('f_race')), pg_temp.v('race_v1'), '2.12 the new version is published');
+select is((select version_id from pg_temp.run('race', 'p8')), pg_temp.v('race_v1'), '2.13 a person inside stays on the version they entered');
+-- Care before sales; same kind: higher priority replaces, a tie keeps the earlier run.
+select pg_temp.flow('care1', 'care', 5, jsonb_build_array(jsonb_build_object('step_key', 'w', 'kind', 'wait', 'wait_kind', 'duration', 'wait_minutes', 600)));
+select pg_temp.flow('sales5', 'sales', 5, jsonb_build_array(jsonb_build_object('step_key', 'w', 'kind', 'wait', 'wait_kind', 'duration', 'wait_minutes', 600)));
+select pg_temp.flow('sales7', 'sales', 7, jsonb_build_array(jsonb_build_object('step_key', 'w', 'kind', 'wait', 'wait_kind', 'duration', 'wait_minutes', 600)));
+select pg_temp.flow('sales7b', 'sales', 7, jsonb_build_array(jsonb_build_object('step_key', 'w', 'kind', 'wait', 'wait_kind', 'duration', 'wait_minutes', 600)));
+select pg_temp.person('p9', '+201000017009');
+select public.engine_enter(pg_temp.v('f_care1'), pg_temp.v('p9'), 'member', null, '{}'::jsonb, false);
+select is((public.engine_enter(pg_temp.v('f_sales5'), pg_temp.v('p9'), 'member', null, '{}'::jsonb, false)) ->> 'reason', 'care_first',
+  '2.14 a live care run blocks a sales entry');
+select pg_temp.person('p10', '+201000017010');
+select public.engine_enter(pg_temp.v('f_sales5'), pg_temp.v('p10'), 'member', null, '{}'::jsonb, false);
+select is((public.engine_enter(pg_temp.v('f_sales7'), pg_temp.v('p10'), 'member', null, '{}'::jsonb, false)) ->> 'result', 'entered',
+  '2.15 a higher priority enters');
+select is((select status from pg_temp.run('sales5', 'p10')), 'replaced', '2.16 and replaces the lower run');
+select is((public.engine_enter(pg_temp.v('f_sales7b'), pg_temp.v('p10'), 'member', null, '{}'::jsonb, false)) ->> 'reason', 'lower_priority',
+  '2.17 a tie keeps the earlier run');
+update public.flows set daily_entry_cap = 1 where id = pg_temp.v('f_care1');
+select pg_temp.person('p11', '+201000017011');
+select is((public.engine_enter(pg_temp.v('f_care1'), pg_temp.v('p11'), 'member', null, '{}'::jsonb, false)) ->> 'reason', 'daily_cap',
+  '2.18 over the daily entry limit the person waits for the next day');
+
+-- (3) Guards.
+create function pg_temp.msg_flow(p_k text, p_template uuid, p_fb1 text default null, p_fb2 text default null)
+returns uuid language sql as $$
+  select pg_temp.flow(p_k, 'care', 5, jsonb_build_array(
+    jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'wa_auto', 'fallback1', p_fb1, 'fallback2', p_fb2,
+                       'template_id', p_template, 'task_title_en', 'Call', 'next_key', 'e1'),
+    jsonb_build_object('step_key', 'e1', 'kind', 'end')), 'appointment_booked')
+$$;
+create function pg_temp.send_of(p_flow text, p_person text) returns public.flow_sends language sql as $$
+  select * from public.flow_sends where run_id = (pg_temp.run(p_flow, p_person)).id order by attempt desc limit 1
+$$;
+select pg_temp.msg_flow('g_util', pg_temp.v('t_remind'));
+select pg_temp.msg_flow('g_mkt', pg_temp.v('t_promo'));
+select pg_temp.person('d1', '+201000017101');
+update public.contacts set do_not_message = true where id = pg_temp.v('d1');
+select public.engine_enter(pg_temp.v('f_g_util'), pg_temp.v('d1'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select is((select state || ':' || reason from pg_temp.send_of('g_util', 'd1')), 'skipped:do_not_message', '3.1 "do not message" at queue time');
+select pg_temp.person('d2', '+201000017102');
+select public.engine_enter(pg_temp.v('f_g_util'), pg_temp.v('d2'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+update public.contacts set do_not_message = true where id = pg_temp.v('d2');
+select is((public.engine_send_check((pg_temp.send_of('g_util', 'd2')).id, 'send')) ->> 'reason', 'do_not_message',
+  '3.2 "do not message" set between queue and send still wins');
+update public.contacts set do_not_message = false where id = pg_temp.v('d2');
+update public.channel_identities set permission = 'withdrawn', permission_source = 'stop' where contact_id = pg_temp.v('d2');
+select is((public.engine_send_check((pg_temp.send_of('g_util', 'd2')).id, 'send')) ->> 'reason', 'stopped', '3.3 "stop" blocks the send');
+update public.channel_identities set permission = 'unknown', permission_source = null where contact_id = pg_temp.v('d2');
+update public.messaging_settings set quiet_from = 0, quiet_to = 1439 where org_id = pg_temp.org();
+select is((public.engine_send_check((pg_temp.send_of('g_util', 'd2')).id, 'send')) ->> 'reason', 'quiet_hours', '3.4 quiet hours wait');
+update public.messaging_settings set quiet_from = 0, quiet_to = 0 where org_id = pg_temp.org();
+update public.flow_sends set first_due_at = now() - interval '25 hours' where id = (pg_temp.send_of('g_util', 'd2')).id;
+select is((public.engine_send_check((pg_temp.send_of('g_util', 'd2')).id, 'send')) ->> 'reason', 'expired_24h', '3.5 never more than 24 hours late');
+update public.flow_sends set first_due_at = now(), not_after = now() - interval '1 minute' where id = (pg_temp.send_of('g_util', 'd2')).id;
+select is((public.engine_send_check((pg_temp.send_of('g_util', 'd2')).id, 'send')) ->> 'reason', 'not_after', '3.6 never after "not after"');
+update public.flow_sends set not_after = null where id = (pg_temp.send_of('g_util', 'd2')).id;
+-- Weekly limits: 4 a week, 2 of them marketing (decision 1).
+update public.messaging_settings set weekly_cap = 4, weekly_marketing_cap = 2 where org_id = pg_temp.org();
+insert into public.messages (id, org_id, conversation_id, direction, kind, body, sent_via, state, occurred_at, run_id, pricing_category)
+select gen_random_uuid(), pg_temp.org(), cv.id, 'out', 'template', 'x', 'api', 'delivered', now() - make_interval(days => x),
+       (pg_temp.run('g_util', 'd2')).id, 'marketing'
+  from public.conversations cv, generate_series(1, 2) x where cv.contact_id = pg_temp.v('d2');
+select pg_temp.person('d3', '+201000017103');
+select public.engine_enter(pg_temp.v('f_g_mkt'), pg_temp.v('d3'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+update public.flow_sends set identity_id = (select id from public.channel_identities where contact_id = pg_temp.v('d2'))
+ where id = (pg_temp.send_of('g_mkt', 'd3')).id;
+select is((public.engine_send_check((pg_temp.send_of('g_mkt', 'd3')).id, 'send')) ->> 'reason', 'weekly_cap',
+  '3.7 a third marketing message in a week waits');
+select is((public.engine_send_check((pg_temp.send_of('g_util', 'd2')).id, 'send')) ->> 'result', 'ok',
+  '3.8 a utility message still goes (2 of 4)');
+update public.messaging_settings set weekly_cap = 50, weekly_marketing_cap = 50 where org_id = pg_temp.org();
+-- Marketing opt-out blocks marketing and not utility.
+update public.flow_sends set identity_id = null where id = (pg_temp.send_of('g_mkt', 'd3')).id;
+update public.channel_identities set permission_source = 'meta_opt_out' where contact_id = pg_temp.v('d3');
+select is((public.engine_send_check((pg_temp.send_of('g_mkt', 'd3')).id, 'send')) ->> 'reason', 'meta_opt_out',
+  '3.9 Meta''s marketing opt-out blocks marketing');
+select pg_temp.person('d4', '+201000017104');
+update public.channel_identities set permission_source = 'meta_opt_out' where contact_id = pg_temp.v('d4');
+select public.engine_enter(pg_temp.v('f_g_util'), pg_temp.v('d4'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select is((select state from pg_temp.send_of('g_util', 'd4')), 'queued', '3.10 and not utility');
+-- The spending cap (decision 2): paid waits at 100%, free goes; one alert at 80% and one at 100%.
+update public.messaging_settings set daily_spend_cap_usd_micro = 100000 where org_id = pg_temp.org();
+update public.channel_identities set permission_source = null where contact_id = pg_temp.v('d3');
+insert into public.messages (id, org_id, conversation_id, direction, kind, body, sent_via, state, occurred_at, provider_id)
+select gen_random_uuid(), pg_temp.org(), cv.id, 'out', 'template', 'x', 'api', 'sent', now(), 'wamid.S' || x
+  from public.conversations cv, generate_series(1, 2) x where cv.contact_id = pg_temp.v('d1');
+update public.spend_days set estimated_usd_micro = 0, confirmed_usd_micro = 0, confirmed_est_usd_micro = 0
+ where org_id = pg_temp.org();
+select public.spend_add(pg_temp.org(), m.id, 90000, false) from public.messages m where m.provider_id = 'wamid.S1';
+select is((select count(*)::int from public.platform_audit where org_id = pg_temp.org() and action = 'spend_80'), 1, '3.11 one alert at 80%');
+select is((public.engine_send_check((pg_temp.send_of('g_mkt', 'd3')).id, 'send')) ->> 'reason', 'spend_cap', '3.12 a paid send waits at the cap');
+update public.conversations set free_ends_at = now() + interval '2 days' where contact_id = pg_temp.v('d3');
+select is((public.engine_send_check((pg_temp.send_of('g_mkt', 'd3')).id, 'send')) ->> 'result', 'ok', '3.13 a free send still goes');
+select public.spend_add(pg_temp.org(), m.id, 20000, false) from public.messages m where m.provider_id = 'wamid.S2';
+select public.spend_add(pg_temp.org(), m.id, 30000, true) from public.messages m where m.provider_id = 'wamid.S2';
+select is((select count(*)::int from public.platform_audit where org_id = pg_temp.org() and action in ('spend_80', 'spend_100')), 2,
+  '3.14 one alert at 100%, none repeated');
+select is((select spend_today_usd_micro from public.messaging_settings where org_id = pg_temp.org()), 120000::bigint,
+  '3.15 the owner''s line uses Meta''s price where it is known');
+update public.messaging_settings set daily_spend_cap_usd_micro = 5000000 where org_id = pg_temp.org();
+-- Test mode: only test numbers; side effects are "would do" lines.
+select pg_temp.flow('t_flow', 'care', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'tg', 'kind', 'tag', 'tag_id', pg_temp.v('tag_yes'), 'next_key', 'm1'),
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'wa_auto', 'template_id', pg_temp.v('t_remind'))), null, false);
+select pg_temp.person('d5', '+201000017105');
+select public.engine_enter(pg_temp.v('f_t_flow'), pg_temp.v('d5'), 'rule', null, '{}'::jsonb, true);
+select pg_temp.tick();
+select is((select state || ':' || reason from pg_temp.send_of('t_flow', 'd5')), 'skipped:test_only', '3.16 a test with no test number sends nothing');
+select ok(not exists (select 1 from public.contact_tags where contact_id = pg_temp.v('d5') and tag_id = pg_temp.v('tag_yes'))
+          and (select test_log from pg_temp.run('t_flow', 'd5')) @> '[{"would": "tag_add"}]', '3.17 a test run tags nobody: "would do"');
+update public.messaging_settings set test_numbers = '+201000017999' where org_id = pg_temp.org();
+select public.engine_enter(pg_temp.v('f_t_flow'), pg_temp.v('d5'), 'rule', null, '{}'::jsonb, true);
+select pg_temp.tick();
+select is((public.engine_render((pg_temp.send_of('t_flow', 'd5')).id)) ->> 'to', '201000017999', '3.18 a test goes to the test number only');
+-- Template not approved: by hand, then a call task.
+select pg_temp.msg_flow('g_fb', pg_temp.v('t_later'), 'wa_manual', 'call_task');
+select pg_temp.person('d6', '+201000017106');
+select public.engine_enter(pg_temp.v('f_g_fb'), pg_temp.v('d6'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select is((select string_agg(method || ':' || state, ',' order by attempt) from public.flow_sends where run_id = (pg_temp.run('g_fb', 'd6')).id),
+  'wa_auto:fell_back,wa_manual:manual_pending', '3.19 a template not approved falls back to a manual send');
+update public.messages set state = 'failed', failure_code = 'manual_no_whatsapp'
+ where send_id = (select id from public.flow_sends where run_id = (pg_temp.run('g_fb', 'd6')).id and attempt = 2);
+select is((select count(*)::int from public.flow_tasks where run_id = (pg_temp.run('g_fb', 'd6')).id and status = 'open'), 1,
+  '3.20 "has no WhatsApp" becomes a call task');
+-- The coach's blocking and warning codes (the same cases as flow_checks_test.dart).
+select pg_temp.flow('c_sms', 'sales', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'sms', 'template_id', pg_temp.v('t_remind'))), null, false);
+select ok(exists (select 1 from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_sms'))) c
+                   where c.code = 'method_not_ready' and c.severity = 'block'), '3.21 SMS with no ready fallback blocks');
+update public.flows set state = 'active' where id = pg_temp.v('f_c_sms');
+select is((select state || ':' || activation_problem from public.flows where id = pg_temp.v('f_c_sms')), 'draft:method_not_ready',
+  '3.22 activation is refused and the problem named');
+select pg_temp.flow('c_mkt', 'care', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'wa_auto', 'template_id', pg_temp.v('t_promo'))), null, false);
+select is((select string_agg(c.code, ',' order by c.code) from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_mkt'))) c),
+  'care_not_from_treatment,marketing_in_care,no_goal', '3.23 warnings: marketing in care, no goal, not from a treatment');
+select pg_temp.flow('c_loop', 'sales', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'b1', 'kind', 'branch', 'next_key', 'b1', 'else_key', 'e1', 'condition',
+    jsonb_build_object('all', jsonb_build_array(jsonb_build_object('field', 'replied', 'op', 'is', 'value', true)))),
+  jsonb_build_object('step_key', 'e1', 'kind', 'end')), 'appointment_booked', false);
+select ok(exists (select 1 from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_loop'))) c
+                   where c.code = 'loop' and c.severity = 'block'), '3.24 a circle with no wait blocks');
+
+-- (4) AI (M1 only; T053 adds selection, claims and checks).
+select is((select enabled from public.ai_settings where id = 1), false, '4.1 AI rating is off until trial T5 passes');
+select is((select column_default from information_schema.columns
+            where table_schema = 'public' and table_name = 'engagement_settings' and column_name = 'intent_weight'), '0',
+  '4.2 the AI rating does not join the temperature yet');
+
+-- (5) Isolation and permissions, as the owner of clinic B.
+select is((select permissions ->> 'automation.manage' from public.role_templates() where key = 'branch_manager'), null,
+  '5.1 a branch manager views automation and does not manage it (decision 8)');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"b1700000-0000-4000-8000-00000000000b","role":"authenticated"}';
+select is((select count(*)::int from public.flows where org_id = pg_temp.org())
+        + (select count(*)::int from public.flow_versions where org_id = pg_temp.org())
+        + (select count(*)::int from public.flow_steps where org_id = pg_temp.org())
+        + (select count(*)::int from public.rules where org_id = pg_temp.org())
+        + (select count(*)::int from public.message_templates where org_id = pg_temp.org())
+        + (select count(*)::int from public.messaging_settings where org_id = pg_temp.org())
+        + (select count(*)::int from public.flow_tasks where org_id = pg_temp.org())
+        + (select count(*)::int from public.flow_runs where org_id = pg_temp.org())
+        + (select count(*)::int from public.flow_step_stats where org_id = pg_temp.org()), 0,
+  '5.2 B reads none of A''s flows, versions, steps, rules, templates, settings, tasks, runs or numbers');
+select is((select count(*)::int from public.flow_runs where org_id = pg_temp.v('orgB')), 0, '5.3 runs need automation.view (none in B)');
+select throws_ok(format($q$select public.merge_row('flows', %L, 'PATCH', '{"name_en":"x"}'::jsonb, now())$q$, pg_temp.v('f_race')),
+  'P0001', 'not_allowed', '5.4 B cannot change A''s flow');
+reset role;
+reset request.jwt.claims;
+select is((public.engine_render((pg_temp.send_of('g_util', 'd4')).id)) ->> 'connection_id', pg_temp.v('connA')::text,
+  '5.5 a send of A uses A''s connection');
+
+select * from finish();
+rollback;

@@ -34,6 +34,9 @@ abstract class ContactsCols {
   static const String temperature = 'temperature';
   static const String temperatureAt = 'temperature_at';
   static const String doNotMessage = 'do_not_message';
+
+  /// How many live flows the person is in (specs/017), written by the server for members without automation.view.
+  static const String liveFlows = 'live_flows';
 }
 
 abstract class ContactAlertsCols {

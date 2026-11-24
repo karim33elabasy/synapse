@@ -90,6 +90,17 @@ void main() {
       Tables.engagementSettings,
       Tables.appConfig,
       Tables.inboxAlertMarks,
+      Tables.messagingSettings,
+      Tables.messageTemplates,
+      Tables.flows,
+      Tables.flowVersions,
+      Tables.flowSteps,
+      Tables.rules,
+      Tables.flowTasks,
+      Tables.flowRuns,
+      Tables.flowStepStats,
+      Tables.priceTable,
+      Tables.presets,
     });
   });
 

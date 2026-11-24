@@ -89,4 +89,9 @@ abstract class PermissionStrings {
   static const String permissionsTagsManageTitle = 'permissions.tags.manage.title';
   static const String permissionsTagsManageHint = 'permissions.tags.manage.hint';
   static const String permissionGroupsMessages = 'permission_groups.messages';
+  static const String permissionsAutomationViewTitle = 'permissions.automation.view.title';
+  static const String permissionsAutomationViewHint = 'permissions.automation.view.hint';
+  static const String permissionsAutomationManageTitle = 'permissions.automation.manage.title';
+  static const String permissionsAutomationManageHint = 'permissions.automation.manage.hint';
+  static const String permissionGroupsAutomation = 'permission_groups.automation';
 }

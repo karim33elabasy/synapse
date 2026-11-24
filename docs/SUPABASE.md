@@ -1355,3 +1355,67 @@ engagement and temperature, tags).
 | 2026-11-23 | 016 | M1, M2, M2b, `growth_untag_row`, M3 (with both cron jobs), M4 and the admin lookup **applied** on dev. `wa-webhook`, `wa-send`, `team-enter` and `platform-admin` deployed; the Vault connect/disconnect cycle checked in a rolled-back test; `wa-webhook` checked live with a temporary connection (verify, signed notice stored as a lead, bad signature 401, unknown key 404; test rows and keys removed after). pgTAP `016_growth` 30/30 through `tool/pgtap_wrap.py`. Advisors: two FK indexes added (`…100400`) |
 | 2026-11-23 | 016 | Live trial with Meta's test number: receiving works in development mode; usernames arrive as a BSUID (`…100500`, `…100510`); reconnect keeps the address (`…100410`); a send heals the state (`…100520`); permission-gated streams fixed to `= 1` |
 | 2026-11-24 | 016 | `…100600` flags to tags, `…100700` temperature recompute on save, `…100710` reason for "do not message". All applied to dev (checked with `list_migrations` on 2026-11-24) |
+
+### Slice 017: rules, flows and AI scoring (growth engine part 2), Phase 2 foundation
+
+Spec `specs/017-rules-flows-ai/`. The engine is SQL inside Postgres, driven by 016's `growth_tick`; it calls an Edge
+Function only when something must leave (`flow-send` for WhatsApp, `ai-rate` for Gemini; both are later tasks).
+
+**Migrations** (written 2026-11-24, **not applied yet**; the owner reviews and applies them; all functions
+`security definer`, `search_path = ''`, revoked from `public` and `anon`, server-only ones also from `authenticated`):
+
+- `20261220100000_engine_tables.sql` (M1): new synced tables `messaging_settings` (one row per clinic, id
+  `_uuid_v5(org || 'messaging_settings')`; decided defaults quiet 22:00–09:00 = minutes 1320/540, 4 a week of which
+  2 marketing, cap 5,000,000 µUSD), `message_templates`, `flows` (kind `care`/`sales`, priority 1–10 default 5),
+  `flow_versions`, `flow_steps`, `rules`, `flow_tasks` (`is_recent` for the device's 90 days); synced to
+  `automation.view` only: `flow_runs` (one live run per flow and person, one per person and kind), `flow_step_stats`;
+  global: `price_table` (seeded EG/SA rates of research R15, marked unverified), `presets` (select policy for
+  platform admins only; devices get the catalogue columns through the stream). Server only (RLS on, no policy):
+  `engine_queue`, `engine_seen`, `engine_listeners`, `engine_calls`, `flow_sends`, `spend_days`, `rule_fires`,
+  `conversation_ratings`, `conversation_ratings_monthly`, `ai_usage`, `ai_settings` (one row, `enabled = false` until
+  trial T5). Changed: `conversations` (AI rating columns, `needs_rating` queue index), `messages` (`kind` gains
+  `template`/`interactive`; `template_id`, `run_id`, `send_id`, `reply_payload`, `context_provider_id`,
+  `pricing_category`, `billable`, `cost_usd_micro`, `cost_confirmed`), `channel_identities.marketing_held_until`,
+  `engagement_settings` (`intent_weight` default **0** until T5, `hot_min` 70, `warm_min` 40), `contacts.live_flows`,
+  `channel_connections.waba_status_fields`, `platform_audit.admin_id` nullable (server alerts). `create_clinic` seeds
+  `messaging_settings` (anchor patch). Permissions `automation.view` / `automation.manage` (group `automation`) in
+  `permission_catalogue()`; `role_templates()` gives the branch manager view only (decision 8); owners and
+  `synapse_team` roles get both by backfill. The audit log's action and entity checks learn `flow_run_stopped`,
+  `flow_emergency_stop`, `engine_paused` / `flow_runs`, `flows`, `messaging_settings` (read from the live constraint).
+- `20261220100100_engine_rules.sql` (M2): the queue (`engine_enqueue`, writes only when `engine_listeners` has the key;
+  triggers on `events`, `appointments` confirmations and `contact_tags`), `engine_condition` (tree `all`/`any` of
+  `{field, op, value}`), `engine_enter` (care before sales `care_first`, same kind: higher priority replaces, a tie is
+  skipped `lower_priority`; daily entry cap spills to the next clinic day as a `_enter` queue row), `engine_advance`,
+  `engine_send_check` (research R13, both phases), `engine_render`, `engine_claim_sends`, `engine_send_result` (message
+  row + conversation + stats + `spend_add` in one transaction; R7 error codes), `engine_on_status` (fired by a trigger
+  on `messages.state`, so `_wa_status` and `mark_manual_message` need no patch), `engine_on_reply` (decision 4),
+  `engine_task_outcome` (fired by a trigger on `flow_tasks.outcome`), `engine_process_queue`, `engine_run_clinic`,
+  `check_flow`, `save_flow_version`, `activate_flow` / `activate_rule` (triggers on `state`: a refusal puts the row back
+  with `activation_problem`), `migrate_runs`, `engine_stop_run` (audit row with the reason), `rule_preview`,
+  `flow_preview`, `backfill_count`, `spend_add` (80% and 100% alerts as `platform_audit` rows `spend_80` /
+  `spend_100`, once a clinic day; the owner's line in `messaging_settings.spend_*`), `engine_secret_ok`. `merge_row`
+  accepts `messaging_settings`, `message_templates`, `flows`, `flow_versions`, `flow_steps`, `rules`
+  (`automation.manage`) and `flow_tasks` outcome columns (`inbox.reply`), with `_engine_merge_guard` (no task made by
+  a PC, a version a run uses is frozen, the cap and spend never from a PC, a template under review is not edited in
+  place). `merge_contacts` moves runs, sends, tasks and ratings; a duplicate live run ends `merged`.
+- `20261220100200_engine_jobs.sql` (M3): `pg_net`; Vault secret `engine_secret` (made once); `growth_tick` and
+  `growth_nightly` replaced whole (016's body plus the engine): every minute the queue and the runs, then at most one
+  call a minute each to `flow-send` (a `wa_auto` send is due) and `ai-rate` (a clinic past its day-change hour with
+  conversations waiting and budget left); every night "every night" and birthday events, `is_recent` on runs and
+  tasks, the life rules of data-model.md, `rules.fired_30d`, `contacts.live_flows` repair, the owner's spend line
+  rolled, and one call to `platform-admin` `spend_reconcile`. An engine error never undoes 016's token checks; it is
+  written once an hour as a `platform_audit` row `engine_error`.
+
+**Owner steps.** Apply M1–M3. Set the functions' base URL once:
+`insert into public.platform_settings (key, value) values ('engine_functions_url', '"https://<ref>.supabase.co/functions/v1"')`
+(until then `growth_tick` calls nothing). Deploy `powersync/sync-config.yaml` (new `automation` stream; clinic, inbox
+and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `tool/pgtap_wrap.py`.
+
+**Sync streams.** `clinic`: `messaging_settings`, `message_templates`, `flows`, `flow_versions`, `flow_steps`, `rules`,
+`flow_tasks WHERE is_recent`, `contacts.live_flows`. `automation` (`r.permissions ->> 'automation.view' = 1`):
+`flow_runs WHERE is_recent`, `flow_step_stats`. `inbox`: the new conversation and message columns (never
+`rating_claim_at`). `platform`: `price_table`, the `presets` catalogue (`archived_at IS NULL`, never `content`).
+
+| Date | Slice | What changed |
+| --- | --- | --- |
+| 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |

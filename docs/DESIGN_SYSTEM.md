@@ -62,6 +62,13 @@ Each has a strong tone (text, icon, solid fill) and a soft tone (background of c
 | `danger` | `#C62828` / `#FDECEC` | `#F87171` / `#2E1618` | Medical alert strip, void, refund, error |
 | `info` | `#1D6FB8` / `#E8F2FB` | `#60A5FA` / `#12243A` | Hints, guided steps, neutral notices |
 
+Flow kinds (specs/017, decision 3) have their own pair, used only for the Care and Sales marks of Automation:
+
+| Kind | Light strong / soft | Dark strong / soft |
+| --- | --- | --- |
+| `care` | `#0F766E` / `#E6F6F4` | `#2DD4BF` / `#0F2A27` |
+| `sales` | `#5B3BB5` / `#EDE7FB` | `#A78BFA` / `#221A3A` |
+
 Rules:
 
 - Every text and icon pair meets WCAG AA (4.5:1; 3:1 for large text and control outlines). The pairs

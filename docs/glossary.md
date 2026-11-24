@@ -4959,3 +4959,466 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `devices.this_pc.display_size` | حجم العرض | Display size |
 | `devices.this_pc.display_size_description` | قد إيه كل حاجة باينة كبيرة على الجهاز ده. كل جهاز تاني بيفضل على الحجم بتاعه. | How big everything looks on this PC. Other PCs keep their own size. |
 | `devices.this_pc.display_size_help` | صغّري الشاشات عشان تشوفي حاجات أكتر مرة واحدة، أو كبّريها عشان القراية تبقى أسهل. من أي مكان في البرنامج: Ctrl و + بيكبّر، Ctrl و - بيصغّر، و Ctrl و 0 بيرجّع الحجم المعتاد للجهاز ده. | Make the screens smaller to see more at once, or bigger to read more easily. From anywhere in the app: Ctrl and + makes it bigger, Ctrl and - smaller, and Ctrl and 0 goes back to this PC's usual size. |
+| `permissions.automation.view.title` | عرض الأتمتة | See automation |
+| `permissions.automation.view.hint` | فتح الأتمتة: الـ flows والقواعد والرسايل وأرقامهم. من غير ما يتغيّر حاجة. | Open Automation: flows, rules, messages and their numbers. Nothing can be changed. |
+| `permissions.automation.manage.title` | إدارة الأتمتة | Manage automation |
+| `permissions.automation.manage.hint` | تعديل وتشغيل الـ flows والقواعد، وبعت القوالب لميتا للمراجعة، وتغيير قواعد الرسايل. | Edit and switch on flows and rules, send templates to Meta for review, and change the messaging rules. |
+| `permission_groups.automation` | الأتمتة | Automation |
+| `automation.help.event.message_received.name` | وصلت رسالة | Message received |
+| `automation.help.event.message_received.description` | الشخص بعت رسالة على واتساب. | The person sent a message on WhatsApp. |
+| `automation.help.event.message_received.example` | ليد كتب «الزراعة بكام؟» | A lead writes "How much are implants?" |
+| `automation.help.event.message_received.when` | عشان الرد على الرسايل الجديدة على طول، زي سباق الـ ٧٢ ساعة. | To answer new messages at once, like the 72-hour race. |
+| `automation.help.event.replied.name` | الشخص ردّ | Person replied |
+| `automation.help.event.replied.description` | الشخص ردّ على رسالة مننا، بكلام أو بزرار. | The person answered one of our messages, with text or a button. |
+| `automation.help.event.replied.example` | داس «احجز ميعاد» تحت التذكير | Pressed "Book a time" under a reminder |
+| `automation.help.event.replied.when` | للمتابعة لما حد يرد، أو للتوجيه حسب الزرار اللي اختاره. | To move on when someone answers, or to route by the button they chose. |
+| `automation.help.event.message_sent.name` | الرسالة اتبعتت | Message sent |
+| `automation.help.event.message_sent.description` | رسالة مننا خرجت للشخص. | One of our messages left for the person. |
+| `automation.help.event.message_sent.example` | التذكير بالميعاد اتبعت | The appointment reminder was sent |
+| `automation.help.event.message_sent.when` | لعدّ أو متابعة اللي اتبعت. | To count or follow what was sent. |
+| `automation.help.event.message_delivered.name` | الرسالة وصلت | Message delivered |
+| `automation.help.event.message_delivered.description` | واتساب وصّل رسالتنا لتليفون الشخص. | WhatsApp delivered our message to the person's phone. |
+| `automation.help.event.message_delivered.example` | علامتين صح على التذكير | Two ticks on the reminder |
+| `automation.help.event.message_delivered.when` | للتأكد إن الرقم شغّال قبل الخطوة الجاية. | To know the number works before the next step. |
+| `automation.help.event.message_read.name` | الرسالة اتقرت | Message read |
+| `automation.help.event.message_read.description` | الشخص فتح رسالتنا. | The person opened our message. |
+| `automation.help.event.message_read.example` | علامات زرقا على العرض | Blue ticks on the offer |
+| `automation.help.event.message_read.when` | لمتابعة اللي قرا ومردّش. | To follow up with people who read but did not answer. |
+| `automation.help.event.message_failed.name` | الرسالة موصلتش | Message failed |
+| `automation.help.event.message_failed.description` | واتساب ماقدرش يوصّل رسالتنا. | WhatsApp could not deliver our message. |
+| `automation.help.event.message_failed.example` | الرقم مفيهوش واتساب | The number has no WhatsApp |
+| `automation.help.event.message_failed.when` | عشان الاستقبال يتصل بداله. | To ask reception to call instead. |
+| `automation.help.event.stop.name` | قال وقف | Said stop |
+| `automation.help.event.stop.description` | الشخص طلب مايوصلوش رسايل. | The person asked not to receive messages. |
+| `automation.help.event.stop.example` | كتب «وقف» | Wrote "stop" |
+| `automation.help.event.stop.when` | للتسجيل بس: اللي قال وقف مابيوصلوش أي رسالة من النظام. | Only to record it: nobody who said stop gets a system message. |
+| `automation.help.event.not_interested.name` | مش مهتم | Not interested |
+| `automation.help.event.not_interested.description` | الشخص اتعلّم عليه مش مهتم. | The person was marked not interested. |
+| `automation.help.event.not_interested.example` | الاستقبال اختار «مش مهتم» بعد مكالمة | Reception chose "Not interested" after a call |
+| `automation.help.event.not_interested.when` | لإيقاف flows المبيعات. | To stop sales flows and keep the record clean. |
+| `automation.help.event.lead_created.name` | ليد جديد | New lead |
+| `automation.help.event.lead_created.description` | حد جديد كلّم العيادة وبقى ليد. | Someone new wrote to the clinic and became a lead. |
+| `automation.help.event.lead_created.example` | شخص كتب من إعلان لأول مرة | A person writes from an ad for the first time |
+| `automation.help.event.lead_created.when` | لبدء سباق الـ ٧٢ ساعة للناس الجداد. | To start the 72-hour race for new people. |
+| `automation.help.event.became_patient.name` | بقى مريض | Became a patient |
+| `automation.help.event.became_patient.description` | ليد حجز أو جه، وبقى مريض. | A lead booked or came, and is now a patient. |
+| `automation.help.event.became_patient.example` | ليد من إعلان حجز كشف | A lead from an ad booked a check-up |
+| `automation.help.event.became_patient.when` | لقفل flows المبيعات وبدء رسايل الترحيب. | To end sales flows and start welcome messages. |
+| `automation.help.event.temperature_changed.name` | الحرارة اتغيرت | Temperature changed |
+| `automation.help.event.temperature_changed.description` | حرارة الشخص اتغيرت، مثلًا بقى جاهز. | The person's temperature moved, for example to Ready. |
+| `automation.help.event.temperature_changed.example` | من مهتم لجاهز | Went from Interested to Ready |
+| `automation.help.event.temperature_changed.when` | للتحرك بسرعة مع اللي لسه بقى جاهز. | To act fast on people who just became Ready. |
+| `automation.help.event.score_changed.name` | التقييم اتغير | Score changed |
+| `automation.help.event.score_changed.description` | الذكاء الاصطناعي أو الاستقبال غيّر تقييم محادثة الشخص. | The AI or reception changed the rating of the person's conversation. |
+| `automation.help.event.score_changed.example` | الذكاء الاصطناعي إداله 82 | The AI gave 82 |
+| `automation.help.event.score_changed.when` | للاتصال باللي تقييمه طلع. | To call people whose rating went up. |
+| `automation.help.event.tag_added.name` | اتحط تاج | Tag added |
+| `automation.help.event.tag_added.description` | اتحط تاج على الشخص. | A tag was put on the person. |
+| `automation.help.event.tag_added.example` | اتحط «مهتم بالتقسيط» | "Interested in instalments" was added |
+| `automation.help.event.tag_added.when` | لبدء flow لما الاستقبال يعلّم على حد. | To start a flow when reception marks someone. |
+| `automation.help.event.tag_removed.name` | اتشال تاج | Tag removed |
+| `automation.help.event.tag_removed.description` | تاج اتشال من على الشخص أو مدته خلصت. | A tag was taken off the person, or it ran out. |
+| `automation.help.event.tag_removed.example` | «عرض الشهر» خلص | "Offer this month" ended |
+| `automation.help.event.tag_removed.when` | للمتابعة لما تاج مؤقت يخلص. | To follow up when a temporary tag ends. |
+| `automation.help.event.appointment_booked.name` | اتحجز ميعاد | Appointment booked |
+| `automation.help.event.appointment_booked.description` | اتحجز ميعاد للشخص من أي مكان. | A visit was booked for the person, from any channel. |
+| `automation.help.event.appointment_booked.example` | اتحجز كشف يوم السبت | Booked a check-up for Saturday |
+| `automation.help.event.appointment_booked.when` | للتذكيرات، وكهدف لـ flows المبيعات. | For reminders, and as the goal of sales flows. |
+| `automation.help.event.appointment_confirmed.name` | الميعاد اتأكد | Appointment confirmed |
+| `automation.help.event.appointment_confirmed.description` | الشخص أكّد إنه جاي. | The person confirmed they will come. |
+| `automation.help.event.appointment_confirmed.example` | أكّد في مكالمة التذكير | Confirmed on the reminder call |
+| `automation.help.event.appointment_confirmed.when` | لإيقاف باقي التذكيرات. | To stop further reminders. |
+| `automation.help.event.appointment_moved.name` | الميعاد اتنقل | Appointment moved |
+| `automation.help.event.appointment_moved.description` | الميعاد اتنقل ليوم أو ساعة تانية. | The visit was moved to another day or time. |
+| `automation.help.event.appointment_moved.example` | اتنقل من الاتنين للأربع | Moved from Monday to Wednesday |
+| `automation.help.event.appointment_moved.when` | لبعت الميعاد الجديد. | To send the new time. |
+| `automation.help.event.appointment_cancelled.name` | الميعاد اتلغى | Appointment cancelled |
+| `automation.help.event.appointment_cancelled.description` | الميعاد اتلغى. | The visit was cancelled. |
+| `automation.help.event.appointment_cancelled.example` | اتلغى في التليفون | Cancelled by phone |
+| `automation.help.event.appointment_cancelled.when` | لعرض ميعاد تاني. | To offer another time. |
+| `automation.help.event.no_show.name` | مجاش | Did not come |
+| `automation.help.event.no_show.description` | الشخص مجاش الميعاد. | The person did not come to the appointment. |
+| `automation.help.event.no_show.example` | اتعلّم «مجاش» آخر اليوم | Marked "Did not come" at the end of the day |
+| `automation.help.event.no_show.when` | لمتابعة اللي مجوش. | For a no-show follow-up. |
+| `automation.help.event.patient_arrived.name` | وصل | Arrived |
+| `automation.help.event.patient_arrived.description` | الشخص وصل العيادة. | The person arrived at the clinic. |
+| `automation.help.event.patient_arrived.example` | اتسجل وصوله في الاستقبال | Checked in at reception |
+| `automation.help.event.patient_arrived.when` | كهدف للتذكيرات، أو للترحيب. | As the goal of reminders, or to say welcome. |
+| `automation.help.event.visit_recorded.name` | الزيارة اتسجلت | Visit recorded |
+| `automation.help.event.visit_recorded.description` | زيارة الدكتور اتحفظت. | The doctor's visit was saved. |
+| `automation.help.event.visit_recorded.example` | الكشف اتحفظ | The check-up was saved |
+| `automation.help.event.visit_recorded.when` | للشكر أو لطلب تقييم. | For a thank-you or a review request. |
+| `automation.help.event.service_recorded.name` | اتسجلت خدمة | Service recorded |
+| `automation.help.event.service_recorded.description` | خدمة اتسجلت في زيارة، مرة واحدة لكل زيارة وخدمة. | A service was recorded in a visit, once per visit and service. |
+| `automation.help.event.service_recorded.example` | اتسجل حشو عصب | Root canal recorded |
+| `automation.help.event.service_recorded.when` | للخطوة الجاية بعد العلاج، زي الطربوش بعد حشو العصب. | For the next step after a treatment, like a crown after a root canal. |
+| `automation.help.event.diagnosis_recorded.name` | اتسجل تشخيص | Diagnosis recorded |
+| `automation.help.event.diagnosis_recorded.description` | الدكتور كتب تشخيص في زيارة. | The doctor wrote a diagnosis in a visit. |
+| `automation.help.event.diagnosis_recorded.example` | اتشخّص التهاب لثة | Gum disease diagnosed |
+| `automation.help.event.diagnosis_recorded.when` | لمتابعة اللي الدكتور لقاه. | To follow up on what the doctor found. |
+| `automation.help.event.payment_received.name` | اتدفع فلوس | Payment received |
+| `automation.help.event.payment_received.description` | الشخص دفع في العيادة. | The person paid at the clinic. |
+| `automation.help.event.payment_received.example` | دفع أول قسط | Paid the first instalment |
+| `automation.help.event.payment_received.when` | للشكر، أو لعدّ الفلوس بعد الـ flow. | For a thank-you, or to count money after the flow. |
+| `automation.help.event.instalment_late.name` | قسط متأخر | Instalment late |
+| `automation.help.event.instalment_late.description` | قسط عدّى ميعاده من غير ما يتدفع. | An instalment passed its date without payment. |
+| `automation.help.event.instalment_late.example` | القسط التاني متأخر أسبوع | The second instalment is a week late |
+| `automation.help.event.instalment_late.when` | لتذكير بلطف. | For a polite reminder. |
+| `automation.help.event.task_outcome.name` | المكالمة خلصت | Call done |
+| `automation.help.event.task_outcome.description` | الاستقبال كتب نتيجة مكالمة الـ flow. | Reception wrote the result of a flow's call. |
+| `automation.help.event.task_outcome.example` | «حجز» بعد المكالمة | "Booked" after the call |
+| `automation.help.event.task_outcome.when` | عشان الـ flow يكمّل بعد المكالمة. | To continue a flow after a call. |
+| `automation.help.event.flow_entered.name` | دخل flow | Entered a flow |
+| `automation.help.event.flow_entered.description` | الشخص دخل flow. | The person entered a flow. |
+| `automation.help.event.flow_entered.example` | دخل «طربوش بعد حشو العصب» | Entered "Crown after root canal" |
+| `automation.help.event.flow_entered.when` | لإضافة تاج أو تنبيه لما حد يبدأ flow. | To tag or notify when someone starts a flow. |
+| `automation.help.event.flow_ended.name` | الـ flow خلص | Flow ended |
+| `automation.help.event.flow_ended.description` | الشخص خرج من flow لأي سبب. | The person left a flow, for any reason. |
+| `automation.help.event.flow_ended.example` | flow المتابعة خلص | The recall flow ended |
+| `automation.help.event.flow_ended.when` | لبدء الـ flow اللي بعده. | To start the next flow. |
+| `automation.help.event.goal_reached.name` | وصل للهدف | Goal reached |
+| `automation.help.event.goal_reached.description` | الشخص وصل لهدف الـ flow، مثلًا حجز. | The person reached a flow's goal, for example booked. |
+| `automation.help.event.goal_reached.example` | حجز أثناء السباق | Booked during the race |
+| `automation.help.event.goal_reached.when` | للشكر أو لعدّ النجاحات. | To thank or count successes. |
+| `automation.help.event.every_night.name` | كل ليلة | Every night |
+| `automation.help.event.every_night.description` | بيتشيك مرة كل ليلة على كل شخص. | Checked once a night for each person. |
+| `automation.help.event.every_night.example` | كل ليلة، اللي مجاش من ٦ شهور | Every night, people with no visit in 6 months |
+| `automation.help.event.every_night.when` | للمتابعات اللي بتعتمد على مرور الوقت. | For recalls that depend on time passing. |
+| `automation.help.event.birthday.name` | عيد الميلاد | Birthday |
+| `automation.help.event.birthday.description` | النهارده عيد ميلاد الشخص. | Today is the person's birthday. |
+| `automation.help.event.birthday.example` | عيد ميلاد سارة | Sara's birthday |
+| `automation.help.event.birthday.when` | لتهنئة أو هدية صغيرة. | For a greeting or a small gift. |
+| `automation.help.event.fixed_date.name` | تاريخ محدد | A fixed date |
+| `automation.help.event.fixed_date.description` | تاريخ متحدد قبلها. | A date chosen in advance. |
+| `automation.help.event.fixed_date.example` | أول يوم رمضان | The first day of Ramadan |
+| `automation.help.event.fixed_date.when` | لرسايل المواسم. | For seasonal messages. |
+| `automation.help.event.by_hand.name` | يدوي | By hand |
+| `automation.help.event.by_hand.description` | حد من الفريق دخّل الشخص بإيده. | A member put the person in by hand. |
+| `automation.help.event.by_hand.example` | اتدخّل من الملف | Entered from the profile |
+| `automation.help.event.by_hand.when` | للحالات اللي الاستقبال بيقرّرها. | For one-off cases reception decides. |
+| `automation.help.condition.tags.name` | التاجات | Tags |
+| `automation.help.condition.tags.description` | الشخص عنده بعض أو كل أو ولا تاج من اللي اتختاروا (والمحسوبة كمان). | Whether the person has some, all or none of the chosen tags (computed ones too). |
+| `automation.help.condition.tags.example` | عنده «مهتم بالتقسيط» | Has "Interested in instalments" |
+| `automation.help.condition.tags.when` | لاختيار الناس باللي الاستقبال أو القواعد علّموا عليه. | To pick people by what reception or rules marked. |
+| `automation.help.condition.lifecycle.name` | ليد ولا مريض | Lead or patient |
+| `automation.help.condition.lifecycle.description` | الشخص ليد ولا مريض شغّال ولا مش نشط. | Whether the person is a lead, an active patient or inactive. |
+| `automation.help.condition.lifecycle.example` | ليد | Is a lead |
+| `automation.help.condition.lifecycle.when` | عشان رسايل المبيعات ماتروحش للمرضى، أو العكس. | To keep sales messages away from patients, or the other way round. |
+| `automation.help.condition.department.name` | القسم | Department |
+| `automation.help.condition.department.description` | قسم الحدث، أو قسم آخر زيارة للشخص. | The department of the event, or of the person's last visit. |
+| `automation.help.condition.department.example` | الأسنان | Dentistry |
+| `automation.help.condition.department.when` | للعيادات اللي فيها أكتر من تخصص. | For clinics with several specialties. |
+| `automation.help.condition.source.name` | المصدر | Source |
+| `automation.help.condition.source.description` | الشخص جه منين. | Where the person came from. |
+| `automation.help.condition.source.example` | جه من فيسبوك | Came from Facebook |
+| `automation.help.condition.source.when` | للتعامل مع ليدز الإعلانات بشكل مختلف. | To treat ad leads differently. |
+| `automation.help.condition.first_ad.name` | جه من إعلان | Came from an ad |
+| `automation.help.condition.first_ad.description` | أول تواصل للشخص كان من إعلان ولا لأ. | Whether the person's first contact was an ad. |
+| `automation.help.condition.first_ad.example` | أول رسالة من إعلان واتساب | First message from a click-to-WhatsApp ad |
+| `automation.help.condition.first_ad.when` | لسباق الـ ٧٢ ساعة. | For the 72-hour race. |
+| `automation.help.condition.event_item.name` | خدمة أو تشخيص الحدث | The event's service or diagnosis |
+| `automation.help.condition.event_item.description` | الخدمة أو التشخيص اللي في الحدث. | The service or diagnosis the event carries. |
+| `automation.help.condition.event_item.example` | حشو عصب | Root canal |
+| `automation.help.condition.event_item.when` | للقواعد على أحداث العلاج. | For rules on treatment events. |
+| `automation.help.condition.event_tag.name` | تاج الحدث | The event's tag |
+| `automation.help.condition.event_tag.description` | التاج اللي اتحط أو اتشال. | The tag that was added or removed. |
+| `automation.help.condition.event_tag.example` | اتحط «VIP» | "VIP" was added |
+| `automation.help.condition.event_tag.when` | للقواعد على أحداث التاجات. | For rules on tag events. |
+| `automation.help.condition.visits.name` | عدد الزيارات | Number of visits |
+| `automation.help.condition.visits.description` | الشخص زار كام مرة. | How many visits the person has had. |
+| `automation.help.condition.visits.example` | زيارتين على الأقل | At least 2 visits |
+| `automation.help.condition.visits.when` | للتفرقة بين أول مرة والمتعودين. | To tell first-timers from regulars. |
+| `automation.help.condition.days_since_visit.name` | أيام من آخر زيارة | Days since the last visit |
+| `automation.help.condition.days_since_visit.description` | بقاله قد إيه من آخر زيارة. | How long since the person's last visit. |
+| `automation.help.condition.days_since_visit.example` | أكتر من ١٨٠ يوم | More than 180 days |
+| `automation.help.condition.days_since_visit.when` | للمتابعات. | For recalls. |
+| `automation.help.condition.temperature.name` | الحرارة | Temperature |
+| `automation.help.condition.temperature.description` | جاهز، مهتم، هادي، مش مهتم، مش بنوصله أو جديد. | Ready, Interested, Quiet, Not interested, Can't reach or New. |
+| `automation.help.condition.temperature.example` | جاهز | Is Ready |
+| `automation.help.condition.temperature.when` | للاتصال بالأسخن الأول. | To call the warmest people first. |
+| `automation.help.condition.ai_grade.name` | تقييم المحادثة | Conversation grade |
+| `automation.help.condition.ai_grade.description` | تقييم آخر محادثة للشخص، من الذكاء الاصطناعي أو الاستقبال. | The grade of the person's last conversation, from the AI or reception. |
+| `automation.help.condition.ai_grade.example` | متقيّم جاهز | Graded Ready |
+| `automation.help.condition.ai_grade.when` | للتحرك باللي الشخص قاله. | To act on what the person said. |
+| `automation.help.condition.ai_score.name` | درجة المحادثة | Conversation score |
+| `automation.help.condition.ai_score.description` | الدرجة من ٠ لـ ١٠٠ لآخر محادثة. | The score 0 to 100 of the last conversation. |
+| `automation.help.condition.ai_score.example` | ٧٠ أو أكتر | 70 or more |
+| `automation.help.condition.ai_score.when` | لاختيارات أدق من التقييم. | For finer choices than the grade. |
+| `automation.help.condition.wa_state.name` | واتساب | WhatsApp |
+| `automation.help.condition.wa_state.description` | واتساب الرقم مؤكد ولا مش معروف ولا مش موجود. | Whether the number's WhatsApp is confirmed, unknown or missing. |
+| `automation.help.condition.wa_state.example` | واتساب مؤكد | WhatsApp confirmed |
+| `automation.help.condition.wa_state.when` | للبعت بالإيد أو الاتصال لو مفيش. | To send by hand or call when there is none. |
+| `automation.help.condition.permission.name` | الموافقة | Permission |
+| `automation.help.condition.permission.description` | الشخص وافق على الرسايل ولا لأ. | Whether the person gave permission for messages. |
+| `automation.help.condition.permission.example` | موافق | Permission given |
+| `automation.help.condition.permission.when` | للحذر مع اللي عمره ما كتب الأول. | To be careful with people who never wrote first. |
+| `automation.help.condition.in_flow.name` | جوّه flow | In a flow |
+| `automation.help.condition.in_flow.description` | الشخص جوّه flow دلوقتي (أي واحد، رعاية، مبيعات أو واحد معيّن). | Whether the person is inside a flow now (any, care, sales or a chosen one). |
+| `automation.help.condition.in_flow.example` | مش جوّه أي flow مبيعات | Not in any sales flow |
+| `automation.help.condition.in_flow.when` | لتجنّب flowين مع بعض. | To avoid sending two flows at once. |
+| `automation.help.condition.replied.name` | ردّ | Replied |
+| `automation.help.condition.replied.description` | الشخص ردّ من بعد آخر رسالة في الـ flow ولا لأ. | Whether the person answered since the flow's last message. |
+| `automation.help.condition.replied.example` | ردّ | Replied |
+| `automation.help.condition.replied.when` | للتفريع على الرد. | To branch on an answer. |
+| `automation.help.condition.button.name` | الزرار اللي اختاره | Button chosen |
+| `automation.help.condition.button.description` | الشخص داس على أنهي زرار تحت رسالة الـ flow. | Which button the person pressed under the flow's message. |
+| `automation.help.condition.button.example` | داس «احجز ميعاد» | Pressed "Book a time" |
+| `automation.help.condition.button.when` | لتوجيه الناس حسب اختيارهم. | To route people by their choice. |
+| `automation.help.condition.read.name` | قرا | Read |
+| `automation.help.condition.read.description` | الشخص قرا رسالة الـ flow ولا لأ. | Whether the person read the flow's message. |
+| `automation.help.condition.read.example` | قرا | Read |
+| `automation.help.condition.read.when` | لمتابعة اللي قرا ومردّش. | To follow up with people who read and did not answer. |
+| `automation.help.condition.booked.name` | حجز | Booked |
+| `automation.help.condition.booked.description` | الشخص حجز من بعد آخر رسالة في الـ flow ولا لأ. | Whether the person booked since the flow's last message. |
+| `automation.help.condition.booked.example` | حجز | Booked |
+| `automation.help.condition.booked.when` | للإيقاف أو الشكر. | To stop or thank. |
+| `automation.help.step.message.name` | رسالة | Message |
+| `automation.help.step.message.description` | بتبعت قالب أو رسالة محادثة بالطريقة المختارة؛ ولو فشلت بتجرّب البديل. | Sends a template or a conversation message, by the chosen method; if it fails, the next method is tried. |
+| `automation.help.step.message.example` | «ميعاد الطربوش بتاعك جه» | "Your crown appointment is due" |
+| `automation.help.step.message.when` | للكلام مع الشخص. بره شباك الـ ٢٤ ساعة لازم قالب مقبول من ميتا. | To talk to the person. Outside the 24-hour window an approved template is needed. |
+| `automation.help.step.wait.name` | استنى | Wait |
+| `automation.help.step.wait.description` | بيستنى مدة، أو لحد ساعة معيّنة، أو لحد ما حاجة تحصل، أو قبل الميعاد بوقت. | Waits for a time, until a time of day, until something happens, or relative to the appointment. |
+| `automation.help.step.wait.example` | ٣ أيام وبعدين لحد الساعة ١٠ | 3 days, then until 10:00 |
+| `automation.help.step.wait.when` | بين الرسايل، أو قبل التذكير. | Between messages, or before a reminder. |
+| `automation.help.step.branch.name` | لو | If / else |
+| `automation.help.step.branch.description` | بيشيك على شرط وياخد ناحية أيوه أو لأ. | Checks a condition and takes the yes or the no side. |
+| `automation.help.step.branch.example` | لو ردّ أو حجز | If replied or booked |
+| `automation.help.step.branch.when` | للرد على الناس بشكل مختلف. | To answer people differently. |
+| `automation.help.step.tag.name` | تاج | Tag |
+| `automation.help.step.tag.description` | بيحط أو بيشيل تاج، لعدد أيام لو عايز. | Adds or removes a tag, for a number of days if wanted. |
+| `automation.help.step.tag.example` | إضافة «عرض الشهر» لمدة ٣٠ يوم | Add "Offer this month" for 30 days |
+| `automation.help.step.tag.when` | للتعليم على الناس للقواعد والقوايم بعدين. | To mark people for later rules and lists. |
+| `automation.help.step.stage.name` | مرحلة الرحلة | Journey stage |
+| `automation.help.step.stage.description` | بيفتح أو بينقل رحلة الشخص لخدمة. | Opens or moves the person's journey for a service. |
+| `automation.help.step.stage.example` | «طربوش» في مرحلة الخطة | "Crown" at Plan |
+| `automation.help.step.stage.when` | لمتابعة العلاجات اللي لسه ماتعملتش. | To follow treatments not yet done. |
+| `automation.help.step.task.name` | مهمة للاستقبال | Task for reception |
+| `automation.help.step.task.description` | بتحط مكالمة في «اعمل دلوقتي» عند الاستقبال؛ والـ flow بيستنى النتيجة. | Puts a call in reception's Do now; the flow waits for the outcome. |
+| `automation.help.step.task.example` | «مكالمة المريض عن الطربوش» | "Call about the crown" |
+| `automation.help.step.task.when` | لما الشخص محتاج يكلّم حد. | When a person should talk to someone. |
+| `automation.help.step.notify.name` | تنبيه | Notify |
+| `automation.help.step.notify.description` | بيبعت ملاحظة لدور أو حد في الفريق. | Sends a note to a role or a member of the team. |
+| `automation.help.step.notify.example` | للمالك: «VIP حجز» | Tell the owner "VIP booked" |
+| `automation.help.step.notify.when` | عشان حد يبقى عارف. | To keep someone informed. |
+| `automation.help.step.split.name` | تقسيم A/B | A/B split |
+| `automation.help.step.split.description` | بيبعت جزء من الناس طريق والباقي طريق تاني للمقارنة. | Sends part of the people one way and the rest the other, to compare. |
+| `automation.help.step.split.example` | ٥٠٪ A و٥٠٪ B | 50% A, 50% B |
+| `automation.help.step.split.when` | لتجربة رسالتين. | To test two messages. |
+| `automation.help.step.goto_flow.name` | الانتقال لـ flow تاني | Go to another flow |
+| `automation.help.step.goto_flow.description` | بيقفل الـ flow ده ويدخّل الشخص في flow تاني. | Ends this flow and puts the person into another. |
+| `automation.help.step.goto_flow.example` | «متابعة ٦ شهور» | Go to "6-month recall" |
+| `automation.help.step.goto_flow.when` | لربط flows ببعض. | To chain flows. |
+| `automation.help.step.end.name` | النهاية | End |
+| `automation.help.step.end.description` | الـ flow بيخلص هنا للشخص ده. | The flow ends here for this person. |
+| `automation.help.step.end.example` | النهاية | End |
+| `automation.help.step.end.when` | في آخر كل ناحية. | At the end of each side. |
+| `automation.help.action.tag.name` | إضافة تاج | Add a tag |
+| `automation.help.action.tag.description` | بيحط تاج على الشخص، لعدد أيام لو عايز. | Puts a tag on the person, for a number of days if wanted. |
+| `automation.help.action.tag.example` | «جه من إعلان» | Add "Came from an ad" |
+| `automation.help.action.tag.when` | للتعليم على الناس. | To mark people. |
+| `automation.help.action.untag.name` | إزالة تاج | Remove a tag |
+| `automation.help.action.untag.description` | بيشيل تاج من على الشخص. | Takes a tag off the person. |
+| `automation.help.action.untag.example` | «مستني مكالمة» | Remove "Waiting for a call" |
+| `automation.help.action.untag.when` | لتنضيف العلامات اللي مابقتش مناسبة. | To clean up marks that no longer apply. |
+| `automation.help.action.enter_flow.name` | دخول flow | Enter a flow |
+| `automation.help.action.enter_flow.description` | بيدخّل الشخص flow (الرعاية قبل المبيعات، والأولوية الأعلى بتكسب). | Puts the person into a flow (care before sales; the higher priority wins). |
+| `automation.help.action.enter_flow.example` | «سباق الـ ٧٢ ساعة» | Enter "72-hour race" |
+| `automation.help.action.enter_flow.when` | الإجراء المعتاد للقاعدة. | The usual action of a rule. |
+| `automation.help.action.leave_flow.name` | خروج من flow | Leave a flow |
+| `automation.help.action.leave_flow.description` | بيطلّع الشخص من flow. | Takes the person out of a flow. |
+| `automation.help.action.leave_flow.example` | «متابعة العرض» | Leave "Offer follow-up" |
+| `automation.help.action.leave_flow.when` | لما حاجة تخلّي الـ flow ملوش لازمة. | When something makes a flow pointless. |
+| `automation.help.action.set_score.name` | تحديد التقييم | Set the rating |
+| `automation.help.action.set_score.description` | بيحط تقييم محادثة الشخص باسم القاعدة. | Sets the person's conversation rating, named after the rule. |
+| `automation.help.action.set_score.example` | جاهز | Set Ready |
+| `automation.help.action.set_score.when` | لما حدث يقول أكتر من الكلام. | When an event says more than words. |
+| `automation.help.action.journey.name` | فتح أو تحريك رحلة | Open or move a journey |
+| `automation.help.action.journey.description` | بيفتح رحلة للخدمة الجاية أو بينقلها لمرحلة. | Opens a journey for the next service, or moves it to a stage. |
+| `automation.help.action.journey.example` | «طربوش» في مرحلة الخطة | "Crown" at Plan |
+| `automation.help.action.journey.when` | بعد خدمة، للخدمة اللي بعدها. | After a service, for the next one. |
+| `automation.help.action.task.name` | مهمة للاستقبال | Task for reception |
+| `automation.help.action.task.description` | بتحط مكالمة في «اعمل دلوقتي» عند الاستقبال. | Puts a call in reception's Do now. |
+| `automation.help.action.task.example` | «مكالمة بخصوص السعر» | "Call about the price" |
+| `automation.help.action.task.when` | لما الشخص محتاج يكلّم حد. | When a person should talk to someone. |
+| `automation.help.action.notify.name` | تنبيه | Notify |
+| `automation.help.action.notify.description` | بيبعت ملاحظة لدور أو حد في الفريق. | Sends a note to a role or a member. |
+| `automation.help.action.notify.example` | للمالك | Tell the owner |
+| `automation.help.action.notify.when` | عشان حد يبقى عارف. | To keep someone informed. |
+| `automation.help.variable.patient_name.name` | اسم المريض | Patient name |
+| `automation.help.variable.patient_name.description` | اسم الشخص بالكامل. | The person's full name. |
+| `automation.help.variable.patient_name.example` | سارة إبراهيم | Sara Ibrahim |
+| `automation.help.variable.first_name.name` | الاسم الأول | First name |
+| `automation.help.variable.first_name.description` | أول كلمة في اسم الشخص. | The first word of the person's name. |
+| `automation.help.variable.first_name.example` | سارة | Sara |
+| `automation.help.variable.clinic_name.name` | اسم العيادة | Clinic name |
+| `automation.help.variable.clinic_name.description` | اسم العيادة. | The clinic's name. |
+| `automation.help.variable.clinic_name.example` | عيادة سمايل | Smile Clinic |
+| `automation.help.variable.clinic_phone.name` | تليفون العيادة | Clinic phone |
+| `automation.help.variable.clinic_phone.description` | رقم تليفون الفرع. | The branch's phone number. |
+| `automation.help.variable.clinic_phone.example` | 0225550100 | 0225550100 |
+| `automation.help.variable.branch_name.name` | الفرع | Branch |
+| `automation.help.variable.branch_name.description` | فرع الميعاد أو الزيارة. | The branch of the appointment or visit. |
+| `automation.help.variable.branch_name.example` | مدينة نصر | Nasr City |
+| `automation.help.variable.branch_map_link.name` | لينك الخريطة | Map link |
+| `automation.help.variable.branch_map_link.description` | مكان الفرع على الخريطة. | The branch's location on the map. |
+| `automation.help.variable.branch_map_link.example` | maps.app.goo.gl/… | maps.app.goo.gl/… |
+| `automation.help.variable.doctor_name.name` | الدكتور | Doctor |
+| `automation.help.variable.doctor_name.description` | دكتور الميعاد أو الزيارة. | The doctor of the appointment or visit. |
+| `automation.help.variable.doctor_name.example` | د. هاني | Dr. Hany |
+| `automation.help.variable.appointment_date.name` | تاريخ الميعاد | Appointment date |
+| `automation.help.variable.appointment_date.description` | يوم الميعاد. | The day of the appointment. |
+| `automation.help.variable.appointment_date.example` | 25/11/2026 | 25/11/2026 |
+| `automation.help.variable.appointment_time.name` | وقت الميعاد | Appointment time |
+| `automation.help.variable.appointment_time.description` | ساعة الميعاد. | The time of the appointment. |
+| `automation.help.variable.appointment_time.example` | 18:30 | 18:30 |
+| `automation.help.variable.service_name.name` | الخدمة | Service |
+| `automation.help.variable.service_name.description` | خدمة الميعاد أو العلاج اللي بدأ الـ flow. | The service of the appointment or of the treatment that started the flow. |
+| `automation.help.variable.service_name.example` | حشو عصب | Root canal |
+| `automation.help.variable.booking_code.name` | كود الحجز | Booking code |
+| `automation.help.variable.booking_code.description` | رقم الحجز. | The number of the booking. |
+| `automation.help.variable.booking_code.example` | 12 | 12 |
+| `automation.group.messages` | الرسايل | Messages |
+| `automation.group.leads_patients` | الليدز والمرضى | Leads and patients |
+| `automation.group.appointments` | المواعيد | Appointments |
+| `automation.group.treatment` | العلاج | Treatment |
+| `automation.group.money` | الفلوس | Money |
+| `automation.group.time` | الوقت | Time |
+| `automation.group.tasks` | المهام | Tasks |
+| `automation.group.flows` | الـ flows | Flows |
+| `automation.group.by_hand` | يدوي | By hand |
+| `automation.op.in` | واحد من | is one of |
+| `automation.op.not_in` | مش من | is none of |
+| `automation.op.is` | هو | is |
+| `automation.op.is_not` | مش | is not |
+| `automation.op.gte` | على الأقل | at least |
+| `automation.op.lte` | بالكتير | at most |
+| `automation.op.eq` | بالظبط | exactly |
+| `automation.op.has_any` | عنده أي واحد من | has any of |
+| `automation.op.has_all` | عنده كلهم | has all of |
+| `automation.op.has_none` | ماعندوش ولا واحد من | has none of |
+| `automation.problem.malformed` | خطوة {}: فيه حاجة ناقصة أو بتودّي لمكان مش موجود. | Step {}: something is missing or links nowhere. |
+| `automation.problem.method_not_ready` | خطوة {}: مفيش طريقة جاهزة، فالرسالة مش هتوصل لحد. | Step {}: no method is ready, so the message would reach nobody. |
+| `automation.problem.loop` | الـ flow بيلف في دايرة من غير انتظار أو رسالة. | The flow goes round in a circle with no wait or message. |
+| `automation.problem.marketing_in_care` | خطوة {}: قالب تسويقي في flow رعاية. | Step {}: a marketing template in a care flow. |
+| `automation.problem.no_goal` | الـ flow ملوش هدف، فالناس هتفضل جوّه بعد ما يحجزوا. | The flow has no goal, so people stay in it after they book. |
+| `automation.problem.no_reply_stop` | الرد مش بيوقف الـ flow ده. | A reply does not stop this flow. |
+| `automation.problem.after_free_window` | خطوة {}: الرسالة دي بعد ما الشباك المجاني يقفل. | Step {}: this message comes after the free window closes. |
+| `automation.problem.variable_no_fallback` | خطوة {}: فيه متغير ملوش نص بديل لو مش موجود. | Step {}: a variable has no text for when it is missing. |
+| `automation.problem.manual_replies_elsewhere` | خطوة {}: الردود على الرسالة اللي بتتبعت بالإيد بتروح للتليفون ده، مش للرسايل. | Step {}: replies to a message sent by hand go to that phone, not to the Inbox. |
+| `automation.problem.care_not_from_treatment` | flow الرعاية لازم يبدأ من خدمة أو تشخيص متسجل. | A care flow should start from a recorded service or diagnosis. |
+| `automation.problem.over_weekly_cap` | الـ flow فيه رسايل أكتر من حد الأسبوع؛ شوية منها هيستنوا. | The flow has more messages than the weekly limit; some will wait. |
+| `automation.term.flow` | flow | Flow |
+| `automation.term.rule` | قاعدة | Rule |
+| `automation.term.step` | خطوة | Step |
+| `automation.term.template` | قالب | Template |
+| `automation.term.conversation_message` | رسالة محادثة | Conversation message |
+| `automation.term.fallback` | بديل | Fallback |
+| `automation.term.quiet_hours` | ساعات الهدوء | Quiet hours |
+| `automation.term.goal` | الهدف | Goal |
+| `automation.term.run` | دخول شخص في flow | Run (a person inside a flow) |
+| `automation.term.coach` | المدرب | Coach |
+| `automation.term.preset` | preset جاهز | Preset |
+| `automation.term.rating` | التقييم | Rating |
+| `automation.kind.care` | رعاية | Care |
+| `automation.kind.sales` | مبيعات | Sales |
+| `automation.category.marketing` | تسويقي | Marketing |
+| `automation.category.utility` | خدمي | Utility |
+| `automation.category.authentication` | تأكيد هوية | Authentication |
+| `automation.category.service` | رسالة محادثة | Conversation message |
+| `automation.method.wa_auto` | واتساب تلقائي | WhatsApp automatic |
+| `automation.method.wa_manual` | واتساب بالإيد | WhatsApp by hand |
+| `automation.method.call_task` | مكالمة | Call task |
+| `automation.method.sms` | SMS | SMS |
+| `automation.method.email` | إيميل | E-mail |
+| `automation.method.not_ready` | لسه مش جاهز | Not ready yet |
+| `automation.template_status.draft` | مسودة | Draft |
+| `automation.template_status.submitted` | في المراجعة | Submitted |
+| `automation.template_status.approved` | مقبول | Approved |
+| `automation.template_status.rejected` | مرفوض | Rejected |
+| `automation.template_status.paused` | موقوف مؤقتًا | Paused |
+| `automation.template_status.disabled` | متعطّل | Disabled |
+| `automation.template_status.archived` | متأرشف | Archived |
+| `automation.template_status.semantics` | حالة القالب: {} | Template status: {} |
+| `automation.step.number` | خطوة {} | Step {} |
+| `automation.step.must_fix` | لازم يتصلح | Must be fixed |
+| `automation.step.to_consider` | محتاج انتباه | To consider |
+| `automation.step.move_up` | طلّعيها لفوق | Move up |
+| `automation.step.move_down` | نزّليها لتحت | Move down |
+| `automation.step.drag` | اسحبي عشان ترتّبي | Drag to reorder |
+| `automation.lane.yes` | أيوه | Yes |
+| `automation.lane.no` | لأ | No |
+| `automation.lane.a` | A | A |
+| `automation.lane.b` | B | B |
+| `automation.step.add` | ضيفي خطوة | Add step |
+| `automation.condition.all_of` | كل دول | All of |
+| `automation.condition.any_of` | أي واحد من دول | Any of |
+| `automation.condition.join_help` | «كل دول»: كل سطر لازم يتحقق. «أي واحد»: سطر واحد كفاية. | "All of": every row must be true. "Any of": one row is enough. |
+| `automation.condition.add` | ضيفي شرط | Add condition |
+| `automation.condition.remove` | شيلي الشرط ده | Remove this condition |
+| `automation.condition.field` | هنشيك على إيه | What to check |
+| `automation.condition.operator` | إزاي | How |
+| `automation.condition.value` | القيمة | Value |
+| `automation.condition.empty` | مفيش شرط: الكل بيعدّي. | No condition: everyone passes. |
+| `automation.coach.title` | المدرب | Coach |
+| `automation.coach.must_fix` | {} لازم يتصلح | {} must fix |
+| `automation.coach.to_consider` | {} محتاجين انتباه | {} to consider |
+| `automation.coach.no_problems` | مفيش حاجة تتصلح. الـ flow ده ينفع يشتغل. | Nothing to fix. This flow can be switched on. |
+| `automation.coach.show` | ورّيني | Show |
+| `automation.coach.cost_title` | التكلفة (تقدير) | Cost (estimate) |
+| `automation.coach.per_person` | للشخص | Per person |
+| `automation.coach.per_month` | في الشهر | Per month |
+| `automation.coach.free` | ببلاش | Free |
+| `automation.coach.price_tip` | أسعار ميتا لـ {}، حدّثها فريق Synapse في {}. تقدير. | Prices of Meta for {}, updated {} by the Synapse team. Estimate. |
+| `automation.coach.who_title` | مين هيدخل | Who would enter |
+| `automation.coach.last_30` | في آخر 30 يوم | In the last 30 days |
+| `automation.coach.now` | دلوقتي | Now |
+| `automation.coach.wa_confirmed` | واتساب مؤكد | WhatsApp confirmed |
+| `automation.coach.wa_unknown` | مش معروف | Unknown |
+| `automation.coach.wa_none` | مفيش واتساب | No WhatsApp |
+| `automation.coach.no_permission` | {} ملهمش موافقة متسجلة. ده تنبيه بس، مش منع. | {} with no recorded permission. This is a warning, not a block. |
+| `automation.coach.needs_internet` | محتاج إنترنت | Needs the internet |
+| `automation.coach.explain_title` | الخطوة دي إيه؟ | What is this step? |
+| `automation.coach.example` | مثال: | Example: |
+| `automation.coach.when` | إمتى: | When: |
+| `automation.coach.suggestions_title` | اقتراحات | Suggestions |
+| `automation.funnel.title` | المراحل خطوة بخطوة | Funnel by step |
+| `automation.funnel.entered` | دخلوا | Entered |
+| `automation.funnel.sent` | اتبعتت | Sent |
+| `automation.funnel.delivered` | وصلت | Delivered |
+| `automation.funnel.read` | اتقرت | Read |
+| `automation.funnel.replied` | ردّوا | Replied |
+| `automation.funnel.step` | الخطوة | Step |
+| `automation.funnel.skipped` | اتخطّت: {} | Skipped: {} |
+| `automation.funnel.expired` | انتهت: {} | Expired: {} |
+| `automation.funnel.table_title` | نفس الأرقام في جدول | The same numbers as a table |
+| `automation.rating.title` | تقييم المحادثة | Conversation rating |
+| `automation.rating.score` | الدرجة {} | Score {} |
+| `automation.rating.not_yet` | لسه متقيّمتش | Not rated yet |
+| `automation.rating.confidence_high` | الثقة: عالية | Confidence: high |
+| `automation.rating.confidence_medium` | الثقة: متوسطة | Confidence: medium |
+| `automation.rating.confidence_low` | الثقة: قليلة، راجعها | Confidence: low, check it |
+| `automation.rating.source_ai` | ذكاء اصطناعي · {} | AI · {} |
+| `automation.rating.source_automatic` | تلقائي | Automatic |
+| `automation.rating.source_manual` | غيّره {} | Changed by {} |
+| `automation.rating.change` | غيّري… | Change… |
+| `automation.rating.rate_now` | قيّمي دلوقتي | Rate now |
+| `automation.rating.offline` | محتاج إنترنت | Needs the internet |
+| `automation.rating.running` | التقييم شغّال | Rating is running |
+| `automation.rating.limit` | حد النهارده خلص | Today's limit is reached |
+| `automation.rating.nothing` | مفيش جديد يتقيّم | Nothing new to rate |
+| `automation.rating.general_checkup` | كشف عام | General check-up |
+| `automation.rating.unclear` | الخدمة مش واضحة | Service not clear |
+| `automation.concern.price` | السعر والتقسيط | Price and instalments |
+| `automation.concern.clean` | النضافة | Cleanliness |
+| `automation.concern.fear` | الوجع والخوف | Pain and fear |
+| `automation.concern.place` | المكان والمواعيد | Place and times |
+| `automation.concern.doctor` | خبرة الدكتور | Doctor's experience |
+| `automation.concern.length` | مدة العلاج | Length of treatment |
+| `automation.step.starts_when` | بيبدأ لما | Starts when |
+| `gallery.engine` | مكونات الأتمتة | Automation components |
+| `gallery.step_card` | كروت الخطوات وفروعها | Step cards with branch lanes |
+| `gallery.condition_builder` | بناء الشروط | Condition builder |
+| `gallery.coach_panel` | لوحة المدرب | Coach panel |
+| `gallery.step_funnel` | المراحل خطوة بخطوة | Funnel by step |
+| `gallery.rating_card` | كارت التقييم | Rating card |
+| `gallery.template_status` | حالات القوالب | Template status chips |

@@ -15,6 +15,22 @@
     "female": "اختاري العيادة اللي هتدخليها",
     "male": "اختار العيادة اللي هتدخلها"
   },
+  "automation.rating.rate_now": {
+    "female": "قيّمي دلوقتي",
+    "male": "قيّم دلوقتي"
+  },
+  "automation.step.drag": {
+    "female": "اسحبي عشان ترتّبي",
+    "male": "اسحب عشان ترتّب"
+  },
+  "automation.step.move_down": {
+    "female": "نزّليها لتحت",
+    "male": "نزّلها لتحت"
+  },
+  "automation.step.move_up": {
+    "female": "طلّعيها لفوق",
+    "male": "طلّعها لفوق"
+  },
   "billing.actions.void": {
     "female": "ألغي الفاتورة",
     "male": "ألغِ الفاتورة"

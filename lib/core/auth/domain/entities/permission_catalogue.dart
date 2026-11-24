@@ -10,6 +10,7 @@ enum PermissionGroup {
   approvalsAudit,
   reports,
   messages,
+  automation,
 }
 
 /// One permission key with its group, the keys it needs and whether it is sensitive.
@@ -138,6 +139,13 @@ abstract final class PermissionCatalogue {
       'tags.manage',
       PermissionGroup.messages,
       requires: <String>['patients.view'],
+      isSensitive: true,
+    ),
+    PermissionDef('automation.view', PermissionGroup.automation),
+    PermissionDef(
+      'automation.manage',
+      PermissionGroup.automation,
+      requires: <String>['automation.view'],
       isSensitive: true,
     ),
   ];

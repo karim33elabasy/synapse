@@ -593,7 +593,14 @@
     "three_pane": "Inbox panes",
     "selected": "Selected",
     "unknown_number": "Unknown number",
-    "pane_width": "{} wide"
+    "pane_width": "{} wide",
+    "engine": "Automation components",
+    "step_card": "Step cards with branch lanes",
+    "condition_builder": "Condition builder",
+    "coach_panel": "Coach panel",
+    "step_funnel": "Funnel by step",
+    "rating_card": "Rating card",
+    "template_status": "Template status chips"
   },
   "auth": {
     "errors": {
@@ -3541,6 +3548,16 @@
         "title": "Manage tags",
         "hint": "Create, rename and archive tags, and change how temperature is measured."
       }
+    },
+    "automation": {
+      "view": {
+        "title": "See automation",
+        "hint": "Open Automation: flows, rules, messages and their numbers. Nothing can be changed."
+      },
+      "manage": {
+        "title": "Manage automation",
+        "hint": "Edit and switch on flows and rules, send templates to Meta for review, and change the messaging rules."
+      }
     }
   },
   "permission_groups": {
@@ -3553,7 +3570,8 @@
     "staff_devices": "Staff and devices",
     "approvals_audit": "Approvals and audit",
     "reports": "Reports",
-    "messages": "Messages"
+    "messages": "Messages",
+    "automation": "Automation"
   },
   "roles": {
     "title": "Roles",
@@ -6102,6 +6120,663 @@
       "desc_ar": "Left empty, Arabic screens show the English description.",
       "sub_specialty": "A narrower field inside the specialty, shown next to it in the list.",
       "days": "Counted from the day the tag is put on the person."
+    }
+  },
+  "automation": {
+    "help": {
+      "event": {
+        "message_received": {
+          "name": "Message received",
+          "description": "The person sent a message on WhatsApp.",
+          "example": "A lead writes \"How much are implants?\"",
+          "when": "To answer new messages at once, like the 72-hour race."
+        },
+        "replied": {
+          "name": "Person replied",
+          "description": "The person answered one of our messages, with text or a button.",
+          "example": "Pressed \"Book a time\" under a reminder",
+          "when": "To move on when someone answers, or to route by the button they chose."
+        },
+        "message_sent": {
+          "name": "Message sent",
+          "description": "One of our messages left for the person.",
+          "example": "The appointment reminder was sent",
+          "when": "To count or follow what was sent."
+        },
+        "message_delivered": {
+          "name": "Message delivered",
+          "description": "WhatsApp delivered our message to the person's phone.",
+          "example": "Two ticks on the reminder",
+          "when": "To know the number works before the next step."
+        },
+        "message_read": {
+          "name": "Message read",
+          "description": "The person opened our message.",
+          "example": "Blue ticks on the offer",
+          "when": "To follow up with people who read but did not answer."
+        },
+        "message_failed": {
+          "name": "Message failed",
+          "description": "WhatsApp could not deliver our message.",
+          "example": "The number has no WhatsApp",
+          "when": "To ask reception to call instead."
+        },
+        "stop": {
+          "name": "Said stop",
+          "description": "The person asked not to receive messages.",
+          "example": "Wrote \"stop\"",
+          "when": "Only to record it: nobody who said stop gets a system message."
+        },
+        "not_interested": {
+          "name": "Not interested",
+          "description": "The person was marked not interested.",
+          "example": "Reception chose \"Not interested\" after a call",
+          "when": "To stop sales flows and keep the record clean."
+        },
+        "lead_created": {
+          "name": "New lead",
+          "description": "Someone new wrote to the clinic and became a lead.",
+          "example": "A person writes from an ad for the first time",
+          "when": "To start the 72-hour race for new people."
+        },
+        "became_patient": {
+          "name": "Became a patient",
+          "description": "A lead booked or came, and is now a patient.",
+          "example": "A lead from an ad booked a check-up",
+          "when": "To end sales flows and start welcome messages."
+        },
+        "temperature_changed": {
+          "name": "Temperature changed",
+          "description": "The person's temperature moved, for example to Ready.",
+          "example": "Went from Interested to Ready",
+          "when": "To act fast on people who just became Ready."
+        },
+        "score_changed": {
+          "name": "Score changed",
+          "description": "The AI or reception changed the rating of the person's conversation.",
+          "example": "The AI gave 82",
+          "when": "To call people whose rating went up."
+        },
+        "tag_added": {
+          "name": "Tag added",
+          "description": "A tag was put on the person.",
+          "example": "\"Interested in instalments\" was added",
+          "when": "To start a flow when reception marks someone."
+        },
+        "tag_removed": {
+          "name": "Tag removed",
+          "description": "A tag was taken off the person, or it ran out.",
+          "example": "\"Offer this month\" ended",
+          "when": "To follow up when a temporary tag ends."
+        },
+        "appointment_booked": {
+          "name": "Appointment booked",
+          "description": "A visit was booked for the person, from any channel.",
+          "example": "Booked a check-up for Saturday",
+          "when": "For reminders, and as the goal of sales flows."
+        },
+        "appointment_confirmed": {
+          "name": "Appointment confirmed",
+          "description": "The person confirmed they will come.",
+          "example": "Confirmed on the reminder call",
+          "when": "To stop further reminders."
+        },
+        "appointment_moved": {
+          "name": "Appointment moved",
+          "description": "The visit was moved to another day or time.",
+          "example": "Moved from Monday to Wednesday",
+          "when": "To send the new time."
+        },
+        "appointment_cancelled": {
+          "name": "Appointment cancelled",
+          "description": "The visit was cancelled.",
+          "example": "Cancelled by phone",
+          "when": "To offer another time."
+        },
+        "no_show": {
+          "name": "Did not come",
+          "description": "The person did not come to the appointment.",
+          "example": "Marked \"Did not come\" at the end of the day",
+          "when": "For a no-show follow-up."
+        },
+        "patient_arrived": {
+          "name": "Arrived",
+          "description": "The person arrived at the clinic.",
+          "example": "Checked in at reception",
+          "when": "As the goal of reminders, or to say welcome."
+        },
+        "visit_recorded": {
+          "name": "Visit recorded",
+          "description": "The doctor's visit was saved.",
+          "example": "The check-up was saved",
+          "when": "For a thank-you or a review request."
+        },
+        "service_recorded": {
+          "name": "Service recorded",
+          "description": "A service was recorded in a visit, once per visit and service.",
+          "example": "Root canal recorded",
+          "when": "For the next step after a treatment, like a crown after a root canal."
+        },
+        "diagnosis_recorded": {
+          "name": "Diagnosis recorded",
+          "description": "The doctor wrote a diagnosis in a visit.",
+          "example": "Gum disease diagnosed",
+          "when": "To follow up on what the doctor found."
+        },
+        "payment_received": {
+          "name": "Payment received",
+          "description": "The person paid at the clinic.",
+          "example": "Paid the first instalment",
+          "when": "For a thank-you, or to count money after the flow."
+        },
+        "instalment_late": {
+          "name": "Instalment late",
+          "description": "An instalment passed its date without payment.",
+          "example": "The second instalment is a week late",
+          "when": "For a polite reminder."
+        },
+        "task_outcome": {
+          "name": "Call done",
+          "description": "Reception wrote the result of a flow's call.",
+          "example": "\"Booked\" after the call",
+          "when": "To continue a flow after a call."
+        },
+        "flow_entered": {
+          "name": "Entered a flow",
+          "description": "The person entered a flow.",
+          "example": "Entered \"Crown after root canal\"",
+          "when": "To tag or notify when someone starts a flow."
+        },
+        "flow_ended": {
+          "name": "Flow ended",
+          "description": "The person left a flow, for any reason.",
+          "example": "The recall flow ended",
+          "when": "To start the next flow."
+        },
+        "goal_reached": {
+          "name": "Goal reached",
+          "description": "The person reached a flow's goal, for example booked.",
+          "example": "Booked during the race",
+          "when": "To thank or count successes."
+        },
+        "every_night": {
+          "name": "Every night",
+          "description": "Checked once a night for each person.",
+          "example": "Every night, people with no visit in 6 months",
+          "when": "For recalls that depend on time passing."
+        },
+        "birthday": {
+          "name": "Birthday",
+          "description": "Today is the person's birthday.",
+          "example": "Sara's birthday",
+          "when": "For a greeting or a small gift."
+        },
+        "fixed_date": {
+          "name": "A fixed date",
+          "description": "A date chosen in advance.",
+          "example": "The first day of Ramadan",
+          "when": "For seasonal messages."
+        },
+        "by_hand": {
+          "name": "By hand",
+          "description": "A member put the person in by hand.",
+          "example": "Entered from the profile",
+          "when": "For one-off cases reception decides."
+        }
+      },
+      "condition": {
+        "tags": {
+          "name": "Tags",
+          "description": "Whether the person has some, all or none of the chosen tags (computed ones too).",
+          "example": "Has \"Interested in instalments\"",
+          "when": "To pick people by what reception or rules marked."
+        },
+        "lifecycle": {
+          "name": "Lead or patient",
+          "description": "Whether the person is a lead, an active patient or inactive.",
+          "example": "Is a lead",
+          "when": "To keep sales messages away from patients, or the other way round."
+        },
+        "department": {
+          "name": "Department",
+          "description": "The department of the event, or of the person's last visit.",
+          "example": "Dentistry",
+          "when": "For clinics with several specialties."
+        },
+        "source": {
+          "name": "Source",
+          "description": "Where the person came from.",
+          "example": "Came from Facebook",
+          "when": "To treat ad leads differently."
+        },
+        "first_ad": {
+          "name": "Came from an ad",
+          "description": "Whether the person's first contact was an ad.",
+          "example": "First message from a click-to-WhatsApp ad",
+          "when": "For the 72-hour race."
+        },
+        "event_item": {
+          "name": "The event's service or diagnosis",
+          "description": "The service or diagnosis the event carries.",
+          "example": "Root canal",
+          "when": "For rules on treatment events."
+        },
+        "event_tag": {
+          "name": "The event's tag",
+          "description": "The tag that was added or removed.",
+          "example": "\"VIP\" was added",
+          "when": "For rules on tag events."
+        },
+        "visits": {
+          "name": "Number of visits",
+          "description": "How many visits the person has had.",
+          "example": "At least 2 visits",
+          "when": "To tell first-timers from regulars."
+        },
+        "days_since_visit": {
+          "name": "Days since the last visit",
+          "description": "How long since the person's last visit.",
+          "example": "More than 180 days",
+          "when": "For recalls."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Ready, Interested, Quiet, Not interested, Can't reach or New.",
+          "example": "Is Ready",
+          "when": "To call the warmest people first."
+        },
+        "ai_grade": {
+          "name": "Conversation grade",
+          "description": "The grade of the person's last conversation, from the AI or reception.",
+          "example": "Graded Ready",
+          "when": "To act on what the person said."
+        },
+        "ai_score": {
+          "name": "Conversation score",
+          "description": "The score 0 to 100 of the last conversation.",
+          "example": "70 or more",
+          "when": "For finer choices than the grade."
+        },
+        "wa_state": {
+          "name": "WhatsApp",
+          "description": "Whether the number's WhatsApp is confirmed, unknown or missing.",
+          "example": "WhatsApp confirmed",
+          "when": "To send by hand or call when there is none."
+        },
+        "permission": {
+          "name": "Permission",
+          "description": "Whether the person gave permission for messages.",
+          "example": "Permission given",
+          "when": "To be careful with people who never wrote first."
+        },
+        "in_flow": {
+          "name": "In a flow",
+          "description": "Whether the person is inside a flow now (any, care, sales or a chosen one).",
+          "example": "Not in any sales flow",
+          "when": "To avoid sending two flows at once."
+        },
+        "replied": {
+          "name": "Replied",
+          "description": "Whether the person answered since the flow's last message.",
+          "example": "Replied",
+          "when": "To branch on an answer."
+        },
+        "button": {
+          "name": "Button chosen",
+          "description": "Which button the person pressed under the flow's message.",
+          "example": "Pressed \"Book a time\"",
+          "when": "To route people by their choice."
+        },
+        "read": {
+          "name": "Read",
+          "description": "Whether the person read the flow's message.",
+          "example": "Read",
+          "when": "To follow up with people who read and did not answer."
+        },
+        "booked": {
+          "name": "Booked",
+          "description": "Whether the person booked since the flow's last message.",
+          "example": "Booked",
+          "when": "To stop or thank."
+        }
+      },
+      "step": {
+        "message": {
+          "name": "Message",
+          "description": "Sends a template or a conversation message, by the chosen method; if it fails, the next method is tried.",
+          "example": "\"Your crown appointment is due\"",
+          "when": "To talk to the person. Outside the 24-hour window an approved template is needed."
+        },
+        "wait": {
+          "name": "Wait",
+          "description": "Waits for a time, until a time of day, until something happens, or relative to the appointment.",
+          "example": "3 days, then until 10:00",
+          "when": "Between messages, or before a reminder."
+        },
+        "branch": {
+          "name": "If / else",
+          "description": "Checks a condition and takes the yes or the no side.",
+          "example": "If replied or booked",
+          "when": "To answer people differently."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Adds or removes a tag, for a number of days if wanted.",
+          "example": "Add \"Offer this month\" for 30 days",
+          "when": "To mark people for later rules and lists."
+        },
+        "stage": {
+          "name": "Journey stage",
+          "description": "Opens or moves the person's journey for a service.",
+          "example": "\"Crown\" at Plan",
+          "when": "To follow treatments not yet done."
+        },
+        "task": {
+          "name": "Task for reception",
+          "description": "Puts a call in reception's Do now; the flow waits for the outcome.",
+          "example": "\"Call about the crown\"",
+          "when": "When a person should talk to someone."
+        },
+        "notify": {
+          "name": "Notify",
+          "description": "Sends a note to a role or a member of the team.",
+          "example": "Tell the owner \"VIP booked\"",
+          "when": "To keep someone informed."
+        },
+        "split": {
+          "name": "A/B split",
+          "description": "Sends part of the people one way and the rest the other, to compare.",
+          "example": "50% A, 50% B",
+          "when": "To test two messages."
+        },
+        "goto_flow": {
+          "name": "Go to another flow",
+          "description": "Ends this flow and puts the person into another.",
+          "example": "Go to \"6-month recall\"",
+          "when": "To chain flows."
+        },
+        "end": {
+          "name": "End",
+          "description": "The flow ends here for this person.",
+          "example": "End",
+          "when": "At the end of each side."
+        }
+      },
+      "action": {
+        "tag": {
+          "name": "Add a tag",
+          "description": "Puts a tag on the person, for a number of days if wanted.",
+          "example": "Add \"Came from an ad\"",
+          "when": "To mark people."
+        },
+        "untag": {
+          "name": "Remove a tag",
+          "description": "Takes a tag off the person.",
+          "example": "Remove \"Waiting for a call\"",
+          "when": "To clean up marks that no longer apply."
+        },
+        "enter_flow": {
+          "name": "Enter a flow",
+          "description": "Puts the person into a flow (care before sales; the higher priority wins).",
+          "example": "Enter \"72-hour race\"",
+          "when": "The usual action of a rule."
+        },
+        "leave_flow": {
+          "name": "Leave a flow",
+          "description": "Takes the person out of a flow.",
+          "example": "Leave \"Offer follow-up\"",
+          "when": "When something makes a flow pointless."
+        },
+        "set_score": {
+          "name": "Set the rating",
+          "description": "Sets the person's conversation rating, named after the rule.",
+          "example": "Set Ready",
+          "when": "When an event says more than words."
+        },
+        "journey": {
+          "name": "Open or move a journey",
+          "description": "Opens a journey for the next service, or moves it to a stage.",
+          "example": "\"Crown\" at Plan",
+          "when": "After a service, for the next one."
+        },
+        "task": {
+          "name": "Task for reception",
+          "description": "Puts a call in reception's Do now.",
+          "example": "\"Call about the price\"",
+          "when": "When a person should talk to someone."
+        },
+        "notify": {
+          "name": "Notify",
+          "description": "Sends a note to a role or a member.",
+          "example": "Tell the owner",
+          "when": "To keep someone informed."
+        }
+      },
+      "variable": {
+        "patient_name": {
+          "name": "Patient name",
+          "description": "The person's full name.",
+          "example": "Sara Ibrahim"
+        },
+        "first_name": {
+          "name": "First name",
+          "description": "The first word of the person's name.",
+          "example": "Sara"
+        },
+        "clinic_name": {
+          "name": "Clinic name",
+          "description": "The clinic's name.",
+          "example": "Smile Clinic"
+        },
+        "clinic_phone": {
+          "name": "Clinic phone",
+          "description": "The branch's phone number.",
+          "example": "0225550100"
+        },
+        "branch_name": {
+          "name": "Branch",
+          "description": "The branch of the appointment or visit.",
+          "example": "Nasr City"
+        },
+        "branch_map_link": {
+          "name": "Map link",
+          "description": "The branch's location on the map.",
+          "example": "maps.app.goo.gl/…"
+        },
+        "doctor_name": {
+          "name": "Doctor",
+          "description": "The doctor of the appointment or visit.",
+          "example": "Dr. Hany"
+        },
+        "appointment_date": {
+          "name": "Appointment date",
+          "description": "The day of the appointment.",
+          "example": "25/11/2026"
+        },
+        "appointment_time": {
+          "name": "Appointment time",
+          "description": "The time of the appointment.",
+          "example": "18:30"
+        },
+        "service_name": {
+          "name": "Service",
+          "description": "The service of the appointment or of the treatment that started the flow.",
+          "example": "Root canal"
+        },
+        "booking_code": {
+          "name": "Booking code",
+          "description": "The number of the booking.",
+          "example": "12"
+        }
+      }
+    },
+    "group": {
+      "messages": "Messages",
+      "leads_patients": "Leads and patients",
+      "appointments": "Appointments",
+      "treatment": "Treatment",
+      "money": "Money",
+      "time": "Time",
+      "tasks": "Tasks",
+      "flows": "Flows",
+      "by_hand": "By hand"
+    },
+    "op": {
+      "in": "is one of",
+      "not_in": "is none of",
+      "is": "is",
+      "is_not": "is not",
+      "gte": "at least",
+      "lte": "at most",
+      "eq": "exactly",
+      "has_any": "has any of",
+      "has_all": "has all of",
+      "has_none": "has none of"
+    },
+    "problem": {
+      "malformed": "Step {}: something is missing or links nowhere.",
+      "method_not_ready": "Step {}: no method is ready, so the message would reach nobody.",
+      "loop": "The flow goes round in a circle with no wait or message.",
+      "marketing_in_care": "Step {}: a marketing template in a care flow.",
+      "no_goal": "The flow has no goal, so people stay in it after they book.",
+      "no_reply_stop": "A reply does not stop this flow.",
+      "after_free_window": "Step {}: this message comes after the free window closes.",
+      "variable_no_fallback": "Step {}: a variable has no text for when it is missing.",
+      "manual_replies_elsewhere": "Step {}: replies to a message sent by hand go to that phone, not to the Inbox.",
+      "care_not_from_treatment": "A care flow should start from a recorded service or diagnosis.",
+      "over_weekly_cap": "The flow has more messages than the weekly limit; some will wait."
+    },
+    "term": {
+      "flow": "Flow",
+      "rule": "Rule",
+      "step": "Step",
+      "template": "Template",
+      "conversation_message": "Conversation message",
+      "fallback": "Fallback",
+      "quiet_hours": "Quiet hours",
+      "goal": "Goal",
+      "run": "Run (a person inside a flow)",
+      "coach": "Coach",
+      "preset": "Preset",
+      "rating": "Rating"
+    },
+    "kind": {
+      "care": "Care",
+      "sales": "Sales"
+    },
+    "category": {
+      "marketing": "Marketing",
+      "utility": "Utility",
+      "authentication": "Authentication",
+      "service": "Conversation message"
+    },
+    "method": {
+      "wa_auto": "WhatsApp automatic",
+      "wa_manual": "WhatsApp by hand",
+      "call_task": "Call task",
+      "sms": "SMS",
+      "email": "E-mail",
+      "not_ready": "Not ready yet"
+    },
+    "template_status": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "paused": "Paused",
+      "disabled": "Disabled",
+      "archived": "Archived",
+      "semantics": "Template status: {}"
+    },
+    "step": {
+      "number": "Step {}",
+      "must_fix": "Must be fixed",
+      "to_consider": "To consider",
+      "move_up": "Move up",
+      "move_down": "Move down",
+      "drag": "Drag to reorder",
+      "add": "Add step",
+      "starts_when": "Starts when"
+    },
+    "lane": {
+      "yes": "Yes",
+      "no": "No",
+      "a": "A",
+      "b": "B"
+    },
+    "condition": {
+      "all_of": "All of",
+      "any_of": "Any of",
+      "join_help": "\"All of\": every row must be true. \"Any of\": one row is enough.",
+      "add": "Add condition",
+      "remove": "Remove this condition",
+      "field": "What to check",
+      "operator": "How",
+      "value": "Value",
+      "empty": "No condition: everyone passes."
+    },
+    "coach": {
+      "title": "Coach",
+      "must_fix": "{} must fix",
+      "to_consider": "{} to consider",
+      "no_problems": "Nothing to fix. This flow can be switched on.",
+      "show": "Show",
+      "cost_title": "Cost (estimate)",
+      "per_person": "Per person",
+      "per_month": "Per month",
+      "free": "Free",
+      "price_tip": "Prices of Meta for {}, updated {} by the Synapse team. Estimate.",
+      "who_title": "Who would enter",
+      "last_30": "In the last 30 days",
+      "now": "Now",
+      "wa_confirmed": "WhatsApp confirmed",
+      "wa_unknown": "Unknown",
+      "wa_none": "No WhatsApp",
+      "no_permission": "{} with no recorded permission. This is a warning, not a block.",
+      "needs_internet": "Needs the internet",
+      "explain_title": "What is this step?",
+      "example": "Example:",
+      "when": "When:",
+      "suggestions_title": "Suggestions"
+    },
+    "funnel": {
+      "title": "Funnel by step",
+      "entered": "Entered",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "replied": "Replied",
+      "step": "Step",
+      "skipped": "Skipped: {}",
+      "expired": "Expired: {}",
+      "table_title": "The same numbers as a table"
+    },
+    "rating": {
+      "title": "Conversation rating",
+      "score": "Score {}",
+      "not_yet": "Not rated yet",
+      "confidence_high": "Confidence: high",
+      "confidence_medium": "Confidence: medium",
+      "confidence_low": "Confidence: low, check it",
+      "source_ai": "AI · {}",
+      "source_automatic": "Automatic",
+      "source_manual": "Changed by {}",
+      "change": "Change…",
+      "rate_now": "Rate now",
+      "offline": "Needs the internet",
+      "running": "Rating is running",
+      "limit": "Today's limit is reached",
+      "nothing": "Nothing new to rate",
+      "general_checkup": "General check-up",
+      "unclear": "Service not clear"
+    },
+    "concern": {
+      "price": "Price and instalments",
+      "clean": "Cleanliness",
+      "fear": "Pain and fear",
+      "place": "Place and times",
+      "doctor": "Doctor's experience",
+      "length": "Length of treatment"
     }
   }
 }

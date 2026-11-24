@@ -37,6 +37,10 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.infoSoft,
     required this.scrim,
     required this.shadow,
+    required this.care,
+    required this.careSoft,
+    required this.sales,
+    required this.salesSoft,
     required this.tagPalette,
   });
 
@@ -73,6 +77,12 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color infoSoft;
   final Color scrim;
   final Color shadow;
+
+  /// The two kinds of flow (specs/017, decision 3): care (teal) and sales (violet), each a text colour on a soft fill.
+  final Color care;
+  final Color careSoft;
+  final Color sales;
+  final Color salesSoft;
 
   /// Eight fixed tag colours (patient flags' `color_index` 0 to 7), each a text colour on a soft fill.
   final List<TagColors> tagPalette;
@@ -111,6 +121,10 @@ class AppColors extends ThemeExtension<AppColors> {
     infoSoft: Color(0xFFE8F2FB),
     scrim: Color(0x66101828),
     shadow: Color(0xFF101828),
+    care: Color(0xFF0F766E),
+    careSoft: Color(0xFFE6F6F4),
+    sales: Color(0xFF5B3BB5),
+    salesSoft: Color(0xFFEDE7FB),
     tagPalette: <TagColors>[
       (fg: Color(0xFF2448C0), bg: Color(0xFFEAF0FF)),
       (fg: Color(0xFF0A7F75), bg: Color(0xFFE3F7F5)),
@@ -153,6 +167,10 @@ class AppColors extends ThemeExtension<AppColors> {
     infoSoft: Color(0xFF12243A),
     scrim: Color(0x99000000),
     shadow: Color(0xFF000000),
+    care: Color(0xFF2DD4BF),
+    careSoft: Color(0xFF0F2A27),
+    sales: Color(0xFFA78BFA),
+    salesSoft: Color(0xFF221A3A),
     tagPalette: <TagColors>[
       (fg: Color(0xFF8FA8FF), bg: Color(0xFF1B2647)),
       (fg: Color(0xFF4FD8C8), bg: Color(0xFF0F2A28)),

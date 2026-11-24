@@ -40,6 +40,10 @@ enum Permission {
   inboxView('inbox.view'),
   inboxReply('inbox.reply'),
   tagsManage('tags.manage'),
+
+  /// Automation (specs/017): see flows, rules and their numbers; edit, activate, submit templates, apply presets.
+  automationView('automation.view'),
+  automationManage('automation.manage'),
   adminApproveRequests('admin.approve_requests'),
   adminViewAuditLog('admin.view_audit_log');
 
@@ -72,6 +76,7 @@ enum Permission {
     doctorsPay,
     inboxReply,
     tagsManage,
+    automationManage,
     staffManage,
     tasksManage,
     adminApproveRequests,

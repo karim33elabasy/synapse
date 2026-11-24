@@ -126,4 +126,26 @@ abstract class AppIcons {
 
   static IconData chevronEnd(BuildContext context) =>
       Directionality.of(context) == TextDirection.rtl ? _chevronStart : _chevronEnd;
+
+  // Automation (specs/017): step kinds, template states, the coach.
+  static const IconData automation = LucideIcons.zap;
+  static const IconData stepMessage = LucideIcons.messageSquare;
+  static const IconData stepWait = LucideIcons.hourglass;
+  static const IconData stepBranch = LucideIcons.gitBranch;
+  static const IconData stepStage = LucideIcons.route;
+  static const IconData stepTask = LucideIcons.phoneCall;
+  static const IconData stepNotify = LucideIcons.bellRing;
+  static const IconData stepSplit = LucideIcons.split;
+  static const IconData stepGoto = LucideIcons.cornerDownRight;
+  static const IconData stepEnd = LucideIcons.flag;
+  static const IconData stepStart = LucideIcons.circleDot;
+  static const IconData coach = LucideIcons.graduationCap;
+  static const IconData suggestion = LucideIcons.sparkles;
+  static const IconData draft = LucideIcons.squarePen;
+  static const IconData submitted = LucideIcons.hourglass;
+  static const IconData paused = LucideIcons.pause;
+  static const IconData disabled = LucideIcons.ban;
+  static const IconData archived = LucideIcons.archive;
+  static const IconData moveUp = LucideIcons.arrowUp;
+  static const IconData moveDown = LucideIcons.arrowDown;
 }

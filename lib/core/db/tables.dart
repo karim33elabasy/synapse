@@ -101,6 +101,20 @@ abstract class Tables {
   static const String leadLinks = 'lead_links';
   static const String engagementSettings = 'engagement_settings';
   static const String appConfig = 'app_config';
+  // Rules and flows engine (specs/017). Messaging settings, templates, flows, their versions and steps, and rules
+  // merge through merge_row (automation.manage); a flow task takes only its outcome from a PC (inbox.reply).
+  // Runs, step numbers, prices and the presets catalogue are made on the server and only downloaded.
+  static const String messagingSettings = 'messaging_settings';
+  static const String messageTemplates = 'message_templates';
+  static const String flows = 'flows';
+  static const String flowVersions = 'flow_versions';
+  static const String flowSteps = 'flow_steps';
+  static const String rules = 'rules';
+  static const String flowTasks = 'flow_tasks';
+  static const String flowRuns = 'flow_runs';
+  static const String flowStepStats = 'flow_step_stats';
+  static const String priceTable = 'price_table';
+  static const String presets = 'presets';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -174,5 +188,12 @@ abstract class Tables {
     tags,
     contactTags,
     engagementSettings,
+    messagingSettings,
+    messageTemplates,
+    flows,
+    flowVersions,
+    flowSteps,
+    rules,
+    flowTasks,
   };
 }

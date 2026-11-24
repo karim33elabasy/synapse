@@ -13,6 +13,9 @@ abstract class ChannelConnectionsCols {
   static const String freeWindowHours = 'free_window_hours';
   static const String replyLimitMinutes = 'reply_limit_minutes';
   static const String manualDailyLimit = 'manual_daily_limit';
+
+  /// The template notices are subscribed (specs/017): set by the first notice or by `wa-templates refresh`.
+  static const String wabaStatusFields = 'waba_status_fields';
 }
 
 abstract class ChannelIdentitiesCols {
@@ -39,6 +42,9 @@ abstract class ChannelIdentitiesCols {
   static const String medianReplySecs = 'median_reply_secs';
   static const String readsKnown = 'reads_known';
   static const String engagement = 'engagement';
+
+  /// Meta's per-person marketing limit (131049): no marketing retried before this time (specs/017).
+  static const String marketingHeldUntil = 'marketing_held_until';
 }
 
 abstract class AdTouchesCols {
@@ -72,6 +78,19 @@ abstract class ConversationsCols {
   static const String rating = 'rating';
   static const String ratingSource = 'rating_source';
   static const String ratingAt = 'rating_at';
+
+  // The AI rating (specs/017, station 5). `rating_claim_at` never leaves the server.
+  static const String aiItemId = 'ai_item_id';
+  static const String aiServiceKey = 'ai_service_key';
+  static const String aiConcerns = 'ai_concerns';
+  static const String aiScore = 'ai_score';
+  static const String aiConfidence = 'ai_confidence';
+  static const String aiReason = 'ai_reason';
+  static const String ratingChecked = 'rating_checked';
+  static const String ratedUptoAt = 'rated_upto_at';
+  static const String newSinceRating = 'new_since_rating';
+  static const String needsRating = 'needs_rating';
+  static const String ratingPriority = 'rating_priority';
 }
 
 abstract class MessagesCols {
@@ -95,6 +114,17 @@ abstract class MessagesCols {
   /// Local only (never on the server): the person a manual message is for. `record_manual_message`
   /// takes the person, because a first manual message has no conversation yet.
   static const String contactId = 'contact_id';
+
+  // The engine's sends and their price (specs/017).
+  static const String templateId = 'template_id';
+  static const String runId = 'run_id';
+  static const String sendId = 'send_id';
+  static const String replyPayload = 'reply_payload';
+  static const String contextProviderId = 'context_provider_id';
+  static const String pricingCategory = 'pricing_category';
+  static const String billable = 'billable';
+  static const String costUsdMicro = 'cost_usd_micro';
+  static const String costConfirmed = 'cost_confirmed';
 }
 
 abstract class OpportunitiesCols {
@@ -148,6 +178,11 @@ abstract class EngagementSettingsCols {
   static const String readsNoReplyAfter = 'reads_no_reply_after';
   static const String doesNotReadAfter = 'does_not_read_after';
   static const String coldAfterDays = 'cold_after_days';
+
+  // The final temperature (specs/017, decision 6): weight of the AI rating and the two minimums.
+  static const String intentWeight = 'intent_weight';
+  static const String hotMin = 'hot_min';
+  static const String warmMin = 'warm_min';
 }
 
 abstract class AppConfigCols {
