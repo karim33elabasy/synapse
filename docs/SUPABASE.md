@@ -1591,7 +1591,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 
 **Phase 7 (US5, existing patients and upselling).**
 
-- `20261220100400_engine_station4.sql` (M5; written 2026-11-24, **not applied**). No drop, delete or truncate (its two
+- `20261220100400_engine_station4.sql` (M5; written and applied to dev 2026-11-24, pgTAP 017 88/88). No drop, delete or truncate (its two
   triggers are made with `create or replace trigger`). The whole file ran on dev in a transaction ended by a forced
   raise, with a functional check on a throwaway clinic (a corrected visit enqueued once, the run's subject the visit
   item, a 40-day-old visit backfilled, the answer written at activation replayed only through its rule and cleared);
@@ -1635,4 +1635,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | M1–M3 applied to dev (M2 in four parts: `engine_rules_1`…`engine_rules_4`, same SQL as the file). pgTAP on dev: `017_engine` 58/58, `016_growth` 30/30. Advisors: no new findings beyond the intended server-only tables and member RPCs. `engine_functions_url` not set yet (set once `flow-send` is deployed) |
 | 2026-11-24 | 017 | US1: `flow-send` deployed (verify_jwt off); `…100350_engine_flows` applied to dev; `engine_functions_url` set; `wa-templates test_flow` written (deploy after the migration); flows list, editor, test sheet, flow screen, the profile's Flows section |
 | 2026-11-24 | 017 | US3: `…100380_engine_rules_actions` applied to dev (pgTAP 017 79/79, 016 30/30): `set_score` and `notify` rule actions, the `notify` flow step, `rule_preview_conditions`, `engine_enter_many`; Rules tab, patients-list entry, bell notes |
-| 2026-11-24 | 017 | US5: `…100400_engine_station4` written (not applied; dry-run on dev rolled back): `visit_items` events deduplicated through `engine_seen`, `engine_backfill` and the `backfill_days` replay; Next steps tab, backfill question on activation |
+| 2026-11-24 | 017 | US5: `…100400_engine_station4` applied to dev (pgTAP 017 88/88, 016 30/30): `visit_items` events deduplicated through `engine_seen`, `engine_backfill` and the `backfill_days` replay; Next steps tab, backfill question on activation |
