@@ -92,6 +92,7 @@ class InboxPerson extends Equatable {
     this.tags = const <PersonTag>[],
     this.lastVisit,
     this.nextAppointment,
+    this.linkWaiting = false,
   });
 
   final String contactId;
@@ -111,6 +112,9 @@ class InboxPerson extends Equatable {
   /// The next booked appointment's day; null when none.
   final String? nextAppointment;
 
+  /// A lead linked to a patient on this PC; the link reaches the clinic once online.
+  final bool linkWaiting;
+
   Engagement get engagement => identity?.engagement ?? Engagement.unknown;
 
   @override
@@ -127,6 +131,7 @@ class InboxPerson extends Equatable {
     tags,
     lastVisit,
     nextAppointment,
+    linkWaiting,
   ];
 }
 

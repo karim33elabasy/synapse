@@ -18,7 +18,8 @@ import 'package:synapse/features/patients/presentation/manager/watch_patients_cu
 import 'package:synapse/features/patients/presentation/widgets/filter_touch_chip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart';
 
-/// One-tap saved views above the list. The one in use is shown selected.
+/// One-tap saved views above the list: the built-in "Leads" (specs/016 T033) while there are leads,
+/// then the views saved on this PC. The one in use is shown selected.
 class SavedViewsRow extends StatelessWidget {
   const SavedViewsRow({required this.filter, required this.sort, super.key});
 
@@ -27,8 +28,10 @@ class SavedViewsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<SavedPatientView> views = context.watch<PatientViewsCubit>().state.views;
-    if (views.isEmpty) {
+    final PatientViewsState s = context.watch<PatientViewsCubit>().state;
+    final List<SavedPatientView> views = s.views;
+    final bool leads = s.leadCount > 0 || filter == PatientFilter.leads;
+    if (views.isEmpty && !leads) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -37,6 +40,17 @@ class SavedViewsRow extends StatelessWidget {
         spacing: AppSizes.s8,
         runSpacing: AppSizes.s8,
         children: <Widget>[
+          if (leads)
+            FilterTouchChip(
+              key: const ValueKey<String>('saved_view_leads'),
+              label: PatientsStrings.viewLeads.tr(),
+              icon: AppIcons.chat,
+              selected: filter == PatientFilter.leads,
+              onPressed: () => context.read<WatchPatientsCubit>().applyFilter(
+                filter == PatientFilter.leads ? PatientFilter.none : PatientFilter.leads,
+                sort: sort,
+              ),
+            ),
           for (final SavedPatientView v in views)
             FilterTouchChip(
               key: ValueKey<String>('saved_view_${v.id}'),

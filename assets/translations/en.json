@@ -524,6 +524,9 @@
     },
     "help": {
       "name": "The patient's full name as on their ID, so the file is easy to find. Example: Ahmed Mohamed Ali."
+    },
+    "views": {
+      "leads": "Leads"
     }
   },
   "gallery": {
@@ -5716,7 +5719,8 @@
       "yes_add": "Yes, add it",
       "who": "This number belongs to several people. Who is writing?",
       "who_hint": "Pick the person so the messages go to the right file",
-      "someone_new": "Someone new"
+      "someone_new": "Someone new",
+      "offline": "Answering needs the internet. The reply box opens once this is answered."
     },
     "composer": {
       "hint": "Type a reply…",
@@ -5778,7 +5782,9 @@
       "do_not_message_reason_missing": "Write the reason",
       "do_not_message_save": "Stop messages",
       "do_not_message_off": "Messages are allowed again",
-      "do_not_message_on": "Messages to this person are stopped"
+      "do_not_message_on": "Messages to this person are stopped",
+      "link_waiting": "Will link when online",
+      "came_ad_hidden": "From an ad"
     },
     "whatsapp": {
       "title": "WhatsApp on this number",
@@ -5856,7 +5862,18 @@
       "stage_returned": "Came back",
       "stage_lost": "Lost",
       "lost_reason": "Why did it stop?",
-      "empty": "No journeys yet"
+      "empty": "No journeys yet",
+      "kind_department": "Specialty",
+      "kind_item": "Service",
+      "kind_free": "Free text",
+      "change_stage": "Change stage",
+      "lost_reason_hint": "For example: chose another clinic",
+      "lost_reason_missing": "Write why it stopped",
+      "subject_missing": "Choose or write the subject",
+      "lost_with": "Lost: {}",
+      "first_enquiry": "First enquiry",
+      "saved": "Journey saved",
+      "choose": "Choose…"
     },
     "board": {
       "reply": "{} has waited {} for a reply",
@@ -5881,7 +5898,9 @@
       "lead_match": "This person wrote to the clinic on WhatsApp on {}. They will be linked.",
       "same_person": "Is this the same person?",
       "wrote_on": "Wrote on {}",
-      "yes_link": "Yes, link"
+      "yes_link": "Yes, link",
+      "same_person_body": "Someone with a similar name wrote on WhatsApp in the last 30 days. Linking keeps their messages and the ad on this file.",
+      "not_same": "No, someone else"
     },
     "notice": {
       "new_message": "New message from {}",

@@ -88,7 +88,11 @@ class PatientFilter extends Equatable {
     this.minNoShows,
     this.money,
     this.owesMoreThanMinor,
+    this.leadsOnly = false,
   });
+
+  /// The built-in "Leads" view (specs/016 T033): people who wrote and are not patients yet.
+  static const PatientFilter leads = PatientFilter(leadsOnly: true);
 
   static const PatientFilter none = PatientFilter();
 
@@ -138,6 +142,9 @@ class PatientFilter extends Equatable {
   /// With [MoneyFilter.owes]: owes more than this amount (minor units).
   final int? owesMoreThanMinor;
 
+  /// Only leads (`lifecycle = 'lead'`).
+  final bool leadsOnly;
+
   /// True when nothing is chosen.
   bool get isEmpty => activeCount == 0;
 
@@ -162,6 +169,7 @@ class PatientFilter extends Equatable {
     booking != null,
     minNoShows != null,
     money != null,
+    leadsOnly,
   ].where((bool b) => b).length;
 
   /// Needs the visit summary (last visit date, count).
@@ -195,6 +203,7 @@ class PatientFilter extends Equatable {
     int? Function()? minNoShows,
     MoneyFilter? Function()? money,
     int? Function()? owesMoreThanMinor,
+    bool? leadsOnly,
   }) {
     return PatientFilter(
       gender: gender == null ? this.gender : gender(),
@@ -221,6 +230,7 @@ class PatientFilter extends Equatable {
       minNoShows: minNoShows == null ? this.minNoShows : minNoShows(),
       money: money == null ? this.money : money(),
       owesMoreThanMinor: owesMoreThanMinor == null ? this.owesMoreThanMinor : owesMoreThanMinor(),
+      leadsOnly: leadsOnly ?? this.leadsOnly,
     );
   }
 
@@ -264,6 +274,7 @@ class PatientFilter extends Equatable {
     'min_no_shows': ?minNoShows,
     'money': ?money?.value,
     'owes_more_than': ?owesMoreThanMinor,
+    if (leadsOnly) 'leads': true,
   };
 
   /// Reads what [toJson] wrote; unknown or broken parts are left off.
@@ -297,6 +308,7 @@ class PatientFilter extends Equatable {
       minNoShows: _int(j['min_no_shows']),
       money: MoneyFilter.fromValue(j['money']),
       owesMoreThanMinor: _int(j['owes_more_than']),
+      leadsOnly: j['leads'] == true,
     );
   }
 
@@ -326,6 +338,7 @@ class PatientFilter extends Equatable {
     minNoShows,
     money,
     owesMoreThanMinor,
+    leadsOnly,
   ];
 }
 

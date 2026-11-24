@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dart';
 import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
@@ -13,6 +15,9 @@ class InboxFactory {
     required this.canTag,
     required this.canEditPerson,
     this.discardMedia,
+    this.registerLead,
+    this.linkLead,
+    this.journeys,
   });
 
   final InboxListCubit Function() createList;
@@ -30,4 +35,14 @@ class InboxFactory {
 
   /// Deletes the temporary media copies when the Inbox closes.
   final DiscardMediaFilesUsecase? discardMedia;
+
+  /// **Register as patient** for a lead (the patients' register sheet); null without
+  /// `patients.create`. Given by the route, so the Inbox never reaches into another feature's screens.
+  final void Function(BuildContext context, InboxPerson lead)? registerLead;
+
+  /// **Link to an existing patient**; null without `patients.edit`.
+  final void Function(BuildContext context, InboxPerson lead)? linkLead;
+
+  /// The person's journeys in the person pane; null hides them.
+  final Widget Function(String contactId)? journeys;
 }

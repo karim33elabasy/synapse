@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/lead_growth.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
@@ -463,6 +464,7 @@ class LocalBookingDatasource {
         typeKey: 'appointment_booked',
         data: <String, Object?>{'appointment_id': id, 'doctor_id': p.doctorId},
       );
+      await LeadGrowth.booked(tx, p.contactId, clock.now());
       return id;
     }
   }

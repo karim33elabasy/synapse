@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:powersync/powersync.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
+import 'package:synapse/core/db/cols/growth_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/sync/data/issue_replayer.dart';
 import 'package:synapse/core/sync/data/server_time_service.dart';
@@ -67,10 +68,16 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     await uploadTransaction(tx);
   }
 
-  /// The entries that go to the server. A merge writes the ledger row and both patient rows in
-  /// one local transaction; the server's `merge_contacts` does both patient updates itself, so
-  /// the local patient writes of that merge are not sent (sending them would race the server
-  /// merge and the merged row would be refused as already merged).
+  /// The entries that go to the server.
+  ///
+  /// - A merge writes the ledger row and both patient rows in one local transaction; the server's
+  ///   `merge_contacts` does both patient updates itself, so the local patient writes of that merge
+  ///   are not sent (sending them would race the server merge and the merged row would be refused as
+  ///   already merged).
+  /// - A booking or an arrival of a lead also turns the lead into a patient and moves its open
+  ///   journey on, on this PC, so the screens follow offline (`LeadGrowth`). The server's insert
+  ///   trigger on appointments and queue tickets does the same, so those two local writes are not
+  ///   sent: the member who books may not hold `patients.edit`, and nothing would be gained.
   @visibleForTesting
   static List<CrudEntry> sendable(List<CrudEntry> entries) {
     final Set<String> folded = <String>{
@@ -80,13 +87,42 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           if (e.opData?[ContactMergesCols.mergedId] case final String id) id,
         },
     };
-    if (folded.isEmpty) {
+    final bool grows = entries.any(
+      (CrudEntry e) =>
+          e.op == UpdateType.put &&
+          (e.table == Tables.appointments || e.table == Tables.queueTickets),
+    );
+    if (folded.isEmpty && !grows) {
       return entries;
     }
     return <CrudEntry>[
       for (final CrudEntry e in entries)
-        if (!(e.table == Tables.contacts && e.op == UpdateType.patch && folded.contains(e.id))) e,
+        if (!(e.table == Tables.contacts && e.op == UpdateType.patch && folded.contains(e.id)) &&
+            !(grows && _isLeadGrowth(e)))
+          e,
     ];
+  }
+
+  static const Set<String> _stampKeys = <String>{'updated_at', 'updated_by', 'device_id'};
+
+  /// The local echo of the server's `_grow_lead_to_patient` trigger: a patient patch that only
+  /// sets `lifecycle = active`, or a journey patch that only moves the stage to booked or attended.
+  static bool _isLeadGrowth(CrudEntry e) {
+    if (e.op != UpdateType.patch) {
+      return false;
+    }
+    final Map<String, dynamic> d = e.opData ?? const <String, dynamic>{};
+    bool only(Set<String> keys) =>
+        d.keys.every((String k) => keys.contains(k) || _stampKeys.contains(k));
+    if (e.table == Tables.contacts) {
+      return d[ContactsCols.lifecycle] == 'active' && only(const <String>{ContactsCols.lifecycle});
+    }
+    if (e.table == Tables.opportunities) {
+      final Object? stage = d[OpportunitiesCols.stage];
+      return (stage == 'booked' || stage == 'attended') &&
+          only(const <String>{OpportunitiesCols.stage, OpportunitiesCols.stageAt});
+    }
+    return false;
   }
 
   /// One local transaction: send, then complete or park. Throws only to retry.
@@ -320,6 +356,16 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           choices: choices,
           reason: row['reason'] as String? ?? '',
           deviceTime: _deviceTime(e) ?? DateTime.now().toUtc(),
+        );
+      case Tables.leadLinks:
+        if (e.op != UpdateType.put) {
+          // A link is said once; nothing else is ever sent for it.
+          throw const ChangeNotSendable('insert_only');
+        }
+        await remote.linkLead(
+          memberId: memberId,
+          leadId: e.opData?[LeadLinksCols.leadId] as String? ?? '',
+          patientId: e.opData?[LeadLinksCols.patientId] as String? ?? '',
         );
       case Tables.consentChanges:
       case Tables.events:

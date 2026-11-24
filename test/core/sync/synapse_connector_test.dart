@@ -11,6 +11,7 @@ import 'package:synapse/core/auth/domain/entities/device_registration_entity.dar
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/lead_growth.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
 import 'package:synapse/core/db/schema.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -20,6 +21,7 @@ import 'package:synapse/core/sync/data/sync_credentials.dart';
 import 'package:synapse/core/sync/data/sync_issues_store.dart';
 import 'package:synapse/core/sync/data/upload_classifier.dart';
 import 'package:synapse/core/sync/data/upload_remote.dart';
+import 'package:synapse/features/patients/data/datasources/local_leads_datasource.dart';
 
 import '../../helpers/fake_clock.dart';
 import '../../helpers/in_memory_secure_store.dart';
@@ -191,6 +193,19 @@ class _Remote implements UploadRemote {
       const <String, dynamic>{},
       null,
     );
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
+  Future<void> linkLead({
+    required String memberId,
+    required String leadId,
+    required String patientId,
+  }) async {
+    final _Call c = _Call('link_lead', memberId, Tables.leadLinks, leadId, <String, dynamic>{
+      'patient_id': patientId,
+    }, null);
     _maybeFail(c);
     calls.add(c);
   }
@@ -706,5 +721,110 @@ void main() {
     expect(await serverTime.raise(DateTime.utc(2026, 11, 12, 10)), DateTime.utc(2026, 11, 12, 12));
     expect(await serverTime.read(), DateTime.utc(2026, 11, 12, 12));
     expect(await serverTime.raise(DateTime.utc(2026, 11, 13)), DateTime.utc(2026, 11, 13));
+  });
+
+  group('leads (specs/016 US2)', () {
+    const String lead = 'lead-1';
+
+    /// Rows as sync brings them: not in the upload queue.
+    Future<void> synced(String sql, [List<Object?> args = const <Object?>[]]) async {
+      await db.writeTransaction((DbTransaction tx) => tx.executeLocal(sql, args));
+      await db.powerSync.execute('DELETE FROM ps_crud');
+    }
+
+    Future<void> seedLead() => synced(
+      'INSERT INTO contacts (id, full_name, phone_e164, lifecycle, source) VALUES (?, ?, ?, ?, ?)',
+      <Object?>[lead, 'Sara Ibrahim', '+201005550142', 'lead', 'whatsapp'],
+    );
+
+    test('offline, a link waits in the queue after its patient and goes as link_lead', () async {
+      await seedLead();
+      identity.setMember(_member('mona'));
+      // Registration and link are one local change, made with no connection.
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.contacts, <String, Object?>{
+          'id': 'p1',
+          'code': 'MN-A-000001',
+          'full_name': 'Sara Ibrahim',
+          'phone_e164': '+201005550142',
+        });
+        await LocalLeadsDatasource.queueLink(tx, leadId: lead, patientId: 'p1');
+      });
+      final LocalLeadsDatasource leads = LocalLeadsDatasource(db: db, clock: clock);
+      expect(await leads.isOnline(), isFalse);
+      expect(await leads.watchLinkWaiting(lead).first, isTrue, reason: 'Will link when online');
+      expect(await leads.watchLinkWaiting('p1').first, isTrue);
+      // Linking again changes nothing: one link per lead.
+      expect(await leads.linkLead(leadId: lead, patientId: 'p1'), isFalse);
+      expect(await db.getAll('SELECT 1 FROM lead_links'), hasLength(1));
+
+      // Back online: the patient goes first, then the link, under the same member.
+      await connector.uploadTransaction((await next())!);
+      expect(remote.calls.map((_Call c) => '${c.kind}:${c.table}'), <String>[
+        'PUT:contacts',
+        'link_lead:${Tables.leadLinks}',
+      ]);
+      final _Call link = remote.calls.last;
+      expect(link.id, lead);
+      expect(link.data['patient_id'], 'p1');
+      expect(link.memberId, 'mona');
+      expect(await queued(), 0);
+
+      // The clinic merged the lead; sync brings it back and the note leaves.
+      await synced(
+        "UPDATE contacts SET lifecycle = 'merged', merged_into_id = 'p1' WHERE id = ?",
+        <Object?>[lead],
+      );
+      expect(await leads.watchLinkWaiting(lead).first, isFalse);
+    });
+
+    test('a refused link is parked and does not hold up later changes', () async {
+      await seedLead();
+      await writePatient('mona', 'p1', 'Sara Ibrahim');
+      await db.writeTransaction(
+        (DbTransaction tx) => LocalLeadsDatasource.queueLink(tx, leadId: lead, patientId: 'p1'),
+      );
+      await writePatient('mona', 'p2', 'Other Person', code: 'MN-A-000002');
+      remote
+        ..error = const PostgrestException(message: 'not_allowed', code: 'P0001')
+        ..failWhen = (_Call c) => c.kind == 'link_lead';
+      await connector.uploadTransaction((await next())!);
+      await connector.uploadTransaction((await next())!);
+      expect(await db.getAll('SELECT 1 FROM ${Tables.syncIssues}'), hasLength(1));
+      await connector.uploadTransaction((await next())!);
+      expect(remote.calls.map((_Call c) => c.id), containsAll(<String>['p1', 'p2']));
+      expect(await queued(), 0);
+    });
+
+    test('booking a lead turns it active here, but only the booking is sent', () async {
+      await seedLead();
+      await synced(
+        "INSERT INTO opportunities (id, contact_id, subject_kind, stage) VALUES ('o1', ?, 'free', 'lead')",
+        <Object?>[lead],
+      );
+      identity.setMember(_member('mona'));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.appointments, <String, Object?>{
+          'id': 'a1',
+          'contact_id': lead,
+          'doctor_id': 'd1',
+          'date': '2026-11-12',
+          'status': 'booked',
+        });
+        await LeadGrowth.booked(tx, lead, clock.now());
+      });
+      expect(
+        (await db.getOptional('SELECT lifecycle FROM contacts WHERE id = ?', <Object?>[
+          lead,
+        ]))!['lifecycle'],
+        'active',
+      );
+      expect(
+        (await db.getOptional("SELECT stage FROM opportunities WHERE id = 'o1'"))!['stage'],
+        'booked',
+      );
+      await connector.uploadTransaction((await next())!);
+      expect(remote.calls.map((_Call c) => '${c.kind}:${c.table}'), <String>['PUT:appointments']);
+    });
   });
 }

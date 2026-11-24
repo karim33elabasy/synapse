@@ -234,6 +234,13 @@ class _Panes extends StatelessWidget {
                           canEdit: factory.canEditPerson,
                           onBook: onBook,
                           onOpenProfile: onOpenProfile,
+                          onRegister: factory.registerLead == null
+                              ? null
+                              : (InboxPerson p) => factory.registerLead!(context, p),
+                          onLink: factory.linkLead == null
+                              ? null
+                              : (InboxPerson p) => factory.linkLead!(context, p),
+                          journeys: factory.journeys,
                         ),
                       ),
                     ),

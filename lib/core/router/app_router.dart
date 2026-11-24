@@ -150,8 +150,14 @@ import 'package:synapse/features/my_panel/presentation/sign_out_flow.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
+import 'package:synapse/features/patients/domain/usecases/journey_usecases.dart';
+import 'package:synapse/features/patients/domain/usecases/lead_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
+import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/join_family_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/journeys_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/link_lead_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
@@ -740,6 +746,9 @@ abstract class AppRouter {
                           watchViewsUsecase: getIt(),
                           saveViewsUsecase: getIt(),
                           loadOptionsUsecase: getIt(),
+                          watchLeadCountUsecase: getIt.isRegistered<WatchLeadCountUsecase>()
+                              ? getIt()
+                              : null,
                         ),
                       ),
                     ],
@@ -779,29 +788,31 @@ abstract class AppRouter {
                         create: (BuildContext c) => c.read<PatientsFactory>().createTimelineCubit(),
                       ),
                     ],
-                    child: _patientMessages(
-                      s.pathParameters['id'] ?? '',
-                      show: (BuildContext c) => !lock || _can(c, Permission.inboxView),
-                      child: Builder(
-                        builder: (BuildContext c) => PatientProfileScreen(
-                          key: ValueKey<String>(s.pathParameters['id'] ?? ''),
-                          patientId: s.pathParameters['id'] ?? '',
-                          canSeeAlerts: _can(c, Permission.patientsAlertsView),
-                          canEditAlerts: _can(c, Permission.patientsEdit),
-                          canMerge: _can(c, Permission.patientsMerge),
-                          canCreate: _can(c, Permission.patientsCreate),
-                          canManagePayers: _can(c, Permission.settingsClinic),
-                          payerKinds: <PayerKind>[
-                            for (final String k
-                                in getIt<ClinicRulesWatcher>().current.patients.payerKinds)
-                              ?PayerKind.fromValue(k),
-                          ],
-                          canViewAudit: _can(c, Permission.adminViewAuditLog),
-                          recheckMonths:
-                              getIt<ClinicRulesWatcher>().current.patients.pregnancyRecheckMonths,
-                          hijri: getIt<ClinicRulesWatcher>().current.patients.hijri,
-                          idPolicy: _nationalIdPolicy(c),
-                          mergedFromCode: s.uri.queryParameters['from'],
+                    child: _patientGrowth(
+                      child: _patientMessages(
+                        s.pathParameters['id'] ?? '',
+                        show: (BuildContext c) => !lock || _can(c, Permission.inboxView),
+                        child: Builder(
+                          builder: (BuildContext c) => PatientProfileScreen(
+                            key: ValueKey<String>(s.pathParameters['id'] ?? ''),
+                            patientId: s.pathParameters['id'] ?? '',
+                            canSeeAlerts: _can(c, Permission.patientsAlertsView),
+                            canEditAlerts: _can(c, Permission.patientsEdit),
+                            canMerge: _can(c, Permission.patientsMerge),
+                            canCreate: _can(c, Permission.patientsCreate),
+                            canManagePayers: _can(c, Permission.settingsClinic),
+                            payerKinds: <PayerKind>[
+                              for (final String k
+                                  in getIt<ClinicRulesWatcher>().current.patients.payerKinds)
+                                ?PayerKind.fromValue(k),
+                            ],
+                            canViewAudit: _can(c, Permission.adminViewAuditLog),
+                            recheckMonths:
+                                getIt<ClinicRulesWatcher>().current.patients.pregnancyRecheckMonths,
+                            hijri: getIt<ClinicRulesWatcher>().current.patients.hijri,
+                            idPolicy: _nationalIdPolicy(c),
+                            mergedFromCode: s.uri.queryParameters['from'],
+                          ),
                         ),
                       ),
                     ),
@@ -1685,6 +1696,23 @@ abstract class AppRouter {
     );
   }
 
+  /// The profile's "Came from" and "Journeys" (specs/016 US2), when the growth part is set up.
+  static Widget _patientGrowth({required Widget child}) {
+    final PatientsFactory f = patientsFactory();
+    final CameFromCubit Function()? cameFrom = f.createCameFromCubit;
+    final JourneysCubit Function()? journeys = f.createJourneysCubit;
+    if (cameFrom == null || journeys == null) {
+      return child;
+    }
+    return MultiBlocProvider(
+      providers: <SingleChildWidget>[
+        BlocProvider<CameFromCubit>(create: (_) => cameFrom()),
+        BlocProvider<JourneysCubit>(create: (_) => journeys()),
+      ],
+      child: child,
+    );
+  }
+
   /// The profile's "Messages" section, for members who see the Inbox (specs/016 T028).
   static Widget _patientMessages(
     String contactId, {
@@ -2319,6 +2347,24 @@ abstract class AppRouter {
         setConsentUsecase: getIt(),
       ),
       createMergePreviewCubit: () => MergePreviewCubit(previewMergeUsecase: getIt()),
+      // Leads and journeys (specs/016 US2); left out where they are not registered (tests).
+      createLeadMatchCubit: getIt.isRegistered<FindLeadOnPhoneUsecase>()
+          ? () => LeadMatchCubit(findLeadOnPhoneUsecase: getIt(), similarLeadsUsecase: getIt())
+          : null,
+      createJourneysCubit: getIt.isRegistered<WatchJourneysUsecase>()
+          ? () => JourneysCubit(
+              watchJourneysUsecase: getIt(),
+              loadJourneySubjectsUsecase: getIt(),
+              openJourneyUsecase: getIt(),
+              setJourneyStageUsecase: getIt(),
+            )
+          : null,
+      createCameFromCubit: getIt.isRegistered<WatchCameFromUsecase>()
+          ? () => CameFromCubit(watchCameFromUsecase: getIt(), watchLeadLinkWaitingUsecase: getIt())
+          : null,
+      createLinkLeadCubit: getIt.isRegistered<LinkLeadUsecase>()
+          ? () => LinkLeadCubit(linkLeadUsecase: getIt(), linkGoesNowUsecase: getIt())
+          : null,
       createMergeCubit: () => MergeCubit(mergePatientsUsecase: getIt()),
       // The saved filter is a convenience: without a local database (tests) it is skipped.
       createTimelineCubit: () => TimelineCubit(

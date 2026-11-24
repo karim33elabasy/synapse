@@ -16,13 +16,16 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/draft_scope.dart';
 import 'package:synapse/core/widgets/phone_country_button.dart';
+import 'package:synapse/features/patients/domain/entities/lead_match.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
 import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
+import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
+import 'package:synapse/features/patients/presentation/widgets/lead_match_panel.dart';
 import 'package:synapse/features/patients/presentation/widgets/phone_matches_panel.dart';
 
 /// How the register sheet ended.
@@ -43,25 +46,39 @@ Future<RegisterSheetResult?> showRegisterPatientSheet(
   required PatientsFactory factory,
   String? initialName,
   String? initialPhone,
+  String? leadId,
 }) {
+  final LeadMatchCubit Function()? leads = factory.createLeadMatchCubit;
   return showAppSideSheet<RegisterSheetResult>(
     context,
     builder: (_) => MultiBlocProvider(
       providers: <BlocProvider<dynamic>>[
         BlocProvider<PatientCubit>(create: (_) => factory.createPatientCubit()),
         BlocProvider<PhoneMatchesCubit>(create: (_) => factory.createPhoneMatchesCubit()),
+        if (leads != null) BlocProvider<LeadMatchCubit>(create: (_) => leads()),
       ],
-      child: RegisterPatientSheet(initialName: initialName, initialPhone: initialPhone),
+      child: RegisterPatientSheet(
+        initialName: initialName,
+        initialPhone: initialPhone,
+        leadId: leadId,
+      ),
     ),
   );
 }
 
 /// Quick registration: name and phone only. Keyboard: Enter moves on and saves, Esc closes.
+///
+/// Leads (specs/016 US2): the same phone as a lead shows a banner and links them on save; with no
+/// phone match, people who wrote in the last 30 days with a similar name are offered as "Is this the
+/// same person?". A link is queued with the registration and reaches the clinic once online.
 class RegisterPatientSheet extends StatefulWidget {
-  const RegisterPatientSheet({this.initialName, this.initialPhone, super.key});
+  const RegisterPatientSheet({this.initialName, this.initialPhone, this.leadId, super.key});
 
   final String? initialName;
   final String? initialPhone;
+
+  /// Opened from a lead (the Inbox's **Register as patient**): that lead is linked on save.
+  final String? leadId;
 
   @override
   State<RegisterPatientSheet> createState() => _RegisterPatientSheetState();
@@ -80,8 +97,22 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
     super.initState();
     if ((widget.initialPhone ?? '').isNotEmpty) {
       context.read<PhoneMatchesCubit>().lookUp(widget.initialPhone!);
+      _leads?.lookUpPhone(widget.initialPhone!);
     }
   }
+
+  /// The lead check; absent where the growth part is not set up.
+  LeadMatchCubit? get _leads {
+    try {
+      return context.read<LeadMatchCubit>();
+    } on Object {
+      return null;
+    }
+  }
+
+  /// The lead this patient is, as known now: the one the sheet was opened from, else the lead on
+  /// the phone.
+  String? get _knownLead => widget.leadId ?? _leads?.state.onPhone?.id;
 
   late final DraftHandle _draft = DraftHandle(
     hasContent: () => _isDirty,
@@ -141,9 +172,31 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
     if (!mounted || matches.isNotEmpty) {
       return;
     }
-    await context.read<PatientCubit>().register(
-      RegisterPatientParams(fullName: _name.text, phoneInput: _phone.text),
-    );
+    final LeadMatchCubit? leads = _leads;
+    String? lead = widget.leadId;
+    if (lead == null && leads != null) {
+      lead = (await leads.lookUpPhone(_phone.text))?.id;
+      if (!mounted) {
+        return;
+      }
+      if (lead == null && !leads.state.declined) {
+        // No phone match: ask about similar names first (answered with Yes, link / No).
+        final bool asked = (await leads.similar(_name.text)).isNotEmpty;
+        if (!mounted || asked) {
+          return;
+        }
+      }
+    }
+    await _register(lead);
+  }
+
+  Future<void> _register(String? leadId) => context.read<PatientCubit>().register(
+    RegisterPatientParams(fullName: _name.text, phoneInput: _phone.text, linkLeadId: leadId),
+  );
+
+  Future<void> _notSame() async {
+    _leads?.decline();
+    await _register(_knownLead);
   }
 
   Future<void> _saveAsFamilyMember(List<PatientSummaryEntity> matches) async {
@@ -171,6 +224,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
         fullName: _name.text,
         phoneInput: _phone.text,
         familyOfPatientId: matches.first.id,
+        linkLeadId: _knownLead,
       ),
     );
   }
@@ -220,7 +274,10 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
       builder: (BuildContext context, PatientState state) {
         final bool saving = state is LoadingPatientState;
         final List<PatientSummaryEntity> matches = context.watch<PhoneMatchesCubit>().state;
-        final bool mustChoose = matches.isNotEmpty;
+        final LeadMatchState leads = _leads == null
+            ? const LeadMatchState()
+            : context.watch<LeadMatchCubit>().state;
+        final bool mustChoose = matches.isNotEmpty || (leads.asking && leads.onPhone == null);
         return AppSideSheet(
           title: PatientsStrings.registerTitle.tr(),
           closeTooltip: PatientsStrings.close.tr(),
@@ -264,6 +321,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                   if (_nameError != null) {
                     setState(() => _nameError = null);
                   }
+                  _leads?.nameChanged();
                 },
                 onSubmitted: (_) => _phoneFocus.requestFocus(),
               ),
@@ -287,10 +345,24 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                     setState(() => _phoneError = null);
                   }
                   context.read<PhoneMatchesCubit>().phoneChanged(v);
+                  _leads?.phoneChanged(v);
                 },
                 onSubmitted: (_) => mustChoose ? null : _save(),
               ),
-              if (mustChoose) ...<Widget>[
+              if (leads.onPhone != null) ...<Widget>[
+                const SizedBox(height: AppSizes.s16),
+                LeadLinkBanner(lead: leads.onPhone!),
+              ],
+              if (matches.isEmpty && leads.asking && leads.onPhone == null) ...<Widget>[
+                const SizedBox(height: AppSizes.s16),
+                SimilarLeadsPanel(
+                  candidates: leads.candidates,
+                  isSaving: saving,
+                  onLink: (LeadMatch l) => _register(l.id),
+                  onNo: _notSame,
+                ),
+              ],
+              if (matches.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSizes.s16),
                 PhoneMatchesPanel(
                   matches: matches,

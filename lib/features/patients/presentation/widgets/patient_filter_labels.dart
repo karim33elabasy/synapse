@@ -129,6 +129,9 @@ List<ActiveFilterChip> activeFilterChips(PatientFilter f, PatientFilterOptions? 
         : _lv(PatientsStrings.payerTitle, _nameOf(o?.payers, p, lang));
     add('payer', label, f.copyWith(payerId: () => null));
   }
+  if (f.leadsOnly) {
+    add('leads', PatientsStrings.viewLeads.tr(), f.copyWith(leadsOnly: false));
+  }
   if (f.incompleteOnly) {
     add('incomplete', PatientsStrings.filterIncomplete.tr(), f.copyWith(incompleteOnly: false));
   }

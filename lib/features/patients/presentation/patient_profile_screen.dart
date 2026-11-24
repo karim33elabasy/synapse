@@ -26,14 +26,17 @@ import 'package:synapse/features/patients/domain/entities/patient_profile.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
 import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
+import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/timeline_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/widgets/add_family_member_sheet.dart';
 import 'package:synapse/features/patients/presentation/widgets/alert_sheet.dart';
+import 'package:synapse/features/patients/presentation/widgets/came_from_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/edit_patient_sheet.dart';
 import 'package:synapse/features/patients/presentation/widgets/family_panel.dart';
+import 'package:synapse/features/patients/presentation/widgets/journeys_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/merge_patients_dialog.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_consent_section.dart';
@@ -129,6 +132,15 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     context.read<WatchHistoryCubit>().watch(widget.patientId);
     context.read<PatientProfileCubit>().watch(widget.patientId);
     context.read<TimelineCubit>().load(patientId: widget.patientId, withAudit: widget.canViewAudit);
+    _maybeCameFrom()?.watch(widget.patientId);
+  }
+
+  CameFromCubit? _maybeCameFrom() {
+    try {
+      return context.read<CameFromCubit>();
+    } on Object {
+      return null;
+    }
   }
 
   Future<void> _addFamily() async {
@@ -321,6 +333,8 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
               ),
             ),
             const PatientMessagesSection(),
+            const CameFromSection(),
+            PatientJourneysSection(contactId: p.id, canEdit: widget.canEditAlerts),
             PatientDiagnosesSection(contactId: p.id),
             PatientMoneySection(contactId: p.id),
             PatientPayerSection(

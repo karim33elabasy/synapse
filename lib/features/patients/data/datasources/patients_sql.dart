@@ -47,9 +47,12 @@ abstract class PatientsSql {
   static const String byId =
       'SELECT * FROM ${Tables.contacts} WHERE ${CommonCols.id} = ? AND $_alive';
 
+  /// Registered people on one phone. Leads are left out: a lead on the phone is linked instead of
+  /// asked about (specs/016 US2).
   static const String byPhone =
       'SELECT $_summaryCols FROM ${Tables.contacts} '
       'WHERE $_alive AND ${ContactsCols.mergedIntoId} IS NULL AND ${ContactsCols.phoneE164} = ? '
+      "AND COALESCE(${ContactsCols.lifecycle}, '') != 'lead' "
       'ORDER BY ${CommonCols.createdAt}';
 
   /// Stored IDs are normalised on write, so plain equality finds duplicates.

@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
+import 'package:synapse/core/db/lead_growth.dart';
 import 'package:synapse/core/db/queue_step_log.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -131,6 +132,9 @@ class LocalQueueDatasource {
       typeKey: 'patient_arrived',
       data: <String, Object?>{'appointment_id': a.id, 'ticket_no': no},
     );
+    if (old == null) {
+      await LeadGrowth.arrived(tx, a.contactId, clock.now());
+    }
     return TicketEntity(
       id: id,
       appointmentId: a.id,
@@ -276,6 +280,8 @@ class LocalQueueDatasource {
           'at': _stamp,
         });
       }
+      // The appointment comes first, as on the server, so the journey reads "booked" there too.
+      await LeadGrowth.booked(tx, p.contactId, clock.now());
       final AppointmentEntity a = AppointmentEntity(
         id: id,
         branchId: p.branchId,

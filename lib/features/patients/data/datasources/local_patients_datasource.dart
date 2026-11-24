@@ -11,6 +11,7 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
+import 'package:synapse/features/patients/data/datasources/local_leads_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/patients_sql.dart';
 import 'package:synapse/features/patients/data/models/patient_history_entry_model.dart';
@@ -134,6 +135,9 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         ),
       });
       await tx.insertEvent(contactId: id, typeKey: EventKeys.contactCreated);
+      if (params.linkLeadId != null) {
+        await LocalLeadsDatasource.queueLink(tx, leadId: params.linkLeadId!, patientId: id);
+      }
       return PatientModel.fromRow((await tx.getOptional(PatientsSql.byId, <Object?>[id]))!);
     });
   }

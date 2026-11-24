@@ -131,6 +131,7 @@ class ThreadView extends StatelessWidget {
             if (asked)
               BlockingQuestions(
                 conversation: cv,
+                online: s.online,
                 answerPhone: cubit.answerPhone,
                 attach: cubit.attach,
                 people: () async => (await cubit.actions.sharedPeople(

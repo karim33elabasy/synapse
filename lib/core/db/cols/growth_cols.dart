@@ -109,6 +109,12 @@ abstract class OpportunitiesCols {
   static const String stageAt = 'stage_at';
 }
 
+/// `lead_links` (upload only): the lead [leadId] joins the patient [patientId] (`link_lead`).
+abstract class LeadLinksCols {
+  static const String leadId = 'lead_id';
+  static const String patientId = 'patient_id';
+}
+
 abstract class TagsCols {
   static const String key = 'key';
   static const String nameEn = 'name_en';

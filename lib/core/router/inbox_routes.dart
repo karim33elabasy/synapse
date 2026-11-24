@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/config/presentation/feature_gate.dart';
+import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
@@ -16,6 +19,10 @@ import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dar
 import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_actions.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/journeys_cubit.dart';
+import 'package:synapse/features/patients/presentation/patients_factory.dart';
+import 'package:synapse/features/patients/presentation/widgets/journeys_section.dart';
+import 'package:synapse/features/patients/presentation/widgets/link_lead_dialog.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 
 /// The Inbox (`/inbox`, `/inbox/:conversationId`, specs/016 US1), behind the `inbox` switch. Part of
@@ -38,6 +45,7 @@ List<RouteBase> inboxRoutes({
       canReply: !lock || can(c, Permission.inboxReply),
       canTag: !lock || can(c, Permission.inboxView) || can(c, Permission.tagsManage),
       canEditPerson: !lock || can(c, Permission.patientsEdit),
+      canRegister: !lock || can(c, Permission.patientsCreate),
     );
     final bool canSettings = !lock || can(c, Permission.settingsClinic);
     final ValueListenable<AppConfig> config = getIt.isRegistered<AppConfigWatcher>()
@@ -64,7 +72,11 @@ InboxFactory inboxFactory({
   required bool canReply,
   required bool canTag,
   required bool canEditPerson,
+  bool canRegister = false,
 }) {
+  // Leads become patients through the patients' own sheet and link (specs/016 US2).
+  final PatientsFactory patients = AppRouter.patientsFactory();
+  final JourneysCubit Function()? journeys = patients.createJourneysCubit;
   final ClockService clock = getIt<ClockService>();
   final ThreadActions actions = ThreadActions(
     watchConversation: getIt(),
@@ -90,6 +102,25 @@ InboxFactory inboxFactory({
     canTag: canTag,
     canEditPerson: canEditPerson,
     discardMedia: getIt(),
+    registerLead: canRegister
+        ? (BuildContext c, InboxPerson p) => unawaited(
+            registerLeadAsPatient(
+              c,
+              factory: patients,
+              leadId: p.contactId,
+              name: p.name,
+              phone: p.phone,
+            ),
+          )
+        : null,
+    linkLead: canEditPerson && patients.createLinkLeadCubit != null
+        ? (BuildContext c, InboxPerson p) =>
+              unawaited(showLinkLeadDialog(c, factory: patients, leadId: p.contactId))
+        : null,
+    journeys: journeys == null
+        ? null
+        : (String contactId) =>
+              PersonJourneys(contactId: contactId, canEdit: canEditPerson, create: journeys),
     createList: () => InboxListCubit(
       clock: clock,
       watchConversationsUsecase: getIt(),

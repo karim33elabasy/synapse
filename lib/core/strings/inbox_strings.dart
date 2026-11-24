@@ -301,4 +301,20 @@ abstract class InboxStrings {
   static const String noticeBody = 'inbox.notice.body';
   static const String noticeManyBody = 'inbox.notice.many_body';
   static const String messageReasonTokenExpired = 'inbox.message.reason_token_expired';
+  static const String personLinkWaiting = 'inbox.person.link_waiting';
+  static const String registerSamePersonBody = 'inbox.register.same_person_body';
+  static const String registerNotSame = 'inbox.register.not_same';
+  static const String journeyKindDepartment = 'inbox.journey.kind_department';
+  static const String journeyKindItem = 'inbox.journey.kind_item';
+  static const String journeyKindFree = 'inbox.journey.kind_free';
+  static const String journeyChangeStage = 'inbox.journey.change_stage';
+  static const String journeyLostReasonHint = 'inbox.journey.lost_reason_hint';
+  static const String journeyLostReasonMissing = 'inbox.journey.lost_reason_missing';
+  static const String journeySubjectMissing = 'inbox.journey.subject_missing';
+  static const String journeyLostWith = 'inbox.journey.lost_with';
+  static const String journeyFirstEnquiry = 'inbox.journey.first_enquiry';
+  static const String journeySaved = 'inbox.journey.saved';
+  static const String journeyChoose = 'inbox.journey.choose';
+  static const String personCameAdHidden = 'inbox.person.came_ad_hidden';
+  static const String questionOffline = 'inbox.question.offline';
 }

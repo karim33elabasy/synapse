@@ -94,6 +94,11 @@ abstract class Tables {
   static const String opportunities = 'opportunities';
   static const String tags = 'tags';
   static const String contactTags = 'contact_tags';
+
+  /// "This lead is that patient" (specs/016 T032): written on the PC, sent by the connector as a
+  /// `link_lead` call in the order it was made (after the patient it names), never downloaded.
+  /// Works offline: the row waits in the upload queue like any other change.
+  static const String leadLinks = 'lead_links';
   static const String engagementSettings = 'engagement_settings';
   static const String appConfig = 'app_config';
   // Never leave the PC.
@@ -165,6 +170,7 @@ abstract class Tables {
     conversations,
     messages,
     opportunities,
+    leadLinks,
     tags,
     contactTags,
     engagementSettings,

@@ -77,6 +77,14 @@ abstract class UploadRemote {
   });
   Future<void> untagContactRow({required String memberId, required String id});
 
+  /// `link_lead` (specs/016): the lead joins the patient; its conversations, ad touches, journeys and
+  /// tags move to the patient and the lead becomes `merged`. Linking an already merged lead is a no-op.
+  Future<void> linkLead({
+    required String memberId,
+    required String leadId,
+    required String patientId,
+  });
+
   /// `record_manual_message` / `mark_manual_message` (specs/016): a message sent by hand from the
   /// assistant's own WhatsApp, then its outcome (`sent` or `no_whatsapp`).
   Future<void> recordManualMessage({
@@ -250,6 +258,17 @@ class SupabaseUploadRemote implements UploadRemote {
   @override
   Future<void> untagContactRow({required String memberId, required String id}) async {
     await _client(memberId).rpc('untag_contact_row', params: <String, dynamic>{'p_id': id});
+  }
+
+  @override
+  Future<void> linkLead({
+    required String memberId,
+    required String leadId,
+    required String patientId,
+  }) async {
+    await _client(
+      memberId,
+    ).rpc('link_lead', params: <String, dynamic>{'p_lead': leadId, 'p_patient': patientId});
   }
 
   @override

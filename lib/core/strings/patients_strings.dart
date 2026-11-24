@@ -397,4 +397,5 @@ abstract class PatientsStrings {
   static const String filterNoMatchesBody = 'patients.filter.no_matches_body';
   static const String heardImport = 'patients.heard_from.import';
   static const String nameHelp = 'patients.help.name';
+  static const String viewLeads = 'patients.views.leads';
 }

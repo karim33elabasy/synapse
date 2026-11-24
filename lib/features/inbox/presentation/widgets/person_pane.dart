@@ -15,6 +15,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_states.dart';
@@ -67,14 +68,19 @@ Future<void> showPersonTagPicker(BuildContext context, PersonCubit cubit) async 
   }
 }
 
-/// The person pane (specs/016 "Person pane"): who writes, how warm, their tags, where they came
-/// from, last visit and next appointment, **Book**, **Open profile** and "Do not message".
+/// The person pane (specs/016 "Person pane"): who writes, how warm, their tags, their journeys,
+/// where they came from, last visit and next appointment, **Book**, **Open profile** and "Do not
+/// message". A lead also gets **Register as patient** and **Link to an existing patient**; the
+/// link is queued like any other change, so the pane says "Will link when online" until it lands.
 class PersonPane extends StatelessWidget {
   const PersonPane({
     required this.canTag,
     required this.canEdit,
     this.onBook,
     this.onOpenProfile,
+    this.onRegister,
+    this.onLink,
+    this.journeys,
     super.key,
   });
 
@@ -84,6 +90,16 @@ class PersonPane extends StatelessWidget {
   final bool canEdit;
   final ValueChanged<InboxPerson>? onBook;
   final ValueChanged<String>? onOpenProfile;
+
+  /// **Register as patient** for a lead (the register sheet, prefilled); null without
+  /// `patients.create`.
+  final ValueChanged<InboxPerson>? onRegister;
+
+  /// **Link to an existing patient** for a lead; null without `patients.edit`.
+  final ValueChanged<InboxPerson>? onLink;
+
+  /// The person's journeys (from the patients part); null hides them.
+  final Widget Function(String contactId)? journeys;
 
   Future<void> _doNotMessage(BuildContext context, PersonCubit cubit, bool value) async {
     if (value) {
@@ -162,6 +178,33 @@ class PersonPane extends StatelessWidget {
                 ],
               ),
               Text(_reason(p), style: t.caption.copyWith(color: c.textSecondary)),
+              if (p.isLead && p.linkWaiting)
+                AppStatusChip(
+                  key: const ValueKey<String>('inbox_link_waiting'),
+                  label: InboxStrings.personLinkWaiting.tr(),
+                  icon: AppIcons.syncWaiting,
+                )
+              else if (p.isLead && (onRegister != null || onLink != null))
+                Wrap(
+                  spacing: AppSizes.s8,
+                  runSpacing: AppSizes.s8,
+                  children: <Widget>[
+                    if (onRegister != null)
+                      AppButton(
+                        key: const ValueKey<String>('inbox_register'),
+                        label: InboxStrings.personRegister.tr(),
+                        icon: AppIcons.add,
+                        onPressed: () => onRegister!(p),
+                      ),
+                    if (onLink != null)
+                      AppButton(
+                        key: const ValueKey<String>('inbox_link'),
+                        label: InboxStrings.personLink.tr(),
+                        variant: AppButtonVariant.secondary,
+                        onPressed: () => onLink!(p),
+                      ),
+                  ],
+                ),
               _Section(
                 title: TagStrings.title.tr(),
                 child: Wrap(
@@ -190,6 +233,7 @@ class PersonPane extends StatelessWidget {
                   ],
                 ),
               ),
+              if (journeys != null) journeys!(p.contactId),
               AppInfoRow(
                 label: InboxStrings.whatsappTitle.tr(),
                 value: InboxLabels.waState(p.identity?.waState ?? WaState.unknown),

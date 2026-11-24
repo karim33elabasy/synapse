@@ -6,19 +6,34 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
+import 'package:synapse/features/patients/domain/usecases/lead_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/patient_filter_usecases.dart';
 
 /// The views saved on this PC, and the filter sheet's choices once loaded.
 class PatientViewsState {
-  const PatientViewsState({this.views = const <SavedPatientView>[], this.options});
+  const PatientViewsState({
+    this.views = const <SavedPatientView>[],
+    this.options,
+    this.leadCount = 0,
+  });
 
   final List<SavedPatientView> views;
 
   /// Null until the sheet asked for them.
   final PatientFilterOptions? options;
 
-  PatientViewsState copyWith({List<SavedPatientView>? views, PatientFilterOptions? options}) =>
-      PatientViewsState(views: views ?? this.views, options: options ?? this.options);
+  /// Leads on this PC: the built-in "Leads" view shows when there are some (specs/016 T033).
+  final int leadCount;
+
+  PatientViewsState copyWith({
+    List<SavedPatientView>? views,
+    PatientFilterOptions? options,
+    int? leadCount,
+  }) => PatientViewsState(
+    views: views ?? this.views,
+    options: options ?? this.options,
+    leadCount: leadCount ?? this.leadCount,
+  );
 }
 
 /// Saved views ("Didn't come back in 6 months") and the filter choices of the Patients tab.
@@ -27,11 +42,16 @@ class PatientViewsCubit extends Cubit<PatientViewsState> {
     required this.watchViewsUsecase,
     required this.saveViewsUsecase,
     required this.loadOptionsUsecase,
+    this.watchLeadCountUsecase,
   }) : super(const PatientViewsState());
 
   final WatchSavedPatientViewsUsecase watchViewsUsecase;
   final SavePatientViewsUsecase saveViewsUsecase;
   final LoadPatientFilterOptionsUsecase loadOptionsUsecase;
+
+  /// Null where leads are not set up (the "Leads" view then never shows).
+  final WatchLeadCountUsecase? watchLeadCountUsecase;
+  StreamSubscription<Either<Failure, int>>? _leads;
 
   /// Longest view name.
   static const int maxName = 40;
@@ -44,6 +64,13 @@ class PatientViewsCubit extends Cubit<PatientViewsState> {
     ) {
       if (!isClosed) {
         r.fold((_) {}, (List<SavedPatientView> v) => emit(state.copyWith(views: v)));
+      }
+    });
+    _leads ??= watchLeadCountUsecase?.call(params: const NoParams()).listen((
+      Either<Failure, int> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (int n) => emit(state.copyWith(leadCount: n)));
       }
     });
   }
@@ -90,6 +117,7 @@ class PatientViewsCubit extends Cubit<PatientViewsState> {
   @override
   Future<void> close() {
     _sub?.cancel();
+    _leads?.cancel();
     return super.close();
   }
 }

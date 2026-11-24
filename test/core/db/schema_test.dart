@@ -84,6 +84,7 @@ void main() {
       Tables.conversations,
       Tables.messages,
       Tables.opportunities,
+      Tables.leadLinks,
       Tables.tags,
       Tables.contactTags,
       Tables.engagementSettings,

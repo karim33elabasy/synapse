@@ -7,6 +7,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -15,19 +16,25 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 
-/// The questions pinned above the reply box that cannot be closed: "Is this their number?" and,
-/// for a shared number, "Who is writing?". Answering needs the internet; the answer comes back
-/// through sync and the question leaves by itself.
+/// The questions pinned above the reply box that cannot be closed (specs/016 T031): "Is this their
+/// number?" (`answer_pending_phone`) and, for a shared number, "Who is writing?"
+/// (`attach_conversation`). Either one stops the reply box until it is answered. Answering needs the
+/// internet: offline the answers are disabled and say so plainly. The answer comes back through sync
+/// and the question leaves by itself; until then it stays answered here so it is not sent twice.
 class BlockingQuestions extends StatefulWidget {
   const BlockingQuestions({
     required this.conversation,
     required this.answerPhone,
     required this.attach,
     required this.people,
+    this.online = true,
     super.key,
   });
 
   final ConversationEntity conversation;
+
+  /// Connected to the clinic now; offline the answers wait.
+  final bool online;
   final Future<Either<Failure, Unit>> Function({required bool yes}) answerPhone;
   final Future<Either<Failure, Unit>> Function(String? contactId) attach;
 
@@ -35,7 +42,7 @@ class BlockingQuestions extends StatefulWidget {
   final Future<List<SharedPerson>> Function() people;
 
   /// True when a question stops the reply box until it is answered.
-  static bool blocks(ConversationEntity c) => c.needsPerson;
+  static bool blocks(ConversationEntity c) => c.needsPerson || c.pendingPhone != null;
 
   @override
   State<BlockingQuestions> createState() => _BlockingQuestionsState();
@@ -45,13 +52,23 @@ class _BlockingQuestionsState extends State<BlockingQuestions> {
   late Future<List<SharedPerson>> _people = widget.people();
   bool _busy = false;
 
+  /// Answered here, waiting for sync to bring the change (so a second click sends nothing).
+  bool _answered = false;
+
   @override
   void didUpdateWidget(BlockingQuestions old) {
     super.didUpdateWidget(old);
     if (old.conversation.id != widget.conversation.id) {
       _people = widget.people();
     }
+    if (old.conversation.id != widget.conversation.id ||
+        old.conversation.pendingPhone != widget.conversation.pendingPhone ||
+        old.conversation.needsPerson != widget.conversation.needsPerson) {
+      _answered = false;
+    }
   }
+
+  bool get _enabled => !_busy && !_answered && widget.online;
 
   Future<void> _run(Future<Either<Failure, Unit>> Function() action) async {
     setState(() => _busy = true);
@@ -59,13 +76,14 @@ class _BlockingQuestionsState extends State<BlockingQuestions> {
     if (!mounted) {
       return;
     }
-    setState(() => _busy = false);
+    setState(() {
+      _busy = false;
+      _answered = r.isRight();
+    });
     r.fold((Failure f) {
       AppToast.show(
         context,
-        message: f is NeedsInternetFailure
-            ? InboxStrings.personLinkOffline.tr()
-            : f.messageKey.tr(),
+        message: f is NeedsInternetFailure ? InboxStrings.questionOffline.tr() : f.messageKey.tr(),
         tone: f is NeedsInternetFailure ? AppTone.info : AppTone.danger,
       );
     }, (_) {});
@@ -98,12 +116,12 @@ class _BlockingQuestionsState extends State<BlockingQuestions> {
                     AppButton(
                       label: p.name,
                       variant: AppButtonVariant.secondary,
-                      onPressed: _busy ? null : () => unawaited(_run(() => widget.attach(p.id))),
+                      onPressed: _enabled ? () => unawaited(_run(() => widget.attach(p.id))) : null,
                     ),
                   AppButton(
                     label: InboxStrings.questionSomeoneNew.tr(),
                     variant: AppButtonVariant.ghost,
-                    onPressed: _busy ? null : () => unawaited(_run(() => widget.attach(null))),
+                    onPressed: _enabled ? () => unawaited(_run(() => widget.attach(null))) : null,
                   ),
                 ],
               ),
@@ -121,18 +139,24 @@ class _BlockingQuestionsState extends State<BlockingQuestions> {
                 AppButton(
                   label: InboxStrings.questionYesAdd.tr(),
                   variant: AppButtonVariant.secondary,
-                  onPressed: _busy
-                      ? null
-                      : () => unawaited(_run(() => widget.answerPhone(yes: true))),
+                  onPressed: _enabled
+                      ? () => unawaited(_run(() => widget.answerPhone(yes: true)))
+                      : null,
                 ),
                 AppButton(
                   label: InboxStrings.boardNo.tr(),
                   variant: AppButtonVariant.ghost,
-                  onPressed: _busy
-                      ? null
-                      : () => unawaited(_run(() => widget.answerPhone(yes: false))),
+                  onPressed: _enabled
+                      ? () => unawaited(_run(() => widget.answerPhone(yes: false)))
+                      : null,
                 ),
               ],
+            ),
+          if (!widget.online)
+            Text(
+              InboxStrings.questionOffline.tr(),
+              key: const ValueKey<String>('inbox_question_offline'),
+              style: context.type.caption.copyWith(color: c.textSecondary),
             ),
         ],
       ),

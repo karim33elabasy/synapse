@@ -1,4 +1,8 @@
+import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/join_family_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/journeys_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/link_lead_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
@@ -26,6 +30,10 @@ class PatientsFactory {
     required this.createMergePreviewCubit,
     required this.createMergeCubit,
     required this.createTimelineCubit,
+    this.createLeadMatchCubit,
+    this.createJourneysCubit,
+    this.createCameFromCubit,
+    this.createLinkLeadCubit,
   });
 
   final PatientCubit Function() createPatientCubit;
@@ -40,4 +48,11 @@ class PatientsFactory {
   final MergePreviewCubit Function() createMergePreviewCubit;
   final MergeCubit Function() createMergeCubit;
   final TimelineCubit Function() createTimelineCubit;
+
+  /// Leads and journeys (specs/016 US2). Null where the growth part is not set up (tests of other
+  /// screens); the sheet and the profile then simply leave those parts out.
+  final LeadMatchCubit Function()? createLeadMatchCubit;
+  final JourneysCubit Function()? createJourneysCubit;
+  final CameFromCubit Function()? createCameFromCubit;
+  final LinkLeadCubit Function()? createLinkLeadCubit;
 }

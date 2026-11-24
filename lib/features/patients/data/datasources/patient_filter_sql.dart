@@ -178,6 +178,9 @@ abstract class PatientFilterSql {
       where.add('$_c.${ContactsCols.payerId} = ?');
       params.add(payer);
     }
+    if (filter.leadsOnly) {
+      where.add("$_c.${ContactsCols.lifecycle} = 'lead'");
+    }
     if (filter.incompleteOnly) {
       where.add('$_c.${ContactsCols.needsCompletion} = 1');
     }

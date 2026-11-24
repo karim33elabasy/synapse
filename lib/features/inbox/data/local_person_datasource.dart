@@ -39,8 +39,9 @@ class LocalPersonDatasource {
         'WHERE ${ChannelIdentitiesCols.contactId} = ?) AS i, '
         '(SELECT COUNT(*) FROM ${Tables.visits} WHERE ${VisitsCols.contactId} = ?) AS v, '
         '(SELECT MAX($_at) FROM ${Tables.appointments} '
-        'WHERE ${AppointmentsCols.contactId} = ?) AS a',
-        parameters: <Object?>[contactId, contactId, contactId, contactId, contactId],
+        'WHERE ${AppointmentsCols.contactId} = ?) AS a, '
+        '(SELECT COUNT(*) FROM ${Tables.leadLinks} WHERE ${LeadLinksCols.leadId} = ?) AS l',
+        parameters: <Object?>[contactId, contactId, contactId, contactId, contactId, contactId],
       )
       .asyncMap((_) => _person(contactId));
 
@@ -56,6 +57,11 @@ class LocalPersonDatasource {
     final String day =
         '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
     final DbRow? next = await db.getOptional(InboxSql.nextAppointment, <Object?>[contactId, day]);
+    // A link of this lead to a patient made on this PC, not yet back from the clinic.
+    final DbRow? link = await db.getOptional(
+      'SELECT 1 FROM ${Tables.leadLinks} WHERE ${LeadLinksCols.leadId} = ? LIMIT 1',
+      <Object?>[contactId],
+    );
     final ChannelIdentityEntity? identityRow = i == null ? null : InboxModels.identity(i);
     final String? touchId = p['touch_id'] as String?;
     final Object? lastAt = visit?['at'];
@@ -90,6 +96,7 @@ class LocalPersonDatasource {
       ],
       lastVisit: lastAt is String && lastAt.length >= 10 ? lastAt.substring(0, 10) : null,
       nextAppointment: next?['day'] as String?,
+      linkWaiting: link != null && p['lifecycle'] == InboxCodes.lifecycleLead,
     );
   }
 

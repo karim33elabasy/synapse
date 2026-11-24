@@ -3,6 +3,7 @@ class RegisterPatientParams {
     required this.fullName,
     required this.phoneInput,
     this.familyOfPatientId,
+    this.linkLeadId,
   });
 
   final String fullName;
@@ -12,4 +13,8 @@ class RegisterPatientParams {
 
   /// Set when "family member" was chosen: the new patient joins this patient's family.
   final String? familyOfPatientId;
+
+  /// The lead (someone who wrote on WhatsApp) this new patient is: linked in the same save
+  /// (specs/016 US2), sent to the clinic as `link_lead` once online.
+  final String? linkLeadId;
 }

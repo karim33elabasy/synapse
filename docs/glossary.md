@@ -4876,3 +4876,20 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.notice.body` | «{}» | "{}" |
 | `inbox.notice.many_body` | افتحي الرسايل علشان تقريها | Open the Inbox to read them |
 | `inbox.message.reason_token_expired` | ما اتبعتتش: مفتاح واتساب العيادة خلص. فريق Synapse هيجدده. | Not sent: the clinic's WhatsApp key has expired. The Synapse team renews it. |
+| `inbox.person.link_waiting` | هيتربط لما النت يرجع | Will link when online |
+| `inbox.register.same_person_body` | حد باسم قريب كتب على واتساب في آخر 30 يوم. الربط بيحفظ رسايله والإعلان على الملف ده. | Someone with a similar name wrote on WhatsApp in the last 30 days. Linking keeps their messages and the ad on this file. |
+| `inbox.register.not_same` | لأ، شخص تاني | No, someone else |
+| `inbox.journey.kind_department` | تخصص | Specialty |
+| `inbox.journey.kind_item` | خدمة | Service |
+| `inbox.journey.kind_free` | كتابة حرة | Free text |
+| `inbox.journey.change_stage` | تغيير المرحلة | Change stage |
+| `inbox.journey.lost_reason_hint` | مثلاً: راح عيادة تانية | For example: chose another clinic |
+| `inbox.journey.lost_reason_missing` | اكتبي السبب | Write why it stopped |
+| `inbox.journey.subject_missing` | اختاري أو اكتبي الموضوع | Choose or write the subject |
+| `inbox.journey.lost_with` | مكمّلش: {} | Lost: {} |
+| `inbox.journey.first_enquiry` | أول استفسار | First enquiry |
+| `inbox.journey.saved` | الرحلة اتحفظت | Journey saved |
+| `inbox.journey.choose` | اختيار… | Choose… |
+| `patients.views.leads` | الليدز | Leads |
+| `inbox.person.came_ad_hidden` | من إعلان | From an ad |
+| `inbox.question.offline` | الإجابة محتاجة نت. خانة الرد هتفتح بعد الإجابة. | Answering needs the internet. The reply box opens once this is answered. |

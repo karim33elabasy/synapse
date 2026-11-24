@@ -1386,6 +1386,18 @@ const Schema appSchema = Schema(<Table>[
       Index('opportunities_contact', <IndexedColumn>[IndexedColumn(OpportunitiesCols.contactId)]),
     ],
   ),
+  // Upload only (specs/016 T032): the server has no such table; the connector turns each row into
+  // a `link_lead` call. Kept here until sync replaces local rows, so the PC can say "Will link when
+  // online" while the lead is not merged yet.
+  Table(
+    Tables.leadLinks,
+    <Column>[Column.text(LeadLinksCols.leadId), Column.text(LeadLinksCols.patientId), ..._stamps],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('lead_links_lead', <IndexedColumn>[IndexedColumn(LeadLinksCols.leadId)]),
+      Index('lead_links_patient', <IndexedColumn>[IndexedColumn(LeadLinksCols.patientId)]),
+    ],
+  ),
   Table(Tables.tags, <Column>[
     Column.text(TagsCols.key),
     Column.text(TagsCols.nameEn),
