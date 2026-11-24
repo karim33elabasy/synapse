@@ -21,6 +21,7 @@ class ThreadActions {
     required this.answerPendingPhone,
     required this.attach,
     required this.sharedPeople,
+    this.takeManualNote,
   });
 
   final WatchConversationUsecase watchConversation;
@@ -40,4 +41,7 @@ class ThreadActions {
   final AnswerPendingPhoneUsecase answerPendingPhone;
   final AttachConversationUsecase attach;
   final SharedPeopleUsecase sharedPeople;
+
+  /// Once per PC: the manual dialog's note about the clinic's number. Null: never shown.
+  final TakeManualNoteUsecase? takeManualNote;
 }

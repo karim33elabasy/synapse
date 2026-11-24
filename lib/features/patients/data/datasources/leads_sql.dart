@@ -2,6 +2,8 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/features/patients/domain/entities/ready_list.dart';
+import 'package:synapse/features/tags/data/tags_sql.dart';
 
 /// SQL of leads and their links (specs/016 US2). Values are always bound.
 abstract final class LeadsSql {
@@ -55,4 +57,20 @@ abstract final class LeadsSql {
       'FROM ${Tables.contacts} $_c LEFT JOIN ${Tables.adTouches} t '
       'ON t.${CommonCols.id} = $_c.${ContactsCols.firstTouchId} '
       'WHERE $_c.${CommonCols.id} = ?';
+
+  /// How many people each ready list holds, one column `r<i>` per [ReadyList] (in order).
+  static SqlPart readyCounts(DateTime now) {
+    final List<String> cols = <String>[];
+    final List<Object?> params = <Object?>[];
+    for (int i = 0; i < ReadyList.values.length; i++) {
+      final SqlPart? p = ComputedTagSql.condition(ReadyList.values[i].ruleKey, c: _c, now: now);
+      cols.add('COALESCE(SUM(CASE WHEN ${p?.sql ?? '0'} THEN 1 ELSE 0 END), 0) AS r$i');
+      params.addAll(p?.params ?? const <Object?>[]);
+    }
+    return SqlPart(
+      'SELECT ${cols.join(', ')} FROM ${Tables.contacts} $_c '
+      'WHERE $_c.${CommonCols.deletedAt} IS NULL AND $_c.${ContactsCols.mergedIntoId} IS NULL',
+      params,
+    );
+  }
 }

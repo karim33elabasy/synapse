@@ -19,6 +19,15 @@ abstract final class InboxLabels {
     InboxTemperature.notYet => AppTemperature.notYet,
   };
 
+  /// The temperature's reason in one line ("Reads our messages but does not answer").
+  static String? temperatureReason(InboxTemperature? t, Engagement e) => switch (t) {
+    null => null,
+    InboxTemperature.notYet => InboxStrings.temperatureReasonSingle.tr(),
+    InboxTemperature.notInterested => InboxStrings.temperatureReasonSaidNo.tr(),
+    InboxTemperature.unreachable => InboxStrings.temperatureReasonNoWhatsapp.tr(),
+    _ => engagementHint(e),
+  };
+
   static AppMediaKind? media(MessageKind? k) => switch (k) {
     null || MessageKind.text => null,
     MessageKind.image => AppMediaKind.photo,

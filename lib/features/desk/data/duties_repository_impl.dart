@@ -35,4 +35,17 @@ class DutiesRepositoryImpl with RepoExecutor implements DutiesRepository {
     );
     return unit;
   });
+
+  @override
+  Future<Either<Failure, Unit>> recordMessageOutcome({required MessageOutcomeParams params}) =>
+      execute<Unit>(() async {
+        await local.recordMessageOutcome(
+          contactId: params.contactId,
+          task: params.task,
+          outcome: params.outcome.value,
+          note: params.note,
+          conversationId: params.conversationId,
+        );
+        return unit;
+      });
 }

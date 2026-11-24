@@ -1,8 +1,10 @@
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/inbox/data/inbox_models.dart';
 import 'package:synapse/features/inbox/data/inbox_sql.dart';
@@ -125,6 +127,34 @@ class LocalInboxDatasource {
       MessagesCols.occurredAt: clock.now().toUtc().toIso8601String(),
     });
   });
+
+  /// The person asked for no messages (on the contact, or on a number of theirs).
+  Future<bool> doNotMessage(String contactId) async {
+    final DbRow? r = await db.getOptional(
+      'SELECT (SELECT ${ContactsCols.doNotMessage} FROM ${Tables.contacts} '
+      'WHERE ${CommonCols.id} = ?) AS dnm, '
+      '(SELECT COUNT(*) FROM ${Tables.channelIdentities} '
+      'WHERE ${ChannelIdentitiesCols.contactId} = ? AND ${CommonCols.deletedAt} IS NULL '
+      "AND ${ChannelIdentitiesCols.permission} = 'withdrawn') AS withdrawn",
+      <Object?>[contactId, contactId],
+    );
+    final Object? d = r?['dnm'];
+    return d == 1 || d == true || d == '1' || d == 'true' || ((r?['withdrawn'] as num?) ?? 0) > 0;
+  }
+
+  /// This PC's device setting: the note about the clinic's number was shown once.
+  static const String manualNoteKey = 'inbox.manual.note_seen';
+
+  /// True the first time on this PC (and marks it shown): the manual dialog then says that answers
+  /// reach the Inbox only when WhatsApp on this PC uses the clinic's number.
+  Future<bool> takeManualNote() async {
+    final LocalDeviceSettingsDatasource s = LocalDeviceSettingsDatasource(db: db);
+    if (await s.readValue(manualNoteKey) == '1') {
+      return false;
+    }
+    await s.writeValue(manualNoteKey, '1');
+    return true;
+  }
 
   Future<void> finishManual(FinishManualParams p) => db.writeTransaction((DbTransaction tx) async {
     final String now = clock.now().toUtc().toIso8601String();

@@ -36,6 +36,22 @@ class SetDoNotMessageUsecase extends MainUsecase<Unit, DoNotMessageParams> {
   }
 }
 
+/// Online; needs `patients.edit` (the server's rule for `set_wa_state`).
+class SetWaStateUsecase extends MainUsecase<Unit, WaStateParams> {
+  const SetWaStateUsecase({required this.repo, required this.member});
+
+  final InboxRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, Unit>> call({required WaStateParams params}) async {
+    if (!(member()?.can(Permission.patientsEdit) ?? false)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.setWaState(params: params);
+  }
+}
+
 class AnswerPendingPhoneUsecase extends MainUsecase<Unit, PendingPhoneParams> {
   const AnswerPendingPhoneUsecase({required this.repo});
 
@@ -104,6 +120,16 @@ class OpenWhatsappUsecase extends MainUsecase<Unit, List<Uri>> {
   @override
   Future<Either<Failure, Unit>> call({required List<Uri> params}) =>
       repo.openWhatsapp(links: params);
+}
+
+/// True once per PC: the manual dialog shows the note about the clinic's number (T048).
+class TakeManualNoteUsecase extends MainUsecase<bool, NoParams> {
+  const TakeManualNoteUsecase({required this.repo});
+
+  final InboxRepo repo;
+
+  @override
+  Future<Either<Failure, bool>> call({required NoParams params}) => repo.takeManualNote();
 }
 
 class FinishManualMessageUsecase extends MainUsecase<Unit, FinishManualParams> {

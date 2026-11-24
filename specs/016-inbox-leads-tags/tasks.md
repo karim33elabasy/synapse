@@ -142,10 +142,10 @@ person can try.
 
 **Independent test**: quickstart Q14.
 
-- [ ] T039 [US4] Temperature in the UI: `AppTemperatureChip` with its one-line reason beside every person in the Inbox list and header, the person pane, the profile header, the patients list column and filter, and reception's lists; "Hottest first" ordering in reception's lists.
-- [ ] T040 [US4] WhatsApp state and do-not-message on the profile: state chip beside the phone with the menu (Confirmed, Has no WhatsApp, Not sure) writing `wa_state` by hand; the "Do not message" switch with a reason dialog calling `set_do_not_message`; the description text of the contract.
-- [ ] T041 [US4] Ready lists as saved views in the patients screen: Hot today, Reads but does not answer, Cannot be reached (computed tags), with counts.
-- [ ] T042 [US4] Settings › Temperature `lib/features/tags/presentation/temperature_settings_screen.dart`: the five thresholds of `engagement_settings` with descriptions, a live count per temperature for the current numbers, **Back to defaults**; writes through `merge_row`; the server recomputes on save.
+- [X] T039 [US4] Temperature in the UI: `AppTemperatureChip` with its one-line reason beside every person in the Inbox list and header, the person pane, the profile header, the patients list column and filter, and reception's lists; "Hottest first" ordering in reception's lists. — Done 2026-11-24 (the temperature filter is the tags filter; patients list column appears once someone has a temperature).
+- [X] T040 [US4] WhatsApp state and do-not-message on the profile: state chip beside the phone with the menu (Confirmed, Has no WhatsApp, Not sure) writing `wa_state` by hand; the "Do not message" switch with a reason dialog calling `set_do_not_message`; the description text of the contract. — Done 2026-11-24 (reason stored via `set_do_not_message(p_contact, p_value, p_reason)`, migration `…100710`).
+- [X] T041 [US4] Ready lists as saved views in the patients screen: Hot today, Reads but does not answer, Cannot be reached (computed tags), with counts. — Done 2026-11-24 (built-in views with counts, shown only when they hold someone).
+- [X] T042 [US4] Settings › Temperature `lib/features/tags/presentation/temperature_settings_screen.dart`: the five thresholds of `engagement_settings` with descriptions, a live count per temperature for the current numbers, **Back to defaults**; writes through `merge_row`; the server recomputes on save. — Done 2026-11-24 (`/settings/temperature`; recompute on save by trigger, migration `…100700`).
 
 **Checkpoint**: Q14 passes.
 
@@ -157,11 +157,11 @@ person can try.
 
 **Independent test**: quickstart Q11 and the "Update number" line of Q14.
 
-- [ ] T043 [US5] Domain: new `DoNowKind`s and `DoNowAction`s in `lib/features/desk/domain/do_now.dart` (reply, hotLead, confirmNumber, windowClosing, updateNumber, sendByHand) and their items computed in `lib/features/desk/domain/duties.dart` from synced conversations, identities and contacts: waiting past `reply_limit_minutes`; hot with no contact in 2 hours; `pending_phone`; free or reply window under 5 hours with no reply; `wa_state = 'none'`; manual messages pending. One item per reason; it disappears when the reason ends.
-- [ ] T044 [US5] Data and list: feed the new items in `lib/features/desk/data/local_duties_datasource.dart`, labels in `lib/features/desk/presentation/widgets/do_now_list.dart`, taps in `desk_page.dart` (open the conversation, the profile, or the outcomes dialog), rank just below money and arrivals.
-- [ ] T045 [US5] Outcomes dialog (`AppDialog` with chips: Booked, Reached, No answer, Not interested, Wrong number, plus a note) writing an `events` row (`message_task_outcome`) on the person; Not interested withdraws permission; Wrong number sets `wa_state = 'none'`.
-- [ ] T046 [US5] Bell: extend `lib/features/desk/presentation/manager/duty_alerts_bridge.dart` with titles for reply and hot lead.
-- [ ] T047 [US5] Test `test/features/desk/do_now_messages_test.dart`: each kind appears for its reason, once, and leaves when the reason ends.
+- [X] T043 [US5] Domain: new `DoNowKind`s and `DoNowAction`s in `lib/features/desk/domain/do_now.dart` (reply, hotLead, confirmNumber, windowClosing, updateNumber, sendByHand) and their items computed in `lib/features/desk/domain/duties.dart` from synced conversations, identities and contacts: waiting past `reply_limit_minutes`; hot with no contact in 2 hours; `pending_phone`; free or reply window under 5 hours with no reply; `wa_state = 'none'`; manual messages pending. One item per reason; it disappears when the reason ends. — Done 2026-11-24 (hot lead limited to leads).
+- [X] T044 [US5] Data and list: feed the new items in `lib/features/desk/data/local_duties_datasource.dart`, labels in `lib/features/desk/presentation/widgets/do_now_list.dart`, taps in `desk_page.dart` (open the conversation, the profile, or the outcomes dialog), rank just below money and arrivals. — Done 2026-11-24.
+- [X] T045 [US5] Outcomes dialog (`AppDialog` with chips: Booked, Reached, No answer, Not interested, Wrong number, plus a note) writing an `events` row (`message_task_outcome`) on the person; Not interested withdraws permission; Wrong number sets `wa_state = 'none'`. — Done 2026-11-24.
+- [X] T046 [US5] Bell: extend `lib/features/desk/presentation/manager/duty_alerts_bridge.dart` with titles for reply and hot lead. — Done 2026-11-24.
+- [X] T047 [US5] Test `test/features/desk/do_now_messages_test.dart`: each kind appears for its reason, once, and leaves when the reason ends. — Done 2026-11-24.
 
 **Checkpoint**: Q11 passes.
 
@@ -173,7 +173,7 @@ person can try.
 
 **Independent test**: quickstart Q15.
 
-- [ ] T048 [US6] Manual message flow: **Send by hand** on the profile and in a closed-window thread opens a sheet with the text (prefilled, editable); saving writes a `messages` row `sent_via = 'manual'`, `state = 'manual_pending'` through `record_manual_message` (daily limit, do-not-message) and a "Send by hand" Do-now line; **Open in WhatsApp** launches the scheme chosen in T002 (`whatsapp://send` then `wa.me`) with international digits and UTF-8 percent-encoding; then **Sent** (`manual_sent`) or **Has no WhatsApp** (`wa_state = 'none'`). The thread shows "Sent by hand" with no ticks, and a one-time note that answers reach the Inbox only when the PC's WhatsApp uses the clinic's number.
+- [X] T048 [US6] Manual message flow: **Send by hand** on the profile and in a closed-window thread opens a sheet with the text (prefilled, editable); saving writes a `messages` row `sent_via = 'manual'`, `state = 'manual_pending'` through `record_manual_message` (daily limit, do-not-message) and a "Send by hand" Do-now line; **Open in WhatsApp** launches the scheme chosen in T002 (`whatsapp://send` then `wa.me`) with international digits and UTF-8 percent-encoding; then **Sent** (`manual_sent`) or **Has no WhatsApp** (`wa_state = 'none'`). The thread shows "Sent by hand" with no ticks, and a one-time note that answers reach the Inbox only when the PC's WhatsApp uses the clinic's number. — Done 2026-11-24 (extends the inbox manual flow; profile Send by hand; one-time clinic-number note per PC).
 
 **Checkpoint**: Q15 passes.
 

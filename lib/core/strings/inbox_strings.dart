@@ -317,4 +317,12 @@ abstract class InboxStrings {
   static const String journeyChoose = 'inbox.journey.choose';
   static const String personCameAdHidden = 'inbox.person.came_ad_hidden';
   static const String questionOffline = 'inbox.question.offline';
+  static const String temperatureHotDays = 'inbox.temperature.hot_days';
+  static const String temperatureHotDaysDesc = 'inbox.temperature.hot_days_desc';
+  static const String boardAlertReply = 'inbox.board.alert_reply';
+  static const String boardOutcomeNeedsInternet = 'inbox.board.outcome_needs_internet';
+  static const String manualClinicNumberNote = 'inbox.manual.clinic_number_note';
+  static const String whatsappChange = 'inbox.whatsapp.change';
+  static const String whatsappSaved = 'inbox.whatsapp.saved';
+  static const String boardAnswerSaved = 'inbox.board.answer_saved';
 }

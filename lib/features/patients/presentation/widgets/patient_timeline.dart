@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/error_strings.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -208,6 +209,15 @@ class _Row extends StatelessWidget {
     return MoneyFormat.amount(Money(minor.toInt(), CurrencyCode.of(currency)));
   }
 
+  static String _outcome(Object? v) => switch (v) {
+    'booked' => InboxStrings.boardOutcomeBooked.tr(),
+    'reached' => InboxStrings.boardOutcomeReached.tr(),
+    'no_answer' => InboxStrings.boardOutcomeNoAnswer.tr(),
+    'not_interested' => InboxStrings.boardOutcomeNotInterested.tr(),
+    'wrong_number' => InboxStrings.boardOutcomeWrongNumber.tr(),
+    _ => '${v ?? ''}',
+  };
+
   String _label() {
     final Map<String, Object?> a = entry.args;
     return switch (entry.type) {
@@ -231,6 +241,14 @@ class _Row extends StatelessWidget {
       'family' => PatientsStrings.tlFamily.tr(),
       'consent' => PatientsStrings.tlConsent.tr(),
       'merged' => PatientsStrings.tlMerged.tr(),
+      'message_outcome' => PatientsStrings.tlMessageOutcome.tr(
+        args: <String>[
+          <String>[
+            _outcome(a['outcome']),
+            if (a['note'] is String && (a['note']! as String).isNotEmpty) a['note']! as String,
+          ].join(' · '),
+        ],
+      ),
       _ => PatientsStrings.tlOther.tr(),
     };
   }

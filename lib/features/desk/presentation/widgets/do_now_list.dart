@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -8,6 +9,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_window_chip.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 
@@ -34,6 +36,12 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.task => TaskStrings.deskDone,
   DoNowKind.confirmTomorrow => DeskStrings.deskDoNowConfirmTomorrow,
   DoNowKind.cashNotOpened => DeskStrings.deskDoNowCashNotOpened,
+  DoNowKind.reply => InboxStrings.boardReply,
+  DoNowKind.hotLead => InboxStrings.boardHot,
+  DoNowKind.confirmNumber => InboxStrings.boardConfirmNumber,
+  DoNowKind.windowClosing => InboxStrings.boardWindowClosing,
+  DoNowKind.updateNumber => InboxStrings.boardUpdateNumber,
+  DoNowKind.sendByHand => InboxStrings.boardSendByHand,
 };
 
 String doNowActionKey(DoNowAction a) => switch (a) {
@@ -51,7 +59,21 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.openAbsence ||
   DoNowAction.openConflict ||
   DoNowAction.openApproval ||
-  DoNowAction.openCash => DeskStrings.deskActOpen,
+  DoNowAction.openCash ||
+  DoNowAction.openConversation => DeskStrings.deskActOpen,
+  DoNowAction.callDone => InboxStrings.boardCallDone,
+  DoNowAction.confirmNumber => InboxStrings.boardYes,
+  DoNowAction.openProfile => InboxStrings.personOpenProfile,
+  DoNowAction.sendByHand => InboxStrings.manualOpenWhatsapp,
+};
+
+/// The second button of a message line (specs/016 ui-contract "Desk Do now"); null for the
+/// lines with one button.
+String? doNowAltKey(DoNowKind k) => switch (k) {
+  DoNowKind.hotLead => DeskStrings.deskActOpen,
+  DoNowKind.confirmNumber => InboxStrings.boardNo,
+  DoNowKind.updateNumber => InboxStrings.whatsappNone,
+  _ => null,
 };
 
 /// What to do now: at most [kDoNowMax] rows, each with how long it has waited and one action.
@@ -66,6 +88,7 @@ class DoNowList extends StatefulWidget {
     this.onProblem,
     this.doctorName,
     this.changeText,
+    this.onAlt,
     super.key,
   });
 
@@ -88,6 +111,9 @@ class DoNowList extends StatefulWidget {
   /// Why to phone and what to tell, for a call about a change (the doctor not available).
   final String? Function(DoNowItem item)? changeText;
 
+  /// The second button of a message line ([doNowAltKey]); without it those lines have one.
+  final ValueChanged<DoNowItem>? onAlt;
+
   @override
   State<DoNowList> createState() => _DoNowListState();
 }
@@ -105,6 +131,7 @@ class _DoNowListState extends State<DoNowList> {
     onProblem: widget.onProblem,
     doctorName: widget.doctorName,
     changeText: widget.changeText,
+    onAlt: widget.onAlt,
     later: later,
   );
 
@@ -193,6 +220,7 @@ class DoNowRow extends StatelessWidget {
     this.changeText,
     this.later = false,
     this.groupCount = 1,
+    this.onAlt,
     super.key,
   });
 
@@ -207,6 +235,9 @@ class DoNowRow extends StatelessWidget {
 
   /// Long waits of one doctor shown as one line (specs/013 FR-017).
   final int groupCount;
+
+  /// The second button of a message line ([doNowAltKey]).
+  final ValueChanged<DoNowItem>? onAlt;
 
   String? _money(DoNowItem i) => i.amount == null || fmt == null ? null : fmt!(i.amount!);
 
@@ -242,6 +273,19 @@ class DoNowRow extends StatelessWidget {
         return doNowTextKey(i.kind).tr(args: <String>['$n', name]);
       case DoNowKind.changeCall || DoNowKind.reminderCall:
         return TaskStrings.callLine.tr(args: <String>[name]);
+      case DoNowKind.reply:
+        return doNowTextKey(
+          i.kind,
+        ).tr(args: <String>[name, appWindowDuration(now.difference(i.since))]);
+      case DoNowKind.windowClosing:
+        final Duration left = (i.until ?? now).difference(now);
+        return doNowTextKey(
+          i.kind,
+        ).tr(args: <String>[name, appWindowDuration(left.isNegative ? Duration.zero : left)]);
+      case DoNowKind.confirmNumber:
+        return doNowTextKey(i.kind).tr(args: <String>[i.detail ?? '', name]);
+      case DoNowKind.hotLead || DoNowKind.updateNumber || DoNowKind.sendByHand:
+        return doNowTextKey(i.kind).tr(args: <String>[name]);
       case DoNowKind.doctorReady ||
           DoNowKind.roomEmpty ||
           DoNowKind.completeOnArrival ||
@@ -263,8 +307,13 @@ class DoNowRow extends StatelessWidget {
   /// and the booking.
   String? _subtitle(BuildContext context, DoNowItem i) {
     switch (i.kind) {
-      case DoNowKind.longWait || DoNowKind.absenceDecide:
+      case DoNowKind.longWait ||
+          DoNowKind.absenceDecide ||
+          DoNowKind.reply ||
+          DoNowKind.windowClosing:
         return null; // the line already says it all
+      case DoNowKind.updateNumber || DoNowKind.sendByHand:
+        return i.detail;
       case DoNowKind.finishRefund || DoNowKind.collectDifference:
         return <String>[
           DeskStrings.deskDoNowMoneyApproved.tr(),
@@ -303,6 +352,8 @@ class DoNowRow extends StatelessWidget {
           if (i.overdue) TaskStrings.callNoAnswerBefore.tr(),
         ].join(' · ');
       case DoNowKind.absenceCalls ||
+          DoNowKind.hotLead ||
+          DoNowKind.confirmNumber ||
           DoNowKind.doctorReady ||
           DoNowKind.roomEmpty ||
           DoNowKind.toPay ||
@@ -339,7 +390,21 @@ class DoNowRow extends StatelessWidget {
       leading: i.kind == DoNowKind.task && i.overdue
           ? Icon(AppIcons.warning, size: AppSizes.iconDesktop, color: c.danger)
           : null,
-      trailing: i.kind == DoNowKind.task && onProblem != null
+      trailing: doNowAltKey(i.kind) != null && onAlt != null
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                AppButton(
+                  key: ValueKey<String>('do_now_alt_${i.id}'),
+                  label: doNowAltKey(i.kind)!.tr(),
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () => onAlt!(i),
+                ),
+                act,
+              ],
+            )
+          : i.kind == DoNowKind.task && onProblem != null
           ? Row(
               mainAxisSize: MainAxisSize.min,
               spacing: AppSizes.s8,

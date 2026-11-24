@@ -315,6 +315,13 @@ abstract class SettingsSearchIndex {
       keywords: <String>['وسوم', 'تاج', 'علامات', 'تصنيف', 'tags', 'labels', 'flags'],
     ),
     SettingsSearchEntry(
+      id: 'temperature',
+      route: AppRoutes.temperatureSettings,
+      labelKey: InboxStrings.termsTemperature,
+      access: SettingsSearchAccess.tags,
+      keywords: <String>['حرارة', 'ساخن', 'بارد', 'temperature', 'hot', 'cold', 'warm'],
+    ),
+    SettingsSearchEntry(
       id: 'guided_steps',
       route: AppRoutes.guidedSteps,
       labelKey: GuideStrings.settingsTitle,

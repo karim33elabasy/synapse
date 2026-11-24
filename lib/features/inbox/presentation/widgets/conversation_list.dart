@@ -210,6 +210,7 @@ class _Body extends StatelessWidget {
             time: InboxLabels.listTime(c.lastMessageAt, s.now.toLocal(), lang),
             unreadCount: c.unreadCount,
             temperature: InboxLabels.temperature(c.temperature),
+            temperatureReason: InboxLabels.temperatureReason(c.temperature, c.engagement),
             waitingFor: waiting == null ? null : s.now.difference(waiting),
             window: WindowRules.at(
               now: s.now,

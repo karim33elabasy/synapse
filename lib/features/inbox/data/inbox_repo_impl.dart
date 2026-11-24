@@ -170,9 +170,20 @@ class InboxRepoImpl with RepoExecutor implements InboxRepo {
           memberId: identity.memberId,
           contactId: params.contactId,
           value: params.value,
+          reason: params.reason,
         );
         return unit;
       });
+
+  @override
+  Future<Either<Failure, Unit>> setWaState({required WaStateParams params}) => execute(() async {
+    await (await _online()).setWaState(
+      memberId: identity.memberId,
+      contactId: params.contactId,
+      state: params.state.value,
+    );
+    return unit;
+  });
 
   @override
   Future<Either<Failure, Unit>> answerPendingPhone({required PendingPhoneParams params}) =>
@@ -209,6 +220,9 @@ class InboxRepoImpl with RepoExecutor implements InboxRepo {
         if (await local.watchManualLeftToday().first <= 0) {
           throw const ManualLimitFailure();
         }
+        if (await local.doNotMessage(params.contactId)) {
+          throw InboxSendFailure.of('do_not_message');
+        }
         final List<Uri> links = InboxRules.whatsappLinks(params.phone, params.text.trim());
         if (links.isEmpty) {
           throw const CannotOpenLinkFailure();
@@ -237,6 +251,9 @@ class InboxRepoImpl with RepoExecutor implements InboxRepo {
         await local.finishManual(params);
         return unit;
       });
+
+  @override
+  Future<Either<Failure, bool>> takeManualNote() => execute(local.takeManualNote);
 
   @override
   Stream<Either<Failure, List<MessageEntity>>> watchPersonMessages({

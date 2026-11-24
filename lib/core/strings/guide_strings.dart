@@ -171,4 +171,10 @@ abstract class GuideStrings {
   static const String flowDoctorPaySetupDesc = 'guide.flows.doctor_pay_setup.desc';
   static const String stepSetDoctorPay = 'guide.steps.set_doctor_pay';
   static const String hintSetDoctorPay = 'guide.hints.set_doctor_pay';
+  static const String hintAttReply = 'guide.hints.att_reply';
+  static const String hintAttHotLead = 'guide.hints.att_hot_lead';
+  static const String hintAttConfirmNumber = 'guide.hints.att_confirm_number';
+  static const String hintAttWindowClosing = 'guide.hints.att_window_closing';
+  static const String hintAttUpdateNumber = 'guide.hints.att_update_number';
+  static const String hintAttSendByHand = 'guide.hints.att_send_by_hand';
 }

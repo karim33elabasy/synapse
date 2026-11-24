@@ -292,9 +292,13 @@ import 'package:synapse/features/setup/domain/setup_usecases.dart';
 import 'package:synapse/features/setup/domain/staff_readiness.dart';
 import 'package:synapse/features/setup/domain/staff_readiness_usecases.dart';
 import 'package:synapse/features/tags/data/local_tags_datasource.dart';
+import 'package:synapse/features/tags/data/local_temperature_settings_datasource.dart';
 import 'package:synapse/features/tags/data/tags_repo_impl.dart';
+import 'package:synapse/features/tags/data/temperature_settings_repo_impl.dart';
 import 'package:synapse/features/tags/domain/repo/tags_repo.dart';
+import 'package:synapse/features/tags/domain/repo/temperature_settings_repo.dart';
 import 'package:synapse/features/tags/domain/usecases/tags_usecases.dart';
+import 'package:synapse/features/tags/domain/usecases/temperature_settings_usecases.dart';
 import 'package:synapse/features/tasks/data/local_tasks_datasource.dart';
 import 'package:synapse/features/tasks/data/tasks_repo_impl.dart';
 import 'package:synapse/features/tasks/domain/tasks_repo.dart';
@@ -615,11 +619,25 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SaveTagUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => SetTagArchivedUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => LoadTagSpecialtiesUsecase(repo: getIt()));
+  // Settings › Temperature (specs/016 T042).
+  getIt.registerLazySingleton(
+    () => LocalTemperatureSettingsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<TemperatureSettingsRepo>(
+    () => TemperatureSettingsRepoImpl(local: getIt()),
+  );
+  getIt.registerLazySingleton(() => WatchEngagementSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => PreviewTemperatureCountsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => SaveEngagementSettingsUsecase(repo: getIt(), member: workingMember),
+  );
   getIt.registerLazySingleton(() => SetDoNotMessageUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SetWaStateUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => AnswerPendingPhoneUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => AttachConversationUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SharedPeopleUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchManualLeftUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => TakeManualNoteUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => StartManualMessageUsecase(repo: getIt(), member: workingMember),
   );
@@ -692,6 +710,7 @@ void registerDependencies({
   getIt.registerLazySingleton<DutiesRepository>(() => DutiesRepositoryImpl(getIt()));
   getIt.registerLazySingleton(() => WatchDeskDutiesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordReminderCallUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordMessageOutcomeUsecase(repo: getIt()));
   // Calls after a change (a doctor not available): synced to every PC, on "Do now".
   getIt.registerLazySingleton(
     () => LocalCallItemsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
@@ -1397,6 +1416,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchLeadLinkWaitingUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchCameFromUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchLeadCountUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchReadyCountsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchJourneysUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadJourneySubjectsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => OpenJourneyUsecase(repo: getIt()));

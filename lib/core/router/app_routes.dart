@@ -115,6 +115,7 @@ abstract class AppRoutes {
   /// Settings › Messages: the WhatsApp connection, the reply limits and my own notices (specs/016).
   static const String messagesSettings = '/settings/messages';
   static const String tagsSettings = '/settings/tags';
+  static const String temperatureSettings = '/settings/temperature';
 
   /// Staff tasks and daily routines (tasks.manage).
   static const String tasks = '/tasks';

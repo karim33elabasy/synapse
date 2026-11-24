@@ -38,19 +38,30 @@ extension AppTemperatureLook on AppTemperature {
 }
 
 /// A person's temperature: word + icon + tone, so colour is never the only signal.
-/// Screen readers hear "Temperature: Hot".
+/// Screen readers hear "Temperature: Hot", then the [reason] when there is one.
 class AppTemperatureChip extends StatelessWidget {
-  const AppTemperatureChip(this.temperature, {super.key});
+  const AppTemperatureChip(this.temperature, {this.reason, super.key});
 
   final AppTemperature temperature;
+
+  /// Why, in one line ("Replied within 10 minutes"): shown on hover and read aloud.
+  final String? reason;
 
   @override
   Widget build(BuildContext context) {
     final String word = temperature.word;
-    return Semantics(
-      label: InboxStrings.temperatureSemantics.tr(args: <String>[word]),
+    final String? why = reason;
+    final Widget chip = Semantics(
+      label: <String>[
+        InboxStrings.temperatureSemantics.tr(args: <String>[word]),
+        if (why != null && why.isNotEmpty) why,
+      ].join('. '),
       excludeSemantics: true,
       child: AppStatusChip(label: word, tone: temperature.tone, icon: temperature.icon),
     );
+    if (why == null || why.isEmpty) {
+      return chip;
+    }
+    return Tooltip(message: why, waitDuration: const Duration(milliseconds: 400), child: chip);
   }
 }

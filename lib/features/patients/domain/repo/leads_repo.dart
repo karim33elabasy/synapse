@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/patients/domain/entities/came_from.dart';
 import 'package:synapse/features/patients/domain/entities/lead_match.dart';
+import 'package:synapse/features/patients/domain/entities/ready_list.dart';
 import 'package:synapse/features/patients/domain/params/journey_params.dart';
 
 /// Leads and the patients they become (specs/016 US2). Everything reads this PC's data; a link is
@@ -25,6 +26,10 @@ abstract class LeadsRepo {
 
   /// How many leads there are (the patients list shows its "Leads" view only when there are some).
   Stream<Either<Failure, int>> watchLeadCount();
+
+  /// How many people each ready list holds (Hot today, Reads but does not answer, Cannot be
+  /// reached).
+  Stream<Either<Failure, Map<ReadyList, int>>> watchReadyCounts();
 
   /// Where [contactId] first came from; null when the person is not found.
   Stream<Either<Failure, CameFrom?>> watchCameFrom({required String contactId});

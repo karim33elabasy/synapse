@@ -87,7 +87,11 @@ class ThreadHeader extends StatelessWidget {
                               builder: (BuildContext context, PressState s) => who,
                             ),
                     ),
-                    if (temp != null) AppTemperatureChip(temp),
+                    if (temp != null)
+                      AppTemperatureChip(
+                        temp,
+                        reason: InboxLabels.temperatureReason(cv.temperature, cv.engagement),
+                      ),
                     AppStatusChip(
                       label: InboxLabels.waState(cv.waState),
                       tone: switch (cv.waState) {

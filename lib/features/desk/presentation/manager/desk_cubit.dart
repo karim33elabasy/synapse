@@ -22,10 +22,15 @@ import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/desk/domain/duties.dart';
 import 'package:synapse/features/desk/domain/duties_repository.dart';
+import 'package:synapse/features/desk/domain/message_duties.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
+import 'package:synapse/features/desk/presentation/manager/desk_message_actions.dart';
 import 'package:synapse/features/doctor_day/domain/entities/money_task.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
+import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
+import 'package:synapse/features/inbox/domain/rules/inbox_rules.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
@@ -180,6 +185,7 @@ class DeskCubit extends Cubit<DeskState> {
     this.watchMoneyTasksUsecase,
     this.finishMoneyTaskUsecase,
     this.closePastDaysUsecase,
+    this.messageActions,
   }) : super(const DeskState());
 
   final String branchId;
@@ -223,6 +229,9 @@ class DeskCubit extends Cubit<DeskState> {
 
   /// Closes tickets left open on past days when the Desk opens. Null: not done.
   final ClosePastDaysUsecase? closePastDaysUsecase;
+
+  /// The message lines' actions (specs/016 US5). Null: no message lines.
+  final DeskMessageActions? messageActions;
 
   StreamSubscription<DeskSnapshot>? _snap;
   StreamSubscription<Either<Failure, List<MoneyTask>>>? _money;
@@ -327,6 +336,8 @@ class DeskCubit extends Cubit<DeskState> {
           viewer: TaskViewer(memberId: me, branchId: branchId, roleId: d.myRoleId),
           phones: _phones,
           absences: _worksCalls,
+          inbox: seesInbox,
+          reply: _replies,
         );
         items = <DoNowItem>[
           // Calls before the booking, once set, replace "confirm tomorrow's bookings".
@@ -383,6 +394,12 @@ class DeskCubit extends Cubit<DeskState> {
 
   /// Who works an absence's decisions and calls at this branch sees their summaries (specs/011).
   bool get _worksCalls => member == null || CallListAccess.can(member);
+
+  /// The message lines are for who sees the Inbox (specs/016 US5).
+  bool get seesInbox => messageActions != null && (member?.can(Permission.inboxView) ?? true);
+
+  /// Replying and sending by hand need `inbox.reply`.
+  bool get _replies => member?.can(Permission.inboxReply) ?? true;
 
   static String _day(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
@@ -742,8 +759,119 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.openAbsence:
       case DoNowAction.openCalls:
       case DoNowAction.taskDone:
+      case DoNowAction.openConversation:
+      case DoNowAction.callDone:
+      case DoNowAction.confirmNumber:
+      case DoNowAction.openProfile:
+      case DoNowAction.sendByHand:
         return item;
     }
+  }
+
+  // ---- message lines (specs/016 US5, US6) ---------------------------------------------------
+
+  MessageDuties get _messages => state.duties?.messages ?? MessageDuties.none;
+
+  /// The conversation a line opens: its own, or a hot lead's latest.
+  String? conversationOf(DoNowItem item) => switch (item.kind) {
+    DoNowKind.reply || DoNowKind.windowClosing || DoNowKind.confirmNumber => item.subjectId,
+    DoNowKind.hotLead => _messages.hotLead(item.subjectId)?.conversationId,
+    _ => null,
+  };
+
+  /// The manual message of a "Send by hand" line.
+  ManualDuty? manualOf(DoNowItem item) => _messages.manualMessage(item.subjectId);
+
+  static Failure? _failure(Either<Failure, Unit> r) => r.fold((Failure f) => f, (_) => null);
+
+  /// The outcomes dialog of a hot lead: the event is kept first (offline too); "Not interested"
+  /// then stops messages and "Wrong number" marks the number without WhatsApp, both online.
+  /// [recorded] is false when nothing was kept; [effect] says why the online part did not happen.
+  Future<({bool recorded, Failure? effect})> recordOutcome(
+    DoNowItem item,
+    MessageOutcome outcome, {
+    String? note,
+  }) async {
+    final DeskMessageActions? a = messageActions;
+    if (a == null) {
+      return (recorded: false, effect: null);
+    }
+    final String contactId = item.subjectId;
+    final Either<Failure, Unit> kept = await a.recordOutcome(
+      params: MessageOutcomeParams(
+        contactId: contactId,
+        task: item.kind.value,
+        outcome: outcome,
+        note: note,
+        conversationId: conversationOf(item),
+      ),
+    );
+    if (kept.isLeft()) {
+      return (recorded: false, effect: _failure(kept));
+    }
+    final String n = (note ?? '').trim();
+    final Either<Failure, Unit>? effect = switch (outcome) {
+      MessageOutcome.notInterested => await a.setDoNotMessage(
+        params: DoNotMessageParams(
+          contactId: contactId,
+          value: true,
+          reason: n.isEmpty ? MessageOutcome.notInterested.value : n,
+        ),
+      ),
+      MessageOutcome.wrongNumber => await a.setWaState(
+        params: WaStateParams(contactId: contactId, state: WaState.none),
+      ),
+      _ => null,
+    };
+    return (recorded: true, effect: effect == null ? null : _failure(effect));
+  }
+
+  /// "Is 0100… their number?" Yes / No (online).
+  Future<Failure?> answerNumber(DoNowItem item, {required bool yes}) async {
+    final DeskMessageActions? a = messageActions;
+    if (a == null) {
+      return const NotFoundFailure();
+    }
+    return _failure(
+      await a.answerPendingPhone(
+        params: PendingPhoneParams(conversationId: item.subjectId, yes: yes),
+      ),
+    );
+  }
+
+  /// "Has no WhatsApp" on an "Update number" line: reception confirms it (online); the line
+  /// leaves once the clinic has it.
+  Future<Failure?> confirmNoWhatsapp(DoNowItem item) async {
+    final DeskMessageActions? a = messageActions;
+    if (a == null) {
+      return const NotFoundFailure();
+    }
+    return _failure(
+      await a.setWaState(
+        params: WaStateParams(contactId: item.subjectId, state: WaState.none),
+      ),
+    );
+  }
+
+  /// "Open in WhatsApp" for a message sent by hand (`whatsapp://send`, then `wa.me`).
+  Future<Failure?> openManual(DoNowItem item) async {
+    final DeskMessageActions? a = messageActions;
+    final ManualDuty? m = manualOf(item);
+    if (a == null || m == null) {
+      return const NotFoundFailure();
+    }
+    return _failure(await a.openWhatsapp(params: InboxRules.whatsappLinks(m.phone, m.text)));
+  }
+
+  /// "Sent" or "Has no WhatsApp" after WhatsApp opened (kept on this PC, sent when online).
+  Future<Either<Failure, Unit>> finishManual(String messageId, {required bool sent}) async {
+    final DeskMessageActions? a = messageActions;
+    if (a == null) {
+      return const Left<Failure, Unit>(NotFoundFailure());
+    }
+    return a.finishManual(
+      params: FinishManualParams(messageId: messageId, sent: sent),
+    );
   }
 
   // ---- the phone call's outcomes ------------------------------------------------------------

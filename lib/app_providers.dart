@@ -23,6 +23,7 @@ import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/desk/presentation/manager/duty_alerts_bridge.dart';
+import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_alerts_bridge.dart';
 import 'package:synapse/features/queue/presentation/manager/call_bar_cubit.dart';
 import 'package:synapse/features/reports/presentation/summary_alert.dart';
@@ -68,6 +69,7 @@ class AppProviders extends StatelessWidget {
               raise: cubit.raise,
               clock: getIt(),
               branchId: () => getIt<CurrentIdentity>().branchId,
+              messages: getIt.isRegistered<WatchConversationsUsecase>(),
             );
             // The owner's "day closed" notice (specs/015 T055).
             unawaited(_summaryAlerts?.dispose());

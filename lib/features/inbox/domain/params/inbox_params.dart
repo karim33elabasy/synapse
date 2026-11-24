@@ -1,3 +1,5 @@
+import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
+
 /// A reply typed in the composer. [clientId] is made once per tap of Send, so trying the same
 /// message again is the same row on the server.
 class ReplyParams {
@@ -17,10 +19,21 @@ class ResendParams {
 }
 
 class DoNotMessageParams {
-  const DoNotMessageParams({required this.contactId, required this.value});
+  const DoNotMessageParams({required this.contactId, required this.value, this.reason});
 
   final String contactId;
   final bool value;
+
+  /// Why messages stop (asked when switching on; kept in the audit trail).
+  final String? reason;
+}
+
+/// "WhatsApp on this number", set by hand on the profile (or "Has no WhatsApp" from Do now).
+class WaStateParams {
+  const WaStateParams({required this.contactId, required this.state});
+
+  final String contactId;
+  final WaState state;
 }
 
 class PendingPhoneParams {
@@ -50,7 +63,10 @@ class ManualParams {
   });
 
   final String messageId;
-  final String conversationId;
+
+  /// Null from the profile when the person has no conversation yet: the clinic opens one when
+  /// the message arrives (`record_manual_message`).
+  final String? conversationId;
   final String contactId;
 
   /// E.164.

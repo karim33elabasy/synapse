@@ -5,6 +5,7 @@ import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/features/inbox/domain/rules/name_match.dart';
 import 'package:synapse/features/patients/domain/entities/came_from.dart';
 import 'package:synapse/features/patients/domain/entities/lead_match.dart';
+import 'package:synapse/features/patients/domain/entities/ready_list.dart';
 import 'package:synapse/features/patients/domain/params/journey_params.dart';
 import 'package:synapse/features/patients/domain/repo/leads_repo.dart';
 
@@ -108,4 +109,15 @@ class WatchCameFromUsecase extends StreamUsecase<CameFrom?, String> {
   @override
   Stream<Either<Failure, CameFrom?>> call({required String params}) =>
       repo.watchCameFrom(contactId: params);
+}
+
+/// How many people each ready list holds (specs/016 T041).
+class WatchReadyCountsUsecase extends StreamUsecase<Map<ReadyList, int>, NoParams> {
+  const WatchReadyCountsUsecase({required this.repo});
+
+  final LeadsRepo repo;
+
+  @override
+  Stream<Either<Failure, Map<ReadyList, int>>> call({required NoParams params}) =>
+      repo.watchReadyCounts();
 }

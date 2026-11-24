@@ -1,0 +1,91 @@
+import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/events_cols.dart';
+import 'package:synapse/core/db/cols/growth_cols.dart';
+import 'package:synapse/core/db/event_keys.dart';
+import 'package:synapse/core/db/tables.dart';
+
+/// SQL of the Desk's message lines (specs/016 US5) on the synced Inbox tables. They hold rows
+/// only on PCs of members who see the Inbox. Values are always bound.
+abstract final class MessageDutiesSql {
+  static const String _id = CommonCols.id;
+  static const String _del = CommonCols.deletedAt;
+
+  /// The person has not asked for no messages (on the contact or on the number).
+  static const String _messageable =
+      "COALESCE(p.${ContactsCols.doNotMessage}, 0) NOT IN (1, '1', 'true')";
+
+  /// Conversations that may need reception: waiting, a typed number to confirm, or our message
+  /// unanswered while a free window is open.
+  static const String conversations =
+      'SELECT c.$_id AS id, c.${ConversationsCols.contactId} AS contact_id, '
+      'c.${ConversationsCols.waitingSince} AS waiting_since, '
+      'c.${ConversationsCols.windowEndsAt} AS window_ends_at, '
+      'c.${ConversationsCols.freeEndsAt} AS free_ends_at, '
+      'c.${ConversationsCols.lastDirection} AS last_direction, '
+      'c.${ConversationsCols.lastMessageAt} AS last_message_at, '
+      'CASE WHEN c.${ConversationsCols.pendingPhoneAnswer} IS NULL '
+      'THEN c.${ConversationsCols.pendingPhone} END AS pending_phone, '
+      'i.${ChannelIdentitiesCols.address} AS address, p.${ContactsCols.fullName} AS full_name '
+      'FROM ${Tables.conversations} c '
+      'JOIN ${Tables.channelIdentities} i ON i.$_id = c.${ConversationsCols.identityId} '
+      'LEFT JOIN ${Tables.contacts} p ON p.$_id = c.${ConversationsCols.contactId} '
+      'WHERE c.$_del IS NULL AND $_messageable '
+      "AND COALESCE(i.${ChannelIdentitiesCols.permission}, '') != 'withdrawn' AND ("
+      'c.${ConversationsCols.waitingSince} IS NOT NULL '
+      'OR (c.${ConversationsCols.pendingPhone} IS NOT NULL '
+      'AND c.${ConversationsCols.pendingPhoneAnswer} IS NULL) '
+      "OR c.${ConversationsCols.lastDirection} = 'out')";
+
+  /// Hot leads, with their latest conversation and when the clinic last reached out (our last
+  /// message, or the last call outcome recorded on the Desk).
+  static const String hotLeads =
+      'SELECT p.$_id AS id, p.${ContactsCols.fullName} AS full_name, '
+      'p.${ContactsCols.temperatureAt} AS hot_since, '
+      '(SELECT c.$_id FROM ${Tables.conversations} c WHERE c.${ConversationsCols.contactId} = p.$_id '
+      'AND c.$_del IS NULL ORDER BY datetime(c.${ConversationsCols.lastMessageAt}) DESC LIMIT 1) '
+      'AS conversation_id, '
+      '(SELECT MAX(datetime(m.${MessagesCols.occurredAt})) FROM ${Tables.messages} m '
+      'LEFT JOIN ${Tables.conversations} c ON c.$_id = m.${MessagesCols.conversationId} '
+      "WHERE m.${MessagesCols.direction} = 'out' AND m.$_del IS NULL "
+      'AND (c.${ConversationsCols.contactId} = p.$_id OR m.${MessagesCols.contactId} = p.$_id)) '
+      'AS last_out, '
+      '(SELECT MAX(datetime(e.${EventsCols.occurredAt})) FROM ${Tables.events} e '
+      'WHERE e.${EventsCols.contactId} = p.$_id '
+      "AND e.${EventsCols.eventTypeKey} = '${EventKeys.messageTaskOutcome}') AS last_outcome "
+      'FROM ${Tables.contacts} p WHERE p.$_del IS NULL AND p.${ContactsCols.mergedIntoId} IS NULL '
+      "AND p.${ContactsCols.lifecycle} = 'lead' AND p.${ContactsCols.temperature} = 'hot' "
+      'AND $_messageable';
+
+  /// People whose current number Meta found without WhatsApp (not set so by hand).
+  static const String unreachable =
+      'SELECT p.$_id AS id, p.${ContactsCols.fullName} AS full_name, '
+      'i.${ChannelIdentitiesCols.address} AS phone, MAX(i.${CommonCols.updatedAt}) AS since '
+      'FROM ${Tables.channelIdentities} i JOIN ${Tables.contacts} p '
+      'ON p.$_id = i.${ChannelIdentitiesCols.contactId} '
+      "WHERE i.$_del IS NULL AND i.${ChannelIdentitiesCols.waState} = 'none' "
+      "AND COALESCE(i.${ChannelIdentitiesCols.waStateBy}, '') != 'manual' "
+      'AND i.${ChannelIdentitiesCols.address} = p.${ContactsCols.phoneE164} '
+      'AND p.$_del IS NULL AND p.${ContactsCols.mergedIntoId} IS NULL AND $_messageable '
+      'GROUP BY p.$_id';
+
+  /// Messages to send by hand, oldest first.
+  static const String manual =
+      'SELECT m.$_id AS id, COALESCE(m.${MessagesCols.contactId}, c.${ConversationsCols.contactId}) '
+      'AS contact_id, p.${ContactsCols.fullName} AS full_name, '
+      'COALESCE(i.${ChannelIdentitiesCols.address}, p.${ContactsCols.phoneE164}) AS phone, '
+      'm.${MessagesCols.body} AS body, m.${MessagesCols.occurredAt} AS occurred_at '
+      'FROM ${Tables.messages} m '
+      'LEFT JOIN ${Tables.conversations} c ON c.$_id = m.${MessagesCols.conversationId} '
+      'LEFT JOIN ${Tables.channelIdentities} i ON i.$_id = c.${ConversationsCols.identityId} '
+      'LEFT JOIN ${Tables.contacts} p '
+      'ON p.$_id = COALESCE(m.${MessagesCols.contactId}, c.${ConversationsCols.contactId}) '
+      "WHERE m.${MessagesCols.sentVia} = 'manual' AND m.${MessagesCols.state} = 'manual_pending' "
+      'AND m.$_del IS NULL ORDER BY datetime(m.${MessagesCols.occurredAt})';
+
+  /// The clinic's reply limit (minutes).
+  static const String replyLimit =
+      'SELECT ${ChannelConnectionsCols.replyLimitMinutes} AS n FROM ${Tables.channelConnections} '
+      "WHERE ${ChannelConnectionsCols.channel} = 'whatsapp' AND $_del IS NULL "
+      'ORDER BY ${CommonCols.updatedAt} DESC LIMIT 1';
+}

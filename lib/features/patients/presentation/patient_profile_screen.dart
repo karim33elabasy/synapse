@@ -45,6 +45,7 @@ import 'package:synapse/features/patients/presentation/widgets/patient_header.da
 import 'package:synapse/features/patients/presentation/widgets/patient_messages_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_payer_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_profile_strip.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_reach.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_side_sections.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_timeline.dart';
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
@@ -150,6 +151,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     context.read<PatientProfileCubit>().watch(widget.patientId);
     context.read<TimelineCubit>().load(patientId: widget.patientId, withAudit: widget.canViewAudit);
     _maybeCameFrom()?.watch(widget.patientId);
+    maybePatientReach(context)?.watch(widget.patientId);
   }
 
   PatientsFactory? _maybeFactory() {
@@ -365,7 +367,8 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                 birthDate: p.birthDate,
               ),
             ),
-            const PatientMessagesSection(),
+            PatientMessagesSection(phone: p.phone),
+            PatientDoNotMessageSection(canEdit: widget.canEditAlerts),
             const CameFromSection(),
             PatientJourneysSection(contactId: p.id, canEdit: widget.canEditAlerts),
             PatientDiagnosesSection(contactId: p.id),
@@ -403,7 +406,12 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                PatientHeader(patient: p, onEdit: () => _edit(p)),
+                PatientHeader(
+                  patient: p,
+                  onEdit: () => _edit(p),
+                  nameTrailing: const PatientTemperatureChip(),
+                  phoneTrailing: PatientWhatsappChip(canEdit: widget.canEditAlerts),
+                ),
                 if (_tags != null)
                   BlocProvider<PersonTagsCubit>.value(
                     value: _tags!,

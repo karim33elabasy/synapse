@@ -15,4 +15,8 @@ abstract class EventKeys {
 
   /// specs/011 US4: the doctor starts late or leaves early that day (one per patient touched).
   static const String doctorShiftChanged = 'doctor_shift_changed';
+
+  /// specs/016 US5: what came of a "Do now" message task (a call to a hot lead...): `data` holds
+  /// `outcome` (booked, reached, no_answer, not_interested, wrong_number), `task` and `note`.
+  static const String messageTaskOutcome = 'message_task_outcome';
 }

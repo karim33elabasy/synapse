@@ -4,7 +4,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
-import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -14,7 +13,6 @@ import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
-import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
@@ -25,6 +23,7 @@ import 'package:synapse/core/widgets/app_value_text.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
+import 'package:synapse/features/inbox/presentation/widgets/do_not_message_dialog.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 import 'package:synapse/features/tags/domain/entities/tag.dart';
 import 'package:synapse/features/tags/presentation/widgets/person_tag_chips.dart';
@@ -90,20 +89,14 @@ class PersonPane extends StatelessWidget {
   final Widget Function(String contactId)? journeys;
 
   Future<void> _doNotMessage(BuildContext context, PersonCubit cubit, bool value) async {
+    String? reason;
     if (value) {
-      final bool ok = await showAppConfirm(
-        context,
-        title: InboxStrings.personDoNotMessage.tr(),
-        body: InboxStrings.personDoNotMessageDesc.tr(),
-        confirmLabel: InboxStrings.personDoNotMessageSave.tr(),
-        cancelLabel: CommonStrings.cancel.tr(),
-        danger: true,
-      );
-      if (!ok) {
+      reason = await askDoNotMessageReason(context);
+      if (reason == null || !context.mounted) {
         return;
       }
     }
-    final Failure? f = await cubit.setDoNotMessage(value: value);
+    final Failure? f = await cubit.setDoNotMessage(value: value, reason: reason);
     if (!context.mounted) {
       return;
     }
@@ -162,7 +155,7 @@ class PersonPane extends StatelessWidget {
                 children: <Widget>[
                   if (p.isLead)
                     AppStatusChip(label: InboxStrings.personNewLead.tr(), tone: AppTone.primary),
-                  if (temp != null) AppTemperatureChip(temp),
+                  if (temp != null) AppTemperatureChip(temp, reason: _reason(p)),
                 ],
               ),
               Text(_reason(p), style: t.caption.copyWith(color: c.textSecondary)),
@@ -277,12 +270,9 @@ class PersonPane extends StatelessWidget {
   }
 
   /// The temperature's reason in one line.
-  static String _reason(InboxPerson p) => switch (p.temperature) {
-    InboxTemperature.notYet => InboxStrings.temperatureReasonSingle.tr(),
-    InboxTemperature.notInterested => InboxStrings.temperatureReasonSaidNo.tr(),
-    InboxTemperature.unreachable => InboxStrings.temperatureReasonNoWhatsapp.tr(),
-    _ => InboxLabels.engagementHint(p.engagement),
-  };
+  static String _reason(InboxPerson p) =>
+      InboxLabels.temperatureReason(p.temperature, p.engagement) ??
+      InboxLabels.engagementHint(p.engagement);
 }
 
 class _Section extends StatelessWidget {

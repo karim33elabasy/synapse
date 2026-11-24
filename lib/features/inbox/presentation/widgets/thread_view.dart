@@ -150,15 +150,20 @@ class ThreadView extends StatelessWidget {
                 onSend: cubit.send,
                 onSendByHand: contactId == null
                     ? null
-                    : () => unawaited(
-                        showManualSendDialog(
+                    : () => unawaited(() async {
+                        final bool note = await cubit.takeManualNote();
+                        if (!context.mounted) {
+                          return;
+                        }
+                        await showManualSendDialog(
                           context,
                           text: draft,
                           left: s.manualLeft,
                           start: cubit.startManual,
                           finish: cubit.finishManual,
-                        ),
-                      ),
+                          clinicNumberNote: note,
+                        );
+                      }()),
               ),
           ],
         );

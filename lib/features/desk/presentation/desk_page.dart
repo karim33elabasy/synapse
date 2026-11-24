@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/not_here_rule.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/queue_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -37,6 +39,7 @@ import 'package:synapse/features/conflicts/domain/booking_conflict.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/desk/domain/doctor_day.dart';
+import 'package:synapse/features/desk/domain/duties_repository.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
 import 'package:synapse/features/desk/presentation/desk_money.dart';
@@ -50,12 +53,14 @@ import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart';
 import 'package:synapse/features/desk/presentation/widgets/do_now_list.dart';
 import 'package:synapse/features/desk/presentation/widgets/doctor_card.dart';
 import 'package:synapse/features/desk/presentation/widgets/doctor_day_sheet.dart';
+import 'package:synapse/features/desk/presentation/widgets/message_outcome_dialog.dart';
 import 'package:synapse/features/desk/presentation/widgets/to_pay_block.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/day_status_look.dart';
 import 'package:synapse/features/doctor_pay/presentation/desk_doctor_pay.dart';
 import 'package:synapse/features/expenses/presentation/quick_expense_sheet.dart';
 import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dart';
 import 'package:synapse/features/guide/presentation/next_steps_host.dart';
+import 'package:synapse/features/inbox/presentation/widgets/manual_send_dialog.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
@@ -478,6 +483,9 @@ class _DeskPageState extends State<DeskPage> {
       );
       return;
     }
+    if (_isMessageLine(item)) {
+      return _messageAct(item);
+    }
     final DoNowItem? open = await _cubit.act(item);
     if (open == null || !mounted) {
       return;
@@ -524,7 +532,121 @@ class _DeskPageState extends State<DeskPage> {
         context.go(AppRoutes.approvals);
       case DoNowAction.taskDone:
         await _markTask(open, TaskStatus.done);
-      case DoNowAction.finishMoney || DoNowAction.openAbsence || DoNowAction.openCalls:
+      case DoNowAction.finishMoney ||
+          DoNowAction.openAbsence ||
+          DoNowAction.openCalls ||
+          DoNowAction.openConversation ||
+          DoNowAction.callDone ||
+          DoNowAction.confirmNumber ||
+          DoNowAction.openProfile ||
+          DoNowAction.sendByHand:
+        return;
+    }
+  }
+
+  // ---- message lines (specs/016 US5, US6) ----------------------------------------------------
+
+  static bool _isMessageLine(DoNowItem i) => switch (i.kind) {
+    DoNowKind.reply ||
+    DoNowKind.hotLead ||
+    DoNowKind.confirmNumber ||
+    DoNowKind.windowClosing ||
+    DoNowKind.updateNumber ||
+    DoNowKind.sendByHand => true,
+    _ => false,
+  };
+
+  /// A toast for an online step: done, or why not ("needs the internet" is information).
+  void _told(Failure? f, String done) {
+    if (!mounted) {
+      return;
+    }
+    AppToast.show(
+      context,
+      message: f == null ? done.tr() : f.messageKey.tr(),
+      tone: f == null
+          ? AppTone.success
+          : (f is NeedsInternetFailure ? AppTone.info : AppTone.danger),
+    );
+  }
+
+  void _openConversation(DoNowItem item) {
+    final String? id = _cubit.conversationOf(item);
+    if (id != null) {
+      context.go(AppRoutes.inboxOf(id));
+    } else if (item.kind == DoNowKind.hotLead) {
+      context.go(AppRoutes.patient(item.subjectId));
+    }
+  }
+
+  /// The main button of a message line: open the conversation or the profile, "Call done…",
+  /// "Yes" (the number is theirs) or "Open in WhatsApp".
+  Future<void> _messageAct(DoNowItem item) async {
+    switch (item.action) {
+      case DoNowAction.callDone:
+        final ({MessageOutcome outcome, String? note})? picked = await showMessageOutcomeDialog(
+          context,
+          who: item.label,
+        );
+        if (picked == null || !mounted) {
+          return;
+        }
+        final ({bool recorded, Failure? effect}) r = await _cubit.recordOutcome(
+          item,
+          picked.outcome,
+          note: picked.note,
+        );
+        if (!mounted) {
+          return;
+        }
+        if (!r.recorded) {
+          _told(
+            r.effect ?? const Failure(errorMessage: 'outcome', messageKey: 'errors.generic'),
+            '',
+          );
+        } else if (r.effect is NeedsInternetFailure) {
+          AppToast.show(
+            context,
+            message: InboxStrings.boardOutcomeNeedsInternet.tr(),
+            tone: AppTone.info,
+          );
+        } else {
+          _told(r.effect, InboxStrings.boardOutcomeSaved);
+        }
+      case DoNowAction.confirmNumber:
+        _told(await _cubit.answerNumber(item, yes: true), InboxStrings.boardAnswerSaved);
+      case DoNowAction.openProfile:
+        context.go(AppRoutes.patient(item.subjectId));
+      case DoNowAction.sendByHand:
+        final Failure? f = await _cubit.openManual(item);
+        if (!mounted) {
+          return;
+        }
+        if (f != null) {
+          _told(f, '');
+          return;
+        }
+        await showManualDidSendDialog(
+          context,
+          messageId: item.subjectId,
+          finish: _cubit.finishManual,
+        );
+      default:
+        _openConversation(item);
+    }
+  }
+
+  /// The second button of a message line: "Open" (a hot lead), "No" (not their number), "Has no
+  /// WhatsApp" (update number).
+  Future<void> _alt(DoNowItem item) async {
+    switch (item.kind) {
+      case DoNowKind.hotLead:
+        _openConversation(item);
+      case DoNowKind.confirmNumber:
+        _told(await _cubit.answerNumber(item, yes: false), InboxStrings.boardAnswerSaved);
+      case DoNowKind.updateNumber:
+        _told(await _cubit.confirmNoWhatsapp(item), InboxStrings.whatsappSaved);
+      default:
         return;
     }
   }
@@ -823,6 +945,7 @@ class _DeskPageState extends State<DeskPage> {
             create: widget.createNextSteps!,
             now: s.now,
             onAttention: _act,
+            onAlt: (DoNowItem i) => unawaited(_alt(i)),
             cash: _cash,
             branchId: widget.branchId,
             fmt: _fmt,
@@ -839,6 +962,7 @@ class _DeskPageState extends State<DeskPage> {
           items: state.doNow,
           now: s.now,
           onAct: _act,
+          onAlt: (DoNowItem i) => unawaited(_alt(i)),
           fmt: _fmt,
           upcoming: state.upcoming,
           onProblem: (DoNowItem i) => unawaited(_markTask(i, TaskStatus.problem)),

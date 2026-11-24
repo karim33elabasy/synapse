@@ -144,6 +144,7 @@ class PatientSummaryModel extends PatientSummaryEntity {
     required super.updatedAt,
     super.birthDate,
     super.alertKinds,
+    super.temperature,
   });
 
   factory PatientSummaryModel.fromRow(DbRow row) {
@@ -155,6 +156,7 @@ class PatientSummaryModel extends PatientSummaryEntity {
       birthDate: AgeUtil.parseDateText(row[ContactsCols.birthDate] as String?),
       updatedAt: _time(row[CommonCols.updatedAt]),
       alertKinds: parseAlertKinds(row[ContactsCols.alertKinds]),
+      temperature: row[ContactsCols.temperature] as String?,
     );
   }
 }

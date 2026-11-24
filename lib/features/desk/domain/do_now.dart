@@ -4,7 +4,8 @@ import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
-/// The 11 kinds, in rank order (research R11).
+/// The kinds, in rank order (research R11; the message lines of specs/016 US5 rank just below
+/// money and arrivals, the rest after the calls).
 enum DoNowKind {
   doctorReady('doctor_ready'),
   roomEmpty('room_empty'),
@@ -12,6 +13,12 @@ enum DoNowKind {
   longWait('long_wait'),
   lateArrival('late_arrival'),
   completeOnArrival('complete_on_arrival'),
+
+  /// specs/016 US5: a person has waited past the clinic's reply limit.
+  reply('reply'),
+
+  /// specs/016 US5: a hot lead nobody reached out to for two hours.
+  hotLead('hot_lead'),
   conflictOpen('conflict_open'),
   approvalPending('approval_pending'),
 
@@ -32,6 +39,18 @@ enum DoNowKind {
 
   /// A call the clinic asked for around a booking (Settings → reminder calls).
   reminderCall('reminder_call'),
+
+  /// specs/016 US5: "Is 0100… Omar's number?" (a number typed in the chat).
+  confirmNumber('confirm_number'),
+
+  /// specs/016 US5: our message is unanswered and the free window ends within 5 hours.
+  windowClosing('window_closing'),
+
+  /// specs/016 US5: messages do not reach the number (Meta said it has no WhatsApp).
+  updateNumber('update_number'),
+
+  /// specs/016 US6: a message written to send by hand, not sent yet.
+  sendByHand('send_by_hand'),
 
   /// A task for this member (one-off, or a routine's day).
   task('task'),
@@ -75,6 +94,21 @@ enum DoNowAction {
 
   /// Open an absence's call list (specs/011).
   openCalls,
+
+  /// Open the conversation in the Inbox (specs/016 US5).
+  openConversation,
+
+  /// "Call done…": what came of a call to a hot lead (the outcomes dialog).
+  callDone,
+
+  /// "Yes": the number typed in the chat is the person's.
+  confirmNumber,
+
+  /// Open the person's profile (to update the number).
+  openProfile,
+
+  /// "Open in WhatsApp" for a message sent by hand, then "Sent" or "Has no WhatsApp".
+  sendByHand,
 }
 
 class DoNowItem {
@@ -91,6 +125,7 @@ class DoNowItem {
     this.detail,
     this.date,
     this.count,
+    this.until,
   });
 
   final DoNowKind kind;
@@ -119,6 +154,9 @@ class DoNowItem {
 
   /// How many patients a summary line stands for (an absence's decisions or calls).
   final int? count;
+
+  /// When something ends (a free window closing).
+  final DateTime? until;
 
   /// Stable: the same cause keeps the same id, so the list does not flicker.
   String get id => '${kind.value}:$subjectId';

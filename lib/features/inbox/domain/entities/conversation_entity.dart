@@ -21,6 +21,7 @@ class ConversationEntity extends Equatable {
     this.unreadCount = 0,
     this.temperature,
     this.waState = WaState.unknown,
+    this.engagement = Engagement.unknown,
     this.doNotMessage = false,
     this.adHeadline,
     this.pendingPhone,
@@ -57,6 +58,9 @@ class ConversationEntity extends Equatable {
   final int unreadCount;
   final InboxTemperature? temperature;
   final WaState waState;
+
+  /// What the person does with our messages (the temperature's reason).
+  final Engagement engagement;
   final bool doNotMessage;
 
   /// The headline of the ad that started it ("Implants offer"); null for a direct message.
@@ -99,6 +103,7 @@ class ConversationEntity extends Equatable {
     unreadCount,
     temperature,
     waState,
+    engagement,
     doNotMessage,
     adHeadline,
     pendingPhone,

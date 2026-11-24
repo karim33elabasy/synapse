@@ -9,6 +9,8 @@ import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/features/patients/data/datasources/leads_sql.dart';
 import 'package:synapse/features/patients/domain/entities/came_from.dart';
 import 'package:synapse/features/patients/domain/entities/lead_match.dart';
+import 'package:synapse/features/patients/domain/entities/ready_list.dart';
+import 'package:synapse/features/tags/data/tags_sql.dart';
 
 /// Leads on this PC, and the link of a lead to the patient it became.
 ///
@@ -107,6 +109,18 @@ class LocalLeadsDatasource {
   Stream<int> watchLeadCount() => db
       .watch(LeadsSql.count)
       .map((List<DbRow> r) => r.isEmpty ? 0 : ((r.first['n'] as num?) ?? 0).toInt());
+
+  /// How many people each ready list holds (specs/016 T041).
+  Stream<Map<ReadyList, int>> watchReadyCounts() {
+    final SqlPart q = LeadsSql.readyCounts(clock.now());
+    return db.watch(q.sql, parameters: q.params).map((List<DbRow> r) {
+      final DbRow? row = r.isEmpty ? null : r.first;
+      return <ReadyList, int>{
+        for (int i = 0; i < ReadyList.values.length; i++)
+          ReadyList.values[i]: ((row?['r$i'] as num?) ?? 0).toInt(),
+      };
+    });
+  }
 
   Stream<CameFrom?> watchCameFrom(String contactId) =>
       db.watch(LeadsSql.cameFrom, parameters: <Object?>[contactId]).map((List<DbRow> rows) {

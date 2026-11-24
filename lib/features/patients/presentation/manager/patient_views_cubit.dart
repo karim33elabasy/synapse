@@ -6,6 +6,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
+import 'package:synapse/features/patients/domain/entities/ready_list.dart';
 import 'package:synapse/features/patients/domain/usecases/lead_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/patient_filter_usecases.dart';
 
@@ -15,6 +16,7 @@ class PatientViewsState {
     this.views = const <SavedPatientView>[],
     this.options,
     this.leadCount = 0,
+    this.readyCounts = const <ReadyList, int>{},
   });
 
   final List<SavedPatientView> views;
@@ -25,14 +27,19 @@ class PatientViewsState {
   /// Leads on this PC: the built-in "Leads" view shows when there are some (specs/016 T033).
   final int leadCount;
 
+  /// How many people each ready list holds (specs/016 T041); a list shows when it has some.
+  final Map<ReadyList, int> readyCounts;
+
   PatientViewsState copyWith({
     List<SavedPatientView>? views,
     PatientFilterOptions? options,
     int? leadCount,
+    Map<ReadyList, int>? readyCounts,
   }) => PatientViewsState(
     views: views ?? this.views,
     options: options ?? this.options,
     leadCount: leadCount ?? this.leadCount,
+    readyCounts: readyCounts ?? this.readyCounts,
   );
 }
 
@@ -43,6 +50,7 @@ class PatientViewsCubit extends Cubit<PatientViewsState> {
     required this.saveViewsUsecase,
     required this.loadOptionsUsecase,
     this.watchLeadCountUsecase,
+    this.watchReadyCountsUsecase,
   }) : super(const PatientViewsState());
 
   final WatchSavedPatientViewsUsecase watchViewsUsecase;
@@ -52,6 +60,10 @@ class PatientViewsCubit extends Cubit<PatientViewsState> {
   /// Null where leads are not set up (the "Leads" view then never shows).
   final WatchLeadCountUsecase? watchLeadCountUsecase;
   StreamSubscription<Either<Failure, int>>? _leads;
+
+  /// Null where the ready lists are not set up (they then never show).
+  final WatchReadyCountsUsecase? watchReadyCountsUsecase;
+  StreamSubscription<Either<Failure, Map<ReadyList, int>>>? _ready;
 
   /// Longest view name.
   static const int maxName = 40;
@@ -71,6 +83,13 @@ class PatientViewsCubit extends Cubit<PatientViewsState> {
     ) {
       if (!isClosed) {
         r.fold((_) {}, (int n) => emit(state.copyWith(leadCount: n)));
+      }
+    });
+    _ready ??= watchReadyCountsUsecase?.call(params: const NoParams()).listen((
+      Either<Failure, Map<ReadyList, int>> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (Map<ReadyList, int> n) => emit(state.copyWith(readyCounts: n)));
       }
     });
   }
@@ -118,6 +137,7 @@ class PatientViewsCubit extends Cubit<PatientViewsState> {
   Future<void> close() {
     _sub?.cancel();
     _leads?.cancel();
+    _ready?.cancel();
     return super.close();
   }
 }

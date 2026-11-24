@@ -87,6 +87,13 @@ abstract class PatientTimelineSql {
         'actor_member_id AS actor_id, \'{}\' AS args '
         "FROM ${Tables.events} WHERE event_type_key = 'family_left' AND contact_id IN ($_ids)",
       );
+      // specs/016 US5: what came of a call after messages (the Desk's outcomes dialog).
+      add(
+        "SELECT occurred_at AS at, id, 'changes' AS grp, 'message_outcome' AS type, branch_id, "
+        'actor_member_id AS actor_id, data AS args '
+        "FROM ${Tables.events} WHERE event_type_key = 'message_task_outcome' "
+        'AND contact_id IN ($_ids)',
+      );
       add(
         "SELECT created_at AS at, id, 'changes' AS grp, 'consent' AS type, NULL AS branch_id, "
         'created_by AS actor_id, json_object(\'from\', from_status, \'to\', to_status) AS args '

@@ -28,6 +28,7 @@ abstract final class InboxSql {
       'c.${ConversationsCols.needsPerson} AS needs_person, '
       'i.${ChannelIdentitiesCols.address} AS address, '
       'i.${ChannelIdentitiesCols.waState} AS wa_state, '
+      'i.${ChannelIdentitiesCols.engagement} AS engagement, '
       'i.${ChannelIdentitiesCols.permission} AS permission, '
       'p.${ContactsCols.fullName} AS full_name, p.${ContactsCols.lifecycle} AS lifecycle, '
       'p.${ContactsCols.temperature} AS temperature, '

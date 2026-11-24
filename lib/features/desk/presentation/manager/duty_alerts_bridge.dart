@@ -5,6 +5,8 @@ import 'package:synapse/core/alerts/domain/alert_entity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
@@ -23,6 +25,7 @@ class DutyAlertsBridge {
     required this.clock,
     required this.branchId,
     this.tick = const Duration(minutes: 1),
+    this.messages = false,
   });
 
   final WatchDeskDutiesUsecase watchDuties;
@@ -32,6 +35,9 @@ class DutyAlertsBridge {
   /// This PC's branch (read when a member unlocks).
   final String Function() branchId;
   final Duration tick;
+
+  /// The Inbox is set up: "Reply" and "Hot lead" ring for who sees it (specs/016 T046).
+  final bool messages;
 
   CurrentMember? _member;
   String _branch = '';
@@ -122,19 +128,50 @@ class DutyAlertsBridge {
       weekday: now.date.weekday,
       viewer: TaskViewer(memberId: me.memberId, branchId: _branch, roleId: d.myRoleId),
       phones: phones,
+      inbox: messages && me.can(Permission.inboxView),
+      reply: me.can(Permission.inboxReply),
     );
     for (final DoNowItem i in lists.now) {
       final String? title = switch (i.kind) {
         DoNowKind.task => TaskStrings.alertTaskDue,
         DoNowKind.reminderCall => TaskStrings.alertCallDue,
         DoNowKind.changeCall => TaskStrings.alertChangeCallDue,
+        DoNowKind.reply => InboxStrings.boardAlertReply,
+        DoNowKind.hotLead => InboxStrings.boardHot,
         _ => null,
       };
-      // A call that comes back after "no answer" rings again (the tries so far are in the id).
-      final String id = '${me.memberId}:${i.id}@$day:${_tries(d, i)}';
+      // A call that comes back after "no answer" rings again (the tries so far are in the id); a
+      // message line rings again when its cause starts again (a new wait, a new quiet spell).
+      final String again = i.kind == DoNowKind.reply || i.kind == DoNowKind.hotLead
+          ? '${i.since.millisecondsSinceEpoch}'
+          : '${_tries(d, i)}';
+      final String id = '${me.memberId}:${i.id}@$day:$again';
       if (title != null && _announced.add(id)) {
-        unawaited(raise(AlertEntity(id: id, titleKey: title, createdAt: clock.now())));
+        unawaited(
+          raise(
+            AlertEntity(
+              id: id,
+              titleKey: title,
+              titleArgs: <String>[if (i.label != null) i.label!],
+              createdAt: clock.now(),
+              route: _route(d, i),
+            ),
+          ),
+        );
       }
+    }
+  }
+
+  /// Where a message line's alert opens: the conversation, else the profile.
+  static String? _route(DeskDuties d, DoNowItem i) {
+    switch (i.kind) {
+      case DoNowKind.reply:
+        return AppRoutes.inboxOf(i.subjectId);
+      case DoNowKind.hotLead:
+        final String? c = d.messages.hotLead(i.subjectId)?.conversationId;
+        return c == null ? AppRoutes.patient(i.subjectId) : AppRoutes.inboxOf(c);
+      default:
+        return null;
     }
   }
 

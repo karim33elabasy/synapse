@@ -398,4 +398,6 @@ abstract class PatientsStrings {
   static const String heardImport = 'patients.heard_from.import';
   static const String nameHelp = 'patients.help.name';
   static const String viewLeads = 'patients.views.leads';
+  static const String viewCount = 'patients.view_count';
+  static const String tlMessageOutcome = 'patients.timeline.t_message_outcome';
 }

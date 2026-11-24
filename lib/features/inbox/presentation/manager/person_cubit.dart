@@ -91,10 +91,10 @@ class PersonCubit extends Cubit<PersonState> {
   )).fold((Failure f) => f, (_) => null);
 
   /// Online: the change comes back through sync.
-  Future<Failure?> setDoNotMessage({required bool value}) async {
+  Future<Failure?> setDoNotMessage({required bool value, String? reason}) async {
     emit(state.copyWith(busy: true));
     final Either<Failure, Unit> r = await setDoNotMessageUsecase(
-      params: DoNotMessageParams(contactId: contactId, value: value),
+      params: DoNotMessageParams(contactId: contactId, value: value, reason: reason),
     );
     if (isClosed) {
       return null;

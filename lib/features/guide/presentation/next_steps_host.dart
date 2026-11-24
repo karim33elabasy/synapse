@@ -56,6 +56,7 @@ class NextStepsHost extends StatefulWidget {
     this.onProblem,
     this.doctorName,
     this.changeText,
+    this.onAlt,
     super.key,
   });
 
@@ -70,6 +71,9 @@ class NextStepsHost extends StatefulWidget {
   final ValueChanged<DoNowItem>? onProblem;
   final String? Function(String doctorId)? doctorName;
   final String? Function(DoNowItem item)? changeText;
+
+  /// The second button of a message line (specs/016 US5).
+  final ValueChanged<DoNowItem>? onAlt;
 
   @override
   State<NextStepsHost> createState() => _NextStepsHostState();
@@ -343,6 +347,7 @@ class _NextStepsHostState extends State<NextStepsHost> {
         onProblem: widget.onProblem,
         doctorName: widget.doctorName,
         changeText: widget.changeText,
+        onAlt: widget.onAlt,
         upcoming: desk?.state.upcoming ?? const <DoNowItem>[],
         trailing: PracticeSandbox.active.value
             ? AppStatusChip(label: GuideStrings.flowPracticeTitle.tr(), tone: AppTone.warning)

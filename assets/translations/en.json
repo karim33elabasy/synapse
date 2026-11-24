@@ -344,7 +344,8 @@
       "t_other": "Activity",
       "from_code": "from {}",
       "start": "Start of record",
-      "error": "Could not load the history."
+      "error": "Could not load the history.",
+      "t_message_outcome": "Call after messages: {}"
     },
     "merge": {
       "title": "Merge patients",
@@ -527,7 +528,8 @@
     },
     "views": {
       "leads": "Leads"
-    }
+    },
+    "view_count": "{} ({})"
   },
   "gallery": {
     "title": "Design gallery",
@@ -4662,7 +4664,13 @@
       "att_cash_not_opened": "A fee is due but the drawer is closed.",
       "record_expense": "Opens the expense form filled in from the monthly bill. Change the amount if the bill differs.",
       "pay_doctors": "Some doctors have money due. Pay each one from the Money tab; the drawer's expected cash goes down by what is paid.",
-      "set_doctor_pay": "Opens the first doctor with no pay set. Done when every working doctor has one."
+      "set_doctor_pay": "Opens the first doctor with no pay set. Done when every working doctor has one.",
+      "att_reply": "Someone has waited past the reply limit. Open the conversation and answer.",
+      "att_hot_lead": "This lead answers fast. Call now, then pick what came of the call.",
+      "att_confirm_number": "A number was typed in the chat. Say whether it is this person's.",
+      "att_window_closing": "Our message has no answer and free messages end soon. Follow up now.",
+      "att_update_number": "Messages do not reach this number. Ask for a new number and change it on the profile.",
+      "att_send_by_hand": "Open WhatsApp on this PC, send the message, then say it was sent."
     },
     "close": {
       "waiting_title": "{} patients are still waiting",
@@ -5747,7 +5755,8 @@
       "limit_reached": "Today's manual messages are used up",
       "needs_person": "Say who is writing first",
       "text_help": "You can change the text before WhatsApp opens",
-      "text_missing": "Write the message first"
+      "text_missing": "Write the message first",
+      "clinic_number_note": "Answers reach the Inbox only when WhatsApp on this PC uses the clinic's number."
     },
     "person": {
       "title": "Person",
@@ -5790,7 +5799,9 @@
       "title": "WhatsApp on this number",
       "confirmed": "WhatsApp confirmed",
       "none": "Has no WhatsApp",
-      "unknown": "Not sure"
+      "unknown": "Not sure",
+      "change": "Change WhatsApp state",
+      "saved": "WhatsApp state saved"
     },
     "temperature": {
       "hot": "Hot",
@@ -5830,7 +5841,9 @@
       "reset": "Back to defaults",
       "reset_confirm": "Put back the shipped numbers?",
       "invalid": "Enter a whole number from {} to {}",
-      "saved": "Saved. Temperatures follow the new numbers"
+      "saved": "Saved. Temperatures follow the new numbers",
+      "hot_days": "Hot: replied in the last (days)",
+      "hot_days_desc": "A fast reply keeps a person hot for this many days."
     },
     "engagement": {
       "engaged": "Engaged",
@@ -5892,7 +5905,10 @@
       "outcome_not_interested": "Not interested",
       "outcome_wrong_number": "Wrong number",
       "outcome_note": "Note (optional)",
-      "outcome_saved": "Call recorded"
+      "outcome_saved": "Call recorded",
+      "alert_reply": "{} is waiting for a reply",
+      "outcome_needs_internet": "Call recorded. The change to messages needs the internet: make it from the profile when online",
+      "answer_saved": "Answer saved"
     },
     "register": {
       "lead_match": "This person wrote to the clinic on WhatsApp on {}. They will be linked.",

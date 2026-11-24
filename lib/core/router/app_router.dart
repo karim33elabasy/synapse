@@ -102,6 +102,7 @@ import 'package:synapse/features/conflicts/presentation/manager/conflict_cubit.d
 import 'package:synapse/features/desk/data/open_conflicts_count.dart';
 import 'package:synapse/features/desk/presentation/desk_page.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
+import 'package:synapse/features/desk/presentation/manager/desk_message_actions.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart'
     show showCompleteOnArrival;
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
@@ -141,6 +142,7 @@ import 'package:synapse/features/guide/presentation/settings/guided_steps_settin
 import 'package:synapse/features/guide/presentation/widgets/help_scope.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
+import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_waiting_count.dart';
 import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
 import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
@@ -164,6 +166,7 @@ import 'package:synapse/features/patients/presentation/manager/patient_alerts_cu
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_messages_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_reach_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
@@ -230,9 +233,12 @@ import 'package:synapse/features/sync_issues/presentation/manager/issue_action_c
 import 'package:synapse/features/sync_issues/presentation/manager/sync_issues_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/needs_attention_screen.dart';
 import 'package:synapse/features/tags/domain/usecases/tags_usecases.dart';
+import 'package:synapse/features/tags/domain/usecases/temperature_settings_usecases.dart';
 import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
 import 'package:synapse/features/tags/presentation/manager/tags_settings_cubit.dart';
+import 'package:synapse/features/tags/presentation/manager/temperature_settings_cubit.dart';
 import 'package:synapse/features/tags/presentation/tags_settings_screen.dart';
+import 'package:synapse/features/tags/presentation/temperature_settings_screen.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
 import 'package:synapse/features/tasks/presentation/tasks_screen.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
@@ -505,6 +511,16 @@ abstract class AppRouter {
                         watchMoneyTasksUsecase: getIt(),
                         finishMoneyTaskUsecase: getIt(),
                         closePastDaysUsecase: getIt(),
+                        messageActions: getIt.isRegistered<WatchConversationsUsecase>()
+                            ? DeskMessageActions(
+                                recordOutcome: getIt(),
+                                setDoNotMessage: getIt(),
+                                setWaState: getIt(),
+                                answerPendingPhone: getIt(),
+                                openWhatsapp: getIt(),
+                                finishManual: getIt(),
+                              )
+                            : null,
                       )..start(),
                       child: DeskPage(
                         clock: getIt(),
@@ -752,6 +768,9 @@ abstract class AppRouter {
                           watchLeadCountUsecase: getIt.isRegistered<WatchLeadCountUsecase>()
                               ? getIt()
                               : null,
+                          watchReadyCountsUsecase: getIt.isRegistered<WatchReadyCountsUsecase>()
+                              ? getIt()
+                              : null,
                         ),
                       ),
                     ],
@@ -795,6 +814,7 @@ abstract class AppRouter {
                       child: _patientMessages(
                         s.pathParameters['id'] ?? '',
                         show: (BuildContext c) => !lock || _can(c, Permission.inboxView),
+                        reply: (BuildContext c) => !lock || _can(c, Permission.inboxReply),
                         child: Builder(
                           builder: (BuildContext c) => PatientProfileScreen(
                             key: ValueKey<String>(s.pathParameters['id'] ?? ''),
@@ -1206,6 +1226,29 @@ abstract class AppRouter {
                             loadTagSpecialtiesUsecase: getIt(),
                           )..start(),
                           child: const TagsSettingsScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'temperature',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if ((lock && !_can(c, Permission.tagsManage)) ||
+                            !getIt.isRegistered<WatchEngagementSettingsUsecase>()) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<TemperatureSettingsCubit>(
+                          create: (_) => TemperatureSettingsCubit(
+                            canEdit: !lock || _can(c, Permission.tagsManage),
+                            watchUsecase: getIt(),
+                            previewUsecase: getIt(),
+                            saveUsecase: getIt(),
+                          )..start(),
+                          child: const TemperatureSettingsScreen(),
                         );
                       },
                     ),
@@ -1705,11 +1748,14 @@ abstract class AppRouter {
     );
   }
 
-  /// The profile's "Came from" and "Journeys" (specs/016 US2), when the growth part is set up.
+  /// The profile's "Came from" and "Journeys" (specs/016 US2), and its temperature, WhatsApp
+  /// state and "Do not message" (US4), when the growth part is set up.
   static Widget _patientGrowth({required Widget child}) {
     final PatientsFactory f = patientsFactory();
     final CameFromCubit Function()? cameFrom = f.createCameFromCubit;
     final JourneysCubit Function()? journeys = f.createJourneysCubit;
+    final bool reach =
+        getIt.isRegistered<WatchInboxPersonUsecase>() && getIt.isRegistered<SetWaStateUsecase>();
     if (cameFrom == null || journeys == null) {
       return child;
     }
@@ -1717,6 +1763,14 @@ abstract class AppRouter {
       providers: <SingleChildWidget>[
         BlocProvider<CameFromCubit>(create: (_) => cameFrom()),
         BlocProvider<JourneysCubit>(create: (_) => journeys()),
+        if (reach)
+          BlocProvider<PatientReachCubit>(
+            create: (_) => PatientReachCubit(
+              watchInboxPersonUsecase: getIt(),
+              setDoNotMessageUsecase: getIt(),
+              setWaStateUsecase: getIt(),
+            ),
+          ),
       ],
       child: child,
     );
@@ -1726,6 +1780,7 @@ abstract class AppRouter {
   static Widget _patientMessages(
     String contactId, {
     required bool Function(BuildContext c) show,
+    required bool Function(BuildContext c) reply,
     required Widget child,
   }) {
     if (!getIt.isRegistered<WatchPersonMessagesUsecase>()) {
@@ -1738,6 +1793,18 @@ abstract class AppRouter {
               create: (_) => PatientMessagesCubit(
                 watchPersonMessagesUsecase: getIt(),
                 watchPersonConversationUsecase: getIt(),
+                // specs/016 T048: "Send by hand" for who may reply.
+                manual: reply(c)
+                    ? PatientManualActions(
+                        watchManualLeft: getIt(),
+                        startManual: getIt(),
+                        openWhatsapp: getIt(),
+                        finishManual: getIt(),
+                        takeManualNote: getIt.isRegistered<TakeManualNoteUsecase>()
+                            ? getIt()
+                            : null,
+                      )
+                    : null,
               )..watch(contactId),
               child: child,
             ),

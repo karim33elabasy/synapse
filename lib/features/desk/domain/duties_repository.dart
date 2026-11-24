@@ -18,6 +18,9 @@ abstract class DutiesRepository {
     required String outcome,
     String? note,
   });
+
+  /// Keeps what came of a message task as an event on the person (specs/016 T045).
+  Future<Either<Failure, Unit>> recordMessageOutcome({required MessageOutcomeParams params});
 }
 
 class DutiesParams {
@@ -73,5 +76,52 @@ class RecordReminderCallUsecase extends MainUsecase<Unit, ReminderCallParams> {
       outcome: params.outcome,
       note: params.note,
     );
+  }
+}
+
+/// What came of a message task (specs/016 ui-contract "Outcomes sheet").
+enum MessageOutcome {
+  booked('booked'),
+  reached('reached'),
+  noAnswer('no_answer'),
+  notInterested('not_interested'),
+  wrongNumber('wrong_number');
+
+  const MessageOutcome(this.value);
+
+  final String value;
+}
+
+class MessageOutcomeParams {
+  const MessageOutcomeParams({
+    required this.contactId,
+    required this.task,
+    required this.outcome,
+    this.note,
+    this.conversationId,
+  });
+
+  final String contactId;
+
+  /// The line's kind (`hot_lead`...).
+  final String task;
+  final MessageOutcome outcome;
+  final String? note;
+  final String? conversationId;
+}
+
+class RecordMessageOutcomeUsecase extends MainUsecase<Unit, MessageOutcomeParams> {
+  const RecordMessageOutcomeUsecase({required this.repo});
+
+  final DutiesRepository repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required MessageOutcomeParams params}) async {
+    if (params.contactId.isEmpty || (params.note ?? '').length > 500) {
+      return const Left<Failure, Unit>(
+        ValidationFailure(field: 'outcome', messageKey: 'errors.invalid_value'),
+      );
+    }
+    return repo.recordMessageOutcome(params: params);
   }
 }

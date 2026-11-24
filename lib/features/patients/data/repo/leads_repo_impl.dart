@@ -4,6 +4,7 @@ import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/features/patients/data/datasources/local_leads_datasource.dart';
 import 'package:synapse/features/patients/domain/entities/came_from.dart';
 import 'package:synapse/features/patients/domain/entities/lead_match.dart';
+import 'package:synapse/features/patients/domain/entities/ready_list.dart';
 import 'package:synapse/features/patients/domain/params/journey_params.dart';
 import 'package:synapse/features/patients/domain/repo/leads_repo.dart';
 
@@ -33,6 +34,10 @@ class LeadsRepoImpl with RepoExecutor implements LeadsRepo {
 
   @override
   Stream<Either<Failure, int>> watchLeadCount() => executeStream(local.watchLeadCount);
+
+  @override
+  Stream<Either<Failure, Map<ReadyList, int>>> watchReadyCounts() =>
+      executeStream(local.watchReadyCounts);
 
   @override
   Stream<Either<Failure, CameFrom?>> watchCameFrom({required String contactId}) =>

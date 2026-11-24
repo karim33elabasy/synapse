@@ -4,6 +4,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/call_items/domain/call_grouping.dart';
 import 'package:synapse/features/call_items/domain/call_item.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
+import 'package:synapse/features/desk/domain/message_duties.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 
 /// One phone call made for a booking reminder.
@@ -55,6 +56,7 @@ class DeskDuties extends Equatable {
     this.calls = const <ReminderCallLite>[],
     this.callItems = const <CallItem>[],
     this.absenceNeeds = const <AbsenceNeed>[],
+    this.messages = MessageDuties.none,
   });
 
   /// Open one-off tasks up to today, and today's marked routine days.
@@ -74,6 +76,9 @@ class DeskDuties extends Equatable {
 
   /// Open absences at the branch with patients still without a choice.
   final List<AbsenceNeed> absenceNeeds;
+
+  /// What the synced conversations ask of reception (specs/016 US5).
+  final MessageDuties messages;
 
   CallItem? callItem(String id) {
     for (final CallItem c in callItems) {
@@ -124,6 +129,7 @@ class DeskDuties extends Equatable {
     calls,
     callItems,
     absenceNeeds,
+    messages,
   ];
 }
 
@@ -167,6 +173,9 @@ int clinicAbs(String date, int minute) {
 /// An absence's calls are not listed one by one: for who works the call list ([absences]) each
 /// absence gives two summary lines (specs/011 R16), "N patients need a decision" and "Call N
 /// patients".
+///
+/// The message lines (specs/016 US5) are for who sees the Inbox ([inbox]); the ones that ask for
+/// a reply or a message sent by hand also need [reply] (`inbox.reply`).
 DutyLists dutyItems(
   DeskDuties d, {
   required DateTime now,
@@ -176,6 +185,8 @@ DutyLists dutyItems(
   required TaskViewer viewer,
   required bool phones,
   bool absences = false,
+  bool inbox = false,
+  bool reply = false,
 }) {
   final int nowAbs = clinicAbs(today, clinicMinute);
   final int endOfToday = clinicAbs(today, 24 * 60);
@@ -296,6 +307,9 @@ DutyLists dutyItems(
   if (absences) {
     due.addAll(absenceSummaries(d, now: now));
   }
+  if (inbox) {
+    due.addAll(messageItems(d.messages, now: now, reply: reply));
+  }
   later.sort((DoNowItem a, DoNowItem b) => a.since.compareTo(b.since));
   return DutyLists(now: due, upcoming: later);
 }
@@ -345,6 +359,111 @@ List<DoNowItem> absenceSummaries(DeskDuties d, {required DateTime now}) {
         count: e.value.length,
       ),
     );
+  }
+  return out;
+}
+
+/// The latest end of the free windows still open (messages are free while either is), when it is
+/// less than [kWindowClosingWithin] away; null otherwise.
+DateTime? closingWindowEnd(ConversationDuty c, DateTime now) {
+  DateTime? end;
+  for (final DateTime? e in <DateTime?>[c.windowEndsAt, c.freeEndsAt]) {
+    if (e != null && e.isAfter(now) && (end == null || e.isAfter(end))) {
+      end = e;
+    }
+  }
+  return end != null && end.difference(now) <= kWindowClosingWithin ? end : null;
+}
+
+/// The Desk's message lines (specs/016 US5), one per reason; each leaves when its reason ends:
+/// - **Reply**: the person has waited longer than the clinic's reply limit (gone once answered);
+/// - **Hot lead**: hot, and nobody wrote or recorded a call for two hours;
+/// - **Confirm number**: a number typed in the chat waits for "Is this their number?";
+/// - **Window closing**: our message is unanswered and the free window ends within 5 hours;
+/// - **Update number**: Meta says the number has no WhatsApp (not set by hand);
+/// - **Send by hand**: a manual message not marked sent yet.
+List<DoNowItem> messageItems(MessageDuties m, {required DateTime now, bool reply = false}) {
+  final List<DoNowItem> out = <DoNowItem>[];
+  for (final ConversationDuty c in m.conversations) {
+    final DateTime? waiting = c.waitingSince;
+    if (reply && waiting != null && now.difference(waiting).inMinutes >= m.replyLimitMinutes) {
+      out.add(
+        DoNowItem(
+          kind: DoNowKind.reply,
+          subjectId: c.conversationId,
+          action: DoNowAction.openConversation,
+          since: waiting,
+          label: c.who,
+        ),
+      );
+    }
+    final String phone = c.pendingPhone ?? '';
+    if (phone.isNotEmpty) {
+      out.add(
+        DoNowItem(
+          kind: DoNowKind.confirmNumber,
+          subjectId: c.conversationId,
+          action: DoNowAction.confirmNumber,
+          since: c.lastMessageAt ?? now,
+          label: c.who,
+          detail: phone,
+        ),
+      );
+    }
+    final DateTime? ends = reply && waiting == null && c.lastOurs ? closingWindowEnd(c, now) : null;
+    if (ends != null) {
+      out.add(
+        DoNowItem(
+          kind: DoNowKind.windowClosing,
+          subjectId: c.conversationId,
+          action: DoNowAction.openConversation,
+          since: c.lastMessageAt ?? now,
+          label: c.who,
+          until: ends,
+        ),
+      );
+    }
+  }
+  for (final HotLeadDuty h in m.hotLeads) {
+    final DateTime? last = h.lastContactAt;
+    if (last != null && now.difference(last) < kHotLeadQuietFor) {
+      continue;
+    }
+    out.add(
+      DoNowItem(
+        kind: DoNowKind.hotLead,
+        subjectId: h.contactId,
+        action: DoNowAction.callDone,
+        since: last ?? h.hotSince ?? now,
+        label: h.name,
+      ),
+    );
+  }
+  for (final UnreachableDuty u in m.unreachable) {
+    out.add(
+      DoNowItem(
+        kind: DoNowKind.updateNumber,
+        subjectId: u.contactId,
+        action: DoNowAction.openProfile,
+        since: u.since ?? now,
+        label: u.name,
+        detail: u.phone,
+      ),
+    );
+  }
+  if (reply) {
+    for (final ManualDuty x in m.manual) {
+      out.add(
+        DoNowItem(
+          kind: DoNowKind.sendByHand,
+          subjectId: x.messageId,
+          action: DoNowAction.sendByHand,
+          since: x.createdAt,
+          label: x.name,
+          detail: x.text,
+        ),
+      );
+    }
   }
   return out;
 }

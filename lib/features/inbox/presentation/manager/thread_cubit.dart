@@ -11,6 +11,7 @@ import 'package:synapse/features/inbox/domain/entities/inbox_extras.dart';
 import 'package:synapse/features/inbox/domain/entities/message_entity.dart';
 import 'package:synapse/features/inbox/domain/failures/inbox_failures.dart';
 import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
+import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_actions.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_state.dart';
 import 'package:uuid/uuid.dart';
@@ -246,6 +247,15 @@ class ThreadCubit extends Cubit<ThreadState> {
       }
     }
     return r;
+  }
+
+  /// True the first time on this PC: the manual dialog shows the note about the clinic's number.
+  Future<bool> takeManualNote() async {
+    final TakeManualNoteUsecase? u = actions.takeManualNote;
+    if (u == null) {
+      return false;
+    }
+    return (await u(params: const NoParams())).getOrElse(() => false);
   }
 
   Future<Either<Failure, Unit>> finishManual(String messageId, {required bool sent}) =>

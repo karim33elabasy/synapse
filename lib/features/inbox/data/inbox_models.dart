@@ -37,6 +37,7 @@ abstract final class InboxModels {
       unreadCount: _int(r['unread_count']),
       temperature: InboxTemperature.fromValue(r['temperature'] as String?),
       waState: WaState.fromValue(r['wa_state'] as String?),
+      engagement: Engagement.fromValue(r['engagement'] as String?),
       doNotMessage: _bool(r['do_not_message']) || r['permission'] == 'withdrawn',
       adHeadline: r['ad_id'] == null ? null : (r['ad_headline'] as String?) ?? '',
       pendingPhone: r['pending_phone'] as String?,

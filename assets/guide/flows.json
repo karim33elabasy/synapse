@@ -530,6 +530,40 @@
    ]
   },
   {
+   "key": "att_reply",
+   "trigger": "attention:reply",
+   "subject": "item",
+   "title": "inbox.board.reply",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "inbox.board.reply",
+     "hint": "guide.hints.att_reply",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_hot_lead",
+   "trigger": "attention:hot_lead",
+   "subject": "item",
+   "title": "inbox.board.hot",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "inbox.board.hot",
+     "hint": "guide.hints.att_hot_lead",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
    "key": "att_conflict_open",
    "trigger": "attention:conflict_open",
    "subject": "item",
@@ -660,6 +694,74 @@
      "key": "act",
      "text": "tasks.calls.line",
      "hint": "guide.hints.att_reminder_call",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_confirm_number",
+   "trigger": "attention:confirm_number",
+   "subject": "item",
+   "title": "inbox.board.confirm_number",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "inbox.board.confirm_number",
+     "hint": "guide.hints.att_confirm_number",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_window_closing",
+   "trigger": "attention:window_closing",
+   "subject": "item",
+   "title": "inbox.board.window_closing",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "inbox.board.window_closing",
+     "hint": "guide.hints.att_window_closing",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_update_number",
+   "trigger": "attention:update_number",
+   "subject": "item",
+   "title": "inbox.board.update_number",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "inbox.board.update_number",
+     "hint": "guide.hints.att_update_number",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_send_by_hand",
+   "trigger": "attention:send_by_hand",
+   "subject": "item",
+   "title": "inbox.board.send_by_hand",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "inbox.board.send_by_hand",
+     "hint": "guide.hints.att_send_by_hand",
      "condition": "attention_cleared",
      "action": "attention"
     }

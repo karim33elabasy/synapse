@@ -20,10 +20,23 @@ import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/rules/family_rules.dart';
 
 class PatientHeader extends StatelessWidget {
-  const PatientHeader({super.key, required this.patient, required this.onEdit, this.adultAge = 18});
+  const PatientHeader({
+    super.key,
+    required this.patient,
+    required this.onEdit,
+    this.adultAge = 18,
+    this.nameTrailing,
+    this.phoneTrailing,
+  });
 
   final PatientEntity patient;
   final VoidCallback onEdit;
+
+  /// Beside the name: the temperature (specs/016 US4).
+  final Widget? nameTrailing;
+
+  /// Beside the phone: WhatsApp on this number, with its menu (specs/016 US4).
+  final Widget? phoneTrailing;
 
   /// Clinic rule: below this age a patient needs a guardian on file.
   final int adultAge;
@@ -49,15 +62,23 @@ class PatientHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Tooltip(
-                message: patient.fullName,
-                waitDuration: const Duration(milliseconds: 800),
-                child: Text(
-                  patient.fullName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.type.headline.copyWith(color: c.textPrimary),
-                ),
+              Row(
+                spacing: AppSizes.s12,
+                children: <Widget>[
+                  Flexible(
+                    child: Tooltip(
+                      message: patient.fullName,
+                      waitDuration: const Duration(milliseconds: 800),
+                      child: Text(
+                        patient.fullName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.headline.copyWith(color: c.textPrimary),
+                      ),
+                    ),
+                  ),
+                  ?nameTrailing,
+                ],
               ),
               const SizedBox(height: AppSizes.s2),
               Wrap(
@@ -69,6 +90,7 @@ class PatientHeader extends StatelessWidget {
                     patient.phone,
                     style: context.type.body.copyWith(color: c.textSecondary),
                   ),
+                  ?phoneTrailing,
                   if (age != null)
                     Text(
                       PatientsStrings.ageYears.tr(args: <String>['$age']),

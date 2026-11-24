@@ -38,10 +38,19 @@ abstract class InboxRemote {
     int limit = 50,
   });
 
+  /// [reason] is kept in the clinic's audit trail (`p_reason`, sent only when given).
   Future<void> setDoNotMessage({
     required String memberId,
     required String contactId,
     required bool value,
+    String? reason,
+  });
+
+  /// "WhatsApp on this number" set by hand: `unknown`, `confirmed` or `none` (`set_wa_state`).
+  Future<void> setWaState({
+    required String memberId,
+    required String contactId,
+    required String state,
   });
 
   Future<void> answerPendingPhone({
@@ -232,10 +241,19 @@ class SupabaseInboxRemote implements InboxRemote {
     required String memberId,
     required String contactId,
     required bool value,
+    String? reason,
   }) => _rpc(memberId, 'set_do_not_message', <String, Object?>{
     'p_contact': contactId,
     'p_value': value,
+    if (reason != null && reason.trim().isNotEmpty) 'p_reason': reason.trim(),
   });
+
+  @override
+  Future<void> setWaState({
+    required String memberId,
+    required String contactId,
+    required String state,
+  }) => _rpc(memberId, 'set_wa_state', <String, Object?>{'p_contact': contactId, 'p_state': state});
 
   @override
   Future<void> answerPendingPhone({

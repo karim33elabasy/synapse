@@ -62,6 +62,7 @@ class AppConversationTile extends StatelessWidget {
     this.media,
     this.unreadCount = 0,
     this.temperature,
+    this.temperatureReason,
     this.window,
     this.waitingFor,
     this.selected = false,
@@ -88,6 +89,9 @@ class AppConversationTile extends StatelessWidget {
   final String time;
   final int unreadCount;
   final AppTemperature? temperature;
+
+  /// The temperature's one-line reason (hover and screen readers).
+  final String? temperatureReason;
 
   /// The reply window, from [WindowRules.at]; shown when [waitingFor] is null.
   final WindowState? window;
@@ -135,7 +139,7 @@ class AppConversationTile extends StatelessWidget {
     final Duration? waited = waitingFor;
     final WindowState? w = window;
     final List<Widget> chips = <Widget>[
-      if (temperature != null) AppTemperatureChip(temperature!),
+      if (temperature != null) AppTemperatureChip(temperature!, reason: temperatureReason),
       if (waited != null)
         AppStatusChip(
           label: InboxStrings.listWaitingFor.tr(args: <String>[appWindowDuration(waited)]),

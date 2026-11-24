@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
+import 'package:synapse/core/db/event_keys.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/region/call_reminders.dart';
 import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
@@ -12,7 +13,9 @@ import 'package:synapse/features/booking/data/models/appointment_model.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/call_items/data/call_items_sql.dart';
 import 'package:synapse/features/desk/data/desk_sql.dart';
+import 'package:synapse/features/desk/data/message_duties_sql.dart';
 import 'package:synapse/features/desk/domain/duties.dart';
+import 'package:synapse/features/desk/domain/message_duties.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/tasks/data/task_models.dart';
 
@@ -96,6 +99,13 @@ class LocalDutiesDatasource {
                 undecided: (r['n'] as num?)?.toInt() ?? 0,
               ),
           ],
+          messages: messageDuties(
+            conversations: latest['conv']!,
+            hot: latest['hot']!,
+            unreachable: latest['unreach']!,
+            manual: latest['manual']!,
+            limit: latest['limit']!,
+          ),
         ),
       );
     }
@@ -144,6 +154,13 @@ class LocalDutiesDatasource {
       listen('tries', CallItemsSql.triesOfBranch, <Object?>[branchId, from]);
       // specs/011 R16: the absences with patients still without a choice.
       listen('needs', DeskSql.absenceNeeds, <Object?>[today, branchId, today]);
+      // specs/016 US5: the message lines (the Inbox tables are empty where the member cannot see
+      // them).
+      listen('conv', MessageDutiesSql.conversations, const <Object?>[]);
+      listen('hot', MessageDutiesSql.hotLeads, const <Object?>[]);
+      listen('unreach', MessageDutiesSql.unreachable, const <Object?>[]);
+      listen('manual', MessageDutiesSql.manual, const <Object?>[]);
+      listen('limit', MessageDutiesSql.replyLimit, const <Object?>[]);
     };
     out.onCancel = () async {
       for (final StreamSubscription<List<DbRow>> s in subs.values) {
@@ -162,7 +179,83 @@ class LocalDutiesDatasource {
     'items',
     'tries',
     'needs',
+    'conv',
+    'hot',
+    'unreach',
+    'manual',
+    'limit',
   };
+
+  /// A time from SQLite (`datetime()` text is UTC without a zone) or an ISO stamp, as UTC.
+  static DateTime? utc(Object? v) {
+    if (v is! String || v.isEmpty) {
+      return null;
+    }
+    final bool bare = RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$').hasMatch(v);
+    return DateTime.tryParse(bare ? '${v.replaceFirst(' ', 'T')}Z' : v)?.toUtc();
+  }
+
+  static DateTime? _later(DateTime? a, DateTime? b) =>
+      a == null ? b : (b == null || a.isAfter(b) ? a : b);
+
+  /// The rows of [MessageDutiesSql] as the Desk's message duties.
+  static MessageDuties messageDuties({
+    required List<DbRow> conversations,
+    required List<DbRow> hot,
+    required List<DbRow> unreachable,
+    required List<DbRow> manual,
+    required List<DbRow> limit,
+  }) => MessageDuties(
+    replyLimitMinutes: limit.isEmpty
+        ? kDefaultReplyLimitMinutes
+        : ((limit.first['n'] as num?)?.toInt() ?? kDefaultReplyLimitMinutes),
+    conversations: <ConversationDuty>[
+      for (final DbRow r in conversations)
+        ConversationDuty(
+          conversationId: r['id']! as String,
+          address: (r['address'] as String?) ?? '',
+          contactId: r['contact_id'] as String?,
+          name: r['full_name'] as String?,
+          waitingSince: utc(r['waiting_since']),
+          windowEndsAt: utc(r['window_ends_at']),
+          freeEndsAt: utc(r['free_ends_at']),
+          lastOurs: r['last_direction'] == 'out',
+          lastMessageAt: utc(r['last_message_at']),
+          pendingPhone: r['pending_phone'] as String?,
+        ),
+    ],
+    hotLeads: <HotLeadDuty>[
+      for (final DbRow r in hot)
+        HotLeadDuty(
+          contactId: r['id']! as String,
+          name: (r['full_name'] as String?) ?? '',
+          conversationId: r['conversation_id'] as String?,
+          hotSince: utc(r['hot_since']),
+          lastContactAt: _later(utc(r['last_out']), utc(r['last_outcome'])),
+        ),
+    ],
+    unreachable: <UnreachableDuty>[
+      for (final DbRow r in unreachable)
+        UnreachableDuty(
+          contactId: r['id']! as String,
+          name: (r['full_name'] as String?) ?? '',
+          phone: (r['phone'] as String?) ?? '',
+          since: utc(r['since']),
+        ),
+    ],
+    manual: <ManualDuty>[
+      for (final DbRow r in manual)
+        if (r['contact_id'] is String)
+          ManualDuty(
+            messageId: r['id']! as String,
+            contactId: r['contact_id']! as String,
+            name: (r['full_name'] as String?) ?? '',
+            phone: (r['phone'] as String?) ?? '',
+            text: (r['body'] as String?) ?? '',
+            createdAt: utc(r['occurred_at']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          ),
+    ],
+  );
 
   /// Keeps one call attempt: who phoned, when, what came of it.
   Future<void> recordCall({
@@ -182,5 +275,27 @@ class LocalDutiesDatasource {
       ReminderCallsCols.calledAt: clock.now().toUtc().toIso8601String(),
       ReminderCallsCols.calledBy: identity.memberId,
     });
+  });
+
+  /// Keeps what came of a message task as an event on the person (insert-only, uploaded with the
+  /// other history rows): the person's timeline shows it and the hot-lead line leaves.
+  Future<void> recordMessageOutcome({
+    required String contactId,
+    required String task,
+    required String outcome,
+    String? note,
+    String? conversationId,
+  }) => db.writeTransaction((DbTransaction tx) async {
+    final String n = (note ?? '').trim();
+    await tx.insertEvent(
+      contactId: contactId,
+      typeKey: EventKeys.messageTaskOutcome,
+      data: <String, Object?>{
+        'task': task,
+        'outcome': outcome,
+        if (n.isNotEmpty) 'note': n,
+        'conversation_id': ?conversationId,
+      },
+    );
   });
 }

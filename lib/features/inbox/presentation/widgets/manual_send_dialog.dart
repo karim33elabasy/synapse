@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:dartz/dartz.dart' show Either, Unit;
+import 'package:dartz/dartz.dart' show Either, Left, Unit;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -12,25 +12,49 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_extras.dart';
 import 'package:synapse/features/inbox/domain/rules/inbox_rules.dart';
 
-/// **Send by hand** (the reply window has closed): the text, then WhatsApp opens on this PC with it
-/// ready; back here, "Did the message go?" → **Sent** or **Has no WhatsApp**. The message is
-/// recorded on this PC first, so it works offline and counts towards today's limit.
+/// **Send by hand** (the reply window has closed, or from the profile): the text, then WhatsApp
+/// opens on this PC with it ready; back here, "Did the message go?" → **Sent** or **Has no
+/// WhatsApp**. The message is recorded on this PC first, so it works offline and counts towards
+/// today's limit. With [clinicNumberNote] (once per PC) it says that answers reach the Inbox only
+/// when WhatsApp on this PC uses the clinic's number.
 Future<void> showManualSendDialog(
   BuildContext context, {
   required String text,
   required int left,
   required Future<Either<Failure, ManualDraft>> Function(String text) start,
   required Future<Either<Failure, Unit>> Function(String messageId, {required bool sent}) finish,
+  bool clinicNumberNote = false,
 }) {
   return showAppDialog<void>(
     context,
     builder: (BuildContext _) =>
-        _ManualDialog(text: text, left: left, start: start, finish: finish),
+        _ManualDialog(text: text, left: left, start: start, finish: finish, note: clinicNumberNote),
+  );
+}
+
+/// "Did the message go?" for a message already written to send by hand, after WhatsApp opened
+/// again (the Desk's "Send by hand" line).
+Future<void> showManualDidSendDialog(
+  BuildContext context, {
+  required String messageId,
+  required Future<Either<Failure, Unit>> Function(String messageId, {required bool sent}) finish,
+}) {
+  return showAppDialog<void>(
+    context,
+    builder: (BuildContext _) => _ManualDialog(
+      text: '',
+      left: 0,
+      start: (_) async => const Left<Failure, ManualDraft>(NotFoundFailure()),
+      finish: finish,
+      pendingId: messageId,
+    ),
   );
 }
 
@@ -40,10 +64,18 @@ class _ManualDialog extends StatefulWidget {
     required this.left,
     required this.start,
     required this.finish,
+    this.note = false,
+    this.pendingId,
   });
 
   final String text;
   final int left;
+
+  /// Show the note about the clinic's number.
+  final bool note;
+
+  /// A message already written: straight to "Did the message go?".
+  final String? pendingId;
   final Future<Either<Failure, ManualDraft>> Function(String text) start;
   final Future<Either<Failure, Unit>> Function(String messageId, {required bool sent}) finish;
 
@@ -53,7 +85,7 @@ class _ManualDialog extends StatefulWidget {
 
 class _ManualDialogState extends State<_ManualDialog> {
   late final TextEditingController _text = TextEditingController(text: widget.text);
-  String? _messageId;
+  late String? _messageId = widget.pendingId;
   bool _busy = false;
   String? _error;
 
@@ -136,6 +168,14 @@ class _ManualDialogState extends State<_ManualDialog> {
         spacing: AppSizes.s12,
         children: <Widget>[
           Text(InboxStrings.manualBody.tr()),
+          if (widget.note)
+            AppBanner(
+              key: const ValueKey<String>('manual_clinic_note'),
+              message: InboxStrings.manualClinicNumberNote.tr(),
+              icon: AppIcons.info,
+              fg: c.info,
+              bg: c.infoSoft,
+            ),
           AppTextField(
             key: const ValueKey<String>('manual_text'),
             controller: _text,

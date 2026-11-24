@@ -13,6 +13,7 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
+import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_factory.dart';
 import 'package:synapse/features/inbox/presentation/inbox_screen.dart';
 import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dart';
@@ -97,6 +98,7 @@ InboxFactory inboxFactory({
     answerPendingPhone: getIt(),
     attach: getIt(),
     sharedPeople: getIt(),
+    takeManualNote: getIt.isRegistered<TakeManualNoteUsecase>() ? getIt() : null,
   );
   return InboxFactory(
     canReply: canReply,

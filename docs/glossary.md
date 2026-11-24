@@ -4894,3 +4894,19 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.person.came_ad_hidden` | من إعلان | From an ad |
 | `inbox.question.offline` | الإجابة محتاجة نت. خانة الرد هتفتح بعد الإجابة. | Answering needs the internet. The reply box opens once this is answered. |
 | `tags.filter.help` | عليه كلهم: كل التاجات اللي اخترتيها. عليه أي واحد: واحد على الأقل. مش عليه ولا واحد: ولا واحد منهم. التاجات التلقائية بتتحسب من بيانات العيادة. | Has all: every chosen tag. Has any: at least one. Has none: none of them. Automatic tags are worked out from the clinic's data. |
+| `inbox.temperature.hot_days` | ساخن: رد خلال آخر (أيام) | Hot: replied in the last (days) |
+| `inbox.temperature.hot_days_desc` | الرد السريع بيخلي الشخص ساخن العدد ده من الأيام. | A fast reply keeps a person hot for this many days. |
+| `inbox.board.alert_reply` | {} في انتظار رد | {} is waiting for a reply |
+| `inbox.board.outcome_needs_internet` | اتسجلت المكالمة. تغيير الرسائل محتاج إنترنت: اعمليه من الملف لما النت يرجع | Call recorded. The change to messages needs the internet: make it from the profile when online |
+| `inbox.manual.clinic_number_note` | الردود بتوصل للرسائل بس لو واتساب على الجهاز ده شغال برقم العيادة. | Answers reach the Inbox only when WhatsApp on this PC uses the clinic's number. |
+| `inbox.whatsapp.change` | تغيير حالة واتساب | Change WhatsApp state |
+| `inbox.whatsapp.saved` | اتحفظت حالة واتساب | WhatsApp state saved |
+| `patients.view_count` | {} ({}) | {} ({}) |
+| `inbox.board.answer_saved` | اتحفظت الإجابة | Answer saved |
+| `patients.timeline.t_message_outcome` | مكالمة بعد الرسايل: {} | Call after messages: {} |
+| `guide.hints.att_reply` | فيه حد مستني أكتر من حد الرد. افتحي المحادثة وردي. | Someone has waited past the reply limit. Open the conversation and answer. |
+| `guide.hints.att_hot_lead` | العميل ده بيرد بسرعة. كلميه دلوقتي، وبعدها اختاري نتيجة المكالمة. | This lead answers fast. Call now, then pick what came of the call. |
+| `guide.hints.att_confirm_number` | اتكتب رقم في المحادثة. قولي هل هو رقم الشخص ده. | A number was typed in the chat. Say whether it is this person's. |
+| `guide.hints.att_window_closing` | رسالتنا مالهاش رد والرسايل المجانية قربت تخلص. تابعي دلوقتي. | Our message has no answer and free messages end soon. Follow up now. |
+| `guide.hints.att_update_number` | الرسايل مش بتوصل للرقم ده. اطلبي رقم جديد وغيريه في الملف. | Messages do not reach this number. Ask for a new number and change it on the profile. |
+| `guide.hints.att_send_by_hand` | افتحي واتساب على الجهاز ده، ابعتي الرسالة، وبعدها قولي إنها اتبعتت. | Open WhatsApp on this PC, send the message, then say it was sent. |

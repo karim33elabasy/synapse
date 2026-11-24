@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/error_strings.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
@@ -26,9 +27,12 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_table.dart';
+import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
+import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
@@ -188,6 +192,10 @@ class _PatientsScreenState extends State<PatientsScreen> {
     final AppColors c = context.colors;
     final bool showLastVisit = state.sort == PatientSort.lastVisit || state.lastVisits.isNotEmpty;
     final bool showBalance = state.sort == PatientSort.balance || state.balances.isNotEmpty;
+    // Only once someone has a temperature worth showing ("Not yet" is everyone's start).
+    final bool showTemperature =
+        state.sort == PatientSort.hottest ||
+        state.patients.any((PatientSummaryEntity p) => _temperature(p.temperature) != null);
     final CurrencyCode currency = CurrencyCode.of(_views?.state.options?.currency ?? 'EGP');
     final DateTime now = context.read<ClockService>().now();
     return <AppTableColumn<PatientSummaryEntity>>[
@@ -223,6 +231,17 @@ class _PatientsScreenState extends State<PatientsScreen> {
         flex: 2,
         cell: (_, PatientSummaryEntity p) => AppPhoneText(p.phone),
       ),
+      if (showTemperature)
+        AppTableColumn<PatientSummaryEntity>(
+          label: InboxStrings.termsTemperature.tr(),
+          flex: 2,
+          cell: (BuildContext context, PatientSummaryEntity p) {
+            final AppTemperature? t = _temperature(p.temperature);
+            return t == null
+                ? Text(AppFormat.emptyValue, style: context.type.body.copyWith(color: c.textMuted))
+                : Align(alignment: AlignmentDirectional.centerStart, child: AppTemperatureChip(t));
+          },
+        ),
       AppTableColumn<PatientSummaryEntity>(
         label: PatientsStrings.colAge.tr(),
         cell: (BuildContext context, PatientSummaryEntity p) {
@@ -291,6 +310,12 @@ class _PatientsScreenState extends State<PatientsScreen> {
       focusNode: _tableFocus,
       onOpen: (PatientSummaryEntity p) => context.go(AppRoutes.patient(p.id)),
     );
+  }
+
+  /// The chip for a stored temperature; null for "Not yet" and unknown values.
+  static AppTemperature? _temperature(String? value) {
+    final InboxTemperature? t = InboxTemperature.fromValue(value);
+    return t == null || t == InboxTemperature.notYet ? null : InboxLabels.temperature(t);
   }
 
   /// The search box first; then, where the list can filter, "Filters" and the order.

@@ -66,6 +66,9 @@ abstract class InboxRepo {
   /// Online: the "Do not message" switch (`set_do_not_message`).
   Future<Either<Failure, Unit>> setDoNotMessage({required DoNotMessageParams params});
 
+  /// Online: "WhatsApp on this number" by hand (`set_wa_state`).
+  Future<Either<Failure, Unit>> setWaState({required WaStateParams params});
+
   /// Online: "Is this their number?" (`answer_pending_phone`).
   Future<Either<Failure, Unit>> answerPendingPhone({required PendingPhoneParams params});
 
@@ -86,6 +89,10 @@ abstract class InboxRepo {
 
   /// "Did the message go?": sent, or the number has no WhatsApp.
   Future<Either<Failure, Unit>> finishManual({required FinishManualParams params});
+
+  /// True once per PC: show the note that answers reach the Inbox only when WhatsApp on this PC
+  /// uses the clinic's number.
+  Future<Either<Failure, bool>> takeManualNote();
 
   /// The last messages of a person, newest first (the profile's "Messages" section).
   Stream<Either<Failure, List<MessageEntity>>> watchPersonMessages({

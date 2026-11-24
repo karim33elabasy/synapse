@@ -13,6 +13,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
+import 'package:synapse/features/patients/domain/entities/ready_list.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/patients/presentation/widgets/filter_touch_chip.dart';
@@ -31,7 +32,12 @@ class SavedViewsRow extends StatelessWidget {
     final PatientViewsState s = context.watch<PatientViewsCubit>().state;
     final List<SavedPatientView> views = s.views;
     final bool leads = s.leadCount > 0 || filter == PatientFilter.leads;
-    if (views.isEmpty && !leads) {
+    final ReadyList? current = ReadyList.of(filter, sort);
+    final List<ReadyList> ready = <ReadyList>[
+      for (final ReadyList r in ReadyList.values)
+        if ((s.readyCounts[r] ?? 0) > 0 || r == current) r,
+    ];
+    if (views.isEmpty && !leads && ready.isEmpty) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -49,6 +55,20 @@ class SavedViewsRow extends StatelessWidget {
               onPressed: () => context.read<WatchPatientsCubit>().applyFilter(
                 filter == PatientFilter.leads ? PatientFilter.none : PatientFilter.leads,
                 sort: sort,
+              ),
+            ),
+          // Ready lists (specs/016 T041): built in, with how many people each holds.
+          for (final ReadyList r in ready)
+            FilterTouchChip(
+              key: ValueKey<String>('ready_view_${r.name}'),
+              label: PatientsStrings.viewCount.tr(
+                args: <String>[r.nameKey.tr(), '${s.readyCounts[r] ?? 0}'],
+              ),
+              icon: AppIcons.hot,
+              selected: r == current,
+              onPressed: () => context.read<WatchPatientsCubit>().applyFilter(
+                r == current ? PatientFilter.none : r.filter,
+                sort: r == current ? PatientSort.recent : r.sort,
               ),
             ),
           for (final SavedPatientView v in views)

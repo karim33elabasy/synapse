@@ -221,6 +221,15 @@ class SettingsScreen extends StatelessWidget {
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.tagsSettings),
                         ),
+                      if (canTags)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_temperature'),
+                          title: InboxStrings.termsTemperature.tr(),
+                          description: InboxStrings.temperatureSettingsDesc.tr(),
+                          leading: const Icon(AppIcons.hot, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.temperatureSettings),
+                        ),
                       // Read-only for members without `settings.clinic` (specs/013 US6).
                       AppListTile(
                         key: const ValueKey<String>('settings_guided_steps'),
