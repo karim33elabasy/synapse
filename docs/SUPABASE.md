@@ -1465,7 +1465,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 
 **Phase 4 (US1, flows).**
 
-- `20261220100350_engine_flows.sql` (written 2026-11-24, **not applied**; its only drops are the unique index
+- `20261220100350_engine_flows.sql` (written and applied to dev 2026-11-24; its only drops are the unique index
   `flow_runs_live_flow_key`, replaced in the same transaction by two narrower ones, and `drop trigger if exists
   payments_engine` before creating it; nothing is deleted). New column `flow_runs.send_log` (jsonb array: the run's
   last 30 skipped, expired and failed sends with their reason; synced in the `automation` stream) written by
@@ -1511,4 +1511,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |
 | 2026-11-24 | 017 | US2: M4 `…100300_engine_ingest` written (not applied); `wa-templates` written; `wa-send` reply sends interactive buttons |
 | 2026-11-24 | 017 | M1–M3 applied to dev (M2 in four parts: `engine_rules_1`…`engine_rules_4`, same SQL as the file). pgTAP on dev: `017_engine` 58/58, `016_growth` 30/30. Advisors: no new findings beyond the intended server-only tables and member RPCs. `engine_functions_url` not set yet (set once `flow-send` is deployed) |
-| 2026-11-24 | 017 | US1: `flow-send` deployed (verify_jwt off); `…100350_engine_flows` written (not applied); `wa-templates test_flow` written (deploy after the migration); flows list, editor, test sheet, flow screen, the profile's Flows section |
+| 2026-11-24 | 017 | US1: `flow-send` deployed (verify_jwt off); `…100350_engine_flows` applied to dev; `engine_functions_url` set; `wa-templates test_flow` written (deploy after the migration); flows list, editor, test sheet, flow screen, the profile's Flows section |
