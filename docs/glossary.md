@@ -5365,10 +5365,10 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.coach.no_problems` | مفيش حاجة تتصلح. الـ flow ده ينفع يشتغل. | Nothing to fix. This flow can be switched on. |
 | `automation.coach.show` | ورّيني | Show |
 | `automation.coach.cost_title` | التكلفة (تقدير) | Cost (estimate) |
-| `automation.coach.per_person` | للشخص | Per person |
+| `automation.coach.per_person` | تقدير للشخص | Estimate per person |
 | `automation.coach.per_month` | في الشهر | Per month |
 | `automation.coach.free` | ببلاش | Free |
-| `automation.coach.price_tip` | أسعار ميتا لـ {}، حدّثها فريق Synapse في {}. تقدير. | Prices of Meta for {}, updated {} by the Synapse team. Estimate. |
+| `automation.coach.price_tip` | تقدير من جدول أسعار ميتا لـ {}، حدّثه فريق Synapse في {}. ده مش فلوس اتصرفت. | Estimate from Meta's price table for {}, updated {} by the Synapse team. Not money spent. |
 | `automation.coach.who_title` | مين هيدخل | Who would enter |
 | `automation.coach.last_30` | في آخر 30 يوم | In the last 30 days |
 | `automation.coach.now` | دلوقتي | Now |
@@ -6055,3 +6055,11 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.backfill.yes_why` | استني العدد، أو قولي لأ | Wait for the count, or answer No |
 | `automation.rules.activated_backfill` | القاعدة اتشغلت. المرضى اللي قبل كده هيتضافوا أول ما توصل السيرفر | Rule switched on. The earlier patients are added once it reaches the server |
 | `automation.backfill.none` | محدش عملها في المدة دي | Nobody had it in this period |
+| `automation.coach.cost_step` | خطوة {} · {} | Step {} · {} |
+| `automation.coach.in_window` | {} · جوه الشباك المجاني | {} · inside the free window |
+| `automation.coach.price_unknown` | جدول الأسعار لسه مفيهوش أسعار لـ {}، فمفيش تقدير. | The price table has no prices for {} yet, so there is no estimate. |
+| `automation.coach.fix_manual` | البديل يبقى «واتساب بالإيد» | Use "WhatsApp by hand" as the fallback |
+| `automation.coach.fix_call` | البديل يبقى مكالمة | Use a call task as the fallback |
+| `automation.coach.suggest_ab` | A/B: الجانب {} كان أحسن (رد {}%، حجز {}%، قصاد {}% و{}% في الجانب {}). يستاهل تفكير إن الكل يمشي في الطريق ده. | A/B: side {} did better ({}% replied, {}% booked, against {}% and {}% on side {}). Sending everyone that way is worth considering. |
+| `automation.coach.suggest_drop` | خطوة {}: {}% من اللي وصلوا لها وقفوا عندها (اتخطت أو فشلت أو انتهت). وقتها وطريقتها وكلامها يستاهلوا مراجعة. | Step {}: {}% of the people who reached it stopped there (skipped, failed or expired). Its timing, method and wording are worth a look. |
+| `automation.coach.suggest_read` | خطوة {}: {}% قروها بس تقريبًا محدش رد. سؤال واضح أو أزرار رد ممكن تساعد. | Step {}: read by {}% but answered by almost no one. A clear question or reply buttons may help. |

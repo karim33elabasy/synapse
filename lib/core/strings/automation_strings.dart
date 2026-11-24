@@ -743,4 +743,12 @@ abstract class AutomationStrings {
   static const String bfYesWhy = 'automation.backfill.yes_why';
   static const String ruleActivatedBackfill = 'automation.rules.activated_backfill';
   static const String bfNone = 'automation.backfill.none';
+  static const String coachCostStep = 'automation.coach.cost_step';
+  static const String coachInWindow = 'automation.coach.in_window';
+  static const String coachPriceUnknown = 'automation.coach.price_unknown';
+  static const String coachFixManual = 'automation.coach.fix_manual';
+  static const String coachFixCall = 'automation.coach.fix_call';
+  static const String coachSuggestAb = 'automation.coach.suggest_ab';
+  static const String coachSuggestDrop = 'automation.coach.suggest_drop';
+  static const String coachSuggestRead = 'automation.coach.suggest_read';
 }

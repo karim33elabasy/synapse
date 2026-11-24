@@ -43,13 +43,15 @@ class FlowProblem extends Equatable {
   String toString() => '${code.code}${stepId == null ? '' : '@$stepId'}';
 }
 
-/// A message template as the coach needs it. [sendable] is true when it can be sent automatically now: approved, or
-/// an earlier approved version of the same key is still sending (research R2), or it is a conversation message.
+/// A message template as the coach needs it. [sendable] is true when it can be sent automatically now, as the
+/// server's `_engine_sendable_template` decides: approved, a conversation message, or another approved version of
+/// the same key and language sends in its place (research R2; an archived version replaced by a newer one too).
 class CheckTemplate extends Equatable {
   const CheckTemplate({
     required this.id,
     required this.isSession,
     required this.sendable,
+    this.archived = false,
     this.category,
     this.header = '',
     this.body = '',
@@ -60,6 +62,9 @@ class CheckTemplate extends Equatable {
   final bool isSession;
   final bool sendable;
 
+  /// Archived: still read by the checks (a step may name it), never used as a conversation message.
+  final bool archived;
+
   /// `marketing`, `utility` or `authentication`; null for a conversation message.
   final String? category;
   final String header;
@@ -67,7 +72,16 @@ class CheckTemplate extends Equatable {
   final Map<String, String> fallbacks;
 
   @override
-  List<Object?> get props => <Object?>[id, isSession, sendable, category, header, body, fallbacks];
+  List<Object?> get props => <Object?>[
+    id,
+    isSession,
+    sendable,
+    archived,
+    category,
+    header,
+    body,
+    fallbacks,
+  ];
 }
 
 /// One step of the version being checked (the columns of `flow_steps` the checks read).
@@ -165,15 +179,15 @@ class FlowCheckInput {
   final String? goalEvent;
   final Map<String, CheckTemplate> templates;
 
-  /// The clinic's WhatsApp number is connected.
+  /// Some WhatsApp connection of the clinic is connected.
   final bool connected;
   final int weeklyCap;
   final int freeWindowHours;
 
-  /// The events of the rules that enter this flow.
+  /// The events of the rules (any state) with an "enter this flow" action.
   final List<String> startEvents;
 
-  /// For every other flow, the flows its current version goes to ("go to flow" steps).
+  /// For every other flow (archived ones too), the flows its current version goes to ("go to flow" steps).
   final Map<String, Set<String>> gotoGraph;
 }
 
@@ -269,7 +283,9 @@ abstract final class FlowChecks {
     final CheckTemplate? t = f.templates[s.templateId];
     final CheckTemplate? session = f.templates[s.sessionTemplateId];
     return switch (method) {
-      'wa_auto' => f.connected && ((t?.sendable ?? false) || (session?.isSession ?? false)),
+      'wa_auto' =>
+        f.connected &&
+            ((t?.sendable ?? false) || (session != null && session.isSession && !session.archived)),
       'wa_manual' => t != null || session != null,
       'call_task' => true,
       _ => false,

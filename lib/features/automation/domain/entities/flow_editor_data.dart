@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/features/automation/domain/entities/flow.dart';
+import 'package:synapse/features/automation/domain/entities/flow_coach_data.dart';
 import 'package:synapse/features/automation/domain/entities/message_template.dart';
 import 'package:synapse/features/automation/domain/rules/flow_graph.dart';
 
@@ -29,6 +30,7 @@ class FlowEditorData extends Equatable {
     this.versions = const <FlowVersionEntity>[],
     this.graph = const FlowGraph(),
     this.templates = const <MessageTemplateEntity>[],
+    this.archivedTemplates = const <MessageTemplateEntity>[],
     this.tags = const <EditorOption>[],
     this.roles = const <EditorOption>[],
     this.flows = const <EditorOption>[],
@@ -41,6 +43,7 @@ class FlowEditorData extends Equatable {
     this.liveGraph = const FlowGraph(),
     this.olderId,
     this.olderGraph = const FlowGraph(),
+    this.coach = const FlowCoachData(),
   });
 
   final FlowEntity flow;
@@ -49,6 +52,10 @@ class FlowEditorData extends Equatable {
   /// The steps of [FlowEntity.editVersionId] (empty for a new flow).
   final FlowGraph graph;
   final List<MessageTemplateEntity> templates;
+
+  /// Archived templates: never offered in the pickers, still read by the coach (a step may name one that a newer
+  /// approved version replaced, which the server then sends instead).
+  final List<MessageTemplateEntity> archivedTemplates;
   final List<EditorOption> tags;
   final List<EditorOption> roles;
 
@@ -68,6 +75,9 @@ class FlowEditorData extends Equatable {
   final String? olderId;
   final FlowGraph olderGraph;
 
+  /// Prices and the flow's numbers for the coach's estimate and suggestions.
+  final FlowCoachData coach;
+
   FlowVersionEntity? versionById(String? id) {
     for (final FlowVersionEntity v in versions) {
       if (v.id == id) {
@@ -83,6 +93,7 @@ class FlowEditorData extends Equatable {
     versions,
     graph,
     templates,
+    archivedTemplates,
     tags,
     roles,
     flows,
@@ -95,5 +106,6 @@ class FlowEditorData extends Equatable {
     liveGraph,
     olderId,
     olderGraph,
+    coach,
   ];
 }

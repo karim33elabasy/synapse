@@ -14,13 +14,13 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/automation/domain/entities/flow_editor_data.dart';
 import 'package:synapse/features/automation/domain/entities/flow_step.dart';
-import 'package:synapse/features/automation/domain/rules/flow_checks.dart';
 import 'package:synapse/features/automation/domain/rules/flow_graph.dart';
 import 'package:synapse/features/automation/presentation/flows/manager/flow_editor_cubit.dart';
 import 'package:synapse/features/automation/presentation/flows/step_sheets/step_sheet.dart';
 import 'package:synapse/features/automation/presentation/flows/test_run_sheet.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/editor_dialogs.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/editor_header.dart';
+import 'package:synapse/features/automation/presentation/flows/widgets/flow_coach.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/step_lanes.dart';
 
 /// The flow editor (`/automation/flows/:id`, ui-contract "Flow editor"): steps (flexible) and the coach (360) side
@@ -69,31 +69,17 @@ class FlowEditorScreen extends StatelessWidget {
   }
 
   static AppCoachPanel coach(BuildContext context, FlowEditorState s) {
-    final Map<String, int> numbers = s.graph.numbers();
     final FlowEditorCubit cubit = context.read<FlowEditorCubit>();
-    return AppCoachPanel(
-      problems: <AppCoachProblem>[
-        for (final FlowProblem p in s.problems)
-          AppCoachProblem(
-            text: EditorDialogs.line(p, numbers),
-            blocks: p.severity == CheckSeverity.block,
-            onShow: p.stepId == null || s.graph.steps[p.stepId] == null
-                ? null
-                : () => unawaited(openStep(context, s.graph.steps[p.stepId]!)),
-          ),
-      ],
-      who: s.who == null
-          ? null
-          : AppCoachWho(
-              now: s.who!.now,
-              last30: s.who!.last30,
-              confirmed: s.who!.confirmed,
-              unknown: s.who!.unknown,
-              none: s.who!.none,
-              noPermission: s.who!.noPermission,
-            ),
-      whoOffline: !s.online,
-      suggestions: <String>[if (cubit.state.dirty) AutomationStrings.flowUnsaved.tr()],
+    return FlowCoach.panel(
+      s: s,
+      canManage: cubit.canManage,
+      lang: context.locale.languageCode,
+      onShow: (StepDraft x) => unawaited(openStep(context, x)),
+      onReplace: (StepDraft x) {
+        cubit
+          ..replace(x)
+          ..select(x.id);
+      },
     );
   }
 
@@ -187,7 +173,10 @@ class FlowEditorScreen extends StatelessWidget {
                                   title: AutomationStrings.coachTitle.tr(),
                                   closeTooltip: CommonStrings.close.tr(),
                                   onCloseRequested: () => Navigator.of(ctx).pop(),
-                                  child: coach(ctx, cubit.state),
+                                  child: BlocBuilder<FlowEditorCubit, FlowEditorState>(
+                                    builder: (BuildContext c, FlowEditorState st) =>
+                                        st.data == null ? const SizedBox.shrink() : coach(c, st),
+                                  ),
                                 ),
                               ),
                             ),

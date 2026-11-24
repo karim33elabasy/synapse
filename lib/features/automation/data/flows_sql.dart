@@ -95,30 +95,50 @@ abstract final class FlowsSql {
       'SELECT $_id AS id, ${RolesCols.name} AS name FROM ${Tables.roles} WHERE ${RolesCols.deletedAt} IS NULL '
       'ORDER BY ${RolesCols.name}';
 
-  /// Other flows (for "Go to flow") with the flows their live version goes to (the coach's loop check).
+  /// Other flows (for "Go to flow").
   static const String otherFlows =
       'SELECT f.$_id AS id, f.${FlowsCols.key} AS key, f.${FlowsCols.nameEn} AS name_en, '
-      'f.${FlowsCols.nameAr} AS name_ar, f.${FlowsCols.state} AS state, '
-      '(SELECT GROUP_CONCAT(s.${FlowStepsCols.targetFlowId}) FROM ${Tables.flowSteps} s '
-      'WHERE s.${FlowStepsCols.versionId} = f.${FlowsCols.currentVersionId} AND s.$_del IS NULL '
-      "AND s.${FlowStepsCols.kind} = 'goto_flow') AS targets "
+      'f.${FlowsCols.nameAr} AS name_ar, f.${FlowsCols.state} AS state '
       'FROM ${Tables.flows} f WHERE f.$_del IS NULL AND f.$_id <> ? '
       "AND f.${FlowsCols.state} <> 'archived' ORDER BY f.${FlowsCols.nameEn}";
 
-  /// The events of the rules that put people into this flow (`actions` holds `"flow_id":"<id>"`).
+  /// The events of the rules (any state) with an "enter this flow" action, as the server's `check_flow` reads them.
   static const String startEvents =
-      'SELECT DISTINCT ${RulesCols.eventKey} AS e FROM ${Tables.rules} WHERE $_del IS NULL '
-      "AND ${RulesCols.actions} LIKE '%' || ? || '%'";
+      'SELECT DISTINCT r.${RulesCols.eventKey} AS e FROM ${Tables.rules} r, '
+      "json_each(CASE WHEN json_valid(r.${RulesCols.actions}) THEN r.${RulesCols.actions} ELSE '[]' END) a "
+      "WHERE r.$_del IS NULL AND json_extract(a.value, '\$.type') = 'enter_flow' "
+      "AND json_extract(a.value, '\$.flow_id') = ?";
+
+  /// For every other flow (archived ones too, as `check_flow`), the flows its current version goes to.
+  static const String gotoTargets =
+      'SELECT f.$_id AS id, (SELECT GROUP_CONCAT(s.${FlowStepsCols.targetFlowId}) FROM ${Tables.flowSteps} s '
+      'WHERE s.${FlowStepsCols.versionId} = f.${FlowsCols.currentVersionId} AND s.$_del IS NULL '
+      "AND s.${FlowStepsCols.kind} = 'goto_flow') AS targets FROM ${Tables.flows} f WHERE f.$_id <> ?";
+
+  /// Archived templates (the coach still reads them: a step may name one).
+  static const String archivedTemplates =
+      'SELECT * FROM ${Tables.messageTemplates} WHERE $_del IS NULL '
+      "AND ${MessageTemplatesCols.status} = 'archived'";
+
+  /// Meta's prices of a country (the coach's estimate).
+  static const String countryPrices =
+      'SELECT ${PriceTableCols.country} AS country, ${PriceTableCols.category} AS category, '
+      '${PriceTableCols.usdMicro} AS usd_micro, ${PriceTableCols.validFrom} AS valid_from '
+      'FROM ${Tables.priceTable} WHERE ${PriceTableCols.country} = ?';
 
   /// The clinic's limits and test numbers, and the connection's free window.
   static const String settings =
       'SELECT ${MessagingSettingsCols.weeklyCap} AS weekly_cap, ${MessagingSettingsCols.testNumbers} AS test_numbers '
       'FROM ${Tables.messagingSettings} WHERE $_del IS NULL LIMIT 1';
 
+  /// The clinic's connections as `check_flow` reads them: some WhatsApp connection connected, the longest free
+  /// window of any connection (72 hours when none says), and the month's free conversation messages used.
   static const String connection =
-      'SELECT ${ChannelConnectionsCols.status} AS status, ${ChannelConnectionsCols.freeWindowHours} AS free_hours '
-      'FROM ${Tables.channelConnections} '
-      "WHERE ${ChannelConnectionsCols.channel} = 'whatsapp' AND $_del IS NULL LIMIT 1";
+      "SELECT MAX(CASE WHEN ${ChannelConnectionsCols.channel} = 'whatsapp' "
+      "AND ${ChannelConnectionsCols.status} = 'connected' THEN 1 ELSE 0 END) AS connected, "
+      'MAX(${ChannelConnectionsCols.freeWindowHours}) AS free_hours, '
+      'MAX(${ChannelConnectionsCols.freeServiceUsed}) AS free_used '
+      'FROM ${Tables.channelConnections} WHERE $_del IS NULL';
 
   /// Runs with their flow's names, the person and the step they are on.
   static const String _runs =

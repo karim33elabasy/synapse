@@ -2,11 +2,12 @@
 -- settings of M1; extended by T053 with M6), 5 isolation. Written against M1-M3; T027 extends group 3 (fallbacks,
 -- Meta's codes, replies; needs 20261220100370_engine_safety), T036 extends group 1 (rule actions, entering by hand;
 -- needs 20261220100380_engine_rules_actions), T037 extends group 1 (station 4: visit events, a corrected visit, the
--- backfill; needs 20261220100400_engine_station4), T041 and T053 extend it.
+-- backfill; needs 20261220100400_engine_station4), T041 extends group 3 (the coach's server parity, 3.38-3.43; needs
+-- 20261220100450_engine_coach), T053 extends it.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). The coach cases of group 3 are the same as
 -- test/features/automation/flow_checks_test.dart (constitution IV).
 begin;
-select plan(88);
+select plan(94);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -558,6 +559,57 @@ select pg_temp.rule('on_stop', 'stop', 5, jsonb_build_array(jsonb_build_object('
 select pg_temp.reply('f7', 'STOP', null);
 select ok(exists (select 1 from public.engine_queue q where q.org_id = pg_temp.org() and q.contact_id = pg_temp.v('f7')
                     and q.event_key = 'stop'), '3.37 a "stop" reply reaches the rules that listen to it');
+
+-- The coach's server parity (T041; the same cases as flow_checks_test.dart 3.38-3.43; 3.40 needs migration
+-- 20261220100450_engine_coach). Nobody enters these flows: they are checked, never run.
+insert into fx values ('t_swap1', gen_random_uuid()), ('t_swap2', gen_random_uuid()), ('t_chat_old', gen_random_uuid());
+insert into public.message_templates (id, org_id, key, version, kind, category, status, body)
+values (pg_temp.v('t_swap1'), pg_temp.org(), 'swap', 1, 'template', 'utility', 'archived', 'Old text'),
+       (pg_temp.v('t_swap2'), pg_temp.org(), 'swap', 2, 'template', 'utility', 'approved', 'New text');
+insert into public.message_templates (id, org_id, key, kind, status, body)
+values (pg_temp.v('t_chat_old'), pg_temp.org(), 'chat_old', 'session', 'archived', 'Hello');
+select pg_temp.flow('c_swap', 'sales', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'wa_auto', 'template_id', pg_temp.v('t_swap1'))),
+  'appointment_booked', false);
+select ok(not exists (select 1 from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_swap'))) c
+                       where c.code = 'method_not_ready'),
+  '3.38 a step on an archived version that a newer approved version replaced is ready');
+select pg_temp.flow('c_chat', 'sales', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'wa_auto', 'template_id', pg_temp.v('t_later'),
+                     'session_template_id', pg_temp.v('t_chat_old'))), 'appointment_booked', false);
+select ok(exists (select 1 from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_chat'))) c
+                   where c.code = 'method_not_ready' and c.severity = 'block'),
+  '3.39 an archived conversation message is not a ready way to send');
+select pg_temp.flow('c_task', 'sales', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 't1', 'kind', 'task', 'task_title_en', '   ')), 'appointment_booked', false);
+select ok(exists (select 1 from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_task'))) c
+                   where c.code = 'malformed' and c.step_id is not null),
+  '3.40 a task step whose title is only spaces is malformed');
+select pg_temp.flow('c_care', 'care', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'wa_auto', 'template_id', pg_temp.v('t_remind'))),
+  'appointment_booked', false);
+insert into public.rules (id, org_id, key, event_key, priority, actions, conditions, state)
+values (gen_random_uuid(), pg_temp.org(), 'care_leave', 'service_recorded', 5,
+        jsonb_build_array(jsonb_build_object('type', 'leave_flow', 'flow_id', pg_temp.v('f_c_care'))), '{"all": []}', 'draft');
+select ok(exists (select 1 from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_care'))) c
+                   where c.code = 'care_not_from_treatment'),
+  '3.41 a service rule that only names the care flow does not start it from a treatment');
+insert into public.rules (id, org_id, key, event_key, priority, actions, conditions, state)
+values (gen_random_uuid(), pg_temp.org(), 'care_enter', 'service_recorded', 5,
+        jsonb_build_array(jsonb_build_object('type', 'enter_flow', 'flow_id', pg_temp.v('f_c_care'))), '{"all": []}', 'draft');
+select ok(not exists (select 1 from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_care'))) c
+                       where c.code = 'care_not_from_treatment'),
+  '3.42 a service rule (any state) that enters the care flow starts it from a treatment');
+select pg_temp.flow('c_ya', 'sales', 5, jsonb_build_array(jsonb_build_object('step_key', 'e1', 'kind', 'end')),
+  'appointment_booked', false);
+select pg_temp.flow('c_xa', 'sales', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'g1', 'kind', 'goto_flow', 'target_flow_id', pg_temp.v('f_c_ya'))), 'appointment_booked');
+update public.flows set state = 'archived' where id = pg_temp.v('f_c_xa');
+select public.save_flow_version(pg_temp.v('f_c_ya'), jsonb_build_array(
+  jsonb_build_object('step_key', 'g1', 'kind', 'goto_flow', 'target_flow_id', pg_temp.v('f_c_xa'))), null);
+select ok(exists (select 1 from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_ya'))) c
+                   where c.code = 'loop' and c.severity = 'block'),
+  '3.43 a "go to flow" circle through an archived flow blocks');
 
 -- (4) AI (M1 only; T053 adds selection, claims and checks).
 select is((select enabled from public.ai_settings where id = 1), false, '4.1 AI rating is off until trial T5 passes');

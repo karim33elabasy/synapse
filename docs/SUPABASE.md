@@ -1628,6 +1628,30 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
   group 1 adds 1.18–1.26) through `tool/pgtap_wrap.py`. No sync change (`visits`, `visit_items`, `rules.backfill_days`
   already sync).
 
+**Phase 8 (US6, the coach).**
+
+- `20261220100450_engine_coach.sql` (written 2026-11-24, **not applied**; no drop, delete or truncate). Anchor patch
+  (marker `(engine_coach)`) of `check_flow`: a task step whose titles are both empty or only spaces is `malformed`, as
+  on the device. The anchor was checked against the live definition and the file ran on dev in a transaction ended by
+  a forced raise (patch applied inside, nothing kept).
+- **Parity (T041).** `check_flow` and `lib/features/automation/domain/rules/flow_checks.dart` were compared code by
+  code; apart from the blank task title the server was right and the device now reads what the server reads:
+  archived templates (a step on a version replaced by a newer approved one is ready: `_engine_sendable_template`
+  takes the latest approved version of the same key and language; an archived conversation message is not ready),
+  only "enter this flow" actions of rules in any state for `care_not_from_treatment`, any connected WhatsApp
+  connection and the longest free window of any connection, "go to flow" circles through archived flows too.
+  pgTAP group 3 adds 3.38–3.43 (plan 94), the same cases as `flow_checks_test.dart`.
+- **App (T040–T041).** The flow editor's coach: problems with **Show** and the one-click fix of "no ready method"
+  (the first free fallback becomes WhatsApp by hand, or a call task); a planning **estimate per person** from the
+  synced `price_table` (each message step once, free inside the free window, conversation messages free while the
+  month's 1,000 last) with the price table's date, shown only to members with `automation.manage`; no per-month
+  figure and never money spent (spend stays in Settings › Messaging rules for the owner and the admin console); who
+  would enter; the selected step's explanation from the catalogue; suggestions computed on the device from
+  `flow_step_stats` (A/B winner after 50 per side, a message step where 40% or more stop, read by 80% with under 5%
+  replies), also on the flow screen. No server or sync change besides the migration.
+- **Owner steps.** Apply `20261220100450_engine_coach.sql`, then run `supabase/tests/017_engine.test.sql` (plan 94)
+  through `tool/pgtap_wrap.py`.
+
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |
@@ -1636,3 +1660,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | US1: `flow-send` deployed (verify_jwt off); `…100350_engine_flows` applied to dev; `engine_functions_url` set; `wa-templates test_flow` written (deploy after the migration); flows list, editor, test sheet, flow screen, the profile's Flows section |
 | 2026-11-24 | 017 | US3: `…100380_engine_rules_actions` applied to dev (pgTAP 017 79/79, 016 30/30): `set_score` and `notify` rule actions, the `notify` flow step, `rule_preview_conditions`, `engine_enter_many`; Rules tab, patients-list entry, bell notes |
 | 2026-11-24 | 017 | US5: `…100400_engine_station4` applied to dev (pgTAP 017 88/88, 016 30/30): `visit_items` events deduplicated through `engine_seen`, `engine_backfill` and the `backfill_days` replay; Next steps tab, backfill question on activation |
+| 2026-11-24 | 017 | US6: `…100450_engine_coach` written (not applied): `check_flow` reads a blank task title as none; coach estimate per person (automation.manage only), fixes, explanations and suggestions; pgTAP 017 plan 94 |

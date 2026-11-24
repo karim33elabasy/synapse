@@ -56,4 +56,22 @@ void main() {
     expect(flow('marketing').steps.first.free, isTrue);
     expect(flow('utility').perPersonUsdMicro, 11500);
   });
+
+  test('a step sent by hand costs nothing; the prices\' date is the latest valid today', () {
+    final FlowCost f = CostEstimate.forFlow(
+      steps: const <CostStep>[
+        CostStep(stepId: 'm1', category: 'marketing', byHand: true),
+        CostStep(stepId: 'm2', category: 'utility'),
+      ],
+      prices: _prices,
+      country: 'EG',
+      today: _today,
+      peoplePerMonth: 0,
+    );
+    expect(f.steps.first.free, isTrue);
+    expect(f.perPersonUsdMicro, 3600);
+    expect(CostEstimate.updatedOn(_prices, 'EG', _today), DateTime(2026, 10, 1));
+    expect(CostEstimate.updatedOn(_prices, 'EG', DateTime(2027, 1, 2)), DateTime(2027, 1, 1));
+    expect(CostEstimate.updatedOn(_prices, 'KW', _today), isNull);
+  });
 }

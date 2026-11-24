@@ -59,7 +59,12 @@ class FlowCost extends Equatable {
 
 /// One message step as the estimate needs it.
 class CostStep extends Equatable {
-  const CostStep({required this.stepId, required this.category, this.insideFreeWindow = false});
+  const CostStep({
+    required this.stepId,
+    required this.category,
+    this.insideFreeWindow = false,
+    this.byHand = false,
+  });
 
   final String stepId;
 
@@ -69,8 +74,11 @@ class CostStep extends Equatable {
   /// Sent while the free entry window is open (all categories are free then).
   final bool insideFreeWindow;
 
+  /// Sent by hand from the clinic's phone or turned into a call task: nothing goes through Meta's paid API.
+  final bool byHand;
+
   @override
-  List<Object?> get props => <Object?>[stepId, category, insideFreeWindow];
+  List<Object?> get props => <Object?>[stepId, category, insideFreeWindow, byHand];
 }
 
 /// The coach's cost estimate (FR-041), the same prices and rules as the server's `_engine_cost`. Pure.
@@ -111,6 +119,20 @@ abstract final class CostEstimate {
     return best?.usdMicro ?? 0;
   }
 
+  /// The day the Synapse team last updated [country]'s prices that are valid on [today] (null when it has none).
+  static DateTime? updatedOn(List<PriceRow> prices, String country, DateTime today) {
+    final DateTime day = DateTime(today.year, today.month, today.day);
+    DateTime? last;
+    for (final PriceRow r in prices) {
+      if (r.country == country &&
+          !r.validFrom.isAfter(day) &&
+          (last == null || r.validFrom.isAfter(last))) {
+        last = r.validFrom;
+      }
+    }
+    return last;
+  }
+
   /// One send: free inside the free window; a conversation message is free while the month's free service messages
   /// last, then costs the utility rate; a template costs its category's rate.
   static int sendCost({
@@ -145,14 +167,16 @@ abstract final class CostEstimate {
         StepCost(
           stepId: s.stepId,
           category: s.category,
-          usdMicro: sendCost(
-            prices: prices,
-            country: country,
-            category: s.category,
-            today: today,
-            insideFreeWindow: s.insideFreeWindow,
-            freeServiceUsed: freeServiceUsed,
-          ),
+          usdMicro: s.byHand
+              ? 0
+              : sendCost(
+                  prices: prices,
+                  country: country,
+                  category: s.category,
+                  today: today,
+                  insideFreeWindow: s.insideFreeWindow,
+                  freeServiceUsed: freeServiceUsed,
+                ),
         ),
     ];
     final int perPerson = costs.fold<int>(0, (int sum, StepCost c) => sum + c.usdMicro);

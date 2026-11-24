@@ -8,6 +8,7 @@ import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/features/automation/data/flow_coach_reader.dart';
 import 'package:synapse/features/automation/data/flow_models.dart';
 import 'package:synapse/features/automation/data/flows_sql.dart';
 import 'package:synapse/features/automation/data/local_templates_datasource.dart';
@@ -35,7 +36,8 @@ class LocalFlowsDatasource {
       '(SELECT 1 FROM ${Tables.flowSteps} LIMIT 1), (SELECT 1 FROM ${Tables.messageTemplates} LIMIT 1), '
       '(SELECT 1 FROM ${Tables.flowRuns} LIMIT 1), (SELECT 1 FROM ${Tables.tags} LIMIT 1), '
       '(SELECT 1 FROM ${Tables.rules} LIMIT 1), (SELECT 1 FROM ${Tables.messagingSettings} LIMIT 1), '
-      '(SELECT 1 FROM ${Tables.channelConnections} LIMIT 1), (SELECT 1 FROM ${Tables.flowStepStats} LIMIT 1)';
+      '(SELECT 1 FROM ${Tables.channelConnections} LIMIT 1), (SELECT 1 FROM ${Tables.flowStepStats} LIMIT 1), '
+      '(SELECT 1 FROM ${Tables.priceTable} LIMIT 1), (SELECT 1 FROM ${Tables.organizations} LIMIT 1)';
 
   String _since(int days) => clock.now().toUtc().subtract(Duration(days: days)).toIso8601String();
 
@@ -93,29 +95,32 @@ class LocalFlowsDatasource {
     }
     final DbRow? settings = await db.getOptional(FlowsSql.settings);
     final DbRow? conn = await db.getOptional(FlowsSql.connection);
-    final Map<String, Set<String>> gotos = <String, Set<String>>{};
-    final List<EditorOption> flows = <EditorOption>[];
-    for (final DbRow f in await db.getAll(FlowsSql.otherFlows, <Object?>[flowId])) {
-      final String id = f['id']! as String;
-      flows.add(
+    final List<EditorOption> flows = <EditorOption>[
+      for (final DbRow f in await db.getAll(FlowsSql.otherFlows, <Object?>[flowId]))
         EditorOption(
-          id: id,
-          nameEn: FlowModels.text(f['name_en']) ?? (f['key'] as String? ?? id),
+          id: f['id']! as String,
+          nameEn: FlowModels.text(f['name_en']) ?? (f['key'] as String? ?? f['id']! as String),
           nameAr: FlowModels.text(f['name_ar']),
           detail: f['state'] as String?,
         ),
-      );
-      gotos[id] = <String>{
-        for (final String t in ((f['targets'] as String?) ?? '').split(','))
-          if (t.isNotEmpty) t,
-      };
-    }
+    ];
+    final Map<String, Set<String>> gotos = <String, Set<String>>{
+      for (final DbRow f in await db.getAll(FlowsSql.gotoTargets, <Object?>[flowId]))
+        f['id']! as String: <String>{
+          for (final String t in ((f['targets'] as String?) ?? '').split(','))
+            if (t.isNotEmpty) t,
+        },
+    };
     return FlowEditorData(
       flow: flow,
       versions: versions,
       graph: graph,
       templates: <MessageTemplateEntity>[
         for (final DbRow t in await db.getAll(FlowsSql.templates)) TemplateModels.template(t),
+      ],
+      archivedTemplates: <MessageTemplateEntity>[
+        for (final DbRow t in await db.getAll(FlowsSql.archivedTemplates))
+          TemplateModels.template(t),
       ],
       tags: <EditorOption>[
         for (final DbRow t in await db.getAll(FlowsSql.tags))
@@ -130,7 +135,7 @@ class LocalFlowsDatasource {
           EditorOption(id: t['id']! as String, nameEn: (t['name'] as String?) ?? ''),
       ],
       flows: flows,
-      connected: conn?['status'] == 'connected',
+      connected: FlowModels.intOf(conn?['connected']) == 1,
       weeklyCap: FlowModels.intOf(settings?['weekly_cap'], 4),
       freeWindowHours: FlowModels.intOf(conn?['free_hours'], 72),
       testNumbers: <String>[
@@ -145,6 +150,12 @@ class LocalFlowsDatasource {
       liveGraph: liveGraph,
       olderId: flow.currentVersionId == null ? null : older?.id,
       olderGraph: flow.currentVersionId == null ? const FlowGraph() : await _graphOf(older?.id),
+      coach: await FlowCoachReader.read(
+        db,
+        flowId,
+        now: clock.now(),
+        freeServiceUsed: FlowModels.intOf(conn?['free_used']),
+      ),
     );
   }
 

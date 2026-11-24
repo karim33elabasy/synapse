@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/features/automation/domain/rules/flow_checks.dart';
 
-// The cases of supabase/tests/017_engine.test.sql group 3 (3.21-3.24), plus the other coach codes.
+// The cases of supabase/tests/017_engine.test.sql group 3 (3.21-3.24 and the parity cases 3.38-3.43 of T041), plus
+// the other coach codes.
 const CheckTemplate _utility = CheckTemplate(
   id: 'remind',
   isSession: false,
@@ -32,6 +33,7 @@ FlowCheckInput _flow(
   bool replyStops = true,
   List<String> startEvents = const <String>[],
   int weeklyCap = 4,
+  Map<String, CheckTemplate> extra = const <String, CheckTemplate>{},
 }) => FlowCheckInput(
   flowId: 'f1',
   kind: kind,
@@ -39,10 +41,11 @@ FlowCheckInput _flow(
   firstStepId: steps.isEmpty ? null : steps.first.id,
   steps: steps,
   goalEvent: goal,
-  templates: const <String, CheckTemplate>{
+  templates: <String, CheckTemplate>{
     'remind': _utility,
     'promo': _marketing,
     'later': _draft,
+    ...extra,
   },
   connected: true,
   weeklyCap: weeklyCap,
@@ -160,5 +163,90 @@ void main() {
     expect(FlowChecks.check(_flow(const <CheckStep>[])), const <FlowProblem>[
       FlowProblem(FlowCheckCode.malformed),
     ]);
+  });
+
+  test('3.38 a step on an archived version that a newer approved version replaced is ready', () {
+    const CheckTemplate old = CheckTemplate(
+      id: 'remind_v1',
+      isSession: false,
+      sendable: true,
+      archived: true,
+      category: 'utility',
+    );
+    final List<FlowProblem> p = FlowChecks.check(
+      _flow(
+        const <CheckStep>[
+          CheckStep(id: 'm1', kind: 'message', method: 'wa_auto', templateId: 'remind_v1'),
+        ],
+        extra: const <String, CheckTemplate>{'remind_v1': old},
+      ),
+    );
+    expect(_codes(p), isNot(contains('method_not_ready')));
+  });
+
+  test('3.39 an archived conversation message is not a ready way to send', () {
+    const CheckTemplate chat = CheckTemplate(
+      id: 'chat',
+      isSession: true,
+      sendable: true,
+      archived: true,
+    );
+    final List<FlowProblem> p = FlowChecks.check(
+      _flow(
+        const <CheckStep>[
+          CheckStep(
+            id: 'm1',
+            kind: 'message',
+            method: 'wa_auto',
+            templateId: 'later',
+            sessionTemplateId: 'chat',
+          ),
+        ],
+        extra: const <String, CheckTemplate>{'chat': chat},
+      ),
+    );
+    expect(p, contains(const FlowProblem(FlowCheckCode.methodNotReady, 'm1')));
+  });
+
+  test('3.40 a task step with no title is malformed', () {
+    final List<FlowProblem> p = FlowChecks.check(
+      _flow(const <CheckStep>[CheckStep(id: 't1', kind: 'task')]),
+    );
+    expect(p, contains(const FlowProblem(FlowCheckCode.malformed, 't1')));
+  });
+
+  test('3.41-3.42 only an "enter this flow" service rule starts a care flow from a treatment', () {
+    List<FlowProblem> care(List<String> events) => FlowChecks.check(
+      _flow(
+        const <CheckStep>[
+          CheckStep(id: 'm1', kind: 'message', method: 'wa_auto', templateId: 'remind'),
+        ],
+        kind: 'care',
+        startEvents: events,
+      ),
+    );
+    // The device lists only the events of rules whose actions enter this flow (FlowsSql.startEvents).
+    expect(_codes(care(const <String>[])), contains('care_not_from_treatment'));
+    expect(
+      _codes(care(const <String>['service_recorded'])),
+      isNot(contains('care_not_from_treatment')),
+    );
+  });
+
+  test('3.43 a "go to flow" circle through another flow blocks', () {
+    final List<FlowProblem> p = FlowChecks.check(
+      FlowCheckInput(
+        flowId: 'f1',
+        kind: 'sales',
+        replyStops: true,
+        firstStepId: 'g1',
+        goalEvent: 'appointment_booked',
+        steps: const <CheckStep>[CheckStep(id: 'g1', kind: 'goto_flow', targetFlowId: 'f2')],
+        gotoGraph: const <String, Set<String>>{
+          'f2': <String>{'f1'},
+        },
+      ),
+    );
+    expect(p, contains(const FlowProblem(FlowCheckCode.loop)));
   });
 }

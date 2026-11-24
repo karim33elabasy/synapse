@@ -4,6 +4,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/features/automation/domain/entities/flow.dart';
+import 'package:synapse/features/automation/domain/entities/flow_numbers.dart';
 import 'package:synapse/features/automation/domain/entities/flow_run.dart';
 import 'package:synapse/features/automation/domain/entities/flow_step.dart';
 import 'package:synapse/features/automation/domain/rules/flow_graph.dart';
@@ -172,5 +173,45 @@ abstract final class FlowModels {
       log: log(test ? r[FlowRunsCols.testLog] : r[FlowRunsCols.sendLog]),
       messages: messages ?? const <RunMessage>[],
     );
+  }
+
+  /// A row of `FlowsSql.stepStats` (one step key over a period) with the step's number in the live version.
+  static StepNumbers stepNumbers(DbRow r, {int number = 0}) => StepNumbers(
+    stepKey: (r['step_key'] as String?) ?? '',
+    kind: (r['kind'] as String?) ?? '',
+    number: number,
+    entered: intOf(r['entered']),
+    sent: intOf(r['sent']),
+    delivered: intOf(r['delivered']),
+    read: intOf(r['read']),
+    replied: intOf(r['replied']),
+    failed: intOf(r['failed']),
+    expired: intOf(r['expired']),
+    skipped: reasons(r['skipped']),
+  );
+
+  /// A row of `FlowsSql.sides`.
+  static SplitSide side(DbRow s) => SplitSide(
+    side: (s['side'] as String?) ?? 'a',
+    entered: intOf(s['entered']),
+    replied: intOf(s['replied']),
+    booked: intOf(s['booked']),
+  );
+
+  /// The `skipped` objects of several days joined (`{"quiet_hours": 2}|{"care_first": 1}`).
+  static Map<String, int> reasons(Object? raw) {
+    final Map<String, int> out = <String, int>{};
+    for (final String part in ((raw as String?) ?? '').split('|')) {
+      if (part.trim().isEmpty) {
+        continue;
+      }
+      final Object? m = json(part);
+      if (m is Map) {
+        for (final MapEntry<dynamic, dynamic> e in m.entries) {
+          out['${e.key}'] = (out['${e.key}'] ?? 0) + intOf(e.value);
+        }
+      }
+    }
+    return out;
   }
 }

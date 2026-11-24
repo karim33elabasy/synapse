@@ -182,7 +182,6 @@ abstract final class EngineSamples {
         AppCoachCost(label: tr('Step 6 · Call', 'خطوة ٦ · مكالمة')),
       ],
       perPerson: r'$0.0072',
-      perMonth: r'≈ $0.13',
       priceTip: AutomationStrings.coachPriceTip.tr(
         args: <String>[tr('Egypt', 'مصر'), tr('1 October 2026', '١ أكتوبر ٢٠٢٦')],
       ),

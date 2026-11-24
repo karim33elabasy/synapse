@@ -19,7 +19,9 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_step_card.dart';
 import 'package:synapse/core/widgets/app_step_funnel.dart';
 import 'package:synapse/features/automation/domain/entities/flow_numbers.dart';
+import 'package:synapse/features/automation/domain/rules/flow_suggestions.dart';
 import 'package:synapse/features/automation/presentation/flows/manager/flow_numbers_cubit.dart';
+import 'package:synapse/features/automation/presentation/flows/widgets/flow_coach.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/flow_labels.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/flow_numbers_parts.dart';
 
@@ -89,6 +91,7 @@ class FlowNumbersScreen extends StatelessWidget {
       for (final StepNumbers x in n.steps)
         if (x.skippedTotal > 0 || x.expired > 0) x,
     ];
+    final List<FlowSuggestion> suggestions = FlowSuggestions.of(n.steps, n.sides);
     String label(StepNumbers x) =>
         '${x.number == 0 ? '–' : x.number} · ${AppStepKind.fromCode(x.kind).word}';
     return Column(
@@ -111,6 +114,23 @@ class FlowNumbersScreen extends StatelessWidget {
             // Settings › Messaging rules and the Synapse team's admin console.
           ],
         ),
+        if (suggestions.isNotEmpty)
+          AppSection(
+            title: AutomationStrings.coachSuggestionsTitle.tr(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                for (final FlowSuggestion x in suggestions)
+                  AppDescription(
+                    FlowCoach.suggestion(x, <String, int>{
+                      for (final StepNumbers st in n.steps)
+                        if (st.number > 0) st.stepKey: st.number,
+                    }),
+                  ),
+              ],
+            ),
+          ),
         AppSection(
           title: AutomationStrings.funnelTitle.tr(),
           child: messages.isEmpty

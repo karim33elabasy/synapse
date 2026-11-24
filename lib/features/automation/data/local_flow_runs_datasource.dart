@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
@@ -82,19 +80,7 @@ class LocalFlowRunsDatasource {
     }
     final List<StepNumbers> steps = <StepNumbers>[
       for (final DbRow r in await db.getAll(FlowsSql.stepStats, <Object?>[p.flowId, day]))
-        StepNumbers(
-          stepKey: (r['step_key'] as String?) ?? '',
-          kind: (r['kind'] as String?) ?? '',
-          number: byKey[r['step_key']] ?? 0,
-          entered: FlowModels.intOf(r['entered']),
-          sent: FlowModels.intOf(r['sent']),
-          delivered: FlowModels.intOf(r['delivered']),
-          read: FlowModels.intOf(r['read']),
-          replied: FlowModels.intOf(r['replied']),
-          failed: FlowModels.intOf(r['failed']),
-          expired: FlowModels.intOf(r['expired']),
-          skipped: _reasons(r['skipped']),
-        ),
+        FlowModels.stepNumbers(r, number: byKey[r['step_key']] ?? 0),
     ]..sort((StepNumbers a, StepNumbers b) => _order(a.number).compareTo(_order(b.number)));
     final DbRow? org = await db.getOptional(FlowsSql.organization);
     final Object? settings = FlowModels.json(org?['settings']);
@@ -119,13 +105,8 @@ class LocalFlowRunsDatasource {
       savedUsdMicro: free * FlowModels.intOf(price?['usd_micro']),
       steps: steps,
       sides: <SplitSide>[
-        for (final DbRow s in await db.getAll(FlowsSql.sides, <Object?>[p.flowId, day]))
-          SplitSide(
-            side: (s['side'] as String?) ?? 'a',
-            entered: FlowModels.intOf(s['entered']),
-            replied: FlowModels.intOf(s['replied']),
-            booked: FlowModels.intOf(s['booked']),
-          ),
+        for (final DbRow x in await db.getAll(FlowsSql.sides, <Object?>[p.flowId, day]))
+          FlowModels.side(x),
       ],
       inside: await _runs(FlowsSql.inside, <Object?>[
         p.flowId,
@@ -140,27 +121,6 @@ class LocalFlowRunsDatasource {
 
   /// Steps no longer in the live version go last.
   static int _order(int n) => n == 0 ? 1 << 20 : n;
-
-  /// The `skipped` objects of several days joined (`{"quiet_hours": 2}|{"care_first": 1}`).
-  static Map<String, int> _reasons(Object? raw) {
-    final Map<String, int> out = <String, int>{};
-    for (final String part in ((raw as String?) ?? '').split('|')) {
-      if (part.trim().isEmpty) {
-        continue;
-      }
-      try {
-        final Object? m = jsonDecode(part);
-        if (m is Map) {
-          for (final MapEntry<dynamic, dynamic> e in m.entries) {
-            out['${e.key}'] = (out['${e.key}'] ?? 0) + FlowModels.intOf(e.value);
-          }
-        }
-      } on FormatException {
-        // A broken day is left out.
-      }
-    }
-    return out;
-  }
 
   Stream<PersonFlows> watchPersonFlows(String contactId) => db.watch(_trigger).asyncMap((_) async {
     final List<FlowRunEntity> all = await _runs(FlowsSql.personRuns, <Object?>[contactId]);
