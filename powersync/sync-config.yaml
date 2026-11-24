@@ -97,7 +97,7 @@ streams:
   audit:
     auto_subscribe: true
     with:
-      audit_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'admin.view_audit_log' = 'true'
+      audit_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'admin.view_audit_log' = 1
     queries:
       - SELECT id, org_id, actor_member_id, entity, entity_id, action, reason, diff, at FROM audit_log WHERE org_id IN audit_org
 
@@ -105,7 +105,7 @@ streams:
   alerts:
     auto_subscribe: true
     with:
-      alerts_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'patients.alerts.view' = 'true'
+      alerts_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'patients.alerts.view' = 1
     queries:
       - SELECT id, org_id, contact_id, kind, text, recorded_at, recheck_on, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM contact_alerts WHERE org_id IN alerts_org
 
@@ -114,7 +114,7 @@ streams:
   inbox:
     auto_subscribe: true
     with:
-      inbox_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'inbox.view' = 'true'
+      inbox_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'inbox.view' = 1
     queries:
       - SELECT id, org_id, channel, address, platform_user_id, profile_name, contact_id, wa_state, wa_state_by, undeliverable_count, permission, permission_at, permission_source, last_inbound_at, last_delivered_at, last_read_at, last_reply_at, sent_90, delivered_90, read_90, replied_90, median_read_secs, median_reply_secs, reads_known, engagement, created_at, updated_at, deleted_at, server_received_at FROM channel_identities WHERE org_id IN inbox_org
       - SELECT id, org_id, contact_id, identity_id, channel, ad_id, click_id, headline, source_url, source_type, touched_at, created_at, server_received_at FROM ad_touches WHERE org_id IN inbox_org
