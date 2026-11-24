@@ -218,7 +218,11 @@ class _FlowSettingsSheetState extends State<FlowSettingsSheet> {
           AppSelect<String>(
             key: const ValueKey<String>('flow_goal'),
             label: AutomationStrings.flowGoal.tr(),
-            description: AutomationStrings.flowGoalDesc.tr(),
+            description: switch (EngineEvents.byKey(_goal)) {
+              final CatalogueEntry e? =>
+                '${AutomationStrings.flowGoalDesc.tr()} ${e.description.tr()}',
+              null => AutomationStrings.flowGoalDesc.tr(),
+            },
             help: AutomationStrings.flowGoalHelp.tr(),
             items: <String>[_noGoal, for (final CatalogueEntry e in EngineEvents.all) e.key],
             labelOf: (String k) =>

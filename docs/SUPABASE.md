@@ -1686,7 +1686,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
     `gemini_api_key`, write-only), `platform_ai_usage(days)`, `platform_engine_status()` (due and queued sends,
     events waiting, last `growth-tick` from `cron.job_run_details`, `engine_calls`, failures and waits today, live
     runs, the global switches).
-- **`platform-admin`** (written, **not deployed**: its new actions need M7). New actions, each run as the caller so
+- **`platform-admin`** (deployed to dev after M7, verify_jwt off). New actions, each run as the caller so
   the database decides: `preset_list`, `preset_get`, `preset_save`, `preset_apply` (also for a clinic's hidden
   Synapse team member, checked with `platform_actor`), `preset_archive`, `price_list`, `price_set`, `ai_get`,
   `ai_set`, `ai_set_key`, `ai_usage`, `engine_status`, `spend_list`, `spend_set_cap`. `spend_reconcile` comes from
@@ -1714,7 +1714,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 
 **Phase 10 (US8, AI scoring and the final temperature).**
 
-- `20261220100500_engine_ai.sql` (M6; written 2026-11-24, **not applied**). Its number sorts before M7
+- `20261220100500_engine_ai.sql` (M6; written 2026-11-24, applied to dev after M7). Its number sorts before M7
   (`…100600`, already applied) but it neither needs nor redefines M7: it only anchor-patches M7's `_preset_tree`.
   No drop, delete or truncate (its triggers use `create or replace trigger`); it ends with one bounded pass of the
   rating selection over the conversations of the last 30 days (an `update` through `ai_mark`). The whole file ran on
@@ -1765,7 +1765,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
     of the person's conversations and the temperature (booked people are not rated; the 7-day rule). A change of
     `intent_weight`, `hot_min` or `warm_min` recomputes the clinic's temperatures (trigger
     `engagement_settings_intent_recompute`, 016's `_grow_settings_changed`).
-- **Edge Function `ai-rate`** (written, **not deployed**: it needs M6's functions). verify_jwt off: `growth_tick`
+- **Edge Function `ai-rate`** (deployed to dev after M6). verify_jwt off: `growth_tick`
   calls it through `_engine_call` with `x-engine-secret` and no token (checked with `engine_secret_ok`); the app
   calls `{action: "rate_now", conversation_id}` with the member's session (`engine_rate_now` as the member).
   No key → `{state: "no_key"}` (cron) or `409 no_key` (Rate now), nothing claimed. Per batch: `_shared/ai_batch.ts`
@@ -1795,6 +1795,72 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
   `tool/pgtap_wrap.py`; `deno test supabase/functions/_shared/`. Then trial T5 (T046): set the Gemini key in the
   console, switch the AI on, compare with Sherif's grades, and only then set `intent_weight = 50` on the test clinic.
 
+**Phase 11 (polish, T054–T057).**
+
+- `20261220100700_engine_polish.sql` (M8; written 2026-11-24, **not applied**). No drop, delete or truncate. The whole
+  file ran twice on dev in one transaction (the second pass skipped every patch by its marker), then a clinic was
+  made through `create_clinic` and checked, and a forced raise rolled everything back.
+  - **`create_clinic` seeds `engagement_settings`** (anchor patch, marker `(engine_polish)`, next to M1's
+    `messaging_settings` insert; id `_uuid_v5(org || 'engagement_settings')` as 016's backfill and the device's
+    `LocalTemperatureSettingsDatasource.rowId`). Clinics made after 016 had no row, so their temperature settings
+    (`intent_weight`, `hot_min`, `warm_min`) could not be saved and `_grow_settings` used the defaults (found by pgTAP
+    4.17). Any clinic still without a row gets one.
+  - **Call task titles.** `engine_advance`, `_engine_dispatch` (a flow's task step) and `_engine_rule_actions` (a
+    rule's task action) write `coalesce(nullif(btrim(<lang>), ''), <other>)` for each title, so a step with only an
+    Arabic title no longer makes a task with an empty English title. Open tasks already made that way are repaired.
+  - **Advisors (T054).** A covering index for each foreign key of the 017 tables the performance advisor listed:
+    `flow_sends.org_id`, `flow_step_stats.org_id`, `flow_versions.org_id`, `flow_tasks.flow_id`,
+    `message_templates.submitted_by`, the `created_by` / `updated_by` / `device_id` of `flows`, `flow_versions`,
+    `flow_steps`, `message_templates`, `messaging_settings`, `rules`, and `messages.flow_id` (added by 017); names
+    `<table>_<column>_fk_idx`.
+- **Advisor findings left on purpose** (2026-11-24, before M8): security: `rls_enabled_no_policy` (INFO) on the
+  server-only tables (`engine_queue`, `engine_seen`, `engine_listeners`, `engine_calls`, `flow_sends`, `spend_days`,
+  `rule_fires`, `conversation_ratings`, `conversation_ratings_monthly`, `ai_usage`, `ai_settings`: RLS on, no policy,
+  read only by `security definer` functions); `authenticated_security_definer_function_executable` (WARN) on the
+  member and console RPCs that check permissions inside (`engine_enter`, `engine_enter_many`, `engine_stop_run`,
+  `engine_stop_test`, `engine_backfill`, `backfill_count`, `check_flow`, `flow_preview`, `rule_preview`,
+  `rule_preview_conditions`, `migrate_runs`, `save_flow_version`, `set_rating_by_hand`, `engine_rate_now`,
+  `preset_apply`, `preset_save`, `preset_save_blueprint`, `spend_set_cap`, `platform_actor`, `platform_ai_*`,
+  `platform_engine_status`, `platform_preset_*`, `platform_price_*`, `platform_spend_list`; `platform-admin` and
+  `ai-rate` call them as the caller so the database decides). Every server-only engine and AI function (`ai_*`,
+  `engine_advance`, `engine_claim_sends`, `engine_send_result`, `engine_process_queue`, `engine_run_clinic`,
+  `spend_add`, `spend_reconcile_*`, `_engine_*`, `_preset_*`, …) is executable by neither `anon` nor
+  `authenticated`; no `function_search_path_mutable` finding. Performance: `unused_index` (INFO) on the new tables
+  (no traffic yet). Older findings, not from 017: `anon` can execute `_queue_move_undoes_guard()` and
+  `clinic_exists(uuid)`; leaked password protection off in Auth; `authenticated` can execute the older member RPCs;
+  unindexed foreign keys and unused indexes on pre-017 tables.
+- **Owner steps.** Apply `20261220100700_engine_polish.sql`; run `get_advisors` (security and performance): the
+  unindexed foreign keys of the 017 tables should be gone; run `supabase/tests/017_engine.test.sql` (4.17 passes once
+  the clinic has its row; orgA is made through `create_clinic`).
+
+**Slice 017 at a glance.**
+
+- **Tables.** Synced (`clinic` stream): `messaging_settings`, `message_templates`, `flows`, `flow_versions`,
+  `flow_steps`, `rules`, `flow_tasks` (`is_recent`); synced to `automation.view` (`automation` stream): `flow_runs`
+  (`is_recent`), `flow_step_stats`; global (`platform` stream): `price_table`, the `presets` catalogue. Server only:
+  `engine_queue`, `engine_seen`, `engine_listeners`, `engine_calls`, `flow_sends`, `spend_days`, `rule_fires`,
+  `conversation_ratings`, `conversation_ratings_monthly`, `ai_usage`, `ai_settings`.
+- **Functions.** The engine (M2 and later): queue, conditions, enter, advance, send check, render, claim, result,
+  status, reply, task outcome, preview, backfill, coach checks, versions; the AI (M6): selection, claim, save,
+  release, usage, pause, Rate now, hand ratings; the platform side (M7): presets, spend, prices, AI settings, engine
+  status. Member RPCs check `automation.view` / `automation.manage` / `inbox.view` inside; server-only ones are
+  revoked from `authenticated`.
+- **Jobs.** No new cron job: 016's `growth-tick` (every minute) and `growth-nightly` (01:15) run the engine; each
+  calls at most one Edge Function a minute through `_engine_call` (`pg_net`).
+- **The three new Edge Functions.** `wa-templates` (JWT on, the member's session: template submission, status and
+  the flow test run), `flow-send` (verify_jwt off, `x-engine-secret` from `growth_tick`: the WhatsApp sends of due
+  `flow_sends`), `ai-rate` (verify_jwt off: Gemini batches from `growth_tick`, Rate now with the member's session).
+  Changed: `wa-webhook` (template notices, replies, buttons; `_shared/engine_send.ts`), `wa-send` (interactive
+  buttons), `platform-admin` (presets, spend, prices, AI settings, engine status, the nightly `spend_reconcile`).
+- **Vault secrets.** `engine_secret` (made once by M3, checked by `engine_secret_ok`); `gemini_api_key` (set from
+  the console, read by `ai_key()` with the service role only); each clinic's WhatsApp keys from 016.
+- **Streams.** `clinic`, `automation`, `inbox` and `platform` as listed under Phase 2 above; permission checks
+  compare `->> 'automation.view' = 1`.
+- **Owner steps, in order.** Migrations `20261220100000` … `100600` in file order with `engine_functions_url`,
+  `flow-send`, `wa-templates`, `platform-admin` and `ai-rate` deployed (all done on dev, see the phases above);
+  `20261220100700_engine_polish` (to apply); deploy `powersync/sync-config.yaml`; load the presets with
+  `tool/seed_presets.py` once Sherif has corrected `docs/presets.md`; trial T5 before `intent_weight` 50.
+
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |
@@ -1806,3 +1872,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | US6: `…100450_engine_coach` applied to dev (pgTAP 017 94/94, 016 30/30): `check_flow` reads a blank task title as none; coach estimate per person (automation.manage only), fixes, explanations and suggestions; pgTAP 017 plan 94 |
 | 2026-11-24 | 017 | US7: `…100600_engine_platform` applied to dev (pgTAP 017 103/103, 016 30/30); platform-admin deployed verify_jwt off: presets save/apply, spend list/cap/reconcile, prices, AI settings, engine status; `platform-admin` actions written (not deployed); six draft preset blueprints and `tool/seed_presets.py` (not loaded); app Presets tab and Save as preset; admin console Engine and spend; pgTAP 017 plan 103 |
 | 2026-11-24 | 017 | US8 (T047–T053): `…100500_engine_ai` written (not applied; dry-run on dev rolled back): rating selection, claim/save/release/usage/pause, Rate now, hand ratings through merge_row, `temperature_of` with intent, computed tags on the server; `ai-rate` and `_shared/ai_batch.ts` written (not deployed), Deno test written (not run); admin AI card; Inbox rating card, reason line, Settings › Temperature weight and minimums, computed tags; pgTAP 017 plan 128 (not run) |
+| 2026-11-24 | 017 | Polish (T054–T057): `…100700_engine_polish` written (not applied; dry-run on dev twice in one transaction, rolled back): `create_clinic` seeds `engagement_settings` (+ backfill), call task titles fall back to the other language, 24 FK indexes from the performance advisor; advisor findings left on purpose listed under Phase 11; help rule covers the 017 screens outside Automation; glossary, growth-engine plan and backlog updated |

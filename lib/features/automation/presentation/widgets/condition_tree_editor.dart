@@ -4,7 +4,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_condition_builder.dart';
+import 'package:synapse/core/widgets/app_description.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/automation/domain/catalogue/conditions.dart';
@@ -163,7 +165,12 @@ class ConditionTreeEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<Map<String, Object?>> rows = _rows;
-    return AppConditionBuilder(
+    // Each field in use shows its explanation from the catalogue (FR-039), once.
+    final List<ConditionField> used = <ConditionField>[
+      for (final String k in <String>{for (final Map<String, Object?> r in rows) '${r['field']}'})
+        ?ConditionFields.byKey(k),
+    ];
+    final Widget builder = AppConditionBuilder(
       any: _any,
       onJoinChanged: (bool any) => _write(rows, any: any),
       onAdd: enabled && rows.length < maxRows
@@ -175,6 +182,21 @@ class ConditionTreeEditor extends StatelessWidget {
       onRemove: (int i) => _write(<Map<String, Object?>>[...rows]..removeAt(i)),
       rows: <AppConditionRow>[
         for (final (int i, Map<String, Object?> row) in rows.indexed) _row(context, i, row),
+      ],
+    );
+    if (used.isEmpty) {
+      return builder;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s4,
+      children: <Widget>[
+        builder,
+        for (final ConditionField f in used)
+          AppDescription(
+            key: ValueKey<String>('condition_help_${f.entry.key}'),
+            '${f.entry.name.tr()}: ${f.entry.description.tr()}',
+          ),
       ],
     );
   }

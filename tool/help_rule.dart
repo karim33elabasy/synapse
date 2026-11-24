@@ -32,6 +32,13 @@ const List<String> helpRulePaths = <String>[
   'lib/features/patients/presentation/widgets/patient_messages_section.dart',
   // Spec 017: Automation (messages, flows, rules) and the Inbox's template send.
   'lib/features/automation/presentation/',
+  // Spec 017 outside Automation: Settings > Messaging rules (quiet hours, limits, test numbers, stop all), the
+  // patient profile's flows section and chips, and the timeline's engine lines.
+  'lib/features/settings/presentation/messaging_rules_screen.dart',
+  'lib/features/settings/presentation/widgets/messaging_rules_form.dart',
+  'lib/features/patients/presentation/widgets/patient_flows_section.dart',
+  'lib/features/patients/presentation/widgets/person_flow_chips.dart',
+  'lib/features/patients/presentation/widgets/patient_timeline.dart',
 ];
 
 /// True when [path] (with '/' separators) is one of the daily screens.

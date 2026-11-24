@@ -122,6 +122,8 @@ class WaitStepForm extends StatelessWidget {
             key: const ValueKey<String>('wait_event'),
             label: AutomationStrings.flowWaitEvent.tr(),
             help: AutomationStrings.flowWaitEventHelp.tr(),
+            // The chosen event's explanation from the catalogue (FR-039).
+            description: EngineEvents.byKey(step.text(FlowStepsCols.waitEvent))?.description.tr(),
             items: <String>[for (final CatalogueEntry e in EngineEvents.all) e.key],
             labelOf: FlowLabels.event,
             value: step.text(FlowStepsCols.waitEvent),

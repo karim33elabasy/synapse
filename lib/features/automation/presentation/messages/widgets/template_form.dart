@@ -271,11 +271,14 @@ class _FallbackFieldState extends State<_FallbackField> {
 
   @override
   Widget build(BuildContext context) {
-    final String name = MessageVariables.byKey(widget.variable)?.name.tr() ?? widget.variable;
+    final CatalogueEntry? v = MessageVariables.byKey(widget.variable);
+    final String name = v?.name.tr() ?? widget.variable;
     return AppTextField(
       controller: _c,
       label: AutomationStrings.msgFallbackFor.tr(args: <String>[name]),
       help: AutomationStrings.msgFallbackHelp.tr(),
+      // The variable's explanation from the catalogue (FR-039).
+      description: v?.description.tr(),
       placeholder: AutomationStrings.msgFallbackNone.tr(),
       maxLength: TemplateRules.fallbackMax,
       enabled: widget.enabled,

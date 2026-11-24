@@ -112,3 +112,26 @@ One line each: the idea, where it came from, and the slice or release it might j
   the company's registration with Meta (research table A, spec "Coexistence is tried, not relied on").
 - "Connect in one click" for a clinic's WhatsApp (Embedded Signup) after the company's registration; today the
   Synapse team connects each clinic by hand with `docs/whatsapp-setup.md`.
+
+## From slice 017 (rules, flows, existing patients and AI scoring)
+
+- SMS and e-mail senders: a flow step and the fallback chain know WhatsApp (template or conversation message) and a
+  call task only; SMS and e-mail are later senders beside `flow-send`. Station 9.
+- Template media headers (an image, video or document at the top of a template) stored in Cloudflare R2 and handed
+  to Meta at submission; today templates are text with buttons only. Station 9, with the R2 archive.
+- The reports of spec 018 (station 7): flow and message performance over time, "what Synapse earned you", the funnel
+  and the reasons for loss. Today only the flow screen's numbers and the coach's suggestions exist.
+- Meta's Marketing Messages API (Marketing Messages Lite) for marketing templates (delivery optimisation, its own
+  numbers); today every template goes through the Cloud API.
+- Paid Gemini: the AI rating runs on the free tier with daily budgets in `ai_settings`; a paid key, higher budgets
+  and the cost per clinic in the console once usage needs it.
+- A wait kind "4 hours before the free window closes" for the 72-hour race preset: today the last chance is a fixed
+  wait (44 hours after the second message) because the engine has no wait anchored on the end of the 72-hour free
+  window; add the kind so the last message lands just before the window closes whatever the timing of the earlier
+  steps.
+- Verify Meta's `pricing_analytics` (the nightly `spend_reconcile` of `platform-admin`) against a real clinic's
+  invoice: its shape, its delay and its currency are from the documentation only, and the reconciliation difference
+  in the console is not trusted until checked.
+- The per-month spend estimate in the coach (FR-041 "per step, per person and per month") was removed by the owner's
+  decision of 2026-11-24: the coach shows an estimate per person only, to members with `automation.manage`, and
+  never money spent on Automation screens. Pending the owner's decision whether a monthly figure comes back.

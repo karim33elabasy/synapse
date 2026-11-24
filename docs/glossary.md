@@ -2435,6 +2435,41 @@ Words the team uses but the screens do not show: **BSUID** (the business-scoped 
 person with a username instead of the phone), **Vault** (where each clinic's WhatsApp keys are kept on the server),
 **Synapse team** (our staff entering a clinic as its hidden member).
 
+## Shared terms for rules, flows and AI scoring (spec 017, 2026-11-24)
+
+The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA) / Modern Standard (ar). The keys are
+under `automation.term`, `automation.kind`, `automation.category`, `automation.settings` and `automation.rating`;
+the explanations of every event, condition, step, action and variable are under `automation.help`.
+
+| English | ar-EG | ar-SA | ar |
+| --- | --- | --- | --- |
+| Automation (the rail entry: messages, flows, rules, next steps, presets) | الأتمتة | الأتمتة | الأتمتة |
+| Flow (steps a person goes through: messages, waits, branches, tasks) | flow | مسار | مسار |
+| Rule (when an event happens and the conditions hold, do the actions) | قاعدة | قاعدة | قاعدة |
+| Step | خطوة | خطوة | خطوة |
+| Template (a message approved by Meta, needed outside the reply window) | قالب | قالب | قالب |
+| Conversation message (a free text inside the reply window) | رسالة محادثة | رسالة محادثة | رسالة محادثة |
+| Fallback (what is written when a variable has no value) | بديل | بديل | بديل |
+| Run (a person inside a flow) | دخول شخص في flow | دخول شخص في مسار | دخول شخص في مسار |
+| Goal (the event that ends a run as reached) | الهدف | الهدف | الهدف |
+| Care / Sales (the two kinds of flow; care goes first) | رعاية / مبيعات | رعاية / مبيعات | رعاية / مبيعات |
+| Marketing / Utility (Meta's template categories) | تسويقي / خدمي | تسويقية / خدمية | تسويقية / خدمية |
+| Call task (a call a flow or rule gives a role) | مكالمة | مهمة اتصال | مهمة اتصال |
+| Quiet hours | ساعات الهدوء | ساعات الهدوء | ساعات الهدوء |
+| Test numbers (the only people a test run writes to) | أرقام التجربة | أرقام التجربة | أرقام التجربة |
+| Daily spending cap (set by the Synapse team) | الحد اليومي للصرف | الحد اليومي للإنفاق | الحد اليومي للإنفاق |
+| Stop all automatic messages | وقف كل الرسايل التلقائية | إيقاف كل الرسائل التلقائية | إيقاف جميع الرسائل التلقائية |
+| Next steps (existing patients whose service has a next step) | الخطوة الجاية | الخطوة التالية | الخطوة التالية |
+| Coach (the editor's panel: problems, cost, who would enter, suggestions) | المدرب | المدرب | المدرب |
+| Preset (a ready flow with its templates, tags and rules) | preset جاهز | قالب جاهز | قالب جاهز |
+| Rating (the AI's or a member's grade of a conversation) | التقييم | التقييم | التقييم |
+| Rate now / Looks right | قيّمي دلوقتي / مظبوط | قيّم الآن / صحيح | قيّم الآن / صحيح |
+
+Words the team uses but the screens do not show: **engine** (the SQL inside Postgres that runs rules and flows,
+driven by `growth_tick`), **send** (one planned message of a run, `flow_sends`), **backfill** (entering the people an
+activated rule would have caught in the last days), **claim** (`ai-rate` taking a batch of conversations for five
+minutes), **intent weight** (how much the AI rating counts in the temperature; 0 until trial T5).
+
 ## Shared terms for the Desk, booking policies and setup (reviewed 2026-11-18)
 
 The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA) / Modern Standard (ar):
