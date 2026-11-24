@@ -38,6 +38,7 @@ class ThreadView extends StatelessWidget {
     this.onDetails,
     this.onOpenProfile,
     this.composerFocus,
+    this.flows,
     super.key,
   });
 
@@ -49,6 +50,9 @@ class ThreadView extends StatelessWidget {
   final VoidCallback? onDetails;
   final ValueChanged<String>? onOpenProfile;
   final FocusNode? composerFocus;
+
+  /// The person's flow chips in the header (specs/017 T032); null hides them.
+  final Widget Function(String contactId, String name)? flows;
 
   void _toast(BuildContext context, Failure? f) {
     if (f == null || !context.mounted) {
@@ -98,6 +102,9 @@ class ThreadView extends StatelessWidget {
               onOpenProfile: contactId == null || onOpenProfile == null
                   ? null
                   : () => onOpenProfile!(contactId),
+              flows: contactId == null || flows == null
+                  ? null
+                  : flows!(contactId, cv.name ?? cv.address),
             ),
             Expanded(
               child: ColoredBox(

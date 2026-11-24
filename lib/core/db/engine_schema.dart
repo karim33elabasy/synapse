@@ -209,6 +209,7 @@ const List<Table> engineTables = <Table>[
       Column.text(FlowTasksCols.outcomeNote),
       Column.text(FlowTasksCols.doneBy),
       Column.text(FlowTasksCols.doneAt),
+      Column.text(FlowTasksCols.flowId),
       ..._stamps,
     ],
     trackMetadata: true,

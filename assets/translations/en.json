@@ -4691,7 +4691,9 @@
       "att_confirm_number": "A number was typed in the chat. Say whether it is this person's.",
       "att_window_closing": "Our message has no answer and free messages end soon. Follow up now.",
       "att_update_number": "Messages do not reach this number. Ask for a new number and change it on the profile.",
-      "att_send_by_hand": "Open WhatsApp on this PC, send the message, then say it was sent."
+      "att_send_by_hand": "Open WhatsApp on this PC, send the message, then say it was sent.",
+      "att_flow_call": "Phone the person, then press \"Call done…\" and choose what came of it. The flow continues from your answer.",
+      "att_check_rating": "Open the conversation and read it: the AI was not sure how ready this person is."
     },
     "close": {
       "waiting_title": "{} patients are still waiting",
@@ -7247,6 +7249,56 @@
       "tl_entered": "Entered the flow \"{}\"",
       "tl_ended": "Left the flow \"{}\": {}",
       "condition_number_help": "A whole number, e.g. 2 visits or 30 days."
+    },
+    "desk": {
+      "flow_call": "Call {} about {} ({})",
+      "flow_call_plain": "Call {} ({})",
+      "from_flow": "From the flow: {}",
+      "check_rating": "Check the rating of {}'s conversation (low confidence)",
+      "flow_call_guide": "Call {}: a flow asked for it"
+    },
+    "inbox": {
+      "flow_chip": "In: {} · step {}",
+      "flow_chip_tip": "This person is inside an automatic flow. Stop takes them out of it; messages already sent stay."
+    },
+    "settings": {
+      "title": "Messaging rules",
+      "desc": "When automatic messages may go, how many, and the test numbers",
+      "help": "These rules apply to every automatic message of the clinic. Messages written in the Inbox by a person are not limited by them.",
+      "quiet_from": "Quiet hours start",
+      "quiet_from_help": "No automatic message leaves after this time. A message due then waits until quiet hours end.",
+      "quiet_to": "Quiet hours end",
+      "quiet_to_help": "Messages that waited go from this time, still within their 24 hours.",
+      "quiet_missing": "Give both times, or neither",
+      "weekly": "Weekly limit per number",
+      "weekly_help": "At most this many automatic messages reach one number in any 7 days. A message over the limit waits.",
+      "marketing": "Of them, marketing at most",
+      "marketing_help": "Marketing messages (offers, invitations to come back) count in the weekly limit too. This cannot be more than the weekly limit.",
+      "limit_invalid": "A whole number from 0 to 50; marketing no more than the weekly limit",
+      "cap": "Daily spending cap",
+      "cap_value": "USD {} a day, set by the Synapse team",
+      "cap_help": "Paid WhatsApp messages wait for the next day when the clinic reaches this amount; free ones still go. Only the Synapse team changes it.",
+      "spent": "Spent today USD {} · this month USD {} (estimate)",
+      "test_numbers": "Test numbers",
+      "test_numbers_help": "Up to five WhatsApp numbers in international form, separated by commas, like +201001234567. \"Test on my number\" sends only to these.",
+      "test_numbers_invalid": "Write up to five numbers like +201001234567, separated by commas",
+      "stop_all": "Stop all automatic messages",
+      "stop_all_desc": "No automatic message leaves the clinic until this is turned back. People stay in their flows and continue then.",
+      "stop_all_help": "For an emergency, like a wrong message going out. The reason is kept in the clinic's history.",
+      "stop_reason_title": "Why stop all automatic messages?",
+      "stop_reason": "Reason",
+      "stopped": "Automatic messages are stopped",
+      "resumed": "Automatic messages are back on",
+      "resume_confirm": "Automatic messages start going again, within the quiet hours and limits.",
+      "stopped_because": "Stopped: {}",
+      "rate_now": "Rate now limit",
+      "rate_now_value": "{} a day for the clinic, set by the Synapse team",
+      "rate_now_help": "How many times a day the clinic may ask the AI to rate the waiting conversations at once.",
+      "saved": "Messaging rules saved",
+      "fix_first": "Fix the fields marked in red first",
+      "no_changes": "Nothing changed yet",
+      "not_ready": "The clinic's messaging rules have not reached this PC yet. Connect it to the internet once.",
+      "read_only": "Only the clinic owner and the Synapse team change these rules."
     }
   }
 }

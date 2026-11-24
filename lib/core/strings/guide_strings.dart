@@ -177,4 +177,6 @@ abstract class GuideStrings {
   static const String hintAttWindowClosing = 'guide.hints.att_window_closing';
   static const String hintAttUpdateNumber = 'guide.hints.att_update_number';
   static const String hintAttSendByHand = 'guide.hints.att_send_by_hand';
+  static const String hintAttFlowCall = 'guide.hints.att_flow_call';
+  static const String hintAttCheckRating = 'guide.hints.att_check_rating';
 }

@@ -1,9 +1,10 @@
 -- specs/017 server contract, tests (few, by the owner's instruction): 1 rules, 2 runs, 3 guards, 4 AI (columns and
--- settings of M1; extended by T053 with M6), 5 isolation. Written against M1-M3; T041 and T053 extend it.
+-- settings of M1; extended by T053 with M6), 5 isolation. Written against M1-M3; T027 extends group 3 (fallbacks,
+-- Meta's codes, replies; needs 20261220100370_engine_safety), T041 and T053 extend it.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). The coach cases of group 3 are the same as
 -- test/features/automation/flow_checks_test.dart (constitution IV).
 begin;
-select plan(58);
+select plan(71);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -365,6 +366,82 @@ select pg_temp.flow('c_loop', 'sales', 5, jsonb_build_array(
   jsonb_build_object('step_key', 'e1', 'kind', 'end')), 'appointment_booked', false);
 select ok(exists (select 1 from public.check_flow((select draft_version_id from public.flows where id = pg_temp.v('f_c_loop'))) c
                    where c.code = 'loop' and c.severity = 'block'), '3.24 a circle with no wait blocks');
+
+-- Fallbacks and Meta's error codes (T027, research R7; migration 20261220100370_engine_safety).
+select pg_temp.flow('g_sms', 'care', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'sms', 'fallback1', 'call_task',
+                     'template_id', pg_temp.v('t_remind'), 'task_title_en', 'Call', 'next_key', 'e1'),
+  jsonb_build_object('step_key', 'e1', 'kind', 'end')), 'appointment_booked');
+select pg_temp.person('f1', '+201000017201');
+select public.engine_enter(pg_temp.v('f_g_sms'), pg_temp.v('f1'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select is((select string_agg(method || ':' || state, ',' order by attempt) from public.flow_sends where run_id = (pg_temp.run('g_sms', 'f1')).id),
+  'sms:fell_back,call_task:task_open', '3.25 SMS is not ready: the send falls through to its call task');
+select is((select flow_id from public.flow_tasks where run_id = (pg_temp.run('g_sms', 'f1')).id), pg_temp.v('f_g_sms'),
+  '3.26 the call task names its flow');
+select is((select flow_id from public.messages where sent_via = 'manual' and run_id = (pg_temp.run('g_fb', 'd6')).id), pg_temp.v('f_g_fb'),
+  '3.27 the manual send names its flow');
+select pg_temp.person('f2', '+201000017202');
+select public.engine_enter(pg_temp.v('f_g_mkt'), pg_temp.v('f2'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select is((public.engine_send_result((pg_temp.send_of('g_mkt', 'f2')).id, null, 'meta_131049', null)) ->> 'result', 'skipped',
+  '3.28 131049 with no fallback: skipped, not failed');
+select ok((select state || ':' || reason from pg_temp.send_of('g_mkt', 'f2')) = 'skipped:marketing_limit'
+          and (select marketing_held_until > now() + interval '23 hours' from public.channel_identities where contact_id = pg_temp.v('f2')),
+  '3.29 marketing to that person is held for 24 hours');
+select pg_temp.person('f3', '+201000017203');
+select public.engine_enter(pg_temp.v('f_g_mkt'), pg_temp.v('f3'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select public.engine_send_result((pg_temp.send_of('g_mkt', 'f3')).id, null, 'meta_131050', null);
+select is((select state || ':' || reason from pg_temp.send_of('g_mkt', 'f3'))
+          || '/' || (select permission_source from public.channel_identities where contact_id = pg_temp.v('f3')),
+  'skipped:meta_opt_out/meta_opt_out', '3.30 131050 stops marketing to that number only');
+select pg_temp.template('sess', null, 'approved', 'session');
+select pg_temp.flow('g_sess', 'care', 5, jsonb_build_array(
+  jsonb_build_object('step_key', 'm1', 'kind', 'message', 'method', 'wa_auto', 'template_id', pg_temp.v('t_remind'),
+                     'session_template_id', pg_temp.v('t_sess'), 'next_key', 'e1'),
+  jsonb_build_object('step_key', 'e1', 'kind', 'end')), 'appointment_booked');
+select pg_temp.person('f4', '+201000017204');
+update public.conversations set window_ends_at = now() + interval '2 hours' where contact_id = pg_temp.v('f4');
+select public.engine_enter(pg_temp.v('f_g_sess'), pg_temp.v('f4'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+select is((select template_id from pg_temp.send_of('g_sess', 'f4')), pg_temp.v('t_sess'),
+  '3.31 inside the window the conversation message is chosen');
+select is((public.engine_send_result((pg_temp.send_of('g_sess', 'f4')).id, null, 'meta_131047', null)) ->> 'result', 'retry',
+  '3.32 131047: the window closed at Meta, the send goes again');
+select is((public.engine_send_check((pg_temp.send_of('g_sess', 'f4')).id, 'send')) ->> 'template_id', pg_temp.v('t_remind')::text,
+  '3.33 as the step''s template');
+select pg_temp.person('f5', '+201000017205');
+select pg_temp.person('f6', '+201000017206');
+select public.engine_enter(pg_temp.v('f_g_util'), pg_temp.v(x), 'member', null, '{}'::jsonb, false) from unnest(array['f5', 'f6']) x;
+select pg_temp.tick();
+select public.engine_send_result((pg_temp.send_of('g_util', x)).id, null, 'meta_132001', null) from unnest(array['f5', 'f6']) x;
+select is((select status_reason from public.message_templates where id = pg_temp.v('t_remind'))
+          || '/' || (select count(*) from public.platform_audit where org_id = pg_temp.org() and action = 'template_error'),
+  'meta_132001/1', '3.34 132xxx marks the template and tells the Synapse team once a day');
+update public.message_templates set status_reason = null where id = pg_temp.v('t_remind');
+-- Replies (decision 4): any button is a button; "talk to someone" and free text hand over; "stop" reaches its rules.
+select pg_temp.person('f7', '+201000017207');
+select public.engine_enter(pg_temp.v('f_g_util'), pg_temp.v('f7'), 'member', null, '{}'::jsonb, false);
+select pg_temp.tick();
+create function pg_temp.reply(p_person text, p_body text, p_payload text) returns void language sql as $$
+  insert into public.messages (id, org_id, conversation_id, direction, kind, body, sent_via, state, occurred_at, reply_payload)
+  select gen_random_uuid(), pg_temp.org(), cv.id, 'in', case when p_payload is null then 'text' else 'button' end, p_body,
+         'api', 'received', clock_timestamp(), p_payload
+    from public.conversations cv where cv.contact_id = pg_temp.v(p_person);
+  select public.engine_on_reply(m.conversation_id, m.id) from public.messages m
+    join public.conversations cv on cv.id = m.conversation_id
+   where cv.contact_id = pg_temp.v(p_person) and m.direction = 'in' order by m.occurred_at desc limit 1;
+$$;
+select pg_temp.reply('f7', 'Book', 'msg:' || gen_random_uuid() || ':book');
+select isnt((select status from pg_temp.run('g_util', 'f7')), 'handed_over', '3.35 an Inbox button is a button: no hand-over');
+select pg_temp.reply('f7', 'Talk to someone', 'msg:' || gen_random_uuid() || ':talk_to_someone');
+select is((select status || '/' || end_reason from pg_temp.run('g_util', 'f7')), 'handed_over/talk_to_someone',
+  '3.36 "talk to someone" hands the person to reception');
+select pg_temp.rule('on_stop', 'stop', 5, jsonb_build_array(jsonb_build_object('type', 'tag', 'tag_id', pg_temp.v('tag_t5'))));
+select pg_temp.reply('f7', 'STOP', null);
+select ok(exists (select 1 from public.engine_queue q where q.org_id = pg_temp.org() and q.contact_id = pg_temp.v('f7')
+                    and q.event_key = 'stop'), '3.37 a "stop" reply reaches the rules that listen to it');
 
 -- (4) AI (M1 only; T053 adds selection, claims and checks).
 select is((select enabled from public.ai_settings where id = 1), false, '4.1 AI rating is off until trial T5 passes');

@@ -117,6 +117,9 @@ abstract class AppRoutes {
   static const String tagsSettings = '/settings/tags';
   static const String temperatureSettings = '/settings/temperature';
 
+  /// Settings › Messaging rules (specs/017 T031): quiet hours, weekly limits, test numbers, the emergency stop.
+  static const String messagingRules = '/settings/messaging-rules';
+
   /// Staff tasks and daily routines (tasks.manage).
   static const String tasks = '/tasks';
   static const String syncAttention = '/sync/attention';

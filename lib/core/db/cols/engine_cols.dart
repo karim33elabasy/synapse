@@ -155,6 +155,9 @@ abstract class FlowTasksCols {
   static const String outcomeNote = 'outcome_note';
   static const String doneBy = 'done_by';
   static const String doneAt = 'done_at';
+
+  /// The flow that asked for the task (filled by the server from the run).
+  static const String flowId = 'flow_id';
 }
 
 /// One person inside one flow version (downloaded for `automation.view`; written by the server only).

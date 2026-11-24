@@ -5884,3 +5884,49 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.flows.tl_entered` | دخل الـ flow "{}" | Entered the flow "{}" |
 | `automation.flows.tl_ended` | خرج من الـ flow "{}": {} | Left the flow "{}": {} |
 | `automation.flows.condition_number_help` | رقم صحيح، مثلًا 2 زيارة أو 30 يوم. | A whole number, e.g. 2 visits or 30 days. |
+| `automation.desk.flow_call` | اتصلي بـ {} بخصوص {} ({}) | Call {} about {} ({}) |
+| `automation.desk.flow_call_plain` | اتصلي بـ {} ({}) | Call {} ({}) |
+| `automation.desk.from_flow` | من الفلو: {} | From the flow: {} |
+| `automation.desk.check_rating` | راجعي تقييم محادثة {} (الثقة قليلة) | Check the rating of {}'s conversation (low confidence) |
+| `automation.inbox.flow_chip` | في: {} · خطوة {} | In: {} · step {} |
+| `automation.inbox.flow_chip_tip` | الشخص ده جوه فلو تلقائي. «إيقاف» بيطلّعه منه، والرسايل اللي اتبعتت بتفضل. | This person is inside an automatic flow. Stop takes them out of it; messages already sent stay. |
+| `automation.settings.title` | قواعد الرسايل | Messaging rules |
+| `automation.settings.desc` | إمتى الرسايل التلقائية تتبعت، وكام رسالة، وأرقام التجربة | When automatic messages may go, how many, and the test numbers |
+| `automation.settings.help` | القواعد دي بتنطبق على كل رسالة تلقائية للعيادة. الرسايل اللي حد بيكتبها من صندوق الرسايل مش بتتقيد بيها. | These rules apply to every automatic message of the clinic. Messages written in the Inbox by a person are not limited by them. |
+| `automation.settings.quiet_from` | بداية ساعات الهدوء | Quiet hours start |
+| `automation.settings.quiet_from_help` | مفيش رسالة تلقائية بتطلع بعد الوقت ده. الرسالة اللي ميعادها جه بتستنى لحد ما ساعات الهدوء تخلص. | No automatic message leaves after this time. A message due then waits until quiet hours end. |
+| `automation.settings.quiet_to` | نهاية ساعات الهدوء | Quiet hours end |
+| `automation.settings.quiet_to_help` | الرسايل اللي استنت بتتبعت من الوقت ده، وبرضه جوه الـ 24 ساعة بتوعها. | Messages that waited go from this time, still within their 24 hours. |
+| `automation.settings.quiet_missing` | اكتبي الوقتين أو سيبيهم فاضيين | Give both times, or neither |
+| `automation.settings.weekly` | الحد الأسبوعي لكل رقم | Weekly limit per number |
+| `automation.settings.weekly_help` | أقصى عدد رسايل تلقائية توصل لرقم واحد في أي 7 أيام. الرسالة اللي فوق الحد بتستنى. | At most this many automatic messages reach one number in any 7 days. A message over the limit waits. |
+| `automation.settings.marketing` | منهم تسويق بحد أقصى | Of them, marketing at most |
+| `automation.settings.marketing_help` | رسايل التسويق (العروض ودعوات الرجوع) بتتحسب في الحد الأسبوعي برضه. الرقم ده ماينفعش يكون أكبر من الحد الأسبوعي. | Marketing messages (offers, invitations to come back) count in the weekly limit too. This cannot be more than the weekly limit. |
+| `automation.settings.limit_invalid` | رقم صحيح من 0 لـ 50، والتسويق مش أكتر من الحد الأسبوعي | A whole number from 0 to 50; marketing no more than the weekly limit |
+| `automation.settings.cap` | الحد اليومي للصرف | Daily spending cap |
+| `automation.settings.cap_value` | {} دولار في اليوم، بيحدده فريق Synapse | USD {} a day, set by the Synapse team |
+| `automation.settings.cap_help` | رسايل واتساب المدفوعة بتستنى لليوم اللي بعده لما العيادة توصل للمبلغ ده، والمجانية بتفضل تتبعت. فريق Synapse بس اللي بيغيره. | Paid WhatsApp messages wait for the next day when the clinic reaches this amount; free ones still go. Only the Synapse team changes it. |
+| `automation.settings.spent` | اتصرف النهارده {} دولار · الشهر ده {} دولار (تقديري) | Spent today USD {} · this month USD {} (estimate) |
+| `automation.settings.test_numbers` | أرقام التجربة | Test numbers |
+| `automation.settings.test_numbers_help` | لحد 5 أرقام واتساب بالصيغة الدولية، بينهم فاصلة، زي +201001234567. «جرّب على رقمي» بيبعت ليهم بس. | Up to five WhatsApp numbers in international form, separated by commas, like +201001234567. "Test on my number" sends only to these. |
+| `automation.settings.test_numbers_invalid` | اكتبي لحد 5 أرقام زي +201001234567، بينهم فاصلة | Write up to five numbers like +201001234567, separated by commas |
+| `automation.settings.stop_all` | وقف كل الرسايل التلقائية | Stop all automatic messages |
+| `automation.settings.stop_all_desc` | مفيش رسالة تلقائية هتطلع من العيادة لحد ما ده يترجع. الناس بتفضل في الفلوهات بتاعتها وتكمل بعدها. | No automatic message leaves the clinic until this is turned back. People stay in their flows and continue then. |
+| `automation.settings.stop_all_help` | للطوارئ، زي رسالة غلط بتطلع. السبب بيتحفظ في سجل العيادة. | For an emergency, like a wrong message going out. The reason is kept in the clinic's history. |
+| `automation.settings.stop_reason_title` | ليه هتوقفي كل الرسايل التلقائية؟ | Why stop all automatic messages? |
+| `automation.settings.stop_reason` | السبب | Reason |
+| `automation.settings.stopped` | الرسايل التلقائية واقفة | Automatic messages are stopped |
+| `automation.settings.resumed` | الرسايل التلقائية رجعت تشتغل | Automatic messages are back on |
+| `automation.settings.resume_confirm` | الرسايل التلقائية هترجع تتبعت، في حدود ساعات الهدوء والحدود. | Automatic messages start going again, within the quiet hours and limits. |
+| `automation.settings.stopped_because` | واقفة: {} | Stopped: {} |
+| `automation.settings.rate_now` | حد «قيّم دلوقتي» | Rate now limit |
+| `automation.settings.rate_now_value` | {} مرة في اليوم للعيادة، بيحدده فريق Synapse | {} a day for the clinic, set by the Synapse team |
+| `automation.settings.rate_now_help` | كام مرة في اليوم العيادة تقدر تطلب من الذكاء الاصطناعي يقيّم المحادثات المستنية على طول. | How many times a day the clinic may ask the AI to rate the waiting conversations at once. |
+| `automation.settings.saved` | قواعد الرسايل اتحفظت | Messaging rules saved |
+| `automation.settings.fix_first` | صلّحي الخانات اللي باللون الأحمر الأول | Fix the fields marked in red first |
+| `automation.settings.no_changes` | مفيش تغيير لسه | Nothing changed yet |
+| `automation.settings.not_ready` | قواعد الرسايل بتاعة العيادة لسه موصلتش للجهاز ده. وصّليه بالإنترنت مرة. | The clinic's messaging rules have not reached this PC yet. Connect it to the internet once. |
+| `automation.settings.read_only` | صاحب العيادة وفريق Synapse بس اللي بيغيروا القواعد دي. | Only the clinic owner and the Synapse team change these rules. |
+| `automation.desk.flow_call_guide` | اتصلي بـ {}: الفلو طالب كده | Call {}: a flow asked for it |
+| `guide.hints.att_flow_call` | كلّمي الشخص، وبعدين دوسي «المكالمة خلصت…» واختاري النتيجة. الفلو بيكمل على حسب إجابتك. | Phone the person, then press "Call done…" and choose what came of it. The flow continues from your answer. |
+| `guide.hints.att_check_rating` | افتحي المحادثة واقريها: الذكاء الاصطناعي مكانش متأكد الشخص ده جاهز قد إيه. | Open the conversation and read it: the AI was not sure how ready this person is. |

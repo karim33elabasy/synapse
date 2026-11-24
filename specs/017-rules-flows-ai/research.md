@@ -249,6 +249,15 @@ testing on a number and Rate now need the internet (sending or calling Meta and 
 
 To be filled by the trials of the quickstart (T1–T5).
 
+- **T2 (instant path, R6) — provisional decision, trial not run (2026-11-24, T029).** No timing could be measured
+  in the build session, so the path decided in R6 is used as written: `wa-webhook` answers Meta 200 first, then,
+  only when `wa_ingest` returns `engine_due` with the clinic's `org_id`, runs `runClinic` of
+  `_shared/engine_send.ts` (`engine_run_clinic(org)`, then that clinic's due `wa_auto` sends) inside
+  `EdgeRuntime.waitUntil`, with a 60 s budget; any error there is swallowed and the minute tick
+  (`growth_tick` → `flow-send`) remains the safety net. Deployed as `wa-webhook` version 2. **Still to do (T002):**
+  20 messages from a phone, record the time from the person's message to the clinic's answer here; if background
+  work is cut short on the free plan, switch to the R6 fallback (one call to `flow-send` with `{ "org_id" }`).
+
 ## Sources
 
 - Meta: [templates](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview),

@@ -3,10 +3,31 @@
 // POST checks X-Hub-Signature-256 (HMAC-SHA256 of the raw bytes with the clinic's app secret) and hands the
 // notice to the database function wa_ingest, which does all the work. It answers 200 for every signed notice,
 // so Meta never retries what was already stored. Deployed with --no-verify-jwt (Meta sends no JWT).
-import { createClient } from "npm:@supabase/supabase-js@2";
+// The instant path (specs/017 research R6, T029): when wa_ingest says the clinic's engine has work due now (a rule
+// listens to what arrived, or a run waits for this reply), the clinic's queue and runs are processed and its due
+// automatic messages sent after Meta has its 200, in EdgeRuntime.waitUntil. Nothing there can change the answer.
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { runClinic } from "../_shared/engine_send.ts";
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const KEY = /^[0-9a-f]{36}$/;
+/** Background work stays well inside the function's wall clock (150 s on the free plan) after the answer. */
+const INSTANT_BUDGET_MS = 60_000;
+
+type Ingest = { org_id?: string | null; engine_due?: boolean | null };
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
+
+/** Runs [org]'s engine after the response; any failure is swallowed (the minute tick picks the work up). */
+function afterAnswer(admin: SupabaseClient, ingest: Ingest | null) {
+  const org = ingest?.engine_due === true ? ingest.org_id : null;
+  if (!org) return;
+  const work = runClinic(admin, org, INSTANT_BUDGET_MS).catch(() => undefined);
+  try {
+    if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(work);
+  } catch (_) {
+    // No background runtime: the work still runs while the isolate lives; the tick is the safety net.
+  }
+}
 
 type Connection = { connection_id: string; org_id: string; app_secret: string; verify_token: string };
 
@@ -72,7 +93,12 @@ Deno.serve(async (req: Request) => {
       return new Response("ok", { status: 200 });
     }
     // wa_ingest stores, deduplicates and logs; whatever it answers, Meta gets 200.
-    await admin.rpc("wa_ingest", { p_connection: conn.connection_id, p_body: body });
+    const { data: ingest } = await admin.rpc("wa_ingest", { p_connection: conn.connection_id, p_body: body });
+    try {
+      afterAnswer(admin, ingest as Ingest | null);
+    } catch (_) {
+      // The instant path never changes Meta's answer.
+    }
     return new Response("ok", { status: 200 });
   } catch (_) {
     return new Response("error", { status: 500 });

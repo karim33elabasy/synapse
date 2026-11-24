@@ -125,6 +125,9 @@ abstract class MessagesCols {
   static const String billable = 'billable';
   static const String costUsdMicro = 'cost_usd_micro';
   static const String costConfirmed = 'cost_confirmed';
+
+  /// The flow of an engine message (filled by the server from the run), for the lines that name it.
+  static const String flowId = 'flow_id';
 }
 
 abstract class OpportunitiesCols {

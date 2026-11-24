@@ -11,6 +11,7 @@ import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
@@ -22,9 +23,11 @@ import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_actions.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/journeys_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_flows_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/widgets/journeys_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/link_lead_dialog.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_flow_chips.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 
 /// The Inbox (`/inbox`, `/inbox/:conversationId`, specs/016 US1), behind the `inbox` switch. Part of
@@ -49,6 +52,8 @@ List<RouteBase> inboxRoutes({
       canTag: !lock || can(c, Permission.tagsManage) || can(c, Permission.patientsEdit),
       canEditPerson: !lock || can(c, Permission.patientsEdit),
       canRegister: !lock || can(c, Permission.patientsCreate),
+      canViewFlows: !lock || can(c, Permission.automationView),
+      canStopFlows: !lock || can(c, Permission.automationManage) || can(c, Permission.patientsEdit),
     );
     final bool canSettings = !lock || can(c, Permission.settingsClinic);
     final ValueListenable<AppConfig> config = getIt.isRegistered<AppConfigWatcher>()
@@ -76,6 +81,8 @@ InboxFactory inboxFactory({
   required bool canTag,
   required bool canEditPerson,
   bool canRegister = false,
+  bool canViewFlows = false,
+  bool canStopFlows = false,
 }) {
   // Leads become patients through the patients' own sheet and link (specs/016 US2).
   final PatientsFactory patients = AppRouter.patientsFactory();
@@ -128,6 +135,24 @@ InboxFactory inboxFactory({
         ? null
         : (String contactId) =>
               PersonJourneys(contactId: contactId, canEdit: canEditPerson, create: journeys),
+    // specs/017 T032: "In: 72-hour race · step 3" with Stop, from the person's runs.
+    flows: !getIt.isRegistered<WatchPersonFlowsUsecase>()
+        ? null
+        : (String contactId, String name) => PersonFlowChips(
+            key: ValueKey<String>('inbox_flows_$contactId'),
+            personName: name,
+            create: () => PatientFlowsCubit(
+              contactId: contactId,
+              canView: canViewFlows,
+              canEnter: false,
+              canStop: canStopFlows,
+              watchPersonFlowsUsecase: getIt(),
+              watchOnlineUsecase: getIt(),
+              activeFlowsUsecase: getIt(),
+              enterFlowUsecase: getIt(),
+              stopFlowRunUsecase: getIt(),
+            ),
+          ),
     createList: () => InboxListCubit(
       clock: clock,
       watchConversationsUsecase: getIt(),

@@ -45,6 +45,7 @@ class DutiesRepositoryImpl with RepoExecutor implements DutiesRepository {
           outcome: params.outcome.value,
           note: params.note,
           conversationId: params.conversationId,
+          flowTaskId: params.flowTaskId,
         );
         return unit;
       });

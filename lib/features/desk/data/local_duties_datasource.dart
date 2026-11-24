@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -105,6 +106,8 @@ class LocalDutiesDatasource {
             unreachable: latest['unreach']!,
             manual: latest['manual']!,
             limit: latest['limit']!,
+            flowCalls: latest['flowcalls']!,
+            ratingChecks: latest['ratings']!,
           ),
         ),
       );
@@ -161,6 +164,9 @@ class LocalDutiesDatasource {
       listen('unreach', MessageDutiesSql.unreachable, const <Object?>[]);
       listen('manual', MessageDutiesSql.manual, const <Object?>[]);
       listen('limit', MessageDutiesSql.replyLimit, const <Object?>[]);
+      // specs/017: the flows' calls and the ratings to check.
+      listen('flowcalls', MessageDutiesSql.flowCalls, const <Object?>[]);
+      listen('ratings', MessageDutiesSql.ratingChecks, const <Object?>[]);
     };
     out.onCancel = () async {
       for (final StreamSubscription<List<DbRow>> s in subs.values) {
@@ -184,6 +190,8 @@ class LocalDutiesDatasource {
     'unreach',
     'manual',
     'limit',
+    'flowcalls',
+    'ratings',
   };
 
   /// A time from SQLite (`datetime()` text is UTC without a zone) or an ISO stamp, as UTC.
@@ -205,6 +213,8 @@ class LocalDutiesDatasource {
     required List<DbRow> unreachable,
     required List<DbRow> manual,
     required List<DbRow> limit,
+    List<DbRow> flowCalls = const <DbRow>[],
+    List<DbRow> ratingChecks = const <DbRow>[],
   }) => MessageDuties(
     replyLimitMinutes: limit.isEmpty
         ? kDefaultReplyLimitMinutes
@@ -253,7 +263,32 @@ class LocalDutiesDatasource {
             phone: (r['phone'] as String?) ?? '',
             text: (r['body'] as String?) ?? '',
             createdAt: utc(r['occurred_at']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+            flow: BothNames.of(r['flow_en'] as String?, r['flow_ar'] as String?),
           ),
+    ],
+    flowCalls: <FlowCallDuty>[
+      for (final DbRow r in flowCalls)
+        FlowCallDuty(
+          taskId: r['id']! as String,
+          contactId: r['contact_id']! as String,
+          name: (r['full_name'] as String?) ?? '',
+          phone: r['phone'] as String?,
+          dueAt: utc(r['due_at']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          topic: BothNames.of(r['title_en'] as String?, r['title_ar'] as String?),
+          note: r['note'] as String?,
+          roleId: r['role_id'] as String?,
+          flow: BothNames.of(r['flow_en'] as String?, r['flow_ar'] as String?),
+        ),
+    ],
+    ratingChecks: <RatingCheckDuty>[
+      for (final DbRow r in ratingChecks)
+        RatingCheckDuty(
+          conversationId: r['id']! as String,
+          who: ((r['full_name'] as String?) ?? '').trim().isEmpty
+              ? (r['address'] as String?) ?? ''
+              : r['full_name']! as String,
+          ratedAt: utc(r['rating_at']),
+        ),
     ],
   );
 
@@ -277,16 +312,29 @@ class LocalDutiesDatasource {
     });
   });
 
-  /// Keeps what came of a message task as an event on the person (insert-only, uploaded with the
-  /// other history rows): the person's timeline shows it and the hot-lead line leaves.
+  /// Keeps what came of a message task. A flow's call ([flowTaskId], specs/017) writes the task's
+  /// outcome, which uploads through `merge_row`; the server then moves the flow on (`engine_task_outcome`)
+  /// and records the event itself. Any other line keeps an event on the person (insert-only, uploaded with
+  /// the other history rows): the person's timeline shows it and the hot-lead line leaves.
   Future<void> recordMessageOutcome({
     required String contactId,
     required String task,
     required String outcome,
     String? note,
     String? conversationId,
+    String? flowTaskId,
   }) => db.writeTransaction((DbTransaction tx) async {
     final String n = (note ?? '').trim();
+    if (flowTaskId != null) {
+      await tx.update(Tables.flowTasks, flowTaskId, <String, Object?>{
+        FlowTasksCols.status: 'done',
+        FlowTasksCols.outcome: outcome,
+        FlowTasksCols.outcomeNote: n.isEmpty ? null : n,
+        FlowTasksCols.doneBy: identity.memberId,
+        FlowTasksCols.doneAt: clock.now().toUtc().toIso8601String(),
+      });
+      return;
+    }
     await tx.insertEvent(
       contactId: contactId,
       typeKey: EventKeys.messageTaskOutcome,

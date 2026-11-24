@@ -768,6 +768,52 @@
    ]
   },
   {
+   "key": "att_flow_call",
+   "trigger": "attention:flow_call",
+   "subject": "item",
+   "title": "automation.desk.flow_call_guide",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "automation.desk.flow_call_guide",
+     "args": [
+      "patient"
+     ],
+     "hint": "guide.hints.att_flow_call",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ],
+   "title_args": [
+    "patient"
+   ]
+  },
+  {
+   "key": "att_check_rating",
+   "trigger": "attention:check_rating",
+   "subject": "item",
+   "title": "automation.desk.check_rating",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "automation.desk.check_rating",
+     "args": [
+      "patient"
+     ],
+     "hint": "guide.hints.att_check_rating",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ],
+   "title_args": [
+    "patient"
+   ]
+  },
+  {
    "key": "att_task",
    "trigger": "attention:task",
    "subject": "item",

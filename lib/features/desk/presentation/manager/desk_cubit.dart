@@ -764,6 +764,7 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.confirmNumber:
       case DoNowAction.openProfile:
       case DoNowAction.sendByHand:
+      case DoNowAction.flowCallDone:
         return item;
     }
   }
@@ -774,10 +775,16 @@ class DeskCubit extends Cubit<DeskState> {
 
   /// The conversation a line opens: its own, or a hot lead's latest.
   String? conversationOf(DoNowItem item) => switch (item.kind) {
-    DoNowKind.reply || DoNowKind.windowClosing || DoNowKind.confirmNumber => item.subjectId,
+    DoNowKind.reply ||
+    DoNowKind.windowClosing ||
+    DoNowKind.confirmNumber ||
+    DoNowKind.checkRating => item.subjectId,
     DoNowKind.hotLead => _messages.hotLead(item.subjectId)?.conversationId,
     _ => null,
   };
+
+  /// The person of a flow's call (specs/017), for **Open profile**.
+  String? flowCallContact(DoNowItem item) => _messages.flowCall(item.subjectId)?.contactId;
 
   /// The manual message of a "Send by hand" line.
   ManualDuty? manualOf(DoNowItem item) => _messages.manualMessage(item.subjectId);
@@ -796,7 +803,11 @@ class DeskCubit extends Cubit<DeskState> {
     if (a == null) {
       return (recorded: false, effect: null);
     }
-    final String contactId = item.subjectId;
+    // A flow's call (specs/017) is about its task: the person is the task's.
+    final bool flowCall = item.kind == DoNowKind.flowCall;
+    final String contactId = flowCall
+        ? (_messages.flowCall(item.subjectId)?.contactId ?? '')
+        : item.subjectId;
     final Either<Failure, Unit> kept = await a.recordOutcome(
       params: MessageOutcomeParams(
         contactId: contactId,
@@ -804,6 +815,7 @@ class DeskCubit extends Cubit<DeskState> {
         outcome: outcome,
         note: note,
         conversationId: conversationOf(item),
+        flowTaskId: flowCall ? item.subjectId : null,
       ),
     );
     if (kept.isLeft()) {

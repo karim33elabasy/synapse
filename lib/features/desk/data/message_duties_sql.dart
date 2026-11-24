@@ -1,5 +1,6 @@
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
@@ -69,19 +70,48 @@ abstract final class MessageDutiesSql {
       'AND p.$_del IS NULL AND p.${ContactsCols.mergedIntoId} IS NULL AND $_messageable '
       'GROUP BY p.$_id';
 
-  /// Messages to send by hand, oldest first.
+  /// Messages to send by hand, oldest first, with the flow that asked for one (specs/017).
   static const String manual =
       'SELECT m.$_id AS id, COALESCE(m.${MessagesCols.contactId}, c.${ConversationsCols.contactId}) '
       'AS contact_id, p.${ContactsCols.fullName} AS full_name, '
       'COALESCE(i.${ChannelIdentitiesCols.address}, p.${ContactsCols.phoneE164}) AS phone, '
-      'm.${MessagesCols.body} AS body, m.${MessagesCols.occurredAt} AS occurred_at '
+      'm.${MessagesCols.body} AS body, m.${MessagesCols.occurredAt} AS occurred_at, '
+      'f.${FlowsCols.nameEn} AS flow_en, f.${FlowsCols.nameAr} AS flow_ar '
       'FROM ${Tables.messages} m '
       'LEFT JOIN ${Tables.conversations} c ON c.$_id = m.${MessagesCols.conversationId} '
       'LEFT JOIN ${Tables.channelIdentities} i ON i.$_id = c.${ConversationsCols.identityId} '
       'LEFT JOIN ${Tables.contacts} p '
       'ON p.$_id = COALESCE(m.${MessagesCols.contactId}, c.${ConversationsCols.contactId}) '
+      'LEFT JOIN ${Tables.flows} f ON f.$_id = m.${MessagesCols.flowId} '
       "WHERE m.${MessagesCols.sentVia} = 'manual' AND m.${MessagesCols.state} = 'manual_pending' "
       'AND m.$_del IS NULL ORDER BY datetime(m.${MessagesCols.occurredAt})';
+
+  /// Open calls the flows asked for (specs/017 `flow_tasks`), oldest due first. Synced to every
+  /// member; the Desk shows them to who replies to messages (the outcome needs `inbox.reply`).
+  static const String flowCalls =
+      'SELECT t.$_id AS id, t.${FlowTasksCols.contactId} AS contact_id, '
+      'p.${ContactsCols.fullName} AS full_name, p.${ContactsCols.phoneE164} AS phone, '
+      't.${FlowTasksCols.titleEn} AS title_en, t.${FlowTasksCols.titleAr} AS title_ar, '
+      't.${FlowTasksCols.note} AS note, t.${FlowTasksCols.roleId} AS role_id, '
+      't.${FlowTasksCols.dueAt} AS due_at, f.${FlowsCols.nameEn} AS flow_en, '
+      'f.${FlowsCols.nameAr} AS flow_ar '
+      'FROM ${Tables.flowTasks} t '
+      'JOIN ${Tables.contacts} p ON p.$_id = t.${FlowTasksCols.contactId} '
+      'LEFT JOIN ${Tables.flows} f ON f.$_id = t.${FlowTasksCols.flowId} '
+      "WHERE t.$_del IS NULL AND t.${FlowTasksCols.status} = 'open' "
+      "AND t.${FlowTasksCols.kind} = 'call' AND p.$_del IS NULL "
+      'ORDER BY datetime(t.${FlowTasksCols.dueAt})';
+
+  /// Conversations the AI rated with low confidence that reception has not checked (specs/017).
+  static const String ratingChecks =
+      'SELECT c.$_id AS id, c.${ConversationsCols.ratingAt} AS rating_at, '
+      'p.${ContactsCols.fullName} AS full_name, i.${ChannelIdentitiesCols.address} AS address '
+      'FROM ${Tables.conversations} c '
+      'JOIN ${Tables.channelIdentities} i ON i.$_id = c.${ConversationsCols.identityId} '
+      'LEFT JOIN ${Tables.contacts} p ON p.$_id = c.${ConversationsCols.contactId} '
+      "WHERE c.$_del IS NULL AND c.${ConversationsCols.ratingSource} = 'ai' "
+      "AND c.${ConversationsCols.aiConfidence} = 'low' "
+      "AND COALESCE(c.${ConversationsCols.ratingChecked}, 0) NOT IN (1, '1', 'true')";
 
   /// The clinic's reply limit (minutes).
   static const String replyLimit =

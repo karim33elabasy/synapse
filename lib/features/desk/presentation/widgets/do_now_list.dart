@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
@@ -42,6 +43,8 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.windowClosing => InboxStrings.boardWindowClosing,
   DoNowKind.updateNumber => InboxStrings.boardUpdateNumber,
   DoNowKind.sendByHand => InboxStrings.boardSendByHand,
+  DoNowKind.flowCall => AutomationStrings.deskFlowCall,
+  DoNowKind.checkRating => AutomationStrings.deskCheckRating,
 };
 
 String doNowActionKey(DoNowAction a) => switch (a) {
@@ -61,7 +64,7 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.openApproval ||
   DoNowAction.openCash ||
   DoNowAction.openConversation => DeskStrings.deskActOpen,
-  DoNowAction.callDone => InboxStrings.boardCallDone,
+  DoNowAction.callDone || DoNowAction.flowCallDone => InboxStrings.boardCallDone,
   DoNowAction.confirmNumber => InboxStrings.boardYes,
   DoNowAction.openProfile => InboxStrings.personOpenProfile,
   DoNowAction.sendByHand => InboxStrings.manualOpenWhatsapp,
@@ -73,6 +76,7 @@ String? doNowAltKey(DoNowKind k) => switch (k) {
   DoNowKind.hotLead => DeskStrings.deskActOpen,
   DoNowKind.confirmNumber => InboxStrings.boardNo,
   DoNowKind.updateNumber => InboxStrings.whatsappNone,
+  DoNowKind.flowCall => InboxStrings.personOpenProfile,
   _ => null,
 };
 
@@ -241,7 +245,7 @@ class DoNowRow extends StatelessWidget {
 
   String? _money(DoNowItem i) => i.amount == null || fmt == null ? null : fmt!(i.amount!);
 
-  String _text(DoNowItem i) {
+  String _text(BuildContext context, DoNowItem i) {
     final String name = i.label ?? '';
     switch (i.kind) {
       case DoNowKind.toPay:
@@ -284,8 +288,18 @@ class DoNowRow extends StatelessWidget {
         ).tr(args: <String>[name, appWindowDuration(left.isNegative ? Duration.zero : left)]);
       case DoNowKind.confirmNumber:
         return doNowTextKey(i.kind).tr(args: <String>[i.detail ?? '', name]);
-      case DoNowKind.hotLead || DoNowKind.updateNumber || DoNowKind.sendByHand:
+      case DoNowKind.hotLead ||
+          DoNowKind.updateNumber ||
+          DoNowKind.sendByHand ||
+          DoNowKind.checkRating:
         return doNowTextKey(i.kind).tr(args: <String>[name]);
+      case DoNowKind.flowCall:
+        final String lang = context.locale.languageCode;
+        final String flow = i.flow?.inLang(lang) ?? '';
+        final String topic = i.topic?.inLang(lang) ?? '';
+        return topic.isEmpty
+            ? AutomationStrings.deskFlowCallPlain.tr(args: <String>[name, flow])
+            : doNowTextKey(i.kind).tr(args: <String>[name, topic, flow]);
       case DoNowKind.doctorReady ||
           DoNowKind.roomEmpty ||
           DoNowKind.completeOnArrival ||
@@ -312,8 +326,18 @@ class DoNowRow extends StatelessWidget {
           DoNowKind.reply ||
           DoNowKind.windowClosing:
         return null; // the line already says it all
-      case DoNowKind.updateNumber || DoNowKind.sendByHand:
+      case DoNowKind.updateNumber:
         return i.detail;
+      case DoNowKind.sendByHand:
+        // specs/017: a flow's fallback "by hand" names its flow.
+        final String flow = i.flow?.inLang(context.locale.languageCode) ?? '';
+        final List<String> parts = <String>[
+          if (flow.isNotEmpty) AutomationStrings.deskFromFlow.tr(args: <String>[flow]),
+          ?i.detail,
+        ];
+        return parts.isEmpty ? null : parts.join(' · ');
+      case DoNowKind.flowCall:
+        return <String>[?i.detail, deskAge(now, i.since)].join(' · ');
       case DoNowKind.finishRefund || DoNowKind.collectDifference:
         return <String>[
           DeskStrings.deskDoNowMoneyApproved.tr(),
@@ -353,6 +377,7 @@ class DoNowRow extends StatelessWidget {
         ].join(' · ');
       case DoNowKind.absenceCalls ||
           DoNowKind.hotLead ||
+          DoNowKind.checkRating ||
           DoNowKind.confirmNumber ||
           DoNowKind.doctorReady ||
           DoNowKind.roomEmpty ||
@@ -385,7 +410,7 @@ class DoNowRow extends StatelessWidget {
     );
     return DeskRow(
       key: ValueKey<String>(later ? 'do_now_later_${i.id}' : 'do_now_${i.id}'),
-      title: groupCount > 1 ? '${_text(i)} (+${groupCount - 1})' : _text(i),
+      title: groupCount > 1 ? '${_text(context, i)} (+${groupCount - 1})' : _text(context, i),
       subtitle: _subtitle(context, i),
       leading: i.kind == DoNowKind.task && i.overdue
           ? Icon(AppIcons.warning, size: AppSizes.iconDesktop, color: c.danger)

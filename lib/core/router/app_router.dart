@@ -191,6 +191,7 @@ import 'package:synapse/features/roles/presentation/role_editor_page.dart';
 import 'package:synapse/features/roles/presentation/roles_screen.dart';
 import 'package:synapse/features/room/presentation/manager/room_cubit.dart';
 import 'package:synapse/features/room/presentation/room_page.dart';
+import 'package:synapse/features/settings/domain/usecases/messaging_rules_usecases.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/approval_policy_screen.dart';
 import 'package:synapse/features/settings/presentation/booking_policies/booking_policies_screen.dart';
@@ -879,6 +880,12 @@ abstract class AppRouter {
                       canExpenses: lock && _canExpenses(c),
                       canMessages: lock && _canMessages(c),
                       canTags: lock && _can(c, Permission.tagsManage),
+                      canMessagingRules:
+                          lock &&
+                          _can(c, Permission.automationView) &&
+                          getIt.isRegistered<WatchMessagingRulesUsecase>() &&
+                          (!getIt.isRegistered<AppConfigWatcher>() ||
+                              getIt<AppConfigWatcher>().value.isOn(AppConfig.engine)),
                     );
                   },
                 ),

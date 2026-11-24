@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/config/presentation/feature_gate.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -19,10 +20,14 @@ import 'package:synapse/features/automation/presentation/flows/manager/flow_numb
 import 'package:synapse/features/automation/presentation/flows/manager/flows_cubit.dart';
 import 'package:synapse/features/automation/presentation/messages/manager/messages_cubit.dart';
 import 'package:synapse/features/automation/presentation/messages/messages_screen.dart';
+import 'package:synapse/features/settings/domain/usecases/messaging_rules_usecases.dart';
+import 'package:synapse/features/settings/presentation/manager/messaging_rules_cubit.dart';
+import 'package:synapse/features/settings/presentation/messaging_rules_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 
 /// Automation (specs/017), behind the `engine` switch and `automation.view`: the tabs Flows and Messages (each in
-/// the URL), a flow's editor and its screen of numbers. Part of the composition root: it reads `getIt`.
+/// the URL), a flow's editor and its screen of numbers, and Settings › Messaging rules (T031). Part of the
+/// composition root: it reads `getIt`.
 List<RouteBase> automationRoutes({
   required bool lock,
   required Page<void> Function(GoRouterState state, Widget child) page,
@@ -128,6 +133,29 @@ List<RouteBase> automationRoutes({
               uc: getIt<FlowEditorUsecases>(),
             )..start(),
             child: const FlowEditorScreen(),
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.messagingRules,
+      pageBuilder: (BuildContext c, GoRouterState s) {
+        if (!getIt.isRegistered<WatchMessagingRulesUsecase>()) {
+          return page(s, const NotFoundScreen());
+        }
+        return gated(
+          c,
+          s,
+          (BuildContext ctx) => BlocProvider<MessagingRulesCubit>(
+            create: (BuildContext x) => MessagingRulesCubit(
+              canEdit: !lock || can(x, Permission.automationManage),
+              // Decision 2: the spend line is for the clinic owner only.
+              isOwner: !lock || member(x)?.roleKey == RoleKey.owner,
+              watchUsecase: getIt(),
+              saveUsecase: getIt(),
+              pauseUsecase: getIt(),
+            )..start(),
+            child: const MessagingRulesScreen(),
           ),
         );
       },

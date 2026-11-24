@@ -18,7 +18,8 @@ import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 
 /// The top of a thread: who (opens the profile), temperature, WhatsApp on the number, the ad
-/// line, then the window strip (and the free window beside it after an ad). **Back** on one pane,
+/// line, then the window strip (and the free window beside it after an ad; its countdown is what the 72-hour race
+/// runs against), then the flows the person is inside (specs/017). **Back** on one pane,
 /// **Details** where the person pane is not shown beside the thread.
 class ThreadHeader extends StatelessWidget {
   const ThreadHeader({
@@ -27,6 +28,7 @@ class ThreadHeader extends StatelessWidget {
     this.onBack,
     this.onDetails,
     this.onOpenProfile,
+    this.flows,
     super.key,
   });
 
@@ -35,6 +37,9 @@ class ThreadHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onDetails;
   final VoidCallback? onOpenProfile;
+
+  /// The flows the person is inside ("In: 72-hour race · step 3" with **Stop**, specs/017 T032).
+  final Widget? flows;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +144,7 @@ class ThreadHeader extends StatelessWidget {
               AppInfoTip(body: InboxStrings.windowTip.tr()),
             ],
           ),
+          ?flows,
         ],
       ),
     );

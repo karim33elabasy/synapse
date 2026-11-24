@@ -158,6 +158,74 @@ void main() {
     expect(items(manual, reply: false), isEmpty);
   });
 
+  test('specs/017 flow call: due, for who replies, and only for its role when it has one', () {
+    MessageDuties calls({Duration dueIn = Duration.zero, String? role}) => MessageDuties(
+      flowCalls: <FlowCallDuty>[
+        FlowCallDuty(
+          taskId: 'task-1',
+          contactId: 'c-4',
+          name: 'Ali',
+          dueAt: now.add(dueIn),
+          topic: const BothNames(en: 'the crown'),
+          note: 'Ask about the pain',
+          roleId: role,
+          flow: const BothNames(en: 'Crown after root canal', ar: 'تاج بعد علاج العصب'),
+        ),
+      ],
+    );
+    final List<DoNowItem> due = items(calls());
+    expect(kinds(due), <DoNowKind>[DoNowKind.flowCall]);
+    expect(due.single.subjectId, 'task-1');
+    expect(due.single.action, DoNowAction.flowCallDone);
+    expect(due.single.flow?.inLang('ar'), 'تاج بعد علاج العصب');
+    expect(due.single.topic?.inLang('ar'), 'the crown');
+    expect(due.single.detail, 'Ask about the pain');
+    // Not due yet, another role's, or a member who cannot reply: no line.
+    expect(items(calls(dueIn: const Duration(hours: 1))), isEmpty);
+    expect(items(calls(role: 'role-other')), isEmpty);
+    expect(items(calls(), reply: false), isEmpty);
+  });
+
+  test('specs/017 send by hand from a flow names the flow', () {
+    final List<DoNowItem> due = items(
+      MessageDuties(
+        manual: <ManualDuty>[
+          ManualDuty(
+            messageId: 'msg-2',
+            contactId: 'c-5',
+            name: 'Huda',
+            phone: '+201005550124',
+            text: 'Your crown is ready',
+            createdAt: now.subtract(const Duration(minutes: 3)),
+            flow: const BothNames(en: 'Crown after root canal'),
+          ),
+        ],
+      ),
+    );
+    expect(kinds(due), <DoNowKind>[DoNowKind.sendByHand]);
+    expect(due.single.flow?.inLang('en'), 'Crown after root canal');
+  });
+
+  test('specs/017 check rating: a low-confidence AI rating, for who sees the Inbox', () {
+    final MessageDuties m = MessageDuties(
+      ratingChecks: <RatingCheckDuty>[
+        RatingCheckDuty(conversationId: 'cv-9', who: 'Sara', ratedAt: now),
+      ],
+    );
+    final List<DoNowItem> due = items(m, reply: false);
+    expect(kinds(due), <DoNowKind>[DoNowKind.checkRating]);
+    expect(due.single.action, DoNowAction.openConversation);
+    expect(items(m, inbox: false), isEmpty);
+    expect(items(const MessageDuties()), isEmpty);
+  });
+
+  test('specs/017 decision 2: no kind is about spending', () {
+    expect(
+      DoNowKind.values.where((DoNowKind k) => RegExp('spend|cost|cap').hasMatch(k.value)),
+      isEmpty,
+    );
+  });
+
   test('only for who sees the Inbox; reply lines also need inbox.reply', () {
     final MessageDuties m = MessageDuties(
       conversations: <ConversationDuty>[

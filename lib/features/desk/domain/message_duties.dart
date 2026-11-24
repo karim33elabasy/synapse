@@ -101,6 +101,27 @@ class UnreachableDuty extends Equatable {
   List<Object?> get props => <Object?>[contactId, name, phone, since];
 }
 
+/// A name kept in both languages (a flow's name, a flow task's title), shown in the reader's.
+class BothNames extends Equatable {
+  const BothNames({this.en, this.ar});
+
+  final String? en;
+  final String? ar;
+
+  /// Null when neither is set.
+  static BothNames? of(String? en, String? ar) =>
+      (en ?? '').trim().isEmpty && (ar ?? '').trim().isEmpty ? null : BothNames(en: en, ar: ar);
+
+  /// The name in [lang], else the other one.
+  String inLang(String lang) {
+    final String a = ((lang == 'ar' ? ar : en) ?? '').trim();
+    return a.isNotEmpty ? a : ((lang == 'ar' ? en : ar) ?? '').trim();
+  }
+
+  @override
+  List<Object?> get props => <Object?>[en, ar];
+}
+
 /// A message written to be sent by hand that is not marked sent (or "no WhatsApp") yet.
 class ManualDuty extends Equatable {
   const ManualDuty({
@@ -110,6 +131,7 @@ class ManualDuty extends Equatable {
     required this.phone,
     required this.text,
     required this.createdAt,
+    this.flow,
   });
 
   final String messageId;
@@ -121,8 +143,67 @@ class ManualDuty extends Equatable {
   final String text;
   final DateTime createdAt;
 
+  /// The flow that asked for it (specs/017: a fallback to "by hand"); null for the Inbox's own.
+  final BothNames? flow;
+
   @override
-  List<Object?> get props => <Object?>[messageId, contactId, name, phone, text, createdAt];
+  List<Object?> get props => <Object?>[messageId, contactId, name, phone, text, createdAt, flow];
+}
+
+/// A call a flow asked for (specs/017 `flow_tasks`, kind `call`), open and due.
+class FlowCallDuty extends Equatable {
+  const FlowCallDuty({
+    required this.taskId,
+    required this.contactId,
+    required this.name,
+    required this.dueAt,
+    this.phone,
+    this.topic,
+    this.note,
+    this.roleId,
+    this.flow,
+  });
+
+  final String taskId;
+  final String contactId;
+  final String name;
+  final DateTime dueAt;
+  final String? phone;
+
+  /// What the call is about (the step's task title).
+  final BothNames? topic;
+  final String? note;
+
+  /// Only members of this role see it; null for everyone who handles messages.
+  final String? roleId;
+  final BothNames? flow;
+
+  @override
+  List<Object?> get props => <Object?>[
+    taskId,
+    contactId,
+    name,
+    dueAt,
+    phone,
+    topic,
+    note,
+    roleId,
+    flow,
+  ];
+}
+
+/// A conversation the AI rated with low confidence, not checked by reception yet (specs/017).
+class RatingCheckDuty extends Equatable {
+  const RatingCheckDuty({required this.conversationId, required this.who, this.ratedAt});
+
+  final String conversationId;
+
+  /// The person's name, or the number.
+  final String who;
+  final DateTime? ratedAt;
+
+  @override
+  List<Object?> get props => <Object?>[conversationId, who, ratedAt];
 }
 
 /// What the synced messages ask of reception (only on PCs of members who see the Inbox: the
@@ -133,6 +214,8 @@ class MessageDuties extends Equatable {
     this.hotLeads = const <HotLeadDuty>[],
     this.unreachable = const <UnreachableDuty>[],
     this.manual = const <ManualDuty>[],
+    this.flowCalls = const <FlowCallDuty>[],
+    this.ratingChecks = const <RatingCheckDuty>[],
     this.replyLimitMinutes = kDefaultReplyLimitMinutes,
   });
 
@@ -142,6 +225,10 @@ class MessageDuties extends Equatable {
   final List<HotLeadDuty> hotLeads;
   final List<UnreachableDuty> unreachable;
   final List<ManualDuty> manual;
+
+  /// specs/017: calls the flows asked for, and ratings to check.
+  final List<FlowCallDuty> flowCalls;
+  final List<RatingCheckDuty> ratingChecks;
 
   /// `channel_connections.reply_limit_minutes`: a wait longer than this becomes a "Reply" line.
   final int replyLimitMinutes;
@@ -173,12 +260,23 @@ class MessageDuties extends Equatable {
     return null;
   }
 
+  FlowCallDuty? flowCall(String taskId) {
+    for (final FlowCallDuty f in flowCalls) {
+      if (f.taskId == taskId) {
+        return f;
+      }
+    }
+    return null;
+  }
+
   @override
   List<Object?> get props => <Object?>[
     conversations,
     hotLeads,
     unreachable,
     manual,
+    flowCalls,
+    ratingChecks,
     replyLimitMinutes,
   ];
 }

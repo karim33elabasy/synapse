@@ -1378,6 +1378,7 @@ const Schema appSchema = Schema(<Table>[
       Column.integer(MessagesCols.billable),
       Column.integer(MessagesCols.costUsdMicro),
       Column.integer(MessagesCols.costConfirmed),
+      Column.text(MessagesCols.flowId),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,

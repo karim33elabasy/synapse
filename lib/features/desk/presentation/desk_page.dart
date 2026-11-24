@@ -539,7 +539,8 @@ class _DeskPageState extends State<DeskPage> {
           DoNowAction.callDone ||
           DoNowAction.confirmNumber ||
           DoNowAction.openProfile ||
-          DoNowAction.sendByHand:
+          DoNowAction.sendByHand ||
+          DoNowAction.flowCallDone:
         return;
     }
   }
@@ -552,7 +553,9 @@ class _DeskPageState extends State<DeskPage> {
     DoNowKind.confirmNumber ||
     DoNowKind.windowClosing ||
     DoNowKind.updateNumber ||
-    DoNowKind.sendByHand => true,
+    DoNowKind.sendByHand ||
+    DoNowKind.flowCall ||
+    DoNowKind.checkRating => true,
     _ => false,
   };
 
@@ -583,7 +586,7 @@ class _DeskPageState extends State<DeskPage> {
   /// "Yes" (the number is theirs) or "Open in WhatsApp".
   Future<void> _messageAct(DoNowItem item) async {
     switch (item.action) {
-      case DoNowAction.callDone:
+      case DoNowAction.callDone || DoNowAction.flowCallDone:
         final ({MessageOutcome outcome, String? note})? picked = await showMessageOutcomeDialog(
           context,
           who: item.label,
@@ -646,6 +649,11 @@ class _DeskPageState extends State<DeskPage> {
         _told(await _cubit.answerNumber(item, yes: false), InboxStrings.boardAnswerSaved);
       case DoNowKind.updateNumber:
         _told(await _cubit.confirmNoWhatsapp(item), InboxStrings.whatsappSaved);
+      case DoNowKind.flowCall:
+        final String? contact = _cubit.flowCallContact(item);
+        if (contact != null) {
+          context.go(AppRoutes.patient(contact));
+        }
       default:
         return;
     }

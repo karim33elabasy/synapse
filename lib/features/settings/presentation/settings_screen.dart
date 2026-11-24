@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/audit_strings.dart';
+import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/booking_policy_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
@@ -35,6 +36,7 @@ class SettingsScreen extends StatelessWidget {
     this.canExpenses = false,
     this.canMessages = false,
     this.canTags = false,
+    this.canMessagingRules = false,
     super.key,
   });
 
@@ -53,6 +55,9 @@ class SettingsScreen extends StatelessWidget {
 
   /// Settings › Tags: `tags.manage` (specs/016 US3).
   final bool canTags;
+
+  /// Settings › Messaging rules: `automation.view` (edited with `automation.manage`, specs/017).
+  final bool canMessagingRules;
 
   @override
   Widget build(BuildContext context) {
@@ -148,6 +153,15 @@ class SettingsScreen extends StatelessWidget {
                           leading: const Icon(AppIcons.chat, size: 20),
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.messagesSettings),
+                        ),
+                      if (canMessagingRules)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_messaging_rules'),
+                          title: AutomationStrings.rulesTitle.tr(),
+                          description: AutomationStrings.rulesDesc.tr(),
+                          leading: const Icon(AppIcons.automation, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.messagingRules),
                         ),
                       if (canReview)
                         AppListTile(

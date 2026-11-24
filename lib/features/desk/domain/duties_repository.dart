@@ -99,6 +99,7 @@ class MessageOutcomeParams {
     required this.outcome,
     this.note,
     this.conversationId,
+    this.flowTaskId,
   });
 
   final String contactId;
@@ -108,6 +109,9 @@ class MessageOutcomeParams {
   final MessageOutcome outcome;
   final String? note;
   final String? conversationId;
+
+  /// A flow's call (specs/017 `flow_tasks`): the outcome is written on the task, which moves the flow on.
+  final String? flowTaskId;
 }
 
 class RecordMessageOutcomeUsecase extends MainUsecase<Unit, MessageOutcomeParams> {

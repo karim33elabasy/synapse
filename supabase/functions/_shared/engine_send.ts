@@ -92,6 +92,7 @@ export async function runSends(admin: SupabaseClient, opts: { org?: string | nul
     const res = (data as { result?: string } | null)?.result;
     if (res === "sent") totals.sent++;
     else if (res === "retry") totals.waiting++;
+    else if (res === "skipped") totals.skipped++; // Meta's marketing limit or opt-out with no fallback left
     else totals.failed++;
   }
 

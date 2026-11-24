@@ -308,7 +308,7 @@ DutyLists dutyItems(
     due.addAll(absenceSummaries(d, now: now));
   }
   if (inbox) {
-    due.addAll(messageItems(d.messages, now: now, reply: reply));
+    due.addAll(messageItems(d.messages, now: now, reply: reply, roleId: d.myRoleId));
   }
   later.sort((DoNowItem a, DoNowItem b) => a.since.compareTo(b.since));
   return DutyLists(now: due, upcoming: later);
@@ -381,8 +381,16 @@ DateTime? closingWindowEnd(ConversationDuty c, DateTime now) {
 /// - **Confirm number**: a number typed in the chat waits for "Is this their number?";
 /// - **Window closing**: our message is unanswered and the free window ends within 5 hours;
 /// - **Update number**: Meta says the number has no WhatsApp (not set by hand);
-/// - **Send by hand**: a manual message not marked sent yet.
-List<DoNowItem> messageItems(MessageDuties m, {required DateTime now, bool reply = false}) {
+/// - **Send by hand**: a manual message not marked sent yet (named after its flow, specs/017);
+/// - **Flow call** (specs/017): a call a flow asked for, due, for everyone who replies or only [roleId]'s role;
+/// - **Check rating** (specs/017): an AI rating of low confidence that reception has not checked.
+/// No spending line, ever (decision 2 of specs/017: spend alerts go to the Synapse team).
+List<DoNowItem> messageItems(
+  MessageDuties m, {
+  required DateTime now,
+  bool reply = false,
+  String? roleId,
+}) {
   final List<DoNowItem> out = <DoNowItem>[];
   for (final ConversationDuty c in m.conversations) {
     final DateTime? waiting = c.waitingSince;
@@ -461,9 +469,38 @@ List<DoNowItem> messageItems(MessageDuties m, {required DateTime now, bool reply
           since: x.createdAt,
           label: x.name,
           detail: x.text,
+          flow: x.flow,
         ),
       );
     }
+    for (final FlowCallDuty f in m.flowCalls) {
+      if (f.dueAt.isAfter(now) || (f.roleId != null && f.roleId != roleId)) {
+        continue;
+      }
+      out.add(
+        DoNowItem(
+          kind: DoNowKind.flowCall,
+          subjectId: f.taskId,
+          action: DoNowAction.flowCallDone,
+          since: f.dueAt,
+          label: f.name,
+          detail: f.note,
+          topic: f.topic,
+          flow: f.flow,
+        ),
+      );
+    }
+  }
+  for (final RatingCheckDuty r in m.ratingChecks) {
+    out.add(
+      DoNowItem(
+        kind: DoNowKind.checkRating,
+        subjectId: r.conversationId,
+        action: DoNowAction.openConversation,
+        since: r.ratedAt ?? now,
+        label: r.who,
+      ),
+    );
   }
   return out;
 }

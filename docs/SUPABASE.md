@@ -1506,6 +1506,42 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
   migration). Set `platform_settings.engine_functions_url` so `growth_tick` calls `flow-send`. Put the clinic's test
   number in `messaging_settings.test_numbers` (Settings › Messaging rules comes with T031).
 
+**Phase 5 (US4, methods, fallbacks and safety).**
+
+- `20261220100370_engine_safety.sql` (written 2026-11-24, **not applied**; adds two columns, two triggers and two
+  functions; no drop, delete or truncate; the whole file ran on dev in a transaction ended by a forced raise, all
+  five anchor patches applied): `messages.flow_id` and `flow_tasks.flow_id` (fk `flows`; trigger
+  `_engine_flow_id_trigger` fills them from `run_id` on insert, backfilled) so reception's lines name the flow;
+  `_engine_template_error(template, code, flow)` (132000–132016: `status_reason = meta_<code>`, 132015/132016 pause the
+  template, one `platform_audit` `template_error` a day per template for the Synapse team). Anchor patches (marker
+  `(engine_safety)`): `engine_send_result` — 131047 on a conversation message closes the window and sends the step's
+  template instead (`retry`, once); 131049 / 131050 with no fallback left end `skipped` (`marketing_limit` /
+  `meta_opt_out`, result `skipped`); 132xxx also calls `_engine_template_error`; `engine_on_status` — a failure from a
+  status notice with no fallback left ends `failed` (or `skipped` for 131049/131050) with its `send_log` line, 132xxx
+  marks the template; `engine_send_check` — a send whose conversation message was chosen while the window was open
+  falls to the step's template once the window has closed; `_engine_dispatch` — `marketing_limit` / `meta_opt_out`
+  with no fallback are skips; `engine_on_reply` — every button payload (also the Inbox's `msg:<id>:<choice>` and
+  Meta's template buttons) is a button and never hands over (only free text or `talk_to_someone` does, decision 4),
+  and a "stop" reply enqueues the `stop` event for the rules that listen to it.
+- **Edge Function `wa-webhook`** (verify_jwt off; deployed 2026-11-24, version 2, with `_shared/engine_send.ts`): after
+  answering Meta 200, when `wa_ingest` returns `engine_due` and `org_id`, runs `runClinic(org)` (`engine_run_clinic`,
+  then that clinic's due sends, 60 s budget) in `EdgeRuntime.waitUntil`; a failure there never changes the answer
+  and the minute tick stays the safety net. Provisional until trial T002 (research §G). The shared sender counts a
+  `skipped` result (needs the migration; harmless before it).
+- **Spend visibility (decision 2).** `spend_80` / `spend_100` (from `spend_add`) and `template_error` are
+  `platform_audit` rows for the admin console (its spend card is T044). Clinic screens show spend only in Settings ›
+  Messaging rules, one line, to the owner role; the Desk has no spend line.
+- **Sync.** `powersync/sync-config.yaml`: `flow_tasks.flow_id` (clinic) and `messages.flow_id` (inbox) — deploy
+  only after the migration is applied.
+- **App.** Desk "Do now": flow call (outcome written on `flow_tasks` offline → `merge_row` → `engine_task_outcome`),
+  check rating, the manual send line names its flow. Settings › Messaging rules (`/settings/messaging-rules`,
+  `messaging_settings` through `merge_row`: quiet hours, weekly limits, test numbers, `engine_paused` with its
+  reason; the server's trigger writes `audit_log`). Inbox thread header: the person's flows with **Stop**
+  (`engine_stop_run`, online).
+- **Owner steps.** Apply `20261220100370_engine_safety.sql` (before M5 `20261220100400`), run
+  `supabase/tests/017_engine.test.sql` (plan 71; group 3 adds 3.25–3.37) through `tool/pgtap_wrap.py`, then deploy
+  `powersync/sync-config.yaml`. Run trial T002 and record it in research §G.
+
 | Date | Slice | What changed |
 | --- | --- | --- |
 | 2026-11-24 | 017 | M1–M3 written and checked on a local Postgres 16 copy of the schema (all 016 migrations replayed); pgTAP `017_engine` 58/58 there. Not applied to dev |

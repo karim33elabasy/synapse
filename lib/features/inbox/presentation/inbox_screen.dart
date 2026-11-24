@@ -268,6 +268,7 @@ class _Panes extends StatelessWidget {
       onDetails: onTogglePerson,
       onOpenProfile: onOpenProfile,
       composerFocus: composerFocus,
+      flows: factory.flows,
     ),
   );
 

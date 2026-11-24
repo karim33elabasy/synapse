@@ -1,6 +1,7 @@
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
+import 'package:synapse/features/desk/domain/message_duties.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
@@ -19,6 +20,9 @@ enum DoNowKind {
 
   /// specs/016 US5: a hot lead nobody reached out to for two hours.
   hotLead('hot_lead'),
+
+  /// specs/017: a call a flow asked for ("Call Ali about the crown (Crown after root canal)").
+  flowCall('flow_call'),
   conflictOpen('conflict_open'),
   approvalPending('approval_pending'),
 
@@ -49,8 +53,11 @@ enum DoNowKind {
   /// specs/016 US5: messages do not reach the number (Meta said it has no WhatsApp).
   updateNumber('update_number'),
 
-  /// specs/016 US6: a message written to send by hand, not sent yet.
+  /// specs/016 US6: a message written to send by hand, not sent yet (specs/017: named after its flow).
   sendByHand('send_by_hand'),
+
+  /// specs/017: the AI rated a conversation with low confidence; reception checks it.
+  checkRating('check_rating'),
 
   /// A task for this member (one-off, or a routine's day).
   task('task'),
@@ -109,6 +116,9 @@ enum DoNowAction {
 
   /// "Open in WhatsApp" for a message sent by hand, then "Sent" or "Has no WhatsApp".
   sendByHand,
+
+  /// "Call done…" on a flow's call: the outcome goes to the flow (specs/017 `flow_tasks.outcome`).
+  flowCallDone,
 }
 
 class DoNowItem {
@@ -126,6 +136,8 @@ class DoNowItem {
     this.date,
     this.count,
     this.until,
+    this.topic,
+    this.flow,
   });
 
   final DoNowKind kind;
@@ -157,6 +169,10 @@ class DoNowItem {
 
   /// When something ends (a free window closing).
   final DateTime? until;
+
+  /// What a flow's call is about, and the flow that asked for the line (specs/017).
+  final BothNames? topic;
+  final BothNames? flow;
 
   /// Stable: the same cause keeps the same id, so the list does not flicker.
   String get id => '${kind.value}:$subjectId';
