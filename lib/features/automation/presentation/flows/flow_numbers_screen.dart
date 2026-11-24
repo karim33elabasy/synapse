@@ -22,7 +22,6 @@ import 'package:synapse/features/automation/domain/entities/flow_numbers.dart';
 import 'package:synapse/features/automation/presentation/flows/manager/flow_numbers_cubit.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/flow_labels.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/flow_numbers_parts.dart';
-import 'package:synapse/features/automation/presentation/messages/widgets/template_labels.dart';
 
 /// The flow screen (`/automation/flows/:id/numbers`, ui-contract "Flow screen"): key figures over 7, 30 or 90 days
 /// (money "after the flow" = payments within 120 days of entering), the funnel by step with skipped and expired by
@@ -108,20 +107,8 @@ class FlowNumbersScreen extends StatelessWidget {
               value: money,
               tip: AutomationStrings.flowFigMoneyTip.tr(),
             ),
-            FlowFigure(
-              label: AutomationStrings.flowFigCost.tr(),
-              value: AutomationStrings.flowCostEstimate.tr(
-                args: <String>[TemplateLabels.usd(n.costUsdMicro)],
-              ),
-              tip: AutomationStrings.flowFigCostTip.tr(),
-            ),
-            FlowFigure(
-              label: AutomationStrings.flowFigSaved.tr(),
-              value: AutomationStrings.flowCostEstimate.tr(
-                args: <String>[TemplateLabels.usd(n.savedUsdMicro)],
-              ),
-              tip: AutomationStrings.flowFigSavedTip.tr(args: <String>['${n.freeCount}']),
-            ),
+            // Spend never shows on clinic screens (owner decision 2): only the owner's line in
+            // Settings › Messaging rules and the Synapse team's admin console.
           ],
         ),
         AppSection(
