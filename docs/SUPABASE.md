@@ -1630,7 +1630,7 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 
 **Phase 8 (US6, the coach).**
 
-- `20261220100450_engine_coach.sql` (written 2026-11-24, **not applied**; no drop, delete or truncate). Anchor patch
+- `20261220100450_engine_coach.sql` (written and applied to dev 2026-11-24, pgTAP 017 94/94; no drop, delete or truncate). Anchor patch
   (marker `(engine_coach)`) of `check_flow`: a task step whose titles are both empty or only spaces is `malformed`, as
   on the device. The anchor was checked against the live definition and the file ran on dev in a transaction ended by
   a forced raise (patch applied inside, nothing kept).
@@ -1660,4 +1660,4 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | US1: `flow-send` deployed (verify_jwt off); `…100350_engine_flows` applied to dev; `engine_functions_url` set; `wa-templates test_flow` written (deploy after the migration); flows list, editor, test sheet, flow screen, the profile's Flows section |
 | 2026-11-24 | 017 | US3: `…100380_engine_rules_actions` applied to dev (pgTAP 017 79/79, 016 30/30): `set_score` and `notify` rule actions, the `notify` flow step, `rule_preview_conditions`, `engine_enter_many`; Rules tab, patients-list entry, bell notes |
 | 2026-11-24 | 017 | US5: `…100400_engine_station4` applied to dev (pgTAP 017 88/88, 016 30/30): `visit_items` events deduplicated through `engine_seen`, `engine_backfill` and the `backfill_days` replay; Next steps tab, backfill question on activation |
-| 2026-11-24 | 017 | US6: `…100450_engine_coach` written (not applied): `check_flow` reads a blank task title as none; coach estimate per person (automation.manage only), fixes, explanations and suggestions; pgTAP 017 plan 94 |
+| 2026-11-24 | 017 | US6: `…100450_engine_coach` applied to dev (pgTAP 017 94/94, 016 30/30): `check_flow` reads a blank task title as none; coach estimate per person (automation.manage only), fixes, explanations and suggestions; pgTAP 017 plan 94 |
