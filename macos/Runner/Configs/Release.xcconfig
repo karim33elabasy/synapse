@@ -1,2 +1,10 @@
 #include "../../Flutter/Flutter-Release.xcconfig"
 #include "Warnings.xcconfig"
+
+// Code signing (docs/macos-signing.md). The default is ad-hoc ("-"): it builds anywhere, but
+// every build has a new signature, so the macOS keychain treats each one as a new app.
+// For a stable signature, copy Signing.xcconfig.example to Signing.xcconfig (not committed)
+// and set your team; anything set there overrides these defaults.
+SYNAPSE_CODE_SIGN_IDENTITY = -
+SYNAPSE_RELEASE_ENTITLEMENTS = Runner/Release.entitlements
+#include? "Signing.xcconfig"

@@ -482,7 +482,8 @@ cases (grouped per feature).
 **Slice 002 implementation notes**
 
 - `MemberSessionPool` keeps one non-singleton `SupabaseClient` per signed-in member (sessions in
-  `SecureStore`, one index key per member). Calls made "as" a member (enrol, set PIN, upload, staff
+  `SecureStore`, one `session.<memberId>` entry per member; every entry lives in a single
+  keychain item, see docs/macos-signing.md). Calls made "as" a member (enrol, set PIN, upload, staff
   actions) always take the client of that member's id; nothing uses a global current user.
 - Every write to `contacts`, `events` and `audit_log` carries `_metadata` `{"m": member id, "t":
   device time}` (PowerSync `trackMetadata`). The connector reads it to choose the session and the

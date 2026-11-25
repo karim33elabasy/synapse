@@ -1,0 +1,18 @@
+// Stable code signing for SYNAPSE on macOS (docs/macos-signing.md).
+//
+// Copy this file to Signing.xcconfig in this folder (it is git-ignored) and fill in your
+// Apple Developer team. Debug, Profile and Release builds then carry the same signature on
+// every rebuild, so the keychain trusts the app that created the secrets and stops asking
+// for the login password.
+
+// Your team id: Xcode > Settings > Accounts, or developer.apple.com > Membership.
+DEVELOPMENT_TEAM = XXXXXXXXXX
+
+// "Apple Development" for daily work. Use "Developer ID Application" for builds you hand
+// out outside the App Store (they also need notarisation).
+SYNAPSE_CODE_SIGN_IDENTITY = Apple Development
+
+// Optional, Release only: the data protection keychain (no prompts at all). Needs this
+// entitlements file (it adds keychain-access-groups, which requires a team-signed build) and
+// the build flag --dart-define=SYNAPSE_MAC_KEYCHAIN=data_protection.
+// SYNAPSE_RELEASE_ENTITLEMENTS = Runner/ReleaseSigned.entitlements
