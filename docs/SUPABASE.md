@@ -2792,4 +2792,10 @@ numbers; old balances leave out test numbers.
 **Tests.** `019_growth.test.sql` plan 193: 3.33b, 3.56b–c, 3.58b, 3.63b (people filters, clinic day, weak-ad
 bookings), 3.66b–e (no money without `reports.money_ads` on every rule that held, rule order, a `reports.growth`-only
 member through `growth_suggestions`), 6.1–6.6 (service role refused for set and prepare; a platform admin sets the
-start date to the clinic's today, tomorrow refused, prepares now; both audited with the admin). RESULT_PLACEHOLDER
+start date to the clinic's today, tomorrow refused, prepares now; both audited with the admin).
+**Not yet run as a whole file on dev** (the wrapped run is about 160 KB and did not fit this session; open for the
+main session: `python3 tool/pgtap_wrap.py supabase/tests/019_growth.test.sql` and execute_sql, expect 193/193). A
+rolled-back smoke run on dev against the applied functions (throwaway clinic) gave: the owner `old_balances:1:70000`
+(a test number's balance left out), a `reports.growth`-only member `old_balances:1:-` (no money), the service role
+`not_allowed` for set and prepare, a platform admin: tomorrow `invalid_value`, today `["start_date"]`, prepare
+answered, both `platform_audit` rows with the admin's id.
