@@ -1,11 +1,13 @@
 // Tests of the Meta ads module (specs/018 T017, extended by T020 and T033 with the sender): run with
 // `deno test supabase/functions/_shared/meta_ads_test.ts`. Everything runs on the recorded sample account
-// (fixtures/meta_ads_sample) or on a fake fetch: nothing reaches Meta.
+// (fixtures/meta_ads_sample, read from disk here; the Edge Function reads the same files from public.ad_sample_files)
+// or on a fake fetch: nothing reaches Meta.
 import { assert, assertEquals, assertFalse, assertThrows } from "jsr:@std/assert@1";
 import {
   checkAccess,
   classifyError,
   classifyEvents,
+  cachedSampleLoader,
   cleanEvent,
   CONVERSATIONS_ACTION,
   hashPhone,
@@ -20,6 +22,8 @@ import {
   runPulls,
   runSends,
   SAMPLE_ACCOUNT_ID,
+  SAMPLE_FILES,
+  type SampleLoader,
   SAMPLE_WABA_ID,
   sampleTransport,
   scaleDecimal,
@@ -35,12 +39,17 @@ const A7 = "120000000000107";
 const A8 = "120000000000108";
 const SECRET = "EAAG-this-is-a-secret-token-value-123456";
 
+/** The recorded files, read from fixtures/meta_ads_sample next to this test. */
+const sampleFiles: SampleLoader = async (name) =>
+  JSON.parse(await Deno.readTextFile(new URL(`./fixtures/meta_ads_sample/${name}`, import.meta.url)));
+const sample = (variant: string) => sampleTransport(variant, sampleFiles);
+
 const total = (rows: SpendRow[]) => rows.reduce((s, r) => s + r.spend_minor, 0);
 const row = (rows: SpendRow[], ad: string, day: string) => rows.find((r) => r.ad_id === ad && r.day === day);
 
 /** A transport that answers debug_token with [scopes] and delegates the rest to the sample. */
 function withScopes(scopes: string[]): MetaTransport {
-  const s = sampleTransport("base");
+  const s = sample("base");
   return {
     ...s,
     kind: "sample",
@@ -53,10 +62,30 @@ function withScopes(scopes: string[]): MetaTransport {
   };
 }
 
+// ------------------------------------------------------------------------------------------ the sample files
+
+Deno.test("the sample's files: the account id matches, each file is read once, a missing file is a network error",
+  async () => {
+    assertEquals(String((await sampleFiles("account.json")).account_id), SAMPLE_ACCOUNT_ID);
+    for (const f of SAMPLE_FILES) assert(await sampleFiles(f), f);
+    const reads: string[] = [];
+    const cached = cachedSampleLoader((name) => {
+      reads.push(name);
+      return sampleFiles(name);
+    });
+    const t = sampleTransport("base", cached);
+    await readInsights(t, SAMPLE_ACCOUNT_ID, "2026-10-01", "2026-10-31", "EGP");
+    await readInsights(t, SAMPLE_ACCOUNT_ID, "2026-10-01", "2026-10-31", "EGP");
+    assertEquals(reads.length, new Set(reads).size);
+    const missing = sampleTransport("base", () => Promise.reject(new Error("gone")));
+    const r = await checkAccess(missing, [SAMPLE_ACCOUNT_ID], null, SAMPLE_WABA_ID);
+    assertEquals(r.ok ? null : r.code, "network");
+  });
+
 // ------------------------------------------------------------------------------------------------ the check
 
 Deno.test("checkAccess on the sample account answers its name, currency, zone and dataset", async () => {
-  const r = await checkAccess(sampleTransport("base"), [SAMPLE_ACCOUNT_ID], null, SAMPLE_WABA_ID);
+  const r = await checkAccess(sample("base"), [SAMPLE_ACCOUNT_ID], null, SAMPLE_WABA_ID);
   assert(r.ok);
   assertEquals(r.accounts, [{
     meta_account_id: SAMPLE_ACCOUNT_ID, name: "Sample clinic ads", currency: "EGP", timezone_name: "Africa/Cairo",
@@ -68,19 +97,19 @@ Deno.test("checkAccess on the sample account answers its name, currency, zone an
 
 Deno.test("checkAccess names the first missing thing", async () => {
   const code = async (p: Promise<{ ok: boolean; code?: string }>) => ((await p) as { code?: string }).code;
-  assertEquals(await code(checkAccess(sampleTransport("broken_token"), [SAMPLE_ACCOUNT_ID], null, SAMPLE_WABA_ID)),
+  assertEquals(await code(checkAccess(sample("broken_token"), [SAMPLE_ACCOUNT_ID], null, SAMPLE_WABA_ID)),
     "token_expired");
   assertEquals(await code(checkAccess(withScopes(["whatsapp_business_manage_events"]), [SAMPLE_ACCOUNT_ID], null,
     SAMPLE_WABA_ID)), "no_ads_read");
   assertEquals(await code(checkAccess(withScopes(["ads_read"]), [SAMPLE_ACCOUNT_ID], null, SAMPLE_WABA_ID)),
     "no_events_permission");
-  assertEquals(await code(checkAccess(sampleTransport("base"), ["999"], null, SAMPLE_WABA_ID)), "account_not_assigned");
-  assertEquals(await code(checkAccess(sampleTransport("base"), [SAMPLE_ACCOUNT_ID], "424242", SAMPLE_WABA_ID)),
+  assertEquals(await code(checkAccess(sample("base"), ["999"], null, SAMPLE_WABA_ID)), "account_not_assigned");
+  assertEquals(await code(checkAccess(sample("base"), [SAMPLE_ACCOUNT_ID], "424242", SAMPLE_WABA_ID)),
     "dataset_not_found");
-  assertEquals(await code(checkAccess(sampleTransport("base"), [SAMPLE_ACCOUNT_ID], null, null)), "no_whatsapp");
-  assertEquals(await code(checkAccess(sampleTransport("base"), [SAMPLE_ACCOUNT_ID], null, "777")), "dataset_not_found");
+  assertEquals(await code(checkAccess(sample("base"), [SAMPLE_ACCOUNT_ID], null, null)), "no_whatsapp");
+  assertEquals(await code(checkAccess(sample("base"), [SAMPLE_ACCOUNT_ID], null, "777")), "dataset_not_found");
   // A dataset given by its id is checked by that id.
-  const given = await checkAccess(sampleTransport("base"), [SAMPLE_ACCOUNT_ID], "000000000000005", null);
+  const given = await checkAccess(sample("base"), [SAMPLE_ACCOUNT_ID], "000000000000005", null);
   assert(given.ok);
 });
 
@@ -122,7 +151,7 @@ Deno.test("a monthly rate becomes rate_ppm of minor units", () => {
 // ------------------------------------------------------------------------------------------- reading (R1, R7)
 
 Deno.test("the base variant reads October in three pages: 242 rows, 13,485.50 EGP", async () => {
-  const r = await readInsights(sampleTransport("base"), SAMPLE_ACCOUNT_ID, "2026-10-01", "2026-10-31", "EGP");
+  const r = await readInsights(sample("base"), SAMPLE_ACCOUNT_ID, "2026-10-01", "2026-10-31", "EGP");
   assert(r.ok);
   assertEquals(r.pages, 3);
   assertEquals(r.rows.length, 242);
@@ -139,15 +168,15 @@ Deno.test("the base variant reads October in three pages: 242 rows, 13,485.50 EG
 });
 
 Deno.test("only the asked range comes back (the nightly 28 days of a sample clinic)", async () => {
-  const r = await readInsights(sampleTransport("base"), SAMPLE_ACCOUNT_ID, "2026-10-04", "2026-10-31", "EGP");
+  const r = await readInsights(sample("base"), SAMPLE_ACCOUNT_ID, "2026-10-04", "2026-10-31", "EGP");
   assert(r.ok);
   assertEquals(r.rows.length, 218);
   assert(r.rows.every((x) => x.day >= "2026-10-04"));
 });
 
 Deno.test("the corrected variant changes day 8: ad A1 130.00 and ad A7 gone; nothing else", async () => {
-  const base = await readInsights(sampleTransport("base"), SAMPLE_ACCOUNT_ID, "2026-10-04", "2026-10-31", "EGP");
-  const corr = await readInsights(sampleTransport("day8_corrected"), SAMPLE_ACCOUNT_ID, "2026-10-04", "2026-10-31",
+  const base = await readInsights(sample("base"), SAMPLE_ACCOUNT_ID, "2026-10-04", "2026-10-31", "EGP");
+  const corr = await readInsights(sample("day8_corrected"), SAMPLE_ACCOUNT_ID, "2026-10-04", "2026-10-31",
     "EGP");
   assert(base.ok && corr.ok);
   assertEquals(row(corr.rows, A1, "2026-10-08")?.spend_minor, 13_000);
@@ -156,9 +185,9 @@ Deno.test("the corrected variant changes day 8: ad A1 130.00 and ad A7 gone; not
 });
 
 Deno.test("throttling stops the account's pull; a broken token is told apart", async () => {
-  const t = await readInsights(sampleTransport("throttled"), SAMPLE_ACCOUNT_ID, "2026-10-01", "2026-10-31", "EGP");
+  const t = await readInsights(sample("throttled"), SAMPLE_ACCOUNT_ID, "2026-10-01", "2026-10-31", "EGP");
   assertEquals(t, { ok: false, state: "throttled", code: "meta_80000", reason: undefined, pages: 0 });
-  const b = await readInsights(sampleTransport("broken_token"), SAMPLE_ACCOUNT_ID, "2026-10-01", "2026-10-31", "EGP");
+  const b = await readInsights(sample("broken_token"), SAMPLE_ACCOUNT_ID, "2026-10-01", "2026-10-31", "EGP");
   assertEquals(b, { ok: false, state: "broken", code: "meta_190", reason: "token_expired", pages: 0 });
   const err = (code: number, sub?: number): MetaAnswer =>
     ({ status: 400, body: { error: { code, error_subcode: sub } }, headers: {} });
@@ -174,7 +203,7 @@ Deno.test("throttling stops the account's pull; a broken token is told apart", a
 });
 
 Deno.test("the sample reports the removed ad", async () => {
-  assertEquals(await removedAds(sampleTransport("base"), SAMPLE_ACCOUNT_ID), [A6]);
+  assertEquals(await removedAds(sample("base"), SAMPLE_ACCOUNT_ID), [A6]);
 });
 
 // ------------------------------------------------------------------------------- live transport on a fake fetch
@@ -268,7 +297,7 @@ Deno.test("runPulls saves the sample's range once, then has nothing left", async
       return Promise.resolve({ data: null, error: null });
     },
   };
-  const totals = await runPulls(db, { budgetMs: 10_000 });
+  const totals = await runPulls(db, { budgetMs: 10_000, sampleFiles });
   assertEquals(totals, { done: 1, throttled: 0, failed: 0, broken: 0, rows: 242 });
   const save = calls.find((c) => c.fn === "ads_pull_save")!;
   assertEquals((save.args.p_rows as SpendRow[]).length, 242);
@@ -292,7 +321,7 @@ Deno.test("runPulls ends a throttled run and a broken one, and marks the clinic 
         return Promise.resolve({ data: null, error: null });
       },
     };
-    const totals = await runPulls(db, { budgetMs: 10_000 });
+    const totals = await runPulls(db, { budgetMs: 10_000, sampleFiles });
     assertEquals(totals.done, 0);
     // The same account is not tried twice in one call.
     assertEquals(calls.filter((c) => c.fn === "ads_pull_start").length, 1);
@@ -431,7 +460,7 @@ Deno.test("runSends: a sample clinic never calls fetch; answers are saved per ev
         return Promise.resolve({ data: { accepted: 2 }, error: null });
       },
     };
-    const totals = await runSends(db, { budgetMs: 10_000, ...noSleep });
+    const totals = await runSends(db, { budgetMs: 10_000, sampleFiles, ...noSleep });
     assertEquals(fetched, 0);
     assertEquals(totals, { accepted: 2, refused: 0, waiting: 0, broken: 0, events: 2 });
     const saved = calls.find((c) => c.fn === "ads_outcome_results")!.args.p_results as Record<string, unknown>[];
@@ -453,8 +482,9 @@ Deno.test("runSends: a sample clinic never calls fetch; answers are saved per ev
         },
       };
       const before = g.bodies.length;
-      const t = await runSends(live, { budgetMs: 10_000, transportFor: (_r, tok) => liveTransport(tok!, "v26.0", g.fetchFn),
-        ...noSleep });
+      const t = await runSends(live, {
+        budgetMs: 10_000, sampleFiles, transportFor: (_r, tok) => liveTransport(tok!, "v26.0", g.fetchFn), ...noSleep,
+      });
       if (code) {
         assertEquals(g.bodies[before].test_event_code, "TESTLIVE");
         assertEquals(t.accepted, 1);
@@ -469,6 +499,6 @@ Deno.test("runSends: a sample clinic never calls fetch; answers are saved per ev
 });
 
 Deno.test("the sample's broken variant breaks the send as it breaks the pull", async () => {
-  const r = await sendBatch(sampleTransport("broken_token"), "000000000000005", [event(1)], null, noSleep);
+  const r = await sendBatch(sample("broken_token"), "000000000000005", [event(1)], null, noSleep);
   assertEquals(r.map((x) => x.result), ["broken"]);
 });

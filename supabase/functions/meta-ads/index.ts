@@ -14,10 +14,12 @@
 // Errors are { "code": … } only.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
+  cachedSampleLoader,
   checkAccess,
   liveTransport,
   MetaAdsError,
   rateToPpm,
+  type SampleLoader,
   runPulls,
   runSends,
   SAMPLE_ACCOUNT_ID,
@@ -53,6 +55,25 @@ const KNOWN = new Set([
   "too_many_accounts", "no_test_code", "same_currency", "busy", "invalid_rows",
 ]);
 
+/**
+ * The sample account's recorded files for this invocation: read through the server-only ads_sample_file RPC
+ * (public.ad_sample_files) with the service-role client, each file at most once. They are not bundled with the
+ * function. The client is made per request, so the cache lives as long as one invocation.
+ */
+const sampleLoaders = new WeakMap<Admin, SampleLoader>();
+function sampleFiles(admin: Admin): SampleLoader {
+  let l = sampleLoaders.get(admin);
+  if (!l) {
+    l = cachedSampleLoader(async (name) => {
+      const { data, error } = await admin.rpc("ads_sample_file", { p_name: name });
+      if (error || data == null) throw new MetaAdsError("sample_missing");
+      return data;
+    });
+    sampleLoaders.set(admin, l);
+  }
+  return l;
+}
+
 /** Background work after the answer (the first pull after a connect), where the runtime offers it. */
 function later(p: Promise<unknown>) {
   // deno-lint-ignore no-explicit-any
@@ -83,10 +104,14 @@ Deno.serve(async (req: Request) => {
       const { data: okSecret } = await admin.rpc("engine_secret_ok", { p_secret: secret });
       if (okSecret !== true) return fail(401, "not_allowed");
       if (body.action === "pull") {
-        return json(200, await runPulls(admin, { budgetMs: BUDGET_MS, graphVersion: GRAPH_VERSION }));
+        return json(200, await runPulls(admin, {
+          budgetMs: BUDGET_MS, graphVersion: GRAPH_VERSION, sampleFiles: sampleFiles(admin),
+        }));
       }
       if (body.action === "send") {
-        return json(200, await runSends(admin, { budgetMs: BUDGET_MS, graphVersion: GRAPH_VERSION }));
+        return json(200, await runSends(admin, {
+          budgetMs: BUDGET_MS, graphVersion: GRAPH_VERSION, sampleFiles: sampleFiles(admin),
+        }));
       }
       return fail(400, "invalid_input");
     }
@@ -243,7 +268,9 @@ async function connect(admin: Admin, adminId: string, org: string, body: Body) {
   await log(admin, adminId, "ads_connected", org, {
     accounts: ids, dataset: access.dataset?.id ?? null, page: page ?? null, expires,
   });
-  later(runPulls(admin, { org, adminId, budgetMs: CONSOLE_BUDGET_MS, graphVersion: GRAPH_VERSION }));
+  later(runPulls(admin, {
+    org, adminId, budgetMs: CONSOLE_BUDGET_MS, graphVersion: GRAPH_VERSION, sampleFiles: sampleFiles(admin),
+  }));
   return json(200, { accounts: access.accounts, dataset: access.dataset, token_expires_at: expires });
 }
 
@@ -267,7 +294,9 @@ async function reconnect(admin: Admin, adminId: string, org: string, body: Body)
   if (r.ok) {
     await log(admin, adminId, "ads_connected", org, { reconnect: true, expires });
     // The missing days come back with the next pull (a gap range, research R4).
-    later(runPulls(admin, { org, adminId, budgetMs: CONSOLE_BUDGET_MS, graphVersion: GRAPH_VERSION }));
+    later(runPulls(admin, {
+      org, adminId, budgetMs: CONSOLE_BUDGET_MS, graphVersion: GRAPH_VERSION, sampleFiles: sampleFiles(admin),
+    }));
   }
   return r;
 }
@@ -276,7 +305,8 @@ async function reconnect(admin: Admin, adminId: string, org: string, body: Body)
 async function connectSample(admin: Admin, adminId: string, org: string, body: Body) {
   const variant = body.variant == null ? "base" : String(body.variant);
   if (!(SAMPLE_VARIANTS as readonly string[]).includes(variant)) return fail(400, "invalid_input");
-  const access = await checkAccess(sampleTransport("base"), [SAMPLE_ACCOUNT_ID], null, SAMPLE_WABA_ID);
+  const sample = sampleTransport("base", sampleFiles(admin));
+  const access = await checkAccess(sample, [SAMPLE_ACCOUNT_ID], null, SAMPLE_WABA_ID);
   if (!access.ok) return fail(500, "server_error");
   const r = await call(admin, "ads_connect_sample", {
     p_org: org, p_variant: variant, p_accounts: access.accounts, p_dataset: access.dataset?.id ?? null,
@@ -284,7 +314,7 @@ async function connectSample(admin: Admin, adminId: string, org: string, body: B
   }, "result");
   if (r.ok) {
     await log(admin, adminId, "ads_mode_changed", org, { mode: "sample", variant });
-    later(runPulls(admin, { org, adminId, budgetMs: CONSOLE_BUDGET_MS }));
+    later(runPulls(admin, { org, adminId, budgetMs: CONSOLE_BUDGET_MS, sampleFiles: sampleFiles(admin) }));
   }
   return r.ok ? json(200, { accounts: access.accounts, dataset: access.dataset, variant }) : r;
 }
@@ -297,6 +327,7 @@ async function pullNow(admin: Admin, adminId: string, org: string) {
   await log(admin, adminId, "ads_pull_now", org, {});
   const totals = await runPulls(admin, {
     org, force: true, adminId, budgetMs: CONSOLE_BUDGET_MS, graphVersion: GRAPH_VERSION,
+    sampleFiles: sampleFiles(admin),
   });
   return json(200, { ...totals, left: left - 1 });
 }

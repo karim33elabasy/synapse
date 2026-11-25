@@ -1,32 +1,45 @@
 // Meta ads for the growth engine's station 6 (specs/018 research R1–R21): one code path, two transports.
 // `liveTransport` talks to the Graph API with the clinic's token; `sampleTransport` answers from the recorded sample
 // account (fixtures/meta_ads_sample), so a sample clinic, the Deno test and the live account share every line but the
-// transport. Used by the meta-ads Edge Function only.
+// transport. Used by the meta-ads Edge Function only. The recorded files are not bundled with the function: the sample
+// transport reads them through an injected loader (the Edge Function: the server-only `ads_sample_file` RPC over
+// public.ad_sample_files; the Deno test: the JSON files on disk).
 // Rules: money is integer minor units, parsed from Meta's decimal strings without a float (constitution III, R2);
 // no token, phone, click id or Meta payload is ever logged or put in an error; errors are short codes.
-
-import account from "./fixtures/meta_ads_sample/account.json" with { type: "json" };
-import adsRemoved from "./fixtures/meta_ads_sample/ads_removed.json" with { type: "json" };
-import dataset from "./fixtures/meta_ads_sample/dataset.json" with { type: "json" };
-import debugToken from "./fixtures/meta_ads_sample/debug_token.json" with { type: "json" };
-import debugTokenBroken from "./fixtures/meta_ads_sample/debug_token_broken.json" with { type: "json" };
-import eventsOk from "./fixtures/meta_ads_sample/events_ok.json" with { type: "json" };
-import baseP1 from "./fixtures/meta_ads_sample/insights_base_p1.json" with { type: "json" };
-import baseP2 from "./fixtures/meta_ads_sample/insights_base_p2.json" with { type: "json" };
-import baseP3 from "./fixtures/meta_ads_sample/insights_base_p3.json" with { type: "json" };
-import corrP1 from "./fixtures/meta_ads_sample/insights_day8_corrected_p1.json" with { type: "json" };
-import corrP2 from "./fixtures/meta_ads_sample/insights_day8_corrected_p2.json" with { type: "json" };
-import corrP3 from "./fixtures/meta_ads_sample/insights_day8_corrected_p3.json" with { type: "json" };
-import throttled from "./fixtures/meta_ads_sample/insights_throttled.json" with { type: "json" };
 
 export const DEFAULT_GRAPH_VERSION = "v26.0";
 const GRAPH_HOST = "https://graph.facebook.com/";
 
 /** The sample account's ids (fixtures/meta_ads_sample): its ad account, the WhatsApp account its dataset hangs on. */
-export const SAMPLE_ACCOUNT_ID = String(account.account_id);
+export const SAMPLE_ACCOUNT_ID = "000000000000001";
 export const SAMPLE_WABA_ID = "000000000000008";
 export const SAMPLE_VARIANTS = ["base", "day8_corrected", "broken_token", "throttled"] as const;
 export type SampleVariant = typeof SAMPLE_VARIANTS[number];
+/** The recorded files the sample transport reads (fixtures/meta_ads_sample; on the server public.ad_sample_files). */
+export const SAMPLE_FILES = [
+  "account.json", "ads_removed.json", "dataset.json", "debug_token.json", "debug_token_broken.json", "events_ok.json",
+  "insights_base_p1.json", "insights_base_p2.json", "insights_base_p3.json", "insights_day8_corrected_p1.json",
+  "insights_day8_corrected_p2.json", "insights_day8_corrected_p3.json", "insights_throttled.json",
+] as const;
+export type SampleFile = typeof SAMPLE_FILES[number];
+/** Answers one recorded file's parsed JSON; throws when it cannot. */
+// deno-lint-ignore no-explicit-any
+export type SampleLoader = (name: SampleFile) => Promise<any>;
+
+/** [load] with each file read at most once (one per invocation in the Edge Function). */
+export function cachedSampleLoader(load: SampleLoader): SampleLoader {
+  // deno-lint-ignore no-explicit-any
+  const seen = new Map<SampleFile, Promise<any>>();
+  return (name) => {
+    let p = seen.get(name);
+    if (!p) {
+      p = load(name);
+      p.catch(() => seen.delete(name)); // a failed read is tried again on the next ask
+      seen.set(name, p);
+    }
+    return p;
+  };
+}
 
 /** Insights of research R1: one request (with pages) gives every ad × day with its ad set and campaign. */
 export const INSIGHTS_FIELDS =
@@ -123,75 +136,90 @@ const refused = (body: Json, headers: Record<string, string> = {}): MetaAnswer =
 const unknownObject = () =>
   refused({ error: { message: "Unsupported get request.", type: "GraphMethodException", code: 100, error_subcode: 33 } });
 
-const PAGES: Record<string, Json> = {
-  "insights_base_p1.json": baseP1, "insights_base_p2.json": baseP2, "insights_base_p3.json": baseP3,
-  "insights_day8_corrected_p1.json": corrP1, "insights_day8_corrected_p2.json": corrP2,
-  "insights_day8_corrected_p3.json": corrP3,
-};
+const PAGES: ReadonlySet<string> = new Set<SampleFile>([
+  "insights_base_p1.json", "insights_base_p2.json", "insights_base_p3.json",
+  "insights_day8_corrected_p1.json", "insights_day8_corrected_p2.json", "insights_day8_corrected_p3.json",
+]);
 
-/** The recorded sample account (research R20). It never calls Meta; the variant drives the US2 and US5 tests. */
-export function sampleTransport(variant: SampleVariant | string = "base"): MetaTransport {
+/**
+ * The recorded sample account (research R20). It never calls Meta; the variant drives the US2 and US5 tests. [load]
+ * gives the recorded files (see SampleLoader); a file it cannot give fails the call as a network error would.
+ */
+export function sampleTransport(variant: SampleVariant | string, load: SampleLoader): MetaTransport {
   const v = (SAMPLE_VARIANTS as readonly string[]).includes(variant) ? variant : "base";
   let range: { since: string; until: string } | null = null;
 
+  async function file(name: SampleFile): Promise<Json> {
+    try {
+      return await load(name);
+    } catch {
+      throw new MetaAdsError("network");
+    }
+  }
+
   // Meta returns only the rows of the asked range; the sample does the same.
-  function page(name: string): MetaAnswer {
-    const p = PAGES[name];
-    if (!p) return refused({ error: { message: "Unknown page", code: 100 } });
+  async function page(name: string): Promise<MetaAnswer> {
+    if (!PAGES.has(name)) return refused({ error: { message: "Unknown page", code: 100 } });
+    const p = await file(name as SampleFile);
     const data = (p.data as Json[]).filter((r) =>
       !range || (String(r.date_start) >= range.since && String(r.date_start) <= range.until)
     );
     return ok({ ...p, data });
   }
 
+  async function throttledAnswer(): Promise<MetaAnswer> {
+    const { _headers, ...body } = await file("insights_throttled.json");
+    return refused(body, _headers ?? {});
+  }
+
   return {
     kind: "sample",
-    get(path, params = {}) {
-      if (path === "debug_token") return Promise.resolve(v === "broken_token" ? refused(debugTokenBroken) : ok(debugToken));
+    async get(path, params = {}) {
+      if (path === "debug_token") {
+        return v === "broken_token"
+          ? refused(await file("debug_token_broken.json"))
+          : ok(await file("debug_token.json"));
+      }
       let m = /^act_([0-9]+)$/.exec(path);
-      if (m) return Promise.resolve(m[1] === SAMPLE_ACCOUNT_ID ? ok(account) : unknownObject());
+      if (m) return m[1] === SAMPLE_ACCOUNT_ID ? ok(await file("account.json")) : unknownObject();
       m = /^act_([0-9]+)\/insights$/.exec(path);
       if (m) {
-        if (m[1] !== SAMPLE_ACCOUNT_ID) return Promise.resolve(unknownObject());
-        if (v === "broken_token") return Promise.resolve(refused(debugTokenBroken));
-        if (v === "throttled") {
-          const { _headers, ...body } = throttled as Json;
-          return Promise.resolve(refused(body, _headers ?? {}));
-        }
+        if (m[1] !== SAMPLE_ACCOUNT_ID) return unknownObject();
+        if (v === "broken_token") return refused(await file("debug_token_broken.json"));
+        if (v === "throttled") return await throttledAnswer();
         try {
           const tr = JSON.parse(params.time_range ?? "null");
           range = tr && typeof tr.since === "string" && typeof tr.until === "string" ? tr : null;
         } catch {
           range = null;
         }
-        return Promise.resolve(page(v === "day8_corrected" ? "insights_day8_corrected_p1.json" : "insights_base_p1.json"));
+        return await page(v === "day8_corrected" ? "insights_day8_corrected_p1.json" : "insights_base_p1.json");
       }
       m = /^act_([0-9]+)\/ads$/.exec(path);
-      if (m) return Promise.resolve(m[1] === SAMPLE_ACCOUNT_ID ? ok(adsRemoved) : unknownObject());
+      if (m) return m[1] === SAMPLE_ACCOUNT_ID ? ok(await file("ads_removed.json")) : unknownObject();
       m = /^([0-9]+)\/dataset$/.exec(path);
-      if (m) return Promise.resolve(m[1] === SAMPLE_WABA_ID ? ok(dataset) : ok({ data: [] }));
+      if (m) return m[1] === SAMPLE_WABA_ID ? ok(await file("dataset.json")) : ok({ data: [] });
       m = /^([0-9]+)$/.exec(path);
-      const ds = (dataset as Json).data[0];
-      if (m) return Promise.resolve(m[1] === ds.id ? ok({ id: ds.id, name: ds.name }) : unknownObject());
-      return Promise.resolve(unknownObject());
+      if (m) {
+        const ds = (await file("dataset.json")).data[0];
+        return m[1] === ds.id ? ok({ id: ds.id, name: ds.name }) : unknownObject();
+      }
+      return unknownObject();
     },
-    next(url) {
+    async next(url) {
       const m = /^sample:\/\/([a-z0-9_]+\.json)$/.exec(url);
-      return Promise.resolve(m ? page(m[1]) : refused({ error: { message: "Unknown page", code: 100 } }));
+      return m ? await page(m[1]) : refused({ error: { message: "Unknown page", code: 100 } });
     },
-    post(path, body) {
+    async post(path, body) {
       // Outcomes of a sample clinic never reach Meta (FR-007, FR-036): the recorded answers stand in. The broken and
       // throttled variants answer as the pull does, so the console's walk (quickstart Q19) covers the sender too.
       if (/^[0-9]+\/events$/.test(path)) {
-        if (v === "broken_token") return Promise.resolve(refused(debugTokenBroken));
-        if (v === "throttled") {
-          const { _headers, ...b } = throttled as Json;
-          return Promise.resolve(refused(b, _headers ?? {}));
-        }
+        if (v === "broken_token") return refused(await file("debug_token_broken.json"));
+        if (v === "throttled") return await throttledAnswer();
         const n = Array.isArray(body.data) ? body.data.length : 0;
-        return Promise.resolve(ok({ ...(eventsOk as Json), events_received: n }));
+        return ok({ ...(await file("events_ok.json")), events_received: n });
       }
-      return Promise.resolve(unknownObject());
+      return unknownObject();
     },
   };
 }
@@ -449,6 +477,8 @@ export type PullTotals = { done: number; throttled: number; failed: number; brok
 export async function runPulls(db: Rpc, opts: {
   org?: string | null; force?: boolean; adminId?: string | null; budgetMs: number; graphVersion?: string;
   transportFor?: (t: PullTarget, token: string | null) => MetaTransport;
+  /** The recorded files for a sample clinic (see SampleLoader). */
+  sampleFiles: SampleLoader;
 }): Promise<PullTotals> {
   const totals: PullTotals = { done: 0, throttled: 0, failed: 0, broken: 0, rows: 0 };
   const deadline = Date.now() + opts.budgetMs;
@@ -484,7 +514,9 @@ export async function runPulls(db: Rpc, opts: {
       }
       const transport = opts.transportFor
         ? opts.transportFor(t, token)
-        : t.mode === "sample" ? sampleTransport(t.sample_variant) : liveTransport(token!, opts.graphVersion);
+        : t.mode === "sample"
+        ? sampleTransport(t.sample_variant, opts.sampleFiles)
+        : liveTransport(token!, opts.graphVersion);
       const read = await readInsights(transport, t.meta_account_id, t.from_day, t.to_day, t.currency);
       if (!read.ok) {
         await end(run, read.state === "throttled" ? "throttled" : "failed", read.code, read.pages);
@@ -723,6 +755,8 @@ type ClaimRow = { org_id: string; dataset_id: string; mode: "live" | "sample"; t
 export async function runSends(db: Rpc, opts: {
   budgetMs: number; graphVersion?: string; limit?: number;
   transportFor?: (row: ClaimRow, token: string | null) => MetaTransport;
+  /** The recorded files for a sample clinic (see SampleLoader). */
+  sampleFiles: SampleLoader;
 } & SendOptions): Promise<SendTotals> {
   const totals: SendTotals = { accepted: 0, refused: 0, waiting: 0, broken: 0, events: 0 };
   const deadline = Date.now() + opts.budgetMs;
@@ -754,7 +788,9 @@ export async function runSends(db: Rpc, opts: {
       const testCode = row.test_mode ? s.test_code : null;
       let transport: MetaTransport | null = null;
       if (row.mode === "sample") {
-        transport = opts.transportFor ? opts.transportFor(row, null) : sampleTransport(row.sample_variant);
+        transport = opts.transportFor
+          ? opts.transportFor(row, null)
+          : sampleTransport(row.sample_variant, opts.sampleFiles);
       } else if (!s.token) {
         results = ids.map((event_id) => ({ event_id, result: "broken" as const, reason: "token_revoked" as const }));
       } else if (row.test_mode && !testCode) {
