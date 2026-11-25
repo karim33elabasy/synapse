@@ -232,7 +232,7 @@ enforced by tokens, shared components and checks rather than by taste.
 | Printing | `pdf` + `printing`, generated on the device |
 | Staff alerts | In-app list fed by synced rows; `flutter_local_notifications` for the Windows toast |
 | Secure storage | `flutter_secure_storage` (sessions, database key) |
-| Icons and fonts | `lucide_icons_flutter`; IBM Plex Sans and IBM Plex Sans Arabic, bundled |
+| Icons and fonts | `lucide_icons_flutter`; interface fonts Space Grotesk, Inter, Noto Kufi Arabic and JetBrains Mono; IBM Plex Sans and IBM Plex Sans Arabic for printed documents; all bundled (works offline, no runtime download) |
 | Tests | `flutter_test`, `mocktail`, `bloc_test`, pgTAP |
 
 Repository layout: the Flutter project stays at the repository root.
@@ -322,4 +322,4 @@ Releases 1B, 2A and 2B follow the slice list in Master Plan §12, cut the same w
 - `docs/ARCHITECTURE.md` is the day-to-day coding guide and `docs/DESIGN_SYSTEM.md` the day-to-day
   design guide. Both are subordinate to this file.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-23
+**Version**: 1.5.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-25

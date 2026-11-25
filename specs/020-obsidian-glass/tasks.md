@@ -143,7 +143,8 @@ metrics, offline; printing unchanged.
   - Done: `test/goldens/typography_test.dart` (12 goldens: 80/100/125% x light/dark x ar/en; title and body lines, avatars, list tile, field, table with phones and balances, KPI tile). Reviewed: no clipped Kufi or Space Grotesk glyphs. Finding fixed: two isolated "ع" avatar initials read like "٤٤"; `AppAvatar` now shows one Arabic letter in IBM Plex Sans Arabic (Latin keeps two letters); 21 goldens with avatars regenerated.
 - [X] T031 [US2] Update `docs/DESIGN_SYSTEM.md` §3 (families and why, the scale table, Arabic extras, even leading, numerals rule, mono for codes, printing keeps IBM Plex) and §11 (printed documents unchanged).
   - Done: §3 already carried families, scale, Arabic extras, even leading, numerals (written in T025-T029); added mono rule, avatar initials rule and the typography golden note; §11 already says printed documents keep IBM Plex.
-- [ ] T032 [US2] Amend `.specify/memory/constitution.md` in its own commit: technology table "Icons and fonts" row → Lucide; Space Grotesk, Inter, Noto Kufi Arabic and JetBrains Mono for the interface and IBM Plex Sans/IBM Plex Sans Arabic for printed documents, all bundled; bump to the next MINOR version with today's date as Last Amended and the reason in the commit message.
+- [X] T032 [US2] Amend `.specify/memory/constitution.md` in its own commit: technology table "Icons and fonts" row → Lucide; Space Grotesk, Inter, Noto Kufi Arabic and JetBrains Mono for the interface and IBM Plex Sans/IBM Plex Sans Arabic for printed documents, all bundled; bump to the next MINOR version with today's date as Last Amended and the reason in the commit message.
+  - Done: constitution 1.4.0 to 1.5.0 (MINOR, Last Amended 2026-11-25), "Icons and fonts" row now lists the four interface families and IBM Plex for printing; the icon library was already Lucide.
 
 **Checkpoint**: US1 + US2 = the recommended first release to clinics (owner decision 14).
 
