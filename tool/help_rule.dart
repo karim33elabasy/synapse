@@ -39,6 +39,10 @@ const List<String> helpRulePaths = <String>[
   'lib/features/patients/presentation/widgets/patient_flows_section.dart',
   'lib/features/patients/presentation/widgets/person_flow_chips.dart',
   'lib/features/patients/presentation/widgets/patient_timeline.dart',
+  // Spec 018: Reports > From ad to cash and Settings > Ads (every figure heading has its explanation).
+  'lib/features/ad_cash/presentation/',
+  'lib/features/settings/presentation/ads_settings_screen.dart',
+  'lib/features/settings/presentation/widgets/ads_settings_view.dart',
 ];
 
 /// True when [path] (with '/' separators) is one of the daily screens.

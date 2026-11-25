@@ -374,7 +374,8 @@ class _AppTreeTableState extends State<AppTreeTable> {
                                 style: level == 0 || r.pinned ? t.bodyStrong : t.body,
                               ),
                             ),
-                            ...r.marks,
+                            // A mark gives way before the row overflows (long Arabic words in a narrow table).
+                            for (final Widget m in r.marks) Flexible(child: m),
                           ],
                         ),
                         if (sub != null)

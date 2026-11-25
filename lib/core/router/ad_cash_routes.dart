@@ -1,0 +1,49 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/ad_cash/domain/usecases/ad_cash_usecases.dart';
+import 'package:synapse/features/ad_cash/presentation/ad_to_cash_screen.dart';
+import 'package:synapse/features/ad_cash/presentation/manager/ad_cash_cubit.dart';
+import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+
+/// Who sees Reports › From ad to cash (specs/018 FR-024): `reports.money_ads` only (the owner and the Synapse team).
+/// Everyone else gets "not found", and their PC holds no spend rows anyway (FR-025).
+bool canOpenAdToCash(bool Function(Permission p) can) =>
+    getIt.isRegistered<WatchAdReportUsecase>() && can(Permission.reportsMoneyAds);
+
+/// `/reports/ad-to-cash` (specs/018 T028). Part of the composition root: it reads `getIt`. Listed before
+/// `/reports/:id`.
+List<RouteBase> adToCashRoutes({
+  required bool lock,
+  required Page<void> Function(GoRouterState state, Widget child) page,
+  required bool Function(BuildContext context, Permission p) can,
+  required DateTime Function() today,
+}) {
+  return <RouteBase>[
+    GoRoute(
+      path: AppRoutes.adToCash,
+      pageBuilder: (BuildContext c, GoRouterState s) {
+        if (!getIt.isRegistered<WatchAdReportUsecase>() ||
+            lock && !canOpenAdToCash((Permission p) => can(c, p))) {
+          return page(s, const NotFoundScreen());
+        }
+        return page(
+          s,
+          BlocProvider<AdCashCubit>(
+            create: (_) =>
+                AdCashCubit(today: today(), watchReport: getIt(), watchConnection: getIt())
+                  ..start(),
+            child: AdToCashScreen(
+              nowUtc: () => getIt<ClockService>().now(),
+              onOpenPerson: (String id) => c.go(AppRoutes.patient(id)),
+            ),
+          ),
+        );
+      },
+    ),
+  ];
+}

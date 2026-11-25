@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/ad_cash_strings.dart';
 import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -22,9 +23,18 @@ import 'package:synapse/features/reports/presentation/widgets/today_summary.dart
 /// The Reports tab (T054, contracts/ui-contract.md "/reports"): today's summary on the start side,
 /// the reports grouped as Money, Patients and Control on the end side. Needs a [ReportsHomeCubit].
 class ReportsScreen extends StatelessWidget {
-  const ReportsScreen({required this.currency, required this.onOpen, super.key});
+  const ReportsScreen({
+    required this.currency,
+    required this.onOpen,
+    this.onOpenAdToCash,
+    super.key,
+  });
 
   final String currency;
+
+  /// Opens Reports › From ad to cash (specs/018); given only to `reports.money_ads`, so the entry is listed first
+  /// in the Money section for the owner and the Synapse team only.
+  final VoidCallback? onOpenAdToCash;
 
   /// Opens a report by its id (the summary opens on its day and branch).
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
@@ -43,7 +53,7 @@ class ReportsScreen extends StatelessWidget {
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints box) {
               final Widget today = _Today(text: text, onOpen: onOpen);
-              final Widget list = _List(onOpen: onOpen);
+              final Widget list = _List(onOpen: onOpen, onOpenAdToCash: onOpenAdToCash);
               if (box.maxWidth < 960) {
                 return SingleChildScrollView(
                   child: Column(
@@ -141,9 +151,10 @@ class _Today extends StatelessWidget {
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.onOpen});
+  const _List({required this.onOpen, this.onOpenAdToCash});
 
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
+  final VoidCallback? onOpenAdToCash;
 
   @override
   Widget build(BuildContext context) {
@@ -160,6 +171,15 @@ class _List extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                if (section == ReportSection.money && onOpenAdToCash != null)
+                  AppListTile(
+                    key: const ValueKey<String>('report_ad_to_cash'),
+                    title: AdCashStrings.title.tr(),
+                    description: AdCashStrings.reportsEntryHint.tr(),
+                    leading: Icon(AppIcons.megaphone, size: 20, color: c.primary),
+                    trailing: Icon(AppIcons.chevronEnd(context), size: 16, color: c.textMuted),
+                    onPressed: onOpenAdToCash,
+                  ),
                 for (final ReportSpec<Object?> spec in ReportCatalogue.of(section))
                   if (spec.id != 'daily_summary')
                     AppListTile(

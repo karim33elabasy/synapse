@@ -296,6 +296,10 @@ import 'package:synapse/features/roles/domain/repo/roles_repo.dart';
 import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
 import 'package:synapse/features/room/data/room_repository_impl.dart';
 import 'package:synapse/features/room/domain/room_repository.dart';
+import 'package:synapse/features/ad_cash/data/ad_cash_repo_impl.dart';
+import 'package:synapse/features/ad_cash/data/local_ad_cash_datasource.dart';
+import 'package:synapse/features/ad_cash/domain/repo/ad_cash_repo.dart';
+import 'package:synapse/features/ad_cash/domain/usecases/ad_cash_usecases.dart';
 import 'package:synapse/features/settings/data/ads_settings_datasource.dart';
 import 'package:synapse/features/settings/data/ads_settings_repo_impl.dart';
 import 'package:synapse/features/settings/data/clinic_settings_repo_impl.dart';
@@ -809,6 +813,11 @@ void registerDependencies({
   getIt.registerLazySingleton<AdsSettingsRepo>(() => AdsSettingsRepoImpl(local: getIt()));
   getIt.registerLazySingleton(() => WatchAdsSettingsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetSendOutcomesUsecase(repo: getIt(), member: workingMember));
+  // Reports › From ad to cash (specs/018 T027–T028).
+  getIt.registerLazySingleton(() => LocalAdCashDatasource(db: getIt(), clock: getIt()));
+  getIt.registerLazySingleton<AdCashRepo>(() => AdCashRepoImpl(local: getIt()));
+  getIt.registerLazySingleton(() => WatchAdReportUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchAdConnectionUsecase(repo: getIt()));
   // Settings › Temperature (specs/016 T042).
   getIt.registerLazySingleton(
     () => LocalTemperatureSettingsDatasource(db: getIt(), identity: getIt(), clock: getIt()),

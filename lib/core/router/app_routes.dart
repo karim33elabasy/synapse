@@ -141,6 +141,9 @@ abstract class AppRoutes {
   /// The Reports tab: today's summary and the report list.
   static const String reports = '/reports';
 
+  /// Reports › From ad to cash (specs/018): `reports.money_ads` only. Matched before [reportPage].
+  static const String adToCash = '/reports/ad-to-cash';
+
   /// One report (`daily_summary`, `income`, …).
   static const String reportPage = '/reports/:id';
 

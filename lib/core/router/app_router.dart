@@ -39,6 +39,7 @@ import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/policy_repository.dart';
+import 'package:synapse/core/router/ad_cash_routes.dart';
 import 'package:synapse/core/router/ads_routes.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/automation_routes.dart';
@@ -731,11 +732,17 @@ abstract class AppRouter {
                     if (lock && !ReportsRoutes.canSee(_currentMember(c))) {
                       return const NotFoundScreen();
                     }
-                    return ReportsRoutes.home(c, today: _clinicToday());
+                    return ReportsRoutes.home(
+                      c,
+                      today: _clinicToday(),
+                      adToCash: canOpenAdToCash((Permission p) => !lock || _can(c, p)),
+                    );
                   },
                 ),
               ),
             ),
+            // Before `/reports/:id`, which would take `ad-to-cash` as a report id.
+            ...adToCashRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
             GoRoute(
               path: AppRoutes.reportPage,
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
