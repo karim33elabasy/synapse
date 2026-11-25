@@ -170,8 +170,9 @@ class _Figure extends StatelessWidget {
                 .copyWith(color: signed && minor < 0 ? c.danger : c.textPrimary),
           ),
           if (before != null)
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            // A Wrap, not a Row: Arabic text is wider and the card is narrow.
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: AppSizes.s4,
               children: <Widget>[
                 Text(

@@ -185,28 +185,39 @@ on every surface in both themes); clinics choose from the set and cannot enter a
 
 ## 3. Typography
 
-| | Family | Why |
+| Role | Family | Why |
 | --- | --- | --- |
-| Arabic | IBM Plex Sans Arabic | Modern, highly legible at small sizes, full weight range |
-| Latin and digits | IBM Plex Sans | Same design family, so mixed Arabic and English lines sit on one rhythm; true tabular figures |
+| Display, headline, figures, money | Space Grotesk | Geometric, confident at large sizes; ships a `tnum` feature, so every digit has the same width (620 units) |
+| Latin running text (title down to caption) | Inter | Made for screens, clear at 12-14 px |
+| Arabic (every style) | Noto Kufi Arabic | Even, modern strokes that sit well beside Space Grotesk and Inter |
+| Codes, ids, hex values (`mono`) | JetBrains Mono | Unambiguous 0/O and 1/l |
+| Printed documents | IBM Plex Sans, IBM Plex Sans Arabic | Unchanged (section 11); they stay bundled for printing and as the last fallback |
 
-Fonts are bundled in `assets/fonts` (the app works offline; nothing is fetched at runtime). Both are
-open licence (SIL OFL).
+Fallback chains: Latin text `[Noto Kufi Arabic, IBM Plex Sans]`, Arabic text `[Inter, IBM Plex Sans Arabic]`, so a mixed
+line like "Synapse كسّبك" never shows a missing glyph. Fonts are bundled in `assets/fonts` (the app works offline;
+nothing is fetched at runtime), all open licence (SIL OFL, files beside the fonts). If the pilot finds Kufi harder
+to read in running text, `_arabicText` in `lib/core/theme/app_typography.dart` is the one constant that switches
+Arabic text back to IBM Plex Sans Arabic.
 
-| Style token | Size / line height | Weight | Use |
-| --- | --- | --- | --- |
-| `display` | 32 / 40 | 600 | Today's collected total, big queue number |
-| `headline` | 24 / 32 | 600 | Screen title |
-| `title` | 18 / 26 | 600 | Card and dialog title, patient name in header |
-| `subtitle` | 16 / 24 | 500 | Section header, large button label |
-| `body` | 14 / 22 | 400 | Default text, table cells, inputs |
-| `bodyStrong` | 14 / 22 | 600 | Amounts and names inside tables |
-| `label` | 13 / 18 | 500 | Field labels, chips, button label |
-| `caption` | 12 / 16 | 400 | Hints, timestamps, table header |
+| Style token | Size / line | Weight | Latin family | Arabic extra line | Use |
+| --- | --- | --- | --- | --- | --- |
+| `display` | 40 / 46 | 600 | Space Grotesk | +2 | Big queue number, hero amounts |
+| `headline` | 26 / 34 | 600 | Space Grotesk | +2 | Screen title |
+| `title` | 18 / 26 | 600 | Inter | +2 | Card and dialog title, patient name in header |
+| `subtitle` | 16 / 24 | 500 | Inter | +4 | Section header, large button label |
+| `body` | 14 / 24 | 400 | Inter | +4 | Default text, table cells, inputs |
+| `bodyStrong` | 14 / 24 | 600 | Inter | +4 | Amounts and names inside tables |
+| `label` | 13 / 18 | 500 | Inter | +2 | Field labels, chips, button label |
+| `caption` | 12 / 16 | 400 | Inter | +2 | Hints, timestamps, table header |
+| `figure` | 44 / 48 | 500 | Space Grotesk, `tnum` | 0 | KPI numbers (digits only; also `displayLarge` in the text theme) |
+| `mono` | 13 / 18 | 400 | JetBrains Mono | +2 | Codes, ids, hex values |
 
-- Arabic text uses the same sizes with line height +2 (Arabic needs more vertical room).
-- Money, times, phone numbers, patient codes and ticket numbers use tabular figures and are always
-  laid out left-to-right, in both languages.
+- Every style uses even leading (`TextLeadingDistribution.even`): the glyph box is centred in the line box, so tall
+  Kufi ascenders and deep descenders never touch the edge of a 40-px control. Arabic adds the extra line height in
+  the table (+4 on running text, +2 elsewhere). Control heights (40 / 48) do not change.
+- `numeric(style)` keeps the size and weight and switches to Space Grotesk with tabular figures. Money, times,
+  phone numbers, patient codes and ticket numbers use it and are always laid out left-to-right, in both languages.
+  Tabular figures were verified in the shipped files (research R9): all ten digits share one advance width.
 - Digits are Western (0-9) in both languages by default; a clinic setting can switch Arabic UI to
   Arabic-Indic digits. Receipts follow the same setting.
 - No all-caps. No italic in Arabic. Text never shrinks below 12.
@@ -433,7 +444,8 @@ Platform icons come from the same kit: Windows `app_icon.ico`, macOS and iOS app
 
 ## 11. Printed documents
 
-Receipts, visit slips and statements follow the same system: IBM Plex, the clinic logo at the top,
+Receipts, visit slips and statements follow the same system but keep IBM Plex Sans and IBM Plex Sans Arabic
+(the interface fonts of section 3 never reach print; a printed receipt is identical to before), the clinic logo at the top,
 one accent line in the clinic's brand colour, generous margins, tabular amounts, and the document
 number and print time in the footer. They are designed for A5 and for 80 mm receipt paper, in black
 and white first.
