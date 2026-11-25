@@ -53,6 +53,9 @@ def problems(path, doc):
         if (t.get("kind", "template") == "template") != ("category" in t):
             out.append(f"template {t['key']}: category")
     for f in c.get("flows", []):
+        # specs/019 R14: every flow names its report group; reminders and care never count in "Synapse earned you".
+        if f.get("report_group") not in ("new_leads", "bring_back", "next_treatment", "care"):
+            out.append(f"flow {f['key']}: report_group must be new_leads, bring_back, next_treatment or care")
         keys = [s["step_key"] for s in f.get("steps", [])]
         if len(keys) != len(set(keys)):
             out.append(f"flow {f['key']}: repeated step keys")

@@ -142,6 +142,7 @@
         "name_en": "Crown after root canal",
         "name_ar": "طربوش بعد حشو العصب",
         "kind": "care",
+        "report_group": "next_treatment",
         "priority": 6,
         "reentry": "never",
         "daily_entry_cap": 200,

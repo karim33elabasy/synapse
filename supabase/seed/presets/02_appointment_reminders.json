@@ -142,6 +142,7 @@
         "name_en": "Appointment reminders",
         "name_ar": "تذكير بالميعاد",
         "kind": "care",
+        "report_group": "care",
         "priority": 8,
         "reentry": "always",
         "daily_entry_cap": 500,

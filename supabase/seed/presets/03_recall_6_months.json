@@ -142,6 +142,7 @@
         "name_en": "6-month recall",
         "name_ar": "متابعة كل ٦ شهور",
         "kind": "care",
+        "report_group": "bring_back",
         "priority": 5,
         "reentry": "after_days",
         "reentry_days": 150,

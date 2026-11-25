@@ -368,6 +368,7 @@
         "name_en": "72-hour race",
         "name_ar": "سباق الـ ٧٢ ساعة",
         "kind": "sales",
+        "report_group": "new_leads",
         "priority": 8,
         "reentry": "after_days",
         "reentry_days": 30,

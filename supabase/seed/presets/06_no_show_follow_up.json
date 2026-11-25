@@ -93,6 +93,7 @@
         "name_en": "No-show follow-up",
         "name_ar": "متابعة اللي ماجاش",
         "kind": "care",
+        "report_group": "bring_back",
         "priority": 4,
         "reentry": "after_days",
         "reentry_days": 7,

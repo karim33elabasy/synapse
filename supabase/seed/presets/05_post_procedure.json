@@ -117,6 +117,7 @@
         "name_en": "Post-procedure instructions",
         "name_ar": "تعليمات بعد الإجراء",
         "kind": "care",
+        "report_group": "care",
         "priority": 7,
         "reentry": "always",
         "daily_entry_cap": 500,
