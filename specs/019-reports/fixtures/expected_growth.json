@@ -729,7 +729,8 @@
   "Message warnings (>= 40 sent): F1 read 80 % and replied 2.5 % -> \"read but not answered\"; F2 stopped 8 % -> \"many people stop\". F3 (12) and F4 (20) are under 40 sent.",
   "Pending money's debts part is the Debts report's own total for the sample (refunds of P01, P22 and E09 leave invoice balances); it is compared with that report in T020/T023, not re-worked here.",
   "Week of 2026-10-31 (corrected by T015): it holds October 31st's ad spend, 370.50 (A1 100, A2 50, A3 40.50, A4 60, A5 30, A7 70, A8 20; A6 stopped after the 25th), so after spend is -870.50, not -500.",
-  "Weekly report of 2026-11-07 (T040): spend this week 0 (no November spend in the sample), the week before 370.50 (October 31st); message cost 100.00 this week (F1's 11-08 step at October's rate), 0 the week before."
+  "Weekly report of 2026-11-07 (T040): spend this week 0 (no November spend in the sample), the week before 370.50 (October 31st); message cost 100.00 this week (F1's 11-08 step at October's rate), 0 the week before.",
+  "Suggestions as of 2026-11-25 (T037): only 'recall not booked' holds on the sample: E03-E07 reached in October with no booking since (5, the clinic's minimum); money at stake 5 x 121,000 (3,630,000 paid in the 90 days by the 30 people who arrived in them), an estimate. pgTAP 3.31 / 3.42 and this PC give the same."
  ],
  "checks": [
   {
@@ -1029,5 +1030,8 @@
    ],
    "equal": true
   }
+ ],
+ "suggestions_2026_11_25": [
+  "recall_not_booked:5:605000:true:make_call_tasks"
  ]
 }

@@ -15,12 +15,16 @@ import 'package:synapse/features/growth/data/growth_remote.dart';
 import 'package:synapse/features/growth/data/growth_repo_impl.dart';
 import 'package:synapse/features/growth/data/local_dashboard_datasource.dart';
 import 'package:synapse/features/growth/data/local_growth_datasource.dart';
+import 'package:synapse/features/growth/data/local_suggestions_datasource.dart';
+import 'package:synapse/features/growth/data/local_weekly_datasource.dart';
+import 'package:synapse/features/growth/data/suggestions_repo_impl.dart';
 import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/earned_row.dart';
 import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
 import 'package:synapse/features/growth/domain/entities/flow_report_row.dart';
 import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
+import 'package:synapse/features/growth/domain/entities/suggestion.dart';
 import 'package:synapse/features/growth/domain/rules/attribution.dart';
 import 'package:synapse/features/reports/data/local_reports_datasource.dart';
 import 'package:synapse/features/reports/data/reports_repo_impl.dart';
@@ -431,6 +435,50 @@ void main() {
       );
       expect(r.broughtBack.amountMinor, isNull);
       expect(r.broughtBack.people, 3);
+    },
+  );
+
+  // T037: the sample's suggestions on this PC as of the sheet's clock equal the server's growth_suggestions for the
+  // same day (pgTAP 3.42 with no mark: recall not booked, E03-E07, 5 x 121,000), then the call tasks (Q21).
+  test(
+    "the sample's suggestions on this PC equal the server's; call tasks once per person",
+    () async {
+      final LocalGrowthDatasource growth = LocalGrowthDatasource(db: t.db, clock: t.clock);
+      final SuggestionsRepoImpl s = SuggestionsRepoImpl(
+        local: LocalSuggestionsDatasource(db: t.db, growth: growth),
+        weekly: LocalWeeklyDatasource(db: t.db),
+        identity: const TemporaryIdentity(),
+      );
+      String line(List<Suggestion> l) => l
+          .map(
+            (Suggestion x) =>
+                '${x.rule.key}:${x.count}:${x.moneyAtStakeMinor}:${x.estimate}:${x.button.code}',
+          )
+          .join(',');
+      final List<Suggestion> now = (await s.suggestionsNow(
+        money: true,
+      )).getOrElse(() => <Suggestion>[]);
+      expect(line(now), 'recall_not_booked:5:605000:true:make_call_tasks');
+      expect((sheet['suggestions_2026_11_25']! as List<Object?>).cast<String>(), <String>[
+        line(now),
+      ]);
+      expect(
+        (await s.makeCallTasks(SuggestionRule.recallNotBooked, money: true)).getOrElse(() => -1),
+        5,
+      );
+      // The people with an open task are not suggested again, and a second press makes nothing.
+      expect(
+        line((await s.watchSuggestions(money: true).first).getOrElse(() => <Suggestion>[])),
+        '',
+      );
+      expect(
+        (await s.makeCallTasks(SuggestionRule.recallNotBooked, money: true)).getOrElse(() => -1),
+        0,
+      );
+      final List<DbRow> tasks = await t.db.getAll(
+        "SELECT DISTINCT contact_id FROM flow_tasks WHERE suggestion_key = 'recall_not_booked' AND status = 'open'",
+      );
+      expect(tasks, hasLength(5));
     },
   );
 
