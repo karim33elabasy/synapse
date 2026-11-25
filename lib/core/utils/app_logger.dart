@@ -7,12 +7,19 @@ abstract class AppLogger {
   static final Logger _log = Logger('synapse');
   static bool _ready = false;
 
+  /// The lowest level a library's logger (supabase, powersync, ...) may print in a debug build.
+  /// supabase-dart logs whole sessions (access and refresh tokens, email) at FINEST, so nothing
+  /// below INFO from a library reaches the console; our own `synapse` logger keeps every level.
+  static const Level libraryLevel = Level.INFO;
+
   static void init() {
     if (_ready) {
       return;
     }
     _ready = true;
-    Logger.root.level = kDebugMode ? Level.ALL : Level.OFF;
+    hierarchicalLoggingEnabled = true;
+    Logger.root.level = kDebugMode ? libraryLevel : Level.OFF;
+    _log.level = kDebugMode ? Level.ALL : Level.OFF;
     Logger.root.onRecord.listen((LogRecord r) {
       debugPrint('${r.level.name} ${r.loggerName}: ${r.message}');
     });
