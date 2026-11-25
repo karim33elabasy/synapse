@@ -15,15 +15,15 @@ abstract final class GrowthReportSamples {
   static String money(int minor) => _n.format((minor / 100).round());
 
   /// Up and good, down and bad, neutral, the same, and nothing before.
-  static Widget deltas() => Wrap(
+  static Widget deltas() => const Wrap(
     spacing: AppSizes.s8,
     runSpacing: AppSizes.s8,
     children: <Widget>[
-      const AppDeltaChip(current: 37, previous: 33, goodWhenUp: true),
-      const AppDeltaChip(current: 24, previous: 30, goodWhenUp: true),
-      AppDeltaChip(current: 1348550, previous: 1200000, format: money),
-      const AppDeltaChip(current: 5, previous: 5, goodWhenUp: false),
-      const AppDeltaChip(current: 26, previous: 0, goodWhenUp: true),
+      AppDeltaChip(current: 37, previous: 33, goodWhenUp: true),
+      AppDeltaChip(current: 24, previous: 30, goodWhenUp: true),
+      AppDeltaChip(current: 13486, previous: 12000),
+      AppDeltaChip(current: 5, previous: 5, goodWhenUp: false),
+      AppDeltaChip(current: 26, previous: 0, goodWhenUp: true),
     ],
   );
 
