@@ -609,7 +609,19 @@
     "growth_reports": "Growth reports (specs/019)",
     "delta_chip": "Change against the period before",
     "funnel": "Funnel",
-    "suggestion_card": "Suggestion card"
+    "suggestion_card": "Suggestion card",
+    "frame_meter": "Frame meter",
+    "frame_meter_intro": "Runs a scripted scenario (scroll 500 rows, open a side sheet 10 times, switch 10 rail items, open search) and shows how smoothly this PC draws it at the current effects level.",
+    "frame_meter_run": "Run the scenario",
+    "frame_meter_running": "Running…",
+    "frame_meter_copy": "Copy results",
+    "frame_meter_copied": "Results copied",
+    "frame_meter_level": "Effects level now: {}",
+    "frame_meter_build": "Build time (ms): p50 {} · p90 {} · p99 {}",
+    "frame_meter_raster": "Raster time (ms): p50 {} · p90 {} · p99 {}",
+    "frame_meter_over": "Frames over 16.7 ms: {}% of {}",
+    "frame_meter_dropped": "Dropped frames per side sheet open: {}",
+    "frame_meter_none": "No frames were measured. Keep this window in front and run the scenario again."
   },
   "auth": {
     "errors": {

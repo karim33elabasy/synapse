@@ -33,6 +33,7 @@ class AppTable<T> extends StatefulWidget {
     this.highlightedId,
     this.focusNode,
     this.autofocus = false,
+    this.scrollController,
     super.key,
   });
 
@@ -46,13 +47,17 @@ class AppTable<T> extends StatefulWidget {
   final FocusNode? focusNode;
   final bool autofocus;
 
+  /// Lets the caller scroll the rows (the gallery's frame meter); the table owns one when null.
+  final ScrollController? scrollController;
+
   @override
   State<AppTable<T>> createState() => _AppTableState<T>();
 }
 
 class _AppTableState<T> extends State<AppTable<T>> {
   int _selected = -1;
-  final ScrollController _scroll = ScrollController();
+  ScrollController? _ownScroll;
+  ScrollController get _scroll => widget.scrollController ?? (_ownScroll ??= ScrollController());
 
   @override
   void didUpdateWidget(AppTable<T> old) {
@@ -64,7 +69,7 @@ class _AppTableState<T> extends State<AppTable<T>> {
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _ownScroll?.dispose();
     super.dispose();
   }
 

@@ -6705,3 +6705,15 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `growth.weekly.not_here` | تقرير الأسبوع ده مش على الجهاز ده | This week's report is not on this PC |
 | `growth.weekly.clinic_off_body` | شغل النمو في Synapse كان مقفول للعيادة الأسبوع ده، فما اتحسبش حاجة. | Synapse's growth work was off for the clinic that week, so nothing was worked out. |
 | `growth.weekly.no_activity_body` | ما كانش فيه عملاء جداد ولا حجوزات ولا حضور ولا دفع الأسبوع ده. | No lead, booking, arrival or payment in this week. |
+| `gallery.frame_meter` | مقياس الإطارات | Frame meter |
+| `gallery.frame_meter_intro` | بيشغّل سيناريو جاهز (تمرير 500 صف، فتح نافذة جانبية 10 مرات، تبديل 10 عناصر في الشريط، فتح البحث) ويعرض الجهاز ده بيرسمه بسلاسة قد إيه عند مستوى المؤثرات اللي متظبط دلوقتي. | Runs a scripted scenario (scroll 500 rows, open a side sheet 10 times, switch 10 rail items, open search) and shows how smoothly this PC draws it at the current effects level. |
+| `gallery.frame_meter_run` | تشغيل السيناريو | Run the scenario |
+| `gallery.frame_meter_running` | بيشتغل… | Running… |
+| `gallery.frame_meter_copy` | نسخ النتائج | Copy results |
+| `gallery.frame_meter_copied` | اتنسخت النتائج | Results copied |
+| `gallery.frame_meter_level` | مستوى المؤثرات دلوقتي: {} | Effects level now: {} |
+| `gallery.frame_meter_build` | وقت البناء (مللي ثانية): p50 {} · p90 {} · p99 {} | Build time (ms): p50 {} · p90 {} · p99 {} |
+| `gallery.frame_meter_raster` | وقت الرسم (مللي ثانية): p50 {} · p90 {} · p99 {} | Raster time (ms): p50 {} · p90 {} · p99 {} |
+| `gallery.frame_meter_over` | إطارات أبطأ من 16.7 مللي ثانية: {}% من {} | Frames over 16.7 ms: {}% of {} |
+| `gallery.frame_meter_dropped` | إطارات ضايعة في كل فتحة نافذة جانبية: {} | Dropped frames per side sheet open: {} |
+| `gallery.frame_meter_none` | ماتقاسش أي إطار. سيب الشاشة دي قدامك وشغّل السيناريو تاني. | No frames were measured. Keep this window in front and run the scenario again. |

@@ -76,4 +76,16 @@ abstract class GalleryStrings {
   static const String deltaChip = 'gallery.delta_chip';
   static const String funnel = 'gallery.funnel';
   static const String suggestionCard = 'gallery.suggestion_card';
+  static const String frameMeter = 'gallery.frame_meter';
+  static const String frameMeterIntro = 'gallery.frame_meter_intro';
+  static const String frameMeterRun = 'gallery.frame_meter_run';
+  static const String frameMeterRunning = 'gallery.frame_meter_running';
+  static const String frameMeterCopy = 'gallery.frame_meter_copy';
+  static const String frameMeterCopied = 'gallery.frame_meter_copied';
+  static const String frameMeterLevel = 'gallery.frame_meter_level';
+  static const String frameMeterBuild = 'gallery.frame_meter_build';
+  static const String frameMeterRaster = 'gallery.frame_meter_raster';
+  static const String frameMeterOver = 'gallery.frame_meter_over';
+  static const String frameMeterDropped = 'gallery.frame_meter_dropped';
+  static const String frameMeterNone = 'gallery.frame_meter_none';
 }

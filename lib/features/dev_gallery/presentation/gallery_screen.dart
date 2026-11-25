@@ -9,6 +9,7 @@ import 'package:synapse/features/dev_gallery/presentation/sections/ad_cash_compo
 import 'package:synapse/features/dev_gallery/presentation/sections/catalog_widget_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/engine_component_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/foundation_sections.dart';
+import 'package:synapse/features/dev_gallery/presentation/sections/frame_meter_section.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/growth_component_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/growth_report_component_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/input_sections.dart';
@@ -43,6 +44,7 @@ class GalleryScreen extends StatelessWidget {
           const EngineComponentSections(),
           const AdCashComponentSections(),
           const GrowthReportComponentSections(),
+          const FrameMeterSection(),
           const TestToolsSection(),
         ],
       ),
