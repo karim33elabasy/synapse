@@ -31,12 +31,11 @@ begin
   insert into public.doctors (id, org_id, name, department_id) values (v_doctor, v_org, 'Sample doctor', v_dept)
   on conflict (id) do nothing;
 
-  create temp table if not exists ad_sample_people (key text primary key, n int, kind text, ad_id text, source_type text,
+  create temp table ad_sample_people (key text primary key, n int, kind text, ad_id text, source_type text,
     headline text, touched_at timestamptz, second_ad text, second_at timestamptz, before_at timestamptz,
     book_day date, book_status text, came_day date) on commit drop;
-  create temp table if not exists ad_sample_money (key text, i int, kind text, at timestamptz, minor bigint,
+  create temp table ad_sample_money (key text, i int, kind text, at timestamptz, minor bigint,
     refund_of int) on commit drop;
-  truncate ad_sample_people, ad_sample_money;
 
   insert into ad_sample_people values ('P01', 1, 'new', '120000000000101', 'ad', 'First visit offer', '2026-10-02 10:00+00', null, null, null, '2026-10-02', 'done', '2026-10-04');
   insert into ad_sample_money values ('P01', 0, 'payment', '2026-10-04 12:00+00', 200000, null);
