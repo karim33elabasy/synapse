@@ -1,0 +1,1027 @@
+{
+ "about": "Hand-worked expected figures of the Growth section (specs/019 SC-002, research R1-R15) for the 018 sample clinic extended by supabase/seed/growth_sample/sample_flows.sql. Worked by hand first (research R23 and the notes below), then cross-checked by a throwaway script that rebuilds both seeds as data and applies the same rules (checks[]: every figure equal). Money in EGP minor units.",
+ "clock": "2026-11-25T12:00:00+02:00",
+ "timezone": "Africa/Cairo",
+ "start_date": "2026-09-01",
+ "week_start": 6,
+ "clinic_currency": "EGP",
+ "usd_rate": {
+  "2026-10": {
+   "rate_ppm": 50000000
+  },
+  "2026-11": null
+ },
+ "seeds": [
+  "supabase/seed/ad_sample/sample_people.sql",
+  "supabase/seed/growth_sample/sample_flows.sql"
+ ],
+ "needs_owner_check": "B4: Sherif or Karim checks this sheet once by hand before it is relied on.",
+ "rules": {
+  "ads": "first touch with an ad id and source_type ad or null (connected or not; a boosted post is not an ad), not returning via ad (no visit, ticket or payment before the touch), paid_at in [touched_at, touched_at + 90 days) (R1, R2)",
+  "flows": "else the eligible run with the latest entered_at: group at entry new_leads / bring_back / next_treatment, reached, not a test run or test number, anchor booking created at or after entry, paid_at < entered_at + 120 days; brought_back when a visit or arrived ticket precedes entry, else flows_new (R1, R3)",
+  "refunds": "a refund takes the attribution of the payment it reverses and counts in its own period (R4)",
+  "people": "distinct payers whose net counted money in the part and period is above zero; total people distinct over the parts (R8)",
+  "still_counting": "the ads part while the period start is under 90 days ago, the flow parts under 120 days (R8)",
+  "message_cost": "sum of flow_step_stats.cost_usd_micro of the period days × the USD rate_ppm ÷ 10^10, half away from zero; a month with no rate uses the latest earlier one (\"last month's rate\", R9)"
+ },
+ "earned": {
+  "october": {
+   "ads": {
+    "amount_minor": 2550000,
+    "people": 18,
+    "still_counting": true,
+    "people_keys": [
+     "P01",
+     "P02",
+     "P03",
+     "P06",
+     "P09",
+     "P10",
+     "P14",
+     "P16",
+     "P18",
+     "P19",
+     "P20",
+     "P24",
+     "P25",
+     "P27",
+     "P28",
+     "P29",
+     "P31",
+     "X01"
+    ]
+   },
+   "flows_new": {
+    "amount_minor": 50000,
+    "people": 1,
+    "still_counting": true,
+    "people_keys": [
+     "D01"
+    ]
+   },
+   "brought_back": {
+    "amount_minor": 400000,
+    "people": 3,
+    "still_counting": true,
+    "people_keys": [
+     "E01",
+     "E02",
+     "E09"
+    ]
+   },
+   "total": {
+    "amount_minor": 3000000,
+    "people": 22
+   },
+   "spend_ads_minor": 1348550,
+   "message_usd_micro": 6000000,
+   "message_cost_minor": 30000,
+   "message_rate": "october",
+   "after_spend_minor": 1621450
+  },
+  "november_to_25": {
+   "ads": {
+    "amount_minor": 0,
+    "people": 0,
+    "still_counting": true,
+    "people_keys": []
+   },
+   "flows_new": {
+    "amount_minor": 100000,
+    "people": 1,
+    "still_counting": true,
+    "people_keys": [
+     "L01"
+    ]
+   },
+   "brought_back": {
+    "amount_minor": 100000,
+    "people": 1,
+    "still_counting": true,
+    "people_keys": [
+     "E02"
+    ]
+   },
+   "total": {
+    "amount_minor": 200000,
+    "people": 2
+   },
+   "spend_ads_minor": 0,
+   "message_usd_micro": 2000000,
+   "message_cost_minor": 10000,
+   "message_rate": "last_month",
+   "after_spend_minor": 190000
+  },
+  "since_start": {
+   "ads": {
+    "amount_minor": 2550000,
+    "people": 18,
+    "still_counting": true,
+    "people_keys": [
+     "P01",
+     "P02",
+     "P03",
+     "P06",
+     "P09",
+     "P10",
+     "P14",
+     "P16",
+     "P18",
+     "P19",
+     "P20",
+     "P24",
+     "P25",
+     "P27",
+     "P28",
+     "P29",
+     "P31",
+     "X01"
+    ]
+   },
+   "flows_new": {
+    "amount_minor": 150000,
+    "people": 2,
+    "still_counting": true,
+    "people_keys": [
+     "D01",
+     "L01"
+    ]
+   },
+   "brought_back": {
+    "amount_minor": 500000,
+    "people": 3,
+    "still_counting": true,
+    "people_keys": [
+     "E01",
+     "E02",
+     "E09"
+    ]
+   },
+   "total": {
+    "amount_minor": 3200000,
+    "people": 23
+   },
+   "spend_ads_minor": 1348550,
+   "message_usd_micro": 8000000,
+   "message_cost_minor": 40000,
+   "message_rate": "per_month",
+   "after_spend_minor": 1811450
+  },
+  "week_2026_11_07": {
+   "ads": {
+    "amount_minor": 0,
+    "people": 0,
+    "still_counting": true,
+    "people_keys": []
+   },
+   "flows_new": {
+    "amount_minor": 100000,
+    "people": 1,
+    "still_counting": true,
+    "people_keys": [
+     "L01"
+    ]
+   },
+   "brought_back": {
+    "amount_minor": 150000,
+    "people": 1,
+    "still_counting": true,
+    "people_keys": [
+     "E02"
+    ]
+   },
+   "total": {
+    "amount_minor": 250000,
+    "people": 2
+   },
+   "spend_ads_minor": 0,
+   "message_usd_micro": 2000000,
+   "message_cost_minor": 10000,
+   "message_rate": "last_month",
+   "after_spend_minor": 240000
+  },
+  "week_2026_10_31": {
+   "ads": {
+    "amount_minor": 0,
+    "people": 0,
+    "still_counting": true,
+    "people_keys": []
+   },
+   "flows_new": {
+    "amount_minor": 0,
+    "people": 0,
+    "still_counting": true,
+    "people_keys": []
+   },
+   "brought_back": {
+    "amount_minor": -50000,
+    "people": 0,
+    "still_counting": true,
+    "people_keys": []
+   },
+   "total": {
+    "amount_minor": -50000,
+    "people": 0
+   },
+   "spend_ads_minor": 0,
+   "message_usd_micro": 0,
+   "message_cost_minor": 0,
+   "message_rate": "last_month",
+   "after_spend_minor": -50000
+  }
+ },
+ "attribution_cases": [
+  {
+   "person": "P02",
+   "money": "deposit 500 10-03, payment 1,500 10-06",
+   "part": "ads",
+   "also": [
+    "sample_race_72h"
+   ],
+   "note": "ad first (touch 10-03 10:00), then the race flow entered 10:05 is listed under \"also\", never added (spec US1-1)"
+  },
+  {
+   "person": "D01",
+   "money": "500 10-10",
+   "part": "flows_new",
+   "note": "direct message, race flow entered 10:05, booking created 11:00 after entry"
+  },
+  {
+   "person": "E01",
+   "money": "800 10-12",
+   "part": "brought_back",
+   "note": "visit 2026-04-10 before the recall run"
+  },
+  {
+   "person": "E02",
+   "money": "1,200 10-20; 1,500 11-10",
+   "part": "brought_back",
+   "source": "sample_crown_after_rc",
+   "also": [
+    "sample_recall_6m"
+   ],
+   "note": "both runs eligible; the latest entered_at (crown, 10-10) wins; brought back counted once"
+  },
+  {
+   "person": "E09",
+   "money": "2,000 10-14; refund -500 11-05",
+   "part": "brought_back",
+   "note": "the refund lowers November in the same part (FR-013)"
+  },
+  {
+   "person": "L01",
+   "money": "1,000 11-11",
+   "part": "flows_new",
+   "note": "in the week of 2026-11-07"
+  }
+ ],
+ "never_counted": {
+  "E08": "reminders flow (care) and the booking existed before entry",
+  "E10": "paid 158 days after entering (window 120)",
+  "L02": "booked (10:30) before entering the flow (12:00)",
+  "T01": "test run and test number",
+  "R01": "returning via ad and in no flow (never under ads)",
+  "B01": "a boosted post is not an ad (and no money)",
+  "U01": "no touch and no flow",
+  "X01": "counted under ads: an ad not in the connected account is still an ad (R2)"
+ },
+ "dashboard": {
+  "period": [
+   "2026-10-01",
+   "2026-10-31"
+  ],
+  "previous": [
+   "2026-09-01",
+   "2026-09-30"
+  ],
+  "leads": {
+   "total": {
+    "this": 37,
+    "before": 0,
+    "change": 37,
+    "percent_x10": null
+   },
+   "from_ad": 34,
+   "boosted_post": 1,
+   "direct": 2,
+   "unknown": 0
+  },
+  "bookings": {
+   "total": {
+    "this": 30,
+    "before": 0,
+    "change": 30,
+    "percent_x10": null
+   },
+   "new": 26,
+   "existing": 4,
+   "cancelled": 0
+  },
+  "arrivals": {
+   "total": {
+    "this": 26,
+    "before": 0,
+    "change": 26,
+    "percent_x10": null
+   },
+   "new": 22,
+   "existing": 4
+  },
+  "revenue_minor": {
+   "this": 3210000,
+   "before": 0,
+   "change": 3210000,
+   "percent_x10": null
+  },
+  "spend_minor": {
+   "this": 1348550,
+   "before": 0,
+   "change": 1348550,
+   "percent_x10": null
+  },
+  "roas_x1000": 1817,
+  "pending_money": {
+   "debts_minor": "the Debts report total for the sample (Reports domain; not re-worked here)",
+   "planned_minor": 0,
+   "planned_without_item": 0
+  },
+  "recall_not_booked": {
+   "total": {
+    "this": 5,
+    "before": 0,
+    "change": 5,
+    "percent_x10": null
+   },
+   "people": [
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07"
+   ]
+  },
+  "unanswered": {
+   "waiting_now": 0,
+   "late_now": 0,
+   "late_share_permille": null,
+   "median_first_reply_minutes": null
+  },
+  "whatsapp": null
+ },
+ "funnel_october": {
+  "all": {
+   "counts": {
+    "lead": 37,
+    "talked": 20,
+    "ready": 12,
+    "booked": 24,
+    "arrived": 20,
+    "paid": 19
+   },
+   "skipped": {
+    "lead": 0,
+    "talked": 11,
+    "ready": 16,
+    "booked": 0,
+    "arrived": 0,
+    "paid": 0
+   },
+   "overall_permille": {
+    "lead": 1000,
+    "talked": 540,
+    "ready": 324,
+    "booked": 648,
+    "arrived": 540,
+    "paid": 513
+   },
+   "median_minutes_to_booking": 60,
+   "loss": {
+    "later": 1,
+    "other_written": 1,
+    "price": 2,
+    "went_quiet": 5
+   },
+   "loss_people": {
+    "later": [
+     "P08"
+    ],
+    "other_written": [
+     "P11"
+    ],
+    "price": [
+     "P05",
+     "P07"
+    ],
+    "went_quiet": [
+     "D02",
+     "P15",
+     "P21",
+     "P23",
+     "X02"
+    ]
+   }
+  },
+  "ad": {
+   "counts": {
+    "lead": 34,
+    "talked": 20,
+    "ready": 12,
+    "booked": 22,
+    "arrived": 19,
+    "paid": 18
+   },
+   "skipped": {
+    "lead": 0,
+    "talked": 9,
+    "ready": 14,
+    "booked": 0,
+    "arrived": 0,
+    "paid": 0
+   },
+   "overall_permille": {
+    "lead": 1000,
+    "talked": 588,
+    "ready": 352,
+    "booked": 647,
+    "arrived": 558,
+    "paid": 529
+   },
+   "median_minutes_to_booking": 60,
+   "loss": {
+    "later": 1,
+    "other_written": 1,
+    "price": 2,
+    "went_quiet": 4
+   },
+   "loss_people": {
+    "later": [
+     "P08"
+    ],
+    "other_written": [
+     "P11"
+    ],
+    "price": [
+     "P05",
+     "P07"
+    ],
+    "went_quiet": [
+     "P15",
+     "P21",
+     "P23",
+     "X02"
+    ]
+   }
+  },
+  "direct": {
+   "counts": {
+    "lead": 2,
+    "talked": 0,
+    "ready": 0,
+    "booked": 1,
+    "arrived": 1,
+    "paid": 1
+   },
+   "skipped": {
+    "lead": 0,
+    "talked": 1,
+    "ready": 1,
+    "booked": 0,
+    "arrived": 0,
+    "paid": 0
+   },
+   "overall_permille": {
+    "lead": 1000,
+    "talked": 0,
+    "ready": 0,
+    "booked": 500,
+    "arrived": 500,
+    "paid": 500
+   },
+   "median_minutes_to_booking": 60,
+   "loss": {
+    "went_quiet": 1
+   },
+   "loss_people": {
+    "went_quiet": [
+     "D02"
+    ]
+   }
+  },
+  "post": {
+   "counts": {
+    "lead": 1,
+    "talked": 0,
+    "ready": 0,
+    "booked": 1,
+    "arrived": 0,
+    "paid": 0
+   },
+   "skipped": {
+    "lead": 0,
+    "talked": 1,
+    "ready": 1,
+    "booked": 0,
+    "arrived": 0,
+    "paid": 0
+   },
+   "overall_permille": {
+    "lead": 1000,
+    "talked": 0,
+    "ready": 0,
+    "booked": 1000,
+    "arrived": 0,
+    "paid": 0
+   },
+   "median_minutes_to_booking": 60,
+   "loss": {},
+   "loss_people": {}
+  }
+ },
+ "flows_october": {
+  "per_flow": {
+   "sample_race_72h": {
+    "group": "new_leads",
+    "runs_entered": 3,
+    "entered": 40,
+    "sent": 40,
+    "delivered": 40,
+    "read": 32,
+    "replied": 1,
+    "booked_stat": 6,
+    "stopped": 1,
+    "booked_after": 2,
+    "arrived_after": 2,
+    "paid_after_minor": 250000,
+    "cost_usd_micro": 2000000
+   },
+   "sample_recall_6m": {
+    "group": "bring_back",
+    "runs_entered": 7,
+    "entered": 50,
+    "sent": 50,
+    "delivered": 48,
+    "read": 30,
+    "replied": 3,
+    "booked_stat": 4,
+    "stopped": 4,
+    "booked_after": 2,
+    "arrived_after": 2,
+    "paid_after_minor": 350000,
+    "cost_usd_micro": 3000000
+   },
+   "sample_crown_after_rc": {
+    "group": "next_treatment",
+    "runs_entered": 2,
+    "entered": 12,
+    "sent": 12,
+    "delivered": 12,
+    "read": 10,
+    "replied": 5,
+    "booked_stat": 3,
+    "stopped": 0,
+    "booked_after": 2,
+    "arrived_after": 2,
+    "paid_after_minor": 420000,
+    "cost_usd_micro": 1000000
+   },
+   "sample_reminders": {
+    "group": "care",
+    "runs_entered": 1,
+    "entered": 20,
+    "sent": 20,
+    "delivered": 20,
+    "read": 18,
+    "replied": 2,
+    "booked_stat": 0,
+    "stopped": 0,
+    "booked_after": 0,
+    "arrived_after": 1,
+    "paid_after_minor": 40000,
+    "cost_usd_micro": 0
+   }
+  },
+  "per_group": {
+   "new_leads": {
+    "runs_entered": 3,
+    "sent": 40,
+    "delivered": 40,
+    "read": 32,
+    "replied": 1,
+    "stopped": 1,
+    "booked_after": 2,
+    "arrived_after": 2,
+    "paid_after_minor": 250000,
+    "cost_usd_micro": 2000000
+   },
+   "bring_back": {
+    "runs_entered": 7,
+    "sent": 50,
+    "delivered": 48,
+    "read": 30,
+    "replied": 3,
+    "stopped": 4,
+    "booked_after": 2,
+    "arrived_after": 2,
+    "paid_after_minor": 350000,
+    "cost_usd_micro": 3000000
+   },
+   "next_treatment": {
+    "runs_entered": 2,
+    "sent": 12,
+    "delivered": 12,
+    "read": 10,
+    "replied": 5,
+    "stopped": 0,
+    "booked_after": 2,
+    "arrived_after": 2,
+    "paid_after_minor": 420000,
+    "cost_usd_micro": 1000000
+   },
+   "care": {
+    "runs_entered": 1,
+    "sent": 20,
+    "delivered": 20,
+    "read": 18,
+    "replied": 2,
+    "stopped": 0,
+    "booked_after": 0,
+    "arrived_after": 1,
+    "paid_after_minor": 40000,
+    "cost_usd_micro": 0
+   }
+  },
+  "brought_back_line": {
+   "people_month": 3,
+   "people_since_start": 3,
+   "amount_minor_money_ads_only": 400000,
+   "people_keys": [
+    "E01",
+    "E02",
+    "E09"
+   ]
+  },
+  "message_warnings": {
+   "sample_race_72h": [
+    "read_not_answered"
+   ],
+   "sample_recall_6m": [
+    "many_stop"
+   ],
+   "sample_crown_after_rc": [],
+   "sample_reminders": []
+  }
+ },
+ "weekly_2026_11_07": {
+  "week_start": "2026-11-07",
+  "week_end": "2026-11-13",
+  "state": "ready",
+  "earned": {
+   "this": 250000,
+   "before": -50000,
+   "parts_this": {
+    "ads": 0,
+    "flows_new": 100000,
+    "brought_back": 150000
+   },
+   "parts_before": {
+    "ads": 0,
+    "flows_new": 0,
+    "brought_back": -50000
+   }
+  },
+  "earned_since_start_minor": 3200000,
+  "leads": {
+   "this": 2,
+   "before": 1
+  },
+  "bookings": {
+   "this": 1,
+   "before": 3
+  },
+  "arrivals": {
+   "this": 2,
+   "before": 2
+  },
+  "revenue_minor": {
+   "this": 250000,
+   "before": 170000
+  },
+  "spend_minor": {
+   "this": 0,
+   "before": 0
+  },
+  "message_cost_minor": {
+   "this": 10000,
+   "before": 0
+  },
+  "late_entries_after_a_payment_dated_11_10": 1
+ },
+ "notes": [
+  "October ads 25,500.00 = 018 new-only paid within 90 days 24,500.00 for 17 payers (P22 refunded in full: net 0, not a person) + X01 1,000.00 (ad not in the connected account).",
+  "Week of 2026-11-07: L01 1,000 (flows_new) + E02 1,500 (brought back); the week before holds only E09's refund of 500 (E10 900, L02 600, T01 700 never count).",
+  "Leads exclude R01 (had a deposit in June before the touch) and the test number; U01/U02 have no touch and came as walk-ins, so they are not \"unknown\" leads (R11 counts only message sources).",
+  "Bookings count appointments created in the period; new = no visit or arrived ticket before the booking (R01's June deposit is not a visit, so its booking is new). The test number is left out of the tiles; revenue is the Income report's total, which includes every money row (T01's 700 in the week of 10-31).",
+  "Recall not booked: eligible bring-back / next-treatment runs still waiting (E03-E07) with no appointment created since entry; E02's replaced recall run is excluded (booked 10-15), E10's expired run ended in July.",
+  "Funnel: talked = P01-P20 (talked_at), Ready = P01-P12; booked = an appointment created at or after the first touch; 11 people booked without talking (skipped at talked), 16 without Ready; median first touch -> booking 60 minutes (22 of 24 booked an hour after writing).",
+  "Loss table as of 2026-11-25: P05, P07 price; P08 later; P11 has only the old free text (other_written); went quiet = no booking and no message for more than 30 days (touched before 10-26): P15, P21, P23, X02, D02. P13, P17, P30, P32 are still recent.",
+  "Flows: money after the flow is 017's paid_minor (every payment, deposit and refund within 120 days of entry, stored on the entry day): F2 350,000 includes E02's November 1,500 (entry 10-02); F3 420,000 = E02 2,700 + E09 2,000 - 500. Booked / arrived after = runs entered in October with a booking created / an arrival within 120 days after entry (F4: E08 booked before entering, arrived after).",
+  "Message warnings (>= 40 sent): F1 read 80 % and replied 2.5 % -> \"read but not answered\"; F2 stopped 8 % -> \"many people stop\". F3 (12) and F4 (20) are under 40 sent.",
+  "Pending money's debts part is the Debts report's own total for the sample (refunds of P01, P22 and E09 leave invoice balances); it is compared with that report in T020/T023, not re-worked here."
+ ],
+ "checks": [
+  {
+   "figure": "earned october",
+   "hand": {
+    "ads": 2550000,
+    "flows_new": 50000,
+    "brought_back": 400000,
+    "total": 3000000,
+    "people": 22,
+    "message_cost": 30000,
+    "after": 1621450
+   },
+   "script": {
+    "ads": 2550000,
+    "flows_new": 50000,
+    "brought_back": 400000,
+    "total": 3000000,
+    "people": 22,
+    "message_cost": 30000,
+    "after": 1621450
+   },
+   "equal": true
+  },
+  {
+   "figure": "earned november_to_25",
+   "hand": {
+    "ads": 0,
+    "flows_new": 100000,
+    "brought_back": 100000,
+    "total": 200000,
+    "people": 2,
+    "message_cost": 10000,
+    "after": 190000
+   },
+   "script": {
+    "ads": 0,
+    "flows_new": 100000,
+    "brought_back": 100000,
+    "total": 200000,
+    "people": 2,
+    "message_cost": 10000,
+    "after": 190000
+   },
+   "equal": true
+  },
+  {
+   "figure": "earned since_start",
+   "hand": {
+    "ads": 2550000,
+    "flows_new": 150000,
+    "brought_back": 500000,
+    "total": 3200000,
+    "people": 23,
+    "message_cost": 40000,
+    "after": 1811450
+   },
+   "script": {
+    "ads": 2550000,
+    "flows_new": 150000,
+    "brought_back": 500000,
+    "total": 3200000,
+    "people": 23,
+    "message_cost": 40000,
+    "after": 1811450
+   },
+   "equal": true
+  },
+  {
+   "figure": "earned week_2026_11_07",
+   "hand": {
+    "ads": 0,
+    "flows_new": 100000,
+    "brought_back": 150000,
+    "total": 250000,
+    "people": 2,
+    "message_cost": 10000,
+    "after": 240000
+   },
+   "script": {
+    "ads": 0,
+    "flows_new": 100000,
+    "brought_back": 150000,
+    "total": 250000,
+    "people": 2,
+    "message_cost": 10000,
+    "after": 240000
+   },
+   "equal": true
+  },
+  {
+   "figure": "earned week_2026_10_31",
+   "hand": {
+    "ads": 0,
+    "flows_new": 0,
+    "brought_back": -50000,
+    "total": -50000,
+    "people": 0,
+    "message_cost": 0,
+    "after": -50000
+   },
+   "script": {
+    "ads": 0,
+    "flows_new": 0,
+    "brought_back": -50000,
+    "total": -50000,
+    "people": 0,
+    "message_cost": 0,
+    "after": -50000
+   },
+   "equal": true
+  },
+  {
+   "figure": "tiles october",
+   "hand": {
+    "leads": 37,
+    "leads_ad": 34,
+    "leads_post": 1,
+    "leads_direct": 2,
+    "bookings": 30,
+    "bookings_new": 26,
+    "arrivals": 26,
+    "revenue_minor": 3210000,
+    "recall_not_booked": 5
+   },
+   "script": {
+    "leads": 37,
+    "leads_ad": 34,
+    "leads_post": 1,
+    "leads_direct": 2,
+    "bookings": 30,
+    "bookings_new": 26,
+    "arrivals": 26,
+    "revenue_minor": 3210000,
+    "recall_not_booked": 5
+   },
+   "equal": true
+  },
+  {
+   "figure": "tiles september",
+   "hand": {
+    "leads": 0,
+    "leads_ad": 0,
+    "leads_post": 0,
+    "leads_direct": 0,
+    "bookings": 0,
+    "bookings_new": 0,
+    "arrivals": 0,
+    "revenue_minor": 0,
+    "recall_not_booked": 0
+   },
+   "script": {
+    "leads": 0,
+    "leads_ad": 0,
+    "leads_post": 0,
+    "leads_direct": 0,
+    "bookings": 0,
+    "bookings_new": 0,
+    "arrivals": 0,
+    "revenue_minor": 0,
+    "recall_not_booked": 0
+   },
+   "equal": true
+  },
+  {
+   "figure": "funnel october all",
+   "hand": {
+    "lead": 37,
+    "talked": 20,
+    "ready": 12,
+    "booked": 24,
+    "arrived": 20,
+    "paid": 19
+   },
+   "script": {
+    "lead": 37,
+    "talked": 20,
+    "ready": 12,
+    "booked": 24,
+    "arrived": 20,
+    "paid": 19
+   },
+   "equal": true
+  },
+  {
+   "figure": "funnel october ad",
+   "hand": {
+    "lead": 34,
+    "talked": 20,
+    "ready": 12,
+    "booked": 22,
+    "arrived": 19,
+    "paid": 18
+   },
+   "script": {
+    "lead": 34,
+    "talked": 20,
+    "ready": 12,
+    "booked": 22,
+    "arrived": 19,
+    "paid": 18
+   },
+   "equal": true
+  },
+  {
+   "figure": "funnel october direct",
+   "hand": {
+    "lead": 2,
+    "talked": 0,
+    "ready": 0,
+    "booked": 1,
+    "arrived": 1,
+    "paid": 1
+   },
+   "script": {
+    "lead": 2,
+    "talked": 0,
+    "ready": 0,
+    "booked": 1,
+    "arrived": 1,
+    "paid": 1
+   },
+   "equal": true
+  },
+  {
+   "figure": "flows october sample_race_72h (sent, stopped, booked after, arrived after, money after)",
+   "hand": [
+    40,
+    1,
+    2,
+    2,
+    250000
+   ],
+   "script": [
+    40,
+    1,
+    2,
+    2,
+    250000
+   ],
+   "equal": true
+  },
+  {
+   "figure": "flows october sample_recall_6m (sent, stopped, booked after, arrived after, money after)",
+   "hand": [
+    50,
+    4,
+    2,
+    2,
+    350000
+   ],
+   "script": [
+    50,
+    4,
+    2,
+    2,
+    350000
+   ],
+   "equal": true
+  },
+  {
+   "figure": "flows october sample_crown_after_rc (sent, stopped, booked after, arrived after, money after)",
+   "hand": [
+    12,
+    0,
+    2,
+    2,
+    420000
+   ],
+   "script": [
+    12,
+    0,
+    2,
+    2,
+    420000
+   ],
+   "equal": true
+  },
+  {
+   "figure": "flows october sample_reminders (sent, stopped, booked after, arrived after, money after)",
+   "hand": [
+    20,
+    0,
+    0,
+    1,
+    40000
+   ],
+   "script": [
+    20,
+    0,
+    0,
+    1,
+    40000
+   ],
+   "equal": true
+  }
+ ]
+}
