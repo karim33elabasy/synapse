@@ -135,3 +135,24 @@ One line each: the idea, where it came from, and the slice or release it might j
 - The per-month spend estimate in the coach (FR-041 "per step, per person and per month") was removed by the owner's
   decision of 2026-11-24: the coach shows an estimate per person only, to members with `automation.manage`, and
   never money spent on Automation screens. Pending the owner's decision whether a monthly figure comes back.
+
+## From slice 018 (ad spend, the ad-to-cash report and outcomes sent to Meta)
+
+- Other ad platforms (Google, TikTok, Snapchat): today only Meta's ad accounts are pulled; the tables keep a
+  platform-neutral shape (`ad_objects`, `ad_spend_days`) so a second reader can be added beside `_shared/meta_ads.ts`.
+- Asynchronous Insights reports for large accounts: the nightly pull reads Insights page by page within the Edge
+  Function's time budget; an account with many thousands of ads a day needs Meta's async report jobs.
+- Export and print of the "From ad to cash" report (CSV / PDF): left out on purpose for now (no print or export).
+- Spend by branch: Meta does not know branches; a campaign-to-branch mapping set by the owner would split spend.
+- Agency ad accounts shared by several clinics: today one account belongs to one clinic (FR-004); a shared account
+  would need a split rule per campaign.
+- Outcomes for patients who did not come from an ad, if decision 3 changes (today only people with a first ad touch).
+- Switch to Graph API v27.0 when Meta announces it: set `GRAPH_VERSION` on `meta-ads` after a run on the sample and one
+  live clinic (the default stays `v26.0`).
+- Meta's automatic events for WhatsApp (left off: Synapse sends the clinic's real outcomes itself); revisit if Meta
+  makes them required for a category.
+- Meta's match quality (event match quality of the dataset): the console shows "not reported" today
+  (`platform_ads_clinic.match_quality` is null); read it from the dataset's quality endpoint in the nightly checks.
+- A sample tracking day for quickstart Q20: the sample seed (`supabase/seed/ad_sample/sample_people.sql`) has no
+  day where most new WhatsApp people lack an ad id, so `ads_tracking_broken` cannot be seen on the sample without
+  adding two direct messages by hand; add such a day (31 October) to the seed and its expected sheet.

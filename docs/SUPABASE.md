@@ -1939,7 +1939,7 @@ accepted / refused), `supabase/seed/ad_sample/sample_people.sql` (40 people for 
 `psql -v org=…`), and the hand-worked sheet `specs/018-ad-to-cash/fixtures/expected_report.json`.
 
 **Tests.** `supabase/tests/018_ads.test.sql`, group 4 (visibility and isolation, 24 checks) written against M1 and
-group 2 (spend saves, 12 checks, T021) against M2/M3; plan 36. Not run yet (run with `tool/pgtap_wrap.py` after
+group 2 (spend saves, 12 checks, T021) against M2/M3; plan 36. Run locally 2026-11-25 with the whole file (see "Slice 018 complete" below); on dev with `tool/pgtap_wrap.py` after
 M1–M4 are applied). Groups 1 and 3 come with T026 and T034.
 
 #### US1 and US2: connecting an ad account (or the sample) and the daily spend pull (T012–T023)
@@ -2052,7 +2052,7 @@ Supabase MCP; the dry run above passed); deploy `meta-ads` with `verify_jwt` off
 - **Seed** `supabase/seed/ad_sample/sample_people.sql`: no longer truncates its own temp tables (made per run).
 - **Tests:** `018_ads.test.sql` group 1 (17 checks, plan 53) runs after group 2 on clinic B and loads the seed
   through the new `--@include <file> org=<expr>` line of `tool/pgtap_wrap.py` (so it runs through the wrapper only).
-  Not run yet.
+  Run locally 2026-11-25 (see "Slice 018 complete").
 
 **App** (`lib/features/ad_cash/`): the same rules over the synced tables (`data/ad_report_sql.dart` grouped per
 person, `domain/rules/figures.dart`), offline; `/reports/ad-to-cash` for `reports.money_ads` only, listed first in
@@ -2129,7 +2129,7 @@ the owner (quickstart Q7–Q12) and do the signed-in visibility walk of `specs/0
   (`not_allowed`) and another column (`invalid_op`), the owner's change stops only on the audit check (section 7 not
   in the dry run); `merge_contacts` moves the merged person's outcome to the survivor; the event map refuses
   `Schedule`; no `ads_error`. Rolled back.
-- **Tests:** `018_ads.test.sql` group 3 (26 checks, plan 79) on clinic A. Not run yet.
+- **Tests:** `018_ads.test.sql` group 3 (26 checks, plan 79) on clinic A. Run locally 2026-11-25 (see "Slice 018 complete").
 
 **Edge Function** `meta-ads` (not deployed): entry 1 `send` → `runSends` (`_shared/meta_ads.ts`): claim, send per
 clinic in batches of up to 1,000 (`POST /{dataset}/events`, `test_event_code` in test mode from Vault; a live clinic in
@@ -2198,7 +2198,7 @@ for Q21 (T036) set test mode with the test event code (B4) and check Events Mana
   order, one alert of each kind after two runs, a second run writes nothing, an ended token breaks the connection,
   details (days left, nights and tries, days behind, the silent ad only, 1 of 3 with an ad id, yesterday's refusals per
   reason), a duplicate day row refused (23505), the checks server only, the console's clinic and outcomes (hashed
-  fields, no click id), the list, and a clinic owner refused. Not run yet.
+  fields, no click id), the list, and a clinic owner refused. Run locally 2026-11-25 (see "Slice 018 complete").
 
 **Edge Function** `meta-ads` (not deployed): console `status` without `org_id` → `platform_ads_list` (`clinics`);
 with `org_id` → `platform_ads_clinic` (`status`); `outcomes` → `platform_ads_outcomes` (`state` optional, default
@@ -2216,3 +2216,72 @@ walk quickstart Q19 (variant `broken_token`, Pull now → broken and `ads_token_
 Q20 (the sample's ads with spend on 29–31 October and no new person then, A8 among them → `ads_no_result` the next morning; the sample seed has no
 day where most new people lack an ad id inside the checked day, so for `ads_tracking_broken` add two direct messages
 on 31 October to the throwaway clinic, or run `ads_nightly_checks()` by hand after the seed).
+
+#### Slice 018 complete: what is on dev, what waits, and the owner's steps (T040–T042)
+
+**State on 2026-11-25.** M1–M9 are written and **not applied** to dev (they wait for the owner's approval); dev has
+everything through 017. `meta-ads` is not deployed; the PowerSync streams are not deployed.
+
+| # | File | What it adds |
+|---|---|---|
+| M1 | `20261230100000_ads_tables.sql` | 8 tables (`ad_settings`, `ad_accounts`, `ad_objects`, `ad_spend_days`, `ad_fx_rates`, `ad_secrets`, `ad_pull_runs`, `ad_outcomes`), RLS, publication, Gulf seed + `organizations_ads_country`, `reports.money_ads` (catalogue, backfill, `_check_role_input`, `copy_role`, `create_clinic`), audit checks, `ads_event_map` |
+| M2 | `20261230100100_ads_connect.sql` | `ads_token_for`, `ads_connect`, `ads_set_token`, `ads_connect_sample`, `ads_set_variant`, `ads_go_live`, `ads_disconnect`, `ads_mark_broken`, `ads_set_test`, `ads_set_sending`, `ads_status` |
+| M3 | `20261230100200_ads_pull.sql` | `ads_pull_targets`, `ads_pull_start`, `ads_pull_end`, `ads_pull_save`, `ads_pull_now_allowed`, `ads_set_rate`; `ads_status` with runs and rates |
+| M4 | `20261230100300_ads_pull_jobs.sql` | `growth_nightly` (life rules, `is_recent`, the night's pull, marker `(ads) pull`), `growth_tick` (retries) |
+| M5 | `20261230100400_ads_report.sql` | `ads_report`, `_ads_figures`, two indexes |
+| M6 | `20261230100500_ads_outcomes.sql` | `ad_outcomes` queue: four triggers, `_ads_event`, `ads_claim_outcomes`, `ads_outcome_results`, `ads_outcomes_summary`, `ads_set_event_map`, the `merge_row` / `merge_contacts` routes |
+| M7 | `20261230100600_ads_send_wake.sql` | `growth_tick` wakes `meta-ads send` (marker `(ads) send`) |
+| M8 | `20261230100700_ads_checks.sql` | `platform_audit_ads_alert_day`, `_ads_alert`, `ads_nightly_checks` (`growth_nightly`, marker `(ads) checks`) |
+| M9 | `20261230100800_ads_console.sql` | `platform_ads_list`, `platform_ads_clinic`, `platform_ads_outcomes` |
+
+- **Who may call what.** Every `ads_*` / `_ads_*` function is security definer (or plain SQL helpers) with an empty
+  `search_path` and is revoked from `public`, `anon` and `authenticated`; the service role only. The exceptions are
+  `ads_report` (members holding `reports.money_ads`, platform admins and the service role; anyone else `not_allowed`)
+  and `platform_ads_list/clinic/outcomes` (platform admins; a clinic owner `not_allowed`), granted to
+  `authenticated` and checked inside. Server-only tables `ad_secrets`, `ad_pull_runs`, `ad_outcomes` have RLS on and
+  no policy (the advisors list them as "RLS enabled, no policy", by design).
+- **Vault:** `ads_token:<org>` and `ads_test_code:<org>` (ids in `ad_secrets`); written by `ads_connect` /
+  `ads_set_token` / `ads_set_test`, read only by `ads_token_for` (service role), deleted by `ads_disconnect`.
+- **Jobs:** no new cron job. `growth_nightly` (01:15 UTC) runs `(ads) checks` then `(ads) pull`; `growth_tick` (every
+  minute) runs `(ads) send` then `(ads) pull` (retries, first and gap pieces), each in its own exception block.
+- **`meta-ads`** (Graph version from `GRAPH_VERSION`, default `v26.0`): entry 1 (engine secret, from the jobs):
+  `pull`, `send`. Entry 2 (platform admins, from the console): `status` (all clinics or one), `connect`, `reconnect`,
+  `connect_sample`, `set_variant`, `go_live`, `disconnect`, `set_test`, `set_sending`, `pull_now`, `set_rate`,
+  `outcomes`, `event_map`, `set_event_map`; each audited without the token.
+- **Streams:** `clinic` gains `ad_settings`, `ad_accounts`; new `ads` stream (`reports.money_ads = 1`) with
+  `ad_objects`, `ad_spend_days WHERE is_recent`, `ad_fx_rates`, `ad_touches`.
+
+**Local verification (2026-11-25).** dev's migration history cannot be replayed from `supabase/migrations/` (the
+files were renamed and some edited after they reached dev, so several anchor patches miss when replayed). Instead the
+dev schema as it is now (through 017) was read from the catalogue with `execute_sql` (types, tables, defaults,
+constraints, indexes, the 317 functions with their grants, views, triggers, RLS and policies, table grants, the
+`powersync` publication, and the four platform-wide settings tables) and loaded into a local PostgreSQL 16 with a
+stand-in for what Supabase provides (roles `anon` / `authenticated` / `service_role`, `auth.users` and `auth.uid()` /
+`auth.role()` / `auth.jwt()`, `storage`, a `vault` with `create_secret` / `update_secret` / `decrypted_secrets`,
+`pgcrypto` and `uuid-ossp` in `extensions`, and small stand-ins for `pg_cron` and `pg_net`). On that copy the pgTAP
+files ran through `tool/pgtap_wrap.py` exactly as on dev:
+
+- before M1–M9: `016_growth` 30/30, `017_engine` 128/128 (the copy behaves as dev);
+- M1–M9 applied in order, each in one transaction: all clean;
+- after: `018_ads` **97/97**, `017_engine` 128/128, `016_growth` 30/30; every other test file gives the same result
+  before and after (no regression; a few older files fail the same way on both, out of date since earlier slices);
+- M1–M9 applied a second time: clean, and the functions, policies, indexes, settings and publication are identical
+  (checksums); the three files above pass again.
+
+Five bugs were found and fixed, all in the test file (the migrations needed no change): a staff sign-in name with an
+underscore, an ambiguous alias in 3.11/3.12, an array literal in 4.9, a parenthesis too many in 5.10/5.14/5.15, and
+5.14 reading the state at the top of `platform_ads_clinic` instead of under `settings`.
+
+Advisor-style checks on the local copy after M1–M9: no new foreign key without an index, no function without a
+`search_path`, no duplicate index, no server-only ads function executable by `anon` or `authenticated`. The real
+advisors run on dev after the apply (T040).
+
+**Owner steps, in order:**
+
+1. Approve and apply M1–M9 on dev (one by one, in file order).
+2. Run `018_ads.test.sql` on dev through `tool/pgtap_wrap.py` (97 checks), and `016` / `017` again.
+3. Advisors (security and performance) on dev; anything new from 018 is fixed forward (T040).
+4. Deploy `meta-ads` (`GRAPH_VERSION` unset = `v26.0`); PowerSync: Validate and Deploy the streams.
+5. Quickstart walk Q1–Q22 on the sample clinic with Karim or Sherif; record the feedback round in
+   `specs/018-ad-to-cash/feedback.md` (T042).
+6. The first live clinic after B1–B6 (T043).

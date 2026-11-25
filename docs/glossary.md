@@ -2493,6 +2493,10 @@ ROAS are shown only to the clinic owner and the Synapse team.
 Words the team uses but the screens do not show: **pull** (the nightly read of spend from Meta's Insights, the last 28
 days replaced each night), **sample account** (the recorded Meta answers used before a live account exists),
 **Conversions API** (how outcomes reach Meta), **event map** (the Meta event name of each outcome, a platform setting).
+In the admin console (English only): **alerts** (`ads_token_expiring`, `ads_token_broken`, `ads_pull_failed`,
+`ads_spend_stale`, `ads_no_result`, `ads_tracking_broken`, `ads_outcomes_refused`; at most one of a kind per clinic
+per day), **blocked event** (an event name Meta refuses for the clinic's category, no longer sent), **match quality**
+(Meta's score of how well outcomes match its users; not read from Meta yet, shown as "not reported").
 
 ## Shared terms for the Desk, booking policies and setup (reviewed 2026-11-18)
 
