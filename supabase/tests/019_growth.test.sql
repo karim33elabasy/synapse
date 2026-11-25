@@ -7,7 +7,7 @@
 -- tool/pgtap_wrap.py's include lines), and clinic B.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). Phone numbers are fake.
 begin;
-select plan(65);
+select plan(92);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -450,6 +450,186 @@ select ok(not exists (select 1 from prop g join public.contacts c on c.id = g.co
           and not exists (select 1 from prop g join public.flow_runs r on r.id = g.source_id
                            where g.source_kind = 'run' and (r.is_test or r.reached_at is null or r.report_group = 'care')),
   '1.25 SC-003: test numbers, test runs, unreached runs and care flows never count');
+
+-- (2) Dashboard, funnel and flows (T020, T024, against M4 20270105100300_growth_report) as of the sheet's clock,
+-- 2026-11-25 12:00 Cairo: growth_report's sections against specs/019-reports/fixtures/expected_growth.json.
+create function pg_temp.rep(p_from date, p_to date, p_sections text[], p_branch uuid default null,
+                            p_source text default null, p_campaign text default null, p_money boolean default true)
+returns jsonb language sql as $$
+  select public._growth_report(pg_temp.org(), p_from, p_to, p_branch, p_sections, p_money,
+                               timestamptz '2026-11-25 12:00+02', p_source, p_campaign) $$;
+grant execute on function pg_temp.rep(date, date, text[], uuid, text, text, boolean) to public;
+-- A tile as this/before.
+create function pg_temp.tb(j jsonb) returns text language sql as $$
+  select coalesce(j ->> 'this', 'n') || '/' || coalesce(j ->> 'before', 'n') $$;
+grant execute on function pg_temp.tb(jsonb) to public;
+create function pg_temp.tiles(d jsonb) returns text language sql as $$
+  select concat_ws(' ',
+    'leads=' || pg_temp.tb(d -> 'leads') || ':' || (d #>> '{leads,from_ad}') || ',' || (d #>> '{leads,boosted_post}')
+      || ',' || (d #>> '{leads,direct}') || ',' || (d #>> '{leads,unknown}'),
+    'bookings=' || pg_temp.tb(d -> 'bookings') || ':' || (d #>> '{bookings,new}') || ',' || (d #>> '{bookings,existing}')
+      || ',' || (d #>> '{bookings,cancelled}'),
+    'arrivals=' || pg_temp.tb(d -> 'arrivals') || ':' || (d #>> '{arrivals,new}') || ',' || (d #>> '{arrivals,existing}'),
+    'revenue=' || pg_temp.tb(d -> 'revenue_minor'),
+    'recall=' || pg_temp.tb(d -> 'recall_not_booked'),
+    'planned=' || (d #>> '{pending_money,planned_minor}') || ',' || (d #>> '{pending_money,planned_without_item}'),
+    'unanswered=' || (d #>> '{unanswered,waiting_now}') || ',' || (d #>> '{unanswered,late_now}') || ','
+      || coalesce(d #>> '{unanswered,late_share_permille}', 'n') || ','
+      || coalesce(d #>> '{unanswered,median_first_reply_minutes}', 'n')) $$;
+grant execute on function pg_temp.tiles(jsonb) to public;
+-- Funnel steps, skipped, overall permille, median and the loss table with its people (the seeds' keys).
+create function pg_temp.key_of(p_id text) returns text language sql as $$
+  select substr(c.code, 5) from public.contacts c where c.id = p_id::uuid $$;
+grant execute on function pg_temp.key_of(text) to public;
+create function pg_temp.fun(f jsonb) returns text language sql as $$
+  select concat_ws(' ',
+    (select string_agg(f #>> array['counts', s], ',' order by n) from unnest(array['lead', 'talked', 'ready', 'booked',
+       'arrived', 'paid']) with ordinality u(s, n)),
+    (select string_agg(f #>> array['skipped', s], ',' order by n) from unnest(array['lead', 'talked', 'ready', 'booked',
+       'arrived', 'paid']) with ordinality u(s, n)),
+    coalesce((select string_agg(f #>> array['overall_permille', s], ',' order by n) from unnest(array['lead', 'talked',
+       'ready', 'booked', 'arrived', 'paid']) with ordinality u(s, n)), 'n'),
+    coalesce(f ->> 'median_minutes_to_booking', 'n'),
+    coalesce((select string_agg(e.key || '=' || e.value || ':' || (
+       select string_agg(pg_temp.key_of(x), '+' order by pg_temp.key_of(x))
+         from jsonb_array_elements_text(f -> 'loss_people' -> e.key) x), ',' order by e.key)
+       from jsonb_each_text(f -> 'loss') e), '-')) $$;
+grant execute on function pg_temp.fun(jsonb) to public;
+-- Group 5 changed P11's reason and F4's group (the routes); back to the sample's.
+update public.opportunities set lost_reason_code = null where id = pg_temp.person('growth_sample', 'journey|P11');
+update public.flows set report_group = 'care' where id = pg_temp.flow('sample_reminders');
+create temp table fx_r (k text primary key, j jsonb);
+grant all on fx_r to public;
+set local request.jwt.claims to '{"role":"service_role"}';
+insert into fx_r select 'oct', pg_temp.rep('2026-10-01', '2026-10-31', array['dashboard', 'funnel', 'flows', 'messages']);
+
+select is(pg_temp.tiles((select j -> 'dashboard' from fx_r where k = 'oct')),
+  'leads=37/0:34,1,2,0 bookings=30/0:26,4,0 arrivals=26/0:22,4 revenue=3210000/0 recall=5/0 planned=0,0 unanswered=0,0,n,n',
+  '2.1 October''s tiles and September''s equal the sheet (leads by source, bookings and arrivals new / existing, revenue, recall not booked, pending plans, unanswered)');
+select is((select concat_ws('/', j #>> '{dashboard,spend_minor,this}', j #>> '{dashboard,roas_x1000,this}',
+                  j #>> '{dashboard,spend_minor,before}', j #>> '{dashboard,ads_connected}') from fx_r where k = 'oct'),
+  '1348550/1817/0/true', '2.2 spend and ROAS for October equal the sheet (13,485.50, ×1.817)');
+select is((select (j #>> '{dashboard,spend_minor,this}') || '/' || (j #>> '{dashboard,roas_x1000,this}') from fx_r where k = 'oct'),
+  (select (a #>> '{account,spend_minor}') || '/' || (a #>> '{account,roas_x1000}')
+     from (select public.ads_report(pg_temp.org(), date '2026-10-01', date '2026-10-31') as a) x),
+  '2.3 and equal From ad to cash (ads_report) for the same period');
+select is((select (j #>> '{dashboard,revenue_minor,this}')::bigint from fx_r where k = 'oct'),
+  (select coalesce(sum(p.amount_minor), 0)::bigint from public.payments p
+    where p.org_id = pg_temp.org() and p.kind <> 'credit_use' and p.cash_day_id is null
+      and p.paid_at >= '2026-10-01 00:00+00' and p.paid_at < '2026-11-01 00:00+00'),
+  '2.4 revenue is the Income report''s rule (every money row but credit use, by its day)');
+select is((select (j #>> '{dashboard,pending_money,debts_minor}')::bigint from fx_r where k = 'oct'),
+  (select coalesce(sum(x.owed), 0)::bigint from (
+     select i.total_minor - coalesce((select sum(p.amount_minor) from public.payments p where p.invoice_id = i.id), 0) as owed
+       from public.invoices i where i.org_id = pg_temp.org()
+        and not exists (select 1 from public.invoice_voids v where v.invoice_id = i.id)) x where x.owed > 0),
+  '2.5 pending money''s owed part is the Debts report''s total now');
+insert into fx_r select 'nov', pg_temp.rep('2026-11-07', '2026-11-13', array['dashboard']);
+select is(pg_temp.tiles((select j -> 'dashboard' from fx_r where k = 'nov')),
+  'leads=2/1:0,0,2,0 bookings=1/3:1,0,0 arrivals=2/2:1,1 revenue=250000/170000 recall=5/5 planned=0,0 unanswered=0,0,n,n',
+  '2.6 the week of 2026-11-07 against the week before equals the sheet''s weekly figures (the test number left out, but in revenue)');
+
+insert into fx_r select 'branch', pg_temp.rep('2026-10-01', '2026-10-31', array['dashboard'],
+  (select b.id from public.branches b where b.org_id = pg_temp.org() order by b.created_at limit 1));
+insert into fx_r select 'other', pg_temp.rep('2026-10-01', '2026-10-31', array['dashboard'], gen_random_uuid());
+select is(pg_temp.tiles((select j -> 'dashboard' from fx_r where k = 'branch')),
+  pg_temp.tiles((select j -> 'dashboard' from fx_r where k = 'oct')), '2.7 the sample''s one branch shows every tile');
+select is(pg_temp.tiles((select j -> 'dashboard' from fx_r where k = 'other'))
+          || ' ' || (select concat_ws('/', j #>> '{dashboard,spend_minor,this}', j #>> '{dashboard,roas_x1000,this}',
+                     j #>> '{dashboard,spend_minor,whole_clinic}') from fx_r where k = 'other'),
+  'leads=0/0:0,0,0,0 bookings=0/0:0,0,0 arrivals=0/0:0,0 revenue=0/0 recall=0/0 planned=0,0 unanswered=0,0,n,n 1348550/1817/true',
+  '2.8 another branch filters every tile but spend and ROAS, which say "whole clinic" (FR-020)');
+
+select is(pg_temp.fun((select j -> 'funnel' from fx_r where k = 'oct')),
+  '37,20,12,24,20,19 0,11,16,0,0,0 1000,540,324,648,540,513 60 later=1:P08,other_written=1:P11,price=2:P05+P07,went_quiet=5:D02+P15+P21+P23+X02',
+  '2.9 October''s funnel (all) equals the sheet: steps, skipped (11 booked without talking), overall shares, median, the loss table and its people');
+select is(pg_temp.fun(pg_temp.rep('2026-10-01', '2026-10-31', array['funnel'], null, 'ad') -> 'funnel'),
+  '34,20,12,22,19,18 0,9,14,0,0,0 1000,588,352,647,558,529 60 later=1:P08,other_written=1:P11,price=2:P05+P07,went_quiet=4:P15+P21+P23+X02',
+  '2.10 from ads equals the sheet (018''s account plus the ad not in a connected account: 34 leads, Q12)');
+select is(pg_temp.fun(pg_temp.rep('2026-10-01', '2026-10-31', array['funnel'], null, 'direct') -> 'funnel')
+          || ' | ' || pg_temp.fun(pg_temp.rep('2026-10-01', '2026-10-31', array['funnel'], null, 'post') -> 'funnel'),
+  '2,0,0,1,1,1 0,1,1,0,0,0 1000,0,0,500,500,500 60 went_quiet=1:D02 | 1,0,0,1,0,0 0,1,1,0,0,0 1000,0,0,1000,0,0 60 -',
+  '2.11 direct and boosted post equal the sheet');
+select is((pg_temp.rep('2026-10-01', '2026-10-31', array['funnel'], null, null, '120000000000001') #>> '{funnel,counts,lead}'),
+  '17', '2.12 a campaign keeps the people whose first ad is in it (New patients: P01-P17 but R01, returning)');
+
+-- A lost person who books leaves the loss table; old text counts as other (written); the lost-reason route.
+insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, starts, ends, status,
+                                 booking_mode, created_at)
+values (gen_random_uuid(), pg_temp.org(), (select b.id from public.branches b where b.org_id = pg_temp.org() order by b.created_at limit 1),
+        public._uuid_v5(pg_temp.org()::text || 'ad_sample|doctor'), pg_temp.person('ad_sample', 'P05'), 'new', 'whatsapp',
+        '2026-11-30', '10:00', '10:15', 'booked', 'fixed_time', timestamptz '2026-11-20 10:00+00');
+select is((pg_temp.rep('2026-10-01', '2026-10-31', array['funnel']) -> 'funnel' -> 'loss' ->> 'price')
+          || '/' || (pg_temp.rep('2026-10-01', '2026-10-31', array['funnel']) #>> '{funnel,counts,booked}'),
+  '1/25', '2.13 P05 books after being lost for price: out of the loss table, counted at booked (US3-4)');
+insert into fx values ('open_journey', gen_random_uuid());
+insert into public.opportunities (id, org_id, contact_id, subject_kind, subject_text, stage, opened_at, stage_at, created_at)
+values (pg_temp.v('open_journey'), pg_temp.org(), pg_temp.person('ad_sample', 'P13'), 'free', 'First visit', 'lead',
+        timestamptz '2026-10-29 11:00+00', timestamptz '2026-10-29 11:00+00', timestamptz '2026-10-29 11:00+00');
+set local role authenticated;
+select pg_temp.as_user('a1900000-0000-4000-8000-00000000000a');
+select throws_ok(format($q$select public.merge_row('opportunities', %L, 'PATCH', '{"lost_reason_code": "price"}'::jsonb, now())$q$,
+    pg_temp.v('open_journey')),
+  'P0001', 'invalid_value', '2.14 a lost reason is refused on a journey that is not lost');
+select lives_ok(format($q$select public.merge_row('opportunities', %L, 'PATCH',
+    '{"stage": "lost", "stage_at": "2026-11-25T09:00:00Z", "lost_reason_code": "other_clinic", "lost_reason": "Closer clinic"}'::jsonb, now())$q$,
+    pg_temp.v('open_journey')),
+  '2.15 marking it lost with a reason and a note in one change (the journey dialog, offline)');
+reset role;
+set local request.jwt.claims to '{"role":"service_role"}';
+select is((select pg_temp.rep('2026-10-01', '2026-10-31', array['funnel']) #>> '{funnel,loss,other_clinic}')), '1',
+  '2.16 the loss table counts it under its reason (Q13)');
+
+-- Who sees what.
+set local role authenticated;
+select pg_temp.as_user('a1900000-0000-4000-8000-0000000000a4');
+select is((select concat_ws('/', r ? 'dashboard', (r -> 'dashboard') ? 'spend_minor', (r -> 'dashboard') ? 'roas_x1000',
+                  (r -> 'flows' -> 'brought_back') ? 'amount_minor', (r -> 'flows' -> 'per_flow' -> 0) ? 'cost_usd_micro',
+                  r ->> 'money')
+             from (select public.growth_report(pg_temp.org(), date '2026-10-01', date '2026-10-31', null,
+                                               array['dashboard', 'flows']) as r) x),
+  'true/false/false/false/false/false', '2.17 a branch manager with reports.growth gets the tiles but no money keys');
+select throws_ok($$select public.growth_report(pg_temp.org(), date '2026-10-01', date '2026-10-31', null, array['funnel'], null, '120000000000001')$$,
+  'P0001', 'not_allowed', '2.18 nor the campaign filter (reports.money_ads)');
+select pg_temp.as_user('a1900000-0000-4000-8000-0000000000a1');
+select throws_ok($$select public.growth_report(pg_temp.org(), date '2026-10-01', date '2026-10-31')$$,
+  'P0001', 'not_allowed', '2.19 a receptionist cannot call growth_report');
+select pg_temp.as_user('a1900000-0000-4000-8000-00000000000a');
+select is((select (r #>> '{dashboard,leads,this}') || '/' || (r #>> '{dashboard,spend_minor,this}')
+             from (select public.growth_report(pg_temp.org(), date '2026-10-01', date '2026-10-31') as r) x),
+  '37/1348550', '2.20 the owner gets the tiles with the money');
+select throws_ok($$select public._growth_report(pg_temp.org(), date '2026-10-01', date '2026-10-31', null, array['dashboard'], true, now())$$,
+  '42501', null, '2.21 the inner report is server only');
+reset role;
+reset request.jwt.claims;
+
+-- Flows and messages (M4's sections; the flows page is US4).
+create function pg_temp.flow_line(r jsonb, p_key text) returns text language sql as $$
+  select concat_ws(',', e ->> 'group', e ->> 'runs_entered', e ->> 'sent', e ->> 'delivered', e ->> 'read',
+                   e ->> 'replied', e ->> 'stopped', e ->> 'booked_after', e ->> 'arrived_after', e ->> 'paid_after_minor',
+                   coalesce(e ->> 'cost_usd_micro', 'n'))
+    from jsonb_array_elements(r -> 'flows' -> 'per_flow') e where e ->> 'key' = p_key $$;
+select is((select concat_ws(' | ', pg_temp.flow_line(j, 'sample_race_72h'), pg_temp.flow_line(j, 'sample_recall_6m'),
+                            pg_temp.flow_line(j, 'sample_crown_after_rc'), pg_temp.flow_line(j, 'sample_reminders'))
+             from fx_r where k = 'oct'),
+  'new_leads,3,40,40,32,1,1,2,2,250000,2000000 | bring_back,7,50,48,30,3,4,2,2,350000,3000000 | next_treatment,2,12,12,10,5,0,2,2,420000,1000000 | care,1,20,20,18,2,0,0,1,40000,0',
+  '2.22 October per flow equals the sheet (runs, step statistics, booked and arrived after entering, money after the flow, message cost)');
+select is((select string_agg(e.key || '=' || (e.value ->> 'runs_entered') || ',' || (e.value ->> 'paid_after_minor'), ' ' order by e.key)
+             from fx_r, jsonb_each(j -> 'flows' -> 'per_group') e where k = 'oct'),
+  'bring_back=7,350000 care=1,40000 new_leads=3,250000 next_treatment=2,420000', '2.23 each group totals its flows');
+select is((select concat_ws('/', j #>> '{flows,brought_back,people}', j #>> '{flows,brought_back,people_since_start}',
+                  j #>> '{flows,brought_back,amount_minor}') from fx_r where k = 'oct'),
+  '3/3/400000', '2.24 "Synapse brought you back" 3 in October, 3 since the start, who paid 4,000 (FR-026)');
+select is((select string_agg((e ->> 'flow_key') || ':' || (e -> 'warnings')::text, ' ' order by e ->> 'flow_key')
+             from fx_r, jsonb_array_elements(j -> 'messages' -> 'per_step') e where k = 'oct'),
+  'sample_crown_after_rc:[] sample_race_72h:["read_not_answered"] sample_recall_6m:["many_stop"] sample_reminders:[]',
+  '2.25 the two message warnings (read but not answered; many stop) and none under 40 sent');
+
+-- The prepared months' counts (growth_prepare_months, replaced by M4).
+select lives_ok($$select public.growth_prepare_months(pg_temp.org())$$, '2.26 the months are prepared again with their counts');
+select is((select string_agg(m.part || '=' || m.people, ',' order by m.part) from public.growth_months m
+            where m.org_id = pg_temp.org() and m.kind = 'counts' and m.month = '2026-10-01'),
+  'arrivals=26,bookings=30,brought_back_people=3,funnel=37,leads=37', '2.27 October''s counts equal the dashboard');
 
 select * from finish();
 rollback;
