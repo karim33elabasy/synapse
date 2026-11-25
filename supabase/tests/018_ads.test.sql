@@ -1,11 +1,10 @@
 -- specs/018 server contract, tests (few, by the owner's instruction): 1 attribution (T026, against M5
 -- 20261230100400_ads_report and the sample seed; run through tool/pgtap_wrap.py, which loads the seed), 2 spend
--- saves (T021, against M2 20261230100100_ads_connect and M3 20261230100200_ads_pull), 3 outcomes (T034, needs
--- M6), 4 visibility and isolation (against M1 20261230100000_ads_tables). Group 3 is added by its task; the plan
--- grows with it.
+-- saves (T021, against M2 20261230100100_ads_connect and M3 20261230100200_ads_pull), 3 outcomes (T034, against M6
+-- 20261230100500_ads_outcomes), 4 visibility and isolation (against M1 20261230100000_ads_tables).
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). Phone numbers are fake.
 begin;
-select plan(53);
+select plan(79);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -304,6 +303,203 @@ select is((select coalesce(a ->> 'roas_x1000', 'null') || '/' || (a -> 'dashes' 
 select is((select (a ->> 'cost_per_lead_minor') || '/' || (a ->> 'roas_x1000') || ' ' || (j -> 'rates' -> 0 ->> 'rate_month')
              from fx_j, pg_temp.ad(j, '120000000000101') a where fx_j.k = 'rate'),
   '1937500/50 2026-09-01', '1.17 September''s rate used for October ("last month''s rate"), converted before dividing');
+
+-- (3) Outcomes (T034, against M6 20261230100500_ads_outcomes), on clinic A put on the sample account with a dataset.
+-- People touched 2 days ago by an ad (or a boosted post); phones and click ids are fake. Everything as the server
+-- would see it arrive (triggers), then the sender's claim and Meta's answers (ads_claim_outcomes, ads_outcome_results).
+update public.ad_settings set mode = 'sample', state = 'connected', dataset_id = '000000000000005', send_outcomes = true,
+       send_outcomes_at = null, test_mode = false, blocked_events = '' where org_id = pg_temp.org();
+update public.platform_settings set value = '{"qualified": "LeadSubmitted", "booked": "QualifiedLead", "arrived": null, "paid": "Purchase"}'
+ where key = 'ads_event_map';
+insert into fx select 'branchA', id from public.branches where org_id = pg_temp.org() order by created_at limit 1;
+insert into fx select 'ownerA', m.id from public.members m join public.roles r on r.id = m.role_id
+  where m.org_id = pg_temp.org() and r.key = 'owner' limit 1;
+insert into fx select 'cashA', id from public.payment_methods where org_id = pg_temp.org() and code = 'cash';
+insert into fx values ('deptA', gen_random_uuid()), ('docA', gen_random_uuid());
+insert into public.departments (id, org_id, name) values (pg_temp.v('deptA'), pg_temp.org(), 'Department');
+insert into public.doctors (id, org_id, name, department_id) values (pg_temp.v('docA'), pg_temp.org(), 'Doctor', pg_temp.v('deptA'));
+create function pg_temp.p3(p_key text) returns uuid language sql as $$ select public._uuid_v5(pg_temp.org()::text || 'o18|' || p_key) $$;
+create function pg_temp.t3(p_key text) returns uuid language sql as $$ select public._uuid_v5(pg_temp.org()::text || 'o18|touch|' || p_key) $$;
+grant execute on function pg_temp.p3(text), pg_temp.t3(text) to public;
+-- key, number, touch ('ad', 'post', none), do not message, said stop, touched days ago
+create temp table o18 (key text primary key, n int, tk text, dnm boolean, stop boolean, ago int);
+insert into o18 values ('L1', 1, 'ad', false, false, 2), ('L2', 2, 'ad', true, false, 2), ('L3', 3, 'ad', false, true, 2),
+  ('L4', 4, 'post', false, false, 2), ('L5', 5, null, false, false, 2), ('L6', 6, 'ad', false, false, 10),
+  ('L7', 7, 'ad', false, false, 2), ('L8', 8, 'ad', false, false, 2);
+insert into public.contacts (id, org_id, code, full_name, phone_e164, source, lifecycle, created_at, first_branch_id, do_not_message)
+select pg_temp.p3(o.key), pg_temp.org(), 'O18-' || o.key, 'Outcome person ' || o.key, '+2010000183' || lpad(o.n::text, 2, '0'),
+       'whatsapp', 'lead', now() - make_interval(days => o.ago, hours => 1, mins => 10 - o.n), pg_temp.v('branchA'), o.dnm
+  from o18 o;
+insert into public.channel_identities (id, org_id, channel, address, contact_id, wa_state, permission, permission_source)
+select public._uuid_v5(pg_temp.org()::text || 'o18|id|' || o.key), pg_temp.org(), 'whatsapp', '+2010000183' || lpad(o.n::text, 2, '0'),
+       pg_temp.p3(o.key), 'confirmed', case when o.stop then 'withdrawn' else 'given' end,
+       case when o.stop then 'stop' else 'inbound_message' end
+  from o18 o;
+insert into public.ad_touches (id, org_id, contact_id, identity_id, channel, ad_id, click_id, headline, source_type, touched_at, created_at)
+select pg_temp.t3(o.key), pg_temp.org(), pg_temp.p3(o.key), public._uuid_v5(pg_temp.org()::text || 'o18|id|' || o.key), 'whatsapp',
+       case when o.tk = 'ad' then '9300018' else '100000000000555_200000000000777' end, 'SAMPLE-CLID-O18-' || o.key,
+       'Offer headline', o.tk, now() - make_interval(days => o.ago), now() - make_interval(days => o.ago)
+  from o18 o where o.tk is not null;
+update public.contacts c set first_touch_id = pg_temp.t3(o.key) from o18 o where c.id = pg_temp.p3(o.key) and o.tk is not null;
+create function pg_temp.book3(p_key text, p_n text) returns void language sql as $$
+  insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, starts, ends, status,
+                                   booking_mode, created_at)
+  values (public._uuid_v5(pg_temp.org()::text || 'o18|appt|' || p_key || p_n), pg_temp.org(), pg_temp.v('branchA'),
+          pg_temp.v('docA'), pg_temp.p3(p_key), 'new', 'whatsapp', current_date - 1, '10:00', '10:15', 'booked',
+          'fixed_time', now() - interval '1 day') $$;
+create function pg_temp.pay3(p_id uuid, p_key text, p_kind text, p_minor bigint, p_at timestamptz, p_rev uuid)
+returns void language sql as $$
+  insert into public.payments (id, org_id, receipt_no, group_id, kind, contact_id, branch_id, payment_method_id,
+                               reverses_payment_id, amount_minor, currency, reason_code, received_by, paid_at, created_at)
+  values (p_id, pg_temp.org(), 'O18-Z-R' || lpad((abs(hashtext(p_id::text)) % 1000000)::text, 6, '0'), gen_random_uuid(),
+          p_kind, pg_temp.p3(p_key), pg_temp.v('branchA'), case when p_kind in ('payment', 'deposit') then pg_temp.v('cashA') end,
+          p_rev, p_minor, 'EGP', case when p_kind = 'refund' then 'other' end, pg_temp.v('ownerA'), p_at, p_at) $$;
+create function pg_temp.o3(p_key text) returns text language sql as $$
+  select coalesce(string_agg(kind || ':' || state || ':' || coalesce(reason, '-'), ' ' order by kind, created_at), '-')
+    from public.ad_outcomes where contact_id = pg_temp.p3(p_key) $$;
+
+-- L1 becomes Ready twice (Ready, warm, Ready), books twice, arrives, pays a deposit; refunds part of it.
+update public.contacts set temperature = 'hot', temperature_at = now() - interval '1 day' where id = pg_temp.p3('L1');
+update public.contacts set temperature = 'warm' where id = pg_temp.p3('L1');
+update public.contacts set temperature = 'hot', temperature_at = now() where id = pg_temp.p3('L1');
+select pg_temp.book3('L1', 'a');
+update public.appointments set status = 'cancelled', cancel_reason_code = 'other' where id = public._uuid_v5(pg_temp.org()::text || 'o18|appt|L1a');
+select pg_temp.book3('L1', 'b');
+insert into public.queue_tickets (id, org_id, appointment_id, branch_id, doctor_id, contact_id, date, ticket_no, due_key, status,
+                                  arrived_at, created_at)
+values (gen_random_uuid(), pg_temp.org(), public._uuid_v5(pg_temp.org()::text || 'o18|appt|L1b'), pg_temp.v('branchA'),
+        pg_temp.v('docA'), pg_temp.p3('L1'), current_date - 1, 'O-1', 1, 'done', now() - interval '20 hours',
+        now() - interval '20 hours');
+insert into fx values ('payL1', gen_random_uuid()), ('payL1b', gen_random_uuid());
+select pg_temp.pay3(pg_temp.v('payL1'), 'L1', 'deposit', 150000, now() - interval '18 hours', null);
+select pg_temp.pay3(pg_temp.v('payL1b'), 'L1', 'deposit', 20000, now() - interval '17 hours', null);
+select pg_temp.pay3(gen_random_uuid(), 'L1', 'refund', -50000, now() - interval '16 hours', pg_temp.v('payL1'));
+select pg_temp.pay3(gen_random_uuid(), 'L1', 'opening_balance', 99900, now() - interval '16 hours', null);
+select pg_temp.book3('L2', 'a');
+select pg_temp.book3('L3', 'a');
+select pg_temp.book3('L4', 'a');
+select pg_temp.book3('L5', 'a');
+select pg_temp.pay3(gen_random_uuid(), 'L6', 'deposit', 70000, now() - interval '8 days', null);
+select pg_temp.book3('L8', 'a');
+
+select is(pg_temp.o3('L1'),
+  'arrived:skipped:no_meta_event booked:waiting:- paid:waiting:- paid:waiting:- qualified:waiting:-',
+  '3.1 one qualified, booked and arrived per person and first ad (Ready twice and a re-booking add nothing); arrived has no Meta name');
+select is((select string_agg(event_name || ' ' || value_minor || ' ' || currency, ',' order by value_minor)
+             from public.ad_outcomes where contact_id = pg_temp.p3('L1') and kind = 'paid'),
+  'Purchase 20000 EGP,Purchase 150000 EGP', '3.2 one paid per payment with its amount; no refund, no opening balance');
+select is(public._ads_outcome_make(pg_temp.org(), pg_temp.p3('L1'), 'paid', pg_temp.v('payL1'), now(), 150000, 'EGP', null)
+          || '/' || (select count(*) from public.ad_outcomes where contact_id = pg_temp.p3('L1')),
+  null, '3.3 the same payment arriving again (a second PC, a late sync) makes no row');
+select is((select count(*)::int from public.ad_outcomes where contact_id = pg_temp.p3('L1')), 5, '3.4 and the person still has five');
+select ok((select bool_and(event_id = public._uuid_v5('ad_outcome|' || kind || '|' || source_key)) from public.ad_outcomes
+            where org_id = pg_temp.org())
+          and (select source_key from public.ad_outcomes where contact_id = pg_temp.p3('L1') and kind = 'booked')
+              = pg_temp.p3('L1')::text || ':' || pg_temp.t3('L1')::text,
+  '3.5 every outcome has its stable id from the clinic''s own record (person and first touch, or the payment)');
+select ok(exists (select 1 from pg_constraint where conname = 'ad_outcomes_source_key'
+                   and pg_get_constraintdef(oid) = 'UNIQUE (org_id, kind, source_key)'),
+  '3.6 the send log''s unique key is (org_id, kind, source_key)');
+select is(pg_temp.o3('L2') || ' | ' || pg_temp.o3('L3'), 'booked:skipped:do_not_message | booked:skipped:stopped',
+  '3.7 "do not message" and "stop" skip at queue time, with the reason');
+select is(pg_temp.o3('L4') || ' | ' || pg_temp.o3('L5'), 'booked:skipped:not_from_ad | -',
+  '3.8 a boosted post is not from an ad; a walk-in with no touch makes no row');
+select is(pg_temp.o3('L6'), 'paid:too_late:-', '3.9 a payment older than Meta''s 7 days is "too late" at once');
+
+-- The sender's claim. L8 is marked "do not message" after the outcome was queued; L7's payment ages past 7 days.
+update public.contacts set do_not_message = true where id = pg_temp.p3('L8');
+update public.contacts set temperature = 'hot', temperature_at = now() where id = pg_temp.p3('L7');
+insert into fx values ('payL7', gen_random_uuid());
+select pg_temp.pay3(pg_temp.v('payL7'), 'L7', 'deposit', 5000, now() - interval '2 hours', null);
+update public.ad_outcomes set event_time = now() - interval '7 days' where source_key = pg_temp.v('payL7')::text;
+set local request.jwt.claims to '{"role":"service_role"}';
+insert into fx_j select 'claim', coalesce(jsonb_agg(to_jsonb(c)), '[]'::jsonb) from public.ads_claim_outcomes(500) c
+ where c.org_id = pg_temp.org();
+select is(pg_temp.o3('L8') || ' | ' || pg_temp.o3('L7'), 'booked:skipped:do_not_message | paid:too_late:- qualified:claimed:-',
+  '3.10 the guards again at send time ("do not message" set in between), and "too late" when it aged');
+select is((select string_agg(distinct k, ',' order by k) from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e,
+                  jsonb_object_keys(e) k where fx_j.k = 'claim'),
+  'action_source,custom_data,event_id,event_name,event_time,messaging_channel,user_data',
+  '3.11 the built event has only the allowed keys');
+select is((select string_agg(distinct k, ',' order by k) from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e,
+                  jsonb_object_keys(e -> 'user_data') k where fx_j.k = 'claim'),
+  'ctwa_clid,ph,whatsapp_business_account_id', '3.12 user data: the WhatsApp account, the click id and the hashed phone only');
+select ok((select bool_and(e ->> 'action_source' = 'business_messaging' and e ->> 'messaging_channel' = 'whatsapp'
+                           and (e #>> '{user_data,ph,0}') ~ '^[0-9a-f]{64}$')
+                    and bool_or(e #>> '{user_data,ph,0}' = encode(extensions.digest('201000018301', 'sha256'), 'hex')
+                                and e #>> '{user_data,ctwa_clid}' = 'SAMPLE-CLID-O18-L1')
+             from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e where fx_j.k = 'claim'),
+  '3.13 business messaging, the click id, and the phone as SHA-256 of its digits with the country code');
+select ok((select not (j::text ~* '(Outcome person|\+2010000183|201000018301|Offer headline|Doctor|Department)')
+             from fx_j where k = 'claim'),
+  '3.14 no name, plain phone, headline, doctor, service or note in what is sent');
+select is((select string_agg((e -> 'custom_data')::text, ',' order by (e #>> '{custom_data,value}')::numeric)
+             from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e
+            where fx_j.k = 'claim' and e ? 'custom_data'),
+  '{"value": 200.00, "currency": "EGP"},{"value": 1500.00, "currency": "EGP"}', '3.15 only paid carries value and currency');
+select is((select (c ->> 'mode') || '/' || (c ->> 'test_mode') || '/' || (c ->> 'dataset_id') from fx_j, jsonb_array_elements(j) c
+            where fx_j.k = 'claim'), 'sample/false/000000000000005', '3.16 one batch per clinic with its dataset and mode');
+
+-- Meta's answers: QualifiedLead refused as restricted, the rest accepted.
+select is(public.ads_outcome_results((select jsonb_agg(jsonb_build_object('org_id', pg_temp.org(), 'event_id', e ->> 'event_id',
+            'result', case e ->> 'event_name' when 'QualifiedLead' then 'refused' else 'accepted' end,
+            'code', 100, 'subcode', 2804066, 'message', 'The event is restricted for this dataset'))
+            from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e where fx_j.k = 'claim')) ->> 'refused',
+  '1', '3.17 Meta''s answers are saved per event');
+select is((select blocked_events from public.ad_settings where org_id = pg_temp.org()) || '/'
+          || (select count(*) from public.platform_audit where action = 'ads_outcomes_refused' and org_id = pg_temp.org())
+          || '/' || pg_temp.o3('L1'),
+  'QualifiedLead/1/arrived:skipped:no_meta_event booked:refused:meta_100_2804066 paid:accepted:- paid:accepted:- qualified:accepted:-',
+  '3.18 a restricted name is blocked for the clinic, with one alert');
+
+-- Test mode, Gulf, merge.
+update public.ad_settings set test_mode = true where org_id = pg_temp.org();
+select pg_temp.book3('L7', 'a');
+insert into fx values ('payL7b', gen_random_uuid());
+select pg_temp.pay3(pg_temp.v('payL7b'), 'L7', 'deposit', 4000, now() - interval '1 hour', null);
+insert into fx_j select 'claim2', coalesce(jsonb_agg(to_jsonb(c)), '[]'::jsonb) from public.ads_claim_outcomes(500) c
+ where c.org_id = pg_temp.org();
+select is((select (j -> 0 ->> 'test_mode') from fx_j where k = 'claim2') || '/'
+          || (select string_agg(kind || ':' || state || ':' || coalesce(reason, '-') || ':' || is_test, ',' order by kind)
+                from public.ad_outcomes where contact_id = pg_temp.p3('L7')
+                 and (kind = 'booked' or source_key = pg_temp.v('payL7b')::text)),
+  'true/booked:skipped:blocked_event:true,paid:claimed:-:true',
+  '3.19 test mode carries the flag; a name blocked for the clinic is not sent');
+reset request.jwt.claims;
+update public.ad_settings set test_mode = false, send_outcomes = true, send_outcomes_at = null where org_id = pg_temp.org();
+update public.organizations set settings = settings || '{"country":"AE"}'::jsonb where id = pg_temp.org();
+update public.contacts set temperature = 'hot', temperature_at = now() where id = pg_temp.p3('L4');
+update public.contacts set first_touch_id = pg_temp.t3('L7') where id = pg_temp.p3('L4');
+select pg_temp.pay3(gen_random_uuid(), 'L4', 'deposit', 3000, now() - interval '1 hour', null);
+select is((select send_outcomes::text from public.ad_settings where org_id = pg_temp.org()) || ' '
+          || (select state || ':' || reason from public.ad_outcomes where contact_id = pg_temp.p3('L4') and kind = 'paid'),
+  'false skipped:gulf_off', '3.20 a Gulf clinic sends nothing until the owner turns it on');
+update public.organizations set settings = settings || '{"country":"EG"}'::jsonb where id = pg_temp.org();
+
+set local role authenticated;
+select pg_temp.as_user('a1800000-0000-4000-8000-0000000000a1');
+select throws_ok(format($q$select public.merge_row('ad_settings', %L, 'PATCH', '{"send_outcomes": false}'::jsonb, now())$q$,
+    public._uuid_v5(pg_temp.org()::text || 'ad_settings')),
+  'P0001', 'not_allowed', '3.21 a receptionist cannot turn sending off');
+select pg_temp.as_user('a1800000-0000-4000-8000-00000000000a');
+select throws_ok(format($q$select public.merge_row('ad_settings', %L, 'PATCH', '{"send_outcomes": false, "test_mode": true}'::jsonb, now())$q$,
+    public._uuid_v5(pg_temp.org()::text || 'ad_settings')),
+  'P0001', 'invalid_op', '3.22 the owner writes the switch only');
+select lives_ok(format($q$select public.merge_row('ad_settings', %L, 'PATCH', '{"send_outcomes": false}'::jsonb, now())$q$,
+    public._uuid_v5(pg_temp.org()::text || 'ad_settings')), '3.23 the owner turns sending off from a PC');
+select lives_ok(format($q$select public.merge_contacts(%L, %L, %L, '{}'::jsonb, 'test', now())$q$,
+    public._uuid_v5('merge' || least(pg_temp.p3('L1'), pg_temp.p3('L8'))::text || greatest(pg_temp.p3('L1'), pg_temp.p3('L8'))::text),
+    pg_temp.p3('L1'), pg_temp.p3('L8')), '3.24 two files of one person are merged');
+reset role;
+reset request.jwt.claims;
+select is((select s.send_outcomes::text || ' ' || (s.send_outcomes_by = pg_temp.v('ownerA'))::text || ' '
+                  || (select count(*) from public.audit_log a where a.org_id = s.org_id and a.action = 'ads_send_outcomes_set')
+             from public.ad_settings s where s.org_id = pg_temp.org()),
+  'false true 1', '3.25 the switch records who and when, with one audit row');
+select is((select count(*)::int from public.ad_outcomes where contact_id = pg_temp.p3('L8'))
+          || '/' || (select string_agg(kind || ':' || (source_key = pg_temp.p3('L1')::text || ':' || pg_temp.t3('L8')::text), ',')
+                       from public.ad_outcomes where contact_id = pg_temp.p3('L1') and touch_id = pg_temp.t3('L8')),
+  '0/booked:true', '3.26 the merged person''s outcomes follow the survivor, keyed by the survivor and their touch');
 
 select * from finish();
 rollback;
