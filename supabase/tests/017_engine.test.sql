@@ -4,11 +4,12 @@
 -- needs 20261220100380_engine_rules_actions), T037 extends group 1 (station 4: visit events, a corrected visit, the
 -- backfill; needs 20261220100400_engine_station4), T041 extends group 3 (the coach's server parity, 3.38-3.43; needs
 -- 20261220100450_engine_coach), T042 adds group 6 (presets and the daily cap; needs 20261220100600_engine_platform),
--- T053 extends group 4 (4.3-4.27; needs 20261220100500_engine_ai).
+-- T053 extends group 4 (4.3-4.27; needs 20261220100500_engine_ai); the AI call log and the clinic's AI rating switch
+-- add 4.28-4.37 (owner's decision 2026-11-25; needs 20270110100000_ai_log).
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). The coach cases of group 3 are the same as
 -- test/features/automation/flow_checks_test.dart (constitution IV).
 begin;
-select plan(128);
+select plan(138);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -613,7 +614,9 @@ select ok(exists (select 1 from public.check_flow((select draft_version_id from 
   '3.43 a "go to flow" circle through an archived flow blocks');
 
 -- (4) AI (M1's settings; T053 adds 4.3-4.27: selection, claims and checks; needs 20261220100500_engine_ai).
-select is((select enabled from public.ai_settings where id = 1), false, '4.1 AI rating is off until trial T5 passes');
+select is((select column_default from information_schema.columns
+            where table_schema = 'public' and table_name = 'ai_settings' and column_name = 'enabled'), 'false',
+  '4.1 AI rating ships off (the Synapse team switches it on)');
 select is((select column_default from information_schema.columns
             where table_schema = 'public' and table_name = 'engagement_settings' and column_name = 'intent_weight'), '0',
   '4.2 the AI rating does not join the temperature yet');
@@ -673,6 +676,7 @@ select ok(not (pg_temp.cv('ai4')).needs_rating and not (pg_temp.cv('ai5')).needs
   '4.7 "do not message" and "stop" are never rated');
 
 -- The claim: the AI switched on with a key (both rolled back with the test).
+update public.ai_settings set enabled = false where id = 1;
 select ok(public.ai_claim_batch(pg_temp.org(), false) ->> 'state' in ('off', 'no_key'),
   '4.8 with the AI off or no key, nothing is claimed');
 update public.ai_settings set enabled = true, paused_until = null,
@@ -749,6 +753,56 @@ select ok(not has_function_privilege('authenticated', 'public.ai_claim_batch(uui
           and not has_function_privilege('authenticated', 'public.ai_save_rating(uuid, timestamptz, jsonb, text)', 'execute')
           and not has_function_privilege('authenticated', 'public.ai_key()', 'execute'),
   '4.27 claiming, saving and the key are server only');
+
+-- The clinic's own switch under the platform, and the AI call log (20270110100000_ai_log).
+select ok((select es.ai_platform_on from public.engagement_settings es where es.org_id = pg_temp.org()),
+  '4.28 the clinic''s row mirrors the platform side (AI on with a key)');
+update public.engagement_settings set ai_rating = false where org_id = pg_temp.org();
+select ok(public.ai_claim_batch(pg_temp.org(), true) ->> 'state' = 'off'
+          and not exists (select 1 from public.conversations cv where cv.org_id = pg_temp.org() and cv.needs_rating),
+  '4.29 the clinic switched off: nothing waits for the AI and nothing is claimed');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a1700000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select throws_ok(format($q$select public.engine_rate_now(null, %L)$q$, (pg_temp.cv('ai2')).id), 'P0001', 'ai_off',
+  '4.30 Rate now is refused while the clinic''s switch is off');
+select lives_ok(format($q$select public.merge_row('engagement_settings', %L, 'PATCH', '{"ai_rating":true}'::jsonb, now())$q$,
+  (select es.id from public.engagement_settings es where es.org_id = pg_temp.org())),
+  '4.31 the owner turns the clinic''s switch on from a device (merge_row, tags.manage)');
+reset role;
+reset request.jwt.claims;
+select ok((select es.ai_rating from public.engagement_settings es where es.org_id = pg_temp.org())
+          and (pg_temp.cv('ai2')).needs_rating,
+  '4.32 on again: the waiting conversations are selected again');
+update public.ai_settings set enabled = false where id = 1;
+select ok(not (select es.ai_platform_on from public.engagement_settings es where es.org_id = pg_temp.org()),
+  '4.33 the platform switched off reaches the clinic''s row (the app shows the switch off)');
+insert into fx select 'call1', public.ai_call_log(jsonb_build_object(
+  'purpose', 'conversation_rating', 'subject_kind', 'conversation',
+  'subject_ids', jsonb_build_array((pg_temp.cv('ai2')).id), 'org_ids', jsonb_build_array(pg_temp.org()),
+  'model', 'gemini-3.1-flash-lite', 'item_count', 1, 'outcome', 'ok', 'http_status', 200, 'latency_ms', 900,
+  'source', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('label', 'c1', 'msgs', '[["in","hello 1"]]'::jsonb)),
+                               'services', '[{"key":"s1","name":"Cleaning"}]'::jsonb),
+  'request', '{"contents":[]}'::jsonb, 'response', '{"candidates":[]}'::jsonb,
+  'meta', jsonb_build_object('items', jsonb_build_array(jsonb_build_object('label', 'c1', 'conversation_id', (pg_temp.cv('ai2')).id)),
+                             'results', '[{"id":"c1","grade":"cold","service":"s1"}]'::jsonb)));
+select ok(exists (select 1 from public.ai_calls c where c.id = pg_temp.v('call1') and c.deleted_at is null
+                    and c.retention_until > now() + interval '364 days' and c.org_ids = array[pg_temp.org()]),
+  '4.34 a Gemini call is logged in full, kept a year, linked to its conversation and clinic');
+select ok(not has_table_privilege('authenticated', 'public.ai_calls', 'select')
+          and not has_table_privilege('authenticated', 'public.ai_call_reviews', 'select')
+          and not has_function_privilege('authenticated', 'public.ai_call_log(jsonb)', 'execute'),
+  '4.35 the log is server only');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a1700000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select throws_ok($q$select public.ai_calls_list()$q$, 'P0001', 'not_allowed',
+  '4.36 a clinic member cannot read the AI log (platform admins only)');
+reset role;
+reset request.jwt.claims;
+select public.ai_review_set(pg_temp.v('call1'), (pg_temp.cv('ai2')).id, 'cold', 's1', 'just asked');
+select ok((select (a ->> 'agree')::int = 1 and (a ->> 'n')::int = 1 and (a -> 'by_grade' -> 'cold' ->> 'agree')::int = 1
+                  and (a ->> 'service_agree')::int = 1
+             from jsonb_array_elements(public.ai_agreement(null, null, pg_temp.org())) a where a ->> 'model' = 'all'),
+  '4.37 a reviewer''s grade is kept and counted in the agreement');
 
 -- (5) Isolation and permissions, as the owner of clinic B.
 select is((select permissions ->> 'automation.manage' from public.role_templates() where key = 'branch_manager'), null,
