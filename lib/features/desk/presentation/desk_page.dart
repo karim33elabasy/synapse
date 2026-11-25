@@ -914,7 +914,7 @@ class _DeskPageState extends State<DeskPage> {
                 padding: const EdgeInsets.all(AppSizes.s8),
                 decoration: BoxDecoration(
                   color: c.warningSoft,
-                  borderRadius: BorderRadius.circular(AppSizes.r8),
+                  borderRadius: BorderRadius.circular(AppSizes.rMd),
                 ),
                 child: Text(DeskStrings.deskOfflinePolicy.tr(), style: context.type.caption),
               ),
@@ -1247,7 +1247,7 @@ class _Skeleton extends StatelessWidget {
             height: 160,
             decoration: BoxDecoration(
               color: c.surfaceSunken,
-              borderRadius: BorderRadius.circular(AppSizes.r12),
+              borderRadius: BorderRadius.circular(AppSizes.rLg),
             ),
           ),
       ],

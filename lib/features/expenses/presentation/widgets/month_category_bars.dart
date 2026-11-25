@@ -105,7 +105,7 @@ class _Bar extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: s.hovered ? c.surfaceSunken : AppColors.transparent,
-          borderRadius: BorderRadius.circular(AppSizes.r8),
+          borderRadius: BorderRadius.circular(AppSizes.rMd),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,7 +141,7 @@ class _Bar extends StatelessWidget {
               ],
             ),
             ClipRRect(
-              borderRadius: BorderRadius.circular(AppSizes.r6),
+              borderRadius: BorderRadius.circular(AppSizes.rSm),
               child: Container(
                 height: AppSizes.s8,
                 color: c.surfaceSunken,

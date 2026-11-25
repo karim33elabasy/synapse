@@ -68,7 +68,7 @@ void main() {
             decoration: BoxDecoration(
               color: c.colors.surface,
               border: Border.all(color: c.colors.border),
-              borderRadius: BorderRadius.circular(AppSizes.r12),
+              borderRadius: BorderRadius.circular(AppSizes.rLg),
             ),
             child: EngineSamples.coach(c),
           ),

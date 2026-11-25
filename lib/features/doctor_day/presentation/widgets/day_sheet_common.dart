@@ -171,7 +171,7 @@ class DayPatientRow extends StatelessWidget {
       key: ValueKey<String>('day_absence_row_${patient.id}'),
       padding: const EdgeInsets.all(AppSizes.s12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppSizes.r8),
+        borderRadius: BorderRadius.circular(AppSizes.rMd),
         border: Border.all(color: undecided ? c.warning : c.border),
       ),
       child: Column(
@@ -242,7 +242,7 @@ class DayMoneyBox extends StatelessWidget {
       padding: const EdgeInsets.all(AppSizes.s12),
       decoration: BoxDecoration(
         color: c.surfaceSunken,
-        borderRadius: BorderRadius.circular(AppSizes.r8),
+        borderRadius: BorderRadius.circular(AppSizes.rMd),
         border: Border.all(color: c.warning),
       ),
       child: Column(

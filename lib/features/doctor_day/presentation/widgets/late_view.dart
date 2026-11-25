@@ -170,7 +170,7 @@ class _LateViewState extends State<LateView> {
                 key: ValueKey<String>('day_late_row_${x.patient.id}'),
                 padding: const EdgeInsets.all(AppSizes.s12),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppSizes.r8),
+                  borderRadius: BorderRadius.circular(AppSizes.rMd),
                   border: Border.all(color: c.border),
                 ),
                 child: Row(

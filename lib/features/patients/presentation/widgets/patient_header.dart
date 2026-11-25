@@ -100,7 +100,7 @@ class PatientHeader extends StatelessWidget {
                     InkWell(
                       key: const ValueKey<String>('profile_no_guardian'),
                       onTap: onEdit,
-                      borderRadius: BorderRadius.circular(AppSizes.r8),
+                      borderRadius: BorderRadius.circular(AppSizes.rMd),
                       child: AppStatusChip(
                         tone: AppTone.warning,
                         label: PatientsStrings.noGuardian.tr(),

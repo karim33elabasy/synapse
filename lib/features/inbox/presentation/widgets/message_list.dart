@@ -219,7 +219,7 @@ class _NewPill extends StatelessWidget {
     final String label = InboxStrings.threadNewMessages.tr();
     return AppPressable(
       onPressed: onPressed,
-      radius: AppSizes.r16,
+      radius: AppSizes.rXl,
       semanticLabel: label,
       builder: (BuildContext context, PressState s) => Container(
         padding: const EdgeInsetsDirectional.symmetric(
@@ -228,7 +228,7 @@ class _NewPill extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: s.hovered ? c.primaryHover : c.primary,
-          borderRadius: BorderRadius.circular(AppSizes.r16),
+          borderRadius: BorderRadius.circular(AppSizes.rXl),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

@@ -229,6 +229,23 @@ void main() {
     });
   }
 
+  // The screen at the two narrower PC widths (specs/020 T086).
+  for (final ({String tag, Size size}) w in <({String tag, Size size})>[
+    (tag: '1024', size: const Size(1024, 900)),
+    (tag: '800', size: const Size(800, 1000)),
+  ]) {
+    for (final ({String name, Locale locale, bool dark}) combo in fourCombos) {
+      testWidgets('golden: Growth dashboard ${w.tag} ${combo.name}', (WidgetTester tester) async {
+        await pump(tester, money: true, locale: combo.locale, dark: combo.dark, size: w.size);
+        expect(tester.takeException(), isNull);
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('images/growth_screen_${w.tag}_${combo.name}.png'),
+        );
+      });
+    }
+  }
+
   testWidgets(
     'the owner sees the card: October, since the start, the three parts and what was spent',
     (WidgetTester tester) async {

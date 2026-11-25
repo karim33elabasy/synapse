@@ -39,7 +39,7 @@ class FilterTouchChip extends StatelessWidget {
     final bool on = selected || removable;
     final Widget chip = AppPressable(
       onPressed: onRemove ?? onPressed,
-      radius: AppSizes.r8,
+      radius: AppSizes.rMd,
       semanticLabel: removable && removeTooltip != null ? '$label, $removeTooltip' : label,
       builder: (BuildContext context, PressState s) {
         final Color fg = on ? c.primary : c.textSecondary;
@@ -49,7 +49,7 @@ class FilterTouchChip extends StatelessWidget {
             padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
             decoration: BoxDecoration(
               color: on ? c.primarySoft : (s.hovered ? c.surfaceSunken : c.surface),
-              borderRadius: BorderRadius.circular(AppSizes.r8),
+              borderRadius: BorderRadius.circular(AppSizes.rMd),
               border: Border.all(color: on ? c.primary : c.border),
             ),
             child: Row(

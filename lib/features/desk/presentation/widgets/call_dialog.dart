@@ -161,7 +161,7 @@ class _CallDialogState extends State<CallDialog> {
                 padding: const EdgeInsets.all(AppSizes.s16),
                 decoration: BoxDecoration(
                   color: s.hovered || s.pressed ? c.primarySoft : c.surfaceSunken,
-                  borderRadius: BorderRadius.circular(AppSizes.r12),
+                  borderRadius: BorderRadius.circular(AppSizes.rLg),
                 ),
                 child: Row(
                   spacing: AppSizes.s12,

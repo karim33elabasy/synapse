@@ -112,7 +112,7 @@ class _PresetCard extends StatelessWidget {
     return AppPressable(
       key: ValueKey<String>('preset_${preset.preset.wire}'),
       semanticLabel: preset.titleKey.tr(),
-      radius: AppSizes.r12,
+      radius: AppSizes.rLg,
       onPressed: onPressed,
       builder: (BuildContext context, PressState s) => Container(
         width: 220,
@@ -120,7 +120,7 @@ class _PresetCard extends StatelessWidget {
         padding: const EdgeInsets.all(AppSizes.s16),
         decoration: BoxDecoration(
           color: selected ? c.primarySoft : (s.hovered ? c.surfaceSunken : c.surface),
-          borderRadius: BorderRadius.circular(AppSizes.r12),
+          borderRadius: BorderRadius.circular(AppSizes.rLg),
           border: Border.all(color: selected ? c.primary : c.border, width: selected ? 2 : 1),
         ),
         child: Column(

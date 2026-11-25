@@ -36,7 +36,7 @@ class SetupChoiceCard extends StatelessWidget {
     return SizedBox(
       width: width,
       child: AppPressable(
-        radius: AppSizes.r12,
+        radius: AppSizes.rLg,
         onPressed: onPressed,
         semanticLabel: <String>[title, ?subtitle, ?badge].join('. '),
         builder: (BuildContext context, PressState s) => AnimatedContainer(
@@ -45,7 +45,7 @@ class SetupChoiceCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSizes.s12),
           decoration: BoxDecoration(
             color: selected ? c.primarySoft : (s.hovered ? c.surfaceSunken : c.surface),
-            borderRadius: BorderRadius.circular(AppSizes.r12),
+            borderRadius: BorderRadius.circular(AppSizes.rLg),
             border: Border.all(color: selected ? c.primary : c.border, width: selected ? 2 : 1),
           ),
           child: Column(

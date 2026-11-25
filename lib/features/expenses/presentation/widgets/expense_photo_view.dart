@@ -123,7 +123,7 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
     }
     return ClipRRect(
       key: const ValueKey<String>('expense_photo'),
-      borderRadius: BorderRadius.circular(AppSizes.r6),
+      borderRadius: BorderRadius.circular(AppSizes.rSm),
       child: image,
     );
   }

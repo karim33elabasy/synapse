@@ -56,7 +56,7 @@ class _EngineComponentSectionsState extends State<EngineComponentSections> {
               width: AppSizes.coachPanel,
               decoration: BoxDecoration(
                 color: c.surface,
-                borderRadius: BorderRadius.circular(AppSizes.r12),
+                borderRadius: BorderRadius.circular(AppSizes.rLg),
                 border: Border.all(color: c.border),
               ),
               child: EngineSamples.coach(context),

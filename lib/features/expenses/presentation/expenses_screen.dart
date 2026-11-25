@@ -280,7 +280,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             decoration: BoxDecoration(
               color: c.surfaceSunken,
               border: BorderDirectional(top: BorderSide(color: c.border)),
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppSizes.r12)),
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppSizes.rLg)),
             ),
             child: Row(
               children: <Widget>[

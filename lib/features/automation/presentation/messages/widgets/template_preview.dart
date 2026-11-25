@@ -69,7 +69,7 @@ class TemplatePreview extends StatelessWidget {
             padding: const EdgeInsets.all(AppSizes.s12),
             decoration: BoxDecoration(
               color: c.surfaceSunken,
-              borderRadius: BorderRadius.circular(AppSizes.r12),
+              borderRadius: BorderRadius.circular(AppSizes.rLg),
               border: Border.all(color: c.border),
             ),
             child: Directionality(
@@ -82,7 +82,7 @@ class TemplatePreview extends StatelessWidget {
                     padding: const EdgeInsets.all(AppSizes.s12),
                     decoration: BoxDecoration(
                       color: c.surface,
-                      borderRadius: BorderRadius.circular(AppSizes.r12),
+                      borderRadius: BorderRadius.circular(AppSizes.rLg),
                       border: Border.all(color: c.border),
                     ),
                     child: Column(
@@ -130,7 +130,7 @@ class _PreviewButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSizes.s8),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.r8),
+        borderRadius: BorderRadius.circular(AppSizes.rMd),
         border: Border.all(color: c.border),
       ),
       child: Row(

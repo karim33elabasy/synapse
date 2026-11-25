@@ -87,7 +87,7 @@ class EditPatientFields extends StatelessWidget {
           padding: const EdgeInsets.all(AppSizes.s12),
           decoration: BoxDecoration(
             color: c.surfaceSunken,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
           ),
           child: Row(
             children: <Widget>[

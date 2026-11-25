@@ -32,10 +32,14 @@ abstract class AppSizes {
   /// Chips and pills, avatars, dots.
   static const double rFull = 999;
 
-  /// The old names keep working with the new values until the screens move to the new ones.
+  /// The old names keep the new values; nothing uses them any more (specs/020 T085).
+  @Deprecated('Use rSm (specs/020)')
   static const double r6 = rSm;
+  @Deprecated('Use rMd (specs/020)')
   static const double r8 = rMd;
+  @Deprecated('Use rLg (specs/020)')
   static const double r12 = rLg;
+  @Deprecated('Use rXl (specs/020)')
   static const double r16 = rXl;
 
   // Glass and light (specs/020).

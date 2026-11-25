@@ -226,7 +226,7 @@ class _WeekBodyState extends State<_WeekBody> {
                               ),
                               decoration: BoxDecoration(
                                 color: context.colors.primarySoft,
-                                borderRadius: BorderRadius.circular(AppSizes.r6),
+                                borderRadius: BorderRadius.circular(AppSizes.rSm),
                               ),
                               child: Text(
                                 '${clockText(p.startsMin)} – ${clockText(p.endsMin)}',

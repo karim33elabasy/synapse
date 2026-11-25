@@ -110,7 +110,7 @@ class _SetupBannerState extends State<SetupBanner> {
           ),
           decoration: BoxDecoration(
             color: c.primarySoft,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
             border: Border.all(color: c.primary),
           ),
           child: Wrap(

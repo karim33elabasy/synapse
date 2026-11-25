@@ -133,7 +133,7 @@ class _BillPhotoFieldState extends State<BillPhotoField> {
             spacing: AppSizes.s12,
             children: <Widget>[
               ClipRRect(
-                borderRadius: BorderRadius.circular(AppSizes.r6),
+                borderRadius: BorderRadius.circular(AppSizes.rSm),
                 child: Image.file(
                   File(path),
                   key: const ValueKey<String>('bill_photo_thumb'),

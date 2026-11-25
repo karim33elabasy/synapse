@@ -91,7 +91,7 @@ class CallListView extends StatelessWidget {
               key: ValueKey<String>('day_call_row_${r.patient.id}'),
               padding: const EdgeInsets.all(AppSizes.s12),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppSizes.r8),
+                borderRadius: BorderRadius.circular(AppSizes.rMd),
                 border: Border.all(color: r.done ? c.border : c.danger),
               ),
               child: Row(

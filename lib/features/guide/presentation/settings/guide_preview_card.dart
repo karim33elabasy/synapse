@@ -83,7 +83,7 @@ class GuidePreviewCard extends StatelessWidget {
               padding: const EdgeInsetsDirectional.all(AppSizes.s16),
               decoration: BoxDecoration(
                 color: c.surfaceSunken,
-                borderRadius: BorderRadius.circular(AppSizes.r6),
+                borderRadius: BorderRadius.circular(AppSizes.rSm),
                 border: Border.all(color: c.borderControl),
               ),
               child: Column(

@@ -237,7 +237,7 @@ class _CallCard extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: Color.lerp(c.primarySoft, c.surface, big ? 0 : 0.5),
-            borderRadius: BorderRadius.circular(AppSizes.r12),
+            borderRadius: BorderRadius.circular(AppSizes.rLg),
             border: Border.all(
               color: Color.lerp(c.signal, c.primary, v) ?? c.primary,
               width: big ? 3 : 1,

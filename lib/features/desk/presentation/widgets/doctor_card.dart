@@ -115,7 +115,7 @@ class DoctorCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSizes.s16),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.r12),
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
         border: Border.all(color: selected ? c.primary : c.border, width: selected ? 2 : 1),
       ),
       // The pay line brings its own space above it, so a card without one keeps its height.

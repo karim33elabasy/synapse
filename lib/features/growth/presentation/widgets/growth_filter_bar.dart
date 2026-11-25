@@ -118,7 +118,7 @@ class _GrowthFilterBarState extends State<GrowthFilterBar> {
           onChanged: widget.cubit.choose,
         ),
         SizedBox(
-          width: 160,
+          width: 184,
           child: AppDateField(
             key: const ValueKey<String>('growth_from'),
             controller: _from,
@@ -129,7 +129,7 @@ class _GrowthFilterBarState extends State<GrowthFilterBar> {
           ),
         ),
         SizedBox(
-          width: 160,
+          width: 184,
           child: AppDateField(
             key: const ValueKey<String>('growth_to'),
             controller: _to,

@@ -121,7 +121,7 @@ class _ButtonRowState extends State<_ButtonRow> {
       padding: const EdgeInsets.all(AppSizes.s12),
       decoration: BoxDecoration(
         border: Border.all(color: c.border),
-        borderRadius: BorderRadius.circular(AppSizes.r8),
+        borderRadius: BorderRadius.circular(AppSizes.rMd),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -34,7 +34,7 @@ class PhoneMatchesPanel extends StatelessWidget {
       padding: const EdgeInsets.all(AppSizes.s16),
       decoration: BoxDecoration(
         color: c.infoSoft,
-        borderRadius: BorderRadius.circular(AppSizes.r12),
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,7 +64,7 @@ class PhoneMatchesPanel extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   color: c.surface,
-                  borderRadius: BorderRadius.circular(AppSizes.r8),
+                  borderRadius: BorderRadius.circular(AppSizes.rMd),
                   border: Border.all(color: c.border),
                 ),
                 child: AppListTile(

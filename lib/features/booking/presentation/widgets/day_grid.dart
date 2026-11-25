@@ -298,7 +298,7 @@ class _DayGridState extends State<DayGrid> {
               height: height,
               decoration: BoxDecoration(
                 color: c.surfaceSunken,
-                borderRadius: BorderRadius.circular(AppSizes.r8),
+                borderRadius: BorderRadius.circular(AppSizes.rMd),
                 border: Border.all(color: c.border),
               ),
               child: Stack(
@@ -383,7 +383,7 @@ class _DayGridState extends State<DayGrid> {
       padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s8, vertical: 2),
       decoration: BoxDecoration(
         color: tone.bg,
-        borderRadius: BorderRadius.circular(AppSizes.r6),
+        borderRadius: BorderRadius.circular(AppSizes.rSm),
         border: BorderDirectional(start: BorderSide(color: clash ? c.danger : tone.fg, width: 3)),
       ),
       // A short booking shows what fits: the lines below are clipped, never overflow.

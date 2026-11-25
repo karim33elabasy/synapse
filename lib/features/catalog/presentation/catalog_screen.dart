@@ -614,7 +614,7 @@ class _ServicesPane extends StatelessWidget {
       key: ValueKey<String>('service_row_${s.id}'),
       padding: const EdgeInsets.all(AppSizes.s12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppSizes.r8),
+        borderRadius: BorderRadius.circular(AppSizes.rMd),
         border: Border.all(color: s.needsPrice && s.isActive ? c.warning : c.border),
       ),
       child: Row(

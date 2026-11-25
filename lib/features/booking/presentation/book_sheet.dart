@@ -132,7 +132,7 @@ class _DayCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSizes.s8),
         decoration: BoxDecoration(
           color: selected ? c.primarySoft : c.surface,
-          borderRadius: BorderRadius.circular(AppSizes.r8),
+          borderRadius: BorderRadius.circular(AppSizes.rMd),
           border: Border.all(color: selected ? c.primary : c.border),
         ),
         // The card's height is fixed by the day strip; the three lines shrink a little

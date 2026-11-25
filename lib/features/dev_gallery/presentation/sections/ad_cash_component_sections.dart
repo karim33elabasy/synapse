@@ -32,7 +32,7 @@ class AdCashComponentSections extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.surface,
                 border: Border.all(color: c.border),
-                borderRadius: BorderRadius.circular(AppSizes.r12),
+                borderRadius: BorderRadius.circular(AppSizes.rLg),
               ),
               child: AdCashSamples.tree(),
             ),

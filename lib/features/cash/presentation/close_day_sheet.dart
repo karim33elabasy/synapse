@@ -375,7 +375,7 @@ class _Steps extends StatelessWidget {
                   height: 4,
                   decoration: BoxDecoration(
                     color: i <= step ? c.primary : c.border,
-                    borderRadius: BorderRadius.circular(AppSizes.r6),
+                    borderRadius: BorderRadius.circular(AppSizes.rSm),
                   ),
                 ),
                 Text(

@@ -2,13 +2,14 @@
 // old beside new, grouped by subject (`<subject>_<theme>_<lang>`), with a filter and counts.
 // Run after `flutter test --update-goldens test/goldens`:  dart run tool/golden_review.dart
 // Optional first argument: another git revision to compare with (default HEAD).
+// `--all` also lists the unchanged pictures (the complete set, for the final sign-off of specs/020 T086).
 import 'dart:convert';
 import 'dart:io';
 
 const String goldenDir = 'test/goldens/images';
 const String outDir = 'build/golden_review';
 
-enum Change { changed, added, removed }
+enum Change { changed, added, removed, same }
 
 class Entry {
   Entry(this.name, this.change);
@@ -57,7 +58,9 @@ Future<Set<String>> gitFiles(String rev) async {
 }
 
 Future<void> main(List<String> args) async {
-  final String rev = args.isNotEmpty ? args.first : 'HEAD';
+  final bool all = args.contains('--all');
+  final List<String> rest = args.where((String a) => a != '--all').toList();
+  final String rev = rest.isNotEmpty ? rest.first : 'HEAD';
   final Directory current = Directory(goldenDir);
   final Set<String> now = current.existsSync()
       ? current
@@ -83,6 +86,10 @@ Future<void> main(List<String> args) async {
       final List<int>? old = await gitShow(rev, '$goldenDir/$name');
       final List<int> cur = File('$goldenDir/$name').readAsBytesSync();
       if (old != null && _same(old, cur)) {
+        if (all) {
+          File('$outDir/new/$name').writeAsBytesSync(cur);
+          entries.add(Entry(name, Change.same));
+        }
         continue;
       }
       File('$outDir/old/$name').writeAsBytesSync(old ?? <int>[]);
@@ -126,7 +133,7 @@ h2{margin:0 0 8px;font-size:16px}
     ..writeln('</head><body><h1>Golden review</h1>')
     ..writeln(
       '<p class="sum">Compared with <code>${esc(rev)}</code>: ${count(Change.changed)} changed, '
-      '${count(Change.added)} new, ${count(Change.removed)} removed '
+      '${count(Change.added)} new, ${count(Change.removed)} removed, ${count(Change.same)} unchanged '
       '(${bySubject.length} subjects).</p>',
     )
     ..writeln(
@@ -140,12 +147,15 @@ h2{margin:0 0 8px;font-size:16px}
         Change.changed => 'changed',
         Change.added => 'new',
         Change.removed => 'removed',
+        Change.same => 'unchanged',
       };
       final String cls = e.change == Change.changed ? '' : label.replaceAll('new', 'added');
       html.writeln('<div class="row" data-k="${esc(e.name)}">');
       html.writeln(
         e.change == Change.added
             ? '<div class="cell"><div class="lbl">old: none</div></div>'
+            : e.change == Change.same
+            ? '<div class="cell"><div class="lbl">same as $rev</div></div>'
             : '<div class="cell"><div class="lbl">old · ${esc(e.name)}</div><img loading="lazy" src="old/${esc(e.name)}"></div>',
       );
       html.writeln(
@@ -167,7 +177,7 @@ s.style.display=any?'':'none';});});
   File('$outDir/index.html').writeAsStringSync(html.toString());
   stdout.writeln(
     'Golden review: ${count(Change.changed)} changed, ${count(Change.added)} new, '
-    '${count(Change.removed)} removed -> $outDir/index.html',
+    '${count(Change.removed)} removed, ${count(Change.same)} unchanged -> $outDir/index.html',
   );
 }
 

@@ -100,7 +100,7 @@ class AbsenceSelectBar extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: c.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppSizes.r12),
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
         border: Border.all(color: c.border),
       ),
       child: Wrap(

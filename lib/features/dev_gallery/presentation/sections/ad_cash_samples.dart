@@ -104,7 +104,7 @@ abstract final class AdCashSamples {
             children: <Widget>[
               ExcludeSemantics(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppSizes.r6),
+                  borderRadius: BorderRadius.circular(AppSizes.rSm),
                   child: SizedBox(
                     height: AppSizes.s8,
                     child: Row(

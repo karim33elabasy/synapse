@@ -115,7 +115,7 @@ class _PriceRow extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: unpriced ? c.warningSoft : AppColors.transparent,
-        borderRadius: BorderRadius.circular(AppSizes.r8),
+        borderRadius: BorderRadius.circular(AppSizes.rMd),
       ),
       child: Row(
         spacing: AppSizes.s8,

@@ -144,7 +144,7 @@ class PatientWhatsappChip extends StatelessWidget {
             child: AppPressable(
               key: const ValueKey<String>('profile_wa_state'),
               onPressed: s.busy ? null : () => menu.isOpen ? menu.close() : menu.open(),
-              radius: AppSizes.r6,
+              radius: AppSizes.rSm,
               semanticLabel: '${InboxStrings.whatsappTitle.tr()}: ${InboxLabels.waState(now)}',
               builder: (BuildContext context, PressState _) => chip,
             ),

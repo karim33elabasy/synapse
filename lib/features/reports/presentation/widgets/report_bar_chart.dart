@@ -100,7 +100,7 @@ class _Bar extends StatelessWidget {
         ),
         Expanded(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppSizes.r6),
+            borderRadius: BorderRadius.circular(AppSizes.rSm),
             child: Container(
               height: 12,
               color: c.surfaceSunken,

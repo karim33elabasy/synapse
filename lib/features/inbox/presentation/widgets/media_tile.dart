@@ -96,7 +96,7 @@ class _MediaTileState extends State<MediaTile> {
       padding: const EdgeInsets.all(AppSizes.s8),
       decoration: BoxDecoration(
         color: c.surfaceSunken,
-        borderRadius: BorderRadius.circular(AppSizes.r8),
+        borderRadius: BorderRadius.circular(AppSizes.rMd),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -145,7 +145,7 @@ class _ImageViewer extends StatelessWidget {
     return Center(
       child: Material(
         color: context.colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppSizes.r12),
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: size.width * 0.85, maxHeight: size.height * 0.85),

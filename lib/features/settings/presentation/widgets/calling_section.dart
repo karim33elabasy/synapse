@@ -145,7 +145,7 @@ class _CallingSectionState extends State<CallingSection> {
             padding: const EdgeInsets.all(AppSizes.s12),
             decoration: BoxDecoration(
               color: c.primarySoft,
-              borderRadius: BorderRadius.circular(AppSizes.r12),
+              borderRadius: BorderRadius.circular(AppSizes.rLg),
               border: Border.all(color: c.primary),
             ),
             child: Column(

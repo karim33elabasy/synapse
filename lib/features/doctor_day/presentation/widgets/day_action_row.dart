@@ -28,13 +28,13 @@ class DayActionRow extends StatelessWidget {
     final Color tint = danger ? c.danger : c.primary;
     return AppPressable(
       onPressed: onPressed,
-      radius: AppSizes.r8,
+      radius: AppSizes.rMd,
       semanticLabel: title,
       builder: (BuildContext context, PressState p) => Container(
         padding: const EdgeInsets.all(AppSizes.s16),
         decoration: BoxDecoration(
           color: p.hovered ? c.surfaceSunken : c.surface,
-          borderRadius: BorderRadius.circular(AppSizes.r8),
+          borderRadius: BorderRadius.circular(AppSizes.rMd),
           border: Border.all(color: c.border),
         ),
         child: Row(

@@ -87,7 +87,7 @@ class ThreadHeader extends StatelessWidget {
                           ? who
                           : AppPressable(
                               onPressed: onOpenProfile,
-                              radius: AppSizes.r6,
+                              radius: AppSizes.rSm,
                               semanticLabel: name ?? cv.address,
                               builder: (BuildContext context, PressState s) => who,
                             ),

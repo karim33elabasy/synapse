@@ -104,7 +104,7 @@ class _SettingsAnchorState extends State<SettingsAnchor> {
       duration: AppMotion.of(context, AppMotion.gentle),
       curve: AppMotion.easeOut,
       foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppSizes.r12),
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
         border: Border.all(color: _on ? c.primary : AppColors.transparent, width: 2),
       ),
       child: widget.child,

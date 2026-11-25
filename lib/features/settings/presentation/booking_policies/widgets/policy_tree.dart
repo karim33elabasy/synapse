@@ -174,7 +174,7 @@ class _NodeTile extends StatelessWidget {
             padding: const EdgeInsets.all(AppSizes.s8),
             decoration: BoxDecoration(
               color: selected ? colors.primarySoft : null,
-              borderRadius: BorderRadius.circular(AppSizes.r8),
+              borderRadius: BorderRadius.circular(AppSizes.rMd),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -253,7 +253,7 @@ class _Header extends StatelessWidget {
           height: AppSizes.s40,
           decoration: BoxDecoration(
             color: c.primarySoft,
-            borderRadius: BorderRadius.circular(AppSizes.r12),
+            borderRadius: BorderRadius.circular(AppSizes.rLg),
           ),
           child: Icon(AppIcons.lock, size: AppSizes.iconDesktop, color: c.primary),
         ),

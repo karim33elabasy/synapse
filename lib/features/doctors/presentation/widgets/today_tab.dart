@@ -346,13 +346,13 @@ class _DayCard extends StatelessWidget {
     return AppPressable(
       key: ValueKey<String>('today_doctor_${day.doctor.id}_${day.period.id}'),
       onPressed: onTap,
-      radius: AppSizes.r6,
+      radius: AppSizes.rSm,
       semanticLabel: name,
       builder: (BuildContext context, PressState p) => Container(
         padding: const EdgeInsets.all(AppSizes.s16),
         decoration: BoxDecoration(
           color: p.hovered ? c.surfaceSunken : c.surface,
-          borderRadius: BorderRadius.circular(AppSizes.r6),
+          borderRadius: BorderRadius.circular(AppSizes.rSm),
           border: Border.all(color: c.border),
         ),
         child: Row(
