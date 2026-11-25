@@ -1,5 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/growth/domain/entities/earned_row.dart';
+import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 
@@ -8,6 +10,16 @@ import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 abstract class GrowthRepo {
   /// The clinic's Growth settings; again whenever they change.
   Stream<Either<Failure, GrowthSettings>> watchSettings();
+
+  /// "Synapse earned you" for [period] and since the start (T016): this PC for recent periods, the server's months
+  /// for older closed months, online otherwise (R6); again whenever its data changes.
+  Stream<Either<Failure, EarnedCard>> watchEarned(GrowthPeriod period, {String? branchId});
+
+  /// The people behind [period]'s figure with their counted payments, refunds and "also" (FR-016).
+  Future<Either<Failure, List<EarnedPerson>>> earnedPeople(GrowthPeriod period, {String? branchId});
+
+  /// The months since the start: the server's prepared months, then this PC's (FR-016).
+  Stream<Either<Failure, List<EarnedMonth>>> watchEarnedMonths();
 
   /// The server's "Synapse earned you" for a period (online; reports.money_ads), as its JSON answer.
   Future<Either<Failure, Map<String, dynamic>>> earnedOnline(

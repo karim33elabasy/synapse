@@ -823,13 +823,16 @@ void registerDependencies({
   getIt.registerLazySingleton<AdCashRepo>(() => AdCashRepoImpl(local: getIt()));
   getIt.registerLazySingleton(() => WatchAdReportUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAdConnectionUsecase(repo: getIt()));
-  // Reports › Growth (specs/019 T012): the settings, the online calls for older ranges; the figures come with
-  // their stories.
-  getIt.registerLazySingleton(() => LocalGrowthDatasource(db: getIt()));
+  // Reports › Growth (specs/019 T012, T016): the settings, "Synapse earned you" on this PC (ad spend through 018's
+  // AdCashRepo), the online calls for older ranges.
+  getIt.registerLazySingleton(() => LocalGrowthDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton<GrowthRemote>(() => SupabaseGrowthRemote(pool: getIt()));
   getIt.registerLazySingleton<GrowthRepo>(
-    () => GrowthRepoImpl(local: getIt(), remote: getIt(), identity: getIt()),
+    () => GrowthRepoImpl(local: getIt(), remote: getIt(), identity: getIt(), adCash: getIt()),
   );
+  getIt.registerLazySingleton(() => WatchEarnedUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => GetEarnedPeopleUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => GetEarnedMonthsUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => WatchGrowthSettingsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadEarnedOnlineUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(
