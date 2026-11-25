@@ -708,13 +708,14 @@
   },
   "spend_minor": {
    "this": 0,
-   "before": 0
+   "before": 37050
   },
   "message_cost_minor": {
    "this": 10000,
    "before": 0
   },
-  "late_entries_after_a_payment_dated_11_10": 1
+  "late_entries_after_a_payment_dated_11_10": 1,
+  "note": "Corrected 2026-11-25 (T040), as T015 did for the week of 10-31: the week before holds October 31st's ad spend (370.50), so spend before is 37,050, not 0. Leads, bookings, arrivals and revenue are the dashboard's tiles for the two weeks; suggestions are the top 3 at preparation (not part of the sheet)."
  },
  "notes": [
   "October ads 25,500.00 = 018 new-only paid within 90 days 24,500.00 for 17 payers (P22 refunded in full: net 0, not a person) + X01 1,000.00 (ad not in the connected account).",
@@ -727,7 +728,8 @@
   "Flows: money after the flow is 017's paid_minor (every payment, deposit and refund within 120 days of entry, stored on the entry day): F2 350,000 includes E02's November 1,500 (entry 10-02); F3 420,000 = E02 2,700 + E09 2,000 - 500. Booked / arrived after = runs entered in October with a booking created / an arrival within 120 days after entry (F4: E08 booked before entering, arrived after).",
   "Message warnings (>= 40 sent): F1 read 80 % and replied 2.5 % -> \"read but not answered\"; F2 stopped 8 % -> \"many people stop\". F3 (12) and F4 (20) are under 40 sent.",
   "Pending money's debts part is the Debts report's own total for the sample (refunds of P01, P22 and E09 leave invoice balances); it is compared with that report in T020/T023, not re-worked here.",
-  "Week of 2026-10-31 (corrected by T015): it holds October 31st's ad spend, 370.50 (A1 100, A2 50, A3 40.50, A4 60, A5 30, A7 70, A8 20; A6 stopped after the 25th), so after spend is -870.50, not -500."
+  "Week of 2026-10-31 (corrected by T015): it holds October 31st's ad spend, 370.50 (A1 100, A2 50, A3 40.50, A4 60, A5 30, A7 70, A8 20; A6 stopped after the 25th), so after spend is -870.50, not -500.",
+  "Weekly report of 2026-11-07 (T040): spend this week 0 (no November spend in the sample), the week before 370.50 (October 31st); message cost 100.00 this week (F1's 11-08 step at October's rate), 0 the week before."
  ],
  "checks": [
   {
