@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -447,6 +448,70 @@ void main() {
       });
     });
 
+    group('an earlier vault item', () {
+      test('one from the first vault builds is copied with no loose item read; it stays', () async {
+        final _FakeBackend backend = _FakeBackend(<String, String>{
+          SecureVault.previousVaultKey: _vaultOf(<String, String>{
+            'db_key_v1': 'dbkey',
+            'session.m1': 'a',
+          }),
+          // The database key the first vault build left in place for downgrades.
+          'db_key_v1': 'dbkey',
+        });
+        final SecureVault vault = SecureVault(
+          backend: backend,
+          legacyExtraKeys: FlutterSecureStore.legacyExtraKeys,
+          legacyKeptKeys: FlutterSecureStore.legacyKeptKeys,
+        );
+        expect(await vault.readAll('session.'), <String, String>{'session.m1': 'a'});
+        expect(backend.vault, <String, String>{'db_key_v1': 'dbkey', 'session.m1': 'a'});
+        expect(backend.reads, isNot(contains('db_key_v1')));
+        expect(backend.reads, isNot(contains(SecureVault.legacyIndexKey)));
+        expect(backend.deletes, isEmpty);
+        expect(backend.items.keys.toSet(), <String>{
+          SecureVault.vaultKey,
+          SecureVault.previousVaultKey,
+          'db_key_v1',
+        });
+
+        // The next launch reads only the new item.
+        backend.resetCounts();
+        final SecureVault next = SecureVault(backend: backend);
+        expect(await next.read('db_key_v1'), 'dbkey');
+        expect(backend.reads, <String>[SecureVault.vaultKey]);
+      });
+
+      test('one in another store (the old keychain item) is copied with one data read', () async {
+        final _FakeBackend keychain = _FakeBackend(<String, String>{
+          SecureVault.previousVaultKey: _vaultOf(<String, String>{'db_key_v1': 'dbkey'}),
+          'db_key_v1': 'dbkey',
+        });
+        final _FakeBackend file = _FakeBackend();
+        final SecureVault vault = SecureVault(
+          backend: file,
+          legacyBackend: keychain,
+          legacyExtraKeys: FlutterSecureStore.legacyExtraKeys,
+          legacyKeptKeys: FlutterSecureStore.legacyKeptKeys,
+        );
+        expect(await vault.read('db_key_v1'), 'dbkey');
+        expect(file.vault, <String, String>{'db_key_v1': 'dbkey'});
+        // Only the vault items are looked up; the loose database key is never read.
+        expect(keychain.reads, <String>[SecureVault.vaultKey, SecureVault.previousVaultKey]);
+        expect(keychain.deletes, isEmpty);
+      });
+
+      test('one that cannot be read stops the migration with nothing written', () async {
+        final _FakeBackend keychain = _FakeBackend(<String, String>{
+          SecureVault.previousVaultKey: _vaultOf(<String, String>{'db_key_v1': 'dbkey'}),
+        })..failRead.add(SecureVault.previousVaultKey);
+        final _FakeBackend file = _FakeBackend();
+        final SecureVault vault = SecureVault(backend: file, legacyBackend: keychain);
+        await expectLater(vault.read('db_key_v1'), throwsStateError);
+        expect(file.writes, isEmpty);
+        expect(keychain.deletes, isEmpty);
+      });
+    });
+
     test('a launch and a sign-out: one keychain read, then exactly one write', () async {
       final _FakeBackend backend = _FakeBackend(<String, String>{
         SecureVault.vaultKey: _vaultOf(<String, String>{
@@ -496,6 +561,8 @@ void main() {
     });
   });
 
+  _fileBackendTests();
+
   group('FlutterSecureStore', () {
     setUp(FlutterSecureStore.resetForTesting);
 
@@ -505,6 +572,11 @@ void main() {
 
     test('uses the classic macOS keychain unless the build asks for data protection', () {
       expect(FlutterSecureStore.usesDataProtectionKeychain, isFalse);
+    });
+
+    test('names the keychain item SYNAPSE and keeps debug builds off the keychain by default', () {
+      expect(FlutterSecureStore.keychainName, 'SYNAPSE');
+      expect(FlutterSecureStore.debugUsesKeychain, isFalse);
     });
 
     test('keeps every entry in the one vault item of the platform store', () async {
@@ -538,6 +610,43 @@ void main() {
       // The old database key item is kept for a downgrade; the index and sessions are gone.
       expect(platform.keys.toSet(), <String>{SecureVault.vaultKey, 'db_key_v1'});
       expect(platform['db_key_v1'], 'k');
+    });
+  });
+}
+
+void _fileBackendTests() {
+  group('FileSecretBackend', () {
+    late Directory dir;
+    late FileSecretBackend backend;
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('secrets');
+      backend = FileSecretBackend(() async => File('${dir.path}/sub/debug-secrets.json'));
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('a missing file is empty; writes, reads and deletes round-trip', () async {
+      expect(await backend.read('a'), isNull);
+      await backend.write('a', '1');
+      await backend.write('b', '2');
+      await backend.delete('a');
+      await backend.delete('missing');
+      expect(await backend.read('a'), isNull);
+      expect(await backend.read('b'), '2');
+      expect(File('${dir.path}/sub/debug-secrets.json.tmp').existsSync(), isFalse);
+    });
+
+    test('an unparsable file is an error and is not overwritten', () async {
+      final File file = File('${dir.path}/sub/debug-secrets.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{not json');
+      await expectLater(backend.read('a'), throwsA(isA<SecureStoreException>()));
+      await expectLater(backend.write('a', '1'), throwsA(isA<SecureStoreException>()));
+      expect(file.readAsStringSync(), '{not json');
+    });
+
+    test('holds a SecureVault across processes', () async {
+      await SecureVault(backend: backend).write('db_key_v1', 'k');
+      expect(await SecureVault(backend: backend).read('db_key_v1'), 'k');
     });
   });
 }

@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 
 /// Small secrets: the local database key, one saved session per signed-in member and the
@@ -77,7 +80,11 @@ class SecureVault implements SecureStore {
        _legacy = legacyBackend ?? backend;
 
   /// The key of the single item that holds every entry.
-  static const String vaultKey = 'synapse.vault.v1';
+  static const String vaultKey = 'secure-data';
+
+  /// The key the vault item had in the first vault builds (default keychain service). Read from
+  /// [legacyBackend] once, copied, and left in place for those builds.
+  static const String previousVaultKey = 'synapse.vault.v1';
 
   /// The item older versions used to list their keys.
   static const String legacyIndexKey = '_synapse_key_index';
@@ -173,6 +180,15 @@ class SecureVault implements SecureStore {
   }
 
   Future<Map<String, String>> _migrate() async {
+    // 0. A vault kept elsewhere (an earlier vault build, or a build that switched keychains)
+    //    already holds every entry: copy it and read no loose item (each read may be a prompt).
+    //    It is copied, never deleted: an older build may still read it from there.
+    final Map<String, String>? earlier = await _readEarlierVault();
+    if (earlier != null) {
+      await _writeChecked(earlier);
+      return earlier;
+    }
+
     // 1. Read everything first. Any failure stops here with nothing written or deleted.
     final Map<String, String> loose = <String, String>{};
     final Set<String> keys = <String>{...legacyExtraKeys};
@@ -182,6 +198,7 @@ class SecureVault implements SecureStore {
     }
     keys
       ..remove(vaultKey)
+      ..remove(previousVaultKey)
       ..remove(legacyIndexKey);
     for (final String key in keys) {
       final String? value = await _legacy.read(key);
@@ -190,16 +207,7 @@ class SecureVault implements SecureStore {
       }
     }
 
-    // A vault kept in another keychain (a build that switched keychains) wins over loose
-    // items. It is copied, never deleted: an older build may still read it from there.
     final Map<String, String> found = <String, String>{...loose};
-    if (!identical(_legacy, _backend)) {
-      final String? otherVault = await _legacy.read(vaultKey);
-      if (otherVault != null) {
-        found.addAll(_decode(otherVault));
-      }
-    }
-
     if (found.isEmpty && rawIndex == null) {
       // A fresh install, or one already migrated and emptied. The vault item is created by
       // the first write.
@@ -207,11 +215,7 @@ class SecureVault implements SecureStore {
     }
 
     // 2. Write the vault and check it reads back the same before touching the old items.
-    final String encoded = _encode(found);
-    await _backend.write(vaultKey, encoded);
-    final String? check = await _backend.read(vaultKey);
-    if (check != encoded) {
-      AppLogger.error('secure store: migrated vault did not read back; old items kept');
+    if (!await _writeChecked(found)) {
       return found;
     }
 
@@ -228,6 +232,35 @@ class SecureVault implements SecureStore {
       }
     }
     return found;
+  }
+
+  /// The entries of a vault item kept in [_legacy]: under [previousVaultKey], or under
+  /// [vaultKey] when [_legacy] is another store. Null when there is none.
+  Future<Map<String, String>?> _readEarlierVault() async {
+    Map<String, String>? found;
+    for (final String key in <String>[
+      if (!identical(_legacy, _backend)) vaultKey,
+      previousVaultKey,
+    ]) {
+      final String? raw = await _legacy.read(key);
+      if (raw != null) {
+        found = <String, String>{..._decode(raw), ...?found};
+      }
+    }
+    return found;
+  }
+
+  /// Writes [entries] as the vault and reads it back. False (logged) when it does not read back
+  /// the same; the caller then keeps every old item.
+  Future<bool> _writeChecked(Map<String, String> entries) async {
+    final String encoded = _encode(entries);
+    await _backend.write(vaultKey, encoded);
+    final String? check = await _backend.read(vaultKey);
+    if (check != encoded) {
+      AppLogger.error('secure store: migrated vault did not read back; old items kept');
+      return false;
+    }
+    return true;
   }
 
   static String _encode(Map<String, String> entries) =>
@@ -278,6 +311,57 @@ class FlutterSecretBackend implements SecretBackend {
   Future<void> delete(String key) => _storage.delete(key: key);
 }
 
+/// A [SecretBackend] in one JSON file, for macOS debug builds only (see [FlutterSecureStore]).
+///
+/// The file lives in the app's own Application Support folder (inside the sandbox container, so
+/// only this user and this app can read it). It is written to a temporary file and renamed, so a
+/// crash mid-write never leaves half a file. A file that cannot be parsed is an error, never
+/// "empty".
+class FileSecretBackend implements SecretBackend {
+  FileSecretBackend(this._file);
+
+  final Future<File> Function() _file;
+
+  @override
+  Future<String?> read(String key) async => (await _readAll())[key];
+
+  @override
+  Future<void> write(String key, String value) async =>
+      _writeAll(<String, String>{...await _readAll(), key: value});
+
+  @override
+  Future<void> delete(String key) async {
+    final Map<String, String> items = await _readAll();
+    if (items.remove(key) != null) {
+      await _writeAll(items);
+    }
+  }
+
+  Future<Map<String, String>> _readAll() async {
+    final File file = await _file();
+    if (!file.existsSync()) {
+      return <String, String>{};
+    }
+    try {
+      final Map<String, dynamic> raw =
+          jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      return <String, String>{
+        for (final MapEntry<String, dynamic> e in raw.entries) e.key: e.value as String,
+      };
+    } on Object catch (error) {
+      throw SecureStoreException('the debug secrets file could not be parsed', error.runtimeType);
+    }
+  }
+
+  Future<void> _writeAll(Map<String, String> items) async {
+    final File file = await _file();
+    await file.parent.create(recursive: true);
+    final File temp = File('${file.path}.tmp');
+    await temp.writeAsString(jsonEncode(items), flush: true);
+    await temp.rename(file.path);
+  }
+}
+
 /// The app's [SecureStore]: one [SecureVault] per process on the platform secret store.
 ///
 /// macOS keychains:
@@ -290,6 +374,14 @@ class FlutterSecretBackend implements SecretBackend {
 ///   which never prompts but needs a build signed by a team with the
 ///   `keychain-access-groups` entitlement (macos/Runner/ReleaseSigned.entitlements); without
 ///   it every call fails with error -34018. The first launch copies the classic vault over.
+/// - The keychain item is named "SYNAPSE" (service and label), so a prompt reads "SYNAPSE wants
+///   to use your confidential information stored in "SYNAPSE" in your keychain".
+/// - Debug builds on macOS keep the vault in a file instead ([FileSecretBackend],
+///   [debugSecretsFileName]): an ad-hoc signed debug build gets a new signature on every
+///   rebuild, and the keychain would ask for the password after each one. Their first launch
+///   copies the keychain vault over (the last prompt). Release and profile builds never use the
+///   file (kDebugMode is a constant, so that code is not even compiled in). To test the
+///   keychain in a debug build: `--dart-define=SYNAPSE_DEV_SECRETS=keychain`.
 class FlutterSecureStore implements SecureStore {
   const FlutterSecureStore();
 
@@ -309,9 +401,24 @@ class FlutterSecureStore implements SecureStore {
   static const bool usesDataProtectionKeychain =
       String.fromEnvironment('SYNAPSE_MAC_KEYCHAIN') == 'data_protection';
 
+  /// Whether a debug build was asked to use the keychain instead of the debug secrets file.
+  @visibleForTesting
+  static const bool debugUsesKeychain = String.fromEnvironment('SYNAPSE_DEV_SECRETS') == 'keychain';
+
+  /// The file a macOS debug build keeps its vault in, inside Application Support.
+  static const String debugSecretsFileName = 'debug-secrets.json';
+
+  /// The keychain service and label of the vault item: what a keychain prompt shows.
+  static const String keychainName = 'SYNAPSE';
+
+  static bool get _usesDebugFile => kDebugMode && !debugUsesKeychain && !kIsWeb && Platform.isMacOS;
+
   /// Options for the vault item. Fixed, so every read and write addresses the same item
   /// (different accessibility or sync options would create a second copy).
   static const MacOsOptions _vaultOptions = MacOsOptions(
+    accountName: keychainName,
+    label: keychainName,
+    description: 'Sign-in and database keys',
     usesDataProtectionKeychain: usesDataProtectionKeychain,
     accessibility: KeychainAccessibility.first_unlock_this_device,
     synchronizable: false,
@@ -323,7 +430,12 @@ class FlutterSecureStore implements SecureStore {
   static SecureVault _vault = _newVault();
 
   static SecureVault _newVault() => SecureVault(
-    backend: const FlutterSecretBackend(FlutterSecureStorage(mOptions: _vaultOptions)),
+    backend: _usesDebugFile
+        ? FileSecretBackend(
+            () async =>
+                File(p.join((await getApplicationSupportDirectory()).path, debugSecretsFileName)),
+          )
+        : const FlutterSecretBackend(FlutterSecureStorage(mOptions: _vaultOptions)),
     legacyBackend: const FlutterSecretBackend(FlutterSecureStorage(mOptions: _legacyOptions)),
     legacyExtraKeys: legacyExtraKeys,
     legacyKeptKeys: legacyKeptKeys,

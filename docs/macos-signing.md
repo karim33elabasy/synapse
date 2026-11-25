@@ -21,8 +21,19 @@ times at launch and twice at sign-out. Two causes:
 
 ### What changed
 
-- `lib/core/utils/secure_store.dart`: every secret now lives in **one** keychain item,
-  `synapse.vault.v1` (a JSON object). It is read once per launch and kept in memory; a change
+- `lib/core/utils/secure_store.dart`: every secret now lives in **one** keychain item named
+  **SYNAPSE** (service and label; account `secure-data`, a JSON object), so a prompt reads
+  "SYNAPSE wants to use your confidential information stored in "SYNAPSE"". The first vault
+  builds used `synapse.vault.v1` under `flutter_secure_storage_service`; that item is copied
+  once (no other old item is read then) and left in place for those builds.
+- **Debug builds on macOS use no keychain at all**: they keep the same vault in
+  `debug-secrets.json` in the app's Application Support folder (inside its sandbox container,
+  private to the user and the app). An ad-hoc signed debug build gets a new signature on every
+  rebuild, so the keychain would ask after each one. The first debug launch copies the keychain
+  vault into the file (the last prompt). Release and profile builds never use the file
+  (`kDebugMode` is a compile-time constant). To test the keychain in a debug build:
+  `flutter run -d macos --dart-define=SYNAPSE_DEV_SECRETS=keychain`.
+- Either way the vault is read once per launch and kept in memory; a change
   rewrites that one item (changes are queued so none is lost, and a change that changes
   nothing writes nothing). An item that cannot be read is an error, never "empty", so the
   database key can never be wiped by a passing failure.
@@ -45,6 +56,11 @@ vault exists the old item is never read again. The other old items (the index, e
 session, the clinic notice) are deleted.
 
 ### How many prompts to expect
+
+Debug builds (`flutter run`): one prompt at the first launch after this change (copying the
+keychain vault into the debug file), then **none, ever**, whatever the signing.
+
+Release and profile builds:
 
 | Moment | Ad-hoc signing (default) | Stable signing (Signing.xcconfig) |
 |---|---|---|
@@ -105,7 +121,13 @@ keychain» مرات كثيرة عند التشغيل ومرتين عند تسج�
 
 ### ما الذي تغيّر
 
-- كل الأسرار الآن في **عنصر واحد** اسمه `synapse.vault.v1`، يُقرأ مرة واحدة في كل تشغيل ويُحفظ
+- **نسخ التطوير (debug) على الماك لا تستخدم keychain إطلاقًا**: تحفظ الأسرار في ملف
+  `debug-secrets.json` داخل مجلد التطبيق الخاص (Application Support داخل الـ sandbox). أول تشغيل
+  ينقل الأسرار من keychain إلى الملف (آخر طلب)، وبعدها لا طلبات أبدًا مهما أعدت البناء. نسخ
+  الإصدار لا تستخدم الملف أبدًا. لتجربة keychain في نسخة تطوير:
+  `--dart-define=SYNAPSE_DEV_SECRETS=keychain`.
+- كل الأسرار في نسخ الإصدار في **عنصر واحد** اسمه **SYNAPSE**، فتظهر الرسالة باسم SYNAPSE بدل
+  `flutter_secure_storage_service`. العنصر السابق `synapse.vault.v1` يُنسخ مرة واحدة ويُترك. يُقرأ مرة واحدة في كل تشغيل ويُحفظ
   في الذاكرة، وكل تغيير يكتب هذا العنصر فقط (بالترتيب، ولا كتابة إن لم يتغير شيء). وإذا تعذّرت
   القراءة يظهر خطأ ولا يُعامل المخزن كأنه فارغ، فلا يضيع مفتاح قاعدة البيانات أبدًا.
 - هوية التوقيع صارت إعدادًا (`SYNAPSE_CODE_SIGN_IDENTITY`) قيمته الافتراضية `-`، ويمكن تغييره
@@ -119,6 +141,10 @@ keychain» مرات كثيرة عند التشغيل ومرتين عند تسج�
 التالي.
 
 ### عدد الطلبات المتوقع
+
+نسخ التطوير (`flutter run`): طلب واحد في أول تشغيل بعد هذا التغيير، ثم صفر دائمًا.
+
+نسخ الإصدار:
 
 | الموقف | توقيع مؤقت (الافتراضي) | توقيع ثابت (Signing.xcconfig) |
 |---|---|---|
