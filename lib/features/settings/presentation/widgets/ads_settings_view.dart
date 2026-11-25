@@ -156,11 +156,6 @@ class AdsSettingsView extends StatelessWidget {
                 ? (bool v) => unawaited(_switch(context, cubit, v))
                 : null,
           ),
-          if (s.offUntilTurnedOn)
-            Text(
-              AdCashStrings.sendOutcomesGulf.tr(),
-              style: t.caption.copyWith(color: c.textSecondary),
-            ),
           if (!cubit.canSend)
             Text(
               AdCashStrings.sendOutcomesOwnerOnly.tr(),

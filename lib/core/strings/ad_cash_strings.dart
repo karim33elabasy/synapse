@@ -118,6 +118,8 @@ abstract class AdCashStrings {
   static const String settingsNotYet = 'adcash.settings.not_yet';
   static const String sendOutcomes = 'adcash.send_outcomes.label';
   static const String sendOutcomesDesc = 'adcash.send_outcomes.desc';
+
+  /// Not shown since 2026-11-25 (decision 2: the Gulf sends by default too); kept while its translations exist.
   static const String sendOutcomesGulf = 'adcash.send_outcomes.gulf';
   static const String sendOutcomesOwnerOnly = 'adcash.send_outcomes.owner_only';
   static const String sendOutcomesConfirmTitle = 'adcash.send_outcomes.confirm_title';

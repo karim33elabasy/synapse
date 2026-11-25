@@ -76,6 +76,7 @@ each."
 Two decisions change what leaves the clinic for Meta. By the owner's instruction (2026-11-25: build on, collect
 decisions at the end) they are set to the safer recommended answer and listed for confirmation in the owner's list
 (items 2 and 3): FR-031 (Gulf: off until the owner turns it on) and FR-033 (only people who came from a Meta ad).
+Item 2 was decided on 2026-11-25: every clinic, Gulf included, sends by default (FR-031).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -376,9 +377,10 @@ alerts in the console the next morning, and in the platform audit.
   booking after the touch), **arrived** (first arrival after the touch), and **paid** (each payment, with its amount
   and currency). Qualified, booked and arrived MUST be sent at most once per person per first ad. Meta's
   business-messaging events are a fixed list with no booking or arrival event, so the Meta event name of each outcome
-  is a Synapse team setting (research R12; default qualified → LeadSubmitted, booked → QualifiedLead, paid →
-  Purchase, arrived not sent); an outcome with no Meta name, or a name Meta refuses for the clinic, is logged and not
-  sent. *Owner to confirm (owner list item 15).*
+  is a Synapse team setting (research R12; default qualified → QualifiedLead, booked → OrderCreated, arrived →
+  OrderDelivered, paid → Purchase with value and currency; refunds are never sent); an outcome with no Meta name, or a
+  name Meta refuses for the clinic, is logged and not sent. Paid takes only Purchase. *Decided by the owner
+  2026-11-25 (owner list item 15).*
 - **FR-029**: Every outcome MUST carry a stable id made from the clinic's own record, so that a repeat upload, a late
   sync or a retry never sends it twice, and Meta can remove duplicates by that id.
 - **FR-030**: An outcome MUST carry only: its name, its time, its stable id, value and currency (for paid), hashed
@@ -386,9 +388,9 @@ alerts in the console the next morning, and in the platform audit.
   name, a plain phone number, a service, a diagnosis, a doctor, a note or any medical word, including in the event
   name.
 - **FR-031**: People marked "do not message" or who said "stop" MUST NOT have outcomes sent from that moment, and each
-  skip MUST be logged with its reason. Clinics in Egypt send outcomes by default; clinics in
-  Saudi Arabia and the Gulf send nothing until the clinic owner turns sending on (Gulf data law asks for opt-in
-  consent before using health-related data for marketing). *Provisional, owner to confirm (owner list item 2).*
+  skip MUST be logged with its reason. Every clinic, in Egypt, Saudi Arabia and the Gulf, sends outcomes by
+  default; the clinic owner can switch sending off by hand (Settings › Ads), and a country never changes the switch.
+  *Decided by the owner 2026-11-25 (owner list item 2: "send everything normally in Egypt and the Gulf").*
 - **FR-032**: An outcome whose time is older than Meta's age limit when it reaches the server MUST NOT be sent and MUST
   be logged "too late for Meta"; it MUST still count in the in-app report.
 - **FR-033**: Outcomes MUST be sent only for people who came from a Meta ad; walk-ins, phone bookings and existing
@@ -478,7 +480,7 @@ alerts in the console the next morning, and in the platform audit.
   replaced to add the ad-reading and dataset permissions. No Synapse company registration is needed (plan ع٦); the
   "connect in one click" route waits for registration.
 - **Consent** follows constitution XII and the owner's decision (plan §18.4): no consent step; "do not message" and
-  "stop" also stop outcomes; Gulf handling is FR-031's open question.
+  "stop" also stop outcomes; the Gulf sends by default like Egypt (FR-031, decided 2026-11-25).
 - **The 28-day refresh** of recent spend follows Meta's documented restatement window (research R4) and is checked on the
   first live account.
 - **Meta's restrictions on health advertisers** may limit which outcomes a clinic's dataset accepts; the first live
@@ -515,20 +517,20 @@ alerts in the console the next morning, and in the platform audit.
 ### أ. قرارات محتاجين تأكيدك (المقترح بين القوسين)
 
 1. **الـ spec دي = المحطة ٦ بس** (الإعلان للخزنة). التقارير (المحطة ٧) والفورمز (٨) في specs بعدها. **(موافق)**
-2. **[سؤال مفتوح ١] الخليج والسعودية:** العيادة هناك تبعت نتايج المرضى لميتا تلقائي زي مصر، ولا لازم صاحب العيادة يفعّلها، ولا بس للي عندهم موافقة متسجلة؟ **(المقترح: مقفولة في الخليج لحد ما صاحب العيادة يفعّلها، وفي مصر شغالة)**
+2. **[سؤال مفتوح ١] الخليج والسعودية:** العيادة هناك تبعت نتايج المرضى لميتا تلقائي زي مصر، ولا لازم صاحب العيادة يفعّلها، ولا بس للي عندهم موافقة متسجلة؟ **(اتقرر ٢٠٢٦-١١-٢٥: «ابعت كل حاجة عادي في مصر والخليج». كل عيادة بتبعت تلقائي، وصاحب العيادة يقدر يقفلها بإيده من الإعدادات)**
 3. **[سؤال مفتوح ٢] نبعت لميتا نتايج المرضى اللي ما جوش من إعلان** (الكشف العادي، الحجز بالتليفون) برقم متشفّر؟ ده بيعلّم ميتا أكتر، بس بيشارك أرقام وفلوس كل المرضى. **(المقترح: لأ، بس اللي جم من إعلان ميتا)**
 4. **الفضل لأول إعلان، والفلوس أول ٩٠ يوم + الكلي، والـ ROAS على الـ ٩٠ يوم.** **(موافق، ده قرار شريف)**
 5. **الفترة بتتحسب بتاريخ أول تواصل للشخص** (اللي جم في الشهر ده وصرف الشهر ده، وفلوسهم لحد ٩٠ يوم). **(موافق)**
 6. **المريض القديم اللي رجع من إعلان** يتعد لوحده «رجع من إعلان»، والتقرير يبدأ بالجداد بس. **(موافق)**
 7. **«ليد مؤهل» = أول مرة يبقى «جاهز» أو الريسبشن تعلّمه مؤهل.** **(موافق)**
-8. **«دفع» بيتبعت مع كل دفعة بمبلغها الحقيقي**، والمرتجع ما يتبعتش لميتا ويتخصم في تقريرنا بس. **(موافق)**
+8. **«دفع» بيتبعت مع كل دفعة بمبلغها الحقيقي**، والمرتجع ما يتبعتش لميتا ويتخصم في تقريرنا بس. **(موافق؛ ٢٠٢٦-١١-٢٥: الدفع بيتبعت Purchase بالمبلغ والعملة زي ما هو)**
 9. **«ممنوع الرسايل» و«وقف» كمان بيوقفوا إرسال النتايج لميتا للشخص ده.** **(موافق)**
 10. **مين يشوف الصرف والـ ROAS:** صاحب العيادة (التقارير › من الإعلان للخزنة) وفريق Synapse بس، وصاحب العيادة ما يقدرش يديها لحد تاني دلوقتي. **(موافق)**
 11. **العملة:** لو حساب الإعلانات بالدولار والعيادة بالجنيه، فريق Synapse يكتب سعر التحويل كل شهر (سعر الكارت). **(موافق)**
 12. **الصرف بيتسحب كل ليلة، ونعيد سحب آخر ٢٨ يوم** (ميتا بتعدّل الأرقام لحد ٢٨ يوم، اتعدلت من ٧ بعد البحث)، وأول ربط يرجع لحد أول ليد متسجل (أقصى ١٢ شهر). **(موافق)**
 13. **الاحتفاظ:** الصرف ٢٥ شهر على السيرفر و١٣ شهر على جهاز صاحب العيادة، وسجل الإرسال لميتا ١٢ شهر. **(موافق)**
 14. **الصرف للعيادة كلها، مش لكل فرع.** **(موافق دلوقتي، وتقسيمه على الفروع بعدين)**
-15. **[جديد من البحث] أسماء الأحداث لميتا:** ميتا في إعلانات الواتساب بتقبل لستة ثابتة (مفيهاش «حجز» ولا «حضر»). المقترح: «جاهز» = LeadSubmitted، «حجز» = QualifiedLead، «دفع» = Purchase، و«حضر» ما يتبعتش (بيتحسب عندنا بس). فريق Synapse يقدر يغيّرها من الأدمن بعد التجربة. **(موافق؟)**
+15. **[جديد من البحث] أسماء الأحداث لميتا:** ميتا في إعلانات الواتساب بتقبل لستة ثابتة (مفيهاش «حجز» ولا «حضر»). المقترح كان: «جاهز» = LeadSubmitted، «حجز» = QualifiedLead، «دفع» = Purchase، و«حضر» ما يتبعتش. **(اتقرر ٢٠٢٦-١١-٢٥: أسماء أنسب للعيادة من نفس اللستة: «جاهز» = QualifiedLead، «حجز» = OrderCreated، «حضر» = OrderDelivered وبقى بيتبعت، «دفع» = Purchase بالمبلغ والعملة؛ المرتجع ما يتبعتش. فريق Synapse يقدر يغيّرها من الأدمن)**
 16. **[جديد] تقرير «من الإعلان للخزنة» من غير طباعة ولا Excel** دلوقتي، عشان أرقام الصرف ما تطلعش برا البرنامج. **(موافق؟)**
 
 ### ب. مطلوب منك (مش كود)

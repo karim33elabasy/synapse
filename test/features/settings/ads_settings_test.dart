@@ -15,7 +15,7 @@ import 'package:synapse/features/settings/domain/usecases/ads_settings_usecases.
 
 import '../../helpers/test_database.dart';
 
-/// Settings › Ads (specs/018 T016): the connection read from this PC's synced rows, the Gulf default line, and the
+/// Settings › Ads (specs/018 T016): the connection read from this PC's synced rows, the switch as stored (no Gulf default), and the
 /// owner's switch written offline as a change of `send_outcomes` only, refused without reports.money_ads.
 void main() {
   late TestDatabase t;
@@ -98,13 +98,15 @@ void main() {
       ]);
       expect(s.datasetName, 'Sample clinic WhatsApp events');
       expect(s.lastPullAt, DateTime.utc(2026, 11, 25, 1, 20));
-      expect(s.offUntilTurnedOn, isFalse);
+      expect(s.sendOutcomes, isTrue);
     },
   );
 
-  test('a switch that is off and never touched is the Gulf default line', () async {
+  test('a switch that is off reads as off (no Gulf default since 2026-11-25)', () async {
     await seed(send: false);
-    expect((await local.watch().first)!.offUntilTurnedOn, isTrue);
+    final AdsSettings s = (await local.watch().first)!;
+    expect(s.sendOutcomes, isFalse);
+    expect(s.sendOutcomesChanged, isFalse);
   });
 
   test('a broken connection and an empty clinic show as such', () {

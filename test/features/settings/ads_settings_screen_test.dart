@@ -39,10 +39,10 @@ class _Repo implements AdsSettingsRepo {
   }
 }
 
-/// Settings › Ads on screen (specs/018 T016): state and names, no token or money, the Gulf line, the owner's switch
+/// Settings › Ads on screen (specs/018 T016): state and names, no token or money, no Gulf line (decision 2, 2026-11-25), the owner's switch
 /// asking once before it turns on, and read-only for a member without reports.money_ads.
 void main() {
-  const AdsSettings gulfSample = AdsSettings(
+  const AdsSettings offSample = AdsSettings(
     id: 's1',
     mode: 'sample',
     state: 'connected',
@@ -59,7 +59,7 @@ void main() {
   );
 
   Future<_Repo> pump(WidgetTester tester, {required bool owner}) async {
-    final _Repo repo = _Repo(gulfSample);
+    final _Repo repo = _Repo(offSample);
     final CurrentMember m = CurrentMember(
       memberId: 'm',
       displayName: 'M',
@@ -82,13 +82,13 @@ void main() {
     return repo;
   }
 
-  testWidgets('shows the state, the account and the Gulf line; turning on asks once', (
+  testWidgets('shows the state and the account, no Gulf line; turning on asks once', (
     WidgetTester tester,
   ) async {
     final _Repo repo = await pump(tester, owner: true);
     expect(find.text('Connected (sample)'), findsOneWidget);
     expect(find.text('Sample clinic ads · EGP · Africa/Cairo'), findsOneWidget);
-    expect(find.text('Off until you turn it on'), findsOneWidget);
+    expect(find.text('Off until you turn it on'), findsNothing);
     expect(find.textContaining('token', findRichText: true), findsNothing);
     await tester.tap(find.text('Send outcomes to Meta'));
     await tester.pumpAndSettle();

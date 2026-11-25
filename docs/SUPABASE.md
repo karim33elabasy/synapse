@@ -693,6 +693,7 @@ results so everything rolls back.
 | 2026-11-25 | 018 | Ad spend and the ad-to-cash report, Phase 2 foundation: M1 `20261230100000_ads_tables` written and dry-run on dev (rolled back), not applied; `ads` sync stream and `ad_settings` / `ad_accounts` in `clinic`; pgTAP `018_ads` group 4 written (not run). Details in "Slice 018" at the end of this file |
 | 2026-11-25 | 018 | Outcomes to Meta (US4): M6 `20261230100500_ads_outcomes` and M7 `20261230100600_ads_send_wake` written and dry-run on dev (rolled back), not applied; `meta-ads` send entry (not deployed); pgTAP `018_ads` group 3 written (not run). Details in "Slice 018" › US4 |
 | 2026-11-25 | 018 | Watching (US5): M8 `20261230100700_ads_checks` (nightly alerts, one per kind per clinic per day) and M9 `20261230100800_ads_console` (console read functions) written, not applied; dry run not completed (confirmation unanswered); `meta-ads` status / outcomes switched to them (not deployed); console Ads card and clinic alerts; pgTAP `018_ads` group 5 (not run). Details in "Slice 018" › US5 |
+| 2026-11-25 | 018 | Owner's choices (decisions 2 and 15): M10 `20261230100900_ads_owner_choices` **applied** on dev (`ads_owner_choices`). Gulf clinics send by default like Egypt (no `gulf_off`; the owner's switch stays); Meta names qualified `QualifiedLead`, booked `OrderCreated`, arrived `OrderDelivered` (now sent), paid `Purchase`. pgTAP on dev: `018_ads` 100/100, `017_engine` 128/128, `016_growth` 30/30. Advisors: no new WARN from ads objects. `meta-ads` not yet deployed (its sample fixtures, ~280 KB, are too large to send inline in this session) |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -1901,7 +1902,8 @@ payments. Spend, costs and ROAS reach only roles holding `reports.money_ads` (th
     ids of `ads_token:<org>` and `ads_test_code:<org>`), `ad_pull_runs`, `ad_outcomes` (the send log; unique
     `(org_id, kind, source_key)`, partial index on `waiting`; the phone and click id are never stored).
   - Seeds: `ad_settings` for every clinic, `send_outcomes = false` when `organizations.settings ->> 'country'` is
-    SA, AE, KW, QA, BH or OM (decision 2, provisional); `create_clinic` does the same (anchor patch, marker `(ads)`,
+    SA, AE, KW, QA, BH or OM (decision 2, provisional; **replaced by M10 on 2026-11-25: every clinic sends by
+    default, see below**); `create_clinic` does the same (anchor patch, marker `(ads)`,
     before `return v_org;`); a trigger `organizations_ads_country` makes a clinic whose country changes follow it
     while nobody has touched the switch (`send_outcomes_at` null), because the setup guide sets the country after
     `create_clinic`. `platform_settings.ads_event_map` = `{"qualified":"LeadSubmitted","booked":"QualifiedLead",
@@ -2018,7 +2020,8 @@ add / change; the pulls of the last 14 days). The Switches page gains `ads`.
 **App** (`lib/features/settings/`): Settings › Ads (`/settings/ads`, for `settings.clinic` or `reports.money_ads`):
 state chip and reason in words, accounts with currency and zone, dataset, last spend update, the owner's **Send
 outcomes to Meta** switch (`reports.money_ads` only; asks once before turning on; written offline; the `merge_row`
-route arrives with M6 (T031), until then the server refuses the switch), the Gulf line and the test-mode line. No
+route arrives with M6 (T031), until then the server refuses the switch) and the test-mode line (the Gulf line
+was removed on 2026-11-25 with M10). No
 token and no money.
 
 **Owner steps, in order:** apply M1 `20261230100000`, then `20261230100100`, `…100200`, `…100300` (each through the
@@ -2081,7 +2084,7 @@ the owner (quickstart Q7–Q12) and do the signed-in visibility walk of `specs/0
     `_uuid_v5('ad_outcome|' || kind || '|' || source_key)`; `event_time` capped at now; `event_name` from
     `platform_settings.ads_event_map`. `skipped` with `not_from_ad` (first touch without an ad id or `source_type`
     other than `ad`), `do_not_message`, `stopped` (a WhatsApp permission withdrawn by `stop` or `meta_opt_out`),
-    `gulf_off` (Gulf clinic, switch never touched) / `sending_off`, `switched_off` (`app_config` switch `ads`),
+    `gulf_off` (Gulf clinic, switch never touched; no longer produced since M10) / `sending_off`, `switched_off` (`app_config` switch `ads`),
     `licence`, `no_meta_event`, `blocked_event`; `too_late` when older than 7 days less an hour; else `waiting`.
   - `ads_claim_outcomes(limit)` (service role): frees claims older than 5 minutes; takes waiting rows
     `for update skip locked`; `too_late` again by age; the guards again (do not message / stop set in between, the
@@ -2219,6 +2222,8 @@ on 31 October to the throwaway clinic, or run `ads_nightly_checks()` by hand aft
 
 #### Slice 018 complete: what is on dev, what waits, and the owner's steps (T040–T042)
 
+**Update 2026-11-25 (later):** M1–M9 and M10 (`ads_owner_choices`) are now **applied** on dev; the paragraph below is the state before.
+
 **State on 2026-11-25.** M1–M9 are written and **not applied** to dev (they wait for the owner's approval); dev has
 everything through 017. `meta-ads` is not deployed; the PowerSync streams are not deployed.
 
@@ -2233,6 +2238,7 @@ everything through 017. `meta-ads` is not deployed; the PowerSync streams are no
 | M7 | `20261230100600_ads_send_wake.sql` | `growth_tick` wakes `meta-ads send` (marker `(ads) send`) |
 | M8 | `20261230100700_ads_checks.sql` | `platform_audit_ads_alert_day`, `_ads_alert`, `ads_nightly_checks` (`growth_nightly`, marker `(ads) checks`) |
 | M9 | `20261230100800_ads_console.sql` | `platform_ads_list`, `platform_ads_clinic`, `platform_ads_outcomes` |
+| M10 | `20261230100900_ads_owner_choices.sql` | The owner's choices of 2026-11-25: every clinic sends by default (untouched switches turned on; `_ads_country_follow` a no-op; `create_clinic` seeds `true`; `_ads_clinic_guard` no longer answers `gulf_off`); `ads_event_map` = qualified `QualifiedLead`, booked `OrderCreated`, arrived `OrderDelivered`, paid `Purchase`; `ads_set_event_map` takes `Purchase` for paid only and paid only `Purchase` (or not sent). Marker `(ads owner choices)` |
 
 - **Who may call what.** Every `ads_*` / `_ads_*` function is security definer (or plain SQL helpers) with an empty
   `search_path` and is revoked from `public`, `anon` and `authenticated`; the service role only. The exceptions are

@@ -62,8 +62,8 @@ class AdsSettings extends Equatable {
   /// "Send outcomes to Meta" (FR-037).
   final bool sendOutcomes;
 
-  /// Someone has changed the switch at least once (`send_outcomes_at`). A switch that is off and was never touched
-  /// is the Gulf default (decision 2): "Off until you turn it on".
+  /// Someone has changed the switch at least once (`send_outcomes_at`). Every clinic, in Egypt and the Gulf, starts
+  /// with sending on (decision 2, 2026-11-25); only the owner turns it off.
   final bool sendOutcomesChanged;
 
   /// The Synapse team's test mode (outcomes go to Meta's test page only).
@@ -80,9 +80,6 @@ class AdsSettings extends Equatable {
     }
     return mode == 'sample' ? AdsConnection.sample : AdsConnection.connected;
   }
-
-  /// The Gulf line under the switch.
-  bool get offUntilTurnedOn => !sendOutcomes && !sendOutcomesChanged;
 
   AdsSettings withSendOutcomes(bool on) => AdsSettings(
     id: id,

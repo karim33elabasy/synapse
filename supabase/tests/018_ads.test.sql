@@ -5,7 +5,7 @@
 -- against M8 20261230100700_ads_checks and M9 20261230100800_ads_console).
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). Phone numbers are fake.
 begin;
-select plan(97);
+select plan(100);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -76,10 +76,10 @@ select is((select array_agg(key order by key) from public.role_templates() where
 select is((select count(*)::int from public.roles where key in ('owner', 'synapse_team') and not (permissions ? 'reports.money_ads')),
   0, '4.3 every owner and Synapse team role holds it (backfill)');
 select is((select send_outcomes from public.ad_settings where org_id = pg_temp.org()), true,
-  '4.4 create_clinic seeds the ad settings, sending on outside the Gulf');
+  '4.4 create_clinic seeds the ad settings, sending on');
 update public.organizations set settings = settings || '{"country":"SA"}'::jsonb where id = pg_temp.v('orgB');
-select is((select send_outcomes from public.ad_settings where org_id = pg_temp.v('orgB')), false,
-  '4.5 a Gulf clinic starts with sending off until the owner turns it on (decision 2)');
+select is((select send_outcomes from public.ad_settings where org_id = pg_temp.v('orgB')), true,
+  '4.5 a Gulf clinic sends by default too; a change of country leaves the switch alone (decision 2, 2026-11-25)');
 select is((select id from public.ad_settings where org_id = pg_temp.org()), public._uuid_v5(pg_temp.org()::text || 'ad_settings'),
   '4.6 the settings row has the id every device computes');
 
@@ -310,8 +310,13 @@ select is((select (a ->> 'cost_per_lead_minor') || '/' || (a ->> 'roas_x1000') |
 -- would see it arrive (triggers), then the sender's claim and Meta's answers (ads_claim_outcomes, ads_outcome_results).
 update public.ad_settings set mode = 'sample', state = 'connected', dataset_id = '000000000000005', send_outcomes = true,
        send_outcomes_at = null, test_mode = false, blocked_events = '' where org_id = pg_temp.org();
-update public.platform_settings set value = '{"qualified": "LeadSubmitted", "booked": "QualifiedLead", "arrived": null, "paid": "Purchase"}'
- where key = 'ads_event_map';
+select is(public.ads_set_event_map('{"qualified": "QualifiedLead", "booked": "OrderCreated", "arrived": "OrderDelivered", "paid": "Purchase"}'::jsonb)::text,
+  '{"paid": "Purchase", "booked": "OrderCreated", "arrived": "OrderDelivered", "qualified": "QualifiedLead"}',
+  '3.0a the clinic names of decision 8 are accepted (QualifiedLead, OrderCreated, OrderDelivered, Purchase)');
+select throws_ok($q$select public.ads_set_event_map('{"qualified": "QualifiedLead", "booked": "OrderCreated", "arrived": "OrderDelivered", "paid": "OrderCreated"}'::jsonb)$q$,
+  'P0001', 'invalid_input', '3.0b paid takes only Purchase (it carries the amount)');
+select throws_ok($q$select public.ads_set_event_map('{"qualified": "Purchase", "booked": "OrderCreated", "arrived": null, "paid": "Purchase"}'::jsonb)$q$,
+  'P0001', 'invalid_input', '3.0c Purchase is for paid only');
 insert into fx select 'branchA', id from public.branches where org_id = pg_temp.org() order by created_at limit 1;
 insert into fx select 'ownerA', m.id from public.members m join public.roles r on r.id = m.role_id
   where m.org_id = pg_temp.org() and r.key = 'owner' limit 1;
@@ -384,8 +389,8 @@ select pg_temp.pay3(gen_random_uuid(), 'L6', 'deposit', 70000, now() - interval 
 select pg_temp.book3('L8', 'a');
 
 select is(pg_temp.o3('L1'),
-  'arrived:skipped:no_meta_event booked:waiting:- paid:waiting:- paid:waiting:- qualified:waiting:-',
-  '3.1 one qualified, booked and arrived per person and first ad (Ready twice and a re-booking add nothing); arrived has no Meta name');
+  'arrived:waiting:- booked:waiting:- paid:waiting:- paid:waiting:- qualified:waiting:-',
+  '3.1 one qualified, booked and arrived per person and first ad (Ready twice and a re-booking add nothing); arrived is sent too');
 select is((select string_agg(event_name || ' ' || value_minor || ' ' || currency, ',' order by value_minor)
              from public.ad_outcomes where contact_id = pg_temp.p3('L1') and kind = 'paid'),
   'Purchase 20000 EGP,Purchase 150000 EGP', '3.2 one paid per payment with its amount; no refund, no opening balance');
@@ -441,16 +446,16 @@ select is((select string_agg((e -> 'custom_data')::text, ',' order by (e #>> '{c
 select is((select (c ->> 'mode') || '/' || (c ->> 'test_mode') || '/' || (c ->> 'dataset_id') from fx_j, jsonb_array_elements(j) c
             where fx_j.k = 'claim'), 'sample/false/000000000000005', '3.16 one batch per clinic with its dataset and mode');
 
--- Meta's answers: QualifiedLead refused as restricted, the rest accepted.
+-- Meta's answers: OrderCreated refused as restricted, the rest accepted.
 select is(public.ads_outcome_results((select jsonb_agg(jsonb_build_object('org_id', pg_temp.org(), 'event_id', e ->> 'event_id',
-            'result', case e ->> 'event_name' when 'QualifiedLead' then 'refused' else 'accepted' end,
+            'result', case e ->> 'event_name' when 'OrderCreated' then 'refused' else 'accepted' end,
             'code', 100, 'subcode', 2804066, 'message', 'The event is restricted for this dataset'))
             from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e where fx_j.k = 'claim')) ->> 'refused',
   '1', '3.17 Meta''s answers are saved per event');
 select is((select blocked_events from public.ad_settings where org_id = pg_temp.org()) || '/'
           || (select count(*) from public.platform_audit where action = 'ads_outcomes_refused' and org_id = pg_temp.org())
           || '/' || pg_temp.o3('L1'),
-  'QualifiedLead/1/arrived:skipped:no_meta_event booked:refused:meta_100_2804066 paid:accepted:- paid:accepted:- qualified:accepted:-',
+  'OrderCreated/1/arrived:accepted:- booked:refused:meta_100_2804066 paid:accepted:- paid:accepted:- qualified:accepted:-',
   '3.18 a restricted name is blocked for the clinic, with one alert');
 
 -- Test mode, Gulf, merge.
@@ -473,8 +478,9 @@ update public.contacts set temperature = 'hot', temperature_at = now() where id 
 update public.contacts set first_touch_id = pg_temp.t3('L7') where id = pg_temp.p3('L4');
 select pg_temp.pay3(gen_random_uuid(), 'L4', 'deposit', 3000, now() - interval '1 hour', null);
 select is((select send_outcomes::text from public.ad_settings where org_id = pg_temp.org()) || ' '
-          || (select state || ':' || reason from public.ad_outcomes where contact_id = pg_temp.p3('L4') and kind = 'paid'),
-  'false skipped:gulf_off', '3.20 a Gulf clinic sends nothing until the owner turns it on');
+          || (select state || ':' || coalesce(reason, '-') from public.ad_outcomes where contact_id = pg_temp.p3('L4') and kind = 'paid')
+          || ' ' || (select count(*) from public.ad_outcomes where reason = 'gulf_off' and org_id = pg_temp.org()),
+  'true waiting:- 0', '3.20 a Gulf clinic sends like any other (decision 2, 2026-11-25): no gulf_off');
 update public.organizations set settings = settings || '{"country":"EG"}'::jsonb where id = pg_temp.org();
 
 set local role authenticated;

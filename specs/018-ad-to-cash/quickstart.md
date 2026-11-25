@@ -50,11 +50,11 @@ None is needed for the sample path.
 | Q11 | Turn the PC's network off; reopen the report | Same figures, "Spend updated on …" |
 | Q12 | Sign in as receptionist, doctor, accountant, branch manager; walk every screen (and the role editor as owner) | No spend, cost, ROAS or money per ad anywhere (SC-007); the Reports tab has no "From ad to cash"; the permission is locked in the role editor; their devices hold no `ad_spend_days` rows (dev gallery › sync tables) |
 | Q13 | Console › rates: USD account variant, October 50.10 | Spend in USD, costs and ROAS in EGP with "1 USD = 50.10 EGP"; November uses "last month's rate" |
-| Q14 | Take one sample lead through Ready, a booking, an arrival and a payment of 1,500 (offline PC, then sync) | Console › outcomes: qualified (LeadSubmitted), booked (QualifiedLead) accepted (sample); arrived `no_meta_event`; paid (Purchase 1500.00 EGP) accepted; hashed phone only |
+| Q14 | Take one sample lead through Ready, a booking, an arrival and a payment of 1,500 (offline PC, then sync) | Console › outcomes: qualified (QualifiedLead), booked (OrderCreated), arrived (OrderDelivered) accepted (sample); paid (Purchase 1500.00 EGP) accepted; hashed phone only |
 | Q15 | Sync the same arrival and payment again from a second PC; cancel and re-book | No new outcome |
 | Q16 | Mark another lead "do not message", then book and pay | Skipped `do_not_message` |
 | Q17 | A payment recorded offline 8 days ago syncs now | `too_late`; it still counts in the report |
-| Q18 | Owner: Settings › Ads › turn **Send outcomes** off; book a lead | Skipped `sending_off`; `audit_log` row; a Gulf test clinic starts off |
+| Q18 | Owner: Settings › Ads › turn **Send outcomes** off; book a lead | Skipped `sending_off`; `audit_log` row; a Gulf test clinic starts on like any other (owner 2026-11-25) |
 | Q19 | Variant `broken_token` | Next pull fails: console "broken", `ads_token_broken` in the platform audit, the owner's report "Spend not updated since …"; reconnecting fills the missing days |
 | Q20 | An ad with spend 3 days and no lead; a spending day where most new leads have no ad id (sample seed day) | `ads_no_result` and `ads_tracking_broken` in the console the next morning |
 | Q21 | Live (after T2): test mode on, Q14 again | The events in Events Manager › Test events, not in the ads |

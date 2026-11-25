@@ -10,7 +10,7 @@ live account to be built: every Meta answer has a recorded sample (R20).
 | The spec / plan said | Research found | Decision |
 |---|---|---|
 | Pull the last **7 days** again each night (FR-009, owner decision 12) | Meta: "Insights refresh every 15 minutes and **do not change after 28 days** of being reported"; metrics may keep moving for a couple of days after an ad stops | Each nightly pull re-reads the **last 28 days** (one paged request per account, cheap). Days younger than 7 days keep the "may still change" mark (most corrections). Spec FR-009, US2, the edge case, the assumption and decision 12 edited (R4) |
-| Send Meta **qualified, booked, arrived, paid** (FR-028, plan §8.4) | The Conversions API for business messaging accepts a fixed list: `Purchase`, `LeadSubmitted`, `QualifiedLead`, `InitiateCheckout`, `AddToCart`, `ViewContent`, `OrderCreated`, `OrderShipped`, `OrderDelivered`, `OrderCanceled`, `OrderReturned`, `CartAbandoned`, `RatingProvided`, `ReviewProvided`. No `Schedule`, no `Lead`, no custom names (third party: refused with subcode 2804066) | Our four outcomes stay; the **Meta event name of each is a platform setting** (R12). Default: qualified → `LeadSubmitted`, booked → `QualifiedLead`, paid → `Purchase`, **arrived → not sent** (kept in the log as `no_meta_event`, counted in the app). Trial T2 confirms which names the clinic's dataset accepts. Spec FR-028 edited; owner decision added |
+| Send Meta **qualified, booked, arrived, paid** (FR-028, plan §8.4) | The Conversions API for business messaging accepts a fixed list: `Purchase`, `LeadSubmitted`, `QualifiedLead`, `InitiateCheckout`, `AddToCart`, `ViewContent`, `OrderCreated`, `OrderShipped`, `OrderDelivered`, `OrderCanceled`, `OrderReturned`, `CartAbandoned`, `RatingProvided`, `ReviewProvided`. No `Schedule`, no `Lead`, no custom names (third party: refused with subcode 2804066) | Our four outcomes stay; the **Meta event name of each is a platform setting** (R12). Default: qualified → `LeadSubmitted`, booked → `QualifiedLead`, paid → `Purchase`, **arrived → not sent** (kept in the log as `no_meta_event`, counted in the app). Trial T2 confirms which names the clinic's dataset accepts. Spec FR-028 edited; owner decision added. **Owner's decision 2026-11-25:** qualified → `QualifiedLead`, booked → `OrderCreated`, arrived → `OrderDelivered` (now sent), paid → `Purchase` (M10) |
 | "Meta can remove duplicates by the outcome's stable id" (FR-029) | For business messaging, Meta's FAQ: "Meta does **not** assist with deduplicating events"; `event_id` dedup is documented for browser/app ↔ server pairs | We never send twice ourselves (a unique key per outcome, R13). `event_id` is still sent (harmless, and useful in Events Manager) |
 | Meta refuses events older than a limit; business-messaging limit to be confirmed | Server events: "`event_time` can be up to **7 days** before you send"; one older event makes Meta **refuse the whole request** | Limit 7 days less a 1-hour margin; checked when claiming, so a batch never carries an old event (R14). No documented exception for `business_messaging`: trial T2 |
 | Health advertisers may be restricted (spec "What is known") | Third party (several, consistent): tiers "Core setup", restricted standard events, full restriction; `Purchase` and `Schedule` named in clinic notices; sending through CAPI does not bypass it; Meta's Business Tool Terms forbid sharing health information | Outcomes carry no service, diagnosis, doctor or note (FR-030). Trial T3 reads the dataset's restriction notice; a refused event name is turned off per clinic (R12, R16). In-app report never depends on it |
@@ -126,7 +126,10 @@ with a `GET` and stores it (never a `POST`: creating a dataset is the owner's ch
 `channel_connections.business_id`.
 
 **R12. Event names (a setting).** `platform_settings` key `ads_event_map`:
-`{"qualified":"LeadSubmitted","booked":"QualifiedLead","arrived":null,"paid":"Purchase"}`; per clinic
+`{"qualified":"QualifiedLead","booked":"OrderCreated","arrived":"OrderDelivered","paid":"Purchase"}` (owner's
+decision of 2026-11-25, migration M10 `ads_owner_choices`; the first default was qualified → `LeadSubmitted`, booked →
+`QualifiedLead`, arrived not sent). Paid takes only `Purchase` (value and currency); `Purchase` is for paid only
+(`ads_set_event_map` refuses otherwise); refunds are never sent. Per clinic
 `ad_settings.blocked_events` lists names Meta refuses for that dataset (set by the team after T3 or automatically on
 a refusal naming a restriction, R16). An outcome whose name is null or blocked is logged `no_meta_event` / `blocked`
 and never sent. *Why:* the list is fixed by Meta, "booked" and "arrived" have no exact match, and health restrictions
@@ -170,8 +173,9 @@ twice beside ours.
 **R19. Who is sent (provisional decisions 2 and 3).** Only people whose first touch has an ad id with
 `source_type` `ad` (or empty, older rows) (FR-033); not "do not message", not "stop" (`channel_identities.permission`
 withdrawn by a stop) at queue and at send (FR-031, constitution XII); clinics whose `organizations.settings ->>
-'country'` is SA, AE, KW, QA, BH or OM start with `ad_settings.send_outcomes = false` until the owner turns it on
-(decision 2); the clinic's switch, the team's switch, the platform switch `ads` in `app_config` (016's remote switch)
+'country'` is SA, AE, KW, QA, BH or OM no longer start off: the owner decided on 2026-11-25 to "send everything
+normally in Egypt and the Gulf" (decision 2; M10 turned on every switch nobody had touched, made the country trigger a
+no-op and removed the `gulf_off` reason, which stays only on rows written before); the clinic's switch, the team's switch, the platform switch `ads` in `app_config` (016's remote switch)
 and the licence (`_licence_can_write`) all must allow it (FR-037).
 
 ## E. Recorded sample account

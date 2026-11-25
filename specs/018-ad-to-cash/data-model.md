@@ -16,7 +16,7 @@ computed (plan §16): the report is a query ([research.md](research.md) R22).
 | `ad_touches` | none on the server. Also synced in the new `ads` stream (R26). Local index `ad_touches (ad_id)` |
 | `platform_audit` | new actions: `ads_connected`, `ads_disconnected`, `ads_mode_changed`, `ads_rate_set`, `ads_test_mode`, `ads_pull_now`, `ads_token_broken`, `ads_token_expiring`, `ads_pull_failed`, `ads_no_result`, `ads_tracking_broken`, `ads_outcomes_refused`, `ads_spend_stale` (US5), `ads_event_map_set` (read the live check first, as 017). The nightly alerts carry `detail.day`; unique `(org_id, action, detail ->> 'day')` for the alert kinds (M8) |
 | `audit_log` | new action `ads_send_outcomes_set` (entity `ad_settings`): the owner's switch, with who and when |
-| `platform_settings` | key `ads_event_map` (R12), default `{"qualified":"LeadSubmitted","booked":"QualifiedLead","arrived":null,"paid":"Purchase"}` |
+| `platform_settings` | key `ads_event_map` (R12), default `{"qualified":"QualifiedLead","booked":"OrderCreated","arrived":"OrderDelivered","paid":"Purchase"}` (owner 2026-11-25, M10; paid only `Purchase`) |
 | `app_config.switches` | new switch name `ads` (016's remote switch): off stops pulls and sends for every clinic or one |
 
 ## New tables: configuration
@@ -31,7 +31,7 @@ computed (plan §16): the report is a query ([research.md](research.md) R22).
 | `dataset_id` | null | Meta dataset linked to the WABA (R11) |
 | `dataset_name` | null | ≤ 120 |
 | `page_id` | null | for events with no click id (R10) |
-| `send_outcomes` | `true`, or `false` when the clinic's country is SA, AE, KW, QA, BH, OM | the owner's and the team's switch (FR-037, decision 2); written from a device only by `reports.money_ads` through `merge_row` |
+| `send_outcomes` | `true` for every clinic, Gulf included (owner 2026-11-25, M10; before, `false` for SA, AE, KW, QA, BH, OM) | the owner's and the team's switch (FR-037, decision 2); written from a device only by `reports.money_ads` through `merge_row` |
 | `send_outcomes_at`, `send_outcomes_by` | | who last changed it |
 | `test_mode` | false | Synapse team only (console); sends with the Vault test code (FR-036) |
 | `blocked_events` | `''` | comma-separated Meta event names refused for this dataset (R12, R16) |
@@ -113,7 +113,7 @@ months. "Pull now" counts these rows (4 an hour).
 | `event_time` | the real moment, capped at arrival (R14) |
 | `value_minor`, `currency` | `paid` only; the clinic's currency |
 | `state` | `waiting`, `claimed`, `sent`, `accepted`, `refused`, `skipped`, `too_late` |
-| `reason` | for `skipped`: `do_not_message`, `stopped`, `not_from_ad`, `sending_off`, `gulf_off`, `no_meta_event`, `blocked_event`, `switched_off`, `licence`; (a sample clinic's outcomes go through the
+| `reason` | for `skipped`: `do_not_message`, `stopped`, `not_from_ad`, `sending_off`, `gulf_off` (rows written before 2026-11-25 only; no longer produced, M10), `no_meta_event`, `blocked_event`, `switched_off`, `licence`; (a sample clinic's outcomes go through the
   sample transport and end `accepted` or `refused` from the recorded answers, never reaching Meta); for `refused`: `meta_<code>[_<subcode>]` |
 | `meta_message` | ≤ 300, Meta's short message on refusal |
 | `meta_answer` | jsonb, the raw answer; cleared after 7 days |

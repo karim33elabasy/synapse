@@ -10,7 +10,7 @@ reached dev is never edited (fix forward).
 
 | # | File | What |
 |---|---|---|
-| M1 | `20261230100000_ads_tables.sql` | Tables of [data-model.md](../data-model.md) with checks, indexes, RLS (`_select` on `my_org_ids()` for `ad_settings` / `ad_accounts`; `my_org_ids()` **and** `has_permission(org_id, 'reports.money_ads')` for `ad_objects`, `ad_spend_days`, `ad_fx_rates`; none for the server-only ones), the `powersync` publication; `ad_settings` seeded per clinic (Gulf → `send_outcomes = false`) and in `create_clinic` (anchor patch); permission `reports.money_ads` in `permission_catalogue()` and `role_templates()` (owner) with a backfill of `owner` and `synapse_team` roles; `_check_role_input` anchor patch (`owner_only_permission`); `platform_audit` / `audit_log` checks extended from their live lists; `platform_settings.ads_event_map` |
+| M1 | `20261230100000_ads_tables.sql` | Tables of [data-model.md](../data-model.md) with checks, indexes, RLS (`_select` on `my_org_ids()` for `ad_settings` / `ad_accounts`; `my_org_ids()` **and** `has_permission(org_id, 'reports.money_ads')` for `ad_objects`, `ad_spend_days`, `ad_fx_rates`; none for the server-only ones), the `powersync` publication; `ad_settings` seeded per clinic (Gulf → `send_outcomes = false`; since M10 every clinic `true`) and in `create_clinic` (anchor patch); permission `reports.money_ads` in `permission_catalogue()` and `role_templates()` (owner) with a backfill of `owner` and `synapse_team` roles; `_check_role_input` anchor patch (`owner_only_permission`); `platform_audit` / `audit_log` checks extended from their live lists; `platform_settings.ads_event_map` |
 | M2 | `20261230100100_ads_connect.sql` | Connection, Vault, sample and live modes, broken state (US1) |
 | M3 | `20261230100200_ads_pull.sql` | Pull targets, runs, saves, Pull now limit, rates (US2) |
 | M4 | `20261230100300_ads_pull_jobs.sql` | `growth_nightly` / `growth_tick` anchor patches (marker `(ads)`): nightly pull, hourly retries, life rules, `is_recent` (US2) |
@@ -103,7 +103,7 @@ One pgTAP file, `supabase/tests/018_ads.test.sql`, through `tool/pgtap_wrap.py`:
 3. **Outcomes:** one qualified / booked / arrived per person and first ad (a re-booking after a cancel adds nothing);
    one paid per payment, none for refunds, credit use, opening balance; same payment uploaded twice → one row;
    do-not-message and stop skip at queue and at send (set between the two); not from an ad → skipped `not_from_ad`;
-   Gulf clinic off by default; `too_late` after 7 days; the built event has `action_source = business_messaging`,
+   a Gulf clinic sends like any other (owner 2026-11-25, M10); `too_late` after 7 days; the built event has `action_source = business_messaging`,
    a 64-hex `ph`, the click id, and no key outside the allowed list (no name, plain phone, service, doctor, note);
    test mode carries the flag; merge keeps one.
 4. **Visibility and isolation:** a receptionist, doctor, accountant and branch manager read no `ad_spend_days`,

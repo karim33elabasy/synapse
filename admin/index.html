@@ -1342,7 +1342,7 @@ function drawAds(body, c, st) {
       <button type="button" class="btn" id="adsSending">${s.send_outcomes ? 'Turn sending off' : 'Turn sending on'}</button>
       <button type="button" class="btn" id="adsTest">Test mode…</button>
     </div>
-    <p class="hint">Qualified, booked, arrived and paid of people who came from a Meta ad go to the clinic's dataset within the hour, once each, with the hashed phone and the click id only. A Gulf clinic starts with sending off until the owner turns it on. A sample clinic records Meta's sample answers and never reaches Meta.</p>
+    <p class="hint">Qualified, booked, arrived and paid of people who came from a Meta ad go to the clinic's dataset within the hour, once each, with the hashed phone and the click id only. Every clinic, in Egypt and the Gulf, sends by default; the owner can turn it off. A sample clinic records Meta's sample answers and never reaches Meta.</p>
     <div id="adsOutcomes"><div class="empty">Loading the outcomes…</div></div>
     <h3>Monthly rates</h3>
     <div class="row" style="margin-bottom:6px"><span class="grow muted">Only when an ad account's currency differs from the clinic's (${esc(st.clinic_currency || '')}). A month without a rate uses the last month's.</span><button type="button" class="btn" id="adsRateAdd">+ Add rate</button></div>
@@ -1472,7 +1472,7 @@ const OUTCOME_STATE = { waiting: ['Waiting', 'grace'], claimed: ['Sending', 'gra
   accepted: ['Accepted', 'active'], refused: ['Refused', 'expired'], skipped: ['Not sent', 'off'], too_late: ['Too late for Meta', 'off'] };
 const OUTCOME_REASON = {
   not_from_ad: 'did not come from a Meta ad', do_not_message: 'marked "do not message"', stopped: 'said "stop"',
-  sending_off: 'sending is off for the clinic', gulf_off: 'Gulf clinic, the owner has not turned sending on',
+  sending_off: 'sending is off for the clinic', gulf_off: 'Gulf clinic, sending was not turned on (before 2026-11-25)',
   no_meta_event: 'no Meta event name for this outcome', blocked_event: 'Meta refuses this event name for the dataset',
   switched_off: 'the "ads" switch is off', licence: 'the licence cannot write',
 };
@@ -1524,9 +1524,9 @@ const META_EVENT_NAMES = ['LeadSubmitted', 'QualifiedLead', 'Purchase', 'Initiat
   'OrderCreated', 'OrderShipped', 'OrderDelivered', 'OrderCanceled', 'OrderReturned', 'CartAbandoned', 'RatingProvided',
   'ReviewProvided'];
 const EVENT_HELP = {
-  qualified: 'The first time the person becomes Ready, or reception marks them qualified. Suggested: LeadSubmitted.',
-  booked: 'The first booking after the ad. Meta has no "booked"; suggested: QualifiedLead.',
-  arrived: 'The first arrival after the ad. Meta has no "arrived"; suggested: not sent (counted in the app only).',
+  qualified: 'The first time the person becomes Ready, or reception marks them qualified. Suggested: QualifiedLead.',
+  booked: 'The first booking after the ad. Meta has no "booked"; suggested: OrderCreated.',
+  arrived: 'The first arrival after the ad. Meta has no "arrived"; suggested: OrderDelivered.',
   paid: 'Each payment or deposit with its amount; refunds are never sent. Only Purchase carries a value.',
 };
 
@@ -1550,6 +1550,8 @@ $('evForm').addEventListener('submit', async (e) => {
   const map = {};
   for (const k of ['qualified', 'booked', 'arrived', 'paid']) map[k] = f[k] && f[k].value ? f[k].value : null;
   if (map.paid && map.paid !== 'Purchase') { $('evErr').textContent = 'Paid carries the amount; only Purchase takes a value at Meta.'; f.paid.focus(); return; }
+  const purchaseAt = ['qualified', 'booked', 'arrived'].find((k) => map[k] === 'Purchase');
+  if (purchaseAt) { $('evErr').textContent = 'Purchase is for Paid only: it carries the amount.'; f[purchaseAt].focus(); return; }
   btn.disabled = true;
   try {
     await adsAction({ action: 'set_event_map', map });

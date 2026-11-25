@@ -70,8 +70,8 @@ Visible to every member with `settings.clinic` (state only) and to `reports.mone
   currency and time zone, dataset name, last pull. **No token field, no money** (US1-5).
 - **Send outcomes to Meta** (the settings switch row used by Settings › Messaging rules, `reports.money_ads` only, written offline through `merge_row`):
   description "When people who came from a Meta ad book, come or pay, the clinic tells Meta (numbers are scrambled
-  first; nothing medical is sent), so Meta finds more people like them". In a Gulf clinic it starts off with the
-  line "Off until you turn it on". Turning it on asks once (`AppDialog`) and names what is shared.
+  first; nothing medical is sent), so Meta finds more people like them". Every clinic, Gulf included, starts on
+  (owner 2026-11-25; the Gulf line "Off until you turn it on" was removed). Turning it on asks once (`AppDialog`) and names what is shared.
 - A line "Test mode (Synapse team)" when on.
 
 ## Role editor (existing, change)
