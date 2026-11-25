@@ -6658,3 +6658,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `growth.error.title` | الأرقام دي ماتحسبتش | These figures could not be counted |
 | `growth.error.retry` | جرّبي تاني | Try again |
 | `growth.not_allowed` | التقرير ده لصاحب العيادة وفريق Synapse بس | This report is for the clinic owner and the Synapse team |
+| `gallery.growth_reports` | تقارير النمو (specs/019) | Growth reports (specs/019) |
+| `gallery.delta_chip` | التغيير عن الفترة اللي قبلها | Change against the period before |
+| `gallery.funnel` | القمع | Funnel |
+| `gallery.suggestion_card` | كارت المقترح | Suggestion card |

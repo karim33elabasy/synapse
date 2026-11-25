@@ -72,4 +72,8 @@ abstract class GalleryStrings {
   static const String treeTable = 'gallery.tree_table';
   static const String kpiTile = 'gallery.kpi_tile';
   static const String valueMark = 'gallery.value_mark';
+  static const String growthReports = 'gallery.growth_reports';
+  static const String deltaChip = 'gallery.delta_chip';
+  static const String funnel = 'gallery.funnel';
+  static const String suggestionCard = 'gallery.suggestion_card';
 }

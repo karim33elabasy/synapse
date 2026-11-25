@@ -605,7 +605,11 @@
     "ad_cash": "Ad spend and the ad-to-cash report",
     "tree_table": "Tree table",
     "kpi_tile": "Key figure",
-    "value_mark": "Value marks"
+    "value_mark": "Value marks",
+    "growth_reports": "Growth reports (specs/019)",
+    "delta_chip": "Change against the period before",
+    "funnel": "Funnel",
+    "suggestion_card": "Suggestion card"
   },
   "auth": {
     "errors": {

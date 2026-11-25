@@ -40,6 +40,10 @@ abstract class AppIcons {
   static const IconData error = LucideIcons.circleAlert;
   static const IconData copy = LucideIcons.copy;
   static const IconData more = LucideIcons.ellipsisVertical;
+  // Growth reports (specs/019): the change against the period before.
+  static const IconData deltaUp = LucideIcons.arrowUp;
+  static const IconData deltaDown = LucideIcons.arrowDown;
+  static const IconData deltaSame = LucideIcons.equal;
   static const IconData printer = LucideIcons.printer;
   static const IconData edit = LucideIcons.pencil;
   static const IconData dragHandle = LucideIcons.gripVertical;
