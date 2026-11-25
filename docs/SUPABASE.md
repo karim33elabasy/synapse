@@ -691,6 +691,7 @@ results so everything rolls back.
 | 2026-11-17 | 009 | Patient profile: 14 migrations, payers, flags, alerts, consents, merges, 2 permissions; sync config extended (owner deploys it) |
 | 2026-11-23 | 016 | Growth engine part 1: migrations `20261215100000` to `…100710`, Edge Functions `wa-webhook`, `wa-send`, `team-enter` and `platform-admin` (growth actions), cron jobs `growth-nightly` and `growth-tick`, WhatsApp keys in Vault, the `inbox` sync stream. Details in "Slice 016" at the end of this file |
 | 2026-11-25 | 018 | Ad spend and the ad-to-cash report, Phase 2 foundation: M1 `20261230100000_ads_tables` written and dry-run on dev (rolled back), not applied; `ads` sync stream and `ad_settings` / `ad_accounts` in `clinic`; pgTAP `018_ads` group 4 written (not run). Details in "Slice 018" at the end of this file |
+| 2026-11-25 | 018 | Outcomes to Meta (US4): M6 `20261230100500_ads_outcomes` and M7 `20261230100600_ads_send_wake` written and dry-run on dev (rolled back), not applied; `meta-ads` send entry (not deployed); pgTAP `018_ads` group 3 written (not run). Details in "Slice 018" › US4 |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2061,3 +2062,87 @@ trial T5 (~1.1 s for 20,000 people, 200 ads, 12 months).
 checks); on a throwaway clinic Connect sample account, run `sample_people.sql` (`psql -v org=…`), open the report as
 the owner (quickstart Q7–Q12) and do the signed-in visibility walk of `specs/018-ad-to-cash/feedback.md` (T029).
 
+
+#### US4: the clinic's real outcomes sent to Meta (T031–T035)
+
+**Migrations** (written 2026-11-25; **not applied** — after M1–M5):
+
+- `20261230100500_ads_outcomes.sql` (M6):
+  - `_ads_outcome_make(org, contact, kind, source_id, event_time, value_minor, currency, branch)` and four triggers
+    that call it: `contacts_ads_qualified` (after update of `temperature`, becomes `hot`), `appointments_ads_booked`
+    (after insert), `queue_tickets_ads_arrived` (after insert), `payments_ads_paid` (after insert of a `payment` or
+    `deposit` > 0; refunds, credit use and opening balance never). Each catches its own errors (`_ads_error`: one
+    `platform_audit ads_error` an hour), so a booking, arrival or payment never fails because of ads.
+  - Rules at queue time (research R13, R14, R19): no row unless the clinic is on a `live` or `sample` connection with a
+    dataset and the person has a first touch; booked / arrived / paid only at or after the touch; key
+    `(org_id, kind, source_key)` with `source_key` = `contact:first_touch` (qualified, booked, arrived) or the payment id
+    (paid), so a repeat upload, a second PC or a re-booking inserts nothing; `event_id` =
+    `_uuid_v5('ad_outcome|' || kind || '|' || source_key)`; `event_time` capped at now; `event_name` from
+    `platform_settings.ads_event_map`. `skipped` with `not_from_ad` (first touch without an ad id or `source_type`
+    other than `ad`), `do_not_message`, `stopped` (a WhatsApp permission withdrawn by `stop` or `meta_opt_out`),
+    `gulf_off` (Gulf clinic, switch never touched) / `sending_off`, `switched_off` (`app_config` switch `ads`),
+    `licence`, `no_meta_event`, `blocked_event`; `too_late` when older than 7 days less an hour; else `waiting`.
+  - `ads_claim_outcomes(limit)` (service role): frees claims older than 5 minutes; takes waiting rows
+    `for update skip locked`; `too_late` again by age; the guards again (do not message / stop set in between, the
+    switches, a name blocked since); a clinic that is broken, disconnected or without a dataset keeps its outcomes
+    waiting; answers one row per clinic (dataset, mode, test flag, sample variant) with the events built by
+    `_ads_event`: `event_name`, `event_time`, `event_id`, `action_source` `business_messaging`, `messaging_channel`
+    `whatsapp`, `user_data` (`whatsapp_business_account_id` from `channel_connections`, the sample's for a sample
+    clinic; `ctwa_clid` of the first touch; `page_id`; `ph` = SHA-256 hex of the phone's digits with the country code,
+    `extensions.digest`), `custom_data` (`currency`, `value` in major units) for paid only. Nothing else; the phone, its
+    hash and the click id are never stored.
+  - `ads_outcome_results(results jsonb)` (service role): per event `accepted`, `refused` (`meta_<code>[_<subcode>]`,
+    Meta's short message, the raw answer kept 7 days by M4's life rule), `waiting`, or `broken` (`ads_mark_broken`,
+    the outcome waits); only claimed rows change. A refusal with subcode 2804066 or a message naming a restricted /
+    blocked event adds the name to `ad_settings.blocked_events`; one `platform_audit ads_outcomes_refused` a day per
+    clinic.
+  - `ads_outcomes_summary(org, limit)` (console, until M9's `platform_ads_outcomes`): counts per kind, state and reason
+    this week, the last refusals with hashed fields only (`has_click_id` instead of the click id), test mode, the
+    switch, the event map. `ads_set_event_map(map)`: exactly the four outcomes, each a name of Meta's
+    business-messaging list or null.
+  - `merge_row` (anchor patch `(ads)` after the `roles` refusal): table `ad_settings` goes to
+    `_ads_merge_settings` — `PATCH` of `send_outcomes` only (plus the PC's stamps), `reports.money_ads`, the licence,
+    last writer by `field_times.send_outcomes`; sets `send_outcomes_at/by` and writes `audit_log ads_send_outcomes_set`
+    when the value changes. `ads_set_sending` (the team's side, M2) now stamps the same field time. Every other ad
+    table stays refused (`invalid_op`).
+  - `merge_contacts` (anchor patch `8d. (ads)` before "9. close the merged row"): the merged person's outcomes follow
+    the survivor, re-keyed to the survivor and their touch; when both had the same outcome of the same touch the
+    earlier row stays and the later one is deleted.
+  - Indexes `ad_outcomes (org_id, event_id)`, `ad_outcomes (claimed_at) where state = 'claimed'`.
+- `20261230100600_ads_send_wake.sql` (M7): `growth_tick` anchor patch (marker `(ads) send`, just before M4's
+  `(ads) pull` block, own `begin … exception`): `_engine_call('ads_send', 'meta-ads', {"action":"send"})` when an
+  outcome waits and `engine_calls` shows no `ads_send` in the last 10 minutes.
+- **Drops and deletes:** none run when the files are applied. Inside function bodies: `merge_contacts` deletes the
+  later of two identical outcomes of one journey (data-model.md). M4's life rule already deletes outcomes older than
+  12 months.
+- **Dry run on dev (2026-11-25)**, one transaction ended by a forced raise, twice: (1) M1 without section 7 and its
+  `drop … if exists` lines, M2–M5 with the delete lines inside function bodies made no-ops, M6, M7 — all applied
+  cleanly (the check after them stopped on a fake receipt number); (2) the parts of M1–M4 that M6/M7 need (M5 left
+  out, `ads_pull_targets` stubbed), M6, M7 and the check on a throwaway sample clinic: L1 one qualified / booked /
+  paid `waiting` and arrived `no_meta_event` (Ready twice, a second booking and the same payment again add nothing;
+  refund and opening balance make no row); `do_not_message`, `stopped`, `not_from_ad`, no touch → no row, a payment
+  8 days late → `too_late`; "do not message" set before the claim → skipped at send; the claim's events carry only
+  the allowed keys, `ph` = SHA-256 of `201000018901`, the click id, `{"value": 1500.00, "currency": "EGP"}` on paid,
+  no name, plain phone, headline or doctor; QualifiedLead refused with 2804066 → `blocked_events` and one alert,
+  answers twice → ignored; test mode flag; Gulf clinic → `gulf_off`; `merge_row` refuses a receptionist
+  (`not_allowed`) and another column (`invalid_op`), the owner's change stops only on the audit check (section 7 not
+  in the dry run); `merge_contacts` moves the merged person's outcome to the survivor; the event map refuses
+  `Schedule`; no `ads_error`. Rolled back.
+- **Tests:** `018_ads.test.sql` group 3 (26 checks, plan 79) on clinic A. Not run yet.
+
+**Edge Function** `meta-ads` (not deployed): entry 1 `send` → `runSends` (`_shared/meta_ads.ts`): claim, send per
+clinic in batches of up to 1,000 (`POST /{dataset}/events`, `test_event_code` in test mode from Vault; a live clinic in
+test mode without a code sends nothing), a refused batch split into single events once, network / 5xx / throttling
+tried again after 1 s and 4 s then left waiting, 190 / 102 → broken; the sample transport records the sample answers
+and never calls Meta (its `broken_token` and `throttled` variants answer as for the pull); every event's answer saved
+through `ads_outcome_results`. Before sending, `cleanEvent` keeps only the allowed keys and hashes any `ph` that is not
+already a SHA-256. Console actions `outcomes` (org), `event_map` and `set_event_map` (platform-wide, audited
+`ads_event_map_set`).
+
+**Console** (`admin/index.html`): clinic › Ads › Outcomes (counts this week per state and reason, the event names,
+blocked names, test mode, the last refusals with the hashed phone's first characters and whether a click id was sent);
+Platform › Ads events (the four names, "Not sent" allowed; paid only `Purchase`).
+
+**Owner steps:** apply M6 `20261230100500` and M7 `20261230100600` after M1–M5; run `018_ads.test.sql` through
+`tool/pgtap_wrap.py` (79 checks); deploy `meta-ads` (verify_jwt off); walk quickstart Q14–Q18 on the sample clinic;
+for Q21 (T036) set test mode with the test event code (B4) and check Events Manager › Test events.
