@@ -14,6 +14,7 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
+import 'package:synapse/core/widgets/app_rail_style.dart';
 import 'package:synapse/core/widgets/brand_logo.dart';
 
 class RailDestination {
@@ -231,7 +232,7 @@ class AppRail extends StatelessWidget {
       duration: AppMotion.of(context, AppMotion.quick),
       width: expanded ? AppSizes.railExpanded : AppSizes.railCollapsed,
       clipBehavior: Clip.hardEdge,
-      decoration: BoxDecoration(color: c.rail),
+      decoration: AppRailStyle.panel(context),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints box) {
           // The width animates; labels only fit once it is (nearly) fully open, so they wait
@@ -344,19 +345,22 @@ class _RailItem extends StatelessWidget {
       builder: (BuildContext context, PressState s) {
         final Color white = c.onRailStrong;
         final Color fg = active ? white : (s.hovered ? white : c.onRail);
-        final Color bg = active
-            ? c.railActive
-            : (s.hovered ? white.withValues(alpha: 0.08) : AppColors.transparent);
-        return Container(
+        return AppRailPill(
+          active: active,
+          hovered: s.hovered,
           height: 44,
           padding: EdgeInsetsDirectional.symmetric(
             horizontal: expanded ? AppSizes.s12 : AppSizes.s4,
           ),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppSizes.r8)),
           child: Row(
             mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
             children: <Widget>[
-              Icon(destination.icon, size: 22, color: fg),
+              Icon(
+                destination.icon,
+                size: 22,
+                color: active ? c.accent : fg,
+                shadows: AppRailStyle.iconShadows(context, active: active),
+              ),
               if (badge > 0 && !expanded)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: AppSizes.s4),
@@ -381,7 +385,7 @@ class _RailItem extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: white.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(AppSizes.r6),
+                      borderRadius: BorderRadius.circular(AppSizes.rSm),
                     ),
                     child: Text(
                       ShellStrings.soonTag.tr(),
@@ -414,11 +418,16 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const ValueKey<String>('rail_desk_badge'),
+      constraints: const BoxConstraints(minWidth: AppSizes.s20),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(color: colors.danger, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(
+        color: colors.primary,
+        borderRadius: BorderRadius.circular(AppSizes.rFull),
+      ),
       child: Text(
         '$count',
-        style: context.type.caption.copyWith(color: colors.onPrimary, fontSize: 10),
+        textAlign: TextAlign.center,
+        style: context.type.numeric(context.type.caption).copyWith(color: colors.onPrimary),
       ),
     );
   }

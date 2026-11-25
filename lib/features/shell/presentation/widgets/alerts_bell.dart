@@ -8,12 +8,12 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/strings/tts_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/tts/domain/tts_status.dart';
 import 'package:synapse/core/tts/manager/tts_cubit.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
@@ -116,50 +116,51 @@ class _AlertsPanel extends StatelessWidget {
         padding: const EdgeInsetsDirectional.only(top: AppSizes.topBarHeight, end: AppSizes.s24),
         child: Material(
           color: AppColors.transparent,
-          child: Container(
+          child: SizedBox(
             width: 380,
-            constraints: const BoxConstraints(maxHeight: 420),
-            padding: const EdgeInsets.all(AppSizes.s16),
-            decoration: BoxDecoration(
-              color: c.surfaceRaised,
-              borderRadius: BorderRadius.circular(AppSizes.r12),
-              border: Border.all(color: c.border),
-              boxShadow: AppShadows.level2(c),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  ShellStrings.alertsTitle.tr(),
-                  style: context.type.subtitle.copyWith(color: c.textPrimary),
-                ),
-                const SizedBox(height: AppSizes.s12),
-                if (tts != null) _VoiceDownloadRow(cubit: tts!),
-                if (alerts.isEmpty)
-                  Text(
-                    ShellStrings.alertsEmpty.tr(),
-                    style: context.type.body.copyWith(color: c.textMuted),
-                  )
-                else
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: <Widget>[
-                        for (final AlertEntity a in alerts)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
-                            child: _AlertLine(alert: a),
-                          ),
-                      ],
+            child: AppGlass(
+              kind: GlassKind.overlay,
+              radius: BorderRadius.circular(AppSizes.rLg),
+              shadowLevel: 2,
+              padding: const EdgeInsets.all(AppSizes.s16),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 420),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      ShellStrings.alertsTitle.tr(),
+                      style: context.type.subtitle.copyWith(color: c.textPrimary),
                     ),
-                  ),
-                AppButton(
-                  label: CommonStrings.close.tr(),
-                  variant: AppButtonVariant.ghost,
-                  onPressed: () => Navigator.of(context).pop(),
+                    const SizedBox(height: AppSizes.s12),
+                    if (tts != null) _VoiceDownloadRow(cubit: tts!),
+                    if (alerts.isEmpty)
+                      Text(
+                        ShellStrings.alertsEmpty.tr(),
+                        style: context.type.body.copyWith(color: c.textMuted),
+                      )
+                    else
+                      Flexible(
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: <Widget>[
+                            for (final AlertEntity a in alerts)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+                                child: _AlertLine(alert: a),
+                              ),
+                          ],
+                        ),
+                      ),
+                    AppButton(
+                      label: CommonStrings.close.tr(),
+                      variant: AppButtonVariant.ghost,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

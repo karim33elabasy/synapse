@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -13,9 +11,11 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
+import 'package:synapse/core/widgets/app_shortcut.dart';
 import 'package:synapse/core/widgets/language_picker_button.dart';
 import 'package:synapse/features/shell/presentation/widgets/alerts_bell.dart';
 import 'package:synapse/features/shell/presentation/widgets/sync_status_slot.dart';
@@ -69,58 +69,57 @@ class AppTopBar extends StatelessWidget {
     final AppColors c = context.colors;
     final bool compact = MediaQuery.sizeOf(context).width < AppSizes.bpDesktop;
     final ThemeModeSetting mode = context.watch<ThemeCubit>().state;
-    return Container(
-      height: AppSizes.topBarHeight,
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s24),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: BorderDirectional(bottom: BorderSide(color: c.border)),
-      ),
-      child: Row(
-        children: <Widget>[
-          if (registration != null && !compact) ...<Widget>[
-            _ClinicBranch(registration: registration!),
-            const SizedBox(width: AppSizes.s16),
-          ],
-          Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: _SearchTrigger(onPressed: onSearch, hint: searchHint),
+    return AppGlass(
+      kind: GlassKind.bar,
+      child: Container(
+        height: AppSizes.topBarHeight,
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s24),
+        child: Row(
+          children: <Widget>[
+            if (registration != null && !compact) ...<Widget>[
+              _ClinicBranch(registration: registration!),
+              const SizedBox(width: AppSizes.s16),
+            ],
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: _SearchTrigger(onPressed: onSearch, hint: searchHint),
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: AppSizes.s16),
-          if (_hasSyncStatus(context))
-            SyncStatusSlot(compact: compact, onOpenAttention: onOpenAttention)
-          else
-            Tooltip(
-              message: ShellStrings.statusSavedHint.tr(),
-              child: compact
-                  ? Icon(AppIcons.saved, size: 20, color: c.success)
-                  : AppStatusChip(
-                      key: const ValueKey<String>('status_chip'),
-                      label: ShellStrings.statusSaved.tr(),
-                      tone: AppTone.success,
-                      icon: AppIcons.saved,
-                    ),
+            const SizedBox(width: AppSizes.s16),
+            if (_hasSyncStatus(context))
+              SyncStatusSlot(compact: compact, onOpenAttention: onOpenAttention)
+            else
+              Tooltip(
+                message: ShellStrings.statusSavedHint.tr(),
+                child: compact
+                    ? Icon(AppIcons.saved, size: 20, color: c.success)
+                    : AppStatusChip(
+                        key: const ValueKey<String>('status_chip'),
+                        label: ShellStrings.statusSaved.tr(),
+                        tone: AppTone.success,
+                        icon: AppIcons.saved,
+                      ),
+              ),
+            const SizedBox(width: AppSizes.s8),
+            alerts ?? const AlertsBell(),
+            AppIconButton(
+              key: const ValueKey<String>('theme_switch'),
+              icon: mode == ThemeModeSetting.dark ? AppIcons.sun : AppIcons.moon,
+              tooltip:
+                  (mode == ThemeModeSetting.dark ? ShellStrings.themeLight : ShellStrings.themeDark)
+                      .tr(),
+              onPressed: () => context.read<ThemeCubit>().toggle(),
             ),
-          const SizedBox(width: AppSizes.s8),
-          alerts ?? const AlertsBell(),
-          AppIconButton(
-            key: const ValueKey<String>('theme_switch'),
-            icon: mode == ThemeModeSetting.dark ? AppIcons.sun : AppIcons.moon,
-            tooltip:
-                (mode == ThemeModeSetting.dark ? ShellStrings.themeLight : ShellStrings.themeDark)
-                    .tr(),
-            onPressed: () => context.read<ThemeCubit>().toggle(),
-          ),
-          if (showLanguage) ...<Widget>[
-            const SizedBox(width: AppSizes.s4),
-            const LanguagePickerButton(),
+            if (showLanguage) ...<Widget>[
+              const SizedBox(width: AppSizes.s4),
+              const LanguagePickerButton(),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -186,9 +185,9 @@ class _SearchTrigger extends StatelessWidget {
           height: 40,
           padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
           decoration: BoxDecoration(
-            color: s.hovered ? c.surfaceSunken : c.canvas,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
-            border: Border.all(color: c.border),
+            color: s.hovered ? c.glassFill : glassInputFill(context),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
+            border: Border.all(color: c.borderControl),
           ),
           child: Row(
             children: <Widget>[
@@ -203,22 +202,7 @@ class _SearchTrigger extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSizes.s8),
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: AppSizes.s8,
-                  vertical: AppSizes.s2,
-                ),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(AppSizes.r6),
-                  border: Border.all(color: c.border),
-                ),
-                child: Text(
-                  'Ctrl K',
-                  textDirection: ui.TextDirection.ltr,
-                  style: context.type.numeric(context.type.caption).copyWith(color: c.textMuted),
-                ),
-              ),
+              const AppShortcut('Ctrl K'),
             ],
           ),
         );

@@ -337,10 +337,27 @@ primary action out of view.
 └──────┴──────────────────────────────────────────────────┴──────────────┘
 ```
 
-- **Rail:** dark `rail` surface. Today, Patients, Calendar, Queue, Money, Reports, Settings. The
-  active item is a `primary` pill. In Arabic the rail sits on the right.
-- **Top bar:** branch switcher, global search, sync status, alerts bell, current user with "Lock"
-  and "Switch user".
+- **Canvas:** the page sits on `AppAmbientCanvas`: the flat `canvas` with two soft light pools (a
+  violet one at the top start, a cyan one at the bottom end, mirrored in Arabic), painted once. Flat
+  `canvas` at the Off effects level. A new page enters with a fade and an 8-px rise over `quick`
+  (`AppPageEntry`); at Full it also comes into focus from a blur of 8 to 0, under Reduce motion it
+  only fades. The first page is not animated.
+- **Rail:** dark `rail` in both themes with a faint top sheen and a 1-px border on the end side
+  (`AppRailStyle`). Today, Patients, Calendar, Queue, Money, Reports, Settings. The active item is
+  marked by its pill, never by another icon: a `railActive` violet pill with a luminous 1-px inner
+  edge, a glow around it (not at Off) and an `accent` (cyan) icon with a soft shadow. Items use
+  radius `rMd`; counters are small `primary` pills in the numeral face. The glow of the active item
+  is one of the three neon places (with the primary button and the keyboard focus ring). In Arabic
+  the rail sits on the right.
+- **Top bar:** `AppGlass(kind: bar)`: translucent, a 1-px line below, no blur (nothing scrolls
+  under it). Branch, global search (a `glassFillStrong` field with `Ctrl K` in `AppShortcut`, mono),
+  sync status, alerts bell, theme, and "Lock" and "Switch user" in the account menu at the bottom of
+  the rail. The alerts panel is `AppGlass(kind: overlay)`; the account menu uses the opaque overlay
+  fill.
+- **Title bar:** the operating system's own window title bar follows the app theme, not the system's
+  (`WindowChrome.setDark`, method channel `synapse/window`): Windows through
+  `DWMWA_USE_IMMERSIVE_DARK_MODE`, Linux through `gtk-application-prefer-dark-theme`. Other
+  platforms ignore it.
 - **Global search (Ctrl+K):** one field for patients by name, phone or code, and for actions ("new
   patient", "close day"). Results appear as you type, from the local database.
 - **Sync status:** a dot with a word. Green "Up to date", grey "Working offline", amber "3 changes

@@ -191,7 +191,10 @@ class _AppGlassState extends State<AppGlass> {
     final BoxDecoration face = BoxDecoration(
       color: fill,
       borderRadius: radius,
-      border: Border.all(color: c.border),
+      // A bar only has its bottom line (the page runs under no other edge of it).
+      border: widget.kind == GlassKind.bar
+          ? Border(bottom: BorderSide(color: c.border))
+          : Border.all(color: c.border),
     );
     final TextDirection dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
     // The shadow is painted outside the box only: a translucent fill must not show it through.
@@ -201,7 +204,7 @@ class _AppGlassState extends State<AppGlass> {
         : Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(
-                painter: _OutsideShadowPainter(shadows: shadows, radius: radius.resolve(dir)),
+                painter: OutsideShadowPainter(shadows: shadows, radius: radius.resolve(dir)),
               ),
             ),
           );
@@ -244,9 +247,10 @@ class _AppGlassState extends State<AppGlass> {
   }
 }
 
-/// Paints [shadows] around a rounded rectangle and nowhere inside it.
-class _OutsideShadowPainter extends CustomPainter {
-  const _OutsideShadowPainter({required this.shadows, required this.radius});
+/// Paints [shadows] around a rounded rectangle and nowhere inside it (a CSS box-shadow: a
+/// translucent fill must not show its own glow through).
+class OutsideShadowPainter extends CustomPainter {
+  const OutsideShadowPainter({required this.shadows, required this.radius});
 
   final List<BoxShadow> shadows;
   final BorderRadius radius;
@@ -273,7 +277,7 @@ class _OutsideShadowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_OutsideShadowPainter old) =>
+  bool shouldRepaint(OutsideShadowPainter old) =>
       old.radius != radius || !listEquals(old.shadows, shadows);
 }
 

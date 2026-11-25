@@ -49,6 +49,10 @@ class Win32Window {
   // window properties. Returns nullptr if the window has been destroyed.
   HWND GetHandle();
 
+  // Sets the title bar to the dark or light look the app asks for. From then on the system
+  // theme no longer changes it (the app wears its own theme).
+  void SetDarkTitleBar(bool dark);
+
   // If true, closing this window will quit the application.
   void SetQuitOnClose(bool quit_on_close);
 
@@ -91,6 +95,9 @@ class Win32Window {
   static void UpdateTheme(HWND const window);
 
   bool quit_on_close_ = false;
+
+  // True once the app has reported its own theme through SetDarkTitleBar.
+  bool app_chose_title_bar_ = false;
 
   // window handle for top level window.
   HWND window_handle_ = nullptr;

@@ -14,6 +14,8 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/widgets/app_ambient_canvas.dart';
+import 'package:synapse/core/widgets/app_page_entry.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/queue/presentation/queue_screen.dart';
@@ -188,66 +190,68 @@ class AppScaffoldShell extends StatelessWidget {
   Widget _frame(BuildContext context, bool wide, double gutter) {
     return Material(
       color: context.colors.canvas,
-      child: SafeArea(
-        child: Row(
-          children: <Widget>[
-            ListenableBuilder(
-              listenable: Listenable.merge(<Listenable>[
-                openConflicts ?? _none,
-                inboxWaiting ?? _none,
-                automationProblems ?? _none,
-              ]),
-              builder: (BuildContext context, Widget? _) => AppRail(
-                currentLocation: location,
-                expanded: wide,
-                badges: <String, int>{
-                  'desk': (openConflicts ?? _none).value,
-                  'inbox': (inboxWaiting ?? _none).value,
-                  'automation': (automationProblems ?? _none).value,
-                },
-                showInbox: _canInbox(context),
-                showAutomation: _canAutomation(context),
-                showTasks: _canManageTasks(context),
-                showExpenses: _canRecordExpenses(context),
-                showMoney: _canMoney(context),
-                showReports: _canSeeReports(context),
-                onSelect: (RailDestination d) => context.go(d.route),
-                footer: userName != null && onLock != null
-                    ? (bool expanded) => UserMenu(
-                        name: userName!,
-                        onLock: onLock!,
-                        onSwitchUser: onSwitchUser,
-                        onOpenPanel: onOpenPanel,
-                        onSignOut: onSignOut,
-                        expanded: expanded,
-                      )
-                    : null,
+      child: AppAmbientCanvas(
+        child: SafeArea(
+          child: Row(
+            children: <Widget>[
+              ListenableBuilder(
+                listenable: Listenable.merge(<Listenable>[
+                  openConflicts ?? _none,
+                  inboxWaiting ?? _none,
+                  automationProblems ?? _none,
+                ]),
+                builder: (BuildContext context, Widget? _) => AppRail(
+                  currentLocation: location,
+                  expanded: wide,
+                  badges: <String, int>{
+                    'desk': (openConflicts ?? _none).value,
+                    'inbox': (inboxWaiting ?? _none).value,
+                    'automation': (automationProblems ?? _none).value,
+                  },
+                  showInbox: _canInbox(context),
+                  showAutomation: _canAutomation(context),
+                  showTasks: _canManageTasks(context),
+                  showExpenses: _canRecordExpenses(context),
+                  showMoney: _canMoney(context),
+                  showReports: _canSeeReports(context),
+                  onSelect: (RailDestination d) => context.go(d.route),
+                  footer: userName != null && onLock != null
+                      ? (bool expanded) => UserMenu(
+                          name: userName!,
+                          onLock: onLock!,
+                          onSwitchUser: onSwitchUser,
+                          onOpenPanel: onOpenPanel,
+                          onSignOut: onSignOut,
+                          expanded: expanded,
+                        )
+                      : null,
+                ),
               ),
-            ),
-            Expanded(
-              child: Column(
-                children: <Widget>[
-                  AppTopBar(
-                    onSearch: () => _openSearch(context),
-                    searchHint: _inSettings ? ShellStrings.searchSettingsPlaceholder.tr() : null,
-                    registration: registration,
-                    // Without a session (development, plain tests) the bar keeps the language list;
-                    // a signed-in member changes it in "My panel".
-                    showLanguage: userName == null,
-                    onOpenAttention: () => context.go(AppRoutes.syncAttention),
-                  ),
-                  const LicenceAppStrip(),
-                  const PracticeBar(),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter, gutter, 0),
-                      child: child,
+              Expanded(
+                child: Column(
+                  children: <Widget>[
+                    AppTopBar(
+                      onSearch: () => _openSearch(context),
+                      searchHint: _inSettings ? ShellStrings.searchSettingsPlaceholder.tr() : null,
+                      registration: registration,
+                      // Without a session (development, plain tests) the bar keeps the language list;
+                      // a signed-in member changes it in "My panel".
+                      showLanguage: userName == null,
+                      onOpenAttention: () => context.go(AppRoutes.syncAttention),
                     ),
-                  ),
-                ],
+                    const LicenceAppStrip(),
+                    const PracticeBar(),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.fromSTEB(gutter, gutter, gutter, 0),
+                        child: AppPageEntry(entryKey: location, child: child),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

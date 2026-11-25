@@ -224,7 +224,10 @@ Win32Window::MessageHandler(HWND hwnd,
       return 0;
 
     case WM_DWMCOLORIZATIONCOLORCHANGED:
-      UpdateTheme(hwnd);
+      // Once the app reported its own theme, the system's choice no longer decides the title bar.
+      if (!app_chose_title_bar_) {
+        UpdateTheme(hwnd);
+      }
       return 0;
   }
 
@@ -280,6 +283,16 @@ bool Win32Window::OnCreate() {
 
 void Win32Window::OnDestroy() {
   // No-op; provided for subclasses.
+}
+
+void Win32Window::SetDarkTitleBar(bool dark) {
+  if (window_handle_ == nullptr) {
+    return;
+  }
+  app_chose_title_bar_ = true;
+  BOOL enable_dark_mode = dark ? TRUE : FALSE;
+  DwmSetWindowAttribute(window_handle_, DWMWA_USE_IMMERSIVE_DARK_MODE,
+                        &enable_dark_mode, sizeof(enable_dark_mode));
 }
 
 void Win32Window::UpdateTheme(HWND const window) {

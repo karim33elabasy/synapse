@@ -57,9 +57,14 @@ class UserMenu extends StatelessWidget {
 
     return MenuAnchor(
       style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll<Color>(c.surface),
+        backgroundColor: WidgetStatePropertyAll<Color>(c.overlayFillOpaque),
         surfaceTintColor: const WidgetStatePropertyAll<Color>(AppColors.transparent),
-        side: WidgetStatePropertyAll<BorderSide>(BorderSide(color: c.border)),
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
+            side: BorderSide(color: c.border),
+          ),
+        ),
       ),
       menuChildren: <Widget>[
         if (onOpenPanel != null)
@@ -112,7 +117,7 @@ class UserMenu extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 color: s.hovered ? white.withValues(alpha: 0.08) : AppColors.transparent,
-                borderRadius: BorderRadius.circular(AppSizes.r8),
+                borderRadius: BorderRadius.circular(AppSizes.rMd),
               ),
               child: Row(
                 mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,

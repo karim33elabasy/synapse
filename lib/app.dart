@@ -17,6 +17,7 @@ import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/theme/app_zoom.dart';
 import 'package:synapse/core/theme/density.dart';
 import 'package:synapse/core/theme/effects/app_effects.dart';
+import 'package:synapse/core/theme/window_chrome.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/region_language.dart';
@@ -69,6 +70,8 @@ class _SynapseAppState extends State<SynapseApp> {
   Widget build(BuildContext context) {
     final ThemeModeSetting mode = context.watch<ThemeCubit>().state;
     Intl.defaultLocale = context.locale.languageCode;
+    // The title bar of the window follows the theme, not the system's (Windows and Linux only).
+    unawaited(WindowChrome.setDark(mode == ThemeModeSetting.dark));
     return MaterialApp.router(
       onGenerateTitle: (_) => CommonStrings.appName.tr(),
       debugShowCheckedModeBanner: false,
