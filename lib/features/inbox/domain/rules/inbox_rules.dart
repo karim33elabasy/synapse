@@ -1,3 +1,5 @@
+import 'package:synapse/core/utils/whatsapp_link.dart';
+
 /// Small rules of the Inbox, shared by the screen and the data layer (pure Dart).
 abstract final class InboxRules {
   /// WhatsApp's longest text.
@@ -12,21 +14,11 @@ abstract final class InboxRules {
     return n >= 1 && n <= maxText;
   }
 
-  /// The WhatsApp links for a manual message, in the order to try: the desktop app first, then
-  /// the web link (which opens the app or WhatsApp Web).
+  /// The WhatsApp link for a manual message: WhatsApp Web in the browser only (owner decision
+  /// 2026-11-25: the desktop app is never assumed to be installed).
   static List<Uri> whatsappLinks(String phone, String text) {
-    final String digits = phone.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) {
-      return const <Uri>[];
-    }
-    return <Uri>[
-      Uri(
-        scheme: 'whatsapp',
-        host: 'send',
-        queryParameters: <String, String>{'phone': digits, 'text': text},
-      ),
-      Uri.https('wa.me', '/$digits', <String, String>{'text': text}),
-    ];
+    final Uri? web = WhatsappLink.web(phone, text: text);
+    return web == null ? const <Uri>[] : <Uri>[web];
   }
 
   /// A media preview the server writes when there is no caption: `[image]`, `[audio]`…

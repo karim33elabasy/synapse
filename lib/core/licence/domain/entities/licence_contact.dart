@@ -58,7 +58,7 @@ class LicenceContact extends Equatable {
   final String hoursAr;
   final List<PaymentMethod> methods;
 
-  /// The digits of [whatsapp] for `https://wa.me/<digits>`.
+  /// The digits of [whatsapp] for WhatsApp Web (`https://web.whatsapp.com/send?phone=<digits>`).
   String get whatsappDigits => whatsapp.replaceAll(RegExp('[^0-9]'), '');
 
   /// Reads the server value. Any bad field gives [builtIn] for that field only; a bad phone

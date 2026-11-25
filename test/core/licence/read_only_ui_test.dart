@@ -207,11 +207,11 @@ void main() {
       expect(u?.path, '+201000000000');
     });
 
-    test('whatsapp gives a wa.me link with the message', () {
+    test('whatsapp gives a WhatsApp Web link with the message', () {
       final Uri? u = OpenRenewalContact.linkFor(
         const OpenRenewalParams(channel: RenewalChannel.whatsapp, contact: c, message: 'a b'),
       );
-      expect(u?.host, 'wa.me');
+      expect(u?.host, 'web.whatsapp.com');
       expect(u?.queryParameters['text'], 'a b');
     });
 

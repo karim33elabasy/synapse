@@ -69,7 +69,7 @@ class ManualDraft extends Equatable {
 
   final String messageId;
 
-  /// The WhatsApp links to try, in order (`whatsapp://send`, then `https://wa.me`).
+  /// The WhatsApp link to open (WhatsApp Web in the browser).
   final List<Uri> links;
 
   @override

@@ -116,8 +116,9 @@ void main() {
     expect(script, endsWith('New price: 350 EGP (was 300 EGP).'));
     expect(CallGrouping.whatsappText(g, en), script);
     final Uri link = CallGrouping.whatsappLink(g, en)!;
-    expect(link.host, 'wa.me');
-    expect(link.path, '/201001234567');
+    expect(link.host, 'web.whatsapp.com');
+    expect(link.path, '/send');
+    expect(link.queryParameters['phone'], '201001234567');
     expect(link.queryParameters['text'], script);
   });
 

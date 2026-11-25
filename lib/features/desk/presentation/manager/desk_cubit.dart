@@ -876,7 +876,7 @@ class DeskCubit extends Cubit<DeskState> {
     );
   }
 
-  /// "Open in WhatsApp" for a message sent by hand (`whatsapp://send`, then `wa.me`).
+  /// "Open in WhatsApp" for a message sent by hand (WhatsApp Web in the browser).
   Future<Failure?> openManual(DoNowItem item) async {
     final DeskMessageActions? a = messageActions;
     final ManualDuty? m = manualOf(item);

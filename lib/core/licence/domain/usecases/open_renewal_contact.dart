@@ -1,3 +1,4 @@
+import 'package:synapse/core/utils/whatsapp_link.dart';
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/domain/entities/licence_contact.dart';
@@ -34,7 +35,7 @@ class OpenRenewalContact extends MainUsecase<Unit, OpenRenewalParams> {
         if (digits.isEmpty) {
           return null;
         }
-        return Uri.https('wa.me', '/$digits', <String, String>{'text': p.message});
+        return WhatsappLink.web(digits, text: p.message);
     }
   }
 

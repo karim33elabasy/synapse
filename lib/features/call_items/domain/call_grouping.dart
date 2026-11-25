@@ -1,3 +1,4 @@
+import 'package:synapse/core/utils/whatsapp_link.dart';
 import 'package:equatable/equatable.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
@@ -254,17 +255,13 @@ abstract final class CallGrouping {
   /// The prepared WhatsApp message: the same words as the script.
   static String whatsappText(CallGroup g, CallWords w) => script(g, w);
 
-  /// `https://wa.me/<number>?text=…` for the patient's first phone (digits only), or null when the
+  /// WhatsApp Web (`https://web.whatsapp.com/send?phone=…&text=…`) for the patient's first phone, or null when the
   /// patient has no phone.
   static Uri? whatsappLink(CallGroup g, CallWords w) {
     final List<String> phones = g.phones;
     if (phones.isEmpty) {
       return null;
     }
-    final String digits = phones.first.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) {
-      return null;
-    }
-    return Uri.https('wa.me', '/$digits', <String, String>{'text': whatsappText(g, w)});
+    return WhatsappLink.web(phones.first, text: whatsappText(g, w));
   }
 }
