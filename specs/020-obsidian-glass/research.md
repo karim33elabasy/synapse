@@ -190,6 +190,8 @@ Budget: the new files total ≤ 2.5 MB. Nothing is fetched at runtime (`google_f
 The constitution's technology table ("IBM Plex Sans and IBM Plex Sans Arabic, bundled") is amended in its own commit
 (T032).
 
+**As built (T001)**: 11 TTFs, 1.47 MB with the licences. Sources: Space Grotesk Regular/Medium from `floriankarsten/space-grotesk` (`fonts/ttf/static`); its SemiBold is instanced at wght 600 from the official variable file in `google/fonts` (`ofl/spacegrotesk`) because the repository ships no static SemiBold; Inter 4.1 static Regular/Medium/SemiBold from the `rsms/inter` release, subset with `pyftsubset` (U+0020-007E, U+00A0-017F, U+2000-206F, U+20A0-20CF, arrows, minus, times, bullet; features `kern liga calt ccmp locl mark mkmk case tnum zero ss01 cv11`; no hinting); Noto Kufi Arabic Regular/Medium/SemiBold from `notofonts/noto-fonts` (`unhinted/ttf`); JetBrains Mono Regular/Medium from `JetBrains/JetBrainsMono`. All verified with fontTools as TrueType; Space Grotesk and Inter carry the `tnum` feature.
+
 **Rationale**: static files render identically on every renderer and in goldens (`flutter_test_config.dart` already
 loads every family in the font manifest); OFL allows bundling; Plex stays because printing must not change (FR-011).
 

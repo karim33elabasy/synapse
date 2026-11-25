@@ -53,6 +53,7 @@ class _FrameMeterSectionState extends State<FrameMeterSection> {
   final List<Duration> _starts = <Duration>[];
   final List<int> _drops = <int>[];
   bool _running = false;
+  bool _timing = false;
   bool _copied = false;
   int _rail = 0;
   String? _report;
@@ -84,7 +85,10 @@ class _FrameMeterSectionState extends State<FrameMeterSection> {
   }
 
   void _stop() {
-    SchedulerBinding.instance.removeTimingsCallback(_onTimings);
+    if (_timing) {
+      _timing = false;
+      SchedulerBinding.instance.removeTimingsCallback(_onTimings);
+    }
   }
 
   /// Frames a 60 Hz screen missed between [from] and the end of [starts]: a gap between two
@@ -111,6 +115,7 @@ class _FrameMeterSectionState extends State<FrameMeterSection> {
     _stats.clear();
     _starts.clear();
     _drops.clear();
+    _timing = true;
     SchedulerBinding.instance.addTimingsCallback(_onTimings);
     try {
       // 1. Scroll the 500-row table down and up, twice.
