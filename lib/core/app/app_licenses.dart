@@ -12,11 +12,19 @@ const List<({List<String> packages, String asset})> fontLicenseFiles =
       (packages: <String>['IBM Plex Sans', 'IBM Plex Sans Arabic'], asset: 'assets/fonts/OFL.txt'),
     ];
 
-/// Adds the font licences to Flutter's licence page. Call once before `runApp`.
+/// The licence of the Hairline figures (MIT, Lucas Marques), ported to Dart in
+/// `lib/core/widgets/hairline/`.
+const ({List<String> packages, String asset}) hairlineLicenseFile = (
+  packages: <String>['Hairline (@lucasmarkes/hairline)'],
+  asset: 'assets/licenses/hairline-LICENSE.txt',
+);
+
+/// Adds the font and Hairline licences to Flutter's licence page. Call once before `runApp`.
 /// A licence file that cannot be read is skipped (the page then lacks that notice, nothing else breaks).
 void registerAppLicenses() {
   LicenseRegistry.addLicense(() async* {
-    for (final ({List<String> packages, String asset}) entry in fontLicenseFiles) {
+    for (final ({List<String> packages, String asset}) entry
+        in <({List<String> packages, String asset})>[...fontLicenseFiles, hairlineLicenseFile]) {
       String text;
       try {
         text = await rootBundle.loadString(entry.asset);

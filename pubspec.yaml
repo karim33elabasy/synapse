@@ -70,6 +70,8 @@ flutter:
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-NotoKufiArabic.txt
     - assets/fonts/OFL-JetBrainsMono.txt
+    # The MIT licence of the Hairline figures (ported to Dart), listed by registerAppLicenses().
+    - assets/licenses/hairline-LICENSE.txt
 
   fonts:
     - family: IBMPlexSans
