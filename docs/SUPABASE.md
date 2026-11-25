@@ -699,6 +699,7 @@ results so everything rolls back.
 | 2026-11-25 | 019 | "Synapse earned you" (US1): M3 `20270105100200_growth_earned` and M3b `20270105100210_growth_earned_speed` **applied** on dev (`growth_earned`, `growth_earned_speed`; additive, no drop/delete); pgTAP `019_growth` **65/65** (group 1 against `expected_growth.json` and the SC-003 property check, group 5); `018_ads` **100/100** before M3 and after it; `017_engine` **128/128** after it. Details in "Slice 019 — US1" at the end of this file |
 | 2026-11-25 | 019 | Dashboard and funnel (US2, US3): M4 `20270105100300_growth_report` **applied** on dev (`growth_report`; additive, no drop/delete; applied text md5 = the file); `growth_report(org, from, to, branch, sections, source, campaign)` with the `dashboard`, `funnel`, `flows`, `messages` sections and `growth_prepare_months` replaced to write the `counts` months; pgTAP `019_growth` group 2 (27 checks; 92 in the file) run on dev in two rolled-back runs, every figure equal to the sheet (see "Slice 019 — US2, US3"); whole-file run and 017/018 regressions left for the main session |
 | 2026-11-25 | 019 | Flows page and alerts (US4, US5): M5 `20270105100400_growth_quality`, M6 `20270105100500_growth_checks` and M7 `20270105100600_growth_jobs` **applied** on dev (`growth_quality`, `growth_checks`, `growth_jobs`; additive, no drop/delete); M7b `20270105100610_growth_nightly` (growth_nightly patch with the life rules: has deletes) written, **not applied**; `_shared/wa_health.ts`, `platform-admin` `wa_health` and `wa-send` `refresh_health` through it written, **not deployed**; pgTAP `019_growth` group 3 (30 checks) and 2.28 written (plan 123), **not run on dev** (the dry run timed out on a confirmation). Details in "Slice 019 — US4, US5" at the end of this file |
+| 2026-11-25 | 019 | Suggestions and weekly reports (US6, US7): M8 `20270105100700_growth_suggestions` and M9 `20270105100800_growth_weekly` **applied** on dev (`growth_suggestions`, `growth_weekly`; additive, nothing removed; applied text md5 = the files); pgTAP `019_growth` 3.31–3.66 and 4.1–4.18 written (plan 178), **not run on dev** (the rolled-back run timed out on a confirmation caused by a test-only delete, since removed). Details in "Slice 019 — US6, US7" at the end of this file |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2661,4 +2662,47 @@ dashboard ≈ 1.2 s, card ≈ 1.2 s, funnel ≈ 0.3 s); `growth_screen_test.dart
   connection, `growth_daily`) and 2.28 (a changed group leaves October's card), plan 123 — **not yet run on dev**.
   Dart: `growth_report_test.dart` (October's flows page equals the sheet offline; no money for `reports.growth`),
   `growth_alerts_test.dart` (rules, audiences, the strip).
+
+### Slice 019 — US6, US7 (suggestions, weekly reports)
+
+- **M8 `20270105100700_growth_suggestions.sql` (applied).** `_growth_avg_paid(org, now)` (the "estimate" base: what
+  the people who arrived in the 90 days paid in them ÷ those people), `_growth_suggestions(org, now, money,
+  include_marked)` (server only) and `growth_suggestions(org, as_of, include_marked)` (reports.growth; `weak_ad` and
+  money for reports.money_ads; platform admins, service role): the ten rules of FR-036 with the clinic's thresholds,
+  each `{rule, rank, count, money_minor, estimate, subject, label, button, numbers, people}`, ordered by money at stake
+  then rule order; a Done / Not now mark within its `until` hides the rule (or its subject) unless asked. Buttons:
+  `open_list`, `turn_on_flow` (the paused flow entered by a `lead_created` / `appointment_booked` rule), `ask_team`,
+  `make_call_tasks`, `open_next_steps`, `open_ad`, `open_message`, `open_debts` — none sends, pays, edits an ad or
+  applies a preset (FR-038). Decisions: a flow is "on" when it is active and a rule (any state) enters it; call-task
+  rules leave out people with an open task of the same suggestion (so the suggestion clears after the press); the
+  weak ad reads only accounts in the clinic's currency; "change a message" has no money at stake; the plan's money is
+  the items' list prices (none when no journey names a priced item).
+- **M9 `20270105100800_growth_weekly.sql` (applied).** `growth_weekly_prepare(org, week_start)` (server only; called
+  by `growth_daily` on the week's first day, now that it exists): one frozen row per clinic and week — figures with the
+  week before (earned with parts and people, since the start, leads, bookings, arrivals, revenue, spend, ROAS, message
+  cost, unanswered, no-show rate, the number's quality), the alerts open during the week, the top 3 suggestions (no
+  people), state `ready` / `no_activity` / `clinic_off`; opens the `weekly_ready` notice (money_ads) for the latest
+  week and closes an earlier one. `growth_late_entries()` replaces M7's stub: for reports of the last 8 weeks counts
+  payments, appointments and queue tickets dated in the week that reached the server after `prepared_at` (only
+  `late_entries` changes) and closes week-old notices (updates only).
+- **Retention: not automated (owner decision 2026-11-25).** Nothing in M8/M9 removes rows. Note for the main session:
+  the live `growth_nightly` (M7b, applied) still holds the life-rule deletes of the data model (readings 90 days,
+  closed alerts and marks 12 months, weekly reports 25 months); under the owner's decision they should be taken out
+  by a fix-forward patch reviewed by the main session.
+- **PC (T036, T039).** `domain/rules/suggestion_rules.dart` + `data/rules_sql.dart` + `data/local_suggestions_datasource
+  .dart` (the same rules on local rows), `SuggestionsRepo` (also the weekly reports, `data/local_weekly_datasource
+  .dart`), use cases (`WatchSuggestionsUsecase`, `RecheckSuggestionUsecase`, `MarkSuggestionUsecase`,
+  `MakeSuggestionCallsUsecase`, `WatchWeeklyReportsUsecase`, `WatchWeeklyReportUsecase`). Marks are inserted offline
+  (`growth_suggestion_marks`, merge_row route); call tasks are inserted offline as `flow_tasks` with `suggestion_key`,
+  id `uuid_v5(org, growth_task|person|rule|clinic day)`, skipped when the PC already holds one (the server drops a
+  second open one). The dashboard's suggestions list (`AppSuggestionCard`, asks once with the count), the Desk line
+  "Call Ali — recall not booked (suggestion)", Reports › Growth › **Weekly reports** (`/reports/growth/weekly`,
+  `/reports/growth/weekly/:week`, reports.money_ads only; opening a report hides its `weekly_ready` notice; its
+  suggestion buttons re-check the rule and say "No longer needed").
+- **Tests.** pgTAP `019_growth.test.sql` 3.31–3.66 (each rule seeded alone on clinic A with its count, money and
+  button; order; marks; the task route) and 4.1–4.18 (the week of 7 Nov equals the sheet; a second call does nothing;
+  a late payment; no activity; clinic off; the notice; trial T2's due times in Cairo and Riyadh), plan 178 — **not yet
+  run on dev**. Dart: `growth_report_test.dart` (the sample's suggestions on the PC as of 2026-11-25 =
+  `recall_not_booked:5:605000`, the sheet's `suggestions_2026_11_25`; call tasks once per person),
+  `growth_suggestions_test.dart` (rules, dashboard list, weekly report).
 
