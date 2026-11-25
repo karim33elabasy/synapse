@@ -1,4 +1,4 @@
-// Meta ads for the growth engine's station 6 (specs/018 research R1–R8, R11, R20, R21): one code path, two transports.
+// Meta ads for the growth engine's station 6 (specs/018 research R1–R21): one code path, two transports.
 // `liveTransport` talks to the Graph API with the clinic's token; `sampleTransport` answers from the recorded sample
 // account (fixtures/meta_ads_sample), so a sample clinic, the Deno test and the live account share every line but the
 // transport. Used by the meta-ads Edge Function only.
@@ -180,8 +180,14 @@ export function sampleTransport(variant: SampleVariant | string = "base"): MetaT
       return Promise.resolve(m ? page(m[1]) : refused({ error: { message: "Unknown page", code: 100 } }));
     },
     post(path, body) {
-      // Outcomes of a sample clinic never reach Meta (FR-007); the sender of T033 reads these answers.
+      // Outcomes of a sample clinic never reach Meta (FR-007, FR-036): the recorded answers stand in. The broken and
+      // throttled variants answer as the pull does, so the console's walk (quickstart Q19) covers the sender too.
       if (/^[0-9]+\/events$/.test(path)) {
+        if (v === "broken_token") return Promise.resolve(refused(debugTokenBroken));
+        if (v === "throttled") {
+          const { _headers, ...b } = throttled as Json;
+          return Promise.resolve(refused(b, _headers ?? {}));
+        }
         const n = Array.isArray(body.data) ? body.data.length : 0;
         return Promise.resolve(ok({ ...(eventsOk as Json), events_received: n }));
       }
@@ -517,6 +523,264 @@ export async function runPulls(db: Rpc, opts: {
       totals[result]++;
       if (result !== "done") stopped.add(t.account_id);
     }
+  }
+  return totals;
+}
+
+// ------------------------------------------------------------------------------ sending outcomes (R10, R13–R17)
+
+/** Meta takes up to 1,000 events in one request (research R10). */
+export const SEND_BATCH = 1000;
+/** Tries of one request on a passing failure (network, 5xx, throttling), with these waits in between. */
+export const SEND_BACKOFF_MS = [1_000, 4_000] as const;
+
+/** The only keys an event may carry (FR-030): nothing else ever leaves, whatever the database built. */
+const EVENT_KEYS = ["event_name", "event_time", "event_id", "action_source", "messaging_channel", "user_data",
+  "custom_data"] as const;
+const USER_KEYS = ["whatsapp_business_account_id", "ctwa_clid", "page_id", "ph"] as const;
+const HEX64 = /^[0-9a-f]{64}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Meta's customer-information rule for a phone (research R15): digits only with the country code, no "+", no
+ * leading zeros, then SHA-256 as lowercase hex. The database hashes the same way; this one is the sender's guard.
+ */
+export async function hashPhone(phone: string): Promise<string | null> {
+  const digits = String(phone ?? "").replace(/[^0-9]/g, "").replace(/^0+/, "");
+  if (!digits) return null;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(digits));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * The event as Meta may receive it: only the allowed keys, `action_source` business_messaging, a `ph` that is a
+ * SHA-256 hash (a plain value is hashed here, never sent), value and currency only in `custom_data`. Null when the
+ * event lacks its name, id or time.
+ */
+export async function cleanEvent(ev: Json): Promise<Record<string, unknown> | null> {
+  if (!ev || typeof ev !== "object") return null;
+  if (typeof ev.event_name !== "string" || !/^[A-Za-z]{2,40}$/.test(ev.event_name)) return null;
+  if (typeof ev.event_id !== "string" || !UUID.test(ev.event_id)) return null;
+  if (typeof ev.event_time !== "number" || !Number.isSafeInteger(ev.event_time) || ev.event_time <= 0) return null;
+  const out: Record<string, unknown> = {};
+  for (const k of EVENT_KEYS) if (ev[k] !== undefined && ev[k] !== null) out[k] = ev[k];
+  out.action_source = "business_messaging";
+  out.messaging_channel = "whatsapp";
+  const user: Record<string, unknown> = {};
+  const u = (ev.user_data ?? {}) as Json;
+  for (const k of USER_KEYS) {
+    const val = u[k];
+    if (val === undefined || val === null || val === "") continue;
+    if (k === "ph") {
+      const list: string[] = [];
+      for (const p of Array.isArray(val) ? val : [val]) {
+        const s = String(p).toLowerCase();
+        const h = HEX64.test(s) ? s : await hashPhone(s);
+        if (h) list.push(h);
+      }
+      if (list.length) user.ph = list;
+    } else if (/^[\x21-\x7e]{1,500}$/.test(String(val))) {
+      user[k] = String(val);
+    }
+  }
+  out.user_data = user;
+  delete out.custom_data;
+  const c = (ev.custom_data ?? null) as Json;
+  if (c && typeof c === "object" && /^[A-Z]{3}$/.test(String(c.currency)) && typeof c.value === "number" &&
+    Number.isFinite(c.value) && c.value >= 0) {
+    out.custom_data = { currency: String(c.currency), value: c.value };
+  }
+  return out;
+}
+
+export type OutcomeResult = {
+  event_id: string;
+  result: "accepted" | "refused" | "waiting" | "broken";
+  code?: number | null;
+  subcode?: number | null;
+  message?: string | null;
+  reason?: BrokenReason;
+  answer?: Record<string, unknown>;
+};
+
+type EventsAnswer =
+  | { kind: "ok"; answer: Record<string, unknown> }
+  | { kind: "passing" }
+  | { kind: "broken"; reason: BrokenReason }
+  | { kind: "refused"; code: number | null; subcode: number | null; message: string | null; answer: Record<string, unknown> };
+
+/** Meta's answer to POST /{dataset}/events, as the sender acts on it (research R16). Never keeps the payload. */
+export function classifyEvents(answer: MetaAnswer): EventsAnswer {
+  const e = (answer.body?.error ?? null) as Json;
+  if (answer.status === 200 && !e) {
+    const b = answer.body ?? {};
+    const kept: Record<string, unknown> = {};
+    if (typeof b.events_received === "number") kept.events_received = b.events_received;
+    if (typeof b.fbtrace_id === "string") kept.fbtrace_id = b.fbtrace_id.slice(0, 60);
+    if (Array.isArray(b.messages) && b.messages.length) {
+      kept.messages = (b.messages as unknown[]).slice(0, 5).map((m) => String(m).slice(0, 200));
+    }
+    return { kind: "ok", answer: kept };
+  }
+  const code = typeof e?.code === "number" ? e.code : null;
+  const sub = typeof e?.error_subcode === "number" ? e.error_subcode : null;
+  if (answer.status >= 500 || code === null || code === 1 || code === 2 || e?.is_transient === true ||
+    isThrottleCode(code)) return { kind: "passing" };
+  const c = classifyError(answer);
+  if (c.state === "broken" && (code === 190 || code === 102)) return { kind: "broken", reason: c.reason! };
+  const msg = typeof e?.error_user_msg === "string" && e.error_user_msg
+    ? e.error_user_msg
+    : typeof e?.message === "string" ? e.message : null;
+  return {
+    kind: "refused", code, subcode: sub, message: msg ? msg.slice(0, 300) : null,
+    answer: { code, error_subcode: sub, type: typeof e?.type === "string" ? e.type.slice(0, 60) : null,
+      fbtrace_id: typeof e?.fbtrace_id === "string" ? e.fbtrace_id.slice(0, 60) : null },
+  };
+}
+
+export type SendOptions = { sleep?: (ms: number) => Promise<void>; backoffMs?: readonly number[] };
+const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** One request (with `test_event_code` in test mode), tried again after a passing failure with backoff. */
+async function postEvents(t: MetaTransport, datasetId: string, events: Record<string, unknown>[],
+  testCode: string | null, opts: SendOptions): Promise<EventsAnswer> {
+  const waits = opts.backoffMs ?? SEND_BACKOFF_MS;
+  const sleep = opts.sleep ?? realSleep;
+  const body: Record<string, unknown> = { data: events };
+  if (testCode) body.test_event_code = testCode;
+  for (let i = 0; ; i++) {
+    let a: EventsAnswer;
+    try {
+      a = classifyEvents(await t.post(`${datasetId}/events`, body));
+    } catch {
+      a = { kind: "passing" };
+    }
+    if (a.kind !== "passing" || i >= waits.length) return a;
+    await sleep(waits[i]);
+  }
+}
+
+function resultsOf(ids: string[], a: EventsAnswer): OutcomeResult[] {
+  return ids.map((event_id) => {
+    switch (a.kind) {
+      case "ok":
+        return { event_id, result: "accepted", answer: a.answer };
+      case "passing":
+        return { event_id, result: "waiting" };
+      case "broken":
+        return { event_id, result: "broken", reason: a.reason };
+      default:
+        return { event_id, result: "refused", code: a.code, subcode: a.subcode, message: a.message, answer: a.answer };
+    }
+  });
+}
+
+/**
+ * Sends up to [SEND_BATCH] events of one clinic to its dataset (research R16): one request; on a refused request
+ * each event alone once, so one bad event does not hold the others; a passing failure or a broken token leaves them
+ * waiting (or marks the connection broken). An event the guard drops is refused locally, never sent.
+ */
+export async function sendBatch(t: MetaTransport, datasetId: string, raw: Json[], testCode: string | null,
+  opts: SendOptions = {}): Promise<OutcomeResult[]> {
+  const out: OutcomeResult[] = [];
+  const events: Record<string, unknown>[] = [];
+  for (const ev of raw) {
+    const c = await cleanEvent(ev);
+    if (c) events.push(c);
+    else if (typeof ev?.event_id === "string" && UUID.test(ev.event_id)) {
+      out.push({ event_id: ev.event_id, result: "refused", code: null, subcode: null, message: "not_sendable" });
+    }
+  }
+  if (!events.length) return out;
+  if (!DIGITS.test(datasetId)) return out.concat(resultsOf(events.map((e) => String(e.event_id)), { kind: "passing" }));
+  const first = await postEvents(t, datasetId, events, testCode, opts);
+  if (first.kind !== "refused" || events.length === 1) {
+    return out.concat(resultsOf(events.map((e) => String(e.event_id)), first));
+  }
+  for (const ev of events) {
+    const a = await postEvents(t, datasetId, [ev], testCode, opts);
+    out.push(...resultsOf([String(ev.event_id)], a));
+    if (a.kind === "broken") {
+      // The token itself failed: the rest wait for the reconnect instead of being tried one by one.
+      const rest = events.slice(events.indexOf(ev) + 1).map((e) => String(e.event_id));
+      out.push(...resultsOf(rest, a));
+      break;
+    }
+  }
+  return out;
+}
+
+export type SendTotals = { accepted: number; refused: number; waiting: number; broken: number; events: number };
+type ClaimRow = { org_id: string; dataset_id: string; mode: "live" | "sample"; test_mode: boolean;
+  sample_variant: string; events: Json[] };
+
+/**
+ * The sender (meta-ads `send`, research R14–R17): claims the outcomes that wait (ads_claim_outcomes builds each event
+ * with the hashed phone and applies the guards and the 7-day limit), sends them per clinic in batches of up to
+ * 1,000 with the test code in test mode, through the sample's answers for a sample clinic (never Meta), and saves
+ * every event's answer (ads_outcome_results). Stops at [budgetMs], or after a round that left events waiting.
+ */
+export async function runSends(db: Rpc, opts: {
+  budgetMs: number; graphVersion?: string; limit?: number;
+  transportFor?: (row: ClaimRow, token: string | null) => MetaTransport;
+} & SendOptions): Promise<SendTotals> {
+  const totals: SendTotals = { accepted: 0, refused: 0, waiting: 0, broken: 0, events: 0 };
+  const deadline = Date.now() + opts.budgetMs;
+  const limit = Math.max(1, Math.min(opts.limit ?? 500, 1000));
+  const secrets = new Map<string, { token: string | null; test_code: string | null }>();
+
+  async function secretsOf(org: string) {
+    if (!secrets.has(org)) {
+      const { data } = await db.rpc("ads_token_for", { p_org: org });
+      const row = Array.isArray(data) ? data[0] : null;
+      secrets.set(org, { token: row?.token ? String(row.token) : null, test_code: row?.test_code ? String(row.test_code) : null });
+    }
+    return secrets.get(org)!;
+  }
+
+  for (let round = 0; round < 20 && Date.now() < deadline; round++) {
+    const { data, error } = await db.rpc("ads_claim_outcomes", { p_limit: limit });
+    if (error) break;
+    const rows = (Array.isArray(data) ? data : []) as ClaimRow[];
+    if (!rows.length) break;
+    let claimed = 0;
+    let held = false;
+    for (const row of rows) {
+      const events = Array.isArray(row.events) ? row.events : [];
+      claimed += events.length;
+      const ids = events.map((e) => String(e?.event_id ?? "")).filter((x) => UUID.test(x));
+      let results: OutcomeResult[] = [];
+      const s = await secretsOf(row.org_id);
+      const testCode = row.test_mode ? s.test_code : null;
+      let transport: MetaTransport | null = null;
+      if (row.mode === "sample") {
+        transport = opts.transportFor ? opts.transportFor(row, null) : sampleTransport(row.sample_variant);
+      } else if (!s.token) {
+        results = ids.map((event_id) => ({ event_id, result: "broken" as const, reason: "token_revoked" as const }));
+      } else if (row.test_mode && !testCode) {
+        results = ids.map((event_id) => ({ event_id, result: "waiting" as const })); // never a test outcome live
+      } else {
+        transport = opts.transportFor ? opts.transportFor(row, s.token) : liveTransport(s.token, opts.graphVersion);
+      }
+      if (transport) {
+        for (let i = 0; i < events.length; i += SEND_BATCH) {
+          const chunk = events.slice(i, i + SEND_BATCH);
+          if (Date.now() >= deadline) {
+            results.push(...chunk.map((e) => ({ event_id: String(e?.event_id ?? ""), result: "waiting" as const })));
+            continue;
+          }
+          results.push(...await sendBatch(transport, String(row.dataset_id ?? ""), chunk, testCode, opts));
+        }
+      }
+      results = results.filter((r) => UUID.test(r.event_id));
+      await db.rpc("ads_outcome_results", { p_results: results.map((r) => ({ org_id: row.org_id, ...r })) });
+      for (const r of results) {
+        totals[r.result]++;
+        if (r.result === "waiting" || r.result === "broken") held = true;
+      }
+      totals.events += events.length;
+    }
+    if (held || claimed < limit) break;
   }
   return totals;
 }

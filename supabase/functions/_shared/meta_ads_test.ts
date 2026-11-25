@@ -1,11 +1,14 @@
-// Tests of the Meta ads module (specs/018 T017, extended by T020; T033 adds the sender): run with
+// Tests of the Meta ads module (specs/018 T017, extended by T020 and T033 with the sender): run with
 // `deno test supabase/functions/_shared/meta_ads_test.ts`. Everything runs on the recorded sample account
 // (fixtures/meta_ads_sample) or on a fake fetch: nothing reaches Meta.
 import { assert, assertEquals, assertFalse, assertThrows } from "jsr:@std/assert@1";
 import {
   checkAccess,
   classifyError,
+  classifyEvents,
+  cleanEvent,
   CONVERSATIONS_ACTION,
+  hashPhone,
   liveTransport,
   type MetaAnswer,
   MetaAdsError,
@@ -15,10 +18,12 @@ import {
   readInsights,
   removedAds,
   runPulls,
+  runSends,
   SAMPLE_ACCOUNT_ID,
   SAMPLE_WABA_ID,
   sampleTransport,
   scaleDecimal,
+  sendBatch,
   type SpendRow,
   throttlePct,
 } from "./meta_ads.ts";
@@ -295,4 +300,175 @@ Deno.test("runPulls ends a throttled run and a broken one, and marks the clinic 
     assertEquals(calls.filter((c) => c.fn === "ads_mark_broken").length, broken);
     assertFalse(calls.some((c) => c.fn === "ads_pull_save"));
   }
+});
+
+// --------------------------------------------------------------------------------- sending outcomes (T033)
+
+/** The SHA-256 of "201000018901" (the fake phone +20 100 001 8901), computed apart with Python's hashlib. */
+const PH_P01 = "5adb52bf94da96efc832ff3b8ef37a35be9ddcd3f0b886fc8c34e90cebfa02f3";
+const EV_ID = (n: number) => `00000000-0000-5000-8000-${String(n).padStart(12, "0")}`;
+/** An event as ads_claim_outcomes builds it (research R10). */
+const event = (n: number, extra: Record<string, unknown> = {}) => ({
+  event_name: n % 2 ? "Purchase" : "LeadSubmitted", event_time: 1795500000 + n, event_id: EV_ID(n),
+  action_source: "business_messaging", messaging_channel: "whatsapp",
+  user_data: { whatsapp_business_account_id: SAMPLE_WABA_ID, ctwa_clid: `SAMPLE-CLID-${n}`, ph: [PH_P01] },
+  ...(n % 2 ? { custom_data: { currency: "EGP", value: 1500 } } : {}),
+  ...extra,
+});
+
+/** A fake Graph for POST /{dataset}/events: answers by a rule, records each body. */
+function fakeEvents(rule: (data: Record<string, unknown>[], n: number) => { status: number; body: unknown }) {
+  const bodies: Record<string, unknown>[] = [];
+  const auths: (string | null)[] = [];
+  const urls: string[] = [];
+  const fetchFn = async (url: string, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body ?? "{}"));
+    bodies.push(body);
+    auths.push(new Headers(init?.headers).get("Authorization"));
+    urls.push(url);
+    const a = rule(body.data ?? [], bodies.length);
+    return new Response(JSON.stringify(a.body), { status: a.status, headers: { "content-type": "application/json" } });
+  };
+  return { bodies, auths, urls, fetchFn };
+}
+const noSleep = { sleep: () => Promise.resolve(), backoffMs: [1, 1] };
+
+Deno.test("the phone is hashed by Meta's rule: digits with the country code, no plus, no leading zeros", async () => {
+  assertEquals(await hashPhone("+20 100 001 8901"), PH_P01);
+  assertEquals(await hashPhone("00201000018901"), PH_P01);
+  assertEquals(await hashPhone("+---"), null);
+});
+
+Deno.test("only the allowed keys leave; a plain phone is hashed, never sent; nothing medical passes", async () => {
+  const dirty = {
+    ...event(1), full_name: "Sample person", note: "tooth pain", doctor: "Dr X", service: "Root canal",
+    user_data: { ph: ["+20 100 001 8901"], fn: "sample", em: "a@b.c", ctwa_clid: "SAMPLE-CLID-1", page_id: "5",
+      whatsapp_business_account_id: SAMPLE_WABA_ID },
+    custom_data: { currency: "EGP", value: 1500, content_name: "Root canal" },
+  };
+  const c = await cleanEvent(dirty);
+  assert(c);
+  assertEquals(Object.keys(c!).sort(),
+    ["action_source", "custom_data", "event_id", "event_name", "event_time", "messaging_channel", "user_data"]);
+  assertEquals(Object.keys(c!.user_data as object).sort(), ["ctwa_clid", "page_id", "ph", "whatsapp_business_account_id"]);
+  assertEquals((c!.user_data as { ph: string[] }).ph, [PH_P01]);
+  assertEquals(c!.custom_data, { currency: "EGP", value: 1500 });
+  const text = JSON.stringify(c);
+  for (const w of ["Sample person", "tooth", "Dr X", "Root canal", "+20", "201000018901", "a@b.c"]) {
+    assertFalse(text.includes(w), w);
+  }
+  assertEquals(await cleanEvent({ ...event(2), event_id: "not-a-uuid" }), null);
+});
+
+Deno.test("a batch goes in one request with the test code in test mode; the token only in the header", async () => {
+  const g = fakeEvents((data) => ({ status: 200, body: { events_received: data.length, fbtrace_id: "T" } }));
+  const r = await sendBatch(liveTransport(SECRET, "v26.0", g.fetchFn), "000000000000005", [event(1), event(2)],
+    "TEST123", noSleep);
+  assertEquals(g.bodies.length, 1);
+  assertEquals(g.bodies[0].test_event_code, "TEST123");
+  assertEquals((g.bodies[0].data as unknown[]).length, 2);
+  assertEquals(g.urls[0], "https://graph.facebook.com/v26.0/000000000000005/events");
+  assertEquals(g.auths[0], `Bearer ${SECRET}`);
+  assertEquals(r.map((x) => x.result), ["accepted", "accepted"]);
+  assertEquals(r[0].answer, { events_received: 2, fbtrace_id: "T" });
+  const live = fakeEvents((data) => ({ status: 200, body: { events_received: data.length } }));
+  await sendBatch(liveTransport(SECRET, "v26.0", live.fetchFn), "000000000000005", [event(3)], null, noSleep);
+  assertFalse("test_event_code" in live.bodies[0]);
+});
+
+Deno.test("a refused batch is split: each event alone once, the bad one refused with Meta's code", async () => {
+  const bad = EV_ID(2);
+  const g = fakeEvents((data) =>
+    data.some((e) => e.event_id === bad)
+      ? { status: 400, body: { error: { code: 100, error_subcode: 2804066, message: "Invalid parameter",
+          error_user_msg: "The event LeadSubmitted is restricted for this dataset.", fbtrace_id: "X" } } }
+      : { status: 200, body: { events_received: data.length } }
+  );
+  const r = await sendBatch(liveTransport(SECRET, "v26.0", g.fetchFn), "000000000000005",
+    [event(1), event(2), event(3)], null, noSleep);
+  assertEquals(g.bodies.length, 4); // the batch, then each alone
+  assertEquals(g.bodies.slice(1).map((b) => (b.data as unknown[]).length), [1, 1, 1]);
+  assertEquals(r.map((x) => `${x.event_id.slice(-1)}:${x.result}`), ["1:accepted", "2:refused", "3:accepted"]);
+  const refused = r.find((x) => x.result === "refused")!;
+  assertEquals([refused.code, refused.subcode], [100, 2804066]);
+  assert(refused.message!.includes("restricted"));
+  assertFalse(JSON.stringify(refused.answer).includes("SAMPLE-CLID"));
+});
+
+Deno.test("Meta down or busy: tried again with backoff, then the events wait; a broken token is told apart", async () => {
+  const waits: number[] = [];
+  const g = fakeEvents(() => ({ status: 503, body: { error: { code: 2, message: "Service unavailable" } } }));
+  const r = await sendBatch(liveTransport(SECRET, "v26.0", g.fetchFn), "000000000000005", [event(1), event(2)], null,
+    { sleep: (ms) => { waits.push(ms); return Promise.resolve(); }, backoffMs: [1000, 4000] });
+  assertEquals(g.bodies.length, 3);
+  assertEquals(waits, [1000, 4000]);
+  assertEquals(r.map((x) => x.result), ["waiting", "waiting"]);
+  const b = fakeEvents(() => ({ status: 400, body: { error: { code: 190, error_subcode: 463, message: "expired" } } }));
+  const rb = await sendBatch(liveTransport(SECRET, "v26.0", b.fetchFn), "000000000000005", [event(1), event(2)], null,
+    noSleep);
+  assertEquals(b.bodies.length, 1);
+  assertEquals(rb.map((x) => `${x.result}:${x.reason}`), ["broken:token_expired", "broken:token_expired"]);
+  assertEquals(classifyEvents({ status: 400, body: { error: { code: 80004 } }, headers: {} }).kind, "passing");
+});
+
+Deno.test("runSends: a sample clinic never calls fetch; answers are saved per event; test mode carries the code", async () => {
+  const realFetch = globalThis.fetch;
+  let fetched = 0;
+  globalThis.fetch = (() => { fetched++; return Promise.reject(new Error("no network in the sample")); }) as typeof fetch;
+  try {
+    const calls: { fn: string; args: Record<string, unknown> }[] = [];
+    let claimed = false;
+    const db = {
+      rpc(fn: string, args: Record<string, unknown> = {}) {
+        calls.push({ fn, args });
+        if (fn === "ads_claim_outcomes") {
+          const first = !claimed;
+          claimed = true;
+          return Promise.resolve({ data: first ? [{ org_id: "o1", dataset_id: "000000000000005", mode: "sample",
+            test_mode: true, sample_variant: "base", events: [event(1), event(2)] }] : [], error: null });
+        }
+        if (fn === "ads_token_for") return Promise.resolve({ data: [{ token: null, test_code: "SAMPLE1" }], error: null });
+        return Promise.resolve({ data: { accepted: 2 }, error: null });
+      },
+    };
+    const totals = await runSends(db, { budgetMs: 10_000, ...noSleep });
+    assertEquals(fetched, 0);
+    assertEquals(totals, { accepted: 2, refused: 0, waiting: 0, broken: 0, events: 2 });
+    const saved = calls.find((c) => c.fn === "ads_outcome_results")!.args.p_results as Record<string, unknown>[];
+    assertEquals(saved.map((x) => `${x.org_id}:${x.result}`), ["o1:accepted", "o1:accepted"]);
+    // A live clinic in test mode sends the stored test code; with no code stored it sends nothing (never live).
+    const g = fakeEvents((data) => ({ status: 200, body: { events_received: data.length } }));
+    for (const code of ["TESTLIVE", null]) {
+      let done = false;
+      const live = {
+        rpc(fn: string) {
+          if (fn === "ads_claim_outcomes") {
+            const d = done ? [] : [{ org_id: "o2", dataset_id: "000000000000005", mode: "live", test_mode: true,
+              sample_variant: "base", events: [event(3)] }];
+            done = true;
+            return Promise.resolve({ data: d, error: null });
+          }
+          if (fn === "ads_token_for") return Promise.resolve({ data: [{ token: SECRET, test_code: code }], error: null });
+          return Promise.resolve({ data: null, error: null });
+        },
+      };
+      const before = g.bodies.length;
+      const t = await runSends(live, { budgetMs: 10_000, transportFor: (_r, tok) => liveTransport(tok!, "v26.0", g.fetchFn),
+        ...noSleep });
+      if (code) {
+        assertEquals(g.bodies[before].test_event_code, "TESTLIVE");
+        assertEquals(t.accepted, 1);
+      } else {
+        assertEquals(g.bodies.length, before);
+        assertEquals(t.waiting, 1);
+      }
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+Deno.test("the sample's broken variant breaks the send as it breaks the pull", async () => {
+  const r = await sendBatch(sampleTransport("broken_token"), "000000000000005", [event(1)], null, noSleep);
+  assertEquals(r.map((x) => x.result), ["broken"]);
 });

@@ -3,10 +3,12 @@
 //
 // Entry 1, the jobs: header x-engine-secret (engine_secret_ok, read with the service role; _engine_call sends no
 // Authorization header). Body { "action": "pull" } from growth_nightly / growth_tick: pulls every due range of every
-// connected ad account until none is left or 110 s. { "action": "send" } answers not_ready_yet until T033.
+// connected ad account until none is left or 110 s. { "action": "send" } from growth_tick (outcomes waiting, at most
+// every 10 minutes): claims, sends and records outcomes until none is left or 110 s (research R14–R17).
 //
 // Entry 2, the admin console: a platform admin's session (is_platform_admin). Actions: connect, connect_sample,
-// set_variant, go_live, reconnect, disconnect, status, set_test, set_sending, pull_now, set_rate. Every action writes
+// set_variant, go_live, reconnect, disconnect, status, set_test, set_sending, pull_now, set_rate, outcomes, and the
+// platform-wide event_map / set_event_map (no org_id). Every action writes
 // platform_audit with the admin's id; no token or test code is ever written there, logged or answered.
 // Errors are { "code": … } only.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -16,6 +18,7 @@ import {
   MetaAdsError,
   rateToPpm,
   runPulls,
+  runSends,
   SAMPLE_ACCOUNT_ID,
   SAMPLE_VARIANTS,
   SAMPLE_WABA_ID,
@@ -80,7 +83,9 @@ Deno.serve(async (req: Request) => {
       if (body.action === "pull") {
         return json(200, await runPulls(admin, { budgetMs: BUDGET_MS, graphVersion: GRAPH_VERSION }));
       }
-      if (body.action === "send") return fail(400, "not_ready_yet");
+      if (body.action === "send") {
+        return json(200, await runSends(admin, { budgetMs: BUDGET_MS, graphVersion: GRAPH_VERSION }));
+      }
       return fail(400, "invalid_input");
     }
 
@@ -94,6 +99,20 @@ Deno.serve(async (req: Request) => {
     const { data: isAdmin } = await caller.rpc("is_platform_admin");
     if (isAdmin !== true) return fail(403, "not_allowed");
     const adminId = userData.user.id;
+
+    // Platform-wide: the Meta name of each outcome (research R12; console Platform › Ads events).
+    if (body.action === "event_map") {
+      const { data } = await admin.from("platform_settings").select("value").eq("key", "ads_event_map").maybeSingle();
+      return json(200, { map: data?.value ?? null });
+    }
+    if (body.action === "set_event_map") {
+      const map = body.map;
+      if (!map || typeof map !== "object" || Array.isArray(map)) return fail(400, "invalid_input");
+      const r = await call(admin, "ads_set_event_map", { p_map: map }, "map");
+      if (r.ok) await log(admin, adminId, "ads_event_map_set", null, { map });
+      return r;
+    }
+
     const org = body.org_id;
     if (typeof org !== "string" || !UUID.test(org)) return fail(400, "invalid_input");
 
@@ -143,6 +162,10 @@ Deno.serve(async (req: Request) => {
         return await pullNow(admin, adminId, org);
       case "set_rate":
         return await setRate(admin, adminId, org, body);
+      case "outcomes": {
+        const limit = Number.isInteger(body.limit) ? Math.min(Math.max(Number(body.limit), 1), 50) : 10;
+        return await call(admin, "ads_outcomes_summary", { p_org: org, p_limit: limit }, "outcomes");
+      }
       default:
         return fail(400, "invalid_input");
     }
@@ -151,7 +174,8 @@ Deno.serve(async (req: Request) => {
   }
 });
 
-async function log(admin: Admin, adminId: string, action: string, orgId: string, detail: Record<string, unknown>) {
+async function log(admin: Admin, adminId: string, action: string, orgId: string | null,
+  detail: Record<string, unknown>) {
   await admin.from("platform_audit").insert({ admin_id: adminId, action, org_id: orgId, detail });
 }
 
