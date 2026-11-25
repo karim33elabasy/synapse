@@ -115,7 +115,8 @@ see the other's account.
 ### User Story 2 - Daily spend per campaign, ad set and ad is pulled and kept correct (Priority: P1)
 
 Every night the server pulls yesterday's spend for each connected clinic, per campaign, ad set and ad, with the names
-as they are at Meta, and pulls the last 7 days again so Meta's late corrections replace earlier figures. Impressions,
+as they are at Meta, and pulls the last 28 days again so Meta's late corrections replace earlier figures (Meta
+restates insights for up to 28 days; research R4). Impressions,
 clicks and Meta's own count of conversations started are kept beside spend, for comparison. A Synapse team member can
 also press **Pull now** for one clinic.
 
@@ -128,7 +129,7 @@ replaced and the totals equal the sample file's.
 **Acceptance Scenarios**:
 
 1. **Given** a connected clinic, **When** the nightly pull runs, **Then** yesterday's spend per ad (with its ad set and
-   campaign) is stored by Meta's ids in the ad account's currency and day, and the last 7 days are refreshed.
+   campaign) is stored by Meta's ids in the ad account's currency and day, and the last 28 days are refreshed.
 2. **Given** an ad renamed at Meta, **When** the next pull runs, **Then** the new name shows everywhere and its history
    stays joined, because the ad is joined by id.
 3. **Given** an ad deleted or archived at Meta, **When** the pull runs, **Then** its past spend stays, it shows "removed
@@ -197,7 +198,7 @@ but the report of US3 gives value without it, and it needs a live dataset to pro
 
 **Independent Test**: with the sample account in **test mode**, take one sample lead through qualified, booked,
 arrived and paid 1,500; see four outcomes in the send log with hashed identifiers only and Meta's sample answer
-"accepted"; sync the same arrival again from a second PC and see no fifth send. With a live dataset and Meta's test
+"accepted" (arrived logged "no Meta event" while the event map sends none); sync the same arrival again from a second PC and see no fifth send. With a live dataset and Meta's test
 event code, see the same four in Meta's test events screen.
 
 **Acceptance Scenarios**:
@@ -270,7 +271,7 @@ alerts in the console the next morning, and in the platform audit.
 - **Time zones and Meta's reporting day**: spend belongs to the ad account's day; leads and payments to the clinic's
   day. When the two time zones differ, the report says so and daily figures may not line up by a few hours; monthly
   figures are what the owner is shown by default.
-- **Meta corrects recent spend**: the last 7 days are pulled again each night; the report shows recent days with a
+- **Meta corrects recent spend**: the last 28 days are pulled again each night; the report shows the last 7 days with a
   "may still change" mark.
 - **An ad deleted at Meta**: past spend and leads stay with "removed at Meta".
 - **An ad id on a lead that Meta does not know in the connected account**: shown under "ad not in a connected account".
@@ -320,7 +321,7 @@ alerts in the console the next morning, and in the platform audit.
 - **FR-008**: The server MUST pull, every night and for every connected clinic, the spend per ad per day with its ad
   set and campaign, Meta's names, impressions, clicks and Meta's count of conversations started, whether or not any PC
   of the clinic is on.
-- **FR-009**: Each nightly pull MUST also refresh the last 7 days, replacing earlier figures for those days; spend MUST
+- **FR-009**: Each nightly pull MUST also refresh the last 28 days, replacing earlier figures for those days; spend MUST
   never be counted twice.
 - **FR-010**: Missing days (outage, broken token) MUST be pulled when pulling works again, up to 90 days back; the first
   pull of a new account MUST go back to the clinic's earliest recorded ad touch, at most 12 months.
@@ -373,7 +374,11 @@ alerts in the console the next morning, and in the platform audit.
 - **FR-028**: The server MUST send to the clinic's dataset these outcomes for people whose file carries a Meta ad touch:
   **qualified lead** (the first time the person becomes Ready, or reception marks them qualified), **booked** (first
   booking after the touch), **arrived** (first arrival after the touch), and **paid** (each payment, with its amount
-  and currency). Qualified, booked and arrived MUST be sent at most once per person per first ad.
+  and currency). Qualified, booked and arrived MUST be sent at most once per person per first ad. Meta's
+  business-messaging events are a fixed list with no booking or arrival event, so the Meta event name of each outcome
+  is a Synapse team setting (research R12; default qualified → LeadSubmitted, booked → QualifiedLead, paid →
+  Purchase, arrived not sent); an outcome with no Meta name, or a name Meta refuses for the clinic, is logged and not
+  sent. *Owner to confirm (owner list item 15).*
 - **FR-029**: Every outcome MUST carry a stable id made from the clinic's own record, so that a repeat upload, a late
   sync or a retry never sends it twice, and Meta can remove duplicates by that id.
 - **FR-030**: An outcome MUST carry only: its name, its time, its stable id, value and currency (for paid), hashed
@@ -474,7 +479,8 @@ alerts in the console the next morning, and in the platform audit.
   "connect in one click" route waits for registration.
 - **Consent** follows constitution XII and the owner's decision (plan §18.4): no consent step; "do not message" and
   "stop" also stop outcomes; Gulf handling is FR-031's open question.
-- **The 7-day refresh** of recent spend is a default to be checked against Meta's behaviour on the first live account.
+- **The 28-day refresh** of recent spend follows Meta's documented restatement window (research R4) and is checked on the
+  first live account.
 - **Meta's restrictions on health advertisers** may limit which outcomes a clinic's dataset accepts; the first live
   account is checked before relying on lower-funnel outcomes, and in-app reports do not depend on it.
 - **Tests are few** (constitution X): one database test file for attribution joins, visibility and isolation; one test
@@ -519,9 +525,11 @@ alerts in the console the next morning, and in the platform audit.
 9. **«ممنوع الرسايل» و«وقف» كمان بيوقفوا إرسال النتايج لميتا للشخص ده.** **(موافق)**
 10. **مين يشوف الصرف والـ ROAS:** صاحب العيادة (التقارير › من الإعلان للخزنة) وفريق Synapse بس، وصاحب العيادة ما يقدرش يديها لحد تاني دلوقتي. **(موافق)**
 11. **العملة:** لو حساب الإعلانات بالدولار والعيادة بالجنيه، فريق Synapse يكتب سعر التحويل كل شهر (سعر الكارت). **(موافق)**
-12. **الصرف بيتسحب كل ليلة، ونعيد سحب آخر ٧ أيام**، وأول ربط يرجع لحد أول ليد متسجل (أقصى ١٢ شهر). **(موافق)**
+12. **الصرف بيتسحب كل ليلة، ونعيد سحب آخر ٢٨ يوم** (ميتا بتعدّل الأرقام لحد ٢٨ يوم، اتعدلت من ٧ بعد البحث)، وأول ربط يرجع لحد أول ليد متسجل (أقصى ١٢ شهر). **(موافق)**
 13. **الاحتفاظ:** الصرف ٢٥ شهر على السيرفر و١٣ شهر على جهاز صاحب العيادة، وسجل الإرسال لميتا ١٢ شهر. **(موافق)**
 14. **الصرف للعيادة كلها، مش لكل فرع.** **(موافق دلوقتي، وتقسيمه على الفروع بعدين)**
+15. **[جديد من البحث] أسماء الأحداث لميتا:** ميتا في إعلانات الواتساب بتقبل لستة ثابتة (مفيهاش «حجز» ولا «حضر»). المقترح: «جاهز» = LeadSubmitted، «حجز» = QualifiedLead، «دفع» = Purchase، و«حضر» ما يتبعتش (بيتحسب عندنا بس). فريق Synapse يقدر يغيّرها من الأدمن بعد التجربة. **(موافق؟)**
+16. **[جديد] تقرير «من الإعلان للخزنة» من غير طباعة ولا Excel** دلوقتي، عشان أرقام الصرف ما تطلعش برا البرنامج. **(موافق؟)**
 
 ### ب. مطلوب منك (مش كود)
 
@@ -531,3 +539,4 @@ alerts in the console the next morning, and in the platform audit.
 4. **كود التجربة (Test event code)** من Events Manager › Test events، عشان نجرب الإرسال من غير ما يأثر على الإعلانات.
 5. **صياغة الخصوصية:** جملة قصيرة للعيادة (على الفورم أو اللافتة أو الرسالة الأولى) إن العيادة بتشارك بيانات متشفرة مع ميتا لتحسين الإعلانات، ومراجعة قانونية لو هنبيع في السعودية.
 6. **شريف:** ما يمسحش الإعلانات القديمة (يقفلها بس)، ويسمي الحملات بشكل واضح، ويقولنا عملة كل حساب إعلانات وسعر التحويل الشهري.
+7. **[جديد من البحث] في التطبيق بتاع العيادة على ميتا:** تضيف صلاحيات `ads_read` و`whatsapp_business_manage_events` (لو ميتا طلبت App Review هنعرف في التجربة T4، والتقرير يشتغل من غيرها)، و**ما تفعّلش «Automatic events»** في إعدادات الواتساب (Privacy and data sharing) عشان الدفع ما يتحسبش مرتين.
