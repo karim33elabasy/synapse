@@ -753,7 +753,9 @@ select is((select count(*)::int from public.platform_audit where org_id = pg_tem
   '3.22 and writes wa_health_failed once a day per clinic');
 select is((select count(*)::int from public.wa_health_targets() t where t.connection_id = pg_temp.v('connC')), 0,
   '3.23 a number read in the last 20 hours is not read again');
-select is((public.wa_health_save(pg_temp.v('connC'), '{"code": "token_expired"}'::jsonb) ->> 'broken')
+-- Saved in its own statement: a later statement sees the connection the save updated (one statement keeps its snapshot).
+insert into fx_e select 'token_expired', public.wa_health_save(pg_temp.v('connC'), '{"code": "token_expired"}'::jsonb);
+select is((select j ->> 'broken' from fx_e where k = 'token_expired')
           || '/' || (select status || ',' || broken_reason from public.channel_connections where id = pg_temp.v('connC')),
   'true/broken,token_expired', '3.24 an expired token (190 / 102) marks the connection broken as 016 does');
 reset request.jwt.claims;
