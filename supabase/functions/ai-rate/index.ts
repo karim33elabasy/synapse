@@ -10,13 +10,22 @@
 // (ai_batch.ts) → one generateContent call paced at ai_settings.rpm → each result checked here and again in SQL
 // (ai_save_rating) → ai_usage_add. HTTP 429, or two failures in a row → ai_pause (until the next midnight Pacific,
 // one platform_audit row for the Synapse team) and the claims are freed. The key comes from Vault (ai_key, service
-// role) and is sent in a header, never in the URL; no key answers { "state": "no_key" } and does nothing. Nothing of
-// a conversation or of Gemini's answer is logged or stored beyond the rating columns; errors are codes only.
+// role) and is sent in a header, never in the URL; no key answers { "state": "no_key" } and does nothing; errors
+// answered to callers are codes only.
+// The AI call log (owner's decision 2026-11-25, specs/017 decision 13, research R31; migration 20270110100000_ai_log):
+// after every Gemini call, errors included, one public.ai_calls row through ai_call_log (purpose conversation_rating):
+// the source in full (the claimed conversations with their real messages, ids and times, the names removed, the
+// service list), the exact request body (the key is in a header and never in it), Gemini's full raw answer or the
+// error body, status, outcome, latency and tokens. ai_settings.log_calls switches it off; a log failure is ignored
+// and never touches the rating.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   type CallResult,
+  type Checked,
   type ClaimedItem,
+  checkResults,
   cleanItems,
+  parseAnswer,
   rateBatch,
   responseSchema,
   type Service,
@@ -146,13 +155,17 @@ async function run(admin: SupabaseClient, key: string, opts: { org: string | nul
     const services = claim.services ?? [];
     const gapMs = Math.ceil(60_000 / Math.max(1, Number(claim.rpm ?? 8)));
 
+    const logs: Promise<unknown>[] = [];
     const call = async (part: ReturnType<typeof cleanItems>): Promise<CallResult> => {
       const wait = lastCallAt + gapMs - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       lastCallAt = Date.now();
-      return await generate(key, model, services, part);
+      const g = await generate(key, model, services, part);
+      logs.push(logCall(admin, claim, opts.rateNow, model, part, g).catch(() => undefined));
+      return g.result;
     };
     const outcome = await rateBatch(cleanItems(items, claim.names ?? []), services, call);
+    await Promise.allSettled(logs);
     totals.batches++;
 
     let saved = 0;
@@ -196,44 +209,132 @@ async function run(admin: SupabaseClient, key: string, opts: { org: string | nul
   return totals;
 }
 
-/** One generateContent call (R23). The key goes in a header; the answer is returned, never logged. */
+/** One call as the log keeps it (besides the result rateBatch reads). */
+type Generated = {
+  result: CallResult;
+  request: Record<string, unknown>;
+  status: number;
+  latencyMs: number;
+  /** Gemini's whole answer as JSON, or its text when it is not JSON, or the error body. */
+  response: unknown;
+  tokensThinking: number | null;
+};
+
+/** One generateContent call (R23). The key goes in a header; the answer is returned and kept in the log. */
 async function generate(key: string, model: string, services: Service[],
-  items: ReturnType<typeof cleanItems>): Promise<CallResult> {
+  items: ReturnType<typeof cleanItems>): Promise<Generated> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), CALL_TIMEOUT_MS);
+  const request = {
+    systemInstruction: { parts: [{ text: systemInstruction(services) }] },
+    contents: [{ role: "user", parts: [{ text: userText(items) }] }],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: "application/json",
+      responseJsonSchema: responseSchema(items.map((i) => i.id), services),
+    },
+  };
+  const started = Date.now();
+  const done = (result: CallResult, status: number, response: unknown, tokensThinking: number | null = null):
+    Generated => ({ result, request, status, latencyMs: Date.now() - started, response, tokensThinking });
   try {
     const res = await fetch(`${GEMINI}/${model}:generateContent`, {
       method: "POST",
       signal: ctrl.signal,
       headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction(services) }] },
-        contents: [{ role: "user", parts: [{ text: userText(items) }] }],
-        generationConfig: {
-          temperature: 0,
-          responseMimeType: "application/json",
-          responseJsonSchema: responseSchema(items.map((i) => i.id), services),
-        },
-      }),
+      body: JSON.stringify(request),
     });
-    if (!res.ok) {
-      await res.body?.cancel();
-      return { ok: false, status: res.status };
+    const raw = scrub(await res.text(), key);
+    let payload: unknown = null;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      payload = null;
     }
-    const payload = await res.json() as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+    const kept = payload ?? { raw_text: raw.slice(0, MAX_LOG_TEXT) };
+    if (!res.ok) return done({ ok: false, status: res.status }, res.status, kept);
+    if (payload === null) return done({ ok: false, status: 0 }, res.status, kept);
+    const p = payload as {
+      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
     };
-    const text = (payload.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
-    return {
+    const text = (p.candidates?.[0]?.content?.parts ?? []).filter((x) => !x.thought).map((x) => x.text ?? "").join("");
+    return done({
       ok: true,
       text,
-      tokensIn: Number(payload.usageMetadata?.promptTokenCount ?? 0),
-      tokensOut: Number(payload.usageMetadata?.candidatesTokenCount ?? 0),
-    };
-  } catch {
-    return { ok: false, status: 0 };
+      tokensIn: Number(p.usageMetadata?.promptTokenCount ?? 0),
+      tokensOut: Number(p.usageMetadata?.candidatesTokenCount ?? 0),
+    }, res.status, kept, p.usageMetadata?.thoughtsTokenCount ?? null);
+  } catch (e) {
+    const aborted = e instanceof DOMException && e.name === "AbortError";
+    return done({ ok: false, status: 0 }, 0, { error: aborted ? "timeout" : "network" });
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** Kept from a raw answer that is not JSON (Gemini's answers are JSON and kept whole). */
+const MAX_LOG_TEXT = 200_000;
+
+/** The key never reaches the log, even if an error body were to repeat it. */
+function scrub(text: string, key: string): string {
+  return key ? text.split(key).join("[key]") : text;
+}
+
+/** ok | refused | bad_json | throttled | overloaded | error, as ai_calls.outcome. */
+function outcomeOf(g: Generated, labels: string[], services: Service[]): { outcome: string; results: unknown[] | null } {
+  if (!g.result.ok) {
+    const s = g.result.status;
+    if (s === 429) return { outcome: "throttled", results: null };
+    if (s === 503 || s === 529) return { outcome: "overloaded", results: null };
+    return { outcome: g.status >= 200 && g.status < 300 ? "bad_json" : "error", results: null };
+  }
+  const results = parseAnswer(g.result.text);
+  if (!results) return { outcome: "bad_json", results: null };
+  const checked: Checked = checkResults(results, labels, services);
+  return { outcome: checked.back.length ? "refused" : "ok", results };
+}
+
+/** One ai_calls row (purpose conversation_rating). Never throws into the rating. */
+async function logCall(admin: SupabaseClient, claim: Claim, rateNow: boolean, model: string,
+  part: ReturnType<typeof cleanItems>, g: Generated): Promise<void> {
+  try {
+    const labels = part.map((i) => i.id);
+    const want = new Set(labels);
+    const claimed = (claim.items ?? []).filter((i) => want.has(i.label));
+    const services = claim.services ?? [];
+    const { outcome, results } = outcomeOf(g, labels, services);
+    const instruction = systemInstruction(services);
+    const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(instruction))))
+      .map((b) => b.toString(16).padStart(2, "0")).join("");
+    const usage = g.result.ok ? g.result : null;
+    await admin.rpc("ai_call_log", {
+      p_call: {
+        purpose: "conversation_rating",
+        subject_kind: "conversation",
+        subject_ids: claimed.map((i) => i.conversation_id),
+        org_ids: claim.org_id ? [claim.org_id] : [],
+        model,
+        item_count: part.length,
+        source: { org_id: claim.org_id ?? null, items: claimed, names: claim.names ?? [], services },
+        request: g.request,
+        response: g.response,
+        http_status: g.status || null,
+        outcome,
+        latency_ms: g.latencyMs,
+        tokens_in: usage ? usage.tokensIn : null,
+        tokens_out: usage ? usage.tokensOut : null,
+        tokens_thinking: g.tokensThinking,
+        meta: {
+          rate_now: rateNow,
+          instruction_sha256: sha,
+          items: claimed.map((i) => ({ label: i.label, conversation_id: i.conversation_id, org_id: claim.org_id })),
+          sent: part,
+          results,
+        },
+      },
+    });
+  } catch {
+    // The log never touches the rating.
   }
 }

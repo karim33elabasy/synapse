@@ -11,6 +11,8 @@
 // spend_reconcile is called by growth_nightly with the engine secret (x-engine-secret) and no user token.
 // Growth reports (specs/019 M5, research R18): wa_health, also with the engine secret: the daily reading of every
 // connected WhatsApp number through _shared/wa_health.ts, saved by wa_health_save.
+// AI call log (owner's decision 2026-11-25, specs/017 decision 13, migration 20270110100000_ai_log): ai_calls_list,
+// ai_call_get, ai_review_set, ai_agreement; they run as the caller and the database checks the platform admin.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { readHealth } from "../_shared/wa_health.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
@@ -162,6 +164,36 @@ Deno.serve(async (req: Request) => {
         return await rpc(caller, "platform_ai_set_key", { p_key: typeof body.key === "string" ? body.key : "" }, "ok");
       case "ai_usage":
         return await rpc(caller, "platform_ai_usage", { p_days: typeof body.days === "number" ? body.days : 14 }, "usage");
+      case "ai_calls_list":
+        return await rpc(caller, "ai_calls_list", {
+          p_org: isUuid(body.org_id) ? body.org_id : null,
+          p_outcome: text(body.outcome, 20),
+          p_from: text(body.from, 10),
+          p_to: text(body.to, 10),
+          p_reviewed: typeof body.reviewed === "boolean" ? body.reviewed : null,
+          p_purpose: text(body.purpose, 40),
+          p_model: text(body.model, 80),
+          p_before: text(body.before, 40),
+          p_limit: typeof body.limit === "number" ? Math.round(body.limit) : 50,
+        }, "calls");
+      case "ai_call_get":
+        if (!isUuid(body.id)) return fail(400, "invalid_input");
+        return await rpc(caller, "ai_call_get", { p_id: body.id }, "call");
+      case "ai_review_set":
+        if (!isUuid(body.call_id) || !isUuid(body.conversation_id)) return fail(400, "invalid_input");
+        return await rpc(caller, "ai_review_set", {
+          p_call: body.call_id,
+          p_conversation: body.conversation_id,
+          p_grade: text(body.grade, 10),
+          p_service: text(body.service, 40),
+          p_note: text(body.note, 500),
+        }, "review");
+      case "ai_agreement":
+        return await rpc(caller, "ai_agreement", {
+          p_from: text(body.from, 10),
+          p_to: text(body.to, 10),
+          p_org: isUuid(body.org_id) ? body.org_id : null,
+        }, "agreement");
       case "engine_status":
         return await rpc(caller, "platform_engine_status", {}, "status");
       case "spend_list":

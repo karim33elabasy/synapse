@@ -39,8 +39,9 @@ const MEDIA_WORDS: Record<string, string> = {
 };
 
 export type Service = { key: string; id: string; name: string; department?: string | null };
-/** One message as ai_claim_batch gives it: direction (in = the person, out = the clinic), text, kind. */
-export type RawMessage = [string, string, string?];
+/** One message as ai_claim_batch gives it: direction (in = the person, out = the clinic), text, kind, and (since
+ *  20270110100000_ai_log, for the AI call log only) the message's id and time. Only the first three leave. */
+export type RawMessage = [string, string, string?, string?, string?];
 export type ClaimedItem = {
   label: string;
   conversation_id: string;
