@@ -9,6 +9,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/core/widgets/app_watch_builder.dart';
 
 /// One diagnosis row the owner edits (name in both languages and whether it is in use).
 class DiagnosisRow {
@@ -54,7 +55,6 @@ class _DiagnosesDialog extends StatefulWidget {
 }
 
 class _DiagnosesDialogState extends State<_DiagnosesDialog> {
-  late final Stream<List<DiagnosisRow>> _rows = widget.port.watch();
   String _ar = '';
   String _en = '';
   String? _error;
@@ -142,8 +142,8 @@ class _DiagnosesDialogState extends State<_DiagnosesDialog> {
               Text(_error!.tr(), style: context.type.body.copyWith(color: c.danger)),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 320),
-              child: StreamBuilder<List<DiagnosisRow>>(
-                stream: _rows,
+              child: AppWatchBuilder<List<DiagnosisRow>>(
+                watch: widget.port.watch,
                 builder: (BuildContext context, AsyncSnapshot<List<DiagnosisRow>> snap) {
                   final List<DiagnosisRow> rows = snap.data ?? const <DiagnosisRow>[];
                   if (rows.isEmpty) {

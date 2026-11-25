@@ -11,6 +11,7 @@ import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 import 'package:synapse/features/doctor_pay/presentation/doctor_pay_factory.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/statement_cubit.dart';
@@ -32,16 +33,16 @@ class MyStatementButton extends StatefulWidget {
 
 class _MyStatementButtonState extends State<MyStatementButton> {
   DoctorPayFactory? _factory;
-  Stream<List<PayPlan>>? _plans;
+  bool _looked = false;
 
   String get doctorId => widget.doctorId;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_plans == null) {
+    if (!_looked) {
+      _looked = true;
       _factory = readDoctorPayFactory(context);
-      _plans = _factory?.watchPlans(doctorId);
     }
   }
 
@@ -51,8 +52,9 @@ class _MyStatementButtonState extends State<MyStatementButton> {
     if (f == null) {
       return const SizedBox.shrink();
     }
-    return StreamBuilder<List<PayPlan>>(
-      stream: _plans,
+    return AppWatchBuilder<List<PayPlan>>(
+      watch: () => f.watchPlans(doctorId),
+      watchKey: doctorId,
       builder: (BuildContext context, AsyncSnapshot<List<PayPlan>> snap) {
         final PayPlan? plan = planOn(snap.data ?? const <PayPlan>[], f.today());
         if (plan == null || !plan.showStatement) {

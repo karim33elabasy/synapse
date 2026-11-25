@@ -12,6 +12,7 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
+import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/expenses/domain/account_expense_total.dart';
 import 'package:synapse/features/expenses/domain/expense_filter.dart';
 import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
@@ -29,25 +30,27 @@ class AccountExpensesToday extends StatefulWidget {
 }
 
 class _AccountExpensesTodayState extends State<AccountExpensesToday> {
-  Stream<Either<Failure, List<AccountExpenseTotal>>>? _rows;
+  WatchAccountExpensesUsecase? _usecase;
+  String _day = '';
 
   @override
   void initState() {
     super.initState();
     if (getIt.isRegistered<WatchAccountExpensesUsecase>() && getIt.isRegistered<ClockService>()) {
-      final String day = ExpenseFilter.day(getIt<ClockService>().now().toLocal());
-      _rows = getIt<WatchAccountExpensesUsecase>()(params: day);
+      _day = ExpenseFilter.day(getIt<ClockService>().now().toLocal());
+      _usecase = getIt<WatchAccountExpensesUsecase>();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final Stream<Either<Failure, List<AccountExpenseTotal>>>? rows = _rows;
-    if (rows == null) {
+    final WatchAccountExpensesUsecase? usecase = _usecase;
+    if (usecase == null) {
       return const SizedBox.shrink();
     }
-    return StreamBuilder<Either<Failure, List<AccountExpenseTotal>>>(
-      stream: rows,
+    return AppWatchBuilder<Either<Failure, List<AccountExpenseTotal>>>(
+      watch: () => usecase(params: _day),
+      watchKey: _day,
       builder: (BuildContext context, AsyncSnapshot<Either<Failure, List<AccountExpenseTotal>>> snap) {
         final List<AccountExpenseTotal> list =
             snap.data?.fold(

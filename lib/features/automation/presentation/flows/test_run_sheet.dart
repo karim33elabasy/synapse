@@ -19,6 +19,7 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
+import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/automation/domain/entities/flow_editor_data.dart';
 import 'package:synapse/features/automation/domain/entities/flow_run.dart';
 import 'package:synapse/features/automation/presentation/flows/manager/flow_editor_cubit.dart';
@@ -116,9 +117,6 @@ class TestRunSheet extends StatefulWidget {
 }
 
 class _TestRunSheetState extends State<TestRunSheet> {
-  late final Stream<Either<Failure, FlowRunEntity?>> _run = widget.cubit.uc.watchRun(
-    params: widget.runId,
-  );
   bool _stopping = false;
 
   Future<void> _stop() async {
@@ -136,8 +134,9 @@ class _TestRunSheetState extends State<TestRunSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<Either<Failure, FlowRunEntity?>>(
-      stream: _run,
+    return AppWatchBuilder<Either<Failure, FlowRunEntity?>>(
+      watch: () => widget.cubit.uc.watchRun(params: widget.runId),
+      watchKey: widget.runId,
       builder: (BuildContext context, AsyncSnapshot<Either<Failure, FlowRunEntity?>> snap) {
         final FlowRunEntity? run = snap.data?.fold((_) => null, (FlowRunEntity? r) => r);
         final bool live = run?.isLive ?? true;

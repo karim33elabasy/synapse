@@ -20,6 +20,7 @@ import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
+import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
 import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
@@ -39,7 +40,6 @@ class CashDaysScreen extends StatefulWidget {
 }
 
 class _CashDaysScreenState extends State<CashDaysScreen> {
-  late final Stream<List<CashDayView>> _days = widget.cash.watchDays(widget.cash.canOversee);
   CurrencyCode _currency = CurrencyCode.of('EGP');
 
   @override
@@ -89,8 +89,9 @@ class _CashDaysScreenState extends State<CashDaysScreen> {
             ),
           ),
         Expanded(
-          child: StreamBuilder<List<CashDayView>>(
-            stream: _days,
+          child: AppWatchBuilder<List<CashDayView>>(
+            watch: () => widget.cash.watchDays(widget.cash.canOversee),
+            watchKey: widget.cash.canOversee,
             builder: (BuildContext context, AsyncSnapshot<List<CashDayView>> snap) {
               final List<CashDayView> days = snap.data ?? const <CashDayView>[];
               if (days.isEmpty) {

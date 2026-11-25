@@ -61,6 +61,7 @@ import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/audit/presentation/audit_screen.dart';
 import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
@@ -1918,8 +1919,10 @@ abstract class AppRouter {
     if (!getIt.isRegistered<AppConfigWatcher>() || !getIt.isRegistered<AppDatabase>()) {
       return child;
     }
-    return StreamBuilder<bool>(
-      stream: getIt<AppDatabase>().watchConnection().map((ConnectionStatus s) => s.connected),
+    // The watch is opened by the mounted gate, never here: this widget is reused when the shell
+    // above it changes shape, and a stream made here would then be listened to twice.
+    return AppWatchBuilder<bool>(
+      watch: () => getIt<AppDatabase>().watchConnection().map((ConnectionStatus s) => s.connected),
       builder: (BuildContext context, AsyncSnapshot<bool> online) => UpdateGate(
         config: getIt<AppConfigWatcher>(),
         appVersion: AppEnv.appVersion,

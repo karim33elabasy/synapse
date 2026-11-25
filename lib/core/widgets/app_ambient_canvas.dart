@@ -5,7 +5,8 @@ import 'package:synapse/core/theme/effects/app_effects.dart';
 /// The page behind the glass: the flat `canvas` plus two soft light pools (a violet one at the top
 /// start, a cyan one at the bottom end), as the direction page's `--app-canvas`. The pools sit on
 /// the start and end sides, so they mirror in Arabic. Painted once inside a [RepaintBoundary]
-/// (static, no animation); flat `canvas` at the Off effects level.
+/// (static, no animation); flat `canvas` at the Off effects level. A change of level never mounts
+/// [child] again.
 class AppAmbientCanvas extends StatelessWidget {
   const AppAmbientCanvas({this.child, super.key});
 
@@ -16,23 +17,29 @@ class AppAmbientCanvas extends StatelessWidget {
     final AppColors c = context.colors;
     final bool pools = AppEffects.of(context).ambientAllowed;
     final bool rtl = Directionality.of(context) == TextDirection.rtl;
+    if (!pools && child == null) {
+      return ColoredBox(color: c.canvas);
+    }
+    // One shape at every level: only the pools layer changes. Switching between a Stack and the
+    // bare child would mount [child] again (losing its state) whenever the level changes, e.g.
+    // when the Automatic governor steps down on a slow frame.
     return ColoredBox(
       color: c.canvas,
-      child: pools
-          ? Stack(
-              fit: StackFit.passthrough,
-              children: <Widget>[
-                Positioned.fill(
-                  child: RepaintBoundary(
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: <Widget>[
+          Positioned.fill(
+            child: pools
+                ? RepaintBoundary(
                     child: CustomPaint(
                       painter: _PoolsPainter(a: c.ambientA, b: c.ambientB, rtl: rtl),
                     ),
-                  ),
-                ),
-                ?child,
-              ],
-            )
-          : child,
+                  )
+                : const SizedBox.shrink(),
+          ),
+          ?child,
+        ],
+      ),
     );
   }
 }

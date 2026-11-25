@@ -6,13 +6,14 @@ import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_entity.dart';
 import 'package:synapse/features/doctor_day/presentation/absence_actions.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/absence_look.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/day_action_row.dart';
 
 /// A doctor's absences ahead, each opening its screen (specs/011 US1). Nothing when there are none.
-class DoctorAbsencesList extends StatefulWidget {
+class DoctorAbsencesList extends StatelessWidget {
   const DoctorAbsencesList({
     required this.actions,
     required this.doctorId,
@@ -25,18 +26,10 @@ class DoctorAbsencesList extends StatefulWidget {
   final ValueChanged<String> onOpen;
 
   @override
-  State<DoctorAbsencesList> createState() => _DoctorAbsencesListState();
-}
-
-class _DoctorAbsencesListState extends State<DoctorAbsencesList> {
-  late final Stream<Either<Failure, List<AbsenceEntity>>> _stream = widget.actions.watchOfDoctor(
-    params: widget.doctorId,
-  );
-
-  @override
   Widget build(BuildContext context) {
-    return StreamBuilder<Either<Failure, List<AbsenceEntity>>>(
-      stream: _stream,
+    return AppWatchBuilder<Either<Failure, List<AbsenceEntity>>>(
+      watch: () => actions.watchOfDoctor(params: doctorId),
+      watchKey: doctorId,
       builder: (BuildContext context, AsyncSnapshot<Either<Failure, List<AbsenceEntity>>> snap) {
         final List<AbsenceEntity> list = <AbsenceEntity>[
           for (final AbsenceEntity a
@@ -58,7 +51,7 @@ class _DoctorAbsencesListState extends State<DoctorAbsencesList> {
                 icon: AppIcons.calendar,
                 title: absenceDatesText(a, lang),
                 subtitle: absenceReasonLabel(a.reason),
-                onPressed: () => widget.onOpen(a.id),
+                onPressed: () => onOpen(a.id),
               ),
           ],
         );

@@ -6,6 +6,7 @@ import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/presentation/billing_factory.dart';
 
@@ -21,23 +22,24 @@ class PatientDiagnosesSection extends StatefulWidget {
 }
 
 class _PatientDiagnosesSectionState extends State<PatientDiagnosesSection> {
-  Stream<List<PatientDiagnosis>>? _rows;
+  Stream<List<PatientDiagnosis>> Function(String contactId)? _watch;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _rows ??= readBillingFactory(context)?.watchPatientDiagnoses?.call(widget.contactId);
+    _watch ??= readBillingFactory(context)?.watchPatientDiagnoses;
   }
 
   @override
   Widget build(BuildContext context) {
-    final Stream<List<PatientDiagnosis>>? rows = _rows;
-    if (rows == null) {
+    final Stream<List<PatientDiagnosis>> Function(String contactId)? watch = _watch;
+    if (watch == null) {
       return const SizedBox.shrink();
     }
     final String lang = context.locale.languageCode;
-    return StreamBuilder<List<PatientDiagnosis>>(
-      stream: rows,
+    return AppWatchBuilder<List<PatientDiagnosis>>(
+      watch: () => watch(widget.contactId),
+      watchKey: widget.contactId,
       builder: (BuildContext context, AsyncSnapshot<List<PatientDiagnosis>> snap) {
         final List<PatientDiagnosis> list = snap.data ?? const <PatientDiagnosis>[];
         if (list.isEmpty) {
