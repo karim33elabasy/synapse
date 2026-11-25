@@ -3,6 +3,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/earned_row.dart';
 import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
+import 'package:synapse/features/growth/domain/entities/flow_report_row.dart';
 import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
@@ -57,4 +58,13 @@ abstract class GrowthRepo {
 
   /// Codes and names of [ids] in the given order (the people behind a tile, FR-019).
   Future<Either<Failure, List<({String id, String? code, String name})>>> people(List<String> ids);
+
+  /// The flows and messages page for [period] (T029, R14, R15): this PC within the 200 days it holds runs for, else
+  /// the server (online); message cost and the brought-back amount only when [money]. Again whenever its data
+  /// changes.
+  Stream<Either<Failure, FlowsReport>> watchFlowsReport(
+    GrowthPeriod period, {
+    String? branchId,
+    required bool money,
+  });
 }

@@ -30,6 +30,7 @@ class ReportsScreen extends StatelessWidget {
     this.onOpenAdToCash,
     this.onOpenGrowth,
     this.onOpenFunnel,
+    this.onOpenFlows,
     super.key,
   });
 
@@ -45,6 +46,9 @@ class ReportsScreen extends StatelessWidget {
 
   /// Opens Growth › Funnel (specs/019 T026); given with [onOpenGrowth].
   final VoidCallback? onOpenFunnel;
+
+  /// Growth › Flows and messages (reports.growth, specs/019 T029).
+  final VoidCallback? onOpenFlows;
 
   /// Opens a report by its id (the summary opens on its day and branch).
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
@@ -68,6 +72,7 @@ class ReportsScreen extends StatelessWidget {
                 onOpenAdToCash: onOpenAdToCash,
                 onOpenGrowth: onOpenGrowth,
                 onOpenFunnel: onOpenFunnel,
+                onOpenFlows: onOpenFlows,
               );
               if (box.maxWidth < 960) {
                 return SingleChildScrollView(
@@ -166,12 +171,19 @@ class _Today extends StatelessWidget {
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.onOpen, this.onOpenAdToCash, this.onOpenGrowth, this.onOpenFunnel});
+  const _List({
+    required this.onOpen,
+    this.onOpenAdToCash,
+    this.onOpenGrowth,
+    this.onOpenFunnel,
+    this.onOpenFlows,
+  });
 
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
   final VoidCallback? onOpenAdToCash;
   final VoidCallback? onOpenGrowth;
   final VoidCallback? onOpenFunnel;
+  final VoidCallback? onOpenFlows;
 
   Widget _entry(
     BuildContext context,
@@ -223,6 +235,15 @@ class _List extends StatelessWidget {
                     GrowthStrings.entryFunnelHelp.tr(),
                     AppIcons.reports,
                     onOpenFunnel!,
+                  ),
+                if (onOpenFlows != null)
+                  _entry(
+                    context,
+                    'report_growth_flows',
+                    GrowthStrings.entryFlows.tr(),
+                    GrowthStrings.entryFlowsHelp.tr(),
+                    AppIcons.automation,
+                    onOpenFlows!,
                   ),
                 if (onOpenAdToCash != null)
                   _entry(

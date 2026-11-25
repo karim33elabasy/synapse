@@ -8,11 +8,14 @@ import 'package:synapse/features/ad_cash/domain/entities/ad_report_row.dart';
 import 'package:synapse/features/ad_cash/domain/repo/ad_cash_repo.dart';
 import 'package:synapse/features/growth/data/dashboard_assembler.dart';
 import 'package:synapse/features/growth/data/earned_online.dart';
+import 'package:synapse/features/growth/data/flows_report_online.dart';
 import 'package:synapse/features/growth/data/growth_remote.dart';
+import 'package:synapse/features/growth/data/local_flows_report_datasource.dart';
 import 'package:synapse/features/growth/data/local_growth_datasource.dart';
 import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/earned_row.dart';
 import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
+import 'package:synapse/features/growth/domain/entities/flow_report_row.dart';
 import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
@@ -103,6 +106,55 @@ class GrowthRepoImpl with RepoExecutor implements GrowthRepo {
       (_) => dashboard.funnel(period, filter, branchId: branchId),
     ),
   );
+
+  @override
+  Stream<Either<Failure, FlowsReport>> watchFlowsReport(
+    GrowthPeriod period, {
+    String? branchId,
+    required bool money,
+  }) {
+    final LocalFlowsReportDatasource flows = LocalFlowsReportDatasource(
+      db: local.db,
+      growth: local,
+    );
+    return executeStream(
+      () => flows.watchChanges().asyncMap((_) async {
+        final GrowthClinic c = await local.clinic();
+        final DateTime today = local.today(c.zone);
+        if (period.from.isBefore(DateTime(today.year, today.month, today.day - 200))) {
+          return FlowsReportOnline.parse(
+            await remote.report(
+              memberId: identity.memberId,
+              orgId: identity.orgId,
+              from: period.from,
+              to: period.to,
+              sections: const <String>['flows', 'messages'],
+              branchId: branchId,
+            ),
+            money: money,
+          );
+        }
+        final FlowsReport r = await flows.report(period, money: money, branchId: branchId);
+        if (!money) {
+          return r;
+        }
+        // The amount is the card's "brought back" part, so the two never differ (FR-026).
+        final EarnedCard card = await _card(period, branchId);
+        return FlowsReport(
+          flows: r.flows,
+          groups: r.groups,
+          messages: r.messages,
+          broughtBack: BroughtBack(
+            people: r.broughtBack.people,
+            sinceStart: r.broughtBack.sinceStart,
+            amountMinor: card.period.parts[EarnedPart.broughtBack]?.amountMinor ?? 0,
+          ),
+          minSent: r.minSent,
+          money: true,
+        );
+      }),
+    );
+  }
 
   @override
   Future<Either<Failure, List<({String id, String name})>>> campaigns(GrowthPeriod period) =>

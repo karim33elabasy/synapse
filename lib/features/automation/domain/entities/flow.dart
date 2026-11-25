@@ -31,6 +31,26 @@ enum FlowState {
   };
 }
 
+/// `flows.report_group` (specs/019 FR-024): where the flow's results count in the Growth reports. Reminders and
+/// care never count in "Synapse earned you". A run keeps the group it entered with.
+enum FlowReportGroup {
+  newLeads('new_leads'),
+  bringBack('bring_back'),
+  nextTreatment('next_treatment'),
+  care('care');
+
+  const FlowReportGroup(this.code);
+
+  final String code;
+
+  static FlowReportGroup fromCode(Object? code) => switch (code) {
+    'new_leads' => newLeads,
+    'bring_back' => bringBack,
+    'next_treatment' => nextTreatment,
+    _ => care,
+  };
+}
+
 /// `flows.reentry`: whether a person may enter the same flow again.
 enum FlowReentry {
   never('never'),
@@ -75,6 +95,7 @@ class FlowEntity extends Equatable {
     this.booked30 = 0,
     this.cost30UsdMicro = 0,
     this.templateProblem = false,
+    this.reportGroup = FlowReportGroup.care,
   });
 
   final String id;
@@ -109,6 +130,9 @@ class FlowEntity extends Equatable {
 
   /// A message of the live version was rejected, paused or disabled by Meta.
   final bool templateProblem;
+
+  /// The Growth reports' group (specs/019); suggested by the server from the first rule, editable.
+  final FlowReportGroup reportGroup;
 
   bool get hasProblem => activationProblem != null || templateProblem;
 
@@ -153,6 +177,7 @@ class FlowEntity extends Equatable {
     booked30,
     cost30UsdMicro,
     templateProblem,
+    reportGroup,
   ];
 }
 

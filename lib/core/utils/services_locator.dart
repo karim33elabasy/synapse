@@ -861,6 +861,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchEarnedUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => WatchDashboardUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => WatchFunnelUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => WatchFlowsReportUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(
     () => GetGrowthCampaignsUsecase(repo: getIt(), member: workingMember),
   );

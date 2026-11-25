@@ -17,6 +17,7 @@ class FlowSettingsParams extends Equatable {
     this.reentry = FlowReentry.never,
     this.reentryDays,
     this.dailyEntryCap = 200,
+    this.reportGroup,
   });
 
   final String? id;
@@ -32,6 +33,9 @@ class FlowSettingsParams extends Equatable {
   final int? reentryDays;
   final int dailyEntryCap;
 
+  /// The report group when the member changed it (specs/019); null leaves the stored or suggested one.
+  final FlowReportGroup? reportGroup;
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -46,6 +50,7 @@ class FlowSettingsParams extends Equatable {
     reentry,
     reentryDays,
     dailyEntryCap,
+    reportGroup,
   ];
 }
 

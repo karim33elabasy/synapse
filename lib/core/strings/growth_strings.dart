@@ -284,4 +284,19 @@ abstract class GrowthStrings {
   static const String lossAiApart = 'growth.loss.ai_apart';
   static const String lostSave = 'growth.lost.save';
   static const String tileOpenHelp = 'growth.tile.open_help';
+  static const String flowsEmpty = 'growth.flows.empty';
+  static const String flowsTotal = 'growth.flows.total';
+  static const String flowsFlow = 'growth.flows.flow';
+  static const String flowsPaused = 'growth.flows.paused';
+  static const String flowsOnline = 'growth.flows.online';
+  static const String messagesMessage = 'growth.messages.message';
+  static const String messagesBooked = 'growth.messages.booked';
+  static const String messagesSort = 'growth.messages.sort';
+  static const String messagesSortHelp = 'growth.messages.sort_help';
+  static const String sortFlow = 'growth.messages.sort_flow';
+  static const String sortStops = 'growth.messages.sort_stops';
+  static const String sortRead = 'growth.messages.sort_read';
+  static const String sortReplied = 'growth.messages.sort_replied';
+  static const String alertsHelp = 'growth.alerts.help';
+  static const String alertNotice = 'growth.alert.notice';
 }

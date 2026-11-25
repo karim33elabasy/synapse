@@ -56,6 +56,7 @@ abstract final class FlowModels {
     booked30: intOf(r['booked_30']),
     cost30UsdMicro: intOf(r['cost_30']),
     templateProblem: intOf(r['template_problems']) > 0,
+    reportGroup: FlowReportGroup.fromCode(r[FlowsCols.reportGroup]),
   );
 
   /// The parameter columns of a step (everything but its identity and links).

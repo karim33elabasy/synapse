@@ -18,6 +18,7 @@ import 'package:synapse/features/automation/domain/entities/flow.dart';
 import 'package:synapse/features/automation/domain/params/flow_params.dart';
 import 'package:synapse/features/automation/domain/rules/flow_rules.dart';
 import 'package:synapse/features/automation/presentation/flows/widgets/flow_labels.dart';
+import 'package:synapse/features/automation/presentation/flows/widgets/flow_settings_fields.dart';
 
 /// Opens the flow's settings (ui-contract "Settings"); a new flow when [flow] is null. Returns the saved flow's id.
 Future<String?> showFlowSettingsSheet(
@@ -62,6 +63,8 @@ class _FlowSettingsSheetState extends State<FlowSettingsSheet> {
   late String? _goal = widget.flow?.goalEvent;
   late bool _replyStops = widget.flow?.replyStops ?? true;
   late FlowReentry _reentry = widget.flow?.reentry ?? FlowReentry.never;
+  late final FlowReportGroup _loadedGroup = widget.flow?.reportGroup ?? FlowReportGroup.care;
+  late FlowReportGroup _group = _loadedGroup;
   bool _busy = false;
   Failure? _error;
 
@@ -98,6 +101,7 @@ class _FlowSettingsSheetState extends State<FlowSettingsSheet> {
         reentry: _reentry,
         reentryDays: int.tryParse(_days.text.trim()),
         dailyEntryCap: int.tryParse(_cap.text.trim()) ?? 0,
+        reportGroup: _group == _loadedGroup ? null : _group,
       ),
     );
     if (!mounted) {
@@ -243,29 +247,13 @@ class _FlowSettingsSheetState extends State<FlowSettingsSheet> {
             help: AutomationStrings.flowReplyStopsHelp.tr(),
             onChanged: on ? (bool v) => setState(() => _replyStops = v) : null,
           ),
-          AppSegmented<FlowReentry>(
-            label: AutomationStrings.flowReentry.tr(),
-            help: AutomationStrings.flowReentryHelp.tr(),
+          FlowReentrySegments(
             value: _reentry,
             onChanged: (FlowReentry r) {
               if (on) {
                 setState(() => _reentry = r);
               }
             },
-            segments: <AppSegment<FlowReentry>>[
-              AppSegment<FlowReentry>(
-                value: FlowReentry.never,
-                label: AutomationStrings.flowReentryNever.tr(),
-              ),
-              AppSegment<FlowReentry>(
-                value: FlowReentry.afterDays,
-                label: AutomationStrings.flowReentryAfterDays.tr(),
-              ),
-              AppSegment<FlowReentry>(
-                value: FlowReentry.always,
-                label: AutomationStrings.flowReentryAlways.tr(),
-              ),
-            ],
           ),
           if (_reentry == FlowReentry.afterDays)
             AppTextField(
@@ -283,6 +271,10 @@ class _FlowSettingsSheetState extends State<FlowSettingsSheet> {
             kind: AppTextFieldKind.number,
             errorText: _errorFor('daily_entry_cap'),
             enabled: on,
+          ),
+          FlowReportGroupSelect(
+            value: _group,
+            onChanged: on ? (FlowReportGroup g) => setState(() => _group = g) : null,
           ),
           if (_error != null && _error is! ValidationFailure)
             AppDescription(_error!.messageKey.tr()),

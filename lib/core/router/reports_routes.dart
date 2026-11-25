@@ -55,6 +55,7 @@ abstract class ReportsRoutes {
         // The Growth section (specs/019), listed first for the members its routes let in.
         onOpenGrowth: growth ? () => context.go(AppRoutes.growth) : null,
         onOpenFunnel: growth ? () => context.go(AppRoutes.growthFunnel) : null,
+        onOpenFlows: growth ? () => context.go(AppRoutes.growthFlows) : null,
       ),
     );
   }

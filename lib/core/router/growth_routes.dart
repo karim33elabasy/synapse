@@ -16,11 +16,13 @@ import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 import 'package:synapse/features/growth/domain/usecases/dashboard_usecases.dart';
 import 'package:synapse/features/growth/domain/usecases/growth_usecases.dart';
 import 'package:synapse/features/growth/presentation/earned_screen.dart';
+import 'package:synapse/features/growth/presentation/flows_report_screen.dart';
 import 'package:synapse/features/growth/presentation/funnel_screen.dart';
 import 'package:synapse/features/growth/presentation/growth_screen.dart';
 import 'package:synapse/features/growth/presentation/manager/dashboard_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/earned_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/earned_months_cubit.dart';
+import 'package:synapse/features/growth/presentation/manager/flows_report_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/funnel_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_filter_cubit.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_tiles_view.dart';
@@ -58,7 +60,8 @@ abstract final class GrowthRoutes {
       getIt.isRegistered<WatchDashboardUsecase>() && allowed(AppRoutes.growth, can);
 }
 
-/// `/reports/growth`, `/reports/growth/funnel` and `/reports/growth/earned` (specs/019 T018, T022, T026). Part of the composition root: it reads
+/// `/reports/growth`, `/reports/growth/funnel`, `/reports/growth/flows` and `/reports/growth/earned` (specs/019 T018,
+/// T022, T026, T029). Part of the composition root: it reads
 /// `getIt`. Listed before `/reports/:id`.
 List<RouteBase> growthRoutes({
   required bool lock,
@@ -159,6 +162,49 @@ List<RouteBase> growthRoutes({
                     people: getIt<GetGrowthPeopleUsecase>()(ids),
                     onOpenPerson: (String id) => c.go(AppRoutes.patient(id)),
                   ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.growthFlows,
+      pageBuilder: (BuildContext c, GoRouterState s) {
+        if (blocked(c, AppRoutes.growthFlows)) {
+          return page(s, const NotFoundScreen());
+        }
+        final MessagesSort sort = s.uri.queryParameters['sort'] == 'stops'
+            ? MessagesSort.stops
+            : MessagesSort.flow;
+        return page(
+          s,
+          FutureBuilder<(GrowthSettings, List<GrowthBranch>)>(
+            future: _setup(c),
+            builder: (BuildContext c, AsyncSnapshot<(GrowthSettings, List<GrowthBranch>)> f) {
+              final (GrowthSettings, List<GrowthBranch>)? data = f.data;
+              if (data == null) {
+                return const AppSkeleton(rows: 6);
+              }
+              return MultiBlocProvider(
+                providers: <BlocProvider<dynamic>>[
+                  BlocProvider<GrowthFilterCubit>(
+                    create: (_) => GrowthFilterCubit(today: today(), weekStart: data.$1.weekStart),
+                  ),
+                  BlocProvider<FlowsReportCubit>(
+                    create: (BuildContext b) => FlowsReportCubit(
+                      watch: getIt(),
+                      filters: b.read<GrowthFilterCubit>(),
+                      sortBy: sort,
+                    )..start(),
+                  ),
+                ],
+                child: FlowsReportScreen(
+                  today: today(),
+                  currency: currency,
+                  branches: data.$2,
+                  onOpenFlow: (String id) => c.go(AppRoutes.automationFlow(id)),
                 ),
               );
             },

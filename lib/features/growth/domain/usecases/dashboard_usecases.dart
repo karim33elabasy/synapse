@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
+import 'package:synapse/features/growth/domain/entities/flow_report_row.dart';
 import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/repo/growth_repo.dart';
@@ -94,5 +95,25 @@ class GetGrowthPeopleUsecase {
       );
     }
     return repo.people(ids);
+  }
+}
+
+/// The flows and messages page (T029; reports.growth). Message cost and the brought-back amount are worked out only
+/// for reports.money_ads (FR-025, FR-026).
+class WatchFlowsReportUsecase {
+  const WatchFlowsReportUsecase({required this.repo, required this.member});
+
+  final GrowthRepo repo;
+  final CurrentMember? Function() member;
+
+  Stream<Either<Failure, FlowsReport>> call(GrowthPeriod period, {String? branchId}) {
+    final CurrentMember? m = member();
+    if (!_growth(m)) {
+      return _fail<FlowsReport>(const NotAllowedFailure());
+    }
+    if (!period.isValid) {
+      return _fail<FlowsReport>(_tooLong);
+    }
+    return repo.watchFlowsReport(period, branchId: branchId, money: _money(m));
   }
 }

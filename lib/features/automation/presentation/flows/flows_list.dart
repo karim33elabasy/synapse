@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -134,6 +135,16 @@ class FlowsList extends StatelessWidget {
         cell: (_, FlowEntity f) => Align(
           alignment: AlignmentDirectional.centerStart,
           child: AppStatusChip(label: FlowLabels.kind(f.kind), tone: FlowLabels.kindTone(f.kind)),
+        ),
+      ),
+      AppTableColumn<FlowEntity>(
+        label: GrowthStrings.groupLabel.tr(),
+        flex: 2,
+        cell: (_, FlowEntity f) => Text(
+          FlowLabels.reportGroup(f.reportGroup),
+          style: t.body,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
       AppTableColumn<FlowEntity>(

@@ -7951,7 +7951,12 @@
       "title": "Flows and messages",
       "brought_back": "Synapse brought you back {} patients this period ({} since the start)",
       "brought_back_money": "who paid {}",
-      "brought_back_help": "People who had visited before and came again after a bring-back or next-treatment flow reached them; each counted once."
+      "brought_back_help": "People who had visited before and came again after a bring-back or next-treatment flow reached them; each counted once.",
+      "empty": "No flow sent a message or took anyone in during this period.",
+      "total": "Group total",
+      "flow": "Flow",
+      "paused": "Paused",
+      "online": "From the server: this period is older than this PC keeps."
     },
     "col": {
       "entered": "Entered",
@@ -7968,7 +7973,15 @@
     },
     "messages": {
       "title": "Messages",
-      "help": "Each step and template with its rates over the messages sent; warnings appear from {} sent."
+      "help": "Each step and template with its rates over the messages sent; warnings appear from {} sent.",
+      "message": "Message",
+      "booked": "Booked",
+      "sort": "Sort by",
+      "sort_help": "Sort the messages by flow, or by their stop, read or reply rate, highest first.",
+      "sort_flow": "Flow",
+      "sort_stops": "Stop rate",
+      "sort_read": "Read rate",
+      "sort_replied": "Reply rate"
     },
     "warn": {
       "many_stop": "Many people stop after this message",
@@ -7984,7 +7997,8 @@
       "help": "Reminders and care never count in \"Synapse earned you\". Suggested from the rule that starts the flow."
     },
     "alerts": {
-      "title": "Alerts"
+      "title": "Alerts",
+      "help": "Checked every night; an alert closes by itself when the problem ends. Hiding one only hides it for 7 days."
     },
     "alert": {
       "hide": "Hide for 7 days",
@@ -8008,7 +8022,8 @@
       "limit_down": "The daily messaging limit went down to {}",
       "quality_action": "Sort messages by stops",
       "weekly": "Your weekly report is ready",
-      "weekly_action": "Open the report"
+      "weekly_action": "Open the report",
+      "notice": "Growth alert"
     },
     "sugg": {
       "title": "Suggestions",

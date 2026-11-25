@@ -18,6 +18,7 @@ import 'package:synapse/features/growth/data/local_growth_datasource.dart';
 import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/earned_row.dart';
 import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
+import 'package:synapse/features/growth/domain/entities/flow_report_row.dart';
 import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/rules/attribution.dart';
@@ -321,6 +322,117 @@ void main() {
             .getOrElse(() => throw StateError('no funnel'));
     expect(f.count(FunnelStep.lead), 17);
   });
+
+  // T029: October's flows page on this PC equals the sheet (per flow, per group, brought back, the warnings).
+  test("October's flows and messages equal the sheet, offline", () async {
+    final Map<String, Object?> fx = sheet['flows_october']! as Map<String, Object?>;
+    final FlowsReport r =
+        (await repo
+                .watchFlowsReport(
+                  GrowthPeriod(from: DateTime(2026, 10), to: DateTime(2026, 10, 31)),
+                  money: true,
+                )
+                .first)
+            .fold((f) => throw StateError('no flows page: $f'), (x) => x);
+    String line(FlowReportRow f) => <Object?>[
+      f.group.code,
+      f.entered,
+      f.sent,
+      f.delivered,
+      f.read,
+      f.replied,
+      f.stopped,
+      f.bookedAfter,
+      f.arrivedAfter,
+      f.paidAfterMinor,
+      f.costUsdMicro,
+    ].join(',');
+    String want(Map<String, Object?> e) => <Object?>[
+      e['group'],
+      e['runs_entered'],
+      e['sent'],
+      e['delivered'],
+      e['read'],
+      e['replied'],
+      e['stopped'],
+      e['booked_after'],
+      e['arrived_after'],
+      e['paid_after_minor'],
+      e['cost_usd_micro'],
+    ].join(',');
+    final Map<String, Object?> perFlow = fx['per_flow']! as Map<String, Object?>;
+    expect(
+      <String, String>{for (final FlowReportRow f in r.flows) f.key: line(f)},
+      <String, String>{
+        for (final MapEntry<String, Object?> e in perFlow.entries)
+          e.key: want(e.value! as Map<String, Object?>),
+      },
+    );
+    final Map<String, Object?> perGroup = fx['per_group']! as Map<String, Object?>;
+    for (final MapEntry<String, Object?> g in perGroup.entries) {
+      final Map<String, Object?> e = g.value! as Map<String, Object?>;
+      final FlowReportRow t = r.groups[ReportGroup.fromCode(g.key)]!;
+      expect(
+        <Object?>[
+          t.entered,
+          t.sent,
+          t.read,
+          t.replied,
+          t.stopped,
+          t.bookedAfter,
+          t.paidAfterMinor,
+          t.costUsdMicro,
+        ],
+        <Object?>[
+          e['runs_entered'],
+          e['sent'],
+          e['read'],
+          e['replied'],
+          e['stopped'],
+          e['booked_after'],
+          e['paid_after_minor'],
+          e['cost_usd_micro'],
+        ],
+        reason: g.key,
+      );
+    }
+    final Map<String, Object?> b = fx['brought_back_line']! as Map<String, Object?>;
+    expect(
+      <Object?>[r.broughtBack.people, r.broughtBack.sinceStart, r.broughtBack.amountMinor],
+      <Object?>[b['people_month'], b['people_since_start'], b['amount_minor_money_ads_only']],
+    );
+    final Map<String, Object?> warn = fx['message_warnings']! as Map<String, Object?>;
+    expect(
+      <String, List<String>>{
+        for (final MessageReportRow m in r.messages)
+          m.flowKey: <String>[for (final MessageWarning w in m.warnings) w.code],
+      },
+      <String, List<String>>{
+        for (final MapEntry<String, Object?> e in warn.entries)
+          e.key: <String>[for (final Object? w in e.value! as List<Object?>) w! as String],
+      },
+    );
+  });
+
+  test(
+    'without reports.money_ads the flows page has no message cost and no brought-back amount',
+    () async {
+      final FlowsReport r =
+          (await repo
+                  .watchFlowsReport(
+                    GrowthPeriod(from: DateTime(2026, 10), to: DateTime(2026, 10, 31)),
+                    money: false,
+                  )
+                  .first)
+              .fold((f) => throw StateError('no flows page: $f'), (x) => x);
+      expect(
+        r.flows.every((FlowReportRow f) => f.costUsdMicro == null && f.costMinor == null),
+        isTrue,
+      );
+      expect(r.broughtBack.amountMinor, isNull);
+      expect(r.broughtBack.people, 3);
+    },
+  );
 
   group('rules', () {
     final DateTime at = DateTime.utc(2026, 10, 10, 12);
@@ -850,9 +962,44 @@ Future<void> _loadSample(AppDatabase db) async {
     }
     for (final List<Object?> s in _tuples(flows, 'growth_sample_stats')) {
       await run(
-        'INSERT INTO flow_step_stats (id, flow_id, step_id, day, sent, cost_usd_micro) VALUES (?, ?, ?, ?, ?, ?)',
-        <Object?>['st|${s[0]}|${s[1]}', s[0], 'step|${s[0]}', s[1], s[2], s[8]],
+        'INSERT INTO flow_step_stats (id, flow_id, step_id, day, entered, sent, delivered, read, replied, booked, '
+        'stopped, cost_usd_micro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        <Object?>[
+          'st|${s[0]}|${s[1]}',
+          s[0],
+          'step|${s[0]}',
+          s[1],
+          s[2],
+          s[2],
+          s[3],
+          s[4],
+          s[5],
+          s[6],
+          s[7],
+          s[8],
+        ],
       );
+    }
+    // 017's "after the flow" money on the entry day's row of the first step, as the seed sets it.
+    for (final DbRow r in await tx.getAll(
+      "SELECT r.flow_id AS f, substr(datetime(r.entered_at, '+2 hours'), 1, 10) AS day, SUM(p.amount_minor) AS paid "
+      'FROM flow_runs r JOIN payments p ON p.contact_id = r.contact_id '
+      "AND p.kind IN ('payment', 'deposit', 'refund') AND julianday(p.paid_at) >= julianday(r.entered_at) "
+      'AND julianday(p.paid_at) < julianday(r.entered_at) + 120 WHERE COALESCE(r.is_test, 0) = 0 GROUP BY 1, 2',
+    )) {
+      final String id = 'st|${r['f']}|${r['day']}';
+      if (await tx.getOptional('SELECT id FROM flow_step_stats WHERE id = ?', <Object?>[id]) !=
+          null) {
+        await run('UPDATE flow_step_stats SET paid_minor = ? WHERE id = ?', <Object?>[
+          r['paid'],
+          id,
+        ]);
+      } else {
+        await run(
+          'INSERT INTO flow_step_stats (id, flow_id, step_id, day, paid_minor) VALUES (?, ?, ?, ?, ?)',
+          <Object?>[id, r['f'], 'step|${r['f']}', r['day'], r['paid']],
+        );
+      }
     }
   });
 }

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/features/automation/domain/catalogue/catalogue_entry.dart';
@@ -15,6 +16,14 @@ import 'package:synapse/features/automation/domain/rules/flow_checks.dart';
 abstract final class FlowLabels {
   static String kind(FlowKind k) =>
       (k == FlowKind.care ? AutomationStrings.kindCare : AutomationStrings.kindSales).tr();
+
+  /// The flow's report group (specs/019 FR-024).
+  static String reportGroup(FlowReportGroup g) => switch (g) {
+    FlowReportGroup.newLeads => GrowthStrings.groupNewLeads,
+    FlowReportGroup.bringBack => GrowthStrings.groupBringBack,
+    FlowReportGroup.nextTreatment => GrowthStrings.groupNextTreatment,
+    FlowReportGroup.care => GrowthStrings.groupCare,
+  }.tr();
 
   static AppTone kindTone(FlowKind k) => k == FlowKind.care ? AppTone.success : AppTone.primary;
 

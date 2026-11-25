@@ -6670,3 +6670,18 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `growth.earned.people_of` | الناس اللي ورا {} | People behind {} |
 | `growth.earned.open_detail` | الشهور والناس | Months and people |
 | `growth.earned.open_detail_help` | كل شهر من ساعة ما بدأ، والناس اللي ورا كل رقم بدفعاتهم. | Every month since the start, and the people behind each figure with their payments. |
+| `growth.flows.empty` | مفيش flow بعت رسالة أو دخّل حد في الفترة دي. | No flow sent a message or took anyone in during this period. |
+| `growth.flows.total` | إجمالي المجموعة | Group total |
+| `growth.flows.flow` | الـ flow | Flow |
+| `growth.flows.paused` | متوقف | Paused |
+| `growth.flows.online` | من السيرفر: الفترة دي أقدم من اللي الجهاز ده محتفظ بيه. | From the server: this period is older than this PC keeps. |
+| `growth.messages.message` | الرسالة | Message |
+| `growth.messages.booked` | حجزوا | Booked |
+| `growth.messages.sort` | رتّب حسب | Sort by |
+| `growth.messages.sort_help` | رتّبي الرسايل حسب الـ flow، أو حسب نسبة الوقف أو القراية أو الرد، الأعلى الأول. | Sort the messages by flow, or by their stop, read or reply rate, highest first. |
+| `growth.messages.sort_flow` | الـ flow | Flow |
+| `growth.messages.sort_stops` | نسبة الوقف | Stop rate |
+| `growth.messages.sort_read` | نسبة القراية | Read rate |
+| `growth.messages.sort_replied` | نسبة الرد | Reply rate |
+| `growth.alerts.help` | بنراجعها كل ليلة، والتنبيه بيتقفل لوحده لما المشكلة تخلص. الإخفاء بيخفيه ٧ أيام بس. | Checked every night; an alert closes by itself when the problem ends. Hiding one only hides it for 7 days. |
+| `growth.alert.notice` | تنبيه النمو | Growth alert |
