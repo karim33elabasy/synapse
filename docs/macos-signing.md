@@ -35,7 +35,14 @@ times at launch and twice at sign-out. Two causes:
 
 The first launch after the update moves the old items into the vault, checks that the vault
 reads back, and only then deletes the old items. If any old item cannot be read (for example
-a prompt is refused), nothing is written or deleted and the next launch tries again.
+a prompt is refused), or the old index item exists but cannot be understood (the saved sessions
+it lists could not be found), nothing is written or deleted and the next launch tries again.
+
+The old database key item (`db_key_v1`) is copied into the vault but **not deleted**: an older
+build, after a downgrade, still reads it to open the encrypted database. Keeping it costs no
+prompt at a normal launch: the migration runs only while the vault item is missing, so once the
+vault exists the old item is never read again. The other old items (the index, each saved
+session, the clinic notice) are deleted.
 
 ### How many prompts to expect
 

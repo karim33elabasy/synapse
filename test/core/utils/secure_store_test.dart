@@ -318,13 +318,16 @@ void main() {
         final SecureVault vault = SecureVault(
           backend: backend,
           legacyExtraKeys: <String>['db_key_v1'],
+          legacyKeptKeys: <String>{'db_key_v1'},
         );
         expect(await vault.read('db_key_v1'), 'dbkey');
         expect(await vault.readAll('session.'), <String, String>{
           'session.m1': 'a',
           'session.m2': 'b',
         });
-        expect(backend.items.keys, <String>[SecureVault.vaultKey]);
+        // The old database key item stays, so an older build can still open the database.
+        expect(backend.items.keys.toSet(), <String>{SecureVault.vaultKey, 'db_key_v1'});
+        expect(backend.items['db_key_v1'], 'dbkey');
         expect(backend.vault, <String, String>{
           'db_key_v1': 'dbkey',
           'session.m1': 'a',
@@ -335,18 +338,18 @@ void main() {
         final int vaultWrite = backend.writes.indexOf(SecureVault.vaultKey);
         expect(vaultWrite, 0);
         expect(backend.deletes.toSet(), <String>{
-          'db_key_v1',
           'session.m1',
           'session.m2',
           'clinic.closed',
           SecureVault.legacyIndexKey,
         });
 
-        // The next launch: one read, no migration.
+        // The next launch: one read, no migration; the kept old item is never read (no prompt).
         backend.resetCounts();
         final SecureVault nextLaunch = SecureVault(
           backend: backend,
           legacyExtraKeys: <String>['db_key_v1'],
+          legacyKeptKeys: <String>{'db_key_v1'},
         );
         expect(await nextLaunch.read('db_key_v1'), 'dbkey');
         expect(backend.reads, <String>[SecureVault.vaultKey]);
@@ -403,17 +406,28 @@ void main() {
         expect(backend.items['db_key_v1'], 'dbkey');
       });
 
-      test('an unparsable old index still migrates the database key', () async {
-        final _FakeBackend backend = _FakeBackend(<String, String>{
+      test('an unparsable old index stops the migration with nothing changed', () async {
+        final Map<String, String> before = <String, String>{
           SecureVault.legacyIndexKey: 'garbage',
+          'session.m1': 'a',
           'db_key_v1': 'dbkey',
-        });
+        };
+        final _FakeBackend backend = _FakeBackend(before);
         final SecureVault vault = SecureVault(
           backend: backend,
           legacyExtraKeys: <String>['db_key_v1'],
+          legacyKeptKeys: <String>{'db_key_v1'},
         );
-        expect(await vault.read('db_key_v1'), 'dbkey');
-        expect(backend.items.keys, <String>[SecureVault.vaultKey]);
+        // Like an item that cannot be read: the session items it lists are never lost.
+        await expectLater(vault.read('db_key_v1'), throwsA(isA<SecureStoreException>()));
+        expect(backend.items, before);
+        expect(backend.writes, isEmpty);
+        expect(backend.deletes, isEmpty);
+      });
+
+      test('the app keeps the old database key item for older builds', () {
+        expect(FlutterSecureStore.legacyKeptKeys, <String>{DatabaseOpener.keyName});
+        expect(FlutterSecureStore.legacyExtraKeys, contains(DatabaseOpener.keyName));
       });
 
       test('a vault in another keychain is copied and left in place', () async {
@@ -521,7 +535,9 @@ void main() {
       expect(await store.read('db_key_v1'), 'k');
       expect(await store.readAll('session.'), <String, String>{'session.m1': 'a'});
       final Map<String, String> platform = await const FlutterSecureStorage().readAll();
-      expect(platform.keys, <String>[SecureVault.vaultKey]);
+      // The old database key item is kept for a downgrade; the index and sessions are gone.
+      expect(platform.keys.toSet(), <String>{SecureVault.vaultKey, 'db_key_v1'});
+      expect(platform['db_key_v1'], 'k');
     });
   });
 }
