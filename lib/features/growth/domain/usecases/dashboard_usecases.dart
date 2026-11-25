@@ -6,6 +6,7 @@ import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/flow_report_row.dart';
 import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
+import 'package:synapse/features/growth/domain/entities/growth_alert.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/repo/growth_repo.dart';
 
@@ -115,5 +116,41 @@ class WatchFlowsReportUsecase {
       return _fail<FlowsReport>(_tooLong);
     }
     return repo.watchFlowsReport(period, branchId: branchId, money: _money(m));
+  }
+}
+
+/// The alerts of the member's audiences (T034, FR-030): ad alerts and the weekly notice for reports.money_ads, the
+/// others for reports.growth. Nothing for a member with neither.
+class WatchGrowthAlertsUsecase {
+  const WatchGrowthAlertsUsecase({required this.repo, required this.member});
+
+  final GrowthRepo repo;
+  final CurrentMember? Function() member;
+
+  Stream<Either<Failure, List<GrowthAlert>>> call() {
+    final CurrentMember? m = member();
+    final bool growth = m?.can(Permission.reportsGrowth) ?? false;
+    final bool money = _money(m);
+    if (!growth && !money) {
+      return _fail<List<GrowthAlert>>(const NotAllowedFailure());
+    }
+    return repo.watchAlerts(money: money, growth: growth);
+  }
+}
+
+/// Hides an alert for 7 days, or undoes it (T034, FR-028): only an alert of the member's audience.
+class HideGrowthAlertUsecase {
+  const HideGrowthAlertUsecase({required this.repo, required this.member});
+
+  final GrowthRepo repo;
+  final CurrentMember? Function() member;
+
+  Future<Either<Failure, Unit>> call(GrowthAlert alert, {bool hide = true}) async {
+    final CurrentMember? m = member();
+    final bool ok = alert.moneyAds ? _money(m) : (m?.can(Permission.reportsGrowth) ?? false);
+    if (!ok || alert.checkedHere) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.hideAlert(alert.id, hide: hide);
   }
 }

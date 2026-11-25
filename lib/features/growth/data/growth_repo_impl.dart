@@ -10,6 +10,7 @@ import 'package:synapse/features/growth/data/dashboard_assembler.dart';
 import 'package:synapse/features/growth/data/earned_online.dart';
 import 'package:synapse/features/growth/data/flows_report_online.dart';
 import 'package:synapse/features/growth/data/growth_remote.dart';
+import 'package:synapse/features/growth/data/local_alerts_datasource.dart';
 import 'package:synapse/features/growth/data/local_flows_report_datasource.dart';
 import 'package:synapse/features/growth/data/local_growth_datasource.dart';
 import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
@@ -17,6 +18,7 @@ import 'package:synapse/features/growth/domain/entities/earned_row.dart';
 import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
 import 'package:synapse/features/growth/domain/entities/flow_report_row.dart';
 import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
+import 'package:synapse/features/growth/domain/entities/growth_alert.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 import 'package:synapse/features/growth/domain/repo/growth_repo.dart';
@@ -140,21 +142,28 @@ class GrowthRepoImpl with RepoExecutor implements GrowthRepo {
         }
         // The amount is the card's "brought back" part, so the two never differ (FR-026).
         final EarnedCard card = await _card(period, branchId);
-        return FlowsReport(
-          flows: r.flows,
-          groups: r.groups,
-          messages: r.messages,
-          broughtBack: BroughtBack(
-            people: r.broughtBack.people,
-            sinceStart: r.broughtBack.sinceStart,
-            amountMinor: card.period.parts[EarnedPart.broughtBack]?.amountMinor ?? 0,
-          ),
-          minSent: r.minSent,
-          money: true,
-        );
+        return r.withBroughtBackAmount(card.period.parts[EarnedPart.broughtBack]?.amountMinor ?? 0);
       }),
     );
   }
+
+  LocalAlertsDatasource get _alerts =>
+      LocalAlertsDatasource(db: local.db, growth: local, dashboard: dashboard.local);
+
+  @override
+  Stream<Either<Failure, List<GrowthAlert>>> watchAlerts({
+    required bool money,
+    required bool growth,
+  }) {
+    final LocalAlertsDatasource a = _alerts;
+    return executeStream(
+      () => a.watchChanges().asyncMap((_) => a.alerts(money: money, reportsGrowth: growth)),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Unit>> hideAlert(String id, {required bool hide}) =>
+      execute(() => _alerts.hide(id, hide: hide).then((_) => unit));
 
   @override
   Future<Either<Failure, List<({String id, String name})>>> campaigns(GrowthPeriod period) =>

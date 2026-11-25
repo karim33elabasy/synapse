@@ -24,6 +24,7 @@ import 'package:synapse/features/growth/presentation/manager/earned_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/earned_months_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/flows_report_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/funnel_cubit.dart';
+import 'package:synapse/features/growth/presentation/manager/growth_alerts_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_filter_cubit.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_tiles_view.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_filter_bar.dart';
@@ -81,6 +82,7 @@ List<RouteBase> growthRoutes({
           return page(s, const NotFoundScreen());
         }
         final bool money = !lock || can(c, Permission.reportsMoneyAds);
+        final bool alerts = getIt.isRegistered<WatchGrowthAlertsUsecase>();
         return page(
           s,
           FutureBuilder<(GrowthSettings, List<GrowthBranch>)>(
@@ -107,6 +109,10 @@ List<RouteBase> growthRoutes({
                           EarnedCubit(watchEarned: getIt(), filters: b.read<GrowthFilterCubit>())
                             ..start(),
                     ),
+                  if (alerts)
+                    BlocProvider<GrowthAlertsCubit>(
+                      create: (_) => GrowthAlertsCubit(watch: getIt(), hideAlert: getIt())..start(),
+                    ),
                 ],
                 child: GrowthScreen(
                   today: today(),
@@ -116,6 +122,7 @@ List<RouteBase> growthRoutes({
                   onOpenEarned: () => c.go(AppRoutes.growthEarned),
                   onOpenTile: (GrowthTile t, DashboardTiles tiles, GrowthFilter f) =>
                       _openTile(c, t, tiles, f),
+                  onOpenAlert: alerts ? c.go : null,
                 ),
               );
             },

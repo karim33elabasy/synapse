@@ -27,6 +27,8 @@ import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/automation/domain/usecases/rule_usecases.dart';
 import 'package:synapse/features/automation/presentation/engine_notes_alerts_bridge.dart';
 import 'package:synapse/features/desk/presentation/manager/duty_alerts_bridge.dart';
+import 'package:synapse/features/growth/domain/usecases/dashboard_usecases.dart';
+import 'package:synapse/features/growth/presentation/growth_alerts_bridge.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_alerts_bridge.dart';
 import 'package:synapse/features/queue/presentation/manager/call_bar_cubit.dart';
@@ -39,6 +41,7 @@ DutyAlertsBridge? _dutyAlerts;
 SummaryAlertsBridge? _summaryAlerts;
 InboxAlertsBridge? _inboxAlerts;
 EngineNotesAlertsBridge? _engineNotes;
+GrowthAlertsBridge? _growthAlerts;
 
 /// App-wide cubits only. Everything else is provided at its route.
 class AppProviders extends StatelessWidget {
@@ -108,6 +111,16 @@ class AppProviders extends StatelessWidget {
                     lang: () => Intl.getCurrentLocale().split(RegExp('[-_]')).first,
                   )
                 : null;
+            // The Growth alerts of the member's audiences (specs/019 T034).
+            unawaited(_growthAlerts?.dispose());
+            _growthAlerts = getIt.isRegistered<WatchGrowthAlertsUsecase>()
+                ? GrowthAlertsBridge(
+                    watchAlerts: getIt(),
+                    raise: cubit.raise,
+                    clock: getIt(),
+                    currency: () => getIt<ClinicRulesWatcher>().current.currency,
+                  )
+                : null;
             return cubit;
           },
         ),
@@ -125,6 +138,7 @@ class AppProviders extends StatelessWidget {
               unawaited(_summaryAlerts?.setMember(member));
               unawaited(_inboxAlerts?.setMember(member));
               unawaited(_engineNotes?.setMember(member));
+              unawaited(_growthAlerts?.setMember(member));
               // An unlock or a member switch works the licence out again.
               getIt<LicenceRecheck>().trigger();
               if (member != null) {

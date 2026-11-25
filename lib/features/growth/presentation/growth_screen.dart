@@ -12,6 +12,7 @@ import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/presentation/manager/earned_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_filter_cubit.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_section.dart';
+import 'package:synapse/features/growth/presentation/widgets/growth_alerts_strip.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_tiles_view.dart';
 import 'package:synapse/features/growth/presentation/widgets/earned_card.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_filter_bar.dart';
@@ -28,6 +29,7 @@ class GrowthScreen extends StatelessWidget {
     required this.showMoney,
     required this.onOpenEarned,
     required this.onOpenTile,
+    this.onOpenAlert,
     this.branches = const <GrowthBranch>[],
     super.key,
   });
@@ -43,6 +45,9 @@ class GrowthScreen extends StatelessWidget {
   /// Opens the list behind a tile with the same period and branch (FR-019).
   final void Function(GrowthTile tile, DashboardTiles tiles, GrowthFilter filter) onOpenTile;
   final List<GrowthBranch> branches;
+
+  /// Opens an alert's place (its route); null when the alerts are not shown (no GrowthAlertsCubit above).
+  final ValueChanged<String>? onOpenAlert;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +75,8 @@ class GrowthScreen extends StatelessWidget {
                   ),
                 ),
                 if (showMoney) _EarnedSection(currency: currency, onOpenEarned: onOpenEarned),
+                if (onOpenAlert != null)
+                  GrowthAlertsStrip(currency: currency, onOpen: onOpenAlert!),
                 DashboardSection(currency: currency, onOpenTile: onOpenTile),
               ],
             ),

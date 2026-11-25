@@ -5,6 +5,7 @@ import 'package:synapse/features/growth/domain/entities/earned_row.dart';
 import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
 import 'package:synapse/features/growth/domain/entities/flow_report_row.dart';
 import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
+import 'package:synapse/features/growth/domain/entities/growth_alert.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 
@@ -67,4 +68,15 @@ abstract class GrowthRepo {
     String? branchId,
     required bool money,
   });
+
+  /// The alerts to show now (T034, R19): the server's open rows of the member's audiences ([money] for
+  /// reports.money_ads, [growth] for reports.growth) not hidden, and the conditions this PC checks itself, marked
+  /// "checked on this PC". Again whenever they change.
+  Stream<Either<Failure, List<GrowthAlert>>> watchAlerts({
+    required bool money,
+    required bool growth,
+  });
+
+  /// Hides an alert for the clinic's hide_alert_days (7), or shows it again (undo); written offline.
+  Future<Either<Failure, Unit>> hideAlert(String id, {required bool hide});
 }

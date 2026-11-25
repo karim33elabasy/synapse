@@ -203,6 +203,21 @@ class FlowsReport extends Equatable {
 
   bool get isEmpty => flows.isEmpty && messages.isEmpty;
 
+  /// The same page with the brought-back amount (reports.money_ads; the card's "brought back" part).
+  FlowsReport withBroughtBackAmount(int amountMinor) => FlowsReport(
+    flows: flows,
+    groups: groups,
+    messages: messages,
+    broughtBack: BroughtBack(
+      people: broughtBack.people,
+      sinceStart: broughtBack.sinceStart,
+      amountMinor: amountMinor,
+    ),
+    minSent: minSent,
+    money: true,
+    online: online,
+  );
+
   @override
   List<Object?> get props => <Object?>[
     flows,
