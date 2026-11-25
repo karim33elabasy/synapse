@@ -853,13 +853,15 @@ select is(pg_temp.sg(), 'recall_not_booked:5:605000:est:make_call_tasks,call_rea
   '3.42 recall not booked: 5 people; ordered by money at stake');
 
 -- Make call tasks (the device route): one open task per person and suggestion; a second press and a second PC add none.
+-- The people are read first, as the server (the suggestions' inner function is server only; the app reads them online).
+insert into fx_e select 'recall_people', pg_temp.sgrule('recall_not_booked') -> 'people';
 set local role authenticated;
 select pg_temp.as_user('a1900000-0000-4000-8000-00000000000a');
 select lives_ok(format($q$select public.merge_row('flow_tasks', public._uuid_v5(%L || x::text || 'recall_not_booked' || '2026-11-25'),
     'PUT', jsonb_build_object('org_id', %L, 'contact_id', x, 'kind', 'call', 'status', 'open',
     'suggestion_key', 'recall_not_booked', 'title_en', 'Recall not booked', 'title_ar', 'متابعة لم تحجز'), now())
     from jsonb_array_elements_text(%L::jsonb) x$q$,
-    pg_temp.org(), pg_temp.org(), pg_temp.sgrule('recall_not_booked') -> 'people'),
+    pg_temp.org(), pg_temp.org(), (select j from fx_e where k = 'recall_people')),
   '3.43 the owner makes the five call tasks (ids from person, rule and clinic day)');
 select lives_ok(format($q$select public.merge_row('flow_tasks', gen_random_uuid(), 'PUT', jsonb_build_object('org_id', %L,
     'contact_id', x, 'kind', 'call', 'status', 'open', 'suggestion_key', 'recall_not_booked'), now())
@@ -900,9 +902,9 @@ select is(pg_temp.sg(), 'none', '3.52 call the Ready leads: gone when no longer 
 
 -- 6. Treatment not done: a plan of 40 days for E08 (a priced item) and one for E09 (free text), no booking since.
 insert into fx values ('item', gen_random_uuid());
-insert into public.catalog_items (id, org_id, department_id, kind, name, default_price_minor)
+insert into public.catalog_items (id, org_id, department_id, kind, name, default_price_minor, service_type, duration_min)
 values (pg_temp.v('item'), pg_temp.org(), public._uuid_v5(pg_temp.org()::text || 'ad_sample|department'), 'service',
-        'Sample service', 150000);
+        'Sample service', 150000, 'procedure', 30);
 insert into public.opportunities (id, org_id, contact_id, subject_kind, subject_id, subject_text, stage, opened_at, stage_at, created_at)
 values (gen_random_uuid(), pg_temp.org(), pg_temp.person('growth_sample', 'E08'), 'item', pg_temp.v('item'), null, 'plan',
         now() - interval '40 days', now() - interval '40 days', now() - interval '40 days'),
@@ -966,7 +968,7 @@ select is(pg_temp.sg(), 'none', '3.62 no warning: gone');
 -- 10. Old balances: an unpaid invoice of 700.00 issued 40 days ago.
 insert into public.invoices (id, org_id, number, contact_id, branch_id, currency, subtotal_minor, total_minor, line_count,
                              issued_at, issued_by)
-values (gen_random_uuid(), pg_temp.org(), 'GRT-OLD-1', pg_temp.person('growth_sample', 'E05'),
+values (gen_random_uuid(), pg_temp.org(), 'GRT-Z-I000001', pg_temp.person('growth_sample', 'E05'),
         (select id from public.branches where org_id = pg_temp.org() limit 1), 'EGP', 70000, 70000, 1,
         now() - interval '40 days', pg_temp.v('owner'));
 select is(pg_temp.sg(), 'old_balances:1:70000:open_debts', '3.63 collect old balances: 1 person, 700.00, the Debts report');
@@ -1029,7 +1031,7 @@ select ok(public.growth_late_entries() >= 1, '4.8 the nightly recount runs');
 select is((pg_temp.wk('2026-11-07') ->> 'late_entries')::int, 6, '4.8b the week''s 6 sample rows count as late once the report is moved back');
 insert into public.payments (id, org_id, receipt_no, group_id, kind, contact_id, branch_id, payment_method_id, amount_minor,
                              currency, received_by, paid_at, created_at)
-values (gen_random_uuid(), pg_temp.org(), 'GRT-LATE-1', gen_random_uuid(), 'deposit', pg_temp.person('growth_sample', 'E04'),
+values (gen_random_uuid(), pg_temp.org(), 'GRT-Z-R000001', gen_random_uuid(), 'deposit', pg_temp.person('growth_sample', 'E04'),
         (select id from public.branches where org_id = pg_temp.org() limit 1),
         (select id from public.payment_methods where org_id = pg_temp.org() and code = 'cash'), 25000, 'EGP',
         pg_temp.v('owner'), timestamptz '2026-11-10 12:00+00', now());
