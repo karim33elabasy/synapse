@@ -2,12 +2,12 @@
 -- 20270105100200_growth_earned and the sample seeds), 2 dashboard, funnel and flows (T020/T024/T028, M4), 3 alerts and
 -- suggestions (T033/T037, M5-M8, on a second clinic with sample_alerts.sql), 4 weekly report (T040, M9), 5 visibility
 -- and isolation (against M1 20270105100000_growth_tables, M2 20270105100100_growth_marks and the audit actions of
--- 20270105100110_growth_audit_actions). Groups 1-4 are added by their tasks; this file holds group 5 and the shared
--- setup: a throwaway sample clinic A with the 018 sample people and the 019 growth sample (loaded by
+-- 20270105100110_growth_audit_actions). Groups 2-4 are added by their tasks; this file holds groups 1 and 5 and the
+-- shared setup: a throwaway sample clinic A with the 018 sample people and the 019 growth sample (loaded by
 -- tool/pgtap_wrap.py's include lines), and clinic B.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). Phone numbers are fake.
 begin;
-select plan(40);
+select plan(65);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -226,6 +226,230 @@ select is((select count(*)::int from public.audit_log where org_id = pg_temp.org
             and action in ('growth_alert_hidden', 'journey_lost_reason', 'flow_report_group_set', 'growth_tasks_made',
                            'growth_suggestion_marked')), 5,
   '5.40 each route wrote its audit row (hide, lost reason, report group, one per press of call tasks, mark)');
+
+-- (1) "Synapse earned you" (T014, against M3 20270105100200_growth_earned): the sample's spend as the pull saves it
+-- (018's recorded month, as 018's test builds it), then growth_earned against specs/019-reports/fixtures/
+-- expected_growth.json, the cases of spec US1, growth_prepare_months, and the SC-003 property check.
+create function pg_temp.sample(p_from int, p_to int) returns jsonb language sql as $f$
+  select jsonb_agg(jsonb_build_object('campaign_id', a.c, 'campaign_name', a.cn, 'adset_id', a.s, 'adset_name', a.sn,
+    'ad_id', a.id, 'ad_name', case when a.id = '120000000000104' and d >= 20 then 'Family plan v2' else a.n end,
+    'day', make_date(2026, 10, d)::text, 'spend_minor', a.sp,
+    'meta_conversations', case when d = 10 then a.cv end, 'impressions', 1000, 'clicks', 20))
+  from generate_series(p_from, p_to) d,
+   (values ('120000000000001', 'New patients', '120000000000011', 'Cairo 25-55', '120000000000101', 'First visit offer', 10000, 12),
+           ('120000000000001', 'New patients', '120000000000011', 'Cairo 25-55', '120000000000102', 'Clinic tour video', 5000, 6),
+           ('120000000000001', 'New patients', '120000000000012', 'Giza 30-60', '120000000000103', 'Price list', 4050, 5),
+           ('120000000000002', 'Treatment plans', '120000000000013', 'Parents', '120000000000104', 'Family plan', 6000, 6),
+           ('120000000000002', 'Treatment plans', '120000000000013', 'Parents', '120000000000105', 'Payment plan', 3000, 3),
+           ('120000000000002', 'Treatment plans', '120000000000014', 'Adults', '120000000000106', 'Evening hours', 8000, 4),
+           ('120000000000003', 'Seasonal', '120000000000015', 'All Cairo', '120000000000107', '50% off checkup', 7000, 8),
+           ('120000000000003', 'Seasonal', '120000000000015', 'All Cairo', '120000000000108', 'Before and after', 2000, null))
+     a(c, cn, s, sn, id, n, sp, cv)
+  where not (a.id = '120000000000106' and d > 25)
+$f$;
+insert into fx select 'acc', id from public.ad_accounts where org_id = pg_temp.org() and meta_account_id = '000000000000019';
+insert into fx select 'run', public.ads_pull_start(pg_temp.v('acc'), 'first', date '2026-10-01', date '2026-10-31');
+select public.ads_pull_save(pg_temp.v('run'), pg_temp.sample(1, 31), '{120000000000106}', 3);
+
+-- The figures in the sheet's order: ads, flows_new, brought_back (amount, people), total (amount, people), ad spend,
+-- message µUSD, message cost, after spend.
+create function pg_temp.fig(e jsonb) returns text language sql as $$
+  select concat_ws(',', e #>> '{parts,ads,amount_minor}', e #>> '{parts,ads,people}',
+    e #>> '{parts,flows_new,amount_minor}', e #>> '{parts,flows_new,people}',
+    e #>> '{parts,brought_back,amount_minor}', e #>> '{parts,brought_back,people}',
+    e #>> '{total,amount_minor}', e #>> '{total,people}', coalesce(e ->> 'spend_ads_minor', 'n'),
+    e ->> 'message_usd_micro', coalesce(e ->> 'message_cost_minor', 'n'), coalesce(e ->> 'after_spend_minor', 'n')) $$;
+create function pg_temp.codes(e jsonb, p_part text) returns text language sql as $$
+  select coalesce(string_agg(substr(pe ->> 'code', 5), ',' order by pe ->> 'code'), '')
+    from jsonb_array_elements(e -> 'people') pe where (pe -> 'parts' ->> p_part)::bigint > 0 $$;
+-- A person's counted and uncounted money over the whole sample (09-01 → 11-25): kind:amount:part:source[:also].
+create function pg_temp.money(p_seed text, p_key text) returns text language sql as $$
+  select string_agg(g.kind || ':' || g.amount_minor || ':' || coalesce(g.part, '-') || ':' || coalesce(g.source_label, '-')
+                    || coalesce(':' || (select string_agg(a ->> 'name_en', '+') from jsonb_array_elements(g.also) a), ''),
+                    ' ' order by g.paid_at)
+    from public.growth_attributed_payments(pg_temp.org(), date '2026-09-01', date '2026-11-25') g
+   where g.contact_id = pg_temp.person(p_seed, p_key) $$;
+create temp table fx_e (k text primary key, j jsonb);
+grant all on fx_e to public;
+set local request.jwt.claims to '{"role":"service_role"}';
+insert into fx_e select 'oct', public.growth_earned(pg_temp.org(), date '2026-10-01', date '2026-10-31', null, true);
+insert into fx_e select 'nov', public.growth_earned(pg_temp.org(), date '2026-11-01', date '2026-11-25');
+insert into fx_e select 'since', public.growth_earned(pg_temp.org(), date '2026-09-01', date '2026-11-25');
+insert into fx_e select 'w1107', public.growth_earned(pg_temp.org(), date '2026-11-07', date '2026-11-13');
+insert into fx_e select 'w1031', public.growth_earned(pg_temp.org(), date '2026-10-31', date '2026-11-06');
+reset request.jwt.claims;
+
+select is(pg_temp.fig((select j from fx_e where k = 'oct')),
+  '2550000,18,50000,1,400000,3,3000000,22,1348550,6000000,30000,1621450',
+  '1.1 October equals the sheet: ads 25,500 (18), flows 500 (1), brought back 4,000 (3), 30,000 for 22 people; spend, message cost, after spend');
+select is(pg_temp.fig((select j from fx_e where k = 'nov')),
+  '0,0,100000,1,100000,1,200000,2,0,2000000,10000,190000',
+  '1.2 November to the 25th equals the sheet (the refund lowers brought back; last month''s rate for messages)');
+select is(pg_temp.fig((select j from fx_e where k = 'since')),
+  '2550000,18,150000,2,500000,3,3200000,23,1348550,8000000,40000,1811450',
+  '1.3 since the start (2026-09-01) equals the sheet; people are distinct over the whole range');
+select is(pg_temp.fig((select j from fx_e where k = 'w1107')),
+  '0,0,100000,1,150000,1,250000,2,0,2000000,10000,240000', '1.4 the week of 2026-11-07 equals the sheet');
+select is(pg_temp.fig((select j from fx_e where k = 'w1031')),
+  '0,0,0,0,-50000,0,-50000,0,37050,0,0,-87050',
+  '1.5 the week of 2026-10-31: only E09''s refund, a negative part with nobody behind it; October 31st''s spend');
+select is((select pg_temp.codes(j, 'ads') || ' | ' || pg_temp.codes(j, 'flows_new') || ' | ' || pg_temp.codes(j, 'brought_back')
+             from fx_e where k = 'oct'),
+  'P01,P02,P03,P06,P09,P10,P14,P16,P18,P19,P20,P24,P25,P27,P28,P29,P31,X01 | D01 | E01,E02,E09',
+  '1.6 October''s people behind each part are the sheet''s');
+select is(pg_temp.money('ad_sample', 'P02'),
+  'deposit:50000:ads:First visit offer:Sample 72-hour race payment:150000:ads:First visit offer:Sample 72-hour race',
+  '1.7 ad first, then a flow: ads, and the flow listed under "also", never added (US1-1)');
+select is(pg_temp.money('ad_sample', 'D01'), 'payment:50000:flows_new:Sample 72-hour race',
+  '1.8 a direct message won by the race flow: a new patient from a flow (US1-2)');
+select is(pg_temp.money('growth_sample', 'E02'),
+  'payment:120000:brought_back:Sample crown after root canal:Sample 6-month recall payment:150000:brought_back:Sample crown after root canal:Sample 6-month recall',
+  '1.9 two eligible runs: the latest entry wins, the other is "also"; an earlier visit makes it brought back (US1-3)');
+select is(pg_temp.money('growth_sample', 'E09'),
+  'payment:200000:brought_back:Sample crown after root canal refund:-50000:brought_back:Sample crown after root canal',
+  '1.10 a refund in a later month takes its payment''s part and lowers that month (US1-6, FR-013)');
+select is(concat_ws(' ', pg_temp.money('growth_sample', 'E08'), pg_temp.money('growth_sample', 'E10'),
+                    pg_temp.money('growth_sample', 'L02'), pg_temp.money('growth_sample', 'T01'),
+                    pg_temp.money('ad_sample', 'R01'), pg_temp.money('ad_sample', 'U01')),
+  'payment:40000:-:- payment:90000:-:- payment:60000:-:- payment:70000:-:- payment:100000:-:- payment:70000:-:-',
+  '1.11 never counted: reminders (care, booked before entry), 158 days after entry, booked before entering, the test number and test run, returning via ad, no touch and no flow');
+select is(pg_temp.money('ad_sample', 'X01'), 'payment:100000:ads:Other account offer',
+  '1.12 an ad not in the connected account is still an ad (its headline names it)');
+select is((select string_agg(e.k || ':' || (e.j #>> '{parts,ads,still_counting}') || '/' || (e.j #>> '{parts,flows_new,still_counting}'),
+                             ' ' order by e.k)
+             from fx_e e where e.k in ('oct', 'since')),
+  'oct:' || ((now() at time zone 'Africa/Cairo')::date < date '2026-12-30') || '/' || ((now() at time zone 'Africa/Cairo')::date < date '2027-01-29')
+  || ' since:' || ((now() at time zone 'Africa/Cairo')::date < date '2026-11-30') || '/' || ((now() at time zone 'Africa/Cairo')::date < date '2026-12-30'),
+  '1.13 "still counting": the ads part for 90 days after the period began, the flow parts for 120');
+
+set local role authenticated;
+select pg_temp.as_user('a1900000-0000-4000-8000-00000000000a');
+select is(pg_temp.fig(public.growth_earned(pg_temp.org(), date '2026-10-01', date '2026-10-31')),
+  pg_temp.fig((select j from fx_e where k = 'oct')), '1.14 the owner (reports.money_ads) gets the same October');
+select is(public.growth_earned(pg_temp.org(), date '2026-10-01', date '2026-10-31', gen_random_uuid()) #>> '{total,amount_minor}',
+  '0', '1.15 a branch with no money earns nothing (spend stays whole clinic)');
+select pg_temp.as_user('a1900000-0000-4000-8000-0000000000a1');
+select throws_ok($$select public.growth_earned(pg_temp.org(), date '2026-10-01', date '2026-10-31')$$,
+  'P0001', 'not_allowed', '1.16 a receptionist cannot call growth_earned');
+select pg_temp.as_user('a1900000-0000-4000-8000-0000000000a4');
+select throws_ok($$select public.growth_earned(pg_temp.org(), date '2026-10-01', date '2026-10-31')$$,
+  'P0001', 'not_allowed', '1.17 nor a branch manager with reports.growth (money is reports.money_ads only)');
+select throws_ok($$select count(*) from public.growth_attributed_payments(pg_temp.org(), date '2026-10-01', date '2026-10-31')$$,
+  '42501', null, '1.18 the attribution rows and the months'' preparation are server only');
+reset role;
+reset request.jwt.claims;
+
+-- The closed months (September, October; the clock is in November or later).
+insert into fx_e select 'prep1', to_jsonb(public.growth_prepare_months(pg_temp.org()));
+insert into fx_e select 'prep2', to_jsonb(public.growth_prepare_months(pg_temp.org()));
+select is((select string_agg(m.part || '=' || coalesce(m.amount_minor::text, 'n') || '/' || coalesce(m.people::text, '-'), ','
+                             order by m.part)
+             from public.growth_months m where m.org_id = pg_temp.org() and m.kind = 'earned' and m.month = '2026-10-01'),
+  'ads=2550000/18,brought_back=400000/3,flows_new=50000/1,spend_ads=1348550/-,spend_messages=30000/-',
+  '1.19 October''s prepared month equals growth_earned for October');
+select is((select (select count(*) from public.growth_months m where m.org_id = pg_temp.org() and m.kind = 'earned'
+                     and m.month = '2026-09-01' and coalesce(m.amount_minor, 0) = 0)
+                  || '/' || (select count(*) from jsonb_object_keys((select details -> 'by_person' from public.growth_months
+                     where org_id = pg_temp.org() and month = '2026-10-01' and kind = 'earned' and part = 'ads')))
+                  || '/' || (select (months_prepared_at is not null)::text from public.growth_settings where org_id = pg_temp.org())),
+  '5/19/true', '1.20 September is prepared at zero; each part keeps every counted person''s net (P22, refunded in full, at 0) for since the start on a PC; prepared on');
+select is((select j::text from fx_e where k = 'prep2'), '0', '1.21 a second preparation the same day writes nothing');
+
+-- SC-003 property check: 1,000 money rows (850 deposits, 150 refunds of them) in 2027 over 150 generated people with
+-- random mixes of first touches (ad, boosted post, direct, none), earlier visits, 0-2 runs of the four sample flows
+-- (reached or not, test runs), bookings, and four test numbers.
+update public.messaging_settings set test_numbers = test_numbers || ',+2010000195025,+2010000195050,+2010000195075,+2010000195100'
+ where org_id = pg_temp.org();
+do $prop$
+declare
+  v_org uuid := pg_temp.org();
+  v_branch uuid;
+  v_owner uuid;
+  v_cash uuid;
+  v_doctor uuid := public._uuid_v5(pg_temp.org()::text || 'ad_sample|doctor');
+  v_c uuid;
+  v_t timestamptz;
+  f record;
+  i integer;
+  j integer;
+begin
+  perform setseed(0.19);
+  select b.id into v_branch from public.branches b where b.org_id = v_org order by b.created_at limit 1;
+  select m.id into v_owner from public.members m join public.roles r on r.id = m.role_id
+   where m.org_id = v_org and r.key = 'owner' order by m.created_at limit 1;
+  select pm.id into v_cash from public.payment_methods pm where pm.org_id = v_org and pm.code = 'cash';
+  for i in 1..150 loop
+    v_c := public._uuid_v5(v_org::text || 'prop|' || i);
+    insert into public.contacts (id, org_id, code, full_name, phone_e164, source, lifecycle, created_at, first_branch_id)
+    values (v_c, v_org, 'PRP-' || i, 'Property person ' || i, '+2010000195' || lpad(i::text, 3, '0'), 'whatsapp', 'lead',
+            timestamptz '2026-12-01 10:00+00', v_branch);
+    if random() < 0.3 then
+      insert into public.visits (id, org_id, contact_id, branch_id, doctor_id, visited_at, created_at)
+      values (gen_random_uuid(), v_org, v_c, v_branch, v_doctor, timestamptz '2026-12-15 10:00+00', timestamptz '2026-12-15 10:00+00');
+    end if;
+    if random() < 0.7 then
+      v_t := timestamptz '2027-01-01 10:00+00' + make_interval(days => floor(random() * 180)::int);
+      insert into public.ad_touches (id, org_id, contact_id, channel, ad_id, source_type, headline, touched_at, created_at)
+      values (public._uuid_v5(v_org::text || 'prop|touch|' || i), v_org, v_c, 'whatsapp',
+              case when random() < 0.7 then '1200000000001' || lpad((1 + floor(random() * 8))::int::text, 2, '0') end,
+              case when random() < 0.1 then 'post' else 'ad' end, 'Property headline', v_t, v_t);
+      update public.ad_touches set source_type = null where id = public._uuid_v5(v_org::text || 'prop|touch|' || i) and ad_id is null;
+      update public.contacts set first_touch_id = public._uuid_v5(v_org::text || 'prop|touch|' || i) where id = v_c;
+    end if;
+    for j in 1..floor(random() * 3)::int loop
+      select fl.* into f from public.flows fl where fl.org_id = v_org and fl.key like 'sample\_%'
+       order by fl.key offset floor(random() * 4)::int limit 1;
+      v_t := timestamptz '2027-01-01 09:00+00' + make_interval(days => floor(random() * 240)::int);
+      insert into public.flow_runs (id, org_id, flow_id, version_id, contact_id, status, kind, priority, is_test, entered_at,
+                                    ended_at, end_reason, entered_by, reached_at, report_group, created_at)
+      values (gen_random_uuid(), v_org, f.id, f.current_version_id, v_c, 'ended', f.kind, f.priority, random() < 0.1, v_t,
+              v_t + interval '3 days', 'ended', 'rule', case when random() < 0.8 then v_t + interval '1 minute' end,
+              (array['new_leads', 'bring_back', 'next_treatment', 'care'])[1 + floor(random() * 4)::int], v_t);
+    end loop;
+    for j in 1..floor(random() * 3)::int loop
+      v_t := timestamptz '2027-01-01 11:00+00' + make_interval(days => floor(random() * 300)::int);
+      insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, starts, ends, status,
+                                       booking_mode, created_at)
+      values (gen_random_uuid(), v_org, v_branch, v_doctor, v_c, 'new', 'whatsapp', (v_t + interval '3 days')::date,
+              '10:00', '10:15', 'booked', 'fixed_time', v_t);
+    end loop;
+  end loop;
+  for i in 1..850 loop
+    v_t := timestamptz '2027-01-02 12:00+00' + make_interval(days => floor(random() * 330)::int);
+    insert into public.payments (id, org_id, receipt_no, group_id, kind, contact_id, branch_id, payment_method_id,
+                                 amount_minor, currency, received_by, paid_at, created_at)
+    values (public._uuid_v5(v_org::text || 'prop|pay|' || i), v_org, 'PRP-Z-R' || lpad(i::text, 6, '0'), gen_random_uuid(),
+            'deposit', public._uuid_v5(v_org::text || 'prop|' || (1 + floor(random() * 150))::int), v_branch, v_cash,
+            1000 + floor(random() * 99000)::int, 'EGP', v_owner, v_t, v_t);
+  end loop;
+  for i in 1..150 loop
+    insert into public.payments (id, org_id, receipt_no, group_id, kind, contact_id, branch_id, reverses_payment_id,
+                                 amount_minor, currency, reason_code, received_by, paid_at, created_at)
+    select gen_random_uuid(), v_org, 'PRP-Z-R' || lpad((1000 + i)::text, 6, '0'), gen_random_uuid(), 'refund', p.contact_id,
+           v_branch, p.id, -(1 + floor(random() * p.amount_minor)::bigint), 'EGP', 'other', v_owner,
+           least(p.paid_at + make_interval(days => floor(random() * 30)::int), timestamptz '2027-12-30 12:00+00'),
+           least(p.paid_at + make_interval(days => floor(random() * 30)::int), timestamptz '2027-12-30 12:00+00')
+      from public.payments p where p.id = public._uuid_v5(v_org::text || 'prop|pay|' || (i * 5));
+  end loop;
+end
+$prop$;
+create temp table prop as select * from public.growth_attributed_payments(pg_temp.org(), date '2027-01-01', date '2027-12-31');
+select is((select count(*) || '/' || count(distinct payment_id) || '/' || count(distinct part) from prop), '1000/1000/3',
+  '1.22 SC-003: each of the 1,000 money rows is attributed exactly once, over all three parts');
+select ok((select coalesce(sum(amount_minor) filter (where part is not null), 0) <= sum(amount_minor)
+                  and coalesce(sum(amount_minor) filter (where part is not null), 0)
+                      = (public._growth_earned(pg_temp.org(), date '2027-01-01', date '2027-12-31') #>> '{total,amount_minor}')::bigint
+             from prop),
+  '1.23 SC-003: the parts never exceed the money taken, and the total is exactly the counted rows');
+select ok(not exists (select 1 from prop r join public.payments x on x.id = r.payment_id join prop b on b.payment_id = x.reverses_payment_id
+                       where r.kind = 'refund' and r.part is distinct from b.part),
+  '1.24 SC-003: every refund takes its payment''s part');
+select ok(not exists (select 1 from prop g join public.contacts c on c.id = g.contact_id
+                       where g.part is not null and regexp_replace(c.phone_e164, '[^0-9]', '', 'g')
+                             in ('2010000195025', '2010000195050', '2010000195075', '2010000195100'))
+          and not exists (select 1 from prop g join public.flow_runs r on r.id = g.source_id
+                           where g.source_kind = 'run' and (r.is_test or r.reached_at is null or r.report_group = 'care')),
+  '1.25 SC-003: test numbers, test runs, unreached runs and care flows never count');
 
 select * from finish();
 rollback;

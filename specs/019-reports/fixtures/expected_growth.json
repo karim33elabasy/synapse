@@ -223,11 +223,11 @@
     "amount_minor": -50000,
     "people": 0
    },
-   "spend_ads_minor": 0,
+   "spend_ads_minor": 37050,
    "message_usd_micro": 0,
    "message_cost_minor": 0,
    "message_rate": "last_month",
-   "after_spend_minor": -50000
+   "after_spend_minor": -87050
   }
  },
  "attribution_cases": [
@@ -726,7 +726,8 @@
   "Loss table as of 2026-11-25: P05, P07 price; P08 later; P11 has only the old free text (other_written); went quiet = no booking and no message for more than 30 days (touched before 10-26): P15, P21, P23, X02, D02. P13, P17, P30, P32 are still recent.",
   "Flows: money after the flow is 017's paid_minor (every payment, deposit and refund within 120 days of entry, stored on the entry day): F2 350,000 includes E02's November 1,500 (entry 10-02); F3 420,000 = E02 2,700 + E09 2,000 - 500. Booked / arrived after = runs entered in October with a booking created / an arrival within 120 days after entry (F4: E08 booked before entering, arrived after).",
   "Message warnings (>= 40 sent): F1 read 80 % and replied 2.5 % -> \"read but not answered\"; F2 stopped 8 % -> \"many people stop\". F3 (12) and F4 (20) are under 40 sent.",
-  "Pending money's debts part is the Debts report's own total for the sample (refunds of P01, P22 and E09 leave invoice balances); it is compared with that report in T020/T023, not re-worked here."
+  "Pending money's debts part is the Debts report's own total for the sample (refunds of P01, P22 and E09 leave invoice balances); it is compared with that report in T020/T023, not re-worked here.",
+  "Week of 2026-10-31 (corrected by T015): it holds October 31st's ad spend, 370.50 (A1 100, A2 50, A3 40.50, A4 60, A5 30, A7 70, A8 20; A6 stopped after the 25th), so after spend is -870.50, not -500."
  ],
  "checks": [
   {
@@ -826,7 +827,8 @@
     "total": -50000,
     "people": 0,
     "message_cost": 0,
-    "after": -50000
+    "after": -87050,
+    "spend_ads": 37050
    },
    "script": {
     "ads": 0,
@@ -835,9 +837,11 @@
     "total": -50000,
     "people": 0,
     "message_cost": 0,
-    "after": -50000
+    "after": -87050,
+    "spend_ads": 37050
    },
-   "equal": true
+   "equal": true,
+   "corrected": "2026-11-25 (T015): the sheet first said spend 0 / after -50,000; the sample's spend includes 2026-10-31 (seven ads, 370.50), so after spend is -870.50. Found by growth_earned against the sheet."
   },
   {
    "figure": "tiles october",
