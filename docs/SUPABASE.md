@@ -700,6 +700,7 @@ results so everything rolls back.
 | 2026-11-25 | 019 | Dashboard and funnel (US2, US3): M4 `20270105100300_growth_report` **applied** on dev (`growth_report`; additive, no drop/delete; applied text md5 = the file); `growth_report(org, from, to, branch, sections, source, campaign)` with the `dashboard`, `funnel`, `flows`, `messages` sections and `growth_prepare_months` replaced to write the `counts` months; pgTAP `019_growth` group 2 (27 checks; 92 in the file) run on dev in two rolled-back runs, every figure equal to the sheet (see "Slice 019 — US2, US3"); whole-file run and 017/018 regressions left for the main session |
 | 2026-11-25 | 019 | Flows page and alerts (US4, US5): M5 `20270105100400_growth_quality`, M6 `20270105100500_growth_checks` and M7 `20270105100600_growth_jobs` **applied** on dev (`growth_quality`, `growth_checks`, `growth_jobs`; additive, no drop/delete); M7b `20270105100610_growth_nightly` (growth_nightly patch with the life rules: has deletes) written, **not applied**; `_shared/wa_health.ts`, `platform-admin` `wa_health` and `wa-send` `refresh_health` through it written, **not deployed**; pgTAP `019_growth` group 3 (30 checks) and 2.28 written (plan 123), **not run on dev** (the dry run timed out on a confirmation). Details in "Slice 019 — US4, US5" at the end of this file |
 | 2026-11-25 | 019 | Suggestions and weekly reports (US6, US7): M8 `20270105100700_growth_suggestions` and M9 `20270105100800_growth_weekly` **applied** on dev (`growth_suggestions`, `growth_weekly`; additive, nothing removed; applied text md5 = the files); pgTAP `019_growth` 3.31–3.66 and 4.1–4.18 written (plan 178), **not run on dev** (the rolled-back run timed out on a confirmation caused by a test-only delete, since removed). Details in "Slice 019 — US6, US7" at the end of this file |
+| 2026-11-25 | 019 | Slice 019 complete (US8, polish): whole-file pgTAP `019_growth` **178/178** on dev (one rolled-back run); it found a product bug fixed forward by M9b `20270105100810_growth_weekly_cron` (**applied**, `growth_weekly_cron`): the weekly report failed from the nightly job for clinics with an ad account; M10 `20270105100900_growth_console` **applied** (`growth_console`); `platform-admin` `growth_status` / `growth_set` / `growth_prepare` written, **not deployed**; console Growth card and clinic › Growth tab. Details in "Slice 019 complete" at the end of this file |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2706,3 +2707,49 @@ dashboard ≈ 1.2 s, card ≈ 1.2 s, funnel ≈ 0.3 s); `growth_screen_test.dart
   `recall_not_booked:5:605000`, the sheet's `suggestions_2026_11_25`; call tasks once per person),
   `growth_suggestions_test.dart` (rules, dashboard list, weekly report).
 
+### Slice 019 complete: what is on dev, what waits, and the owner's steps (T041–T047, 2026-11-25)
+
+**On dev (project `cusbnavrvygblecvqlcj`), all applied:** M1 `growth_tables`, M2 `growth_marks`, the audit check
+rebuild `growth_audit_actions`, M3 `growth_earned`, M3b `growth_earned_speed`, M4 `growth_report`, M5
+`growth_quality`, M6 `growth_checks`, M7 `growth_jobs`, M7b `growth_nightly` (its life rules are the existing nightly
+deletes; the owner's decision of 2026-11-25 keeps them as they are and adds no new automatic delete; `ai_calls` has
+none), M8 `growth_suggestions`, M9 `growth_weekly`, **M9b `growth_weekly_cron`**, **M10 `growth_console`**.
+
+**M9b `20270105100810_growth_weekly_cron` (fix found by the whole-file pgTAP run).** `growth_weekly_prepare` asks
+`_growth_report` for the week's dashboard with money; its ROAS comes from 018's `ads_report`, which accepts
+`reports.money_ads`, a platform admin or the service role. `growth_daily` runs from `growth_tick` (pg_cron) as the
+database with no request claims, so for every clinic with a connected ad account `ads_report` refused, `growth_daily`
+caught the error (`growth_error` in `platform_audit`) and **no weekly report was ever written**. The function is server
+only, so it now names the service role for that one call when no request is present and puts the claims back.
+`create or replace` of one function; the deployed M9 text was checked equal to the file (md5) first.
+
+**M10 `20270105100900_growth_console` (US8, FR-045, FR-046).** Platform admins and the service role only
+(`_growth_console_ok()`), revoked from public and anon:
+
+| Function | Gives / does |
+|---|---|
+| `platform_growth_list()` | per clinic with a `growth_settings` row: name, currency, `earned_month` ("earned you" from the first of the clinic's month to today, whole clinic, parts, still counting; `_growth_month_earned`, null if it cannot be worked out), `open_alerts` by kind (`weekly_ready` left out), `last_weekly`, start date, week start, last daily run, the `growth` switch |
+| `platform_growth_clinic(org)` | settings (start date, who set it and when, week start, last daily run, months prepared), `thresholds` (every known key: default, the clinic's value, effective), `earned_month`, `months` (13 months), `alerts` (open, or of the last 30 days), `weekly` (last 12: state, earned, late entries) |
+| `platform_growth_set(org, changes)` | `start_date` (date or null, 2020-01-01 to tomorrow; **reason required** when it changes; `start_set_by` / `start_set_at`; `months_prepared_at` cleared so the next daily run prepares the months again), `week_start` (1–7, ISO), `thresholds` (`{key: number | null}`: known keys only, whole numbers 0–100000, `*_pct` 0–100; null resets to the default); one `platform_audit` row per kind (`growth_start_set`, `growth_week_set`, `growth_thresholds_set`) with old, new and the reason; `invalid_value` otherwise |
+| `platform_growth_prepare(org)` | `growth_daily(org, force)` now; `platform_audit` `growth_prepare_now` with the answer |
+
+**`platform-admin` actions (written, not deployed):** `growth_status` (`org_id` → `platform_growth_clinic`, else
+`platform_growth_list`), `growth_set` (`org_id`, `changes`), `growth_prepare` (`org_id`); they run as the caller.
+`invalid_input` is now passed through as a known code. **Console** (`admin/index.html`, `node --check` clean):
+Overview › **Growth** card and clinic › **Growth** tab (start date with a reason, week start, thresholds with
+Change / Reset, prepared months, alerts of 30 days, weekly reports, **Prepare now**).
+
+**Tests.** `019_growth.test.sql` **178/178** on dev in one rolled-back run (2026-11-25). Test-only fixes from the
+whole-file run: the suggestion's people are read as the server before acting as the owner (3.43), the sample service
+has its service type and duration, invoice and receipt numbers in the clinic's pattern, 4.15 compares `f,t,f,t`.
+`017_engine` and `018_ads` were run again after M9b/M10 (see the session report in `specs/019-reports/tasks.md` T047).
+
+**Advisors (T045).** Security: no new WARN from 019 objects beyond the designed ones (`growth_earned`,
+`growth_report`, `growth_suggestions`, `platform_growth_*` are executable by `authenticated` and check the permission
+or the platform admin inside, as 018's `ads_report` / `platform_*`); `wa_quality_readings` "RLS enabled, no policy"
+(INFO) is by design (server only); nothing is executable by `anon`. Performance: INFO only (unused indexes on new
+tables; no unindexed foreign key on a 019 table).
+
+**Owner steps.** Deploy `platform-admin` (the `wa_health` entry and the `growth_*` actions) and `wa-send`
+(`refresh_health`), and the sync streams; the signed-in visibility walk Q25; the quickstart walk Q1–Q26 with Karim or
+Sherif on the sample clinic; the doctor feedback round (B5, SC-010) in `specs/019-reports/feedback.md`.

@@ -156,3 +156,16 @@ One line each: the idea, where it came from, and the slice or release it might j
 - A sample tracking day for quickstart Q20: the sample seed (`supabase/seed/ad_sample/sample_people.sql`) has no
   day where most new WhatsApp people lack an ad id, so `ads_tracking_broken` cannot be seen on the sample without
   adding two direct messages by hand; add such a day (31 October) to the seed and its expected sheet.
+
+## From slice 019 (growth reports)
+
+- The plan's "later" list (specs/019 plan §12): more suggestion rules, per-doctor and per-branch growth pages, a
+  comparison between clinics for the Synapse team.
+- WhatsApp quality from Meta's `phone_number_quality_update` webhook: today the number is read once a day
+  (`platform-admin` `wa_health`); webhook readings would add the changes between two daily reads.
+- Tighten 017's cost columns (owner decision 20): flow message cost is in µUSD from the price table; once Meta's
+  pricing analytics reconcile per message, store the billed cost.
+- Export or print of the Growth screens, if owner decision 12 changes (today nothing about Growth leaves the app).
+- Causal measures (holdout groups) instead of "earned you" attribution rules.
+- A phone push for the weekly report and alerts (today an in-app notice only).
+

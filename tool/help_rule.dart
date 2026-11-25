@@ -43,6 +43,10 @@ const List<String> helpRulePaths = <String>[
   'lib/features/ad_cash/presentation/',
   'lib/features/settings/presentation/ads_settings_screen.dart',
   'lib/features/settings/presentation/widgets/ads_settings_view.dart',
+  // Spec 019: the Growth screens (earned you, dashboard, funnel with the lost-reason list, flows and messages,
+  // alerts, suggestions, weekly reports); the lost-reason picker of the journey dialog and the flow's report group
+  // are in folders already listed (patients' journeys_section, automation/).
+  'lib/features/growth/presentation/',
 ];
 
 /// True when [path] (with '/' separators) is one of the daily screens.

@@ -2504,6 +2504,8 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 under `growth` (every figure and tile has its explanation under `*_help`) and `permissions.reports.growth`. "Synapse
 earned you", spend and weekly reports are shown only to the clinic owner and the Synapse team. The wording never says
 "caused by" (FR-015).
+The console's Growth card and clinic › Growth tab (start date with a reason, week start, thresholds, Prepare now)
+are English only, for the Synapse team; they add no app wording.
 
 | English | ar-EG | ar-SA | ar |
 | --- | --- | --- | --- |
