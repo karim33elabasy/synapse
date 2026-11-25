@@ -143,8 +143,8 @@ html[lang=ar] .dname{line-height:1.3}
 .bh h3{margin:0;font-family:var(--f-display);font-weight:var(--h-weight);font-size:clamp(20px,2.2vw,26px);letter-spacing:var(--h-tracking);line-height:1.25}
 .bh p{margin:0 auto 0 0;font-size:13px;color:var(--muted)}
 html[dir=ltr] .bh p{margin:0 0 0 auto}
-.g2{display:grid;gap:16px}
-.g3{display:grid;gap:16px}
+.g2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.g3{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:860px){.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}}
 .card{background:var(--card-bg);border:var(--bw) solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh1);backdrop-filter:var(--card-blur);-webkit-backdrop-filter:var(--card-blur);padding:20px;min-width:0}
 .card h4{margin:0 0 8px;font-size:15px;font-weight:600;font-family:var(--f-body)}
@@ -161,12 +161,12 @@ html[dir=ltr] .bh p{margin:0 0 0 auto}
 .shift b{font-family:var(--f-mono);font-weight:500;color:var(--text);font-size:12.5px}
 
 /* colour */
-.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-bottom:18px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-bottom:18px}
 .swatch{border-radius:var(--r-md);overflow:hidden;border:var(--bw) solid var(--border);background:var(--surface);font-size:12px}
 .swatch i{display:block;height:54px}
 .swatch div{padding:7px 9px}
 .swatch b{display:block;font-weight:600;font-size:12px}
-.swatch code{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.swatch code{font-family:var(--f-mono);font-size:11px;color:var(--muted);direction:ltr;text-align:start;unicode-bidi:isolate}
 .ttable-wrap{overflow-x:auto;border:var(--bw) solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
 table.tt{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
 table.tt th{position:sticky;top:0;text-align:start;font-weight:600;color:var(--muted);background:var(--sunken);padding:8px 12px;border-bottom:var(--bw) solid var(--border);font-size:11.5px}
@@ -253,8 +253,8 @@ html[dir=rtl] svg.i.flip{transform:scaleX(-1)}
 /* ============================================================
    COMPONENTS (shared markup; each direction re-skins via tokens)
    ============================================================ */
-.cgrid{display:grid;gap:16px}
-@media (min-width:900px){.cgrid{grid-template-columns:repeat(12,1fr)}.c6{grid-column:span 6}.c4{grid-column:span 4}.c8{grid-column:span 8}.c12{grid-column:span 12}.c5{grid-column:span 5}.c7{grid-column:span 7}}
+.cgrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.cgrid{grid-template-columns:repeat(12,minmax(0,1fr))}.c6{grid-column:span 6}.c4{grid-column:span 4}.c8{grid-column:span 8}.c12{grid-column:span 12}.c5{grid-column:span 5}.c7{grid-column:span 7}}
 .ctitle{font-size:11.5px;font-weight:600;color:var(--muted);margin:0 0 12px;display:flex;justify-content:space-between;gap:8px}
 .ctitle code{font-family:var(--f-mono);font-weight:400}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -288,7 +288,7 @@ html[data-theme=dark] .btn.dan{color:#1A0A0A}
 .inp:focus{outline:none;border-color:var(--primary);box-shadow:var(--ring-input,0 0 0 3px var(--primary-soft))}
 .inp.err{border-color:var(--danger)}
 .inp.err:focus{box-shadow:0 0 0 3px var(--danger-soft)}
-select.inp{appearance:none;-webkit-appearance:none;padding-inline-end:34px;background-image:linear-gradient(45deg,transparent 50%,var(--text-2) 50%),linear-gradient(135deg,var(--text-2) 50%,transparent 50%);background-size:5px 5px,5px 5px;background-repeat:no-repeat;background-position:left 16px center,left 11px center}
+select.inp{appearance:none;-webkit-appearance:none;padding-inline-end:34px;background-image:linear-gradient(45deg,transparent 50%,var(--text-2) 50%),linear-gradient(135deg,var(--text-2) 50%,transparent 50%);background-size:5px 5px,5px 5px;background-repeat:no-repeat;background-position:left 11px center,left 16px center}
 html[dir=ltr] select.inp{background-position:right 11px center,right 16px center}
 .help{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .help.err{color:var(--danger)}
@@ -360,7 +360,7 @@ table.dt tfoot td{font-weight:600;background:var(--sunken);border-top:var(--bw) 
 .kpi .ks{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .delta{display:inline-flex;align-items:center;gap:2px;font-family:var(--f-num);font-size:11.5px;font-weight:600;padding:2px 6px;border-radius:var(--r-chip);direction:ltr;font-variant-numeric:tabular-nums}
 .delta.up{color:var(--success);background:var(--success-soft)}
-.delta.dn{color:var(--danger);background:var(--danger-soft)}
+.delta.down{color:var(--danger);background:var(--danger-soft)}
 .delta.fl{color:var(--text-2);background:var(--sunken)}
 .spark{height:28px;width:100%;margin-top:4px}
 .spark path{fill:none;stroke:var(--c1);stroke-width:1.6}
@@ -438,10 +438,11 @@ html[data-theme=dark] .strip{color:#1A0A0A}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
 .tbar{height:58px;flex:none;display:flex;align-items:center;gap:12px;padding-inline:24px;border-bottom:var(--bw) solid var(--border);background:var(--tbar-bg,var(--surface));backdrop-filter:var(--card-blur)}
 .tbar .srch{width:380px}
-.tbar .srch .inp{height:36px;background:var(--sunken);border-color:transparent}
+.tbar .srch .inp{padding-inline-end:64px;height:36px;background:var(--sunken);border-color:transparent}
 .sync{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2)}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px var(--success-soft)}
 .tbar .branch{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:6px 10px;border-radius:var(--r-sm);border:var(--bw) solid var(--border)}
+.content>*{flex-shrink:0}
 .content{flex:1;overflow:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:16px;min-height:0}
 .phead{display:flex;align-items:center;gap:12px}
 .phead h1{margin:0;font-family:var(--f-display);font-weight:var(--h-weight);font-size:24px;letter-spacing:var(--h-tracking)}
@@ -485,8 +486,8 @@ html[dir=rtl] .dn.urgent{background:linear-gradient(270deg,var(--warning-soft),t
 .ticket:first-of-type{border-top:0}
 .ticket .tn{font-family:var(--f-num);font-weight:700;font-size:17px;text-align:center;color:var(--text);padding:4px 0;border-radius:var(--r-sm);background:var(--sunken)}
 .ticket.now .tn{background:var(--primary);color:var(--on-primary)}
-.ticket b{font-size:13.5px;display:block}
-.ticket span{font-size:12px;color:var(--muted)}
+.ticket>div>b{font-size:13.5px;display:block}
+.ticket>div>span{font-size:12px;color:var(--muted)}
 .cashbig{font-family:var(--f-kpi,var(--f-display));font-size:34px;font-weight:var(--kpi-w,600);letter-spacing:-.01em;line-height:1.1}
 .cashbig small{font-size:14px;color:var(--muted);font-weight:500}
 .arr{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--border);font-size:13px}
@@ -542,9 +543,9 @@ html[dir=rtl] .dn.urgent{background:linear-gradient(270deg,var(--warning-soft),t
 .rating dt{color:var(--muted)}
 .rating dd{margin:0;color:var(--text)}
 /* growth */
-.earned{padding:18px 20px;display:grid;grid-template-columns:1.25fr 1fr;gap:20px;overflow:hidden}
+.earned{padding:14px 20px;display:grid;grid-template-columns:1.25fr 1fr;gap:20px;overflow:hidden}
 .earned .eh{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text-2)}
-.earned .big{font-family:var(--f-kpi,var(--f-display));font-size:44px;font-weight:var(--kpi-w,600);letter-spacing:-.02em;line-height:1.1;margin:6px 0 2px}
+.earned .big{font-family:var(--f-kpi,var(--f-display));font-size:40px;font-weight:var(--kpi-w,600);letter-spacing:-.02em;line-height:1.1;margin:6px 0 2px}
 .earned .big small{font-size:16px;color:var(--muted);font-weight:500}
 .parts{display:flex;height:10px;border-radius:10px;overflow:hidden;gap:2px;margin:12px 0 8px}
 .parts i:nth-child(1){background:var(--c1)}.parts i:nth-child(2){background:var(--c2)}.parts i:nth-child(3){background:var(--c3)}
@@ -556,11 +557,11 @@ html[dir=rtl] .dn.urgent{background:linear-gradient(270deg,var(--warning-soft),t
 .earned .side .r span{color:var(--muted)}
 .earned .note{font-size:12px;color:var(--muted);line-height:1.6}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.tiles .kpi{padding:12px 14px}
-.tiles .kpi .kv{font-size:22px}
-.funnel{display:grid;gap:7px}
+.tiles .kpi{padding:9px 12px;gap:2px}
+.tiles .kpi .kv{font-size:21px}
+.funnel{display:grid;gap:5px}
 .fs{display:grid;grid-template-columns:110px 1fr 92px;gap:10px;align-items:center;font-size:12.5px}
-.fs .fb{height:24px;border-radius:var(--r-xs);background:var(--sunken);overflow:hidden;position:relative}
+.fs .fb{height:21px;border-radius:var(--r-xs);background:var(--sunken);overflow:hidden;position:relative}
 .fs .fb i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:var(--r-xs);background:var(--fbar,var(--c1))}
 .fs .fb b{position:absolute;inset-block:0;inset-inline-start:8px;display:flex;align-items:center;font:600 12px var(--f-num);color:var(--fbar-fg,var(--on-primary))}
 .fs .fp{font-family:var(--f-num);color:var(--muted);text-align:end;font-size:12px}
@@ -7149,7 +7150,7 @@ const DIRS = [
   line: ['عاجي دافي وحبر غامق، لمسات ذهبي شمبانيا رفيعة جداً، وعناوين Serif (Fraunces / Markazi Text). إحساس فندق خمس نجوم أو عيادة خاصة في التجمع أو الرياض.',
          'Warm ivory and deep ink, very thin champagne-gold hairlines, and serif headings (Fraunces / Markazi Text). Feels like a five-star hotel or a private clinic in New Cairo or Riyadh.'],
   kw: [['دافي', 'Warm'], ['راقي', 'Refined'], ['Serif', 'Serif'], ['ذهبي', 'Champagne'], ['هادي', 'Hushed']],
-  suits: ['عيادات VIP والتجميل والأسنان الراقية (من غير ما يبقى خاص بالأسنان)، والسوق الخليجي. ممتاز لكروت المدير والتقارير الأسبوعية.', 'VIP, aesthetic and premium practices, and the Gulf market. Excellent for the owner\'s cards and weekly reports.'],
+  suits: ['عيادات VIP والتجميل والعيادات الخاصة الراقية، والسوق الخليجي. ممتاز لكروت المدير والتقارير الأسبوعية.', 'VIP, aesthetic and premium practices, and the Gulf market. Excellent for the owner\'s cards and weekly reports.'],
   pros: [['أكتر اتجاه "فاخر" وله شخصية', 'The most "luxury" and characterful'], ['دافي ومريح، مش بارد', 'Warm and comforting, not cold'], ['يفرّق Synapse تماماً عن المنافسين', 'Sets Synapse fully apart from competitors']],
   cons: [['الـ Serif في البيانات الكثيفة أصعب؛ لازم يفضل للعناوين بس', 'Serif in dense data is harder; headings only'], ['الذهبي سهل يبقى "مبالغ" لو اتستخدم كتير', 'Gold easily turns gaudy if overused'], ['Tajawal في المقاسات الصغيرة أخف من Plex', 'Tajawal is lighter than Plex at small sizes']],
   shift: [
@@ -7385,7 +7386,7 @@ function screenDesk(d) {
 function tchip(k, small) { const t = TEMPS.find((x) => x[0] === k); return `<span class="chip ${t[1]}">${I(t[2])}${P(t[3])}</span>`; }
 
 function screenInbox(d) {
-  const conv = (av, avc, ar, en, ma, me, tm, temp, unr, sel, extra = '') => `<div class="conv${sel ? ' sel' : ''}"><span class="av ${avc}">${av}</span><div style="min-width:0"><div class="cn">${T(ar, en)}<span class="tm">${tm}</span></div><div class="cm">${T(ma, me)}</div><div class="cr2">${tchip(temp)}${extra}</div></div>${unr ? `<span class="unr">${unr}</span>` : ''}</div>`;
+  const conv = (av, avc, ar, en, ma, me, tm, temp, unr, sel, extra = '') => `<div class="conv${sel ? ' sel' : ''}"><span class="av ${avc}">${av === '#' ? '#' : T(av, en[0])}</span><div style="min-width:0"><div class="cn">${T(ar, en)}<span class="tm">${tm}</span></div><div class="cm">${T(ma, me)}</div><div class="cr2">${tchip(temp)}${extra}</div></div>${unr ? `<span class="unr">${unr}</span>` : ''}</div>`;
   return `<div class="app">${rail('inbox')}<div class="main">${tbar()}<div class="ibx">
   <div class="clist"><div class="ch"><div class="tabs" role="tablist"><button class="tab" aria-selected="false" tabindex="-1">${T('الكل', 'All')}</button><button class="tab" aria-selected="false" tabindex="-1">${T('بتوعي', 'Mine')}</button><button class="tab" aria-selected="true" tabindex="-1">${T('مستنيين رد', 'Waiting')}<span class="cnt">4</span></button></div>
    <div class="inp-ic">${I('search')}<input class="inp" style="height:34px" placeholder="اسم، رقم أو كلمة" data-ph-en="Name, number or word" tabindex="-1"></div></div>
@@ -7397,7 +7398,7 @@ function screenInbox(d) {
    ${conv('ه', 'a5', 'هدى منصور', 'Hoda Mansour', '↩ رسالتنا ما بتوصلش', '↩ Our message does not arrive', N('18/11'), 'cant', 0, false)}
    ${conv('ك', '', 'كريم عادل', 'Karim Adel', 'شكراً، مش محتاج دلوقتي', 'Thanks, not now', N('17/11'), 'not', 0, false)}
    </div></div>
-  <div class="thread"><div class="thead"><span class="av">س</span><div class="tt2">${T('سارة إبراهيم', 'Sara Ibrahim', 'b')}<span>${N('0100 123 4567')} · ${T('جت من إعلان «عرض أول كشف»', 'From the ad "First visit offer"')}</span></div><span class="sp"></span>${tchip('ready')}<button class="btn sec sm" tabindex="-1">${I('calendar')}${T('احجزي', 'Book')}<span class="k">F3</span></button></div>
+  <div class="thread"><div class="thead"><span class="av">س</span><div class="tt2">${T('سارة إبراهيم', 'Sara Ibrahim', 'b')}<span>${N('0100 123 4567')} · ${T('من إعلان', 'From an ad')}</span></div><span class="sp"></span>${tchip('ready')}<button class="btn sec sm" tabindex="-1">${I('calendar')}${T('احجزي', 'Book')}<span class="k">F3</span></button></div>
    <div class="winbar">${I('clock')}${T('تقدري تردي عادي لمدة <b>5h 12m</b> · الرسايل ببلاش لمدة <b>2d 4h</b>', 'You can reply freely for <b>5h 12m</b> · messages are free for <b>2d 4h</b>')}</div>
    <div class="msgs"><span class="day">${T('النهارده', 'Today')}</span>
     <div class="bub in">${T('مساء الخير، شفت إعلان الكشف. ممكن أعرف التفاصيل؟', 'Good evening, I saw the check-up ad. Can I know the details?')}<div class="bm">${N('12:20')}</div></div>
@@ -7439,12 +7440,12 @@ function screenGrowth(d) {
    <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
     ${tile('ليدز', 'Leads', N('37'), '▲ 12%', 'up', '24 من إعلانات', '24 from ads')}
     ${tile('حجوزات', 'Bookings', N('21'), '▲ 8%', 'up', '2 ملغي', '2 cancelled')}
-    ${tile('حضور', 'Arrivals', N('18'), '▼ 3%', 'dn', '11 جديد · 7 قديم', '11 new · 7 existing')}
+    ${tile('حضور', 'Arrivals', N('18'), '▼ 3%', 'down', '11 جديد · 7 قديم', '11 new · 7 existing')}
     ${tile('الإيراد', 'Revenue', N('96,400'), '▲ 6%', 'up', 'نفس تقرير الدخل', 'Same as Income')}
     ${tile('صرف الإعلانات', 'Ad spend', N('13,785'), '▲ 2%', 'fl', 'كل العيادة', 'Whole clinic')}
     ${tile('العائد على الإعلانات', 'Return on ads', N('×1.8'), '▲ 0.2', 'up', '90 يوم', '90 days')}
     ${tile('متابعة ما حجزوش', 'Recall not booked', N('5'), '▼ 2', 'up', 'اعملي مكالمات', 'Make call tasks')}
-    ${tile('من غير رد', 'Unanswered', N('5'), '▲ 2', 'dn', '2 متأخر', '2 late')}
+    ${tile('من غير رد', 'Unanswered', N('5'), '▲ 2', 'down', '2 متأخر', '2 late')}
    </div>
    <div style="display:grid;gap:12px;align-content:start">
     <div class="banner warn">${I('alert')}<div class="sp">${T('إعلان «كشف 50%» صرف 3 أيام من غير ولا ليد', 'Ad "Check-up 50%" spent 3 days with no lead', 'b')}<div class="row" style="gap:6px;margin-top:8px"><button class="btn sec sm" tabindex="-1">${T('افتحي الإعلان', 'Open ad')}</button><button class="btn ghost sm" tabindex="-1">${T('خبّيه 7 أيام', 'Hide 7 days')}</button></div></div></div>
@@ -7471,7 +7472,7 @@ function lockScreen(d) {
 
 /* ---------- components ---------- */
 function components(d) {
-  const tr = (code, av, avc, ar, en, ph, tm, da, de, st, amt, sel) => `<tr${sel ? ' class="sel"' : ''}><td class="num muted">${code}</td><td><div class="who"><span class="av ${avc}">${av}</span><div>${T(ar, en, 'b')}<small class="num">${ph}</small></div></div></td><td class="num">${tm}</td><td>${T(da, de)}</td><td>${st}</td><td class="end num">${amt}</td></tr>`;
+  const tr = (code, av, avc, ar, en, ph, tm, da, de, st, amt, sel) => `<tr${sel ? ' class="sel"' : ''}><td class="num muted">${code}</td><td><div class="who"><span class="av ${avc}">${T(av, en[0])}</span><div>${T(ar, en, 'b')}<small class="num">${ph}</small></div></div></td><td class="num">${tm}</td><td>${T(da, de)}</td><td>${st}</td><td class="end num">${amt}</td></tr>`;
   return `<div class="cgrid">
   <div class="card c7"><div class="ctitle">${T('الأزرار', 'Buttons')}<code>AppButton</code></div>
    <div class="row"><button class="btn pri">${I('calendar')}${T('احجزي', 'Book')}<span class="k">F3</span></button><button class="btn sec">${T('افتحي الملف', 'Open profile')}</button><button class="btn soft">${I('phone')}${T('اتصلي', 'Call')}</button><button class="btn ghost">${T('إلغاء', 'Cancel')}</button><button class="btn dan">${I('x')}${T('ألغي الحجز', 'Cancel booking')}</button></div>
@@ -7485,7 +7486,7 @@ function components(d) {
    <div style="display:grid;gap:14px">
     <div class="field"><label for="${d.id}-n">${T('اسم المريض', 'Patient name')}</label><input id="${d.id}-n" class="inp" value="سارة إبراهيم" data-val-en="Sara Ibrahim"><span class="help">${T('زي ما هو في البطاقة. بيتطبع على الإيصال.', 'As on the ID. Printed on the receipt.')}</span></div>
     <div class="field"><label for="${d.id}-p">${T('الموبايل', 'Mobile')}</label><input id="${d.id}-p" class="inp err num" dir="ltr" value="0100 123 45" aria-invalid="true" aria-describedby="${d.id}-pe"><span class="help err" id="${d.id}-pe">${I('alert')}${T('الرقم ناقص: الموبايل المصري 11 رقم.', 'Too short: an Egyptian mobile has 11 digits.')}</span></div>
-    <div class="g2" style="gap:12px"><div class="field"><label for="${d.id}-s">${T('الدكتور', 'Doctor')}</label><select id="${d.id}-s" class="inp"><option>د. أحمد سامي</option><option>د. ريم عادل</option></select></div>
+    <div class="g2" style="gap:12px"><div class="field"><label for="${d.id}-s">${T('الدكتور', 'Doctor')}</label><select id="${d.id}-s" class="inp">${T('د. أحمد سامي', 'Dr Ahmed Samy', 'option')}${T('د. ريم عادل', 'Dr Reem Adel', 'option')}</select></div>
     <div class="field"><label for="${d.id}-m">${T('المبلغ', 'Amount')} <span class="opt">£</span></label><input id="${d.id}-m" class="inp num" dir="ltr" value="1,250.00" style="text-align:end"></div></div>
    </div></div>
   <div class="card c4"><div class="ctitle">${T('المفاتيح', 'Toggles')}<code>AppSwitch</code></div>
@@ -7510,7 +7511,7 @@ function components(d) {
    <div class="ktiles">
     <div class="kpi sig"><div class="kl">${T('اتحصّل النهارده', 'Collected today')}${I('info')}</div><div class="kv">${N('8,450')}<small>£</small></div><div class="ks"><span class="delta up">▲ 14%</span>${T('عن الأربعاء اللي فات', 'vs last Wednesday')}</div><svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none"><path class="a" d="M0 22 L12 20 L25 21 L37 15 L50 17 L62 11 L75 12 L87 6 L100 4 L100 28 L0 28Z"/><path d="M0 22 L12 20 L25 21 L37 15 L50 17 L62 11 L75 12 L87 6 L100 4"/></svg></div>
     <div class="kpi"><div class="kl">${T('ليدز', 'Leads')}${I('info')}</div><div class="kv">${N('37')}</div><div class="ks"><span class="delta up">▲ 12%</span>${T('24 من إعلانات · 9 مباشر', '24 from ads · 9 direct')}</div></div>
-    <div class="kpi"><div class="kl">${T('حضور', 'Arrivals')}${I('info')}</div><div class="kv">${N('18')}</div><div class="ks"><span class="delta dn">▼ 3%</span>${T('11 جديد · 7 قديم', '11 new · 7 existing')}</div></div>
+    <div class="kpi"><div class="kl">${T('حضور', 'Arrivals')}${I('info')}</div><div class="kv">${N('18')}</div><div class="ks"><span class="delta down">▼ 3%</span>${T('11 جديد · 7 قديم', '11 new · 7 existing')}</div></div>
     <div class="kpi"><div class="kl">${T('العائد على الإعلانات', 'Return on ads')}${I('info')}</div><div class="kv">${N('×1.8')}</div><div class="ks"><span class="delta fl">= 0.0</span>${T('90 يوم', '90 days')}</div></div>
    </div></div>
   <div class="card c6"><div class="ctitle">${T('رسايل النظام', 'Feedback')}<code>AppToast · AppBanner · AppAlertStrip</code></div>
@@ -7522,18 +7523,18 @@ function components(d) {
    </div></div>
   <div class="card c6"><div class="ctitle">${T('حالة فاضية (برسمة Hairline حية)', 'Empty state (live Hairline figure)')}<code>AppEmptyState</code></div>
    <div class="empty">${fig(d, d.emptyFig, { cls: 'on-sunken', intensity: d.hl.intensity })}<div><h5>${T('الرسايل اللي بتيجي على واتساب العيادة هتظهر هنا', "Messages to the clinic's WhatsApp will appear here")}</h5><p>${T('اربطي رقم العيادة مرة واحدة، وكل محادثة هتوصل هنا ومعاها الحرارة والمصدر.', 'Connect the clinic number once, and every conversation lands here with its temperature and source.')}</p><button class="btn pri">${I('wa')}${T('إزاي نربط الرقم', 'How to connect')}</button></div></div></div>
-  <div class="c6"><div class="ctitle">${T('نافذة جانبية', 'Side sheet')}<code>AppSideSheet 480</code></div>
+  <div class="c12"><div class="ctitle">${T('نافذة جانبية', 'Side sheet')}<code>AppSideSheet 480</code></div>
    <div class="sheetdemo"><div class="behind"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="scrim"></div>
     <div class="sheet" role="dialog" aria-label="sheet"><header>${T('حجز جديد', 'New booking')}<button class="iconbtn" aria-label="close">${I('x')}</button></header>
      <div class="sb"><div class="field"><label>${T('المريض', 'Patient')}</label><input class="inp" value="سارة إبراهيم" data-val-en="Sara Ibrahim"></div><div class="g2" style="gap:10px;grid-template-columns:1fr 1fr"><div class="field"><label>${T('اليوم', 'Day')}</label><input class="inp num" dir="ltr" value="27/11"></div><div class="field"><label>${T('الساعة', 'Time')}</label><input class="inp num" dir="ltr" value="18:30"></div></div><span class="help">${I('info')}${T('هيتبعتلها تأكيد على الواتساب.', 'She will get a WhatsApp confirmation.')}</span></div>
      <footer><button class="btn ghost">${T('إلغاء', 'Cancel')}</button><button class="btn pri">${T('احجزي', 'Book')}</button></footer></div></div></div>
-  <div class="card c6"><div class="ctitle">${T('خطوات الـ flow', 'Flow steps')}<code>AppStepCard</code></div>
+  <div class="card c7"><div class="ctitle">${T('خطوات الـ flow', 'Flow steps')}<code>AppStepCard</code></div>
    <div class="step kind-care"><span class="sn">1</span><div class="st">${T('بيبدأ لما اتسجلت خدمة: كشف أول مرة', 'Starts when a service is recorded: first visit', 'b')}${T('من قاعدة «أول كشف ← متابعة»', 'From the rule "First visit → follow-up"')}</div><span class="grip">⋮⋮</span></div>
    <div class="connector"></div>
    <div class="step"><span class="sn">2</span><div class="st">${T('استنى 3 أيام · وبعدين لحد الساعة 10:00', 'Wait 3 days · then until 10:00', 'b')}${T('مش بيبعت في ساعات الهدوء', 'Never sends in quiet hours')}</div><span class="grip">⋮⋮</span></div>
    <div class="connector"></div>
    <div class="step active"><span class="sn">3</span><div class="st">${T('رسالة «ميعاد المتابعة بتاعك»', 'Message "Your follow-up is due"', 'b')}${T('واتساب تلقائي ← بالإيد ← مكالمة · مش بعد 14 يوم', 'WhatsApp auto → by hand → call · not after 14 days')}<div class="meta"><span class="chip ok">${I('check')}${T('مقبول من Meta', 'Approved by Meta')}</span><span class="chip neu">${T('خدمي', 'Utility')}</span><span class="chip neu">${N('$0.0036')}</span></div></div><span class="grip">⋮⋮</span></div></div>
-  <div class="c6"><div class="ctitle">${T('المدرّب', 'Coach panel')}<code>AppCoachPanel</code></div>
+  <div class="c5"><div class="ctitle">${T('المدرّب', 'Coach panel')}<code>AppCoachPanel</code></div>
    <div class="coach"><header>${I('sparkle')}${T('المدرب', 'Coach')}<span class="sp"></span><span class="chip bad">${T('1 لازم يتصلح', '1 must fix')}</span><span class="chip warn">${T('2 خد بالك', '2 to consider')}</span></header>
     <div class="ci"><span class="mk must">!</span><div>${T('خطوة 8: الـ SMS لسه مش جاهز ومفيش بديل، فالرسالة مش هتوصل لحد. خلّي البديل «واتساب بالإيد».', 'Step 8: SMS is not ready and there is no fallback, so the message reaches no one. Use "WhatsApp by hand".')} <a>${T('ورّيني', 'Show')}</a></div></div>
     <div class="ci"><span class="mk mind">!</span><div>${T('3 من 18 هيدخلوا مفيش عندهم موافقة مسجلة. ده تنبيه بس، مش منع.', '3 of 18 who would enter have no recorded permission. A warning, not a block.')}</div></div>
@@ -7626,7 +7627,7 @@ function section(d, idx) {
 
   const icons = `<div class="g2" style="margin-bottom:16px"><div class="card"><span class="lbl">${T('ستايل الأيقونات', 'Icon style')}</span><p>${P(d.icons)}</p><div class="icons" style="margin-top:12px">${[['desk', 'Desk'], ['users', 'Patients'], ['calendar', 'Calendar'], ['queue', 'Queue'], ['msg', 'Inbox'], ['zap', 'Automation'], ['chart', 'Reports'], ['wallet', 'Money'], ['flame', 'Ready'], ['moon', 'Quiet'], ['phoneoff', "Can't reach"], ['lock', 'Lock']].map(([n, l]) => `<div>${I(n)}${l}</div>`).join('')}</div></div>
    <div class="card"><span class="lbl">${T('فين رسومات Hairline تعيش', 'Where Hairline figures live')}</span><ul><li>${T('حالات فاضية (الرسايل، التقارير، الأتمتة)', 'Empty states (inbox, reports, automation)')}</li><li>${T('شاشة القفل والـ onboarding وتجربة الاستقبال', 'Lock screen, onboarding and the practice run')}</li><li>${T('عناوين الأقسام الكبيرة (مرة في الصفحة بالكتير)', 'Big section heroes (once per page at most)')}</li><li>${T('لحظات التحميل الطويلة (أكتر من 2 ثانية)', 'Long loading moments (over 2 s)')}</li></ul><p style="margin-top:8px" class="muted">${T('ممنوع: جوه الجداول، الطوابير، أو أي شاشة فيها بيانات كتير. الرسمة مكانها لما الشاشة فاضية بس.', 'Never inside tables, queues or any dense data screen. A figure belongs only where the screen is empty.')}</p></div></div>
-   <div class="figs">${d.figs.map(([fn, where, it, play]) => `<div class="figcard">${fig(d, fn, { intensity: it, play })}<div class="fc"><b>${fn}()<code>intensity ${it}${play ? ' · play' : ''}</code></b>${P(where)}</div></div>`).join('')}</div>`;
+   <div class="figs">${d.figs.map(([fn, where, it, play]) => `<div class="figcard">${fig(d, fn, { intensity: it, play })}<div class="fc"><b><span dir="ltr">${fn}()</span><code dir="ltr">intensity ${it}${play ? ' · play' : ''}</code></b>${P(where)}</div></div>`).join('')}</div>`;
 
   const screens = `<div class="screens">
    <div><div class="slabel">${T('أ · الاستقبال: المطلوب دلوقتي والنهارده', 'a · Desk: Do now and today', 'b')}<span class="num">1280 × 800</span></div><div class="sframe">${'<div class="sx">' + screenDesk(d) + '</div>'}</div></div>
@@ -7641,9 +7642,9 @@ function section(d, idx) {
    <div class="card"><span class="lbl">${T('المخاطر', 'Risks')}</span>${f.risks.map(([lv, t]) => `<div class="risk"><span class="lv ${lv}">${lv === 'h' ? T('عالي', 'High') : lv === 'm' ? T('متوسط', 'Medium') : T('قليل', 'Low')}</span>${P(t)}</div>`).join('')}</div></div></div>`;
 
   return `<section class="dir ${d.id}" id="${d.id}" aria-labelledby="${d.id}-t"><div class="wrap">
-  <div class="dhead"><div><div class="dkicker"><span class="no">${d.no} / 05</span>${d.rec ? `<span class="recbadge">${I('star')}${T('المقترح الأول', 'Recommended')}</span>` : ''}<span>${T('اتجاه بصري', 'Visual direction')}</span></div>
+  <div class="dhead"><div><div class="dkicker"><span class="no" dir="ltr">${d.no} / 05</span>${d.rec ? `<span class="recbadge">${I('star')}${T('المقترح الأول', 'Recommended')}</span>` : ''}<span>${T('اتجاه بصري', 'Visual direction')}</span></div>
    <h2 class="dname" id="${d.id}-t"><span class="g">${P(d.name)}</span>${P(d.sub, 'small')}</h2><p class="dline">${P(d.line)}</p><div class="kw">${d.kw.map((k) => P(k)).join('')}</div>${d.id === 'd5' ? `<div class="orn">SYNAPSE · PRIVATE</div>` : ''}</div>
-   <div class="herofig">${fig(d, d.heroFig, { play: true })}<div class="cap"><span>${d.heroFig}()</span><b>intensity ${d.hl.intensity} · stroke ${d.hl.light.stroke}</b></div></div></div>
+   <div class="herofig">${fig(d, d.heroFig, { play: true })}<div class="cap" dir="ltr"><span>${d.heroFig}()</span><b>intensity ${d.hl.intensity} · stroke ${d.hl.light.stroke}</b></div></div></div>
   ${blk(1, 'الشخصية', 'Personality', 'مين، ليه، وإحساسه طول اليوم', 'Who, why, and how it feels all day', profile)}
   ${blk(2, 'نظام الألوان', 'Colour system', 'فاتح وغامق، بالأرقام والتباين', 'Light and dark, with hex and contrast', colour)}
   ${blk(3, 'الخطوط', 'Typography', 'عربي + لاتيني، المقاسات، الأرقام', 'Arabic + Latin, scale, numerals', type)}
