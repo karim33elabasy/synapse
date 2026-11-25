@@ -698,6 +698,7 @@ results so everything rolls back.
 | 2026-11-25 | 019 | Growth reports, Phase 1–2 foundation: M1 `20270105100000_growth_tables` and M2 `20270105100100_growth_marks` **applied** on dev (`growth_tables`, `growth_marks`); `20270105100110_growth_audit_actions` (audit_log check rebuild, has a drop) written and dry-run inside the pgTAP run, **not applied** — apply it right after M2; `growth` sync stream and the `ads` / `automation` / `clinic` additions (deploy); pgTAP `019_growth` group 5 **40/40** (with the audit file in the same rolled-back run). Details in "Slice 019" at the end of this file |
 | 2026-11-25 | 019 | "Synapse earned you" (US1): M3 `20270105100200_growth_earned` and M3b `20270105100210_growth_earned_speed` **applied** on dev (`growth_earned`, `growth_earned_speed`; additive, no drop/delete); pgTAP `019_growth` **65/65** (group 1 against `expected_growth.json` and the SC-003 property check, group 5); `018_ads` **100/100** before M3 and after it; `017_engine` **128/128** after it. Details in "Slice 019 — US1" at the end of this file |
 | 2026-11-25 | 019 | Dashboard and funnel (US2, US3): M4 `20270105100300_growth_report` **applied** on dev (`growth_report`; additive, no drop/delete; applied text md5 = the file); `growth_report(org, from, to, branch, sections, source, campaign)` with the `dashboard`, `funnel`, `flows`, `messages` sections and `growth_prepare_months` replaced to write the `counts` months; pgTAP `019_growth` group 2 (27 checks; 92 in the file) run on dev in two rolled-back runs, every figure equal to the sheet (see "Slice 019 — US2, US3"); whole-file run and 017/018 regressions left for the main session |
+| 2026-11-25 | 019 | Flows page and alerts (US4, US5): M5 `20270105100400_growth_quality`, M6 `20270105100500_growth_checks` and M7 `20270105100600_growth_jobs` **applied** on dev (`growth_quality`, `growth_checks`, `growth_jobs`; additive, no drop/delete); M7b `20270105100610_growth_nightly` (growth_nightly patch with the life rules: has deletes) written, **not applied**; `_shared/wa_health.ts`, `platform-admin` `wa_health` and `wa-send` `refresh_health` through it written, **not deployed**; pgTAP `019_growth` group 3 (30 checks) and 2.28 written (plan 123), **not run on dev** (the dry run timed out on a confirmation). Details in "Slice 019 — US4, US5" at the end of this file |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2564,4 +2565,62 @@ PostgreSQL's `t`/`f`). The whole file (92) in one run, `017_engine` and `018_ads
 `growth_speed_test.dart` is trial T3 (20,000 people, 200 ads, 12 months, 30 flows, 40,000 runs, 60,000 payments:
 dashboard ≈ 1.2 s, card ≈ 1.2 s, funnel ≈ 0.3 s); `growth_screen_test.dart` (tiles, lists equal tiles, no money for
 `reports.growth`, the funnel screen); `journeys_test.dart` (the reason from the list, offline).
+
+### Slice 019 — US4, US5 (flows page, alerts)
+
+- **Report group in Automation (T027).** The flow settings sheet has the "Report group" select (help: reminders and
+  care never count in "Synapse earned you"); it is written offline only when the member changes it, so a new flow
+  keeps the server's suggestion (`flows_growth_group` / `rules_growth_group`, M2) and `merge_row` records who set it
+  (`automation.manage`). The flows list shows the group; a copied flow keeps it. Runs keep the group they entered with
+  (pgTAP 5.30, 2.28).
+- **Flows and messages (T028, T029).** Server: M4's `flows` / `messages` sections (unchanged). PC:
+  `data/flows_report_sql.dart` + `domain/rules/flows_report_rules.dart` (the same definitions as `_growth_flows`,
+  `_growth_messages`, `_growth_brought_back_people`): a flow shows when it has statistics or runs in the period; runs of
+  test mode and test numbers never count; group totals are the sums of their flows; warnings from the clinic's
+  `msg_*` thresholds; message cost per month with the USD rate (reports.money_ads only); the brought-back amount is the
+  card's "brought back" part. Periods older than the 200 days the PC holds runs for come from `growth_report` online.
+  Route `/reports/growth/flows` (`?sort=stops` from the quality alert), Reports › Growth › **Flows and messages**.
+- **M5 `20270105100400_growth_quality.sql` (applied).** `wa_health_targets()` (connected WhatsApp numbers of clinics
+  with the `growth` switch on and a writable licence, not read in 20 hours) and `wa_health_save(connection, reading)`
+  (GREEN/YELLOW/RED → high/medium/low, else unknown; a `wa_quality_readings` row with source `poll` or `team`;
+  `quality` (now the mapped word), `messaging_limit`, `checked_at`, the shown number copied to the connection;
+  `token_expired` → the connection broken as 016; any other code → `platform_audit wa_health_failed` once a day per
+  clinic). Service role only.
+- **`_shared/wa_health.ts` (not deployed).** `readHealth(fetch, version, phoneNumberId, token)` asks for
+  `whatsapp_business_manager_messaging_limit` (portfolio) and `quality_rating, messaging_limit_tier, throughput,
+  status, name_status, display_phone_number`; when Meta refuses a field (error 100) it asks again without the
+  portfolio field; 190/102 → `token_expired`; never logs the token. `platform-admin` engine entry (engine secret)
+  gains `wa_health` (loop to 110 s, 5 calls a second); `wa-send refresh_health` uses the same reader and
+  `wa_health_save` (its answer keeps its shape; `quality` is now high/medium/low). Deno tests
+  `_shared/wa_health_test.ts`. **Main session:** `deno check` both functions, then redeploy `platform-admin`
+  (verify_jwt off) and `wa-send` (verify_jwt on) with `_shared/wa_health.ts`.
+- **M6 `20270105100500_growth_checks.sql` (applied).** `growth_checks(org, as_of)` keeps `growth_alerts` in step for
+  the five kinds with the clinic's thresholds (one open row per kind and subject; `last_seen_day` moved; closed the
+  first check it no longer holds; never reopened the same day). Decisions: the ad conditions are 018's rules
+  evaluated for the day asked (018's `platform_audit` rows are neither read nor written, so the team gets no second
+  alert); the leads for "no result" and tracking are 019's dashboard leads; Synapse has no opening-hours setting, so
+  "inside opening hours" is 09:00–21:00 clinic time; spend stale and a broken ad connection only for live ad
+  connections; a broken WhatsApp connection is a `tracking` alert for `reports.growth`. Server only.
+- **M7 `20270105100600_growth_jobs.sql` (applied).** `_growth_daily_due(org, now)` (≥ 04:00 local, not run today,
+  and no ad connection, or the day's pull ended, or ≥ 06:00), `growth_daily(org, force)` (months and checks when
+  the `growth` switch is on and the licence writes; the weekly step on the week's first day only once M9 exists;
+  each step in its own block with `growth_error`; `last_daily_*`), `growth_late_entries()` stub (0), and
+  `growth_tick` patched (marker `(growth) daily`: up to 20 due clinics a minute).
+- **M7b `20270105100610_growth_nightly.sql` (not applied: it re-creates growth_nightly, whose body deletes).**
+  Marker `(growth) nightly` before the cron clean-up: `flow_runs.in_reports` cleared after 200 days, alerts'
+  `is_recent` after 90 days closed, weekly reports' after 52 weeks; life rules (readings 90 days, closed alerts and
+  marks 12 months, weekly reports 25 months); `growth_late_entries()`; the `wa_health` engine call. **Main session:**
+  dry-run and apply after review; until then no nightly number reading runs.
+- **Alerts in the app (T034).** `domain/rules/alert_rules.dart` (the PC's late-messages and no-show conditions, the
+  same as the server's, shown "checked on this PC" until the server's row of that kind arrives; never written),
+  `data/local_alerts_datasource.dart` (synced rows of the member's audiences; hide for `hide_alert_days` written
+  offline through `merge_row`), the strip on the dashboard (sentence, action to the right place, **Hide for 7 days**
+  with undo), `GrowthAlertsBridge` (one bell line and Windows notice per alert opened in the last 2 days, once per
+  session) registered in `lib/app_providers.dart`.
+- **Tests.** pgTAP `019_growth.test.sql` group 3 (30 checks, a third throwaway clinic C with `sample_alerts.sql` only:
+  four alerts while the no-show history is too short for a 12-week setting, then five, none added by a second check,
+  numbers, audiences by RLS, hide, server-only grants, the undo blocks close all five, readings and failures, a broken
+  connection, `growth_daily`) and 2.28 (a changed group leaves October's card), plan 123 — **not yet run on dev**.
+  Dart: `growth_report_test.dart` (October's flows page equals the sheet offline; no money for `reports.growth`),
+  `growth_alerts_test.dart` (rules, audiences, the strip).
 
