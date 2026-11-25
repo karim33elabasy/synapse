@@ -2498,6 +2498,26 @@ In the admin console (English only): **alerts** (`ads_token_expiring`, `ads_toke
 per day), **blocked event** (an event name Meta refuses for the clinic's category, no longer sent), **match quality**
 (Meta's score of how well outcomes match its users; not read from Meta yet, shown as "not reported").
 
+## Shared terms for the Growth reports (spec 019, 2026-11-25)
+
+The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA) / Modern Standard (ar). The keys are
+under `growth` (every figure and tile has its explanation under `*_help`) and `permissions.reports.growth`. "Synapse
+earned you", spend and weekly reports are shown only to the clinic owner and the Synapse team. The wording never says
+"caused by" (FR-015).
+
+| English | ar-EG | ar-SA | ar |
+| --- | --- | --- | --- |
+| Synapse earned you (money paid by people Synapse brought or brought back, each payment once) | Synapse كسّبك | Synapse كسّبك | ما حققه لك Synapse |
+| Brought back (people who had visited and came again after a bring-back or next-treatment flow) | رجعوا | رجعوا | عادوا |
+| Report group (new leads · bring back · next treatment · reminders and care) | مجموعة التقرير | مجموعة التقرير | مجموعة التقرير |
+| Still counting (the 90 or 120 days of some people are not over) | لسه بيتحسب | لسا ينحسب | ما زال يُحتسب |
+| Funnel (leads → talked → Ready → booked → came → paid) | القمع | القمع | مسار التحويل |
+| Went quiet (no booking and no message for more than 30 days) | سكتوا | سكتوا | توقفوا عن الرد |
+| Pending money (what patients owe + planned services not done) | فلوس معلقة | مبالغ معلّقة | مبالغ معلّقة |
+| Recall not booked (reached by a bring-back flow, no booking since) | متابعة ما حجزوش | متابعة ما حجزوا | متابعة دون حجز |
+| Money at stake (the amount, or people × the average paid; "estimate") | الفلوس اللي على المحك | المبالغ اللي على المحك | المبالغ المعرّضة |
+| Weekly report (prepared on the week's first morning, then frozen) | التقرير الأسبوعي | التقرير الأسبوعي | التقرير الأسبوعي |
+
 ## Shared terms for the Desk, booking policies and setup (reviewed 2026-11-18)
 
 The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA) / Modern Standard (ar):
@@ -6376,3 +6396,265 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `adcash.reports_entry_hint` | لكل إعلان: كلّف كام والناس اللي جابهم دفعوا كام. صاحب العيادة بس اللي بيشوفه. | Per ad: what it cost and what the people it brought paid. Only the owner sees it. |
 | `permissions.reports.growth.title` | تقارير النمو | Growth reports |
 | `permissions.reports.growth.hint` | داشبورد النمو والقمع والـ flows من غير فلوس (لا صرف إعلانات ولا «Synapse كسّبك»). صلاحية الرسايل والأتمتة بتتفعّل معاها لأن الشاشات دي بتقرا بياناتهم. | The Growth dashboard, funnel and flows, without money (no ad spend, no "Synapse earned you"). The Inbox and Automation permissions are turned on with it: these screens read their rows. |
+| `growth.section` | النمو | Growth |
+| `growth.section_help` | Synapse بيساعد العيادة تكبر إزاي: مرضى جداد ومتابعة وناس رجعت وتعملي إيه بعد كده. | How Synapse helps the clinic grow: new patients, follow-ups, people brought back and what to do next. |
+| `growth.entry.dashboard` | داشبورد النمو | Growth dashboard |
+| `growth.entry.dashboard_help` | الليدز والحجوزات والحضور والفلوس والتنبيهات والمقترحات لأي فترة. | Leads, bookings, arrivals, money, alerts and suggestions for any period. |
+| `growth.entry.funnel` | القمع | Funnel |
+| `growth.entry.funnel_help` | الليدز بتقف فين قبل ما تدفع، وضاعت ليه. | Where leads stop on the way to paying, and why they were lost. |
+| `growth.entry.flows` | الـ flows والرسايل | Flows and messages |
+| `growth.entry.flows_help` | أنهي متابعة ورسالة شغالة، حسب مجموعة التقرير. | Which follow-ups and messages work, by report group. |
+| `growth.entry.weekly` | التقارير الأسبوعية | Weekly reports |
+| `growth.entry.weekly_help` | بيتجهز كل أسبوع أول يوم الصبح، ومبيتغيّرش بعد ما يتجهز. | Prepared every week on its first morning; frozen once prepared. |
+| `growth.entry.ad_cash_moved` | «من الإعلان للخزنة» بقى في النمو | From ad to cash is now in Growth |
+| `growth.period.label` | الفترة | Period |
+| `growth.period.help` | أيام بتوقيت العيادة. كل رقم بيتقارن بنفس المدة اللي قبلها على طول. | Days of the clinic's time zone. Every figure is compared with the period of the same length just before. |
+| `growth.period.today` | النهارده | Today |
+| `growth.period.this_week` | الأسبوع ده | This week |
+| `growth.period.last_week` | الأسبوع اللي فات | Last week |
+| `growth.period.this_month` | الشهر ده | This month |
+| `growth.period.last_month` | الشهر اللي فات | Last month |
+| `growth.period.custom` | مدة تانية | Custom |
+| `growth.period.from` | من | From |
+| `growth.period.to` | لحد | To |
+| `growth.period.from_help` | أول يوم في الفترة بتوقيت العيادة. | The first clinic day of the period. |
+| `growth.period.to_help` | آخر يوم في الفترة (400 يوم بالكتير بعد أول يوم). | The last clinic day of the period (at most 400 days after the first). |
+| `growth.period.too_long` | اختاري 400 يوم بالكتير | Choose at most 400 days |
+| `growth.branch.label` | الفرع | Branch |
+| `growth.branch.all` | كل الفروع | All branches |
+| `growth.branch.help` | بيفلتر كل الأرقام ما عدا صرف الإعلانات والعائد ورقم الواتساب، دول للعيادة كلها. | Filters every figure but ad spend, return on ad spend and the WhatsApp number, which are for the whole clinic. |
+| `growth.whole_clinic` | العيادة كلها | Whole clinic |
+| `growth.card.title` | Synapse كسّبك | Synapse earned you |
+| `growth.card.sentence` | فلوس دفعها ناس Synapse جابهم أو رجّعهم. كل دفعة بتتحسب مرة واحدة، وممكن بعضهم كان هييجي لوحده. | Money paid by people Synapse brought or brought back. Each payment is counted once; some of them might have come anyway. |
+| `growth.card.this_period` | {} | {} |
+| `growth.card.since_start` | من {} | Since {} |
+| `growth.card.people` | {} شخص | {} people |
+| `growth.card.people_help` | الناس اللي فلوسهم المحسوبة في الجزء ده والفترة دي أكتر من صفر. | People whose counted payments in this part and period add up to more than zero. |
+| `growth.part.ads` | مرضى جداد من الإعلانات | New patients from ads |
+| `growth.part.ads_help` | اتدفعت خلال 90 يوم من أول رسالة جت من إعلان (البوست المموّل مش إعلان). اللي كان زار قبل كده عمره ما بيتحسب هنا. | Paid within 90 days of a person's first message from an ad (a boosted post is not an ad). People who had already visited never count here. |
+| `growth.part.flows` | ليدز كسبناهم بالمتابعة | Leads won by follow-up flows |
+| `growth.part.flows_help` | اتدفعت خلال 120 يوم بعد ما شخص جديد دخل flow متابعة وحجز بعد ما دخل. | Paid within 120 days after a new person entered a follow-up flow and booked after entering. |
+| `growth.part.brought_back` | مرضى رجعوا | Patients brought back |
+| `growth.part.brought_back_help` | نفس حساب الـ flow، لناس كانوا زاروا قبل كده (متابعة، علاج جاي). | The same as a flow, for people who had visited before (recall, next treatment). |
+| `growth.still_counting` | لسه بيتحسب | Still counting |
+| `growth.still_counting_help` | فيه ناس من الفترة دي لسه جوه الـ 90 أو 120 يوم بتوعهم، فالرقم ممكن يزيد. | Some people of this period are still inside their 90 or 120 days, so the figure can grow. |
+| `growth.spent_line` | اتصرف عن طريق Synapse {} ← بعده {} | Spent through Synapse {} → after it {} |
+| `growth.spent_help` | صرف الإعلانات وتكلفة رسايل الـ flows في نفس الفترة بعملة العيادة. اشتراك Synapse مش متخصوم. | Ad spend and the cost of flow messages in the same period, in the clinic's currency. The Synapse subscription is not taken off. |
+| `growth.no_rate` | السعر مش متسجّل | Rate not entered |
+| `growth.no_rate_help` | تكلفة الرسايل بالدولار ومفيش سعر للشهر ده، فالرقم بعد الصرف بيبان شَرطة لحد ما فريق Synapse يسجّله. | Message cost is in dollars and this month has no rate yet; the figure after spending shows a dash until the Synapse team enters it. |
+| `growth.last_month_rate` | سعر الشهر اللي فات | Last month's rate |
+| `growth.prepared_on` | من ساعة ما بدأ، اتجهز {} | Since the start prepared on {} |
+| `growth.prepared_help` | الشهور اللي خلصت جاية من السيرفر وبتتجهز كل ليلة، والشهر ده بيتحسب على الجهاز ده. | Closed months come from the server, prepared every night; this month is counted on this PC. |
+| `growth.starts_from` | Synapse بيبدأ يحسب من {} | Synapse starts counting from {} |
+| `growth.starts_when_connected` | Synapse بيبدأ يحسب من يوم ما الواتساب يتربط | Synapse starts counting from the day WhatsApp is connected |
+| `growth.how.title` | بيتحسب إزاي؟ | How is this counted? |
+| `growth.how.ads` | مرضى جداد من الإعلانات: فلوس اتدفعت خلال 90 يوم من أول رسالة من إعلان. البوست المموّل مش إعلان، واللي كان زار قبل كده مبيتحسبش هنا. | New patients from ads: money paid within 90 days of a person's first message from an ad. A boosted post is not an ad, and people who had already visited never count here. |
+| `growth.how.flows` | ليدز كسبناهم بالمتابعة: فلوس اتدفعت خلال 120 يوم بعد ما شخص جديد دخل flow متابعة، ووصلته، وحجز بعد ما دخل. | Leads won by follow-up flows: money paid within 120 days after a new person entered a follow-up flow, reached them, and they booked after entering. |
+| `growth.how.brought_back` | مرضى رجعوا: نفس الكلام لناس كانوا زاروا قبل كده (متابعة، علاج جاي). | Patients brought back: the same, for people who had visited before (recall, next treatment). |
+| `growth.how.order` | كل دفعة بتتحسب مرة: الإعلان الأول، وبعده آخر flow قبل الحجز. الأسباب التانية بتتكتب «كمان» ومبتتجمعش. | Each payment is counted once: an ad first, else the latest flow before the booking. Other reasons are shown as "also", never added. |
+| `growth.how.refunds` | المرتجع بيقلّل الفترة اللي اتسجل فيها، في نفس جزء الدفعة اللي رجّعها. | A refund lowers the period it is recorded in, in the same part as the payment it gives back. |
+| `growth.how.never` | عمرها ما بتتحسب: flows التذكير والرعاية، والحجوزات اللي قبل الـ flow، وأرقام وتجارب الاختبار، والردود بالإيد في الرسايل. | Never counted: reminders and care flows, bookings made before a flow, test numbers and test runs, and replies by hand in the Inbox. |
+| `growth.earned.title` | Synapse كسّبك — التفاصيل | Synapse earned you — detail |
+| `growth.earned.month` | الشهر | Month |
+| `growth.earned.total` | الإجمالي | Total |
+| `growth.earned.spent` | اتصرف | Spent |
+| `growth.earned.after` | بعد الصرف | After spending |
+| `growth.earned.people` | الناس | People |
+| `growth.earned.source` | جه عن طريق | Came through |
+| `growth.earned.also` | كمان: {} | Also: {} |
+| `growth.earned.payments` | الدفعات والمرتجعات المحسوبة | Counted payments and refunds |
+| `growth.tiles.title` | بنظرة سريعة | At a glance |
+| `growth.tile.leads` | ليدز | Leads |
+| `growth.tile.leads_help` | ناس جداد أول مرة كتبوا في الفترة دي (من غير زيارة أو تذكرة أو دفع قبلها)، متقسمين حسب جم منين. | New people who first wrote in this period (no visit, ticket or payment before), split by where they came from. |
+| `growth.tile.bookings` | حجوزات | Bookings |
+| `growth.tile.bookings_help` | المواعيد اللي اتعملت في الفترة دي مهما كانت حالتها، والملغية لوحدها. | Appointments made in this period, whatever their status; cancellations are shown apart. |
+| `growth.tile.arrivals` | حضور | Arrivals |
+| `growth.tile.arrivals_help` | الناس اللي وصلوا العيادة في الفترة دي، جداد أو قدام. | People who arrived at the clinic in this period, new or seen before. |
+| `growth.tile.revenue` | الإيراد | Revenue |
+| `growth.tile.revenue_help` | إجمالي تقرير الدخل لنفس الفترة والفرع، علشان الاتنين ميختلفوش أبدًا. | The Income report's total for the same period and branch, so the two never differ. |
+| `growth.tile.spend` | صرف الإعلانات | Ad spend |
+| `growth.tile.spend_help` | الحسابات الإعلانية المتربطة صرفت كام في الفترة دي بعملة العيادة (من الإعلان للخزنة). | What the connected ad accounts spent in this period, in the clinic's currency (From ad to cash). |
+| `growth.tile.roas` | العائد على الإعلانات | Return on ad spend |
+| `growth.tile.roas_help` | الفلوس اللي دفعها ناس جداد من الإعلانات خلال 90 يوم مقسومة على الصرف (×1.8 = جنيه و80 قرش لكل جنيه). | Money paid within 90 days by new people from ads, divided by the ad spend (×1.8 = 1.8 pounds back for each pound). |
+| `growth.tile.pending` | فلوس معلقة | Pending money |
+| `growth.tile.pending_help` | اللي على المرضى دلوقتي (تقرير المديونيات) والعلاج المقترح اللي لسه ما اتعملش بسعره في اللستة. | What patients owe now (the Debts report) and planned services not done yet, at their list price. |
+| `growth.tile.recall` | متابعة ما حجزوش | Recall not booked |
+| `growth.tile.recall_help` | ناس وصلهم flow رجوع أو علاج جاي ولسه ما حجزوش من ساعة ما دخلوه. | People a bring-back or next-treatment flow reached who have not booked since they entered it. |
+| `growth.tile.unanswered` | من غير رد | Unanswered |
+| `growth.tile.unanswered_help` | المحادثات المستنية دلوقتي واللي عدّت حد الرد، وفي الفترة نسبة اللي اتردّ عليها متأخر ومتوسط أول رد. | Conversations waiting now and those past the reply limit; for the period, the share answered late and the median first reply. |
+| `growth.tile.whatsapp` | رقم الواتساب | WhatsApp number |
+| `growth.tile.whatsapp_help` | جودة الرقم والحد اليومي لحساب البيزنس، بيتقروا من ميتا مرة كل يوم. | The number's quality and the business account's daily limit, read from Meta once a day. |
+| `growth.tile.leads_split` | {} من إعلانات · {} بوست مموّل · {} مباشر · {} مش معروف | {} from ads · {} boosted post · {} direct · {} unknown |
+| `growth.tile.new_existing` | {} جديد · {} قديم | {} new · {} existing |
+| `growth.tile.cancelled` | {} ملغي | {} cancelled |
+| `growth.tile.pending_split` | {} عليهم · {} علاج مقترح | {} owed · {} planned |
+| `growth.tile.planned_no_item` | {} خطة من غير خدمة | {} plans without a service |
+| `growth.tile.waiting_late` | {} مستني · {} متأخر | {} waiting · {} late |
+| `growth.tile.late_share` | {} اتردّ عليهم متأخر · المتوسط {} | {} answered late · median {} |
+| `growth.tile.wa_quality` | الجودة {} · {} في اليوم | Quality {} · {} a day |
+| `growth.tile.wa_read` | اتقرا {} | Read {} |
+| `growth.quality.high` | عالية | High |
+| `growth.quality.medium` | متوسطة | Medium |
+| `growth.quality.low` | ضعيفة | Low |
+| `growth.quality.unknown` | لسه متقيّمش | Not rated yet |
+| `growth.open_list` | افتحي | Open |
+| `growth.dash.ads_not_connected` | الإعلانات مش متربطة | Ads not connected |
+| `growth.dash.needs_internet` | المدة دي محتاجة نت | This period needs the internet |
+| `growth.dash.not_read` | لسه متقريش | Not read yet |
+| `growth.dash.not_connected` | الواتساب مش متربط | WhatsApp not connected |
+| `growth.dash.no_previous` | مفيش حاجة في الفترة اللي قبلها نقارن بيها | Nothing in the period before to compare with |
+| `growth.delta.up` | زاد | up |
+| `growth.delta.down` | قلّ | down |
+| `growth.delta.same` | زي ما هو | same |
+| `growth.delta.vs_before` | مقارنة بالـ {} يوم اللي قبلها | Compared with the {} days before |
+| `growth.offline` | من غير نت: الأرقام من الجهاز ده. «من ساعة ما بدأ» من الشهور اللي اتجهزت {}. | Offline: figures from this PC. Since the start uses the months prepared on {}. |
+| `growth.checked_here` | اتشيك على الجهاز ده | Checked on this PC |
+| `growth.checked_here_help` | الجهاز ده لقاه من بياناته، والسيرفر هيأكّده بالليل. | This PC found it from its own data; the server confirms it tonight. |
+| `growth.funnel.title` | القمع | Funnel |
+| `growth.funnel.help` | الناس اللي أول مرة كتبوا في الفترة ووصلوا لحد فين. كل شخص بيتحسب في كل خطوة وصلها، والخطوات اللي عدّاها بتبان «عدّوا الخطوة». | People who first wrote in the period, and how far each got. A person counts at every step they reached; earlier steps they skipped are shown as skipped. |
+| `growth.funnel.source` | المصدر | Source |
+| `growth.funnel.source_help` | أول رسالة للشخص جت منين. | Where the person's first message came from. |
+| `growth.source.all` | الكل | All |
+| `growth.source.ads` | من إعلانات | From ads |
+| `growth.source.post` | بوست مموّل | Boosted post |
+| `growth.source.direct` | مباشر | Direct |
+| `growth.source.unknown` | مش معروف | Unknown |
+| `growth.funnel.campaign` | الحملة | Campaign |
+| `growth.funnel.campaign_help` | بس الناس اللي أول رسالة ليهم جت من إعلان في الحملة دي. | Only people whose first message came from an ad of this campaign. |
+| `growth.step.lead` | ليدز | Leads |
+| `growth.step.talked` | اتكلموا | Talked |
+| `growth.step.ready` | جاهزين | Ready |
+| `growth.step.booked` | حجزوا | Booked |
+| `growth.step.arrived` | جم | Came |
+| `growth.step.paid` | دفعوا | Paid |
+| `growth.step.count` | {} · {} من الليدز | {} · {} of leads |
+| `growth.step.skipped` | {} عدّوا الخطوة | {} skipped |
+| `growth.funnel.median` | متوسط أول رسالة ← الحجز: {} | Median first message → booking: {} |
+| `growth.loss.title` | الناس ضاعت ليه | Why people were lost |
+| `growth.loss.help` | ناس الفترة اللي ما حجزوش، حسب السبب. اللي يحجز بعدين بيخرج من الجدول. | People of the period who have not booked, by reason. Someone who books later leaves the table. |
+| `growth.loss.reason` | السبب | Reason |
+| `growth.loss.people` | الناس | People |
+| `growth.lost.price` | السعر | Price |
+| `growth.lost.other_clinic` | راح عيادة تانية | Went to another clinic |
+| `growth.lost.far_or_timing` | بعيد أو الميعاد مش مناسب | Far or bad timing |
+| `growth.lost.fear` | خوف | Fear |
+| `growth.lost.later` | بعدين | Later |
+| `growth.lost.no_answer` | مبيردش | No answer |
+| `growth.lost.wrong_number` | رقم غلط | Wrong number |
+| `growth.lost.not_interested` | مش مهتم | Not interested |
+| `growth.lost.other` | سبب تاني | Other |
+| `growth.lost.other_written` | سبب تاني (مكتوب) | Other (written) |
+| `growth.lost.stop` | مش مهتم أو طلب يوقف | Not interested or asked to stop |
+| `growth.lost.cant_reach` | مش عارفين نوصله | Can't reach |
+| `growth.lost.went_quiet` | سكتوا | Went quiet |
+| `growth.lost.ai_concern` | قلقان من حاجة (الذكاء الاصطناعي قراها) | Worried about something (read by AI) |
+| `growth.lost.dialog_title` | الرحلة ضاعت | Mark journey lost |
+| `growth.lost.reason_label` | السبب | Reason |
+| `growth.lost.reason_help` | السبب الأساسي. بيظهر في جدول الناس ضاعت ليه في القمع. | The main reason. It feeds the funnel's table of why people were lost. |
+| `growth.lost.note_label` | ملاحظة (اختياري) | Note (optional) |
+| `growth.lost.note_help` | أي حاجة تستاهل تتفتكر، لحد 200 حرف. | Anything worth remembering, up to 200 characters. |
+| `growth.lost.need_reason` | اختاري سبب الأول | Choose a reason first |
+| `growth.flows.title` | الـ flows والرسايل | Flows and messages |
+| `growth.flows.brought_back` | Synapse رجّعلك {} مرضى في الفترة دي ({} من ساعة ما بدأ) | Synapse brought you back {} patients this period ({} since the start) |
+| `growth.flows.brought_back_money` | دفعوا {} | who paid {} |
+| `growth.flows.brought_back_help` | ناس كانوا زاروا قبل كده ورجعوا تاني بعد ما flow رجوع أو علاج جاي وصلهم؛ كل واحد مرة. | People who had visited before and came again after a bring-back or next-treatment flow reached them; each counted once. |
+| `growth.col.entered` | دخلوا | Entered |
+| `growth.col.sent` | اتبعت | Sent |
+| `growth.col.delivered` | وصلت | Delivered |
+| `growth.col.read` | اتقرت | Read |
+| `growth.col.replied` | ردوا | Replied |
+| `growth.col.stopped` | مش مهتم أو وقف | Not interested or stop |
+| `growth.col.booked_after` | حجزوا بعدها | Booked after |
+| `growth.col.arrived_after` | جم بعدها | Came after |
+| `growth.col.paid_after` | بعد الـ flow | After the flow |
+| `growth.col.cost` | تكلفة الرسايل | Message cost |
+| `growth.col.help` | بيتعدّوا لكل خطوة من أرقام الـ flow نفسه، و«حجزوا/جم بعدها» للناس اللي دخلوا في الفترة. | Counted per step from the flow's own numbers; booked and came after count people who entered in the period. |
+| `growth.messages.title` | الرسايل | Messages |
+| `growth.messages.help` | كل خطوة وقالب بنسبهم من الرسايل اللي اتبعتت، والتحذيرات بتظهر من {} رسالة. | Each step and template with its rates over the messages sent; warnings appear from {} sent. |
+| `growth.warn.many_stop` | ناس كتير بتوقف بعد الرسالة دي | Many people stop after this message |
+| `growth.warn.read_no_reply` | اتقرت ومحدش رد | Read but not answered |
+| `growth.open_step` | افتحي الخطوة | Open the step |
+| `growth.group.new_leads` | ليدز جداد | New leads |
+| `growth.group.bring_back` | رجوع | Bring back |
+| `growth.group.next_treatment` | علاج جاي | Next treatment |
+| `growth.group.care` | تذكير ورعاية | Reminders and care |
+| `growth.group.label` | مجموعة التقرير | Report group |
+| `growth.group.help` | التذكير والرعاية عمرهم ما بيتحسبوا في «Synapse كسّبك». متقترحة من القاعدة اللي بتشغّل الـ flow. | Reminders and care never count in "Synapse earned you". Suggested from the rule that starts the flow. |
+| `growth.alerts.title` | تنبيهات | Alerts |
+| `growth.alert.hide` | خبّيه 7 أيام | Hide for 7 days |
+| `growth.alert.hidden` | اتخبّى 7 أيام | Hidden for 7 days |
+| `growth.alert.undo` | تراجع | Undo |
+| `growth.alert.ad_no_result` | إعلان «{}» صرف {} أيام من غير ولا ليد | Ad «{}» spent {} days with no lead |
+| `growth.alert.ad_cost` | إعلان «{}» صرف {} من غير حجز، {} أضعاف تكلفة الحجز العادية | Ad «{}» spent {} with no booking, {} times the usual cost of a booking |
+| `growth.alert.ad_action` | افتحي الإعلان | Open the ad |
+| `growth.alert.late` | {} من {} استنوا أكتر من حد الرد امبارح | {} of {} people waited longer than the reply limit yesterday |
+| `growth.alert.late_one` | فيه حد استنى أكتر من {} ساعات علشان يتردّ عليه امبارح | Someone waited more than {} hours for a reply yesterday |
+| `growth.alert.late_action` | افتحي الرسايل | Open the Inbox |
+| `growth.alert.noshow` | الغياب زاد لـ {} آخر {} يوم (العادي {}) | No-shows rose to {} in the last {} days (usually {}) |
+| `growth.alert.noshow_action` | شوفي التذكير | See reminders |
+| `growth.alert.tracking_ids` | بس {} من ليدز الواتساب امبارح جم برقم إعلان والإعلانات كانت بتصرف | Only {} of yesterday's WhatsApp leads came with an ad id while ads were spending |
+| `growth.alert.tracking_stale` | صرف الإعلانات متحدّثش من {} ساعة | Ad spend has not been updated for {} hours |
+| `growth.alert.tracking_ads` | ربط الإعلانات بايظ | The ad connection is broken |
+| `growth.alert.tracking_wa` | ربط الواتساب بايظ | The WhatsApp connection is broken |
+| `growth.alert.tracking_action` | كلّمي فريق Synapse | Ask the Synapse team |
+| `growth.alert.quality` | جودة رقم الواتساب بقت {} | The WhatsApp number's quality is {} |
+| `growth.alert.quality_drop` | جودة رقم الواتساب نزلت من {} لـ {} | The WhatsApp number's quality dropped from {} to {} |
+| `growth.alert.limit_down` | حد الرسايل اليومي نزل لـ {} | The daily messaging limit went down to {} |
+| `growth.alert.quality_action` | رتّبي الرسايل حسب اللي وقفوا | Sort messages by stops |
+| `growth.alert.weekly` | التقرير الأسبوعي جاهز | Your weekly report is ready |
+| `growth.alert.weekly_action` | افتحي التقرير | Open the report |
+| `growth.sugg.title` | مقترحات | Suggestions |
+| `growth.sugg.help` | تعملي إيه بعد كده، مترتبة حسب الفلوس اللي على المحك. مفيش زرار بيبعت أو بيدفع حاجة. | What to do next, ordered by the money at stake. Nothing is sent or paid by a button. |
+| `growth.sugg.estimate` | تقدير | Estimate |
+| `growth.sugg.estimate_help` | عدد الناس × متوسط اللي بيدفعه المريض اللي بيحضر في 90 يوم. | People × the clinic's average paid per arriving patient over 90 days. |
+| `growth.sugg.done` | تم | Done |
+| `growth.sugg.not_now` | مش دلوقتي | Not now |
+| `growth.sugg.mark_help` | هتستخبى 14 يوم، وترجع لو لسه تنطبق. | Hidden for 14 days; it comes back if it still holds. |
+| `growth.sugg.nothing` | مفيش مقترحات دلوقتي | Nothing to suggest now |
+| `growth.sugg.nothing_why` | كل القواعد اتشيكت ومفيش حاجة تنطبق على العيادة. | Every rule was checked; none holds for the clinic. |
+| `growth.sugg.ask_team` | اطلبي من فريق Synapse يشغّله | Ask the Synapse team to turn it on |
+| `growth.sugg.no_longer` | مبقاش محتاج | No longer needed |
+| `growth.sugg.answer_faster` | {} شخص استنوا كتير علشان يتردّ عليهم الأسبوع ده | {} people waited too long for a reply this week |
+| `growth.sugg.answer_faster_action` | افتحي اللي مستنيين | Open the waiting list |
+| `growth.sugg.turn_on_race` | {} ليد جديد في {} يوم ومفيش flow ليدز جداد شغال | {} new leads in {} days and no new-leads flow is on |
+| `growth.sugg.turn_on_race_action` | شغّليه | Turn on |
+| `growth.sugg.turn_on_reminders` | الغياب {} والتذكير مقفول | No-shows are {} and reminders are off |
+| `growth.sugg.turn_on_reminders_action` | شغّليه | Turn on |
+| `growth.sugg.call_ready` | {} شخص جاهز ما حجزوش من {} ساعة | {} Ready people have not booked in {} hours |
+| `growth.sugg.call_ready_action` | اعملي مهام اتصال | Make call tasks |
+| `growth.sugg.recall_not_booked` | {} في المتابعة ما حجزوش | {} people in recall have not booked |
+| `growth.sugg.recall_not_booked_action` | اعملي مهام اتصال | Make call tasks |
+| `growth.sugg.plan_not_done` | {} علاج مقترح ما اتعملش من {} يوم | {} planned services not done for {} days |
+| `growth.sugg.plan_not_done_action` | اعملي مهام اتصال | Make call tasks |
+| `growth.sugg.service_no_next_step` | {} شخص عملوا «{}» ومفيش خطوة بعدها | {} people had «{}» and no next step |
+| `growth.sugg.service_no_next_step_action` | افتحي الجاهز | Open the presets |
+| `growth.sugg.weak_ad` | إعلان «{}» بيكلّف {} أضعاف متوسط الحجز | Ad «{}» costs {} times the average per booking |
+| `growth.sugg.weak_ad_action` | افتحي الإعلان | Open the ad |
+| `growth.sugg.change_message` | {} رسايل محتاجة مراجعة: الناس بتوقف أو مبتردش | {} messages need a look: people stop or do not answer |
+| `growth.sugg.change_message_action` | افتحي الرسالة | Open the message |
+| `growth.sugg.old_balances` | {} شخص عليهم فلوس من أكتر من {} يوم | {} people owe money for more than {} days |
+| `growth.sugg.old_balances_action` | اعملي مهام اتصال | Make call tasks |
+| `growth.calls.ask` | نعمل {} مهام اتصال للريسبشن؟ | Make {} call tasks for reception? |
+| `growth.calls.ask_body` | اللي عنده مهمة أصلًا مش هيتكرر، ومفيش حاجة هتتبعت لحد. | People who already have one are skipped. Nothing is sent to anyone. |
+| `growth.calls.make` | اعملي المهام | Make tasks |
+| `growth.calls.made` | اتعمل {} مهام اتصال | {} call tasks made |
+| `growth.calls.none` | كلهم عندهم مهمة اتصال أصلًا | Everyone already has a call task |
+| `growth.task.title` | مكالمة {} — {} (مقترح) | Call {} — {} (suggestion) |
+| `growth.weekly.title` | التقارير الأسبوعية | Weekly reports |
+| `growth.weekly.week_of` | أسبوع {} | Week of {} |
+| `growth.weekly.ready` | جاهز | Ready |
+| `growth.weekly.no_activity` | مفيش نشاط | No activity |
+| `growth.weekly.clinic_off` | العيادة واقفة | Clinic off |
+| `growth.weekly.late` | وصل {} حاجة متأخرة بعد ما التقرير اتجهز | {} late entries arrived after this report was prepared |
+| `growth.weekly.late_help` | دفعات أو حجوزات أو حضور للأسبوع ده اتسجلوا بعد ما اتجهز. التقرير زي ما هو، والداشبورد بيوري الأرقام الجديدة. | Payments, bookings or arrivals of this week recorded after it was prepared. The report stays as it was; the dashboard shows the updated figures. |
+| `growth.weekly.prepared` | اتجهز {} | Prepared {} |
+| `growth.weekly.before` | الأسبوع اللي قبله | Week before |
+| `growth.weekly.top` | أهم المقترحات | Top suggestions |
+| `growth.weekly.alerts` | تنبيهات الأسبوع | Alerts of the week |
+| `growth.weekly.empty` | أول تقرير أسبوعي هيتجهز أول يوم الصبح في الأسبوع الجاي. | The first weekly report is prepared on the first morning of next week. |
+| `growth.weekly.notice_title` | التقرير الأسبوعي جاهز | Your weekly report is ready |
+| `growth.weekly.notice_body` | أسبوع {}: Synapse كسّبك {} | Week of {}: Synapse earned you {} |
+| `growth.loading` | بنحسب… | Counting… |
+| `growth.error.title` | الأرقام دي ماتحسبتش | These figures could not be counted |
+| `growth.error.retry` | جرّبي تاني | Try again |
+| `growth.not_allowed` | التقرير ده لصاحب العيادة وفريق Synapse بس | This report is for the clinic owner and the Synapse team |
