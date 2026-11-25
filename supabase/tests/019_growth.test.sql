@@ -1062,7 +1062,7 @@ select is(concat_ws(',', public._growth_daily_due(pg_temp.v('orgB'), timestamptz
                          public._growth_daily_due(pg_temp.v('orgB'), timestamptz '2026-11-28 04:00+03'),
                          public._growth_daily_due(pg_temp.org(), timestamptz '2026-11-28 05:59+02'),
                          public._growth_daily_due(pg_temp.org(), timestamptz '2026-11-28 06:00+02')),
-  'false,true,false,true', '4.15 T2: due from 04:00 in Riyadh (no ad pull), by 06:00 in Cairo whatever the pull — before 08:00 local');
+  'f,t,f,t', '4.15 T2: due from 04:00 in Riyadh (no ad pull), by 06:00 in Cairo whatever the pull — before 08:00 local');
 set local role authenticated;
 select pg_temp.as_user('a1900000-0000-4000-8000-00000000000a');
 select throws_ok($$select public.growth_weekly_prepare(pg_temp.org(), date '2026-11-14')$$, '42501', null,
