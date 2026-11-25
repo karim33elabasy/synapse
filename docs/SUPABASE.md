@@ -2025,3 +2025,39 @@ Supabase MCP; the dry run above passed); deploy `meta-ads` with `verify_jwt` off
 `supabase/tests/018_ads.test.sql` through `tool/pgtap_wrap.py` (36 checks); then console › a throwaway clinic › Ads ›
 **Connect sample account** (quickstart Q1–Q6).
 
+#### US3: the owner's report "From ad to cash" (T024–T030)
+
+**Migration** (written 2026-11-25; **not applied** — after M1–M4):
+
+- `20261230100400_ads_report.sql` (M5): `ads_report(org, from, to, include_returning default false)` (security
+  definer, `search_path = ''`, revoked from public and anon, granted to `authenticated` and `service_role`; inside it
+  refuses `not_allowed` unless the caller holds `reports.money_ads`, is a platform admin or is the service role;
+  `invalid_input` for a reversed period or more than 400 days). Research R22: credit to the first ad touch in the
+  period (clinic days); "returning via ad" (a visit, queue ticket, payment or deposit before the touch) only with
+  the switch; booked / came = an appointment / queue ticket created at or after the touch; money = payments,
+  deposits and refunds from the touch on, in 90 days and in total; conversations = every ad touch; "also touched"
+  apart; buckets `not_connected`, `post`, `direct`, `unknown`; spend converted per ad and month with that month's
+  `ad_fx_rates` or the latest earlier one; costs and ROAS × 1000 rounded half away from zero, null with the reason
+  in `dashes`. Answers one jsonb in the shape of `specs/018-ad-to-cash/fixtures/expected_report.json`.
+  Helper `_ads_figures(…)` (immutable, revoked from client roles). Two indexes: `ad_touches (org_id, touched_at)`,
+  `queue_tickets (org_id, contact_id, created_at)`. **Drops and deletes:** none.
+- **Dry run on dev (2026-11-25)**, one transaction ended by a forced raise: M1 without section 7 and its
+  `drop … if exists` lines, M2–M4 with the delete lines inside function bodies made no-ops, M5, a throwaway clinic,
+  `ads_connect_sample`, the sample's October through `ads_pull_start` / `ads_pull_save` (1,348,550 piastres, 242
+  rows), then `supabase/seed/ad_sample/sample_people.sql`: `ads_report` equals the expected sheet on every figure,
+  new only and with returning (people compared by key; the report orders them by first touch); the owner reads it,
+  a receptionist gets `not_allowed`. Rolled back.
+- **Seed** `supabase/seed/ad_sample/sample_people.sql`: no longer truncates its own temp tables (made per run).
+- **Tests:** `018_ads.test.sql` group 1 (17 checks, plan 53) runs after group 2 on clinic B and loads the seed
+  through the new `--@include <file> org=<expr>` line of `tool/pgtap_wrap.py` (so it runs through the wrapper only).
+  Not run yet.
+
+**App** (`lib/features/ad_cash/`): the same rules over the synced tables (`data/ad_report_sql.dart` grouped per
+person, `domain/rules/figures.dart`), offline; `/reports/ad-to-cash` for `reports.money_ads` only, listed first in
+Reports › Money; no print or export. `test/features/ad_cash/ad_report_test.dart`: equal to the expected sheet and
+trial T5 (~1.1 s for 20,000 people, 200 ads, 12 months).
+
+**Owner steps:** apply M5 `20261230100400` after M1–M4; run `018_ads.test.sql` through `tool/pgtap_wrap.py` (53
+checks); on a throwaway clinic Connect sample account, run `sample_people.sql` (`psql -v org=…`), open the report as
+the owner (quickstart Q7–Q12) and do the signed-in visibility walk of `specs/018-ad-to-cash/feedback.md` (T029).
+

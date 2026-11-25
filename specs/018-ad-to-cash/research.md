@@ -250,7 +250,27 @@ To be filled by the trials of the quickstart (T1–T6).
 - **T2 (Conversions API for business messaging)** — not run (needs B2, B4).
 - **T3 (health restriction notice)** — not run (owner action B3).
 - **T4 (token scopes without App Review)** — not run (B2).
-- **T5 (report speed, 20,000 people)** — to run in the build (no owner action).
+- **T5 (report speed, 20,000 people)** — run 2026-11-25 in `test/features/ad_cash/ad_report_test.dart` (local
+  PowerSync database, 20,000 people, 200 ads, 12 months = 73,000 spend days, 60,000 payments, a booking and arrival
+  for half): **about 1.1 s** for the 12-month report (target 2 s). The first version took minutes: the people query
+  left-joined `payments` and SQLite scanned the whole table per person; per-person sums as correlated subqueries
+  use the `payments (contact_id, paid_at)` index.
+- **T025 (server report against the expected sheet)** — 2026-11-25, dry run on dev in one rolled-back transaction
+  (M1 without section 7 and its `drop … if exists` lines, M2–M4 with the delete lines of function bodies made
+  no-ops, M5, a throwaway clinic, `ads_connect_sample`, a `first` pull of the sample's 242 rows through
+  `ads_pull_save`, then `supabase/seed/ad_sample/sample_people.sql`): the seed loaded without error (the clinic's
+  booking policy did not refuse the past-dated appointments), spend 1,348,550 / 242 rows, and `ads_report` equals
+  `expected_report.json` on **every** figure of every campaign, ad set, ad, bucket, the tracking rate and the
+  people, new only and with returning. Disagreements and resolutions:
+  1. The order of an ad's people: the sheet lists the returning person R01 last; the report orders by first touch
+     (R01, touched 10 October, sits between P05 and P06). Resolution: order is presentation, not a figure; both
+     the pgTAP file and the Dart test compare people by key. The sheet is unchanged.
+  2. "Direct message" and "unknown" were not defined in R22. Resolution (as the sheet already counted them): direct
+     = no first ad touch and a first message without an ad in the period (016 writes such a touch for every new
+     WhatsApp lead); unknown = no touch at all and recorded in the period. Both are new by definition (never
+     "returning").
+  3. `paid_total` is "from the touch until today": future-dated rows (none in real life) are not cut at today.
+
 - **T6 (spend parity with Ads Manager, SC-003)** — after the first live month + 7 days.
 
 ## Sources
