@@ -20,36 +20,48 @@ looks at it for ten hours a day, so nothing shouts.
 | Honest feedback | Every action answers within 100 ms: pressed state, saved tick, sync dot. No spinner on local work |
 | Bilingual by design | Arabic is not a translated English layout. Both directions are designed and reviewed |
 
-What we avoid: gradients on controls, drop shadows on flat lists, more than one accent colour on a
+What we avoid: gradients on controls (narrowed by Obsidian Glass: the primary button and four other marks may carry one, section 2.2a), drop shadows on flat lists, more than one accent colour on a
 view, centred body text, icon-only buttons without labels for daily actions, modal on top of modal.
 
 ## 2. Colour tokens
 
-Colours are semantic tokens in a `ThemeExtension` (`context.colors.surface`), never raw hex in a
-screen. Light is the default theme (bright receptions, printed slips beside the screen); dark is
-supported from day one through the same tokens.
+**Obsidian Glass (specs/020, Direction 2 of `docs/design/design-directions.html`).** Colours are semantic
+tokens in a `ThemeExtension` (`context.colors.surface`), never raw hex in a screen. **Dark is the default
+theme**: a PC that never chose opens dark; a PC that chose light stays light (Settings › This PC). Light is a
+full theme through the same tokens (bright receptions, printed slips beside the screen). Every token name
+from v1.0 is kept; only values changed, and new tokens were added.
+
+The values below live in `lib/core/theme/app_colors.dart` and are checked by
+`test/core/theme/token_contrast_test.dart` (every pair listed in section 2.4).
 
 ### 2.1 Neutrals and brand
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `canvas` | `#F5F6F8` | `#0B0F17` | App background behind cards and panels |
-| `surface` | `#FFFFFF` | `#121826` | Cards, tables, panels, dialogs |
-| `surfaceSunken` | `#EEF0F3` | `#0E131D` | Table header, input fill when disabled, wells |
-| `surfaceRaised` | `#FFFFFF` | `#1A2233` | Menus, popovers, dragged items |
-| `border` | `#E3E6EB` | `#263042` | Dividers, card outlines |
-| `borderControl` | `#8A93A3` | `#5B6781` | Input and checkbox outlines (3:1 against surface) |
-| `textPrimary` | `#101828` | `#F2F4F7` | Names, amounts, headings |
-| `textSecondary` | `#475467` | `#B4BCCB` | Labels, supporting text |
-| `textMuted` | `#667085` | `#8A94A6` | Hints, placeholders, timestamps |
-| `primary` | `#2F5BEA` | `#6C8CFF` | Primary button, links, selection, focus ring |
-| `primaryHover` | `#264CC9` | `#839EFF` | Hover |
-| `primaryPressed` | `#1E3EA6` | `#9DB2FF` | Pressed |
-| `primarySoft` | `#EAF0FF` | `#1B2647` | Selected row, active chip, soft button |
-| `onPrimary` | `#FFFFFF` | `#0B1533` | Text and icons on `primary` |
-| `rail` | `#0B1533` | `#080C14` | Navigation rail background |
-| `onRail` | `#C7D0E6` | `#B4BCCB` | Rail icons and labels; active item is white on `primary` |
-| `signal` | `#0FB5A6` | `#2DD4BF` | Brand mark, onboarding and empty-state illustrations only |
+| `canvas` | `#E8EAF1` | `#05060B` | App background behind cards and panels (with the ambient light pools) |
+| `surface` | `#FAFAFD` | `#0E1019` | Solid cards, tables, forms, dialogs at the Off effects level |
+| `surfaceSunken` | `#EFF0F6` | `#090A11` | Table header, disabled input fill, wells |
+| `surfaceRaised` | `#FFFFFF` | `#161927` | Menus, popovers, dragged items, solid floating layers |
+| `border` | `#D6D9E4` | `#23263A` | Dividers, card outlines |
+| `borderControl` | `#7F859C` | `#5D6385` | Input and checkbox outlines (3:1 against surface) |
+| `textPrimary` | `#0A0B14` | `#F4F5FB` | Names, amounts, headings |
+| `textSecondary` | `#41465C` | `#ABB0C6` | Labels, supporting text |
+| `textMuted` | `#5C6178` | `#868CA6` | Hints, placeholders, timestamps |
+| `primary` | `#5B47E0` | `#9A8CFF` | Links, selection, checked controls (violet) |
+| `primaryHover` | `#4A37C8` | `#B0A5FF` | Hover |
+| `primaryPressed` | `#3D2BAE` | `#C4BBFF` | Pressed |
+| `primarySoft` | `#ECE9FF` | `#1D1A40` | Selected row, active chip, soft button |
+| `onPrimary` | `#FFFFFF` | `#0B0820` | Text and icons on the primary button |
+| `accent` | `#0891B2` | `#22D3EE` | **The one accent** (cyan): focus ring, active rail icon, selected tab underline, Hairline lit stroke. Never body text in light (3.5:1) |
+| `signal` | = `accent` | = `accent` | Kept as an alias: brand dot, illustrations |
+| `rail` | `#0B0C16` | `#07080F` | Navigation rail background |
+| `onRail` | `#B7BCD2` | `#A3A9C0` | Rail icons and labels |
+| `onRailStrong` | `#FFFFFF` | `#FFFFFF` | Active and hovered rail item, brand name |
+| `railActive` | `#249A8CFF` | `#249A8CFF` | The translucent violet pill behind the active rail item (was a solid primary pill) |
+
+**Accent rule (FR-004).** There is one accent. Violet (`primary`) is the brand and the selection colour; cyan
+(`accent`) marks focus and "where you are". A view uses the accent for those and nothing else. Colour is for
+meaning, never decoration.
 
 ### 2.2 Meaning
 
@@ -57,25 +69,100 @@ Each has a strong tone (text, icon, solid fill) and a soft tone (background of c
 
 | Meaning | Light strong / soft | Dark strong / soft | Use |
 | --- | --- | --- | --- |
-| `success` | `#137333` / `#E7F6EC` | `#4ADE80` / `#11281C` | Paid, saved, synced, completed |
-| `warning` | `#B45309` / `#FEF3E2` | `#FBBF24` / `#2B2110` | Balance owed, waiting, offline for long |
-| `danger` | `#C62828` / `#FDECEC` | `#F87171` / `#2E1618` | Medical alert strip, void, refund, error |
-| `info` | `#1D6FB8` / `#E8F2FB` | `#60A5FA` / `#12243A` | Hints, guided steps, neutral notices |
+| `success` | `#0F7A4D` / `#E2F6EC` | `#34E39A` / `#0B2A1F` | Paid, saved, synced, completed |
+| `warning` | `#965800` / `#FCF0DA` | `#FFC857` / `#2C2210` | Balance owed, waiting, offline for long |
+| `danger` | `#C0264A` / `#FCE8EE` | `#FF6B81` / `#2E1119` | Medical alert strip, void, refund, error |
+| `info` | `#1C64C2` / `#E5EEFB` | `#5AB8FF` / `#0C2236` | Hints, guided steps, neutral notices |
+| `scrim` | `#660A081E` | `#8C000000` | Behind dialogs and side sheets |
+| `shadow` | `#281E78` | `#000000` | The tint of shadows (violet in light, black in dark) |
 
-Flow kinds (specs/017, decision 3) have their own pair, used only for the Care and Sales marks of Automation:
+Flow kinds (specs/017, decision 3) have their own pair, used only for the Care and Sales marks of Automation.
+Sales moved off violet (violet is now the brand) to magenta:
 
 | Kind | Light strong / soft | Dark strong / soft |
 | --- | --- | --- |
-| `care` | `#0F766E` / `#E6F6F4` | `#2DD4BF` / `#0F2A27` |
-| `sales` | `#5B3BB5` / `#EDE7FB` | `#A78BFA` / `#221A3A` |
+| `care` | `#0E7490` / `#E0F4F8` | `#22D3EE` / `#0A2A33` |
+| `sales` | `#A21C86` / `#FBE7F5` | `#FF8BE0` / `#2E1028` |
+
+Lead temperatures (`AppTemperatureChip`, `AppColors.temperature`, in the order of `AppTemperature`; words and
+icons unchanged):
+
+| Temperature | Light fg / bg | Dark fg / bg |
+| --- | --- | --- |
+| hot (ready) | `#BE1E3C` / `#FCE8EC` | `#FF7A8A` / `#331019` |
+| warm (interested) | `#945700` / `#FCF0DA` | `#FFC857` / `#2E2310` |
+| cold (quiet) | `#1C64C2` / `#E5EEFB` | `#6CC4FF` / `#0D2538` |
+| not interested | `#555A6E` / `#ECEDF2` | `#A4A9BD` / `#1B1D29` |
+| unreachable | `#8A2FB8` / `#F4E8FB` | `#D59CFF` / `#27153A` |
+| not yet (new) | `#0E6F8A` / `#E0F4F8` | `#22D3EE` / `#0A2A33` |
+
+Patient tags (`tagPalette`, eight pairs, `color_index` 0 to 7):
+
+| # | Light fg / bg | Dark fg / bg |
+| --- | --- | --- |
+| 0 | `#4A37C8` / `#ECE9FF` | `#B0A5FF` / `#1D1A40` |
+| 1 | `#0E6F8A` / `#E0F4F8` | `#22D3EE` / `#0A2A33` |
+| 2 | `#A21C86` / `#FBE7F5` | `#FF8BE0` / `#2E1028` |
+| 3 | `#945700` / `#FCF0DA` | `#FFC857` / `#2E2310` |
+| 4 | `#BE1E3C` / `#FCE8EC` | `#FF7A8A` / `#331019` |
+| 5 | `#0F7A4D` / `#E2F6EC` | `#34E39A` / `#0B2A1F` |
+| 6 | `#555A6E` / `#ECEDF2` | `#A4A9BD` / `#1B1D29` |
+| 7 | `#1C64C2` / `#E5EEFB` | `#6CC4FF` / `#0D2538` |
+
+Chart series (`AppColors.chart`, in order, 3:1 or more on `surface`): light `#5B47E0 #0891B2 #C026A0 #0F9F62
+#B87800 #3B82F6`; dark `#9A8CFF #22D3EE #FF6BD6 #34E39A #FFC857 #5AB8FF`.
 
 Rules:
 
-- Every text and icon pair meets WCAG AA (4.5:1; 3:1 for large text and control outlines). The pairs
-  above were checked; a new pair is checked before it is added.
+- Every text and icon pair meets WCAG AA (4.5:1; 3:1 for large text, control outlines and chart colours).
+  `token_contrast_test.dart` checks every pair of section 2.4 in both themes; a new pair is added to that test
+  before it is added here.
 - Meaning is never carried by colour alone: a status chip has an icon or a word as well.
 - The medical alert strip is always `danger` strong with white text, full width, and cannot be
   dismissed.
+
+### 2.2a Glass tokens and their solid equivalents
+
+Glass is a translucent fill over the canvas's light pools (cards, panels, the top bar), plus real background
+blur on floating layers only (specs/020 research R4). Every glass token has a solid equivalent for the **Off**
+effects level; printing never uses glass.
+
+| Token | Light | Dark | Use | Solid at Off |
+| --- | --- | --- | --- | --- |
+| `glassFill` | `#9EFFFFFF` | `#8C141624` | Cards, panels, KPI tiles | `surface` |
+| `glassFillStrong` | `#B3FFFFFF` | `#0AFFFFFF` | Input fill on glass | `surface` |
+| `glassHighlight` | `#CCFFFFFF` | `#12FFFFFF` | The 1-px light line along the top of glass | `border` (light), kept (dark) |
+| `glassBorder` | `#99FFFFFF` | `#0FFFFFFF` | Outline of glass | `border` |
+| `topBarFill` | `#8CFFFFFF` | `#800A0B14` | Top bar | `surface` |
+| `paneFill` | `#8CFFFFFF` | `#8C0E101A` | Side panes (person pane, coach panel) | `surface` |
+| `overlayFill` | `#B8FFFFFF` | `#A6101220` | Floating layers with blur (Full) | `surfaceRaised` |
+| `overlayFillOpaque` | `#EBFFFFFF` | `#EB101220` | Floating layers at Light (92%, no blur) | `surfaceRaised` |
+| `ambientA` / `ambientB` | `#387C6CFF` / `#2E22D3EE` | `#4D7C6CFF` / `#3322D3EE` | The violet pool (top start) and cyan pool (bottom end) of the canvas | not painted (flat `canvas`) |
+| `glow` | `#995B47E0` | `#A69A8CFF` | Coloured shadow of the primary button | not painted |
+| `focusHalo` | `#730891B2` | `#7322D3EE` | Halo around the keyboard focus ring | halo dropped; ring stays |
+
+Gradients (the neon budget, specs/020 research R11; only these five uses, built by `AppGradients`):
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `primaryGradient` | `#6B57F0 → #4E3BD8` | `#A396FF → #7C6CFF` | The primary button, 135 degrees |
+| `primaryGradientHover` | `#715EF2 → #5B47E0` | `#B4A9FF → #8E80FF` | Primary button on hover (first stop darkened from the direction page's `#7A68F5`: white on it was 4.10:1) |
+| `brandGradient` | `#9A8CFF → #5AB8FF (60%) → #22D3EE` | same | The one hero card's thread, the "now" ticket, funnel bars; 120 degrees |
+| `onBrand` | `#0B0820` | `#0B0820` | Text and icons on `brandGradient` (4.5:1 or more on every stop) |
+
+Hairline figure strokes (`hairline`): light `hi #5B47E0`, `edge #8E92A8`, `mid #C4C6D4`, `lo #E1E3EB`; dark
+`hi #22D3EE`, `edge #8B7CFF`, `mid #3A3560`, `lo #1B1A30`.
+
+### 2.4 Contrast pairs checked by the test
+
+Text (4.5:1): `textPrimary`, `textSecondary`, `textMuted` on `canvas`, `surface`, `surfaceSunken`,
+`surfaceRaised` and on the worst composite of each glass fill (over the canvas and over each light pool);
+`primary` on `surface`, `canvas`, `primarySoft`; `onPrimary` on `primary`, `primaryHover` and every
+gradient stop of both primary gradients; each meaning colour on its soft tone and on `surface`; each
+temperature and tag pair; `onRail` and `onRailStrong` on `rail` and on `railActive` over `rail`; `onBrand` on every
+`brandGradient` stop. Non-text (3:1): `borderControl` on `surface`; `accent` on `surface` and `rail`; every chart
+colour on `surface`; every department hue on `surface` (and `surfaceRaised` in dark); the focus ring (`accent`)
+on `surface`. The lowest ratios are printed by the test (light 4.58:1 text / 3.27:1 non-text; dark 4.91:1 / 3.24:1).
 
 ### 2.3 Status colours (appointments and queue)
 
@@ -91,8 +178,10 @@ Rules:
 | Conflict | `danger` soft |
 | Urgent | `danger` solid |
 
-Department colours (calendar columns) come from a fixed set of eight muted hues defined in the
-tokens file; clinics choose from the set and cannot enter a free colour.
+Department colours (calendar columns) come from a fixed set of eight hues defined in the tokens file
+(`AppColors.departmentHues`: `#6A57E8 #0891B2 #C026A0 #0F9F62 #B87800 #3B82F6 #7A8098 #D6334F`, 3:1 or more
+on every surface in both themes); clinics choose from the set and cannot enter a free colour. The stored
+`color_index` keeps its meaning; only the hue changed.
 
 ## 3. Typography
 
@@ -134,32 +223,49 @@ open licence (SIL OFL).
 `s32` 32 · `s40` 40 · `s48` 48 · `s64` 64. Inside a component 8 or 12; between components 16; between
 sections 24 or 32; page gutter 24 on desktop, 16 on tablet.
 
-**Radius:** `r6` chips and tags · `r8` buttons and inputs · `r12` cards, panels and tables · `r16`
-dialogs and sheets · full for avatars and dots.
+**Radius (Obsidian Glass):** `rXs` 5 progress bars and small marks · `rSm` 9 tags, tooltips, small inner
+marks · `rMd` 12 buttons, inputs, rail items, segmented controls · `rLg` 18 cards, panels, tables, KPI tiles ·
+`rXl` 26 dialogs, side sheets, the lock card · `rFull` 999 chips, pills, avatars, dots. The v1.0 names keep
+working with the new values (`r6 = rSm`, `r8 = rMd`, `r12 = rLg`, `r16 = rXl`) until the screens move to the
+new names. Spacing, control heights, icon sizes and breakpoints are unchanged.
 
-**Depth:** flat by default. Separation comes from `canvas` against `surface` plus a 1 px `border`.
+**Depth.** Cards and panels are glass (a translucent fill with a 1-px top light line); separation comes from
+the fill, the light line and a long, soft, tinted shadow rather than a hard border. Format `x y blur spread`;
+the tint is the `shadow` token (violet in light, black in dark). Flutter has no inset shadow, so the inner top
+line is drawn as a top border side (`AppShadows.topHighlight`).
 
-| Level | Shadow | Use |
-| --- | --- | --- |
-| 0 | none, 1 px border | Cards, tables, panels |
-| 1 | `0 1 2 rgba(16,24,40,.06)` | Sticky headers, hovered card |
-| 2 | `0 8 24 rgba(16,24,40,.12)` | Menus, popovers, date pickers |
-| 3 | `0 24 48 rgba(16,24,40,.18)` + 40% scrim | Dialogs, side sheets |
+| Level | Light | Dark | Use |
+| --- | --- | --- | --- |
+| 0 | none, 1 px border | none, 1 px border | Tables, forms, long lists (always solid) |
+| 1 | `0 10 30 -18` at 35% | `0 20 40 -24` at 90% | Cards, panels, KPI tiles |
+| 2 | `0 24 50 -24` at 45% | `0 30 60 -24` at 90% | Menus, popovers, date pickers |
+| 3 | `0 40 90 -30` at 55% + scrim | `0 40 100 -20` at 95%, 1-px ring `#0FFFFFFF`, + scrim | Dialogs, side sheets |
+| glow | `0 8 22 -8` `glow` | `0 0 0 1 #809A8CFF` + `0 10 30 -8` `glow` | The primary button only |
+| focus ring | `0 0 0 2` surface, `0 0 0 4` accent, `0 0 18 2` `focusHalo` | same with dark values | Keyboard focus (always visible, at every effects level) |
 
-In dark theme, raised levels use `surfaceRaised` and a lighter border instead of a stronger shadow.
+At the Off effects level `AppShadows.level1/2/3(c, solid: true)` returns the solid set: light `0 1 2` at 6%,
+`0 8 24` at 12%, `0 24 48` at 18% of `#101828`; dark none (raised surfaces carry the depth).
 
 **Motion**
 
-| Token | Duration | Curve | Use |
-| --- | --- | --- | --- |
-| `instant` | 100 ms | ease-out | Hover, press, checkbox |
-| `quick` | 200 ms | ease-out cubic | Menus, chips, row highlight, snack bar |
-| `gentle` | 320 ms | emphasized decelerate | Side sheet, dialog, panel resize |
+| Token | Value | Use |
+| --- | --- | --- |
+| `instant` | 140 ms | Hover, press, checkbox, glow growth |
+| `quick` | 240 ms | Menus, chips, row highlight, toast, page entry |
+| `gentle` | 420 ms | Side sheet, dialog, panel resize |
+| `easeOut`, `emphasized` | `Cubic(0.22, 1, 0.36, 1)` | The standard curve (no overshoot) |
+| `sheet` | `Cubic(0.34, 1.3, 0.64, 1)` | A side sheet or dialog entering only (a light overshoot); menus and data never bounce |
+| `pressScale` | 0.97 | A pressed button |
+| `pageRise` | 8 px | A page rises while it fades in |
+| `blurInSigma` | 8 | A page enters from blur 8 to 0, at the Full effects level only |
+
+Reduce motion (the system setting, or the per-PC `reduce_motion` switch whose Settings › This PC row arrives with the components phase; both read through `AppEffects`): every
+duration is zero except opacity fades (`AppMotion.fade`), curves become linear (`AppMotion.curveOf`), and there
+is no overshoot, blur-in, glow pulse or figure play.
 
 - Motion explains a change (a ticket moves up the queue, a saved row flashes `primarySoft` once); it
-  never decorates. No bounce, no parallax.
-- New rows arriving from sync fade in over 200 ms so the list never jumps under the cursor.
-- Respect the system "reduce motion" setting: all durations become 0 except opacity fades.
+  never decorates. Only a side sheet or dialog entering overshoots slightly; no parallax.
+- New rows arriving from sync fade in over 240 ms so the list never jumps under the cursor.
 
 ## 5. Layout
 
