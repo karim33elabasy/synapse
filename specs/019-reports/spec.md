@@ -55,7 +55,7 @@ into one list at the end, don't stop for each."
   presets (72-hour race, appointment reminder, 6-month recall, crown after root canal, post-procedure instructions,
   no-show follow-up), AI concerns (price and instalments, cleanliness, pain and fear, place and times, the doctor's
   experience, length of treatment).
-- **Spec 018** (written and tested locally, waiting for the owner's approval to apply on dev): Reports › Money ›
+- **Spec 018** (applied on dev 2026-11-25: M1–M12, `meta-ads` deployed; sync streams pending): Reports › Money ›
   **From ad to cash** (`/reports/ad-to-cash`), per campaign / ad set / ad, spend, leads, bookings, arrivals, paying
   patients, money in 90 days and total, costs, ROAS on 90 days, tracking rate, buckets (not in a connected account,
   boosted post, direct, unknown), "returning via ad"; permission **`reports.money_ads`** that only the owner and the
@@ -359,8 +359,9 @@ and alerts match each clinic's dashboard.
   go negative and is shown so.
 - **Deposits and credit**: deposits count as payments; using credit does not count again (as 018).
 - **Test runs and test numbers**: never count anywhere in this spec.
-- **A flow archived or changed to another report group**: its past payments keep the group they had when they were
-  paid; its numbers stay in the period they belong to.
+- **A flow archived or changed to another report group**: a person's run keeps the group the flow had when they
+  entered it (like its version, 017), so past payments keep their group; its numbers stay in the period they belong
+  to.
 - **Merged persons** (016 merge): the kept person keeps the earliest first touch and every run; a payment is counted
   once.
 - **A family sharing one number**: each family member counts by their own file (touches, runs, payments).
@@ -423,8 +424,9 @@ and alerts match each clinic's dashboard.
   FR-010 to FR-012, split into three parts: **new patients from ads**, **leads won by follow-up flows**, **patients
   brought back**.
 - **FR-010**: A payment MUST be attributed to **new patients from ads** when the payer's first touch is a Meta ad
-  (018's first-ad credit), the payer is not "returning via ad" (018), and the payment is within **90 days** of the
-  first touch (the same window as 018's ROAS).
+  (018's first-ad credit; an ad id, connected or not; a boosted post is not an ad, as for 018's outcomes), the payer
+  is not "returning via ad" (018), and the payment is within **90 days** of the first touch (the same window as 018's
+  ROAS).
 - **FR-011**: A payment MUST be attributed to a **flow** when the payer entered a flow whose report group is **new
   leads**, **bring back** or **next treatment** (FR-024), in a real run (not test mode, not a test number) in which at
   least one message was delivered or a call task was done; the payment is within **120 days** of entering (017's
@@ -454,7 +456,7 @@ and alerts match each clinic's dashboard.
 - **FR-018**: The dashboard MUST show for the chosen period (today, this week, last week, this month — the default —,
   last month, a custom range of up to 400 days), each with the previous period of the same length:
   - **Leads**: people whose first contact with the clinic through a message channel falls in the period, split by
-    source (from an ad, direct message, unknown).
+    source (from an ad, from a boosted post (as 018), direct message, unknown).
   - **Bookings**: appointments created in the period (later cancellations shown apart), split into new people and
     existing patients.
   - **Arrivals**: people who arrived in the period (an arrived appointment or a queue ticket), new and existing.
@@ -527,8 +529,10 @@ and alerts match each clinic's dashboard.
      (018's rule); spend not updated for more than 48 hours or the ad connection broken; or the WhatsApp connection
      broken. Button: open Settings › Ads or Settings › Messages, with "tell the Synapse team" in words.
   5. **WhatsApp number quality**: the number's quality is medium or low, or dropped since the previous reading, or its
-     daily limit went down. Button: open Flows and messages sorted by stop rate.
-- **FR-032**: The server MUST read each connected number's quality and daily limit at least once a day and keep the
+     daily limit went down (since 2025-10-07 Meta sets the limit for the clinic's whole business account and no longer
+     lowers it for quality, so this part is rare). Button: open Flows and messages sorted by stop rate.
+- **FR-032**: The server MUST read each connected number's quality and daily limit (the business account's, read
+  through the number) at least once a day and keep the
   readings of the last 90 days, so a drop can be detected.
 - **FR-033**: The Synapse team's existing ad alerts (018) MUST stay; this spec adds the owner's copy, never a second
   alert for the team.
@@ -723,6 +727,11 @@ and alerts match each clinic's dashboard.
 13. **زرار المقترحات ما بيعملش حاجة لوحده برا البرنامج:** بيفتح شاشة، أو يعمل مهام اتصال للريسبشن (بعد ما يسأل مرة بالعدد)، أو يفعّل flow موجود متوقف. تطبيق preset لفريق Synapse بس. **(موافق)**
 14. **تكلفة الرسايل لكل flow** تظهر في التقارير لصاحب العيادة وفريق Synapse بس، ومش في شاشات الأتمتة (قرارك في 017 فاضل زي ما هو). **(موافق)**
 15. **تقييم رقم الواتساب** يتقري من ميتا مرة كل يوم ونحتفظ بآخر ٩٠ يوم عشان نعرف لو نزل. **(موافق)**
+16. **البوست المموّل (boosted post) مش إعلان** في «كسّبك»، زي ما 018 ما بيبعتش نتايجه لميتا. بيظهر في الليدز في سطر لوحده. **(موافق؟ جديد من الـ plan)**
+17. **صلاحية `reports.growth` لازم معاها صلاحية الـ Inbox والأتمتة** (عشان مفيش بيانات تنزل على جهاز ما كانتش بتنزل عليه). محرر الأدوار بيشغّلهم مع بعض. **(موافق؟ جديد)**
+18. **الفترات القديمة:** الشهور اللي فاتت بتيجي جاهزة من السيرفر كل ليلة وتشتغل أوفلاين؛ أي مدة مخصوصة أقدم من اللي على الجهاز (حوالي شهرين ونص للـ flows، شهر للرسايل) محتاجة نت. **(موافق؟ جديد)**
+19. **حد الرسايل اليومي بقى على مستوى حساب البيزنس كله من ميتا (من أكتوبر ٢٠٢٥) ومش بينزل لو الجودة وقعت**؛ تنبيه الجودة فاضل زي ما هو، وتنبيه «الحد نزل» هيبقى نادر. **(للعلم)**
+20. **تكلفة الرسايل موجودة أصلًا من 017 على أجهزة اللي معاهم صلاحية الأتمتة (مش ظاهرة في أي شاشة)**؛ المحطة دي مش بتوسّعها. نقفلها من على أجهزتهم في spec جاية؟ **(مقترح: أيوه، في الـ backlog)**
 
 ### ب. مطلوب منك (مش كود)
 
