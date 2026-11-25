@@ -145,6 +145,15 @@ abstract final class DashboardRules {
     required DateTime fromUtc,
     required DateTime toUtc,
     required DateTime now,
+  }) => recallPeople(runs, testDigits, fromUtc: fromUtc, toUtc: toUtc, now: now).length;
+
+  /// The people behind [recallNotBooked] (the tile's list).
+  static Set<String> recallPeople(
+    Iterable<RecallRunFact> runs,
+    Set<String> testDigits, {
+    required DateTime fromUtc,
+    required DateTime toUtc,
+    required DateTime now,
   }) {
     final DateTime until = now.isBefore(toUtc) ? now : toUtc;
     final Set<String> people = <String>{};
@@ -170,7 +179,7 @@ abstract final class DashboardRules {
       }
       people.add(r.contactId);
     }
-    return people.length;
+    return people;
   }
 
   /// The share of first replies after the limit (or still unanswered past it at [now]), in permille, and the median
@@ -207,7 +216,7 @@ abstract final class DashboardRules {
     required Iterable<BookingFact> bookings,
     required Iterable<ArrivalFact> arrivals,
     required Set<String> testDigits,
-    int? recallNotBooked,
+    Set<String>? recall,
     (int?, int?)? replies,
   }) {
     final List<BookingFact> b = <BookingFact>[
@@ -225,7 +234,12 @@ abstract final class DashboardRules {
       bookingsCancelled: b.where((BookingFact x) => x.status == 'cancelled').length,
       arrivals: a.length,
       arrivalsNew: a.where((ArrivalFact x) => !x.existing).length,
-      recallNotBooked: recallNotBooked,
+      recallNotBooked: recall?.length,
+      recallIds: recall == null ? const <String>[] : (recall.toList()..sort()),
+      leadIds: <String>[
+        for (final LeadFact l in leads)
+          if (!isTest(l.phone, testDigits)) l.contactId,
+      ],
       lateSharePermille: replies?.$1,
       medianReplyMinutes: replies?.$2,
       repliesKnown: replies != null,

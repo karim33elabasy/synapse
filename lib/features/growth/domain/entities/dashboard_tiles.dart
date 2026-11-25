@@ -43,9 +43,15 @@ class PeriodFigures extends Equatable {
     this.lateSharePermille,
     this.medianReplyMinutes,
     this.repliesKnown = true,
+    this.leadIds = const <String>[],
+    this.recallIds = const <String>[],
   });
 
   final Map<LeadSource, int> leadsBySource;
+
+  /// The people behind the leads and recall-not-booked figures (the tiles' lists, FR-019).
+  final List<String> leadIds;
+  final List<String> recallIds;
   final int bookings;
   final int bookingsNew;
   final int bookingsCancelled;
@@ -74,6 +80,8 @@ class PeriodFigures extends Equatable {
     lateSharePermille,
     medianReplyMinutes,
     repliesKnown,
+    leadIds,
+    recallIds,
   ];
 }
 
@@ -117,9 +125,16 @@ class DashboardTiles extends Equatable {
     this.medianReplyMinutes,
     this.whatsApp,
     this.branchChosen = false,
+    this.leadIds = const <String>[],
+    this.recallIds = const <String>[],
   });
 
   final TileValue leads;
+
+  /// The people behind the leads and recall-not-booked tiles (their lists, FR-019); empty when the figure came
+  /// from the server.
+  final List<String> leadIds;
+  final List<String> recallIds;
   final Map<LeadSource, int> leadsBySource;
   final TileValue bookings;
   final int bookingsNew;
@@ -176,5 +191,7 @@ class DashboardTiles extends Equatable {
     medianReplyMinutes,
     whatsApp,
     branchChosen,
+    leadIds,
+    recallIds,
   ];
 }

@@ -29,6 +29,7 @@ class ReportsScreen extends StatelessWidget {
     required this.onOpen,
     this.onOpenAdToCash,
     this.onOpenGrowth,
+    this.onOpenFunnel,
     super.key,
   });
 
@@ -41,6 +42,9 @@ class ReportsScreen extends StatelessWidget {
   /// Opens Reports › Growth (specs/019); given only to the members its routes let in. Then the Growth section is
   /// listed first, holding From ad to cash too (Money keeps a link to it).
   final VoidCallback? onOpenGrowth;
+
+  /// Opens Growth › Funnel (specs/019 T026); given with [onOpenGrowth].
+  final VoidCallback? onOpenFunnel;
 
   /// Opens a report by its id (the summary opens on its day and branch).
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
@@ -63,6 +67,7 @@ class ReportsScreen extends StatelessWidget {
                 onOpen: onOpen,
                 onOpenAdToCash: onOpenAdToCash,
                 onOpenGrowth: onOpenGrowth,
+                onOpenFunnel: onOpenFunnel,
               );
               if (box.maxWidth < 960) {
                 return SingleChildScrollView(
@@ -161,11 +166,12 @@ class _Today extends StatelessWidget {
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.onOpen, this.onOpenAdToCash, this.onOpenGrowth});
+  const _List({required this.onOpen, this.onOpenAdToCash, this.onOpenGrowth, this.onOpenFunnel});
 
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
   final VoidCallback? onOpenAdToCash;
   final VoidCallback? onOpenGrowth;
+  final VoidCallback? onOpenFunnel;
 
   Widget _entry(
     BuildContext context,
@@ -209,6 +215,15 @@ class _List extends StatelessWidget {
                   AppIcons.reports,
                   onOpenGrowth!,
                 ),
+                if (onOpenFunnel != null)
+                  _entry(
+                    context,
+                    'report_growth_funnel',
+                    GrowthStrings.entryFunnel.tr(),
+                    GrowthStrings.entryFunnelHelp.tr(),
+                    AppIcons.reports,
+                    onOpenFunnel!,
+                  ),
                 if (onOpenAdToCash != null)
                   _entry(
                     context,

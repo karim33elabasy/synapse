@@ -8,21 +8,26 @@ import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/presentation/manager/earned_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_filter_cubit.dart';
+import 'package:synapse/features/growth/presentation/widgets/dashboard_section.dart';
+import 'package:synapse/features/growth/presentation/widgets/dashboard_tiles_view.dart';
 import 'package:synapse/features/growth/presentation/widgets/earned_card.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_filter_bar.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_format.dart';
 
-/// Reports › Growth (`/reports/growth`, specs/019 T018, ui-contract "Growth dashboard"): the period and branch bar
-/// and, for `reports.money_ads`, the "Synapse earned you" card. Needs a [GrowthFilterCubit] and, when [showMoney],
-/// an [EarnedCubit]. The tiles, alerts and suggestions of US2, US5 and US6 join below the card.
+/// Reports › Growth (`/reports/growth`, specs/019 T018, T022, ui-contract "Growth dashboard"): the period and branch
+/// bar, for `reports.money_ads` the "Synapse earned you" card, and the ten tiles. Needs a [GrowthFilterCubit], a
+/// `DashboardCubit` and, when [showMoney], an [EarnedCubit]. The alerts (T034) and suggestions (T036) join between
+/// the card and the tiles.
 class GrowthScreen extends StatelessWidget {
   const GrowthScreen({
     required this.today,
     required this.currency,
     required this.showMoney,
     required this.onOpenEarned,
+    required this.onOpenTile,
     this.branches = const <GrowthBranch>[],
     super.key,
   });
@@ -34,6 +39,9 @@ class GrowthScreen extends StatelessWidget {
   /// The member holds `reports.money_ads`: only then is the card built (FR-003, FR-004), not merely hidden.
   final bool showMoney;
   final VoidCallback onOpenEarned;
+
+  /// Opens the list behind a tile with the same period and branch (FR-019).
+  final void Function(GrowthTile tile, DashboardTiles tiles, GrowthFilter filter) onOpenTile;
   final List<GrowthBranch> branches;
 
   @override
@@ -62,6 +70,7 @@ class GrowthScreen extends StatelessWidget {
                   ),
                 ),
                 if (showMoney) _EarnedSection(currency: currency, onOpenEarned: onOpenEarned),
+                DashboardSection(currency: currency, onOpenTile: onOpenTile),
               ],
             ),
           ),

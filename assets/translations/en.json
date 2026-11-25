@@ -7862,7 +7862,8 @@
       "waiting_late": "{} waiting · {} late",
       "late_share": "{} answered late · median {}",
       "wa_quality": "Quality {} · {} a day",
-      "wa_read": "Read {}"
+      "wa_read": "Read {}",
+      "open_help": "Opens the list behind this figure, on the same period and branch."
     },
     "quality": {
       "high": "High",
@@ -7894,7 +7895,9 @@
       "source_help": "Where the person's first message came from.",
       "campaign": "Campaign",
       "campaign_help": "Only people whose first message came from an ad of this campaign.",
-      "median": "Median first message → booking: {}"
+      "median": "Median first message → booking: {}",
+      "campaign_all": "All campaigns",
+      "empty": "Nobody wrote for the first time in this period."
     },
     "source": {
       "all": "All",
@@ -7917,7 +7920,9 @@
       "title": "Why people were lost",
       "help": "People of the period who have not booked, by reason. Someone who books later leaves the table.",
       "reason": "Reason",
-      "people": "People"
+      "people": "People",
+      "empty": "No one of this period is counted as lost.",
+      "ai_apart": "Counted apart: a person may also be under another reason."
     },
     "lost": {
       "price": "Price",
@@ -7939,7 +7944,8 @@
       "reason_help": "The main reason. It feeds the funnel's table of why people were lost.",
       "note_label": "Note (optional)",
       "note_help": "Anything worth remembering, up to 200 characters.",
-      "need_reason": "Choose a reason first"
+      "need_reason": "Choose a reason first",
+      "save": "Mark lost"
     },
     "flows": {
       "title": "Flows and messages",
@@ -8068,6 +8074,16 @@
       "title": "These figures could not be counted",
       "retry": "Try again"
     },
-    "not_allowed": "This report is for the clinic owner and the Synapse team"
+    "not_allowed": "This report is for the clinic owner and the Synapse team",
+    "time": {
+      "minutes": "{} min",
+      "hours_minutes": "{} h {} min"
+    },
+    "people": {
+      "title": "People behind {}",
+      "help": "The people this figure counts for the same period and branch. Open one to see their profile.",
+      "none": "Nobody here for this period.",
+      "from_server": "This figure came from the server; its list opens when the period is on this PC."
+    }
   }
 }

@@ -54,4 +54,7 @@ abstract class GrowthRepo {
 
   /// The campaigns of 018's report for [period] (the funnel's campaign filter; reports.money_ads).
   Future<Either<Failure, List<({String id, String name})>>> campaigns(GrowthPeriod period);
+
+  /// Codes and names of [ids] in the given order (the people behind a tile, FR-019).
+  Future<Either<Failure, List<({String id, String? code, String name})>>> people(List<String> ids);
 }

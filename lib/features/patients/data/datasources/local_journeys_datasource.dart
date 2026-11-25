@@ -79,6 +79,7 @@ class LocalJourneysDatasource {
       }),
       stage: JourneyStage.fromValue(r[OpportunitiesCols.stage]),
       lostReason: r[OpportunitiesCols.lostReason] as String?,
+      lostReasonCode: JourneyLostReason.fromValue(r[OpportunitiesCols.lostReasonCode]),
       openedAt: _at(r[OpportunitiesCols.openedAt]),
       stageAt: _at(r[OpportunitiesCols.stageAt]),
     );
@@ -128,19 +129,24 @@ class LocalJourneysDatasource {
   Future<void> setStage(JourneyStageParams p) {
     return db.writeTransaction((DbTransaction tx) async {
       final DbRow? row = await tx.getOptional(
-        'SELECT ${OpportunitiesCols.stage} AS s, ${OpportunitiesCols.lostReason} AS r '
+        'SELECT ${OpportunitiesCols.stage} AS s, ${OpportunitiesCols.lostReason} AS r, '
+        '${OpportunitiesCols.lostReasonCode} AS c '
         'FROM ${Tables.opportunities} WHERE ${CommonCols.id} = ? AND ${CommonCols.deletedAt} IS NULL',
         <Object?>[p.journeyId],
       );
       if (row == null) {
         throw const NotFoundException();
       }
-      if (row['s'] == p.stage.value && row['r'] == p.lostReason) {
+      if (row['s'] == p.stage.value &&
+          row['r'] == p.lostReason &&
+          row['c'] == p.lostReasonCode?.value) {
         return;
       }
+      // The reason code goes to the server's journey route with the stage (merge_row, patients.edit), offline.
       await tx.update(Tables.opportunities, p.journeyId, <String, Object?>{
         OpportunitiesCols.stage: p.stage.value,
         OpportunitiesCols.lostReason: p.lostReason,
+        OpportunitiesCols.lostReasonCode: p.lostReasonCode?.value,
         OpportunitiesCols.stageAt: clock.now().toUtc().toIso8601String(),
       });
     });

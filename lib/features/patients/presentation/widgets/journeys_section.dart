@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -202,6 +203,30 @@ class _JourneysListState extends State<JourneysList> {
   }
 }
 
+/// The label of a lost journey's reason (specs/019 FR-023).
+String lostReasonLabel(JourneyLostReason r) => switch (r) {
+  JourneyLostReason.price => GrowthStrings.lostPrice,
+  JourneyLostReason.otherClinic => GrowthStrings.lostOtherClinic,
+  JourneyLostReason.farOrTiming => GrowthStrings.lostFarOrTiming,
+  JourneyLostReason.fear => GrowthStrings.lostFear,
+  JourneyLostReason.later => GrowthStrings.lostLater,
+  JourneyLostReason.noAnswer => GrowthStrings.lostNoAnswer,
+  JourneyLostReason.wrongNumber => GrowthStrings.lostWrongNumber,
+  JourneyLostReason.notInterested => GrowthStrings.lostNotInterested,
+  JourneyLostReason.other => GrowthStrings.lostOther,
+}.tr();
+
+/// "Lost: Price · the note", or for an older journey with only its text "Lost: Other (written) · the text".
+String? lostReasonText(JourneyEntity j) {
+  final String note = (j.lostReason ?? '').trim();
+  final JourneyLostReason? code = j.lostReasonCode;
+  if (code == null && note.isEmpty) {
+    return null;
+  }
+  final String label = code == null ? GrowthStrings.lostOtherWritten.tr() : lostReasonLabel(code);
+  return InboxStrings.journeyLostWith.tr(args: <String>[note.isEmpty ? label : '$label · $note']);
+}
+
 class _JourneyRow extends StatelessWidget {
   const _JourneyRow({required this.journey, required this.lang, this.onPressed, super.key});
 
@@ -216,9 +241,7 @@ class _JourneyRow extends StatelessWidget {
     final JourneyEntity j = journey;
     final String subject = j.subjectIn(lang) ?? InboxStrings.journeyFirstEnquiry.tr();
     final String when = AppFormat.date(j.stageAt.toLocal(), lang);
-    final String? reason = j.stage == JourneyStage.lost && (j.lostReason ?? '').isNotEmpty
-        ? InboxStrings.journeyLostWith.tr(args: <String>[j.lostReason!])
-        : null;
+    final String? reason = j.stage == JourneyStage.lost ? lostReasonText(j) : null;
     return AppListTile(
       title: subject,
       subtitle: Text(
@@ -382,6 +405,7 @@ class _StageDialogState extends State<_StageDialog> {
   late final TextEditingController _reason = TextEditingController(
     text: widget.journey.lostReason ?? '',
   );
+  late JourneyLostReason? _code = widget.journey.lostReasonCode;
   String? _error;
   bool _saving = false;
 
@@ -394,7 +418,12 @@ class _StageDialogState extends State<_StageDialog> {
   Future<void> _save() async {
     setState(() => _saving = true);
     final Failure? f = await widget.cubit.setStage(
-      JourneyStageParams(journeyId: widget.journey.id, stage: _stage, lostReason: _reason.text),
+      JourneyStageParams(
+        journeyId: widget.journey.id,
+        stage: _stage,
+        lostReason: _reason.text,
+        lostReasonCode: _code,
+      ),
     );
     if (!mounted) {
       return;
@@ -435,19 +464,32 @@ class _StageDialogState extends State<_StageDialog> {
               _error = null;
             }),
           ),
-          if (_stage == JourneyStage.lost)
+          if (_stage == JourneyStage.lost) ...<Widget>[
+            AppSelect<JourneyLostReason>(
+              key: const ValueKey<String>('journey_lost_code'),
+              items: JourneyLostReason.values,
+              labelOf: lostReasonLabel,
+              value: _code,
+              label: GrowthStrings.lostReasonLabel.tr(),
+              help: GrowthStrings.lostReasonHelp.tr(),
+              placeholder: GrowthStrings.lostReasonLabel.tr(),
+              onChanged: (JourneyLostReason r) => setState(() {
+                _code = r;
+                _error = null;
+              }),
+            ),
             AppTextField(
               key: const ValueKey<String>('journey_lost_reason'),
               controller: _reason,
-              autofocus: true,
-              label: InboxStrings.journeyLostReason.tr(),
+              label: GrowthStrings.lostNoteLabel.tr(),
               hint: InboxStrings.journeyLostReasonHint.tr(),
-              help: InboxStrings.journeyLostReasonHelp.tr(),
+              help: GrowthStrings.lostNoteHelp.tr(),
               maxLength: JourneyRules.lostReasonMax,
               errorText: _error,
               onChanged: (_) => setState(() => _error = null),
               onSubmitted: (_) => unawaited(_save()),
             ),
+          ],
         ],
       ),
       actions: <Widget>[
@@ -460,7 +502,10 @@ class _StageDialogState extends State<_StageDialog> {
           key: const ValueKey<String>('journey_stage_save'),
           label: CommonStrings.save.tr(),
           isLoading: _saving,
-          onPressed: () => unawaited(_save()),
+          disabledReason: _stage == JourneyStage.lost && _code == null
+              ? GrowthStrings.lostNeedReason.tr()
+              : null,
+          onPressed: _stage == JourneyStage.lost && _code == null ? null : () => unawaited(_save()),
         ),
       ],
     );

@@ -77,3 +77,22 @@ class GetGrowthCampaignsUsecase {
     return repo.campaigns(period);
   }
 }
+
+/// The codes and names behind a tile's list (reports.growth).
+class GetGrowthPeopleUsecase {
+  const GetGrowthPeopleUsecase({required this.repo, required this.member});
+
+  final GrowthRepo repo;
+  final CurrentMember? Function() member;
+
+  Future<Either<Failure, List<({String id, String? code, String name})>>> call(
+    List<String> ids,
+  ) async {
+    if (!_growth(member())) {
+      return const Left<Failure, List<({String id, String? code, String name})>>(
+        NotAllowedFailure(),
+      );
+    }
+    return repo.people(ids);
+  }
+}

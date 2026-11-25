@@ -118,6 +118,17 @@ class GrowthRepoImpl with RepoExecutor implements GrowthRepo {
       );
 
   @override
+  Future<Either<Failure, List<({String id, String? code, String name})>>> people(
+    List<String> ids,
+  ) => execute(() async {
+    final Map<String, (String?, String)> n = await local.names(ids);
+    return <({String id, String? code, String name})>[
+      for (final String id in ids)
+        if (n[id] != null) (id: id, code: n[id]!.$1, name: n[id]!.$2),
+    ];
+  });
+
+  @override
   Future<Either<Failure, Map<String, dynamic>>> earnedOnline(
     GrowthPeriod period, {
     String? branchId,

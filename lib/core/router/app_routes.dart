@@ -157,9 +157,9 @@ abstract class AppRoutes {
   /// One report (`daily_summary`, `income`, …).
   static const String reportPage = '/reports/:id';
 
-  /// Report [id], opened on [day] (`yyyy-MM-dd`) and [branchId] when given.
-  static String reportOf(String id, {String? day, String? branchId}) {
-    final Map<String, String> q = <String, String>{'day': ?day, 'branch': ?branchId};
+  /// Report [id], opened on [day] (`yyyy-MM-dd`), or from [day] to [to], and [branchId] when given.
+  static String reportOf(String id, {String? day, String? to, String? branchId}) {
+    final Map<String, String> q = <String, String>{'day': ?day, 'to': ?to, 'branch': ?branchId};
     return q.isEmpty ? '/reports/$id' : Uri(path: '/reports/$id', queryParameters: q).toString();
   }
 

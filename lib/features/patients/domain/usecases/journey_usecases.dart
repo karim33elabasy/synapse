@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/patients/domain/entities/journey.dart';
@@ -10,6 +11,7 @@ import 'package:synapse/features/patients/domain/repo/journeys_repo.dart';
 abstract final class JourneyFields {
   static const String subject = 'subject';
   static const String lostReason = 'lost_reason';
+  static const String lostReasonCode = 'lost_reason_code';
 }
 
 /// Limits the server checks too (`opportunities`).
@@ -70,7 +72,8 @@ class OpenJourneyUsecase extends MainUsecase<Unit, OpenJourneyParams> {
   }
 }
 
-/// Moves a journey on (or back). "Lost" needs its reason (at most 200); any other stage clears it.
+/// Moves a journey on (or back). "Lost" needs its reason from the short list (specs/019 FR-023) and may carry a
+/// note of at most 200; any other stage clears both.
 class SetJourneyStageUsecase extends MainUsecase<Unit, JourneyStageParams> {
   const SetJourneyStageUsecase({required this.repo});
 
@@ -79,8 +82,18 @@ class SetJourneyStageUsecase extends MainUsecase<Unit, JourneyStageParams> {
   @override
   Future<Either<Failure, Unit>> call({required JourneyStageParams params}) {
     final String reason = (params.lostReason ?? '').trim();
-    if (params.stage == JourneyStage.lost &&
-        (reason.isEmpty || reason.length > JourneyRules.lostReasonMax)) {
+    final bool lost = params.stage == JourneyStage.lost;
+    if (lost && params.lostReasonCode == null) {
+      return Future<Either<Failure, Unit>>.value(
+        const Left<Failure, Unit>(
+          ValidationFailure(
+            field: JourneyFields.lostReasonCode,
+            messageKey: GrowthStrings.lostNeedReason,
+          ),
+        ),
+      );
+    }
+    if (lost && reason.length > JourneyRules.lostReasonMax) {
       return Future<Either<Failure, Unit>>.value(
         const Left<Failure, Unit>(
           ValidationFailure(
@@ -94,7 +107,8 @@ class SetJourneyStageUsecase extends MainUsecase<Unit, JourneyStageParams> {
       params: JourneyStageParams(
         journeyId: params.journeyId,
         stage: params.stage,
-        lostReason: params.stage == JourneyStage.lost ? reason : null,
+        lostReason: lost && reason.isNotEmpty ? reason : null,
+        lostReasonCode: lost ? params.lostReasonCode : null,
       ),
     );
   }

@@ -15,13 +15,20 @@ class OpenJourneyParams {
   final String? subjectText;
 }
 
-/// Moves journey [journeyId] to [stage]; [lostReason] is required for [JourneyStage.lost].
+/// Moves journey [journeyId] to [stage]; [lostReasonCode] is required for [JourneyStage.lost], with an optional
+/// note [lostReason] (at most 200).
 class JourneyStageParams {
-  const JourneyStageParams({required this.journeyId, required this.stage, this.lostReason});
+  const JourneyStageParams({
+    required this.journeyId,
+    required this.stage,
+    this.lostReason,
+    this.lostReasonCode,
+  });
 
   final String journeyId;
   final JourneyStage stage;
   final String? lostReason;
+  final JourneyLostReason? lostReasonCode;
 }
 
 /// Lead [leadId] joins patient [patientId].

@@ -5,6 +5,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/ad_cash/domain/entities/ad_report_filter.dart';
 import 'package:synapse/features/ad_cash/domain/usecases/ad_cash_usecases.dart';
 import 'package:synapse/features/ad_cash/presentation/ad_to_cash_screen.dart';
 import 'package:synapse/features/ad_cash/presentation/manager/ad_cash_cubit.dart';
@@ -34,9 +35,20 @@ List<RouteBase> adToCashRoutes({
         return page(
           s,
           BlocProvider<AdCashCubit>(
-            create: (_) =>
-                AdCashCubit(today: today(), watchReport: getIt(), watchConnection: getIt())
-                  ..start(),
+            create: (_) {
+              final AdCashCubit cubit = AdCashCubit(
+                today: today(),
+                watchReport: getIt(),
+                watchConnection: getIt(),
+              )..start();
+              // Opened from Growth's spend or ROAS tile: the same period (specs/019 FR-019).
+              final DateTime? from = DateTime.tryParse(s.uri.queryParameters['from'] ?? '');
+              final DateTime? to = DateTime.tryParse(s.uri.queryParameters['to'] ?? '');
+              if (from != null && to != null && !to.isBefore(from)) {
+                cubit.setFilter(AdReportFilter(from: from, to: to));
+              }
+              return cubit;
+            },
             child: AdToCashScreen(
               nowUtc: () => getIt<ClockService>().now(),
               onOpenPerson: (String id) => c.go(AppRoutes.patient(id)),

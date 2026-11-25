@@ -48,6 +48,7 @@ class JourneyEntity extends Equatable {
     this.subjectName,
     this.subjectNameI18n = const <String, String>{},
     this.lostReason,
+    this.lostReasonCode,
   });
 
   final String id;
@@ -62,7 +63,12 @@ class JourneyEntity extends Equatable {
   final String? subjectName;
   final Map<String, String> subjectNameI18n;
   final JourneyStage stage;
+
+  /// The optional note of a lost journey (older journeys hold only this text: "Other (written)").
   final String? lostReason;
+
+  /// Why a lost journey was lost, one of [JourneyLostReason] (specs/019 FR-023); null for older journeys.
+  final JourneyLostReason? lostReasonCode;
   final DateTime openedAt;
   final DateTime stageAt;
 
@@ -91,7 +97,35 @@ class JourneyEntity extends Equatable {
     subjectNameI18n,
     stage,
     lostReason,
+    lostReasonCode,
     openedAt,
     stageAt,
   ];
+}
+
+/// The short list of reasons a journey is lost (specs/019 FR-023): they feed the Growth funnel's table of why
+/// people were lost. [value] is the server's `opportunities.lost_reason_code`.
+enum JourneyLostReason {
+  price('price'),
+  otherClinic('other_clinic'),
+  farOrTiming('far_or_timing'),
+  fear('fear'),
+  later('later'),
+  noAnswer('no_answer'),
+  wrongNumber('wrong_number'),
+  notInterested('not_interested'),
+  other('other');
+
+  const JourneyLostReason(this.value);
+
+  final String value;
+
+  static JourneyLostReason? fromValue(Object? v) {
+    for (final JourneyLostReason r in values) {
+      if (r.value == v) {
+        return r;
+      }
+    }
+    return null;
+  }
 }

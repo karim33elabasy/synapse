@@ -54,11 +54,12 @@ abstract class ReportsRoutes {
         onOpenAdToCash: adToCash ? () => context.go(AppRoutes.adToCash) : null,
         // The Growth section (specs/019), listed first for the members its routes let in.
         onOpenGrowth: growth ? () => context.go(AppRoutes.growth) : null,
+        onOpenFunnel: growth ? () => context.go(AppRoutes.growthFunnel) : null,
       ),
     );
   }
 
-  /// `/reports/:id?day&branch`: one report.
+  /// `/reports/:id?day&to&branch`: one report (a range from Growth's tiles, specs/019 FR-019).
   static Widget page(BuildContext context, GoRouterState s, {required DateTime Function() today}) {
     final ReportSpec<Object?>? spec = ReportCatalogue.byId(s.pathParameters['id'] ?? '');
     if (spec == null) {
@@ -68,6 +69,8 @@ abstract class ReportsRoutes {
     final String? day = s.uri.queryParameters['day'];
     final String? branch = s.uri.queryParameters['branch'];
     final DateTime? on = day == null ? null : DateTime.tryParse(day);
+    final String? toDay = s.uri.queryParameters['to'];
+    final DateTime? until = toDay == null ? null : DateTime.tryParse(toDay);
     ReportFilter? initial;
     if (on != null || branch != null) {
       final ReportPeriod period = on == null
@@ -76,9 +79,11 @@ abstract class ReportsRoutes {
               today(),
               weekStart: rules.weekStart,
             )
-          : (ReportPeriod.day(on) == ReportPeriod.day(today())
-                ? ReportPeriod.of(ReportPeriodPreset.today, on)
-                : ReportPeriod.custom(on, on));
+          : (until != null && until.isAfter(on)
+                ? ReportPeriod.custom(on, until)
+                : (ReportPeriod.day(on) == ReportPeriod.day(today())
+                      ? ReportPeriod.of(ReportPeriodPreset.today, on)
+                      : ReportPeriod.custom(on, on)));
       initial = ReportFilter(period: period, branchId: branch);
     }
     return BlocProvider<ReportCubit>(

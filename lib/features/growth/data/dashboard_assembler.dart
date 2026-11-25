@@ -62,8 +62,8 @@ class DashboardAssembler {
       bookings: await local.bookings(p, c.zone, now, branchId: branchId),
       arrivals: await local.arrivals(p, c.zone, now, branchId: branchId),
       testDigits: c.testDigits,
-      recallNotBooked: runsHere
-          ? DashboardRules.recallNotBooked(
+      recall: runsHere
+          ? DashboardRules.recallPeople(
               await local.recallRuns(p, c.zone, now, branchId: branchId),
               c.testDigits,
               fromUtc: from,
@@ -148,6 +148,8 @@ class DashboardAssembler {
           arrivals: a.arrivals,
           arrivalsNew: a.arrivalsNew,
           recallNotBooked: a.recallNotBooked ?? _int(recall['this']),
+          leadIds: a.leadIds,
+          recallIds: a.recallIds,
           lateSharePermille: a.repliesKnown ? a.lateSharePermille : _int(un['late_share_permille']),
           medianReplyMinutes: a.repliesKnown
               ? a.medianReplyMinutes
@@ -195,6 +197,8 @@ class DashboardAssembler {
       medianReplyMinutes: a.medianReplyMinutes,
       whatsApp: await local.whatsApp(),
       branchChosen: branchId != null,
+      leadIds: a.leadIds,
+      recallIds: a.recallIds,
     );
   }
 

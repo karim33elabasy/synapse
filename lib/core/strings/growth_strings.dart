@@ -272,4 +272,16 @@ abstract class GrowthStrings {
   static const String earnedPeopleOf = 'growth.earned.people_of';
   static const String earnedOpenDetail = 'growth.earned.open_detail';
   static const String earnedOpenDetailHelp = 'growth.earned.open_detail_help';
+  static const String minutesShort = 'growth.time.minutes';
+  static const String hoursMinutes = 'growth.time.hours_minutes';
+  static const String campaignAll = 'growth.funnel.campaign_all';
+  static const String peopleTitle = 'growth.people.title';
+  static const String peopleHelp = 'growth.people.help';
+  static const String peopleNone = 'growth.people.none';
+  static const String peopleFromServer = 'growth.people.from_server';
+  static const String funnelEmpty = 'growth.funnel.empty';
+  static const String lossEmpty = 'growth.loss.empty';
+  static const String lossAiApart = 'growth.loss.ai_apart';
+  static const String lostSave = 'growth.lost.save';
+  static const String tileOpenHelp = 'growth.tile.open_help';
 }
