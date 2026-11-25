@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/settings/domain/effects_setting.dart';
 import 'package:synapse/core/widgets/app_ambient_canvas.dart';
+import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_gradient_badge.dart';
 
@@ -89,5 +90,24 @@ void main() {
       find.descendant(of: find.byType(AppAmbientCanvas), matching: find.byType(RepaintBoundary)),
       findsNothing,
     );
+  });
+
+  testWidgets('one hero card is fine, a second on the same route is reported', (
+    WidgetTester tester,
+  ) async {
+    await pumpComponent(tester, const AppCard(hero: true, child: SizedBox(height: 20)));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await pumpComponent(
+      tester,
+      const Column(
+        children: <Widget>[
+          AppCard(hero: true, child: SizedBox(height: 20)),
+          AppCard(hero: true, child: SizedBox(height: 20)),
+        ],
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNotNull);
   });
 }

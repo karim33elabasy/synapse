@@ -98,7 +98,9 @@ class AppListTile extends StatelessWidget {
           vertical: AppSizes.s8,
         ),
         decoration: BoxDecoration(
-          color: selected ? c.primarySoft : (hovered ? c.surfaceSunken : AppColors.transparent),
+          color: selected
+              ? c.primarySoft
+              : (hovered ? c.primarySoft.withValues(alpha: 0.5) : AppColors.transparent),
           borderRadius: BorderRadius.circular(AppSizes.rMd),
         ),
         child: Row(

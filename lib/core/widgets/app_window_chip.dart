@@ -103,14 +103,14 @@ class AppWindowChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsetsDirectional.symmetric(
           horizontal: AppSizes.s8 + AppSizes.s2,
-          vertical: AppSizes.s4 + 1,
+          vertical: AppSizes.s2 + 1,
         ),
-        decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.rSm)),
+        decoration: chipPillDecoration(tc),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             if (timer) ...<Widget>[
-              Icon(AppIcons.timer, size: AppSizes.chipIcon, color: tc.fg),
+              ChipIcon(AppIcons.timer, tc.fg),
               const SizedBox(width: AppSizes.s4),
             ],
             Flexible(child: _sentence(key, left, base, t)),

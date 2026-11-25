@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 
 /// One key figure of a report (specs/018 ui-contract "Key figures"): its name with an info tip that explains it,
@@ -30,21 +30,19 @@ class AppKpiTile extends StatelessWidget {
   final Widget? footer;
   final bool loading;
 
+  /// The figure inside a tile: 28 / 32 (the page's `.kpi` value).
+  static const double _valueSize = 28;
+  static const double _valueLine = 32;
+
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
     final AppTypography t = context.type;
     final String? why = help;
-    return Container(
+    return AppGlass(
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppSizes.s16,
         vertical: AppSizes.s12,
-      ),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.border),
-        borderRadius: BorderRadius.circular(AppSizes.rLg),
-        boxShadow: AppShadows.level1(c),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,11 +84,26 @@ class AppKpiTile extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 // Figures read left to right in Arabic too ("×1.8", "35 / 39").
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  textDirection: TextDirection.ltr,
-                  style: t.numeric(t.headline),
+                // The figure in Space Grotesk at tile size, lit from the start: the text colour
+                // sliding to 65% text + 35% primary.
+                child: ShaderMask(
+                  blendMode: BlendMode.srcIn,
+                  shaderCallback: (Rect bounds) => LinearGradient(
+                    colors: <Color>[
+                      c.textPrimary,
+                      Color.lerp(c.textPrimary, c.primary, 0.35) ?? c.textPrimary,
+                    ],
+                  ).createShader(bounds),
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    textDirection: TextDirection.ltr,
+                    style: t.figure.copyWith(
+                      fontSize: _valueSize,
+                      height: _valueLine / _valueSize,
+                      color: c.textPrimary,
+                    ),
+                  ),
                 ),
               ),
             ),

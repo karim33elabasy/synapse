@@ -35,11 +35,17 @@ class AppCodeText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppTypography t = context.type;
+    final TextStyle base = style ?? t.body.copyWith(color: context.colors.textSecondary);
     return Text(
       code,
       textDirection: ui.TextDirection.ltr,
       maxLines: 1,
-      style: t.numeric(style ?? t.body.copyWith(color: context.colors.textSecondary)),
+      // Codes are set in the mono face (0 and O differ), at the size and colour asked for.
+      style: t.mono.copyWith(
+        color: base.color,
+        fontSize: base.fontSize,
+        fontWeight: base.fontWeight,
+      ),
     );
   }
 }

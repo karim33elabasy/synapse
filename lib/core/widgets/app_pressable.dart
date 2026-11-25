@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
+import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/effects/app_effects.dart';
 
 /// Interaction states of a control: hovered, focused (keyboard), pressed, disabled.
 class PressState {
@@ -94,14 +96,23 @@ class _AppPressableState extends State<AppPressable> {
           onTapUp: _enabled ? (_) => setState(() => _pressed = false) : null,
           onTapCancel: _enabled ? () => setState(() => _pressed = false) : null,
           onTap: widget.onPressed,
-          child: AnimatedContainer(
-            duration: AppMotion.of(context, AppMotion.instant),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(widget.radius + 2),
-              border: Border.all(color: ring ? c.primary : AppColors.transparent, width: 2),
+          // The 2-px margin keeps the layout of a control the same with and without the ring.
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: AnimatedScale(
+              scale: _pressed && _enabled && !AppEffects.reduceMotionOf(context)
+                  ? AppMotion.pressScale
+                  : 1,
+              duration: AppMotion.of(context, AppMotion.instant),
+              curve: AppMotion.easeOut,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(widget.radius),
+                  boxShadow: ring ? AppShadows.focusRing(c) : null,
+                ),
+                child: widget.builder(context, state),
+              ),
             ),
-            padding: const EdgeInsets.all(0),
-            child: widget.builder(context, state),
           ),
         ),
       ),

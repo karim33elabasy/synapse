@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:synapse/core/help/help_mode.dart';
+import 'package:synapse/core/settings/domain/effects_setting.dart';
 import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_gradients.dart';
 import 'package:synapse/core/theme/app_motion.dart';
+import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/core/theme/effects/app_effects.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 
 enum AppButtonVariant { primary, secondary, soft, ghost, danger }
@@ -123,14 +127,29 @@ class AppButton extends StatelessWidget {
                   ? const SizedBox.shrink()
                   : Icon(icon, size: AppDensity.iconSize(context), color: tones.fg));
         final bool hasLeading = isLoading || icon != null;
+        // Primary: the gradient, an inner top line and the glow (the glow is not painted at Off).
+        final bool primary = variant == AppButtonVariant.primary && onPressed != null;
+        final bool glow = primary && AppEffects.of(context).level != EffectsLevel.off;
         return AnimatedContainer(
           duration: AppMotion.of(context, AppMotion.instant),
           height: height,
           padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
+          foregroundDecoration: primary
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppSizes.rMd),
+                  border: Border(top: AppShadows.topHighlight(c)),
+                )
+              : null,
           decoration: BoxDecoration(
-            color: tones.bg,
+            color: primary ? null : tones.bg,
+            gradient: primary
+                ? (s.pressed
+                      ? LinearGradient(colors: <Color>[c.primaryPressed, c.primaryPressed])
+                      : AppGradients.primary(c, hover: s.hovered))
+                : null,
             borderRadius: BorderRadius.circular(AppSizes.rMd),
             border: Border.all(color: tones.border),
+            boxShadow: glow && !s.pressed ? AppShadows.glow(c) : null,
           ),
           child: Row(
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -185,7 +204,7 @@ class AppButton extends StatelessWidget {
         );
       case AppButtonVariant.secondary:
         return _Tones(
-          s.pressed ? c.surfaceSunken : (s.hovered ? c.canvas : c.surface),
+          s.pressed ? c.surfaceSunken : (s.hovered ? c.surfaceSunken.withValues(alpha: 0.6) : none),
           c.textPrimary,
           c.borderControl,
         );

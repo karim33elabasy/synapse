@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 
 /// A PIN entry of 4 to 6 boxes. It never shows the digits (only dots), always runs
 /// left-to-right, and takes keyboard input directly: digits, Backspace and Enter. The
@@ -132,7 +133,7 @@ class _AppPinFieldState extends State<AppPinField> {
         ? c.danger
         : (widget.blocked || !widget.enabled
               ? c.border
-              : (_node.hasFocus ? c.primary : c.borderControl));
+              : (_node.hasFocus ? c.accent : c.borderControl));
     return Semantics(
       label: widget.semanticLabel,
       textField: true,
@@ -162,7 +163,7 @@ class _AppPinFieldState extends State<AppPinField> {
                         height: AppSizes.controlTouch,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: _active ? c.surface : c.surfaceSunken,
+                          color: _active ? glassInputFill(context) : c.surfaceSunken,
                           borderRadius: BorderRadius.circular(AppSizes.rMd),
                           border: Border.all(
                             color: border,

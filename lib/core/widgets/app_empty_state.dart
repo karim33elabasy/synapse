@@ -28,18 +28,21 @@ class AppEmptyState extends StatelessWidget {
               Container(
                 width: 88,
                 height: 88,
-                decoration: BoxDecoration(color: c.surfaceSunken, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: c.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
                 child: Stack(
                   alignment: Alignment.center,
                   children: <Widget>[
-                    Icon(icon, size: 40, color: c.textMuted),
+                    Icon(icon, size: 40, color: c.primary),
                     PositionedDirectional(
                       top: 18,
                       end: 18,
                       child: Container(
                         width: 10,
                         height: 10,
-                        decoration: BoxDecoration(color: c.signal, shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
                       ),
                     ),
                   ],

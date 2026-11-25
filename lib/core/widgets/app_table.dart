@@ -244,7 +244,11 @@ class _RowState<T> extends State<_Row<T>> with SingleTickerProviderStateMixin {
           animation: _flash,
           builder: (BuildContext context, Widget? child) {
             final double flash = _flash.isAnimating ? (1 - _flash.value) : 0;
-            final Color base = widget.selected ? c.primarySoft : (_hovered ? c.canvas : c.surface);
+            final Color base = widget.selected
+                ? c.primarySoft
+                : (_hovered
+                      ? Color.alphaBlend(c.primarySoft.withValues(alpha: 0.5), c.surface)
+                      : c.surface);
             return AnimatedContainer(
               duration: AppMotion.of(context, AppMotion.instant),
               decoration: BoxDecoration(

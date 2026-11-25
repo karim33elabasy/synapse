@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 
 /// The coloured square behind a section's icon: tells the sections apart at a glance.
@@ -21,7 +22,10 @@ class AppSectionIcon extends StatelessWidget {
       width: AppSizes.s32,
       height: AppSizes.s32,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: t.bg, borderRadius: BorderRadius.circular(AppSizes.rMd)),
+      decoration: BoxDecoration(
+        color: tone == null ? c.primary.withValues(alpha: 0.12) : t.bg,
+        borderRadius: BorderRadius.circular(AppSizes.rMd),
+      ),
       child: Icon(icon, size: AppSizes.iconDesktop, color: t.fg),
     );
   }
@@ -59,37 +63,93 @@ class AppSectionHeader extends StatelessWidget {
   }
 }
 
-/// A surface with a border and a soft shadow (depth level 1), raised off the page.
+/// A glass panel with a border and a long soft shadow (depth level 1). With [hero] it draws the
+/// brand gradient thread along its top edge: one hero card per screen (FR-030).
 class AppCard extends StatelessWidget {
   const AppCard({
     required this.child,
     this.padding = const EdgeInsets.all(AppSizes.s20),
+    this.hero = false,
     super.key,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
 
+  /// Draws the gradient thread; at most one per screen (checked in debug).
+  final bool hero;
+
   @override
   Widget build(BuildContext context) {
-    final AppColors c = context.colors;
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.rLg),
-        border: Border.all(color: c.border),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: c.shadow.withValues(alpha: 0.06),
-            blurRadius: AppSizes.s12,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: child,
-    );
+    final Widget card = AppGlass(thread: hero, padding: padding, child: child);
+    return hero ? HeroThreadGuard(child: card) : card;
   }
+}
+
+/// Debug check: one gradient thread per route (FR-030). A second hero card on the same route
+/// reports a [FlutterError] in debug builds; nothing happens in release builds.
+class HeroThreadGuard extends StatefulWidget {
+  const HeroThreadGuard({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<HeroThreadGuard> createState() => _HeroThreadGuardState();
+}
+
+class _HeroThreadGuardState extends State<HeroThreadGuard> {
+  static final Expando<Set<_HeroThreadGuardState>> _perRoute = Expando<Set<_HeroThreadGuardState>>(
+    'heroThreads',
+  );
+  Object? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    assert(() {
+      _release();
+      final Object? route = ModalRoute.of(context);
+      if (route != null) {
+        final Set<_HeroThreadGuardState> set = _perRoute[route] ??= <_HeroThreadGuardState>{};
+        set.add(this);
+        _route = route;
+        // After the frame, so a hero card that is replaced by a rebuilt one (a theme or language
+        // switch) is not counted twice.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          set.removeWhere((_HeroThreadGuardState g) => !g.mounted);
+          if (set.length > 1) {
+            FlutterError.reportError(
+              FlutterErrorDetails(
+                exception: FlutterError('A screen shows more than one AppCard(hero: true).'),
+                library: 'synapse',
+              ),
+            );
+          }
+        });
+      }
+      return true;
+    }());
+  }
+
+  void _release() {
+    final Object? route = _route;
+    if (route != null) {
+      _perRoute[route]?.remove(this);
+      _route = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    assert(() {
+      _release();
+      return true;
+    }());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// A titled card: section header with an optional action, then content.

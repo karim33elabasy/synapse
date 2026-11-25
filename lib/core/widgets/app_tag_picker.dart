@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -203,61 +203,64 @@ class _AppTagPickerState extends State<AppTagPicker> {
     final List<_Row> act = _actionable(rows);
     final _Row? highlighted = act.isEmpty ? null : act[_highlight.clamp(0, act.length - 1)];
     final String q = _query.text.trim();
-    return Container(
+    return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: AppSizes.tagPickerWidth),
-      decoration: BoxDecoration(
-        color: c.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppSizes.rLg),
-        border: Border.all(color: c.border),
-        boxShadow: AppShadows.level2(c),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Focus(
-            onKeyEvent: _onKey,
-            skipTraversal: true,
-            child: Container(
-              padding: const EdgeInsetsDirectional.symmetric(
-                horizontal: AppSizes.s12,
-                vertical: AppSizes.s8 + AppSizes.s2,
+      child: AppGlass(
+        kind: GlassKind.overlay,
+        radius: BorderRadius.circular(AppSizes.rLg),
+        shadowLevel: 2,
+        // A searchable list: solid, whatever the level (FR-014).
+        solid: true,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppSizes.rLg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Focus(
+                onKeyEvent: _onKey,
+                skipTraversal: true,
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSizes.s12,
+                    vertical: AppSizes.s8 + AppSizes.s2,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: c.border)),
+                  ),
+                  child: AppTextField(
+                    controller: _query,
+                    kind: AppTextFieldKind.search,
+                    prefixIcon: AppIcons.search,
+                    placeholder: TagStrings.pickerSearch.tr(),
+                    autofocus: widget.autofocus,
+                    onChanged: (_) => setState(() => _highlight = 0),
+                  ),
+                ),
               ),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: c.border)),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: AppSizes.tagPickerListMax),
+                  child: rows.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.all(AppSizes.s16),
+                          child: Text(
+                            TagStrings.pickerEmpty.tr(args: <String>[q]),
+                            style: t.body.copyWith(color: c.textMuted),
+                          ),
+                        )
+                      : ListView(
+                          shrinkWrap: true,
+                          padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4),
+                          children: <Widget>[
+                            for (final _Row r in rows) _row(context, r, identical(r, highlighted)),
+                          ],
+                        ),
+                ),
               ),
-              child: AppTextField(
-                controller: _query,
-                kind: AppTextFieldKind.search,
-                prefixIcon: AppIcons.search,
-                placeholder: TagStrings.pickerSearch.tr(),
-                autofocus: widget.autofocus,
-                onChanged: (_) => setState(() => _highlight = 0),
-              ),
-            ),
+            ],
           ),
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: AppSizes.tagPickerListMax),
-              child: rows.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(AppSizes.s16),
-                      child: Text(
-                        TagStrings.pickerEmpty.tr(args: <String>[q]),
-                        style: t.body.copyWith(color: c.textMuted),
-                      ),
-                    )
-                  : ListView(
-                      shrinkWrap: true,
-                      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s4),
-                      children: <Widget>[
-                        for (final _Row r in rows) _row(context, r, identical(r, highlighted)),
-                      ],
-                    ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

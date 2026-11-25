@@ -3,6 +3,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_description.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
@@ -41,7 +42,7 @@ class AppCheckbox extends StatelessWidget {
       onPressed: enabled ? () => onChanged!(!value) : null,
       semanticLabel: label,
       builder: (BuildContext context, PressState s) {
-        final Color fill = value ? c.primary : c.surface;
+        final Color fill = value ? c.primary : glassInputFill(context);
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -51,7 +52,7 @@ class AppCheckbox extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: enabled ? fill : c.surfaceSunken,
-                borderRadius: BorderRadius.circular(AppSizes.rSm),
+                borderRadius: BorderRadius.circular(AppSizes.rXs),
                 border: Border.all(color: value ? c.primary : c.borderControl, width: 1.5),
               ),
               child: value ? Icon(AppIcons.check, size: 14, color: c.onPrimary) : null,

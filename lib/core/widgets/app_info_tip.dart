@@ -7,11 +7,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/theme/density.dart';
 import 'package:synapse/core/widgets/app_description.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 
 /// The small circled "i" beside a setting. A tap (or hovering, or keyboard focus) opens a small card
@@ -255,27 +255,26 @@ class _AppInfoTipState extends State<AppInfoTip> {
             // The explanation follows the reading direction of the screen it sits on.
             child: Directionality(
               textDirection: Directionality.of(context),
-              child: Container(
+              child: ConstrainedBox(
                 key: const ValueKey<String>('app_info_card'),
                 constraints: const BoxConstraints(maxWidth: AppInfoTip.cardWidth),
-                padding: const EdgeInsets.all(AppSizes.s12),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(AppSizes.rLg),
-                  border: Border.all(color: c.border),
-                  boxShadow: AppShadows.level2(c),
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      if (title != null && title.isNotEmpty) ...<Widget>[
-                        Text(title, style: t.bodyStrong.copyWith(color: c.textPrimary)),
-                        const SizedBox(height: AppSizes.s4),
+                child: AppGlass(
+                  kind: GlassKind.overlay,
+                  radius: BorderRadius.circular(AppSizes.rLg),
+                  shadowLevel: 2,
+                  padding: const EdgeInsets.all(AppSizes.s12),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        if (title != null && title.isNotEmpty) ...<Widget>[
+                          Text(title, style: t.bodyStrong.copyWith(color: c.textPrimary)),
+                          const SizedBox(height: AppSizes.s4),
+                        ],
+                        Text(widget.body, style: t.body.copyWith(color: c.textSecondary)),
                       ],
-                      Text(widget.body, style: t.body.copyWith(color: c.textSecondary)),
-                    ],
+                    ),
                   ),
                 ),
               ),

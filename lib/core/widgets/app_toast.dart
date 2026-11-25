@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 
 /// Short feedback at the bottom start corner. Stays 4 seconds (or [show]'s `duration`), never covers the
@@ -117,44 +117,43 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
         opacity: opacity,
         child: Material(
           color: AppColors.transparent,
-          child: Container(
+          child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              AppSizes.s16,
-              AppSizes.s8,
-              AppSizes.s8,
-              AppSizes.s8,
-            ),
-            decoration: BoxDecoration(
-              color: c.surfaceRaised,
-              borderRadius: BorderRadius.circular(AppSizes.rLg),
-              border: Border.all(color: c.border),
-              boxShadow: AppShadows.level2(c),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(_icon, size: 20, color: tc.fg),
-                const SizedBox(width: AppSizes.s12),
-                Flexible(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.symmetric(vertical: AppSizes.s8),
-                    child: Text(
-                      widget.message,
-                      style: context.type.body.copyWith(color: c.textPrimary),
+            child: AppGlass(
+              kind: GlassKind.overlay,
+              radius: BorderRadius.circular(AppSizes.rLg),
+              shadowLevel: 2,
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSizes.s16,
+                AppSizes.s8,
+                AppSizes.s8,
+                AppSizes.s8,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(_icon, size: 20, color: tc.fg),
+                  const SizedBox(width: AppSizes.s12),
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.symmetric(vertical: AppSizes.s8),
+                      child: Text(
+                        widget.message,
+                        style: context.type.body.copyWith(color: c.textPrimary),
+                      ),
                     ),
                   ),
-                ),
-                if (widget.actionLabel != null) ...<Widget>[
-                  const SizedBox(width: AppSizes.s8),
-                  AppButton(
-                    label: widget.actionLabel!,
-                    variant: AppButtonVariant.ghost,
-                    onPressed: widget.onAction,
-                  ),
-                ] else
-                  const SizedBox(width: AppSizes.s8),
-              ],
+                  if (widget.actionLabel != null) ...<Widget>[
+                    const SizedBox(width: AppSizes.s8),
+                    AppButton(
+                      label: widget.actionLabel!,
+                      variant: AppButtonVariant.ghost,
+                      onPressed: widget.onAction,
+                    ),
+                  ] else
+                    const SizedBox(width: AppSizes.s8),
+                ],
+              ),
             ),
           ),
         ),

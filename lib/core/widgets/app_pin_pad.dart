@@ -119,7 +119,7 @@ class _Key extends StatelessWidget {
             border: Border.all(color: emphasized ? bg : c.borderControl),
           ),
           child: DefaultTextStyle(
-            style: context.type.title.copyWith(color: fg),
+            style: context.type.numeric(context.type.title).copyWith(color: fg),
             child: IconTheme(
               data: IconThemeData(color: fg),
               child: child,

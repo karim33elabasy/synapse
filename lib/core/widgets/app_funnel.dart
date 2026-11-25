@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_gradients.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 
@@ -121,7 +122,7 @@ class _RowState extends State<_Row> {
                 ),
                 Expanded(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppSizes.rSm),
+                    borderRadius: BorderRadius.circular(AppSizes.rXs),
                     child: Container(
                       height: AppSizes.s20,
                       color: c.surfaceSunken,
@@ -129,7 +130,9 @@ class _RowState extends State<_Row> {
                       child: FractionallySizedBox(
                         widthFactor: widget.fraction,
                         heightFactor: 1,
-                        child: ColoredBox(color: c.chart[0]),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(gradient: AppGradients.brand(c)),
+                        ),
                       ),
                     ),
                   ),

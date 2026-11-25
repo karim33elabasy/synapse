@@ -9,6 +9,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/theme/density.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/core/widgets/app_description.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 
@@ -139,7 +140,7 @@ class _AppTextFieldState extends State<AppTextField> {
     final bool hasError = widget.errorText != null;
     final Color borderColor = hasError
         ? c.danger
-        : (_node.hasFocus ? c.primary : (widget.enabled ? c.borderControl : c.border));
+        : (_node.hasFocus ? c.accent : (widget.enabled ? c.borderControl : c.border));
     final TextStyle textStyle = (numeric ? t.numeric(t.body) : t.body).copyWith(
       color: c.textPrimary,
     );
@@ -175,9 +176,12 @@ class _AppTextFieldState extends State<AppTextField> {
           constraints: BoxConstraints(minHeight: AppDensity.controlHeight(context)),
           padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
           decoration: BoxDecoration(
-            color: widget.enabled ? c.surface : c.surfaceSunken,
+            color: glassInputFill(context, enabled: widget.enabled),
             borderRadius: BorderRadius.circular(AppSizes.rMd),
             border: Border.all(color: borderColor, width: _node.hasFocus || hasError ? 2 : 1),
+            boxShadow: _node.hasFocus && !hasError
+                ? <BoxShadow>[BoxShadow(color: c.focusHalo, blurRadius: AppSizes.focusHalo)]
+                : null,
           ),
           child: Row(
             children: <Widget>[

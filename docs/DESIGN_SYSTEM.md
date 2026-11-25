@@ -20,7 +20,7 @@ looks at it for ten hours a day, so nothing shouts.
 | Honest feedback | Every action answers within 100 ms: pressed state, saved tick, sync dot. No spinner on local work |
 | Bilingual by design | Arabic is not a translated English layout. Both directions are designed and reviewed |
 
-What we avoid: gradients on controls (narrowed by Obsidian Glass: the primary button and four other marks may carry one, section 2.2a), drop shadows on flat lists, more than one accent colour on a
+What we avoid: gradients on controls (narrowed by Obsidian Glass: only the primary button, the hero card's thread, the gradient badge and funnel bars carry one, section 2.2a; none in a feature, only through `AppGlass`, `AppGradients` and the components, enforced by `tool/check_ui_rules.dart`), blur anywhere but a floating layer, overshoot anywhere but a side sheet or dialog entering, neon beyond the budget of three (the primary button's glow, the active rail item, the keyboard focus ring), drop shadows on flat lists, more than one accent colour on a
 view, centred body text, icon-only buttons without labels for daily actions, modal on top of modal.
 
 ## 2. Colour tokens
@@ -275,9 +275,36 @@ At the Off effects level `AppShadows.level1/2/3(c, solid: true)` returns the sol
 | `pageRise` | 8 px | A page rises while it fades in |
 | `blurInSigma` | 8 | A page enters from blur 8 to 0, at the Full effects level only |
 
-Reduce motion (the system setting, or the per-PC `reduce_motion` switch whose Settings › This PC row arrives with the components phase; both read through `AppEffects`): every
+Reduce motion (the system setting, or the per-PC `reduce_motion` switch in Settings › This PC; both read through `AppEffects`): every
 duration is zero except opacity fades (`AppMotion.fade`), curves become linear (`AppMotion.curveOf`), and there
 is no overshoot, blur-in, glow pulse or figure play.
+
+### 4.1 Glass and effects levels
+
+`AppGlass` (`lib/core/widgets/app_glass.dart`) is the one glass surface. Four kinds: `panel` (cards, KPI tiles),
+`bar` (top bar), `pane` (side panes), `overlay` (dialog, side sheet, menu, search, toast, tip, lock card). A
+translucent token fill, a 1-px light line along the top edge, a border and a long soft shadow painted outside the
+box only (so the translucent fill never shows it through). Only an overlay can blur, and `AppEffects` decides:
+
+| Level | Canvas | Panel, bar, pane | Floating layer | Page entry |
+| --- | --- | --- | --- | --- |
+| Full | two static light pools (`AppAmbientCanvas`) | translucent fill, light line, long shadow, no blur | translucent fill, real blur (sigma 18, saturation 1.6) | fade, 8-px rise, blur-in |
+| Light | same pools | same | the same fill 92% opaque, no blur | fade, 8-px rise |
+| Off | flat `canvas` | solid `surface`, 1-px border, the solid shadow set | solid `surfaceRaised` | fade only |
+
+- **Solid surfaces.** Tables, long lists, forms, the queue, the calendar grid, the cash desk, search results, the
+  tag picker and the medical alert strip are solid at every level (`AppGlass(solid: true)` or their own
+  `surface`); a side sheet's body is solid, its header and footer are glass.
+- **At most two blurred regions at once** share one backdrop read (`BackdropGroup` in `lib/app.dart`,
+  `BackdropFilter.grouped`). `GlassGuard` counts them: a third draws as Light.
+- **Reduce motion also removes the blur** (`AppEffects.blurAllowed` is Full and motion on).
+- **Automatic** (Settings › This PC › Visual effects) starts at Full and the frame governor steps down to Light,
+  then Off, when this PC cannot keep up (p90 raster over 12 ms, or over the frame budget); the Settings row says
+  which level Automatic is at and why. Full, Light and Off are a hand choice that Automatic never overrides. The
+  frame budget scenario is the gallery's frame meter (release build, reference PC).
+- **Reduce motion** (the checkbox below it): sliding, zooming, blur-in and figure play stop; opacity fades stay.
+- Inputs take `glassInputFill` (`glassFillStrong` on glass, `surface` at Off); focus is the `accent` outline with
+  the `focusHalo` glow.
 
 - Motion explains a change (a ticket moves up the queue, a saved row flashes `primarySoft` once); it
   never decorates. Only a side sheet or dialog entering overshoots slightly; no parallax.
@@ -343,21 +370,22 @@ Screens never use raw `Scaffold`, `ElevatedButton`, `TextFormField`, `DataTable`
 
 | Component | Variants | Notes |
 | --- | --- | --- |
-| `AppButton` | primary, secondary (outline), soft, ghost, danger; sizes md, lg; with icon; loading | One primary per view. Loading keeps the width and shows a spinner in place of the icon |
+| `AppButton` | primary, secondary (outline), soft, ghost, danger; sizes md, lg; with icon; loading | One primary per view. Loading keeps the width and shows a spinner in place of the icon. Primary: `primaryGradient`, inner top line, glow (not at Off); press scale 0.97; radius `rMd`; focus ring with halo |
 | `AppActionTile` | the five large Today actions | 96 high, icon 28, label `subtitle`, shortcut hint (F2…F6) in `caption` |
 | `AppTextField` | text, number, money, phone, search, multiline | Label above, hint below, error replaces hint. Money and phone are left-to-right with tabular digits |
 | `AppSelect`, `AppCombobox` | single, searchable, with "add new" row | Opens on type; arrow keys and Enter work |
 | `AppDateField`, `AppTimeField` | day, range, time | Typing works; picker is optional |
 | `AppCheckbox`, `AppSwitch`, `AppRadio`, `AppSegmented` | | Switch only for settings that apply at once |
-| `AppChip`, `AppStatusChip` | filter, tag, status | Status chips take a status value, not a colour |
-| `AppCard`, `AppSection` | plain, clickable, with header action | Level 0 depth |
+| `AppChip`, `AppStatusChip` | filter, tag, status | Status chips take a status value, not a colour. Pills (`rFull`): tinted fill, 35% border in the chip's own colour, icon in a 12%-tinted circle, no glow |
+| `AppCard`, `AppSection` | plain, clickable, with header action, `hero: true` | Glass panel (`AppGlass`), depth level 1. `hero` draws the 2-px gradient thread; at most one per screen (checked in debug by `HeroThreadGuard`) |
+| `AppGradientBadge` | a number on the brand gradient | The "now" ticket and similar single highlights; text `onBrand` in aligned digits |
 | `AppTable` | sortable, sticky header, row selection, row actions, footer totals | Numbers end-aligned; hover shows row actions; Enter opens the row |
 | `AppListTile`, `AppAvatar` | patient row, doctor row | Avatar shows initials on a tinted colour derived from the name |
 | `AppPatientHeader` | compact, full | Name, code, age, phone, balance chip, and the alert strip under it |
-| `AppAlertStrip` | medical alert, balance owed, licence | Full width, cannot be covered |
-| `AppDialog` | confirm, form, reason-required | Max 560 wide. Destructive confirm repeats the object name; reason dialogs offer preset reasons as chips |
-| `AppSideSheet` | 480, 640 | Used for create and edit so the list stays visible behind |
-| `AppToast` | success, info, warning, error; with Undo | Bottom start corner, 4 s, never covers the primary action |
+| `AppAlertStrip` | medical alert, balance owed, licence | Full width, cannot be covered. The danger tone is solid `danger` with light text at every effects level |
+| `AppDialog` | confirm, form, reason-required | Glass overlay, radius `rXl`, enters 0.96 to 1 on the sheet curve with a fade (fade only under Reduce motion). Max 560 wide. Destructive confirm repeats the object name; reason dialogs offer preset reasons as chips |
+| `AppSideSheet` | 480, 640 | Used for create and edit so the list stays visible behind. Glass header and footer, solid body; slides from the end side on the sheet curve (fade only under Reduce motion) |
+| `AppToast` | success, info, warning, error; with Undo | Glass overlay. Bottom start corner, 4 s, never covers the primary action |
 | `AppBanner` | info, warning, danger | Inline at the top of the content it concerns |
 | `AppEmptyState` | first use, no results, no permission | Illustration, one sentence, one action |
 | `AppSkeleton` | row, card, table | Shown only when a load takes more than 200 ms |
@@ -421,7 +449,7 @@ Platform icons come from the same kit: Windows `app_icon.ico`, macOS and iOS app
 ## 8. Keyboard and focus
 
 - Everything reachable by mouse is reachable by keyboard.
-- Focus ring: 2 px `primary` with a 2 px offset, visible on keyboard focus only.
+- Focus ring: a 2-px gap of the surface colour, a 2-px `accent` ring and a soft `focusHalo` glow (`AppShadows.focusRing`), visible on keyboard focus only and at every effects level. Inputs show the `accent` outline with the halo.
 - Fixed shortcuts: F2 New patient · F3 Book · F4 Check in · F5 Collect · F6 Queue · Ctrl+K Search ·
   Ctrl+S Save · Esc Close · Ctrl+L Lock · F1 Help for the focused field. Shortcuts are shown beside
   their actions and are the same in both languages.

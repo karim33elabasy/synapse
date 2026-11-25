@@ -140,7 +140,7 @@ class AppStepCard extends StatelessWidget {
             ? c.primarySoft
             : state.hovered
             ? c.surfaceSunken
-            : c.surface;
+            : c.glassFill;
         return Container(
           decoration: BoxDecoration(
             color: bg,

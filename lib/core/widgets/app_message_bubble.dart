@@ -239,7 +239,20 @@ class AppMessageBubble extends StatelessWidget {
     final bool failed = ours && status == AppMessageStatus.failed;
     final ui.TextDirection appDir = Directionality.of(context);
     final ui.TextDirection textDir = appTextDirectionOf(text, appDir);
-    final Color bg = failed ? c.dangerSoft : (ours ? c.primarySoft : c.surface);
+    // Ours: the page's `.bub.out`, primary 26% sliding to accent 16%, laid on the surface so the
+    // bubble stays opaque and the text contrast is the plain one.
+    final bool tinted = ours && !failed;
+    final Color bg = failed ? c.dangerSoft : (ours ? c.primarySoft : c.surfaceRaised);
+    final Gradient? tint = tinted
+        ? LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: <Color>[
+              Color.alphaBlend(c.primary.withValues(alpha: 0.26), c.surface),
+              Color.alphaBlend(c.accent.withValues(alpha: 0.16), c.surface),
+            ],
+          )
+        : null;
     final Color border = failed ? c.danger : (ours ? AppColors.transparent : c.border);
     final AppMessageState state = AppMessageState(
       time: time,
@@ -273,7 +286,8 @@ class AppMessageBubble extends StatelessWidget {
               AppSizes.s4 + AppSizes.s2,
             ),
             decoration: BoxDecoration(
-              color: bg,
+              color: tint == null ? bg : null,
+              gradient: tint,
               borderRadius: BorderRadius.circular(AppSizes.rLg),
               border: Border.all(color: border),
               boxShadow: ours

@@ -127,6 +127,11 @@ Flutter, ≥ 3.47 per `pubspec.lock`).
 - CSS `blur(22px)` is a standard deviation of 22; σ 18 gives the same look at a lower cost on a 1366-wide window (tuned
   by eye against the mock-up in T043).
 
+**Result (T043)**: σ stays **18** (the page's CSS blur(22px) is a CSS blur radius; Flutter's σ 18 looks the same at 1366
+wide). Measured by eye on the glass goldens (`test/goldens/images/glass_*`) against the mock-up: dialogs, sheets and the
+search overlay read as frosted at Full, and the frame cost is one grouped backdrop read. `GlassGuard` refuses a third
+blurred region (it draws as Light), so at most two blurs run at once. The reference-PC frame numbers are T051 (owner).
+
 **Alternatives considered**:
 
 - Blur on every card and the top bar as in the HTML page: visible cost with no visible benefit in the app's layout.
@@ -275,6 +280,11 @@ needed.
 **Decision**: `AppIcons` switches from `LucideIcons` to the Lucide weight library whose rendered stroke at 20 px is
 nearest 1.5 px (expected `w300`; T045 compares w300 and w400 at 20 and 24 px in the gallery and records the choice).
 Active rail icon: `accent` with `Icon.shadows` glow (cheap). Status icons in chips sit in a 12%-tinted circle.
+
+**Result (T045)**: `w300` chosen. Lucide's stroke is 2 px at 24 px for w400 (1.67 px rendered at 20 px) and 1.5 px at 24 px
+for w300 (1.25 px at 20 px); at the 20 px the app uses everywhere w300 keeps the hairline feel of the direction page
+and stays legible, while w400 looks heavy beside Inter. The gallery's Glass section shows both weights at 20 and 24 px
+so the owner can overrule on the reference PC (one import and the `LucideIcons300.` prefix in `app_icons.dart`).
 
 **Rationale**: `lucide_icons_flutter` 4.0.3 already ships weights 100–600; one-place change in `AppIcons`.
 

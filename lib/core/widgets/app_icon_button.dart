@@ -45,7 +45,7 @@ class AppIconButton extends StatelessWidget {
               size: AppDensity.iconSize(context),
               color: onPressed == null
                   ? c.textMuted
-                  : (color ?? (isActive ? c.primary : c.textSecondary)),
+                  : (color ?? (isActive ? c.accent : c.textSecondary)),
             ),
           );
         },

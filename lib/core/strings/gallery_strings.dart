@@ -88,4 +88,14 @@ abstract class GalleryStrings {
   static const String frameMeterOver = 'gallery.frame_meter_over';
   static const String frameMeterDropped = 'gallery.frame_meter_dropped';
   static const String frameMeterNone = 'gallery.frame_meter_none';
+  static const String glass = 'gallery.glass';
+  static const String glassIntro = 'gallery.glass_intro';
+  static const String glassPanel = 'gallery.glass_panel';
+  static const String glassBar = 'gallery.glass_bar';
+  static const String glassPane = 'gallery.glass_pane';
+  static const String glassOverlay = 'gallery.glass_overlay';
+  static const String motion = 'gallery.motion';
+  static const String motionIntro = 'gallery.motion_intro';
+  static const String motionPlay = 'gallery.motion_play';
+  static const String motionCard = 'gallery.motion_card';
 }

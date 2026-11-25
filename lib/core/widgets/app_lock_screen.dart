@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_ambient_canvas.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/brand_logo.dart';
 
@@ -41,26 +42,28 @@ class AppLockScreen extends StatelessWidget {
     final AppColors c = context.colors;
     return Material(
       color: c.canvas,
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints box) {
-          final bool wide = box.maxWidth >= AppSizes.bpDesktop;
-          final Widget form = _FormSide(
-            wide: wide,
-            heading: heading,
-            topEnd: topEnd,
-            card: _LockCard(title: title, intro: intro, leading: leading, child: child),
-          );
-          if (!wide) {
-            return SafeArea(child: form);
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Expanded(flex: 5, child: _BrandPanel(heading: heading)),
-              Expanded(flex: 6, child: SafeArea(child: form)),
-            ],
-          );
-        },
+      child: AppAmbientCanvas(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints box) {
+            final bool wide = box.maxWidth >= AppSizes.bpDesktop;
+            final Widget form = _FormSide(
+              wide: wide,
+              heading: heading,
+              topEnd: topEnd,
+              card: _LockCard(title: title, intro: intro, leading: leading, child: child),
+            );
+            if (!wide) {
+              return SafeArea(child: form);
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(flex: 5, child: _BrandPanel(heading: heading)),
+                Expanded(flex: 6, child: SafeArea(child: form)),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -131,14 +134,10 @@ class _LockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    return Container(
+    return AppGlass(
+      kind: GlassKind.overlay,
+      shadowLevel: 2,
       padding: const EdgeInsets.all(AppSizes.s32),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.rXl),
-        border: Border.all(color: c.border),
-        boxShadow: AppShadows.level2(c),
-      ),
       child: AnimatedSize(
         duration: AppMotion.of(context, AppMotion.gentle),
         curve: AppMotion.emphasized,

@@ -2,10 +2,10 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_value_mark.dart';
 
@@ -49,14 +49,8 @@ class AppSuggestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
     final AppTypography t = context.type;
-    return Container(
+    return AppGlass(
       padding: const EdgeInsetsDirectional.all(AppSizes.s12 + AppSizes.s2),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.border),
-        borderRadius: BorderRadius.circular(AppSizes.rLg),
-        boxShadow: AppShadows.level1(c),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSizes.s12,

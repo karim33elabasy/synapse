@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_shortcut.dart';
 
@@ -95,13 +95,9 @@ class _AppSearchOverlayState extends State<AppSearchOverlay> {
             padding: const EdgeInsets.all(AppSizes.s16),
             child: Material(
               color: AppColors.transparent,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: c.surfaceRaised,
-                  borderRadius: BorderRadius.circular(AppSizes.rXl),
-                  border: Border.all(color: c.border),
-                  boxShadow: AppShadows.level3(c),
-                ),
+              child: AppGlass(
+                kind: GlassKind.overlay,
+                shadowLevel: 2,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
@@ -149,18 +145,27 @@ class _AppSearchOverlayState extends State<AppSearchOverlay> {
                           style: context.type.body.copyWith(color: c.textMuted),
                         ),
                       ),
+                    // The results are a list: solid, whatever the level (FR-014).
                     Flexible(
-                      child: ListView(
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.all(AppSizes.s8),
-                        children: <Widget>[
-                          for (int i = 0; i < all.length; i++)
-                            _Row(
-                              item: all[i],
-                              selected: i == _selected,
-                              onTap: () => widget.onSelect(all[i]),
-                            ),
-                        ],
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(AppSizes.rXl),
+                        ),
+                        child: ColoredBox(
+                          color: c.surfaceRaised,
+                          child: ListView(
+                            shrinkWrap: true,
+                            padding: const EdgeInsets.all(AppSizes.s8),
+                            children: <Widget>[
+                              for (int i = 0; i < all.length; i++)
+                                _Row(
+                                  item: all[i],
+                                  selected: i == _selected,
+                                  onTap: () => widget.onSelect(all[i]),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ],

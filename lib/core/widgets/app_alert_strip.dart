@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/theme/density.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_pressable.dart';
 
 enum AppAlertTone { info, warning, danger }
 
@@ -34,7 +36,8 @@ class AppAlertStrip extends StatelessWidget {
     final (Color fg, Color bg, IconData defaultIcon) = switch (tone) {
       AppAlertTone.info => (c.info, c.infoSoft, AppIcons.info),
       AppAlertTone.warning => (c.warning, c.warningSoft, AppIcons.warning),
-      AppAlertTone.danger => (c.danger, c.dangerSoft, AppIcons.error),
+      // The medical alert strip is solid danger with light text, at every effects level.
+      AppAlertTone.danger => (c.onPrimary, c.danger, AppIcons.error),
     };
     final bool hasAction = actionLabel != null && onAction != null;
     return Semantics(
@@ -56,14 +59,45 @@ class AppAlertStrip extends StatelessWidget {
             ),
             if (hasAction) ...<Widget>[
               const SizedBox(width: AppSizes.s12),
-              AppButton(
-                label: actionLabel!,
-                onPressed: onAction,
-                variant: AppButtonVariant.secondary,
-              ),
+              if (tone == AppAlertTone.danger)
+                _StripAction(label: actionLabel!, onPressed: onAction!, color: fg)
+              else
+                AppButton(
+                  label: actionLabel!,
+                  onPressed: onAction,
+                  variant: AppButtonVariant.secondary,
+                ),
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The action on the solid danger strip: an outlined label in the strip's own light colour.
+class _StripAction extends StatelessWidget {
+  const _StripAction({required this.label, required this.onPressed, required this.color});
+
+  final String label;
+  final VoidCallback onPressed;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppPressable(
+      onPressed: onPressed,
+      semanticLabel: label,
+      builder: (BuildContext context, PressState s) => Container(
+        height: AppDensity.controlHeight(context),
+        alignment: Alignment.center,
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
+        decoration: BoxDecoration(
+          color: s.hovered ? color.withValues(alpha: 0.16) : AppColors.transparent,
+          borderRadius: BorderRadius.circular(AppSizes.rMd),
+          border: Border.all(color: color),
+        ),
+        child: Text(label, style: context.type.label.copyWith(color: color)),
       ),
     );
   }

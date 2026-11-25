@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:synapse/core/theme/app_colors.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 
 /// How [AppThreePane] is laid out at the current width (specs/016 ui-contract "/inbox").
 enum AppPaneLayout {
@@ -71,7 +70,7 @@ class AppThreePane extends StatelessWidget {
               children: <Widget>[
                 SizedBox(
                   width: AppSizes.inboxPane,
-                  child: _Pane(child: list),
+                  child: _Pane(solid: true, child: list),
                 ),
                 Expanded(child: _Pane(child: thread(context, layout))),
                 if (p != null)
@@ -90,7 +89,7 @@ class AppThreePane extends StatelessWidget {
                     children: <Widget>[
                       SizedBox(
                         width: AppSizes.inboxPane,
-                        child: _Pane(child: list),
+                        child: _Pane(solid: true, child: list),
                       ),
                       Expanded(child: _Pane(child: thread(context, layout))),
                     ],
@@ -109,7 +108,7 @@ class AppThreePane extends StatelessWidget {
             AppPaneLayout.one =>
               (p != null && personOpen)
                   ? _Overlay(onClose: onClosePerson, raised: false, child: p)
-                  : _Pane(child: showThread ? thread(context, layout) : list),
+                  : _Pane(solid: !showThread, child: showThread ? thread(context, layout) : list),
           },
         );
       },
@@ -117,33 +116,23 @@ class AppThreePane extends StatelessWidget {
   }
 }
 
-/// One pane: a card on the canvas that clips its content.
+/// One pane: a glass card on the canvas that clips its content. The conversation list is
+/// [solid] (a list never sits on glass, FR-014).
 class _Pane extends StatelessWidget {
-  const _Pane({required this.child, this.raised = false});
+  const _Pane({required this.child, this.raised = false, this.solid = false});
 
   final Widget child;
   final bool raised;
+  final bool solid;
 
   @override
   Widget build(BuildContext context) {
-    final AppColors c = context.colors;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.rLg),
-        border: Border.all(color: c.border),
-        boxShadow: raised
-            ? AppShadows.level2(c)
-            : <BoxShadow>[
-                BoxShadow(
-                  color: c.shadow.withValues(alpha: 0.06),
-                  blurRadius: AppSizes.s12,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
-      child: child,
+    return AppGlass(
+      kind: GlassKind.pane,
+      radius: BorderRadius.circular(AppSizes.rLg),
+      solid: solid,
+      shadowLevel: raised ? 2 : 1,
+      child: ClipRRect(borderRadius: BorderRadius.circular(AppSizes.rLg), child: child),
     );
   }
 }

@@ -6717,3 +6717,25 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `gallery.frame_meter_over` | إطارات أبطأ من 16.7 مللي ثانية: {}% من {} | Frames over 16.7 ms: {}% of {} |
 | `gallery.frame_meter_dropped` | إطارات ضايعة في كل فتحة نافذة جانبية: {} | Dropped frames per side sheet open: {} |
 | `gallery.frame_meter_none` | ماتقاسش أي إطار. سيب الشاشة دي قدامك وشغّل السيناريو تاني. | No frames were measured. Keep this window in front and run the scenario again. |
+| `devices.this_pc.effects` | التأثيرات البصرية | Visual effects |
+| `devices.this_pc.effects_description` | قد إيه زجاج وغبش وإضاءة الجهاز ده بيرسمها. التلقائي بيراقب الجهاز وبينزّل المستوى لو الشاشة بتهنّج. | How much glass, blur and glow this PC draws. Automatic watches this PC and lowers it if the screen stutters. |
+| `devices.this_pc.effects_help` | كامل بيرسم زجاج مغبّش على النوافذ واللوحات الجانبية وإضاءة ناعمة ورا الصفحة. خفيف بيرسم نفس الشكل من غير الغبش. إيقاف بيرسم أسطح سادة، وده الأخف على الجهاز القديم. التلقائي بيبدأ بكامل وبينزّل لوحده لو الجهاز مش قادر يواكب. الاختيار ده بيفضل على الجهاز ده بس. | Full draws blurred glass on dialogs and side sheets and soft light behind the page. Light draws the same look without the blur. Off draws plain solid surfaces, the lightest on an older PC. Automatic starts at Full and steps down by itself if this PC cannot keep up. This choice stays on this PC only. |
+| `devices.this_pc.effects_auto` | تلقائي | Automatic |
+| `devices.this_pc.effects_full` | كامل | Full |
+| `devices.this_pc.effects_light` | خفيف | Light |
+| `devices.this_pc.effects_off` | إيقاف | Off |
+| `devices.this_pc.effects_auto_full` | التلقائي دلوقتي على كامل. | Automatic is at Full now. |
+| `devices.this_pc.effects_auto_stepped` | التلقائي نزّل التأثيرات لـ {} لأن الجهاز كان بيرسم الإطارات ببطء. | Automatic lowered the effects to {} because this PC drew frames slowly. |
+| `devices.this_pc.reduce_motion` | تقليل الحركة | Reduce motion |
+| `devices.this_pc.reduce_motion_description` | حركة أقل: الصفحات بتظهر بنعومة بدل الانزلاق، ومفيش غبش دخول، والرسومات بتفضل ثابتة. | Less movement: pages fade in instead of sliding, there is no blur-in, and the drawings stay still. |
+| `devices.this_pc.reduce_motion_help` | بيوقّف الانزلاق والتكبير وغبش دخول الصفحة، والحاجات بتظهر بنعومة. وكمان بيتبع إعداد النظام. الاختيار ده بيفضل على الجهاز ده بس. | Turns off sliding, zooming and the page blur-in; things fade instead. It also follows the system's own setting. This choice stays on this PC only. |
+| `gallery.glass` | الزجاج | Glass |
+| `gallery.glass_intro` | أنواع الزجاج الأربعة عند كل مستوى تأثيرات، فوق صفحة زحمة. الطبقة العايمة بس هي اللي بتغبّش، وفي كامل بس. | The four glass kinds at each effects level, over a busy page. Only the floating layer blurs, and only at Full. |
+| `gallery.glass_panel` | لوحة | Panel |
+| `gallery.glass_bar` | شريط | Bar |
+| `gallery.glass_pane` | جزء | Pane |
+| `gallery.glass_overlay` | طبقة عايمة | Floating layer |
+| `gallery.motion` | الحركة | Motion |
+| `gallery.motion_intro` | دوس شغّل عشان تشوف المدد التلاتة على المنحنيين. لو تقليل الحركة شغّال، مفيش حاجة بتنزلق والكارت بيتلاشى بس. | Press Play to run the three durations on both curves. With Reduce motion on, nothing slides and a card only fades. |
+| `gallery.motion_play` | شغّل | Play |
+| `gallery.motion_card` | كارت بيدخل | A card enters |

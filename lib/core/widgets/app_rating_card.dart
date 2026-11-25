@@ -6,6 +6,7 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
 
@@ -59,13 +60,8 @@ class AppRatingCard extends StatelessWidget {
       AppRatingConfidence.low => AutomationStrings.ratingConfidenceLow.tr(),
       null => null,
     };
-    return Container(
+    return AppGlass(
       padding: const EdgeInsets.all(AppSizes.s16),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.rLg),
-        border: Border.all(color: c.border),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

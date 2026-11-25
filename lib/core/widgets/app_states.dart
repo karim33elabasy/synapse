@@ -121,7 +121,11 @@ class AppBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppSizes.s12),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppSizes.rMd)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

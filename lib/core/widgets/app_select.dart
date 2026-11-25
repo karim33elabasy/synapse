@@ -9,6 +9,7 @@ import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_description.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
@@ -102,9 +103,9 @@ class AppSelect<T> extends StatelessWidget {
           height: 40,
           padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
           decoration: BoxDecoration(
-            color: c.surface,
+            color: glassInputFill(context),
             borderRadius: BorderRadius.circular(AppSizes.rMd),
-            border: Border.all(color: s.focused ? c.primary : c.borderControl),
+            border: Border.all(color: s.focused ? c.accent : c.borderControl),
           ),
           child: Row(
             children: <Widget>[

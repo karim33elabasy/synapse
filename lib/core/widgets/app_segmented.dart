@@ -81,14 +81,16 @@ class AppSegmented<T> extends StatelessWidget {
                         padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: on ? c.surface : AppColors.transparent,
-                          borderRadius: BorderRadius.circular(AppSizes.rSm),
-                          border: Border.all(color: on ? c.border : AppColors.transparent),
+                          color: on ? c.primarySoft : AppColors.transparent,
+                          borderRadius: BorderRadius.circular(AppSizes.rSm + AppSizes.s2),
+                          border: Border.all(
+                            color: on ? c.primary.withValues(alpha: 0.35) : AppColors.transparent,
+                          ),
                         ),
                         child: Text(
                           s.label,
                           style: context.type.label.copyWith(
-                            color: on ? c.textPrimary : c.textSecondary,
+                            color: on ? c.primary : c.textSecondary,
                           ),
                         ),
                       );

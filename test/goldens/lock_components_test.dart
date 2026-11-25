@@ -94,6 +94,9 @@ void main() {
         dark: combo.dark,
         size: const Size(760, 640),
       );
+      // The step fades in: show it after the entrance, so the picture holds the tiles.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('images/components_lock_${combo.name}.png'),

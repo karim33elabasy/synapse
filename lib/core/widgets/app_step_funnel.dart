@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
+import 'package:synapse/core/theme/app_gradients.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 
@@ -148,7 +149,7 @@ class _Bar extends StatelessWidget {
             height: AppSizes.s12 + AppSizes.s2,
             decoration: BoxDecoration(
               color: c.surfaceSunken,
-              borderRadius: BorderRadius.circular(AppSizes.s4),
+              borderRadius: BorderRadius.circular(AppSizes.rXs),
             ),
             alignment: AlignmentDirectional.centerStart,
             child: FractionallySizedBox(
@@ -156,8 +157,9 @@ class _Bar extends StatelessWidget {
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: signal ? c.chart[1] : c.chart[0],
-                  borderRadius: BorderRadius.circular(AppSizes.s4),
+                  color: signal ? c.chart[1] : null,
+                  gradient: signal ? null : AppGradients.brand(c),
+                  borderRadius: BorderRadius.circular(AppSizes.rXs),
                 ),
               ),
             ),

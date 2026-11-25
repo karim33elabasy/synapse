@@ -12,7 +12,7 @@ class AppTab<T> {
   final String label;
 }
 
-/// Horizontal tabs with an underline in the primary colour. Left and right arrows move between
+/// Horizontal tabs with a 2-px underline in the accent colour. Left and right arrows move between
 /// them (swapped in Arabic); Enter and Space choose the focused tab.
 class AppTabs<T> extends StatelessWidget {
   const AppTabs({required this.tabs, required this.value, required this.onChanged, super.key});
@@ -62,10 +62,21 @@ class AppTabs<T> extends StatelessWidget {
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: selected ? c.primary : AppColors.transparent,
+                        color: selected ? c.accent : AppColors.transparent,
                         width: 2,
                       ),
                     ),
+                    // A soft glow under the underline, only while the tab has the keyboard.
+                    boxShadow: selected && s.focused
+                        ? <BoxShadow>[
+                            BoxShadow(
+                              color: c.focusHalo,
+                              blurRadius: AppSizes.s12,
+                              offset: const Offset(0, AppSizes.s4),
+                              spreadRadius: -AppSizes.s4,
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Text(
                     tab.label,

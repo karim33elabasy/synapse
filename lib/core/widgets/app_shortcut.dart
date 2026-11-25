@@ -21,14 +21,14 @@ class AppShortcut extends StatelessWidget {
         vertical: AppSizes.s2,
       ),
       decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.rSm),
+        color: c.surfaceSunken,
+        borderRadius: BorderRadius.circular(AppSizes.rXs),
         border: Border.all(color: c.border),
       ),
       child: Text(
         keys,
         textDirection: ui.TextDirection.ltr,
-        style: context.type.numeric(context.type.caption).copyWith(color: c.textMuted),
+        style: context.type.mono.copyWith(fontSize: 11, color: c.textMuted),
       ),
     );
   }

@@ -621,7 +621,17 @@
     "frame_meter_raster": "Raster time (ms): p50 {} · p90 {} · p99 {}",
     "frame_meter_over": "Frames over 16.7 ms: {}% of {}",
     "frame_meter_dropped": "Dropped frames per side sheet open: {}",
-    "frame_meter_none": "No frames were measured. Keep this window in front and run the scenario again."
+    "frame_meter_none": "No frames were measured. Keep this window in front and run the scenario again.",
+    "glass": "Glass",
+    "glass_intro": "The four glass kinds at each effects level, over a busy page. Only the floating layer blurs, and only at Full.",
+    "glass_panel": "Panel",
+    "glass_bar": "Bar",
+    "glass_pane": "Pane",
+    "glass_overlay": "Floating layer",
+    "motion": "Motion",
+    "motion_intro": "Press Play to run the three durations on both curves. With Reduce motion on, nothing slides and a card only fades.",
+    "motion_play": "Play",
+    "motion_card": "A card enters"
   },
   "auth": {
     "errors": {
@@ -791,7 +801,19 @@
       "sign_out_cancel": "Stay signed in",
       "display_size": "Display size",
       "display_size_description": "How big everything looks on this PC. Other PCs keep their own size.",
-      "display_size_help": "Make the screens smaller to see more at once, or bigger to read more easily. From anywhere in the app: Ctrl and + makes it bigger, Ctrl and - smaller, and Ctrl and 0 goes back to this PC's usual size."
+      "display_size_help": "Make the screens smaller to see more at once, or bigger to read more easily. From anywhere in the app: Ctrl and + makes it bigger, Ctrl and - smaller, and Ctrl and 0 goes back to this PC's usual size.",
+      "effects": "Visual effects",
+      "effects_description": "How much glass, blur and glow this PC draws. Automatic watches this PC and lowers it if the screen stutters.",
+      "effects_help": "Full draws blurred glass on dialogs and side sheets and soft light behind the page. Light draws the same look without the blur. Off draws plain solid surfaces, the lightest on an older PC. Automatic starts at Full and steps down by itself if this PC cannot keep up. This choice stays on this PC only.",
+      "effects_auto": "Automatic",
+      "effects_full": "Full",
+      "effects_light": "Light",
+      "effects_off": "Off",
+      "effects_auto_full": "Automatic is at Full now.",
+      "effects_auto_stepped": "Automatic lowered the effects to {} because this PC drew frames slowly.",
+      "reduce_motion": "Reduce motion",
+      "reduce_motion_description": "Less movement: pages fade in instead of sliding, there is no blur-in, and the drawings stay still.",
+      "reduce_motion_help": "Turns off sliding, zooming and the page blur-in; things fade instead. It also follows the system's own setting. This choice stays on this PC only."
     }
   },
   "staff": {

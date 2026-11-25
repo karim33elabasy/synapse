@@ -6,13 +6,16 @@ import 'package:synapse/core/auth/domain/entities/device_registration_entity.dar
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/settings/domain/display_size.dart';
+import 'package:synapse/core/settings/domain/effects_setting.dart';
 import 'package:synapse/core/settings/manager/display_size_cubit.dart';
+import 'package:synapse/core/settings/manager/effects_cubit.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_zoom.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
@@ -22,7 +25,8 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/sign_out_section.dart';
 
-/// Facts about this PC (clinic, branch, name, code and app version) and its display size.
+/// Facts about this PC (clinic, branch, name, code and app version), its display size, visual
+/// effects and motion.
 class ThisPcScreen extends StatelessWidget {
   const ThisPcScreen({this.showSignOut = false, super.key});
 
@@ -65,6 +69,8 @@ class ThisPcScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSizes.s16),
                     const _DisplaySizeCard(),
+                    const SizedBox(height: AppSizes.s16),
+                    const _EffectsCard(),
                   ],
                 ),
               ),
@@ -135,6 +141,79 @@ class _DisplaySizeCard extends StatelessWidget {
         ],
         onChanged: (int p) => context.read<DisplaySizeCubit>().setSize(p),
       ),
+    );
+  }
+}
+
+/// How much glass, blur and glow this PC draws, and "Reduce motion" (kept on this PC only). Both
+/// apply at once. While the choice is Automatic, the line under it says which level Automatic
+/// is at and why.
+class _EffectsCard extends StatelessWidget {
+  const _EffectsCard();
+
+  static String _word(EffectsLevel l) => switch (l) {
+    EffectsLevel.full => DevicesStrings.thisPcEffectsFull.tr(),
+    EffectsLevel.light => DevicesStrings.thisPcEffectsLight.tr(),
+    EffectsLevel.off => DevicesStrings.thisPcEffectsOff.tr(),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<EffectsCubit, EffectsState>(
+      builder: (BuildContext context, EffectsState state) {
+        final EffectsCubit cubit = context.read<EffectsCubit>();
+        final String description = <String>[
+          DevicesStrings.thisPcEffectsDescription.tr(),
+          if (state.setting == EffectsSetting.auto)
+            state.autoLevel == EffectsLevel.full
+                ? DevicesStrings.thisPcEffectsAutoFull.tr()
+                : DevicesStrings.thisPcEffectsAutoStepped.tr(
+                    args: <String>[_word(state.autoLevel)],
+                  ),
+        ].join(' ');
+        return AppCard(
+          key: const ValueKey<String>('this_pc_effects'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSizes.s20,
+            children: <Widget>[
+              AppSegmented<EffectsSetting>(
+                label: DevicesStrings.thisPcEffects.tr(),
+                description: description,
+                help: DevicesStrings.thisPcEffectsHelp.tr(),
+                value: state.setting,
+                segments: <AppSegment<EffectsSetting>>[
+                  AppSegment<EffectsSetting>(
+                    value: EffectsSetting.auto,
+                    label: DevicesStrings.thisPcEffectsAuto.tr(),
+                  ),
+                  AppSegment<EffectsSetting>(
+                    value: EffectsSetting.full,
+                    label: DevicesStrings.thisPcEffectsFull.tr(),
+                  ),
+                  AppSegment<EffectsSetting>(
+                    value: EffectsSetting.light,
+                    label: DevicesStrings.thisPcEffectsLight.tr(),
+                  ),
+                  AppSegment<EffectsSetting>(
+                    value: EffectsSetting.off,
+                    label: DevicesStrings.thisPcEffectsOff.tr(),
+                  ),
+                ],
+                onChanged: cubit.setSetting,
+              ),
+              AppCheckbox(
+                key: const ValueKey<String>('this_pc_reduce_motion'),
+                label: DevicesStrings.thisPcReduceMotion.tr(),
+                description: DevicesStrings.thisPcReduceMotionDescription.tr(),
+                help: DevicesStrings.thisPcReduceMotionHelp.tr(),
+                value: state.reduceMotion,
+                onChanged: cubit.setReduceMotion,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

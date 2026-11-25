@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:synapse/core/settings/domain/effects_setting.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -41,6 +42,15 @@ abstract class GlassGuard {
 
   @visibleForTesting
   static void debugReset() => _blurred = 0;
+}
+
+/// The fill of an input: translucent on glass, the solid `surface` at the Off level.
+Color glassInputFill(BuildContext context, {bool enabled = true}) {
+  final AppColors c = context.colors;
+  if (!enabled) {
+    return c.surfaceSunken;
+  }
+  return AppEffects.of(context).level == EffectsLevel.off ? c.surface : c.glassFillStrong;
 }
 
 /// The Obsidian Glass surface (specs/020 contracts section 2.1, research R4).
@@ -183,28 +193,48 @@ class _AppGlassState extends State<AppGlass> {
       borderRadius: radius,
       border: Border.all(color: c.border),
     );
+    final TextDirection dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
+    // The shadow is painted outside the box only: a translucent fill must not show it through.
+    final List<BoxShadow> shadows = _shadows(c, solid: off);
+    final Widget shadow = shadows.isEmpty
+        ? const SizedBox.shrink()
+        : Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _OutsideShadowPainter(shadows: shadows, radius: radius.resolve(dir)),
+              ),
+            ),
+          );
     if (!blur) {
-      return DecoratedBox(
-        decoration: face.copyWith(boxShadow: _shadows(c, solid: off)),
-        child: body,
+      return Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          if (shadows.isNotEmpty) shadow,
+          DecoratedBox(decoration: face, child: body),
+        ],
       );
     }
-    return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: radius, boxShadow: _shadows(c, solid: false)),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter.grouped(
-          filter: ui.ImageFilter.compose(
-            outer: ui.ImageFilter.blur(
-              sigmaX: AppSizes.glassBlurSigma,
-              sigmaY: AppSizes.glassBlurSigma,
-              tileMode: TileMode.clamp,
+    return Stack(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        if (shadows.isNotEmpty) shadow,
+        ClipRRect(
+          borderRadius: radius,
+          child: BackdropFilter.grouped(
+            filter: ui.ImageFilter.compose(
+              outer: ui.ImageFilter.blur(
+                sigmaX: AppSizes.glassBlurSigma,
+                sigmaY: AppSizes.glassBlurSigma,
+                tileMode: TileMode.clamp,
+              ),
+              inner: const ColorFilter.matrix(_saturate16),
             ),
-            inner: const ColorFilter.matrix(_saturate16),
+            child: DecoratedBox(decoration: face, child: body),
           ),
-          child: DecoratedBox(decoration: face, child: body),
         ),
-      ),
+      ],
     );
   }
 
@@ -212,6 +242,39 @@ class _AppGlassState extends State<AppGlass> {
     final TextDirection dir = Directionality.maybeOf(context) ?? TextDirection.ltr;
     return radius.resolve(dir).topLeft.x;
   }
+}
+
+/// Paints [shadows] around a rounded rectangle and nowhere inside it.
+class _OutsideShadowPainter extends CustomPainter {
+  const _OutsideShadowPainter({required this.shadows, required this.radius});
+
+  final List<BoxShadow> shadows;
+  final BorderRadius radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final RRect box = radius.toRRect(Offset.zero & size);
+    final Path outside = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect((Offset.zero & size).inflate(400))
+      ..addRRect(box);
+    canvas
+      ..save()
+      ..clipPath(outside);
+    for (final BoxShadow s in shadows) {
+      canvas.drawRRect(
+        box.shift(s.offset).inflate(s.spreadRadius),
+        Paint()
+          ..color = s.color
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, s.blurSigma),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OutsideShadowPainter old) =>
+      old.radius != radius || !listEquals(old.shadows, shadows);
 }
 
 /// Saturation 1.6 (the direction page's `saturate(160%)`), Rec. 709 luminance weights.

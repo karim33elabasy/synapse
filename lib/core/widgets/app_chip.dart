@@ -23,6 +23,35 @@ enum AppTone { neutral, info, primary, success, warning, danger }
   }
 }
 
+/// The pill of every chip (specs/020 FR-025): fill tinted with the chip's own colour, a 35% border of
+/// that colour, fully rounded. No glow.
+BoxDecoration chipPillDecoration(TagColors tc, {Color? fill}) {
+  return BoxDecoration(
+    color: fill ?? tc.bg,
+    borderRadius: BorderRadius.circular(AppSizes.rFull),
+    border: Border.all(color: tc.fg.withValues(alpha: 0.35)),
+  );
+}
+
+/// A 12px icon inside a circle tinted 12% with the icon's colour.
+class ChipIcon extends StatelessWidget {
+  const ChipIcon(this.icon, this.color, {super.key});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: AppSizes.s16 + 2,
+      height: AppSizes.s16 + 2,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+      child: Icon(icon, size: AppSizes.s12, color: color),
+    );
+  }
+}
+
 /// Status chip: takes a meaning, never a colour, and always shows an icon or a word
 /// so meaning is not carried by colour alone.
 class AppStatusChip extends StatelessWidget {
@@ -51,18 +80,17 @@ class AppStatusChip extends StatelessWidget {
     final TagColors tc =
         colors ?? (tag == null ? toneColors(context.colors, tone) : context.colors.tag(tag));
     return Container(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSizes.s8,
-        vertical: AppSizes.s4,
+      padding: EdgeInsetsDirectional.only(
+        start: icon == null ? AppSizes.s12 : AppSizes.s4,
+        end: AppSizes.s12,
+        top: AppSizes.s2,
+        bottom: AppSizes.s2,
       ),
-      decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.rSm)),
+      decoration: chipPillDecoration(tc),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (icon != null) ...<Widget>[
-            Icon(icon, size: 14, color: tc.fg),
-            const SizedBox(width: AppSizes.s4),
-          ],
+          if (icon != null) ...<Widget>[ChipIcon(icon!, tc.fg), const SizedBox(width: AppSizes.s4)],
           Flexible(
             child: Text(
               label,
@@ -101,7 +129,7 @@ class AppChip extends StatelessWidget {
     final AppColors c = context.colors;
     return AppPressable(
       onPressed: onPressed,
-      radius: AppSizes.rSm,
+      radius: AppSizes.rFull,
       semanticLabel: label,
       builder: (BuildContext context, PressState s) {
         final Color fg = selected ? c.primary : c.textSecondary;
@@ -111,9 +139,9 @@ class AppChip extends StatelessWidget {
             vertical: AppSizes.s4 + 2,
           ),
           decoration: BoxDecoration(
-            color: selected ? c.primarySoft : (s.hovered ? c.surfaceSunken : c.surface),
-            borderRadius: BorderRadius.circular(AppSizes.rSm),
-            border: Border.all(color: selected ? c.primary : c.border),
+            color: selected ? c.primarySoft : (s.hovered ? c.surfaceSunken : c.glassFillStrong),
+            borderRadius: BorderRadius.circular(AppSizes.rFull),
+            border: Border.all(color: selected ? c.primary.withValues(alpha: 0.35) : c.border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

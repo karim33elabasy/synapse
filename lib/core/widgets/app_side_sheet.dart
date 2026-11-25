@@ -3,9 +3,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
-import 'package:synapse/core/theme/app_shadows.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/theme/effects/app_effects.dart';
+import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 
@@ -22,7 +23,7 @@ Future<T?> showAppSideSheet<T>(
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: c.scrim,
-    transitionDuration: AppMotion.of(context, AppMotion.gentle),
+    transitionDuration: AppMotion.fade(context, AppMotion.gentle),
     pageBuilder: (BuildContext context, _, _) {
       return Align(
         alignment: AlignmentDirectional.centerEnd,
@@ -33,11 +34,15 @@ Future<T?> showAppSideSheet<T>(
       );
     },
     transitionBuilder: (BuildContext context, Animation<double> a, _, Widget child) {
+      // "Reduce motion": a fade only, no slide.
+      if (AppEffects.reduceMotionOf(context)) {
+        return FadeTransition(opacity: a, child: child);
+      }
       final bool rtl = Directionality.of(context) == ui.TextDirection.rtl;
       final Animation<Offset> slide = Tween<Offset>(
         begin: Offset(rtl ? -1 : 1, 0),
         end: Offset.zero,
-      ).animate(CurvedAnimation(parent: a, curve: AppMotion.emphasized));
+      ).animate(CurvedAnimation(parent: a, curve: AppMotion.sheet));
       return SlideTransition(position: slide, child: child);
     },
   );
@@ -73,9 +78,11 @@ class AppSideSheet extends StatelessWidget {
           onCloseRequested();
         }
       },
-      child: DecoratedBox(
-        // The shadow sits behind the sheet's surface, never on top of it.
-        decoration: BoxDecoration(color: c.surface, boxShadow: AppShadows.level3(c)),
+      // The frame is a glass overlay (header and footer); the body, which holds a form or a list,
+      // is solid (FR-014).
+      child: AppGlass(
+        kind: GlassKind.overlay,
+        radius: BorderRadius.zero,
         child: Material(
           color: AppColors.transparent,
           child: SafeArea(
@@ -107,9 +114,12 @@ class AppSideSheet extends StatelessWidget {
                 ),
                 Divider(height: 1, color: c.border),
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSizes.s24),
-                    child: child,
+                  child: ColoredBox(
+                    color: c.surface,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(AppSizes.s24),
+                      child: child,
+                    ),
                   ),
                 ),
                 if (footer != null) ...<Widget>[
