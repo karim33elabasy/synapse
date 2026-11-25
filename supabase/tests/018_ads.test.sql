@@ -36,7 +36,7 @@ update public.organizations set settings = coalesce(settings, '{}'::jsonb) || '{
 -- Staff of clinic A on the four system roles that must never see spend.
 insert into public.members (org_id, user_id, role_id, display_name, sign_in_name)
 select pg_temp.org(), u.uid::uuid, (select r.id from public.roles r where r.org_id = pg_temp.org() and r.key = u.role_key),
-       'Staff ' || u.role_key, 'e18.' || u.role_key
+       'Staff ' || u.role_key, 'e18.' || replace(u.role_key, '_', '-')
   from (values ('a1800000-0000-4000-8000-0000000000a1', 'receptionist'),
                ('a1800000-0000-4000-8000-0000000000a2', 'doctor'),
                ('a1800000-0000-4000-8000-0000000000a3', 'accountant'),
@@ -89,7 +89,7 @@ select is(pg_temp.spend_rows(pg_temp.org()), 5, '4.7 the owner reads the clinic'
 select throws_ok($$select public.save_role(gen_random_uuid(), 'Marketing', array['reports.money_ads'], '{}'::jsonb)$$,
   'P0001', 'owner_only_permission', '4.8 save_role refuses reports.money_ads in a custom role');
 select throws_ok(format($q$select public.save_role(%L, 'receptionist',
-    (select array_agg(k) || 'reports.money_ads' from jsonb_each_text(permissions) e(k, v) where v = 'true'), '{}'::jsonb)
+    (select array_agg(k) || 'reports.money_ads'::text from jsonb_each_text(permissions) e(k, v) where v = 'true'), '{}'::jsonb)
     from public.roles where id = %L$q$,
     (select id from public.roles where org_id = pg_temp.org() and key = 'receptionist'),
     (select id from public.roles where org_id = pg_temp.org() and key = 'receptionist')),
@@ -418,12 +418,12 @@ insert into fx_j select 'claim', coalesce(jsonb_agg(to_jsonb(c)), '[]'::jsonb) f
  where c.org_id = pg_temp.org();
 select is(pg_temp.o3('L8') || ' | ' || pg_temp.o3('L7'), 'booked:skipped:do_not_message | paid:too_late:- qualified:claimed:-',
   '3.10 the guards again at send time ("do not message" set in between), and "too late" when it aged');
-select is((select string_agg(distinct k, ',' order by k) from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e,
-                  jsonb_object_keys(e) k where fx_j.k = 'claim'),
+select is((select string_agg(distinct kk, ',' order by kk) from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e,
+                  jsonb_object_keys(e) kk where fx_j.k = 'claim'),
   'action_source,custom_data,event_id,event_name,event_time,messaging_channel,user_data',
   '3.11 the built event has only the allowed keys');
-select is((select string_agg(distinct k, ',' order by k) from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e,
-                  jsonb_object_keys(e -> 'user_data') k where fx_j.k = 'claim'),
+select is((select string_agg(distinct kk, ',' order by kk) from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e,
+                  jsonb_object_keys(e -> 'user_data') kk where fx_j.k = 'claim'),
   'ctwa_clid,ph,whatsapp_business_account_id', '3.12 user data: the WhatsApp account, the click id and the hashed phone only');
 select ok((select bool_and(e ->> 'action_source' = 'business_messaging' and e ->> 'messaging_channel' = 'whatsapp'
                            and (e #>> '{user_data,ph,0}') ~ '^[0-9a-f]{64}$')
@@ -610,7 +610,7 @@ select is((select (a ->> 'meta_account_id') || ' ' || (a ->> 'days_behind')
   '918000000000002 5', '5.8 spend not updated: only the account behind with no failing pull');
 select is((select string_agg(a ->> 'ad_meta_id', ',') from jsonb_array_elements(pg_temp.alert(pg_temp.v('orgC'), 'ads_no_result') -> 'ads') a),
   '111', '5.9 no result: the ad that spent 3 days with no new person (not the one with a lead, not the one-day ad)');
-select is((select (d ->> 'with_ad') || '/' || (d ->> 'whatsapp_new') || ' ' || (d ->> 'clinic_day'))
+select is((select (d ->> 'with_ad') || '/' || (d ->> 'whatsapp_new') || ' ' || (d ->> 'clinic_day')
              from (select pg_temp.alert(pg_temp.v('orgC'), 'ads_tracking_broken') d) x),
   '1/3 ' || pg_temp.yday()::text, '5.10 tracking: 1 of the last day''s 3 new WhatsApp people came with an ad id');
 select is((select (d ->> 'refused') || ' ' || (d -> 'reasons')::text from (select pg_temp.alert(pg_temp.v('orgC'), 'ads_outcomes_refused') d) x),
@@ -622,15 +622,15 @@ select ok(not has_function_privilege('authenticated', 'public.ads_nightly_checks
           and not has_function_privilege('authenticated', 'public._ads_alert(uuid,text,jsonb)', 'execute'),
   '5.13 the checks are server only');
 set local request.jwt.claims to '{"role":"service_role"}';
-select is((select (c ->> 'state') || ' ' || jsonb_array_length(c -> 'alerts') || ' ' || (c -> 'spend' -> 0 ->> 'yesterday_minor')
+select is((select (c -> 'settings' ->> 'state') || ' ' || jsonb_array_length(c -> 'alerts') || ' ' || (c -> 'spend' -> 0 ->> 'yesterday_minor')
                   || ' ' || (c -> 'tracking' ->> 'known_ad') || '/' || (c -> 'tracking' ->> 'new_people')
-                  || ' ' || (c -> 'outcomes_week' ->> 'refused') || ' ' || jsonb_typeof(c -> 'runs'))
+                  || ' ' || (c -> 'outcomes_week' ->> 'refused') || ' ' || jsonb_typeof(c -> 'runs')
              from (select public.platform_ads_clinic(pg_temp.v('orgC')) c) x),
   'connected 6 25000 2/4 3 array', '5.14 the console''s clinic: state, alerts, spend yesterday, tracking, outcomes, pulls');
 select is((select jsonb_array_length(o -> 'items') || ' ' || (o -> 'items' -> 0 -> 'event' -> 'user_data' ? 'ctwa_clid')::text
                   || ' ' || (o -> 'items' -> 0 -> 'event' ->> 'has_click_id')
                   || ' ' || ((o -> 'items' -> 0 -> 'event' -> 'user_data' -> 'ph' ->> 0) ~ '^[0-9a-f]{64}$')::text
-                  || ' ' || (o -> 'top_reasons' -> 0 ->> 'reason'))
+                  || ' ' || (o -> 'top_reasons' -> 0 ->> 'reason')
              from (select public.platform_ads_outcomes(pg_temp.v('orgC'), 'refused', 10) o) x),
   '3 false true true meta_100', '5.15 refused outcomes: hashed phone, the click id only as present, top reason first');
 select ok((select bool_or((e ->> 'org_id')::uuid = pg_temp.v('orgC')) and bool_or((e ->> 'org_id')::uuid = pg_temp.v('orgD'))
