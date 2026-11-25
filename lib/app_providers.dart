@@ -18,6 +18,7 @@ import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/settings/manager/display_size_cubit.dart';
+import 'package:synapse/core/settings/manager/effects_cubit.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/tts/manager/tts_cubit.dart';
@@ -197,6 +198,17 @@ class AppProviders extends StatelessWidget {
           create: (_) =>
               DisplaySizeCubit(watchDisplaySizeUsecase: getIt(), setDisplaySizeUsecase: getIt())
                 ..watch(),
+        ),
+        // Visual effects and reduce motion of this PC (specs/020).
+        BlocProvider<EffectsCubit>(
+          create: (_) => EffectsCubit(
+            watchEffectsSettingUsecase: getIt(),
+            setEffectsSettingUsecase: getIt(),
+            watchReduceMotionUsecase: getIt(),
+            setReduceMotionUsecase: getIt(),
+            watchAutoEffectsUsecase: getIt(),
+            saveAutoEffectsUsecase: getIt(),
+          )..watch(),
         ),
       ],
       child: RepositoryProvider<LockCubitFactory>.value(

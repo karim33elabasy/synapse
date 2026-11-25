@@ -129,7 +129,7 @@ class _RowState extends State<_Row> {
                       child: FractionallySizedBox(
                         widthFactor: widget.fraction,
                         heightFactor: 1,
-                        child: ColoredBox(color: c.primary),
+                        child: ColoredBox(color: c.chart[0]),
                       ),
                     ),
                   ),

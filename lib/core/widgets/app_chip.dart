@@ -31,6 +31,7 @@ class AppStatusChip extends StatelessWidget {
     this.tone = AppTone.neutral,
     this.icon,
     this.tagIndex,
+    this.colors,
     super.key,
   });
 
@@ -41,12 +42,14 @@ class AppStatusChip extends StatelessWidget {
   /// When set, the chip takes `AppColors.tagPalette[tagIndex]` instead of [tone] (patient flags).
   final int? tagIndex;
 
+  /// Explicit colours (the lead temperatures); they win over [tagIndex] and [tone].
+  final TagColors? colors;
+
   @override
   Widget build(BuildContext context) {
     final int? tag = tagIndex;
-    final ({Color fg, Color bg}) tc = tag == null
-        ? toneColors(context.colors, tone)
-        : context.colors.tag(tag);
+    final TagColors tc =
+        colors ?? (tag == null ? toneColors(context.colors, tone) : context.colors.tag(tag));
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppSizes.s8,

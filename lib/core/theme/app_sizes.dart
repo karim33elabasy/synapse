@@ -13,11 +13,46 @@ abstract class AppSizes {
   static const double s48 = 48;
   static const double s64 = 64;
 
-  // Radius.
-  static const double r6 = 6;
-  static const double r8 = 8;
-  static const double r12 = 12;
-  static const double r16 = 16;
+  // Radius (Obsidian Glass, specs/020 data-model section 2.1).
+  /// Progress bars, small marks.
+  static const double rXs = 5;
+
+  /// Tags, tooltips, small inner marks.
+  static const double rSm = 9;
+
+  /// Buttons, inputs, rail items, segmented controls.
+  static const double rMd = 12;
+
+  /// Cards, panels, tables, KPI tiles.
+  static const double rLg = 18;
+
+  /// Dialogs, side sheets, the lock card.
+  static const double rXl = 26;
+
+  /// Chips and pills, avatars, dots.
+  static const double rFull = 999;
+
+  /// The old names keep working with the new values until the screens move to the new ones.
+  static const double r6 = rSm;
+  static const double r8 = rMd;
+  static const double r12 = rLg;
+  static const double r16 = rXl;
+
+  // Glass and light (specs/020).
+  /// Blur of floating layers at the Full effects level (standard deviation).
+  static const double glassBlurSigma = 18;
+
+  /// Blur radius of the primary button's glow.
+  static const double glowBlur = 22;
+
+  /// Blur radius of the halo around the keyboard focus ring.
+  static const double focusHalo = 18;
+
+  /// Height of the gradient thread on a hero card.
+  static const double heroThread = 2;
+
+  /// The widest a Hairline figure is drawn.
+  static const double figureMaxWidth = 420;
 
   // Controls.
   static const double controlDesktop = 40;

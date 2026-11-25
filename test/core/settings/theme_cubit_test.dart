@@ -14,25 +14,25 @@ ThemeCubit _cubit(FakeDeviceSettingsRepo repo) {
 }
 
 void main() {
-  test('starts light', () {
-    expect(_cubit(FakeDeviceSettingsRepo()).state, ThemeModeSetting.light);
+  test('starts dark until the stored mode arrives', () {
+    expect(_cubit(FakeDeviceSettingsRepo()).state, ThemeModeSetting.dark);
   });
 
   blocTest<ThemeCubit, ThemeModeSetting>(
     'emits the stored mode when watching',
-    build: () => _cubit(FakeDeviceSettingsRepo(ThemeModeSetting.dark)),
+    build: () => _cubit(FakeDeviceSettingsRepo()),
     act: (ThemeCubit c) => c.watch(),
-    expect: () => <ThemeModeSetting>[ThemeModeSetting.dark],
+    expect: () => <ThemeModeSetting>[ThemeModeSetting.light],
   );
 
   test('setThemeMode emits and persists; toggle flips', () async {
     final FakeDeviceSettingsRepo repo = FakeDeviceSettingsRepo();
     final ThemeCubit c = _cubit(repo);
-    await c.setThemeMode(ThemeModeSetting.dark);
-    expect(c.state, ThemeModeSetting.dark);
-    expect(repo.mode, ThemeModeSetting.dark);
-    await c.toggle();
+    await c.setThemeMode(ThemeModeSetting.light);
+    expect(c.state, ThemeModeSetting.light);
     expect(repo.mode, ThemeModeSetting.light);
+    await c.toggle();
+    expect(repo.mode, ThemeModeSetting.dark);
     await c.close();
   });
 }

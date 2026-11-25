@@ -15,8 +15,8 @@ abstract class AppTheme {
       brightness: b,
       primary: c.primary,
       onPrimary: c.onPrimary,
-      secondary: c.primary,
-      onSecondary: c.onPrimary,
+      secondary: c.accent,
+      onSecondary: AppColors.onBrand,
       error: c.danger,
       onError: c.onPrimary,
       surface: c.surface,
@@ -41,14 +41,14 @@ abstract class AppTheme {
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: c.textPrimary,
-          borderRadius: BorderRadius.circular(AppSizes.r6),
+          borderRadius: BorderRadius.circular(AppSizes.rSm),
         ),
         textStyle: t.caption.copyWith(color: c.surface),
         waitDuration: const Duration(milliseconds: 400),
       ),
       scrollbarTheme: ScrollbarThemeData(
         thumbColor: WidgetStatePropertyAll<Color>(c.borderControl.withValues(alpha: 0.5)),
-        radius: const Radius.circular(AppSizes.r6),
+        radius: const Radius.circular(AppSizes.rSm),
       ),
       extensions: <ThemeExtension<dynamic>>[c],
     );

@@ -156,7 +156,7 @@ class _Bar extends StatelessWidget {
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: signal ? c.signal : c.primary,
+                  color: signal ? c.chart[1] : c.chart[0],
                   borderRadius: BorderRadius.circular(AppSizes.s4),
                 ),
               ),

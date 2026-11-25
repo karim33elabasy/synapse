@@ -16,6 +16,7 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/theme/app_zoom.dart';
 import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/core/theme/effects/app_effects.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/region_language.dart';
@@ -85,25 +86,28 @@ class _SynapseAppState extends State<SynapseApp> {
         final MediaQueryData mq = MediaQuery.of(context);
         return MediaQuery(
           data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: maxSystemTextScale)),
-          // The whole interface, lock screen, dialogs and menus included, at this PC's display
-          // size (Settings › This PC).
-          child: AppZoomScope(
-            chosen: context.watch<DisplaySizeCubit>().state,
-            onChanged: context.read<DisplaySizeCubit>().setSize,
-            child: DensityScope(
-              child: widget.lockEnabled
-                  ? LockLayer(
-                      navigatorContext: () => _router.routerDelegate.navigatorKey.currentContext,
-                      backButtonDispatcher: _router.backButtonDispatcher,
-                      registration: getIt.isRegistered<RegistrationGate>()
-                          ? getIt<RegistrationGate>()
-                          : null,
-                      onPersonPicked: getIt.isRegistered<MemberLanguage>()
-                          ? (String id) => getIt<MemberLanguage>().follow(id)
-                          : null,
-                      child: child ?? const SizedBox.shrink(),
-                    )
-                  : (child ?? const SizedBox.shrink()),
+          // Effects level and reduce motion of this PC, read through `AppEffects.of(context)`.
+          child: EffectsScope(
+            // The whole interface, lock screen, dialogs and menus included, at this PC's display
+            // size (Settings › This PC).
+            child: AppZoomScope(
+              chosen: context.watch<DisplaySizeCubit>().state,
+              onChanged: context.read<DisplaySizeCubit>().setSize,
+              child: DensityScope(
+                child: widget.lockEnabled
+                    ? LockLayer(
+                        navigatorContext: () => _router.routerDelegate.navigatorKey.currentContext,
+                        backButtonDispatcher: _router.backButtonDispatcher,
+                        registration: getIt.isRegistered<RegistrationGate>()
+                            ? getIt<RegistrationGate>()
+                            : null,
+                        onPersonPicked: getIt.isRegistered<MemberLanguage>()
+                            ? (String id) => getIt<MemberLanguage>().follow(id)
+                            : null,
+                        child: child ?? const SizedBox.shrink(),
+                      )
+                    : (child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         );

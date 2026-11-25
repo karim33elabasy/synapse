@@ -7,10 +7,10 @@ import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 
-/// App-wide appearance. State is the current mode; light until the stored one arrives.
+/// App-wide appearance. State is the current mode; dark (the default) until the stored one arrives.
 class ThemeCubit extends Cubit<ThemeModeSetting> {
   ThemeCubit({required this.watchThemeModeUsecase, required this.setThemeModeUsecase})
-    : super(ThemeModeSetting.light);
+    : super(ThemeModeSetting.dark);
 
   final WatchThemeModeUsecase watchThemeModeUsecase;
   final SetThemeModeUsecase setThemeModeUsecase;

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 
@@ -26,6 +27,9 @@ extension AppTemperatureLook on AppTemperature {
     AppTemperature.unreachable => AppIcons.unreachable,
     AppTemperature.notYet => AppIcons.clock,
   };
+
+  /// The chip colours of this temperature, from `AppColors.temperature` (same order as the enum).
+  TagColors colors(AppColors c) => c.temperature[index];
 
   AppTone get tone => switch (this) {
     AppTemperature.hot => AppTone.danger,
@@ -57,7 +61,12 @@ class AppTemperatureChip extends StatelessWidget {
         if (why != null && why.isNotEmpty) why,
       ].join('. '),
       excludeSemantics: true,
-      child: AppStatusChip(label: word, tone: temperature.tone, icon: temperature.icon),
+      child: AppStatusChip(
+        label: word,
+        tone: temperature.tone,
+        icon: temperature.icon,
+        colors: temperature.colors(context.colors),
+      ),
     );
     if (why == null || why.isEmpty) {
       return chip;

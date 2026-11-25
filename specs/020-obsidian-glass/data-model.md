@@ -74,7 +74,7 @@ checked for contrast with the same WCAG 2.x formula the page uses).
 | `glow` | `#995B47E0` | `#A69A8CFF` | coloured shadow under the primary button (α .60 / .65) |
 | `focusHalo` | `#730891B2` | `#7322D3EE` | 18-px halo around the focus ring (accent at 45%) |
 | `primaryGradient` | `#6B57F0 → #4E3BD8` | `#A396FF → #7C6CFF` | primary button, 135° |
-| `primaryGradientHover` | `#7A68F5 → #5B47E0` | `#B4A9FF → #8E80FF` | primary button hover |
+| `primaryGradientHover` | `#715EF2 → #5B47E0` (page has `#7A68F5` first stop: white on it is 4.10:1, so it is darkened to 4.58:1 by the token contrast test, T021) | `#B4A9FF → #8E80FF` | primary button hover |
 | `brandGradient` | `#9A8CFF → #5AB8FF (60%) → #22D3EE` | same | hero card thread, "now" ticket, funnel bars, 120°; text on it `#0B0820` |
 | `onBrand` | `#0B0820` | `#0B0820` | text and icons on `brandGradient` (≥ 4.5 on every stop) |
 | `chart` (6) | `#5B47E0 #0891B2 #C026A0 #0F9F62 #B87800 #3B82F6` | `#9A8CFF #22D3EE #FF6BD6 #34E39A #FFC857 #5AB8FF` | series colours in order (≥ 3:1 on surface) |

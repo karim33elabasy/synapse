@@ -20,12 +20,16 @@ import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/settings/domain/device_settings_repo.dart';
 import 'package:synapse/core/settings/domain/display_size_usecases.dart';
+import 'package:synapse/core/settings/domain/effects_setting.dart';
+import 'package:synapse/core/settings/domain/effects_usecases.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
 import 'package:synapse/core/settings/domain/theme_usecases.dart';
 import 'package:synapse/core/settings/manager/display_size_cubit.dart';
+import 'package:synapse/core/settings/manager/effects_cubit.dart';
 import 'package:synapse/core/settings/manager/theme_cubit.dart';
 import 'package:synapse/core/theme/app_theme.dart';
 import 'package:synapse/core/theme/density.dart';
+import 'package:synapse/core/theme/effects/app_effects.dart';
 
 /// Reads the real translation files from disk (tests run from the project root).
 class FileAssetLoader extends AssetLoader {
@@ -51,6 +55,11 @@ class FakeDeviceSettingsRepo implements DeviceSettingsRepo {
   /// The display size saved on this PC; null while none was chosen.
   int? displaySize;
 
+  /// Visual effects and motion saved on this PC (specs/020).
+  EffectsSetting effects = EffectsSetting.auto;
+  bool reduceMotion = false;
+  AutoEffects? autoEffects;
+
   @override
   Stream<Either<Failure, ThemeModeSetting>> watchThemeMode() {
     return Stream<Either<Failure, ThemeModeSetting>>.value(Right<Failure, ThemeModeSetting>(mode));
@@ -70,6 +79,39 @@ class FakeDeviceSettingsRepo implements DeviceSettingsRepo {
   @override
   Future<Either<Failure, void>> setDisplaySize({required int? percent}) async {
     displaySize = percent;
+    return const Right<Failure, void>(null);
+  }
+
+  @override
+  Stream<Either<Failure, EffectsSetting>> watchEffectsSetting() {
+    return Stream<Either<Failure, EffectsSetting>>.value(Right<Failure, EffectsSetting>(effects));
+  }
+
+  @override
+  Future<Either<Failure, void>> setEffectsSetting({required EffectsSetting setting}) async {
+    effects = setting;
+    return const Right<Failure, void>(null);
+  }
+
+  @override
+  Stream<Either<Failure, bool>> watchReduceMotion() {
+    return Stream<Either<Failure, bool>>.value(Right<Failure, bool>(reduceMotion));
+  }
+
+  @override
+  Future<Either<Failure, void>> setReduceMotion({required bool value}) async {
+    reduceMotion = value;
+    return const Right<Failure, void>(null);
+  }
+
+  @override
+  Stream<Either<Failure, AutoEffects?>> watchAutoEffects() {
+    return Stream<Either<Failure, AutoEffects?>>.value(Right<Failure, AutoEffects?>(autoEffects));
+  }
+
+  @override
+  Future<Either<Failure, void>> saveAutoEffects({required AutoEffects auto}) async {
+    autoEffects = auto;
     return const Right<Failure, void>(null);
   }
 }
@@ -139,6 +181,16 @@ Future<void> pumpApp(
               setDisplaySizeUsecase: SetDisplaySizeUsecase(repo: repo),
             )..watch(),
           ),
+          BlocProvider<EffectsCubit>(
+            create: (_) => EffectsCubit(
+              watchEffectsSettingUsecase: WatchEffectsSettingUsecase(repo: repo),
+              setEffectsSettingUsecase: SetEffectsSettingUsecase(repo: repo),
+              watchReduceMotionUsecase: WatchReduceMotionUsecase(repo: repo),
+              setReduceMotionUsecase: SetReduceMotionUsecase(repo: repo),
+              watchAutoEffectsUsecase: WatchAutoEffectsUsecase(repo: repo),
+              saveAutoEffectsUsecase: SaveAutoEffectsUsecase(repo: repo),
+            )..watch(),
+          ),
           ...providers,
         ],
         child: SynapseApp(router: router, lockEnabled: lockEnabled),
@@ -161,6 +213,12 @@ Future<void> pumpComponent(
   bool dark = false,
   Size size = const Size(800, 600),
   bool touch = false,
+
+  /// The effects level the component is drawn at (Full unless a test asks otherwise).
+  EffectsLevel effects = EffectsLevel.full,
+
+  /// True to draw with "Reduce motion" on.
+  bool reduceMotion = false,
 }) async {
   await setSurface(tester, size);
   final bool rtl = locale.languageCode == 'ar';
@@ -176,12 +234,16 @@ Future<void> pumpComponent(
         ],
         child: Directionality(
           textDirection: rtl ? ui.TextDirection.rtl : ui.TextDirection.ltr,
-          child: AppDensity(
-            isTouch: touch,
-            child: Builder(
-              builder: (BuildContext context) => Material(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                child: Padding(padding: const EdgeInsets.all(24), child: child),
+          child: AppEffects(
+            level: effects,
+            reduceMotion: reduceMotion,
+            child: AppDensity(
+              isTouch: touch,
+              child: Builder(
+                builder: (BuildContext context) => Material(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: Padding(padding: const EdgeInsets.all(24), child: child),
+                ),
               ),
             ),
           ),

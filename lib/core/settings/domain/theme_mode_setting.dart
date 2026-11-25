@@ -8,6 +8,7 @@ enum ThemeModeSetting {
   final String value;
 
   static ThemeModeSetting fromValue(String? value) {
-    return value == 'dark' ? ThemeModeSetting.dark : ThemeModeSetting.light;
+    // Dark unless the PC chose light: a missing or unknown value opens dark (specs/020, decision 1).
+    return value == 'light' ? ThemeModeSetting.light : ThemeModeSetting.dark;
   }
 }
