@@ -7,8 +7,9 @@
 // every 10 minutes): claims, sends and records outcomes until none is left or 110 s (research R14–R17).
 //
 // Entry 2, the admin console: a platform admin's session (is_platform_admin). Actions: connect, connect_sample,
-// set_variant, go_live, reconnect, disconnect, status, set_test, set_sending, pull_now, set_rate, outcomes, and the
-// platform-wide event_map / set_event_map (no org_id). Every action writes
+// set_variant, go_live, reconnect, disconnect, status (platform_ads_clinic; without org_id platform_ads_list),
+// set_test, set_sending, pull_now, set_rate, outcomes (platform_ads_outcomes), and the platform-wide event_map /
+// set_event_map (no org_id). Every action writes
 // platform_audit with the admin's id; no token or test code is ever written there, logged or answered.
 // Errors are { "code": … } only.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -27,6 +28,7 @@ import {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DIGITS = /^[0-9]{1,30}$/;
+const OUTCOME_STATES = new Set(["waiting", "claimed", "sent", "accepted", "refused", "skipped", "too_late"]);
 const GRAPH_VERSION = Deno.env.get("GRAPH_VERSION") ?? undefined;
 /** The contract's 120 seconds, less a margin for the last Meta call and the answer. */
 const BUDGET_MS = 110_000;
@@ -113,12 +115,17 @@ Deno.serve(async (req: Request) => {
       return r;
     }
 
+    // Every clinic's connection, figures and alerts (console home page, specs/018 US5).
+    if (body.action === "status" && body.org_id == null) {
+      return await call(admin, "platform_ads_list", {}, "clinics");
+    }
+
     const org = body.org_id;
     if (typeof org !== "string" || !UUID.test(org)) return fail(400, "invalid_input");
 
     switch (body.action) {
       case "status":
-        return await call(admin, "ads_status", { p_org: org }, "status");
+        return await call(admin, "platform_ads_clinic", { p_org: org }, "status");
       case "connect":
         return await connect(admin, adminId, org, body);
       case "reconnect":
@@ -164,7 +171,9 @@ Deno.serve(async (req: Request) => {
         return await setRate(admin, adminId, org, body);
       case "outcomes": {
         const limit = Number.isInteger(body.limit) ? Math.min(Math.max(Number(body.limit), 1), 50) : 10;
-        return await call(admin, "ads_outcomes_summary", { p_org: org, p_limit: limit }, "outcomes");
+        const state = body.state == null ? "refused" : String(body.state);
+        if (!OUTCOME_STATES.has(state)) return fail(400, "invalid_input");
+        return await call(admin, "platform_ads_outcomes", { p_org: org, p_state: state, p_limit: limit }, "outcomes");
       }
       default:
         return fail(400, "invalid_input");

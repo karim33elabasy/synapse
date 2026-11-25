@@ -1,10 +1,11 @@
 -- specs/018 server contract, tests (few, by the owner's instruction): 1 attribution (T026, against M5
 -- 20261230100400_ads_report and the sample seed; run through tool/pgtap_wrap.py, which loads the seed), 2 spend
 -- saves (T021, against M2 20261230100100_ads_connect and M3 20261230100200_ads_pull), 3 outcomes (T034, against M6
--- 20261230100500_ads_outcomes), 4 visibility and isolation (against M1 20261230100000_ads_tables).
+-- 20261230100500_ads_outcomes), 4 visibility and isolation (against M1 20261230100000_ads_tables), 5 watching (T037–T039,
+-- against M8 20261230100700_ads_checks and M9 20261230100800_ads_console).
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). Phone numbers are fake.
 begin;
-select plan(79);
+select plan(97);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -500,6 +501,149 @@ select is((select count(*)::int from public.ad_outcomes where contact_id = pg_te
           || '/' || (select string_agg(kind || ':' || (source_key = pg_temp.p3('L1')::text || ':' || pg_temp.t3('L8')::text), ',')
                        from public.ad_outcomes where contact_id = pg_temp.p3('L1') and touch_id = pg_temp.t3('L8')),
   '0/booked:true', '3.26 the merged person''s outcomes follow the survivor, keyed by the survivor and their touch');
+
+-- (5) Watching (T037–T039, against M8 20261230100700_ads_checks and M9 20261230100800_ads_console), on clinic C (live,
+-- token ending in 5 days; account C1 failing its pulls, account C2 days behind with no failure; ad 111 silent for 3
+-- days; the last day's new WhatsApp people mostly without an ad id; two refusals yesterday) and clinic D (live, token
+-- ended an hour ago). Alerts are platform_audit rows, one per kind per clinic per UTC day.
+insert into auth.users (id, email) values
+  ('c1800000-0000-4000-8000-00000000000c', 'e18.c@staff.synapse.invalid'),
+  ('c1800000-0000-4000-8000-00000000000d', 'e18.d@staff.synapse.invalid');
+set local request.jwt.claims to '{"role":"service_role"}';
+insert into fx select 'orgC', public.create_clinic('Ads C', '[{"name":"Main","code":"DC"}]'::jsonb,
+  'c1800000-0000-4000-8000-00000000000c', 'Owner C', 'e18.c');
+insert into fx select 'orgD', public.create_clinic('Ads D', '[{"name":"Main","code":"DD"}]'::jsonb,
+  'c1800000-0000-4000-8000-00000000000d', 'Owner D', 'e18.d');
+reset request.jwt.claims;
+update public.organizations set settings = coalesce(settings, '{}'::jsonb) || '{"country":"EG"}'::jsonb, timezone = 'Africa/Cairo'
+ where id in (select v from fx where k in ('orgC', 'orgD'));
+update public.ad_settings set mode = 'live', state = 'connected', dataset_id = '000000000000001',
+       token_expires_at = now() + interval '5 days' where org_id = pg_temp.v('orgC');
+update public.ad_settings set mode = 'live', state = 'connected', token_expires_at = now() - interval '1 hour'
+ where org_id = pg_temp.v('orgD');
+create function pg_temp.yday() returns date language sql as $$ select (now() at time zone 'Africa/Cairo')::date - 1 $$;
+grant execute on function pg_temp.yday() to public;
+insert into fx values ('accC1', gen_random_uuid()), ('accC2', gen_random_uuid());
+insert into public.ad_accounts (id, org_id, meta_account_id, name, currency, timezone_name, pulled_through, connected_at) values
+  (pg_temp.v('accC1'), pg_temp.v('orgC'), '918000000000001', 'C EGP', 'EGP', 'Africa/Cairo', pg_temp.yday(), now() - interval '30 days'),
+  (pg_temp.v('accC2'), pg_temp.v('orgC'), '918000000000002', 'C USD', 'USD', 'Africa/Cairo', pg_temp.yday() - 5, now() - interval '30 days');
+insert into public.ad_pull_runs (org_id, account_id, kind, from_day, to_day, state, error_code, started_at, ended_at)
+select pg_temp.v('orgC'), pg_temp.v('accC1'), x.k, pg_temp.yday() - 27, pg_temp.yday(), x.st, 'network', now() - x.ago, now() - x.ago
+  from (values ('nightly', 'failed', interval '20 hours'), ('retry', 'throttled', interval '18 hours'),
+               ('nightly', 'failed', interval '44 hours'), ('nightly', 'done', interval '70 hours')) x(k, st, ago);
+insert into public.ad_pull_runs (org_id, account_id, kind, from_day, to_day, state, started_at, ended_at)
+values (pg_temp.v('orgC'), pg_temp.v('accC2'), 'nightly', pg_temp.yday() - 33, pg_temp.yday() - 5, 'done',
+        now() - interval '5 days', now() - interval '5 days');
+insert into public.ad_objects (org_id, account_id, level, meta_id, parent_meta_id, name) values
+  (pg_temp.v('orgC'), pg_temp.v('accC1'), 'campaign', '9100111', null, 'Campaign'),
+  (pg_temp.v('orgC'), pg_temp.v('accC1'), 'adset', '9200111', '9100111', 'Ad set'),
+  (pg_temp.v('orgC'), pg_temp.v('accC1'), 'ad', '111', '9200111', 'Silent ad'),
+  (pg_temp.v('orgC'), pg_temp.v('accC1'), 'ad', '112', '9200111', 'Working ad'),
+  (pg_temp.v('orgC'), pg_temp.v('accC1'), 'ad', '113', '9200111', 'New ad');
+insert into public.ad_spend_days (id, org_id, account_id, ad_meta_id, adset_meta_id, campaign_meta_id, day, spend_minor)
+select public._uuid_v5(pg_temp.v('orgC')::text || a.ad || (pg_temp.yday() - g)::text), pg_temp.v('orgC'), pg_temp.v('accC1'),
+       a.ad, '9200111', '9100111', pg_temp.yday() - g, 10000
+  from (values ('111'), ('112')) a(ad), generate_series(0, 2) g
+union all
+select public._uuid_v5(pg_temp.v('orgC')::text || '113' || pg_temp.yday()::text), pg_temp.v('orgC'), pg_temp.v('accC1'),
+       '113', '9200111', '9100111', pg_temp.yday(), 5000;
+-- People: W1 came from ad 112 two days ago; on the last day W2 from ad 113 and two direct messages (W3, W4).
+create temp table w18 (key text primary key, n int, ad text, ago int);
+insert into w18 values ('W1', 1, '112', 1), ('W2', 2, '113', 0), ('W3', 3, null, 0), ('W4', 4, null, 0);
+create function pg_temp.w5(p text) returns uuid language sql as $$ select public._uuid_v5(pg_temp.v('orgC')::text || 'w18|' || p) $$;
+grant execute on function pg_temp.w5(text) to public;
+insert into public.contacts (id, org_id, code, full_name, phone_e164, source, lifecycle, created_at, first_branch_id)
+select pg_temp.w5(w.key), pg_temp.v('orgC'), 'W18-' || w.key, 'Watch person ' || w.key, '+2010000184' || lpad(w.n::text, 2, '0'),
+       'whatsapp', 'lead', (pg_temp.yday() - w.ago + time '12:00') at time zone 'Africa/Cairo',
+       (select b.id from public.branches b where b.org_id = pg_temp.v('orgC') order by b.created_at limit 1)
+  from w18 w;
+insert into public.channel_identities (id, org_id, channel, address, contact_id, wa_state)
+select pg_temp.w5('id|' || w.key), pg_temp.v('orgC'), 'whatsapp', '+2010000184' || lpad(w.n::text, 2, '0'), pg_temp.w5(w.key), 'confirmed'
+  from w18 w;
+insert into public.ad_touches (id, org_id, contact_id, identity_id, channel, ad_id, click_id, source_type, touched_at, created_at)
+select pg_temp.w5('t|' || w.key), pg_temp.v('orgC'), pg_temp.w5(w.key), pg_temp.w5('id|' || w.key), 'whatsapp', w.ad,
+       case when w.ad is not null then 'SAMPLE-CLID-W18-' || w.key end, case when w.ad is not null then 'ad' end,
+       (pg_temp.yday() - w.ago + time '12:00') at time zone 'Africa/Cairo', (pg_temp.yday() - w.ago + time '12:00') at time zone 'Africa/Cairo'
+  from w18 w;
+update public.contacts c set first_touch_id = pg_temp.w5('t|' || w.key) from w18 w where c.id = pg_temp.w5(w.key) and w.ad is not null;
+-- Outcomes Meta refused: two yesterday (UTC), one the day before.
+insert into public.ad_outcomes (org_id, contact_id, touch_id, kind, source_key, event_id, event_name, event_time, state, reason,
+                                meta_message, answered_at)
+select pg_temp.v('orgC'), pg_temp.w5('W1'), pg_temp.w5('t|W1'), x.k, 'w18|' || x.k, gen_random_uuid(), 'LeadSubmitted',
+       now() - interval '2 days', 'refused', x.r, 'Refused (test)', ((now() at time zone 'UTC')::date - x.d + time '12:00') at time zone 'UTC'
+  from (values ('qualified', 'meta_100_2804066', 1), ('booked', 'meta_100', 1), ('arrived', 'meta_100', 2)) x(k, r, d);
+
+create function pg_temp.alerts(p_org uuid) returns text language sql as $$
+  select coalesce(string_agg(x.action || ':' || x.n, ',' order by x.action), '')
+    from (select action, count(*) n from public.platform_audit
+           where org_id = p_org and action = any (array['ads_token_expiring', 'ads_token_broken', 'ads_pull_failed',
+             'ads_spend_stale', 'ads_no_result', 'ads_tracking_broken', 'ads_outcomes_refused'])
+           group by action) x $$;
+grant execute on function pg_temp.alerts(uuid) to public;
+create function pg_temp.alert(p_org uuid, p_action text) returns jsonb language sql as $$
+  select detail from public.platform_audit where org_id = p_org and action = p_action order by at desc limit 1 $$;
+grant execute on function pg_temp.alert(uuid, text) to public;
+
+select ok((select i.indisunique from pg_index i where i.indexrelid = 'public.platform_audit_ads_alert_day'::regclass),
+  '5.1 one alert of a kind per clinic and day is a unique key (platform_audit_ads_alert_day)');
+select ok((select position('(ads) checks' in d) between 1 and position('(ads) pull' in d) - 1
+             from pg_get_functiondef('public.growth_nightly()'::regprocedure) d),
+  '5.2 growth_nightly runs the checks before the night''s pull');
+insert into fx_j select 'run1', public.ads_nightly_checks();
+insert into fx_j select 'run2', public.ads_nightly_checks();
+select is(pg_temp.alerts(pg_temp.v('orgC')),
+  'ads_no_result:1,ads_outcomes_refused:1,ads_pull_failed:1,ads_spend_stale:1,ads_token_expiring:1,ads_tracking_broken:1',
+  '5.3 clinic C gets one alert of each kind it has, after two runs of the checks');
+select is((select j - 'clinics' from fx_j where k = 'run2'),
+  '{"ads_no_result": 0, "ads_pull_failed": 0, "ads_spend_stale": 0, "ads_token_broken": 0, "ads_token_expiring": 0, "ads_tracking_broken": 0, "ads_outcomes_refused": 0}'::jsonb,
+  '5.4 a second run the same day writes nothing');
+select is((select state || '/' || broken_reason from public.ad_settings where org_id = pg_temp.v('orgD')) || ' ' || pg_temp.alerts(pg_temp.v('orgD')),
+  'broken/token_expired ads_token_broken:1', '5.5 an ended token breaks the connection with one alert');
+select is((select (pg_temp.alert(pg_temp.v('orgC'), 'ads_token_expiring') ->> 'days_left')
+               || ' ' || (pg_temp.alert(pg_temp.v('orgC'), 'ads_token_expiring') ->> 'day')),
+  '5 ' || (now() at time zone 'UTC')::date::text, '5.6 the token alert says the days left and carries the day key');
+select is((select (a ->> 'meta_account_id') || ' ' || (a ->> 'nights') || ' ' || (a ->> 'tries')
+             from jsonb_array_elements(pg_temp.alert(pg_temp.v('orgC'), 'ads_pull_failed') -> 'accounts') a),
+  '918000000000001 2 2', '5.7 pulls failing: the account, two nights in a row, two tries last night');
+select is((select (a ->> 'meta_account_id') || ' ' || (a ->> 'days_behind')
+             from jsonb_array_elements(pg_temp.alert(pg_temp.v('orgC'), 'ads_spend_stale') -> 'accounts') a),
+  '918000000000002 5', '5.8 spend not updated: only the account behind with no failing pull');
+select is((select string_agg(a ->> 'ad_meta_id', ',') from jsonb_array_elements(pg_temp.alert(pg_temp.v('orgC'), 'ads_no_result') -> 'ads') a),
+  '111', '5.9 no result: the ad that spent 3 days with no new person (not the one with a lead, not the one-day ad)');
+select is((select (d ->> 'with_ad') || '/' || (d ->> 'whatsapp_new') || ' ' || (d ->> 'clinic_day'))
+             from (select pg_temp.alert(pg_temp.v('orgC'), 'ads_tracking_broken') d) x),
+  '1/3 ' || pg_temp.yday()::text, '5.10 tracking: 1 of the last day''s 3 new WhatsApp people came with an ad id');
+select is((select (d ->> 'refused') || ' ' || (d -> 'reasons')::text from (select pg_temp.alert(pg_temp.v('orgC'), 'ads_outcomes_refused') d) x),
+  '2 [{"count": 1, "reason": "meta_100"}, {"count": 1, "reason": "meta_100_2804066"}]', '5.11 refusals of yesterday only, per reason');
+select throws_ok(format($q$insert into public.platform_audit (admin_id, action, org_id, detail)
+    values (null, 'ads_no_result', %L, jsonb_build_object('day', (now() at time zone 'UTC')::date))$q$, pg_temp.v('orgC')),
+  '23505', null, '5.12 a second alert of the same kind and day is refused');
+select ok(not has_function_privilege('authenticated', 'public.ads_nightly_checks()', 'execute')
+          and not has_function_privilege('authenticated', 'public._ads_alert(uuid,text,jsonb)', 'execute'),
+  '5.13 the checks are server only');
+set local request.jwt.claims to '{"role":"service_role"}';
+select is((select (c ->> 'state') || ' ' || jsonb_array_length(c -> 'alerts') || ' ' || (c -> 'spend' -> 0 ->> 'yesterday_minor')
+                  || ' ' || (c -> 'tracking' ->> 'known_ad') || '/' || (c -> 'tracking' ->> 'new_people')
+                  || ' ' || (c -> 'outcomes_week' ->> 'refused') || ' ' || jsonb_typeof(c -> 'runs'))
+             from (select public.platform_ads_clinic(pg_temp.v('orgC')) c) x),
+  'connected 6 25000 2/4 3 array', '5.14 the console''s clinic: state, alerts, spend yesterday, tracking, outcomes, pulls');
+select is((select jsonb_array_length(o -> 'items') || ' ' || (o -> 'items' -> 0 -> 'event' -> 'user_data' ? 'ctwa_clid')::text
+                  || ' ' || (o -> 'items' -> 0 -> 'event' ->> 'has_click_id')
+                  || ' ' || ((o -> 'items' -> 0 -> 'event' -> 'user_data' -> 'ph' ->> 0) ~ '^[0-9a-f]{64}$')::text
+                  || ' ' || (o -> 'top_reasons' -> 0 ->> 'reason'))
+             from (select public.platform_ads_outcomes(pg_temp.v('orgC'), 'refused', 10) o) x),
+  '3 false true true meta_100', '5.15 refused outcomes: hashed phone, the click id only as present, top reason first');
+select ok((select bool_or((e ->> 'org_id')::uuid = pg_temp.v('orgC')) and bool_or((e ->> 'org_id')::uuid = pg_temp.v('orgD'))
+             from jsonb_array_elements(public.platform_ads_list()) e),
+  '5.16 the console list holds every connected clinic');
+reset request.jwt.claims;
+set local role authenticated;
+select pg_temp.as_user('c1800000-0000-4000-8000-00000000000c');
+select throws_ok($$select public.platform_ads_list()$$, 'P0001', 'not_allowed', '5.17 a clinic owner cannot read the console list');
+select throws_ok(format($q$select public.platform_ads_clinic(%L)$q$, pg_temp.v('orgC')), 'P0001', 'not_allowed',
+  '5.18 nor their own clinic''s ads page of the console');
+reset role;
+reset request.jwt.claims;
 
 select * from finish();
 rollback;
