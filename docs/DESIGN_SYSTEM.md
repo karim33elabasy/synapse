@@ -394,7 +394,7 @@ Screens never use raw `Scaffold`, `ElevatedButton`, `TextFormField`, `DataTable`
 | `AppDateField`, `AppTimeField` | day, range, time | Typing works; picker is optional |
 | `AppCheckbox`, `AppSwitch`, `AppRadio`, `AppSegmented` | | Switch only for settings that apply at once |
 | `AppChip`, `AppStatusChip` | filter, tag, status | Status chips take a status value, not a colour. Pills (`rFull`): tinted fill, 35% border in the chip's own colour, icon in a 12%-tinted circle, no glow |
-| `AppCard`, `AppSection` | plain, clickable, with header action, `hero: true` | Glass panel (`AppGlass`), depth level 1. `hero` draws the 2-px gradient thread; at most one per screen (checked in debug by `HeroThreadGuard`) |
+| `AppCard`, `AppSection` | plain, clickable, with header action, `hero: true` | Glass panel (`AppGlass`), depth level 1. `hero` draws the 2-px gradient thread; at most one per screen (checked in debug by `HeroThreadGuard`): the Desk's "Do now" and Growth's "Synapse earned you". The ticket in the room and the call bar's number wear `AppGradientBadge` |
 | `AppGradientBadge` | a number on the brand gradient | The "now" ticket and similar single highlights; text `onBrand` in aligned digits |
 | `AppTable` | sortable, sticky header, row selection, row actions, footer totals | Numbers end-aligned; hover shows row actions; Enter opens the row |
 | `AppListTile`, `AppAvatar` | patient row, doctor row | Avatar shows initials on a tinted colour derived from the name |

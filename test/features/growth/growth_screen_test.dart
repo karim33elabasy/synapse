@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,6 +150,7 @@ void main() {
     required bool money,
     Locale locale = const Locale('en'),
     Size size = const Size(1366, 1000),
+    bool dark = false,
   }) async {
     final _Repo repo = _Repo();
     final GrowthFilterCubit filters = GrowthFilterCubit(
@@ -204,9 +206,27 @@ void main() {
       ),
       locale: locale,
       size: size,
+      dark: dark,
     );
     await tester.pumpAndSettle();
     return repo;
+  }
+
+  // The screen as the owner sees it (specs/020 US5): "Synapse earned you" is the one hero card.
+  for (final ({String name, Locale locale, bool dark}) combo in fourCombos) {
+    testWidgets('golden: Growth dashboard ${combo.name}', (WidgetTester tester) async {
+      await pump(
+        tester,
+        money: true,
+        locale: combo.locale,
+        dark: combo.dark,
+        size: const Size(1100, 900),
+      );
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('images/growth_screen_${combo.name}.png'),
+      );
+    });
   }
 
   testWidgets(

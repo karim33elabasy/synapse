@@ -55,6 +55,7 @@ class EarnedCardView extends StatelessWidget {
         : const SizedBox.shrink();
     return AppCard(
       key: const ValueKey<String>('growth_earned_card'),
+      hero: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s16,

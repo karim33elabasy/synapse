@@ -204,6 +204,7 @@ class _DoNowListState extends State<DoNowList> {
       key: const ValueKey<String>('do_now_list'),
       title: DeskStrings.deskDoNow.tr(),
       icon: AppIcons.tasks,
+      hero: true,
       emptyText: DeskStrings.deskDoNowEmpty.tr(),
       emptyKey: const ValueKey<String>('do_now_empty'),
       tone: AppTone.warning,

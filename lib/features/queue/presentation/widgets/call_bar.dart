@@ -14,6 +14,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_gradient_badge.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
@@ -158,9 +159,6 @@ class _CallCard extends StatelessWidget {
       room: i.room,
       today: call.calledAt,
     );
-    final TextStyle numberStyle = (big ? context.type.display : context.type.headline).copyWith(
-      color: c.primary,
-    );
     final TextStyle sentenceStyle = (big ? context.type.display : context.type.title).copyWith(
       color: c.textPrimary,
     );
@@ -252,10 +250,10 @@ class _CallCard extends StatelessWidget {
         padding: EdgeInsets.all(big ? AppSizes.s16 : AppSizes.s12),
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints box) {
-            final Widget number = Text(
-              i.ticketNo,
+            // The ticket being called is the highlight of the bar: a gradient badge.
+            final Widget number = KeyedSubtree(
               key: ValueKey<String>('call_ticket_${call.id}'),
-              style: numberStyle,
+              child: AppGradientBadge(text: i.ticketNo, large: big),
             );
             if (box.maxWidth < 760) {
               return Column(

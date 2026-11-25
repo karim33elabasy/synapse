@@ -624,7 +624,7 @@ class _QueueScreenState extends State<QueueScreen> {
         children: <Widget>[
           SizedBox(
             width: AppSizes.s64,
-            child: Text(t.ticketNo, style: context.type.title),
+            child: TicketNumberMark(ticket: t),
           ),
           Expanded(
             child: Column(

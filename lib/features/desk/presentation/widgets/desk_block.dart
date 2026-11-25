@@ -35,6 +35,7 @@ class DeskBlock extends StatelessWidget {
     this.footer,
     this.trailing,
     this.gap = false,
+    this.hero = false,
     this.icon,
     this.iconTone,
     super.key,
@@ -50,6 +51,9 @@ class DeskBlock extends StatelessWidget {
   /// Beside the title (for example the Help switch of "Next steps").
   final Widget? trailing;
 
+  /// The one hero card of the screen: draws the brand gradient thread along its top edge.
+  final bool hero;
+
   /// Rows are cards of their own: space between them instead of a divider line.
   final bool gap;
   final List<Widget> children;
@@ -63,6 +67,7 @@ class DeskBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
     return AppCard(
+      hero: hero,
       padding: const EdgeInsets.all(AppSizes.s16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
