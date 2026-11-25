@@ -2426,4 +2426,8 @@ with undo blocks selected by `growth_sample.undo`). Both dry-run on dev (rolled 
 **Tests:** `supabase/tests/019_growth.test.sql` group 5 (visibility and isolation, the routes and refusals; it loads
 both 018's and 019's samples through `tool/pgtap_wrap.py` `--@include`): **40/40** on dev in one rolled-back run that
 also applied the audit file. Groups 1–4 come with M3–M9.
+Regressions after M1–M2: `017_engine` **128/128** on dev. `018_ads` was not re-run in this session (its run text is
+about 70 KB); the two 018 paths M2 touches were checked in a rolled-back script instead: a contact going hot → warm →
+hot keeps its first Ready moment, and `merge_contacts` keeps the earliest `talked_at` / `ready_at` and cancels the
+merged person's duplicate open suggestion task. Re-run `018_ads` (100) when convenient.
 
