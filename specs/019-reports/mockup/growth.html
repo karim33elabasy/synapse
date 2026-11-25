@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growth reports mock-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+/* Tokens: identical to specs/018-ad-to-cash/mockup/ad-to-cash.html (docs/DESIGN_SYSTEM.md §2–§4).
+   Numbers: specs/019-reports/fixtures/expected_growth.json (the growth sample, clock 25 Nov 2026). */
+:root{
+  --canvas:#EDF0F4;--surface:#FFFFFF;--sunken:#EEF0F3;--raised:#FFFFFF;--border:#DCE1E8;--control:#8A93A3;
+  --t1:#101828;--t2:#475467;--t3:#667085;
+  --primary:#2F5BEA;--primaryHover:#264CC9;--primarySoft:#EAF0FF;--onPrimary:#FFFFFF;
+  --rail:#0B1533;--onRail:#C7D0E6;--signal:#0FB5A6;
+  --success:#137333;--successSoft:#E7F6EC;--warning:#B45309;--warningSoft:#FEF3E2;
+  --danger:#C62828;--dangerSoft:#FDECEC;--info:#1D6FB8;--infoSoft:#E8F2FB;
+  --care:#0F766E;--careSoft:#E6F6F4;--sales:#5B3BB5;--salesSoft:#EDE7FB;
+  --shadow1:0 2px 12px rgba(16,24,40,.06);--shadow2:0 8px 24px rgba(16,24,40,.12);
+  --r6:6px;--r8:8px;--r12:12px;--r16:16px;
+  --quick:200ms cubic-bezier(.33,1,.68,1);
+}
+:root[data-theme="dark"]{
+  --canvas:#0B0F17;--surface:#121826;--sunken:#0E131D;--raised:#1A2233;--border:#263042;--control:#5B6781;
+  --t1:#F2F4F7;--t2:#B4BCCB;--t3:#8A94A6;
+  --primary:#6C8CFF;--primaryHover:#839EFF;--primarySoft:#1B2647;--onPrimary:#0B1533;
+  --rail:#080C14;--onRail:#B4BCCB;--signal:#2DD4BF;
+  --success:#4ADE80;--successSoft:#11281C;--warning:#FBBF24;--warningSoft:#2B2110;
+  --danger:#F87171;--dangerSoft:#2E1618;--info:#60A5FA;--infoSoft:#12243A;
+  --care:#2DD4BF;--careSoft:#0F2A27;--sales:#A78BFA;--salesSoft:#221A3A;
+  --shadow1:0 0 0 rgba(0,0,0,0);--shadow2:0 8px 24px rgba(0,0,0,.4);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--canvas);color:var(--t1);font:400 14px/22px "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif}
+:root[lang="ar"] body{font-family:"IBM Plex Sans Arabic","IBM Plex Sans",system-ui,sans-serif;line-height:24px}
+button{font:inherit;color:inherit;cursor:pointer}
+.ltr,.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.review{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:#000;color:#fff;font-size:12px}
+.review button{background:#222;border:1px solid #444;border-radius:6px;padding:4px 10px;color:#fff}
+.review button[aria-pressed="true"]{background:#2F5BEA;border-color:#2F5BEA}
+.frame{margin:0 auto;max-width:100%;transition:width var(--quick)}
+.app{display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 40px)}
+.narrow .app{grid-template-columns:64px 1fr}
+.narrow .nav span{display:none}
+.rail{background:var(--rail);color:var(--onRail);display:flex;flex-direction:column;padding:16px 10px;gap:4px}
+.brand{height:22px;margin:4px 8px 16px;border-radius:6px;width:22px;background:linear-gradient(135deg,var(--primary),var(--signal))}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-weight:500;font-size:13px}
+.nav i{width:18px;height:18px;border-radius:4px;border:2px solid currentColor;flex:none;opacity:.8}
+.nav.active{background:#2F5BEA;color:#fff}
+.main{min-width:0;display:flex;flex-direction:column}
+.page{padding:16px 24px 32px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.narrow .page{padding:12px 16px 24px}
+.head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.h1{font-weight:600;font-size:20px;line-height:28px}
+.muted{color:var(--t3);font-size:12px}
+.sp{flex:1}
+.seg{display:inline-flex;background:var(--sunken);border-radius:var(--r8);padding:2px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:6px;font-size:13px;color:var(--t2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--t1);box-shadow:var(--shadow1);font-weight:500}
+.date{height:36px;border:1px solid var(--control);border-radius:var(--r8);padding:0 12px;display:inline-flex;align-items:center;gap:8px;background:var(--surface);font-size:13px}
+.mark{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:18px;padding:0 6px;border-radius:999px;font-weight:500;white-space:nowrap}
+.mark svg{width:12px;height:12px}
+.m-info{background:var(--infoSoft);color:var(--info)}.m-warn{background:var(--warningSoft);color:var(--warning)}
+.m-muted{background:var(--sunken);color:var(--t2)}
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.narrow .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r12);padding:12px 14px;box-shadow:var(--shadow1);display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi .l{font-size:12px;color:var(--t2);display:flex;gap:4px;align-items:center}
+.kpi .v{font-weight:600;font-size:22px;line-height:30px}
+.tip{width:14px;height:14px;border-radius:50%;border:1px solid var(--t3);color:var(--t3);font-size:10px;line-height:12px;text-align:center;flex:none;cursor:help}
+.trk{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--sunken)}
+.trk b{display:block}.trk .a{background:var(--primary)}.trk .d{background:var(--info);opacity:.6}.trk .u{background:var(--control)}
+.trkl{font-size:11px;color:var(--t2)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r12);box-shadow:var(--shadow1);min-width:0;overflow:hidden}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th{font-weight:500;color:var(--t2);font-size:12px;text-align:end;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface);position:sticky;top:0}
+td{text-align:end;padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:start;position:sticky;inset-inline-start:0;background:var(--surface);z-index:1;min-width:260px}
+tr.l0 td{font-weight:600;background:var(--surface)}
+tr.l1 td:first-child{padding-inline-start:32px}tr.l2 td:first-child{padding-inline-start:56px}
+tr.tot td{font-weight:600;background:var(--sunken)}
+tr.tot td:first-child{background:var(--sunken)}
+tr:hover td{background:var(--sunken)}
+.tw{display:inline-flex;align-items:center;gap:6px}
+.chev{width:18px;height:18px;border:0;background:none;padding:0;color:var(--t3);transition:transform var(--quick)}
+[dir="rtl"] .chev.closed{transform:rotate(90deg)}[dir="ltr"] .chev.closed{transform:rotate(-90deg)}
+.dash{color:var(--t3);cursor:help;border-bottom:1px dotted var(--t3)}
+.link{color:var(--primary);background:none;border:0;padding:0;font-weight:500}
+.narrow .wide{display:none}
+.narrow th:first-child,.narrow td:first-child{min-width:190px}
+.banner{display:flex;gap:10px;align-items:flex-start;border-radius:var(--r8);padding:10px 14px;background:var(--warningSoft);color:var(--warning);font-size:13px;border:1px solid currentColor}
+.line{font-size:12px;color:var(--t2);display:flex;gap:8px;align-items:center}
+.line>svg,.banner>svg{width:16px;height:16px;flex:none}
+.buckets td:first-child{font-weight:500}
+.sheet{position:fixed;inset-block:0;inset-inline-end:0;width:min(560px,100%);background:var(--raised);box-shadow:var(--shadow2);z-index:60;display:none;flex-direction:column}
+.sheet.open{display:flex}
+.sheet header{display:flex;align-items:center;gap:8px;padding:16px;border-bottom:1px solid var(--border);font-weight:600}
+.sheet .body{overflow:auto;padding:0 0 16px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;font-size:11px;line-height:20px;padding:0 8px;font-weight:500}
+.st-lead{background:var(--sunken);color:var(--t2)}.st-booked{background:var(--infoSoft);color:var(--info)}
+.st-came{background:var(--primarySoft);color:var(--primary)}.st-paid{background:var(--successSoft);color:var(--success)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:56px 24px;text-align:center}
+.empty .ic{width:48px;height:48px;border-radius:12px;background:var(--primarySoft)}
+.settings{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:760px}
+.row{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.row .k{width:180px;flex:none;color:var(--t2);font-size:13px}
+.narrow .row{flex-direction:column;gap:4px}.narrow .row .k{width:auto}
+.switch{width:40px;height:22px;border-radius:999px;background:var(--control);position:relative;border:0;flex:none}
+.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:inset-inline-start var(--quick)}
+.switch[aria-checked="true"]{background:var(--primary)}.switch[aria-checked="true"]::after{inset-inline-start:21px}
+.chipS{background:var(--successSoft);color:var(--success)}
+.dialog{position:fixed;inset:0;background:rgba(16,24,40,.4);display:none;place-items:center;z-index:70}
+.dialog.open{display:grid}
+.dialog .box{background:var(--raised);border-radius:var(--r16);padding:20px;max-width:480px;width:calc(100% - 32px);box-shadow:var(--shadow2);display:flex;flex-direction:column;gap:12px}
+.btn{height:36px;border-radius:var(--r8);padding:0 14px;border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:13px}
+.btn.p{background:var(--primary);color:var(--onPrimary);border-color:var(--primary)}
+.sect{font-weight:600;font-size:16px;margin-top:8px}
+
+/* 019 additions (same tokens). */
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--t2)}
+.tabs button[aria-pressed="true"]{background:var(--primarySoft);color:var(--primary);border-color:var(--primary)}
+.earn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}
+.narrow .earn{grid-template-columns:minmax(0,1fr)}
+.big{font-weight:600;font-size:28px;line-height:36px}
+.parts{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--t2);padding:0 16px}
+.parts b{color:var(--t1);font-weight:600}
+.cardfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--t2)}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.narrow .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi .sub{font-size:11px;color:var(--t3)}
+.kpi button.open{align-self:flex-start;margin-top:2px}
+.delta{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:18px;padding:0 6px;border-radius:999px;background:var(--sunken);color:var(--t2);font-weight:500;white-space:nowrap}
+.delta svg{width:12px;height:12px}
+.delta.good{background:var(--successSoft);color:var(--success)}.delta.bad{background:var(--dangerSoft);color:var(--danger)}
+.alerts{display:flex;flex-direction:column;gap:8px}
+.banner .acts{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.banner .acts .btn{height:30px}
+.sugg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.narrow .sugg{grid-template-columns:minmax(0,1fr)}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r12);padding:14px;display:flex;gap:12px;box-shadow:var(--shadow1)}
+.sc .ic{width:36px;height:36px;border-radius:10px;background:var(--primarySoft);color:var(--primary);flex:none;display:grid;place-items:center}
+.sc .ic svg{width:18px;height:18px}
+.sc .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.sc .fig{font-weight:600}
+.sc .ask{font-size:12px;color:var(--t3)}
+.kebab{border:0;background:none;color:var(--t3);width:28px;height:28px;border-radius:6px}
+.funnel{display:flex;flex-direction:column;gap:6px;padding:16px}
+.fs{display:grid;grid-template-columns:120px 1fr 160px;gap:12px;align-items:center;font-size:13px}
+.narrow .fs{grid-template-columns:90px 1fr 120px}
+.fs .bar{height:20px;border-radius:6px;background:var(--sunken);overflow:hidden}
+.fs .bar b{display:block;height:100%;background:var(--primary);border-radius:6px}
+.fs .r{text-align:end;color:var(--t2);font-size:12px}
+.fs:focus-visible{outline:2px solid var(--primary)}
+.warn{display:inline-flex;gap:4px;align-items:center;background:var(--warningSoft);color:var(--warning);border-radius:999px;padding:0 8px;font-size:11px;line-height:20px;font-weight:500}
+.warn svg{width:12px;height:12px}
+.grp td{background:var(--sunken);font-weight:600}
+.grp td:first-child{background:var(--sunken)}
+.state{display:inline-flex;border-radius:999px;font-size:11px;line-height:20px;padding:0 8px;font-weight:500}
+.s-ready{background:var(--successSoft);color:var(--success)}.s-none{background:var(--sunken);color:var(--t2)}.s-off{background:var(--warningSoft);color:var(--warning)}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.field .help{font-size:12px;color:var(--t3)}
+.select{height:36px;border:1px solid var(--control);border-radius:var(--r8);padding:0 12px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.offline{display:flex;gap:8px;align-items:center;background:var(--infoSoft);color:var(--info);border-radius:var(--r8);padding:8px 12px;font-size:12px}
+.sheet .body p{margin:8px 16px;font-size:13px;color:var(--t2)}
+.sheet .body h4{margin:16px 16px 4px;font-size:13px}
+.role{font-size:11px;color:#bbb}
+</style>
+</head>
+<body>
+<div class="review" role="toolbar" aria-label="Review">
+  <b>019 mock-up</b>
+  <button data-t="theme" aria-pressed="false">Dark</button>
+  <button data-t="lang" aria-pressed="true">العربية</button>
+  <button data-t="w1366" aria-pressed="true">1366</button>
+  <button data-t="w800" aria-pressed="false">800</button>
+  <button data-t="role" aria-pressed="false">Branch manager</button>
+  <span style="flex:1"></span>
+  <button data-s="full" aria-pressed="true" class="st">Full</button>
+  <button data-s="offline" aria-pressed="false" class="st">Offline</button>
+  <button data-s="internet" aria-pressed="false" class="st">Needs internet</button>
+  <button data-s="new" aria-pressed="false" class="st">New clinic</button>
+  <button data-s="nosugg" aria-pressed="false" class="st">Nothing to suggest</button>
+</div>
+<div class="frame" id="frame"><div class="app"><nav class="rail" id="rail"></nav><main class="main"><div class="page" id="page"></div></main></div></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true"></aside>
+<div class="dialog" id="dialog" role="alertdialog" aria-modal="true"></div>
+<script>
+// Figures: specs/019-reports/fixtures/expected_growth.json (sample clinic; clock 25 Nov 2026; EGP minor units).
+const D = {
+  oct:{ads:2550000,flows:50000,back:400000,total:3000000,people:22,spend:1348550,msg:30000,after:1621450},
+  start:{total:3200000,people:23,ads:2550000,flows:150000,back:500000},
+  nov:{ads:0,flows:100000,back:100000,total:200000,people:2,msg:10000,after:190000},
+  tiles:{leads:[37,0],lead_ad:34,lead_post:1,lead_direct:2,book:[30,0],book_new:26,arr:[26,0],rev:[3210000,0],spend:1348550,roas:1817,
+         debts:'—',planned:0,recall:5,wait:0,late:0},
+  funnel:[['lead',37,0],['talked',20,11],['ready',12,16],['booked',24,0],['arrived',20,0],['paid',19,0]],
+  loss:[['price',2],['later',1],['other_written',1],['went_quiet',5]],
+  flows:[['new_leads','sample_race_72h',3,40,40,32,1,1,2,2,250000,2000000],['bring_back','sample_recall_6m',7,50,48,30,3,4,2,2,350000,3000000],
+         ['next_treatment','sample_crown_after_rc',2,12,12,10,5,0,2,2,420000,1000000],['care','sample_reminders',1,20,20,18,2,0,0,1,40000,0]],
+  weeks:[['2026-11-21','ready',0],['2026-11-14','ready',0],['2026-11-07','ready',1],['2026-10-31','ready',0],['2026-10-24','ready',0]],
+};
+const T = {
+ en:{rails:['Today','Desk','Inbox','Automation','Reports','Settings'],cur:'£',
+  views:{reports:'Reports',growth:'Growth',earned:'Earned detail',funnel:'Funnel',flows:'Flows and messages',weekly:'Weekly reports',week:'Weekly report',journey:'Journey lost',flow:'Flow settings'},
+  rep_title:'Reports',sec_growth:'Growth',sec_money:'Money',e_dash:'Growth dashboard',e_dash_d:'Leads, bookings, arrivals, money and what to do next',
+  e_funnel:'Funnel',e_funnel_d:'Where leads stop and why',e_flows:'Flows and messages',e_flows_d:'Which follow-ups work',e_weekly:'Weekly reports',e_weekly_d:'Every Saturday morning',
+  e_ad:'From ad to cash',e_ad_d:'What each ad cost and what it brought',e_ad_link:'From ad to cash (moved to Growth)',
+  growth:'Growth',last_month:'Last month',this_month:'This month',this_week:'This week',last_week:'Last week',today:'Today',custom:'Custom',all_br:'All branches',
+  card:'Synapse earned you',oct:'October',since:'Since 1 Sep',people:'people',p_ads:'New patients from ads',p_flows:'Leads won by follow-up flows',p_back:'Patients brought back',
+  counting:'still counting',spent:'Spent through Synapse',after:'after it',sentence:'Money paid by people Synapse brought or brought back. Each payment counted once; some of them might have come anyway.',
+  how:'How is this counted?',prepared:'Since the start prepared 25 Nov 05:10',open:'Open',
+  newclinic:'Synapse starts counting from the day WhatsApp is connected',
+  alerts:'Alerts',a1:'Ad «Before and after» spent 3 days with no lead',a1b:'Open the ad',hide:'Hide for 7 days',
+  a2:'6 of 20 people waited longer than your reply limit yesterday',a2b:'Open the Inbox',checked:'checked on this PC',
+  tiles:'At a glance',t_leads:'Leads',t_book:'Bookings',t_arr:'Arrivals',t_rev:'Revenue',t_spend:'Ad spend',t_roas:'Return on ad spend',
+  t_pend:'Pending money',t_recall:'Recall not booked',t_unans:'Unanswered',t_wa:'WhatsApp number',
+  s_leads:'34 from ads · 1 boosted post · 2 direct',s_book:'26 new · 4 existing',s_arr:'22 new · 4 existing',s_pend:'balances + planned services',
+  s_recall:'reached, no booking since',s_unans:'0 waiting · 0 late',wa_none:'not connected',whole:'whole clinic',vs:'vs September',
+  same:'same',up:'up',down:'down',none_before:'—',
+  sugg:'Suggestions',estimate:'estimate',sg1:'5 people in recall have not booked',sg1b:'Make call tasks',
+  sg2:'People stop after a recall message (8 %)',sg2b:'Open the message',sg3:'Reminders are paused: no-shows can rise',sg3b:'Turn on',
+  sg3ask:'Ask the Synapse team to turn it on',sg4:'Read but not answered: race message',sg4b:'Open the message',done:'Done',notnow:'Not now',
+  nothing:'Nothing to suggest now',nothing_d:'Every rule checked this morning; none holds for your clinic.',
+  mk_title:'Make 5 call tasks for reception?',mk_body:'People who already have one are skipped.',mk_ok:'Make tasks',cancel:'Cancel',made:'5 call tasks made',
+  offline:'Offline: figures from this PC. Since the start uses the months prepared on 25 Nov.',internet:'This period needs the internet',
+  how_t:'How is this counted?',
+  how_p:['New patients from ads: money paid within 90 days of a person\'s first message from an ad (a boosted post is not an ad).',
+   'Leads won by follow-up flows: money paid within 120 days after a person entered a new-leads flow and booked after entering.',
+   'Patients brought back: the same, for people who had visited before (recall, next treatment).',
+   'Each payment is counted once: an ad first, else the latest flow before the booking. Other reasons are listed as "also", never added.',
+   'A refund lowers the period it is recorded in. Reminders and care flows, test numbers and bookings made before a flow never count.'],
+  ed_title:'Synapse earned you — detail',m:'Month',tot:'Total',sp:'Spent',af:'After spending',
+  ppl_title:'Patients brought back · October',also:'also',
+  fn_title:'Funnel · October',src:'Source',all:'All',from_ads:'From ads',direct:'Direct',campaign:'Campaign',skipped:'skipped',
+  st:{lead:'Leads',talked:'Talked',ready:'Ready',booked:'Booked',arrived:'Came',paid:'Paid'},median:'Median first message → booking: 1 hour',
+  loss_t:'Why people were lost',reason:'Reason',ppl:'People',
+  lr:{price:'Price',later:'Later',other_written:'Other (written)',went_quiet:'Went quiet'},
+  fl_title:'Flows and messages · October',fl_line:'Synapse brought you back <b>3</b> patients this month (3 since the start)',fl_money:'who paid 4,000 £',
+  grp:{new_leads:'New leads',bring_back:'Bring back',next_treatment:'Next treatment',care:'Reminders and care'},
+  fh:['Flow','Entered','Sent','Delivered','Read','Replied','Stopped','Booked after','Came after','After the flow','Message cost'],
+  msg_t:'Messages',w_stop:'Many people stop after this message',w_read:'Read but not answered',
+  wk_title:'Weekly reports',wk:'Week of',state:{ready:'Ready',none:'No activity',off:'Clinic off'},late1:'1 late entry',
+  rpt_title:'Week 7 – 13 Nov',rpt_prep:'Prepared Saturday 14 Nov 05:10',rpt_late:'1 late entry arrived after this report was prepared',
+  rpt_before:'week before',rpt_top:'Top suggestions',no_longer:'No longer needed',
+  jr_title:'Mark journey lost',jr_reason:'Reason',jr_help:'Pick the main reason. It feeds the funnel\'s loss table.',jr_note:'Note (optional)',
+  jr_reasons:['Price','Went to another clinic','Far or bad timing','Fear','Later','No answer','Wrong number','Not interested','Other'],save:'Save',save_dis:'Choose a reason first',
+  fs_title:'Flow settings · Sample reminders',fs_group:'Report group',fs_help:'Reminders and care never count in "Synapse earned you".',fs_sugg:'Suggested from the rule that starts this flow',
+  bm:'Branch manager view: no money, no spend, no earned card'},
+ ar:{rails:['النهارده','المكتب','الرسايل','الأتمتة','التقارير','الإعدادات'],cur:'ج',
+  views:{reports:'التقارير',growth:'النمو',earned:'تفاصيل كسّبك',funnel:'القمع',flows:'الـ flows والرسايل',weekly:'التقارير الأسبوعية',week:'تقرير أسبوع',journey:'رحلة ضاعت',flow:'إعدادات flow'},
+  rep_title:'التقارير',sec_growth:'النمو',sec_money:'الفلوس',e_dash:'داشبورد النمو',e_dash_d:'الليدز والحجوزات والحضور والفلوس وتعمل إيه بعد كده',
+  e_funnel:'القمع',e_funnel_d:'الليدز بتقف فين وليه',e_flows:'الـ flows والرسايل',e_flows_d:'أنهي متابعة شغالة',e_weekly:'التقارير الأسبوعية',e_weekly_d:'كل سبت الصبح',
+  e_ad:'من الإعلان للخزنة',e_ad_d:'كل إعلان كلّف كام وجاب كام',e_ad_link:'من الإعلان للخزنة (اتنقل للنمو)',
+  growth:'النمو',last_month:'الشهر اللي فات',this_month:'الشهر ده',this_week:'الأسبوع ده',last_week:'الأسبوع اللي فات',today:'النهارده',custom:'مدة تانية',all_br:'كل الفروع',
+  card:'Synapse كسّبك',oct:'أكتوبر',since:'من ١ سبتمبر',people:'شخص',p_ads:'مرضى جداد من الإعلانات',p_flows:'ليدز كسبناهم بالمتابعة',p_back:'مرضى رجعوا',
+  counting:'لسه بيتحسب',spent:'اتصرف عن طريق Synapse',after:'بعده',sentence:'فلوس دفعها ناس Synapse جابهم أو رجّعهم. كل دفعة بتتحسب مرة واحدة؛ ممكن بعضهم كان هيجي لوحده.',
+  how:'بيتحسب إزاي؟',prepared:'من ساعة ما بدأ، اتجهز ٢٥ نوفمبر ٥:١٠',open:'افتح',
+  newclinic:'Synapse بيبدأ يحسب من يوم ما الواتساب يتربط',
+  alerts:'تنبيهات',a1:'إعلان «قبل وبعد» صرف ٣ أيام من غير ولا ليد',a1b:'افتح الإعلان',hide:'خبّيه ٧ أيام',
+  a2:'٦ من ٢٠ استنوا أكتر من حد الرد امبارح',a2b:'افتح الرسايل',checked:'اتشيك على الجهاز ده',
+  tiles:'بنظرة سريعة',t_leads:'ليدز',t_book:'حجوزات',t_arr:'حضور',t_rev:'الإيراد',t_spend:'صرف الإعلانات',t_roas:'العائد على الإعلانات',
+  t_pend:'فلوس معلقة',t_recall:'متابعة ما حجزوش',t_unans:'من غير رد',t_wa:'رقم الواتساب',
+  s_leads:'٣٤ من إعلانات · ١ بوست مموّل · ٢ مباشر',s_book:'٢٦ جديد · ٤ قديم',s_arr:'٢٢ جديد · ٤ قديم',s_pend:'اللي على المرضى + علاج مقترح',
+  s_recall:'وصلتهم رسالة ومحجزوش',s_unans:'٠ مستني · ٠ متأخر',wa_none:'مش متربط',whole:'العيادة كلها',vs:'مقارنة بسبتمبر',
+  same:'زي ما هو',up:'زاد',down:'قلّ',none_before:'—',
+  sugg:'مقترحات',estimate:'تقدير',sg1:'٥ في المتابعة ما حجزوش',sg1b:'اعمل مهام اتصال',
+  sg2:'ناس بتوقف بعد رسالة المتابعة (٨٪)',sg2b:'افتح الرسالة',sg3:'التذكير واقف: الغياب ممكن يزيد',sg3b:'شغّله',
+  sg3ask:'اطلب من فريق Synapse يشغّله',sg4:'اتقرت ومحدش رد: رسالة السباق',sg4b:'افتح الرسالة',done:'تم',notnow:'مش دلوقتي',
+  nothing:'مفيش مقترحات دلوقتي',nothing_d:'كل القواعد اتشيكت الصبح ومفيش حاجة تنطبق على عيادتك.',
+  mk_title:'نعمل ٥ مهام اتصال للريسبشن؟',mk_body:'اللي عنده مهمة أصلًا مش هيتكرر.',mk_ok:'اعمل المهام',cancel:'إلغاء',made:'اتعمل ٥ مهام اتصال',
+  offline:'من غير نت: الأرقام من الجهاز ده. «من ساعة ما بدأ» من الشهور اللي اتجهزت ٢٥ نوفمبر.',internet:'المدة دي محتاجة نت',
+  how_t:'بيتحسب إزاي؟',
+  how_p:['مرضى جداد من الإعلانات: فلوس اتدفعت خلال ٩٠ يوم من أول رسالة من إعلان (البوست المموّل مش إعلان).',
+   'ليدز كسبناهم بالمتابعة: فلوس اتدفعت خلال ١٢٠ يوم بعد ما الشخص دخل flow ليدز جداد وحجز بعد ما دخل.',
+   'مرضى رجعوا: نفس الكلام لناس كانوا زاروا قبل كده (متابعة، علاج جاي).',
+   'كل دفعة بتتحسب مرة: الإعلان الأول، وبعده آخر flow قبل الحجز. الأسباب التانية بتتكتب «كمان» ومش بتتجمع.',
+   'المرتجع بيقلّل الفترة اللي اتسجل فيها. flows التذكير والرعاية وأرقام التجربة والحجوزات اللي قبل الـ flow عمرها ما بتتحسب.'],
+  ed_title:'Synapse كسّبك — التفاصيل',m:'الشهر',tot:'الإجمالي',sp:'اتصرف',af:'بعد الصرف',
+  ppl_title:'مرضى رجعوا · أكتوبر',also:'كمان',
+  fn_title:'القمع · أكتوبر',src:'المصدر',all:'الكل',from_ads:'من إعلانات',direct:'مباشر',campaign:'الحملة',skipped:'عدّوا الخطوة',
+  st:{lead:'ليدز',talked:'اتكلموا',ready:'جاهزين',booked:'حجزوا',arrived:'جم',paid:'دفعوا'},median:'متوسط أول رسالة ← الحجز: ساعة',
+  loss_t:'الناس ضاعت ليه',reason:'السبب',ppl:'الناس',
+  lr:{price:'السعر',later:'بعدين',other_written:'سبب تاني (مكتوب)',went_quiet:'سكتوا'},
+  fl_title:'الـ flows والرسايل · أكتوبر',fl_line:'Synapse رجّعلك <b>٣</b> مرضى الشهر ده (٣ من ساعة ما بدأ)',fl_money:'دفعوا ٤٬٠٠٠ ج',
+  grp:{new_leads:'ليدز جداد',bring_back:'رجوع',next_treatment:'علاج جاي',care:'تذكير ورعاية'},
+  fh:['الـ flow','دخلوا','اتبعت','وصلت','اتقرت','ردوا','وقفوا','حجزوا بعدها','جم بعدها','بعد الـ flow','تكلفة الرسايل'],
+  msg_t:'الرسايل',w_stop:'ناس كتير بتوقف بعد الرسالة دي',w_read:'اتقرت ومحدش رد',
+  wk_title:'التقارير الأسبوعية',wk:'أسبوع',state:{ready:'جاهز',none:'مفيش نشاط',off:'العيادة واقفة'},late1:'١ متأخر',
+  rpt_title:'أسبوع ٧ – ١٣ نوفمبر',rpt_prep:'اتجهز السبت ١٤ نوفمبر ٥:١٠',rpt_late:'وصل ١ حاجة متأخرة بعد ما التقرير اتجهز',
+  rpt_before:'الأسبوع اللي قبله',rpt_top:'أهم المقترحات',no_longer:'مبقاش محتاج',
+  jr_title:'الرحلة ضاعت',jr_reason:'السبب',jr_help:'اختار السبب الأساسي. بيظهر في جدول خسارة القمع.',jr_note:'ملاحظة (اختياري)',
+  jr_reasons:['السعر','راح عيادة تانية','بعيد أو الميعاد مش مناسب','خوف','بعدين','مبيردش','رقم غلط','مش مهتم','سبب تاني'],save:'حفظ',save_dis:'اختار سبب الأول',
+  fs_title:'إعدادات flow · تذكير (تجربة)',fs_group:'مجموعة التقرير',fs_help:'التذكير والرعاية عمرهم ما بيتحسبوا في «Synapse كسّبك».',fs_sugg:'متقترحة من القاعدة اللي بتشغّل الـ flow',
+  bm:'شاشة مدير الفرع: من غير فلوس ولا صرف ولا كارت كسّبك'}
+};
+const S={lang:'ar',theme:'light',width:1366,view:'growth',state:'full',role:'owner',showReminder:true};
+const ic={warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/></svg>',
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+ msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>',
+ up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+ wifi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"/><path d="M3 3l18 18"/></svg>'};
+const t=k=>T[S.lang][k];
+const owner=()=>S.role==='owner';
+const money=m=>m==null?'—':(m/100).toLocaleString('en-GB',{minimumFractionDigits:m%100?2:0,maximumFractionDigits:2});
+const n=x=>x==null?'—':x.toLocaleString('en-GB');
+const num=v=>`<span class="num">${v}</span>`;
+function delta(cur,prev,goodUp){
+  if(!prev) return `<span class="delta" title="${t('vs')}">${t('none_before')}</span>`;
+  const d=cur-prev,p=Math.round(100*d/prev);const w=d===0?t('same'):d>0?t('up'):t('down');
+  const cls=goodUp==null?'':(d>0)===goodUp?'good':'bad';
+  return `<span class="delta ${cls}">${d!==0?ic.up:''}<span class="num">${d>0?'+':''}${n(d)} · ${p}%</span> ${w}</span>`;
+}
+function tip(text){return `<span class="tip" title="${text}" tabindex="0">i</span>`;}
+function kpi(label,value,sub,dl,help){return `<div class="kpi"><div class="l">${label}${tip(help||label)}</div><div class="v">${value}</div><div class="sub">${sub||''}</div>${dl||''}<button class="link open">${t('open')} ›</button></div>`;}
+function periodBar(){
+  return `<div class="head"><div class="h1">${t('growth')}</div><span class="sp"></span>
+  <div class="seg" role="group">${['today','this_week','last_week','this_month','last_month','custom'].map(k=>`<button aria-pressed="${k==='last_month'}">${t(k)}</button>`).join('')}</div>
+  <span class="date">${t('all_br')} ▾</span></div>`;
+}
+function card(){
+  if(!owner()) return '';
+  if(S.state==='new') return `<div class="card"><div class="earn"><div><div class="muted">${t('card')}</div><div class="big num">0 ${t('cur')}</div><div class="muted">${t('newclinic')}</div></div></div></div>`;
+  return `<div class="card" aria-label="${t('card')}"><div class="earn">
+   <div><div class="muted">${t('card')} · ${t('oct')}</div><div class="big">${num(money(D.oct.total))} ${t('cur')} <span class="mark m-info">${ic.clock}${t('counting')}</span></div><div class="muted">${num(D.oct.people)} ${t('people')}</div></div>
+   <div><div class="muted">${t('since')}</div><div class="big">${num(money(D.start.total))} ${t('cur')}</div><div class="muted">${num(D.start.people)} ${t('people')}</div></div></div>
+   <div class="parts"><span>${t('p_ads')} <b>${num(money(D.oct.ads))}</b></span><span>${t('p_flows')} <b>${num(money(D.oct.flows))}</b></span><span>${t('p_back')} <b>${num(money(D.oct.back))}</b></span></div>
+   <div class="parts" style="padding-top:8px"><span>${t('spent')} <b>${num(money(D.oct.spend+D.oct.msg))}</b> → ${t('after')} <b>${num(money(D.oct.after))}</b></span></div>
+   <div class="cardfoot"><span>${t('sentence')}</span><button class="link" data-sheet="how">${t('how')}</button><span class="sp"></span><span>${S.state==='offline'?t('offline'):t('prepared')}</span><button class="link" data-view="earned">${t('open')} ›</button></div></div>`;
+}
+function alerts(){
+  let h=`<div class="sect">${t('alerts')}</div><div class="alerts">`;
+  if(owner()) h+=`<div class="banner" role="status">${ic.warn}<span>${t('a1')}</span><span class="acts"><button class="btn">${t('a1b')}</button><button class="btn">${t('hide')}</button></span></div>`;
+  h+=`<div class="banner" role="status">${ic.warn}<span>${t('a2')} <span class="mark m-muted">${t('checked')}</span></span><span class="acts"><button class="btn">${t('a2b')}</button><button class="btn">${t('hide')}</button></span></div></div>`;
+  return h;
+}
+function tiles(){
+  const tl=D.tiles, net=S.state==='internet';
+  const dash=`<span class="dash" title="${t('internet')}" tabindex="0">—</span>`;
+  let h=`<div class="sect">${t('tiles')}</div><div class="tiles">`;
+  h+=kpi(t('t_leads'),net?dash:num(tl.leads[0]),t('s_leads'),delta(tl.leads[0],tl.leads[1],true));
+  h+=kpi(t('t_book'),num(tl.book[0]),t('s_book'),delta(tl.book[0],tl.book[1],true));
+  h+=kpi(t('t_arr'),num(tl.arr[0]),t('s_arr'),delta(tl.arr[0],tl.arr[1],true));
+  h+=kpi(t('t_rev'),num(money(tl.rev[0])),'',delta(tl.rev[0],tl.rev[1],true));
+  if(owner()){h+=kpi(t('t_spend'),num(money(tl.spend)),t('whole'),delta(tl.spend,0,false));h+=kpi(t('t_roas'),num('×'+(tl.roas/1000).toFixed(1)),t('whole'),'');}
+  h+=kpi(t('t_pend'),dash,t('s_pend'),'');
+  h+=kpi(t('t_recall'),num(tl.recall),t('s_recall'),'');
+  h+=kpi(t('t_unans'),num(0),t('s_unans'),'');
+  h+=kpi(t('t_wa'),`<span class="muted">${t('wa_none')}</span>`,t('whole'),'');
+  return h+'</div>';
+}
+function sc(icon,text,fig,est,btn,ask){
+  return `<div class="sc"><div class="ic">${icon}</div><div class="tx"><div>${text}</div>${fig?`<div class="fig">${num(fig)} ${t('cur')} ${est?`<span class="mark m-muted">${t('estimate')}</span>`:''}</div>`:''}
+  <div>${btn?`<button class="btn p" ${btn==='mk'?'data-mk="1"':''}>${btn==='mk'?t('sg1b'):btn}</button>`:''}${ask?`<div class="ask">${ask}</div>`:''}</div></div><button class="kebab" title="${t('done')} / ${t('notnow')}">⋮</button></div>`;
+}
+function suggestions(){
+  let h=`<div class="sect">${t('sugg')}</div>`;
+  if(S.state==='nosugg') return h+`<div class="card empty"><div class="ic"></div><b>${t('nothing')}</b><div class="muted">${t('nothing_d')}</div></div>`;
+  return h+`<div class="sugg">${sc(ic.phone,t('sg1'),'4,000',true,'mk')}${sc(ic.msg,t('sg2'),'',false,t('sg2b'))}${sc(ic.clock,t('sg3'),'',false,owner()?t('sg3b'):'',owner()?'':t('sg3ask'))}${sc(ic.msg,t('sg4'),'',false,t('sg4b'))}</div>`;
+}
+function growth(){
+  return periodBar()+(S.state==='offline'?`<div class="offline">${ic.wifi}${t('offline')}</div>`:'')+(!owner()?`<div class="muted">${t('bm')}</div>`:'')+card()+alerts()+tiles()+suggestions();
+}
+function reports(){
+  const e=(k,d,v)=>`<button class="row link" style="text-align:start;width:100%" data-view="${v}"><span class="k" style="color:var(--t1);font-weight:500">${t(k)}</span><span class="muted">${t(d)}</span></button>`;
+  let h=`<div class="h1">${t('rep_title')}</div><div class="sect">${t('sec_growth')}</div><div class="card">${e('e_dash','e_dash_d','growth')}${e('e_funnel','e_funnel_d','funnel')}${e('e_flows','e_flows_d','flows')}`;
+  if(owner()) h+=e('e_weekly','e_weekly_d','weekly')+e('e_ad','e_ad_d','growth');
+  h+=`</div><div class="sect">${t('sec_money')}</div><div class="card"><div class="row"><span class="k">…</span></div>${owner()?`<div class="row"><button class="link">${t('e_ad_link')} ›</button></div>`:''}</div>`;
+  return h;
+}
+function earned(){
+  if(!owner()) return `<div class="muted">${t('bm')}</div>`;
+  const r=(m,a,f,b,s)=>`<tr><td>${m}</td><td>${num(money(a))}</td><td>${num(money(f))}</td><td>${num(money(b))}</td><td>${num(money(a+f+b))}</td><td>${num(money(s))}</td><td>${num(money(a+f+b-s))}</td></tr>`;
+  return `<div class="h1">${t('ed_title')}</div><div class="card"><div class="scroll"><table><thead><tr><th>${t('m')}</th><th>${t('p_ads')}</th><th>${t('p_flows')}</th><th>${t('p_back')}</th><th>${t('tot')}</th><th>${t('sp')}</th><th>${t('af')}</th></tr></thead><tbody>
+  ${r('Sep 2026',0,0,0,0)}${r('Oct 2026',2550000,50000,400000,1378550)}${r('Nov 2026 ⏳',0,100000,100000,10000)}</tbody></table></div></div>
+  <button class="btn" data-sheet="ppl">${t('ppl_title')} ›</button>`;
+}
+function funnel(){
+  const max=37;
+  let h=`<div class="head"><div class="h1">${t('fn_title')}</div><span class="sp"></span><div class="seg">${['all','from_ads','direct'].map((k,i)=>`<button aria-pressed="${i===0}">${t(k)}</button>`).join('')}</div>${owner()?`<span class="date">${t('campaign')} ▾</span>`:''}</div>`;
+  h+=`<div class="card"><div class="funnel" role="table">`+D.funnel.map(([k,c,s],i)=>`<div class="fs" role="row" tabindex="0"><span role="cell">${T[S.lang].st[k]}</span><span class="bar" role="cell"><b style="width:${100*c/max}%"></b></span><span class="r" role="cell">${num(c)} · ${num(Math.round(100*c/max)+'%')}${s?` · ${num(s)} ${t('skipped')}`:''}</span></div>`).join('')+`<div class="muted">${t('median')}</div></div></div>`;
+  h+=`<div class="sect">${t('loss_t')}</div><div class="card"><table><thead><tr><th>${t('reason')}</th><th>${t('ppl')}</th></tr></thead><tbody>`+D.loss.map(([k,c])=>`<tr><td>${T[S.lang].lr[k]}</td><td>${num(c)}</td></tr>`).join('')+`</tbody></table></div>`;
+  return h;
+}
+function flows(){
+  const L=T[S.lang];let h=`<div class="h1">${t('fl_title')}</div><div class="line">${t('fl_line')}${owner()?' · '+t('fl_money'):''}</div><div class="card"><div class="scroll"><table><thead><tr>${L.fh.map((x,i)=>i===10&&!owner()?'':`<th>${x}</th>`).join('')}</tr></thead><tbody>`;
+  for(const f of D.flows){const [g,k,ent,sent,del,read,rep,stop,bk,ar,paid,cost]=f;
+    h+=`<tr class="grp"><td colspan="${owner()?11:10}">${L.grp[g]}</td></tr><tr><td>${k}</td><td>${num(ent)}</td><td>${num(sent)}</td><td>${num(del)}</td><td>${num(read)}</td><td>${num(rep)}</td><td>${num(stop)}</td><td>${num(bk)}</td><td>${num(ar)}</td><td>${num(money(paid))}</td>${owner()?`<td>${num('$'+(cost/1e6).toFixed(2))}</td>`:''}</tr>`;}
+  h+=`</tbody></table></div></div><div class="sect">${t('msg_t')}</div><div class="card"><table><thead><tr><th>${L.fh[0]}</th><th>${L.fh[2]}</th><th>${L.fh[4]}</th><th>${L.fh[5]}</th><th>${L.fh[6]}</th><th></th></tr></thead><tbody>
+  <tr><td>sample_race_72h</td><td>${num(40)}</td><td>${num('80%')}</td><td>${num('2.5%')}</td><td>${num('2.5%')}</td><td><span class="warn">${ic.warn}${t('w_read')}</span></td></tr>
+  <tr><td>sample_recall_6m</td><td>${num(50)}</td><td>${num('60%')}</td><td>${num('6%')}</td><td>${num('8%')}</td><td><span class="warn">${ic.warn}${t('w_stop')}</span></td></tr>
+  <tr><td>sample_crown_after_rc</td><td>${num(12)}</td><td>${num('83%')}</td><td>${num('42%')}</td><td>${num('0%')}</td><td></td></tr>
+  <tr><td>sample_reminders</td><td>${num(20)}</td><td>${num('90%')}</td><td>${num('10%')}</td><td>${num('0%')}</td><td></td></tr></tbody></table></div>`;
+  return h;
+}
+function weekly(){
+  if(!owner()) return `<div class="muted">${t('bm')}</div>`;
+  return `<div class="h1">${t('wk_title')}</div><div class="card"><table><tbody>`+D.weeks.map(([w,s,l])=>`<tr><td><button class="link" data-view="week">${t('wk')} ${num(w)}</button></td><td><span class="state s-ready">${T[S.lang].state[s]}</span></td><td>${l?`<span class="mark m-warn">${t('late1')}</span>`:''}</td></tr>`).join('')+`</tbody></table></div>`;
+}
+function week(){
+  if(!owner()) return `<div class="muted">${t('bm')}</div>`;
+  return `<div class="head"><div class="h1">${t('rpt_title')}</div><span class="sp"></span><span class="muted">${t('rpt_prep')}</span></div><div class="banner" style="background:var(--infoSoft);color:var(--info)">${ic.clock}${t('rpt_late')}</div>
+  <div class="tiles">${kpi(t('card'),num(money(250000)),`${t('p_flows')} 1,000 · ${t('p_back')} 1,500`,delta(250000,-50000,true))}${kpi(t('t_leads'),num(2),'',delta(2,1,true))}${kpi(t('t_book'),num(1),'',delta(1,3,true))}${kpi(t('t_arr'),num(2),'',delta(2,2,true))}${kpi(t('t_rev'),num(money(250000)),'',delta(250000,170000,true))}</div>
+  <div class="sect">${t('rpt_top')}</div><div class="sugg">${sc(ic.phone,t('sg1'),'4,000',true,'mk')}${sc(ic.msg,t('sg2'),'',false,t('sg2b'))}</div>`;
+}
+function journey(){
+  const L=T[S.lang];
+  return `<div class="card" style="max-width:480px;padding:20px;display:flex;flex-direction:column;gap:12px"><div class="h1">${t('jr_title')}</div>
+  <div class="field"><label>${t('jr_reason')}</label><div class="select">— ▾</div><div class="help">${t('jr_help')}</div></div>
+  <div class="muted">${L.jr_reasons.join(' · ')}</div>
+  <div class="field"><label>${t('jr_note')}</label><div class="select" style="height:64px"></div></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn">${t('cancel')}</button><button class="btn p" disabled title="${t('save_dis')}" style="opacity:.5">${t('save')}</button></div></div>`;
+}
+function flowSettings(){
+  const L=T[S.lang];
+  return `<div class="card" style="max-width:560px;padding:20px;display:flex;flex-direction:column;gap:12px"><div class="h1">${t('fs_title')}</div>
+  <div class="field"><label>${t('fs_group')}</label><div class="select">${L.grp.care} ▾</div><div class="help">${t('fs_help')} ${t('fs_sugg')}.</div></div>
+  <div class="muted">${Object.values(L.grp).join(' · ')}</div></div>`;
+}
+const VIEWS={reports,growth,earned,funnel,flows,weekly,week,journey,flow:flowSettings};
+function render(){
+  const L=T[S.lang];
+  document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';document.documentElement.dataset.theme=S.theme;
+  const fr=document.getElementById('frame');fr.style.width=S.width+'px';fr.classList.toggle('narrow',S.width<1000);
+  document.getElementById('rail').innerHTML='<div class="brand"></div>'+L.rails.map((r,i)=>`<div class="nav ${i===4?'active':''}"><i></i><span>${r}</span></div>`).join('');
+  const tabs=`<div class="tabs" role="tablist">${Object.keys(VIEWS).map(k=>`<button aria-pressed="${S.view===k}" data-view="${k}">${L.views[k]}</button>`).join('')}</div>`;
+  document.getElementById('page').innerHTML=tabs+VIEWS[S.view]();
+}
+function sheet(kind){
+  const L=T[S.lang],el=document.getElementById('sheet');
+  if(kind==='how') el.innerHTML=`<header>${t('how_t')}<span class="sp"></span><button class="btn" data-close>×</button></header><div class="body">${L.how_p.map(p=>`<p>${p}</p>`).join('')}</div>`;
+  else el.innerHTML=`<header>${t('ppl_title')}<span class="sp"></span><button class="btn" data-close>×</button></header><div class="body"><table><tbody>
+   <tr><td>Sample person E01</td><td>${num('800 · 12 Oct')}</td><td class="muted">sample_recall_6m</td></tr>
+   <tr><td>Sample person E02</td><td>${num('1,200 · 20 Oct')}</td><td class="muted">sample_crown_after_rc · ${t('also')}: sample_recall_6m</td></tr>
+   <tr><td>Sample person E09</td><td>${num('2,000 · 14 Oct')}</td><td class="muted">sample_crown_after_rc</td></tr></tbody></table></div>`;
+  el.classList.add('open');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t==='theme'){S.theme=S.theme==='light'?'dark':'light';b.setAttribute('aria-pressed',S.theme==='dark');}
+  else if(b.dataset.t==='lang'){S.lang=S.lang==='ar'?'en':'ar';b.setAttribute('aria-pressed',S.lang==='ar');}
+  else if(b.dataset.t==='w1366'||b.dataset.t==='w800'){S.width=b.dataset.t==='w800'?800:1366;document.querySelectorAll('[data-t^=w]').forEach(x=>x.setAttribute('aria-pressed',x===b));}
+  else if(b.dataset.t==='role'){S.role=S.role==='owner'?'manager':'owner';b.setAttribute('aria-pressed',S.role!=='owner');}
+  else if(b.dataset.s){S.state=b.dataset.s;document.querySelectorAll('.st').forEach(x=>x.setAttribute('aria-pressed',x===b));}
+  else if(b.dataset.view){S.view=b.dataset.view;}
+  else if(b.dataset.sheet){sheet(b.dataset.sheet);return;}
+  else if(b.hasAttribute('data-close')){document.getElementById('sheet').classList.remove('open');return;}
+  else if(b.dataset.mk){const d=document.getElementById('dialog');d.innerHTML=`<div class="box"><b>${t('mk_title')}</b><div class="muted">${t('mk_body')}</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-dclose>${t('cancel')}</button><button class="btn p" data-dclose>${t('mk_ok')}</button></div></div>`;d.classList.add('open');return;}
+  else if(b.hasAttribute('data-dclose')){document.getElementById('dialog').classList.remove('open');return;}
+  else return;
+  render();
+});
+const h=location.hash.slice(1).split(',');
+if(h.includes('en'))S.lang='en';if(h.includes('dark'))S.theme='dark';if(h.includes('800'))S.width=800;if(h.includes('manager'))S.role='manager';
+for(const v of Object.keys(VIEWS))if(h.includes(v))S.view=v;
+for(const s of ['offline','internet','new','nosugg'])if(h.includes(s))S.state=s;
+render();
+</script>
+</body>
+</html>
