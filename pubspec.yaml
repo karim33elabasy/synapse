@@ -64,6 +64,12 @@ flutter:
     - assets/guide/
     - assets/images/brand/
     - assets/tts/
+    # Font licences (SIL OFL), listed in the licence page by registerAppLicenses().
+    - assets/fonts/OFL.txt
+    - assets/fonts/OFL-SpaceGrotesk.txt
+    - assets/fonts/OFL-Inter.txt
+    - assets/fonts/OFL-NotoKufiArabic.txt
+    - assets/fonts/OFL-JetBrainsMono.txt
 
   fonts:
     - family: IBMPlexSans
@@ -80,6 +86,32 @@ flutter:
           weight: 500
         - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
           weight: 600
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Regular.ttf
+        - asset: assets/fonts/SpaceGrotesk-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/SpaceGrotesk-SemiBold.ttf
+          weight: 600
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+    - family: NotoKufiArabic
+      fonts:
+        - asset: assets/fonts/NotoKufiArabic-Regular.ttf
+        - asset: assets/fonts/NotoKufiArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoKufiArabic-SemiBold.ttf
+          weight: 600
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500
 
 # Replace plain SQLite with SQLite3MultipleCiphers so the patient database is encrypted
 # (powersync EncryptionOptions, research R3).

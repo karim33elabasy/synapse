@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:synapse/app.dart';
 import 'package:synapse/app_providers.dart';
+import 'package:synapse/core/app/app_licenses.dart';
 import 'package:synapse/core/app/app_scope.dart';
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/practice_sandbox.dart';
@@ -19,6 +20,7 @@ import 'package:synapse/features/shell/presentation/storage_locked_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerAppLicenses();
   await EasyLocalization.ensureInitialized();
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
