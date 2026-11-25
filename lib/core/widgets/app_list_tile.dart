@@ -25,9 +25,14 @@ class AppAvatar extends StatelessWidget {
     if (parts.length == 1) {
       return first.toUpperCase();
     }
-    // Arabic letters join when adjacent, so keep a thin space between the two initials.
+    // Arabic gets one letter: two isolated letters ("ع ع") read like digits ("٤٤") at avatar size.
+    if (RegExp(r'[\u0600-\u06FF]').hasMatch(first)) {
+      return first;
+    }
     return '$first ${String.fromCharCode(parts.last.runes.first)}'.toUpperCase();
   }
+
+  bool get _isArabic => RegExp(r'[\u0600-\u06FF]').hasMatch(_initials);
 
   @override
   Widget build(BuildContext context) {
@@ -44,11 +49,17 @@ class AppAvatar extends StatelessWidget {
       ),
       child: Text(
         _initials,
-        style: context.type.label.copyWith(
-          color: dark ? context.colors.textPrimary : hue,
-          fontSize: size * 0.36,
-          fontWeight: FontWeight.w600,
-        ),
+        style: context.type.label
+            .copyWith(
+              color: dark ? context.colors.textPrimary : hue,
+              fontSize: size * (_isArabic ? 0.44 : 0.36),
+              fontWeight: FontWeight.w600,
+            )
+            // Arabic initials use IBM Plex Sans Arabic, whose letter shapes stay distinct when small.
+            .copyWith(
+              fontFamily: _isArabic ? 'IBMPlexSansArabic' : null,
+              fontFamilyFallback: _isArabic ? const <String>['NotoKufiArabic'] : null,
+            ),
       ),
     );
   }

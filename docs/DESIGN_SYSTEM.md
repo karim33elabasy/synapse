@@ -218,6 +218,11 @@ Arabic text back to IBM Plex Sans Arabic.
 - `numeric(style)` keeps the size and weight and switches to Space Grotesk with tabular figures. Money, times,
   phone numbers, patient codes and ticket numbers use it and are always laid out left-to-right, in both languages.
   Tabular figures were verified in the shipped files (research R9): all ten digits share one advance width.
+- Codes, ids, hex values and shortcut keys use `mono` (JetBrains Mono, 0 and O differ), left-to-right in both languages.
+- Avatar initials: Latin names show two letters; Arabic names show one letter in IBM Plex Sans Arabic, because
+  two isolated "ع" in Noto Kufi read like the digits "٤٤" at avatar size.
+- `test/goldens/typography_test.dart` draws sample Desk rows, a field, a table and a key figure in both scripts and both
+  themes at display sizes 80, 100 and 125% to catch clipped glyphs.
 - Digits are Western (0-9) in both languages by default; a clinic setting can switch Arabic UI to
   Arabic-Indic digits. Receipts follow the same setting.
 - No all-caps. No italic in Arabic. Text never shrinks below 12.
