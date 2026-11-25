@@ -100,6 +100,10 @@ Visible to every member with `settings.clinic` (state only) and to `reports.mone
 
 Golden pictures: each in light and dark, Arabic and English.
 
+Mock-up notes (T002, 2026-11-25, waiting for the owner's approval): figures, ROAS (×1.8) and "35 / 39" read left to
+right in Arabic too; the tree's open/close keys follow the reading direction (→ opens in English, ← in Arabic); the
+totals row stays last whatever the sort; at 800 the tree keeps name, spend, paying, paid 90 days and ROAS.
+
 ## Strings
 
 `lib/core/strings/ad_cash_strings.dart` (`AdCashStrings`, keys `adcash.*`), with the explanation of every figure

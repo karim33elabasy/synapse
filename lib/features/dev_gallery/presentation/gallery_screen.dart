@@ -5,6 +5,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
+import 'package:synapse/features/dev_gallery/presentation/sections/ad_cash_component_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/catalog_widget_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/engine_component_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/foundation_sections.dart';
@@ -39,6 +40,7 @@ class GalleryScreen extends StatelessWidget {
           const SurfaceSections(),
           const GrowthComponentSections(),
           const EngineComponentSections(),
+          const AdCashComponentSections(),
           const TestToolsSection(),
         ],
       ),

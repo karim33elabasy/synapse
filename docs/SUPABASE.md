@@ -690,6 +690,7 @@ results so everything rolls back.
 | 2026-11-15 | 006 | Cash day: twelve migrations, `record_money` extended, `settings.cash`, `cash.manage` and `cash.oversee`, pgTAP `cash_security` 6/6, admin cash block; four tables added to the PowerSync config (owner deploys it) |
 | 2026-11-17 | 009 | Patient profile: 14 migrations, payers, flags, alerts, consents, merges, 2 permissions; sync config extended (owner deploys it) |
 | 2026-11-23 | 016 | Growth engine part 1: migrations `20261215100000` to `…100710`, Edge Functions `wa-webhook`, `wa-send`, `team-enter` and `platform-admin` (growth actions), cron jobs `growth-nightly` and `growth-tick`, WhatsApp keys in Vault, the `inbox` sync stream. Details in "Slice 016" at the end of this file |
+| 2026-11-25 | 018 | Ad spend and the ad-to-cash report, Phase 2 foundation: M1 `20261230100000_ads_tables` written and dry-run on dev (rolled back), not applied; `ads` sync stream and `ad_settings` / `ad_accounts` in `clinic`; pgTAP `018_ads` group 4 written (not run). Details in "Slice 018" at the end of this file |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -1873,3 +1874,68 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | US7: `…100600_engine_platform` applied to dev (pgTAP 017 103/103, 016 30/30); platform-admin deployed verify_jwt off: presets save/apply, spend list/cap/reconcile, prices, AI settings, engine status; `platform-admin` actions written (not deployed); six draft preset blueprints and `tool/seed_presets.py` (not loaded); app Presets tab and Save as preset; admin console Engine and spend; pgTAP 017 plan 103 |
 | 2026-11-24 | 017 | US8 (T047–T053): `…100500_engine_ai` written (not applied; dry-run on dev rolled back): rating selection, claim/save/release/usage/pause, Rate now, hand ratings through merge_row, `temperature_of` with intent, computed tags on the server; `ai-rate` and `_shared/ai_batch.ts` written (not deployed), Deno test written (not run); admin AI card; Inbox rating card, reason line, Settings › Temperature weight and minimums, computed tags; pgTAP 017 plan 128 (not run) |
 | 2026-11-24 | 017 | Polish (T054–T057): `…100700_engine_polish` applied to dev (pgTAP 017 128/128, 016 30/30; dry-run on dev twice in one transaction, rolled back): `create_clinic` seeds `engagement_settings` (+ backfill), call task titles fall back to the other language, 24 FK indexes from the performance advisor; advisor findings left on purpose listed under Phase 11; help rule covers the 017 screens outside Automation; glossary, growth-engine plan and backlog updated |
+
+### Slice 018: ad spend, the owner's ad-to-cash report and outcomes sent to Meta (growth engine part 3), Phase 2 foundation
+
+Spec `specs/018-ad-to-cash/`. Spend per ad per day is pulled from Meta by a new Edge Function (`meta-ads`, a later
+task) and joined in SQL and on the owner's PC to 016's first ad touch and the clinic's own bookings, arrivals and
+payments. Spend, costs and ROAS reach only roles holding `reports.money_ads` (the owner and the Synapse team).
+
+**Migration** (written 2026-11-25; **not applied** — the main session applies it):
+
+- `20261230100000_ads_tables.sql` (M1). New tables, all with RLS on in the same file:
+  - synced to every member (`clinic` stream): `ad_settings` (one row per clinic, id `_uuid_v5(org || 'ad_settings')`;
+    `mode` off/sample/live, `state` not_connected/connected/broken, `broken_reason`, dataset and page ids, the owner's
+    `send_outcomes` with `send_outcomes_at/by`, `test_mode`, `blocked_events`, `sample_variant`, token expiry, last
+    pull and `spend_updated_at`; select policy `my_org_ids()`); `ad_accounts` (Meta account id, name, currency, time
+    zone, state, `first_pull_from`, `pulled_through`, `is_sample`; unique `(meta_account_id) where state =
+    'connected'`, so one account belongs to one clinic, FR-004);
+  - synced only to `reports.money_ads` (`ads` stream; select policy `my_org_ids()` **and**
+    `has_permission(org_id, 'reports.money_ads')`): `ad_objects` (campaign / ad set / ad by Meta id, latest name,
+    `removed_at_meta`), `ad_spend_days` (one row per ad and account day, id `_uuid_v5(org || ad_meta_id || day)`,
+    `spend_minor` in the account's currency, `meta_conversations`, `is_recent` for the PCs' 13 months),
+    `ad_fx_rates` (monthly `rate_ppm`);
+  - server only (RLS on, no policy, and the table grants of `anon` / `authenticated` revoked): `ad_secrets` (Vault
+    ids of `ads_token:<org>` and `ads_test_code:<org>`), `ad_pull_runs`, `ad_outcomes` (the send log; unique
+    `(org_id, kind, source_key)`, partial index on `waiting`; the phone and click id are never stored).
+  - Seeds: `ad_settings` for every clinic, `send_outcomes = false` when `organizations.settings ->> 'country'` is
+    SA, AE, KW, QA, BH or OM (decision 2, provisional); `create_clinic` does the same (anchor patch, marker `(ads)`,
+    before `return v_org;`); a trigger `organizations_ads_country` makes a clinic whose country changes follow it
+    while nobody has touched the switch (`send_outcomes_at` null), because the setup guide sets the country after
+    `create_clinic`. `platform_settings.ads_event_map` = `{"qualified":"LeadSubmitted","booked":"QualifiedLead",
+    "arrived":null,"paid":"Purchase"}`.
+  - Permission `reports.money_ads` (group `reports`, sensitive) in `permission_catalogue()` (anchor after
+    `reports.view`). `role_templates()` needs no patch: the owner template is every catalogue key, and
+    `platform_team_member` gives the Synapse team every key; existing `owner` and `synapse_team` roles are
+    backfilled. `_check_role_input` (anchor before `role_permissions_valid`) raises `owner_only_permission` when the
+    key is in any role other than `owner` / `synapse_team`, so `save_role` refuses it; `copy_role` (two anchors) drops
+    it from a copy of the owner's role, which would otherwise fail.
+  - `audit_log` action check gains `ads_send_outcomes_set` and the entity check `ad_settings` (rebuilt from the live
+    lists, as 017). `platform_audit.action` is only a length check on dev, so the console and alert actions of
+    data-model.md need no change.
+  - **Drops:** idempotent re-creations only (`drop trigger if exists` / `drop policy if exists` on the new tables and
+    `organizations_ads_country`) and the two `audit_log` checks dropped and re-added with the longer list. No `delete`
+    or `truncate`. Dry run on dev 2026-11-25: everything but the drop statements and the audit-check rebuild, in one
+    transaction ended by a forced raise: 8 tables, 5 in the publication, 5 select policies, 1/1 clinic seeded,
+    catalogue, backfill, event map and the three patched functions as expected; rolled back (checked after). The
+    audit-check parser was checked read-only against the live constraint.
+
+**Sync streams** (`powersync/sync-config.yaml`; **owner step:** Validate and Deploy after M1 is applied).
+`clinic`: `ad_settings`, `ad_accounts` (columns listed; no money, no token). New `ads`
+(`r.permissions ->> 'reports.money_ads' = 1`): `ad_objects`, `ad_spend_days WHERE is_recent`, `ad_fx_rates`, and
+`ad_touches` again (the report must not depend on `inbox.view`; PowerSync keeps one copy).
+
+**PC side.** `lib/core/db/ad_schema.dart` (+ `cols/ad_cols.dart`); local indexes `ad_spend_days (ad_meta_id, day)`,
+`ad_objects (level, meta_id)`, `ad_touches (ad_id)`, `contacts (first_touch_id)`, `payments (contact_id, paid_at)`,
+`appointments (contact_id, created_at)`. The connector sends only `ad_settings.send_outcomes` (a PATCH of that column
+and the stamps) to `merge_row`; every other ad column and table is parked `server_only`. The `merge_row` route itself
+arrives with M6 (T031); until then the server refuses the switch.
+
+**Sample account** (research R20): `supabase/functions/_shared/fixtures/meta_ads_sample/` (account, token check and
+its broken copy, dataset, Insights pages of the `base` and `day8_corrected` variants, throttled answer, events
+accepted / refused), `supabase/seed/ad_sample/sample_people.sql` (40 people for a throwaway sample clinic; run with
+`psql -v org=…`), and the hand-worked sheet `specs/018-ad-to-cash/fixtures/expected_report.json`.
+
+**Tests.** `supabase/tests/018_ads.test.sql`, group 4 (visibility and isolation, 24 checks) written against M1; not
+run yet (run with `tool/pgtap_wrap.py` after M1 is applied). Groups 1–3 come with T026, T021 and T034.
+

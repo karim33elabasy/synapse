@@ -827,4 +827,44 @@ void main() {
       expect(remote.calls.map((_Call c) => '${c.kind}:${c.table}'), <String>['PUT:appointments']);
     });
   });
+
+  group('ad settings (specs/018)', () {
+    Future<void> synced(String sql, [List<Object?> args = const <Object?>[]]) async {
+      await db.writeTransaction((DbTransaction tx) => tx.executeLocal(sql, args));
+      await db.powerSync.execute('DELETE FROM ps_crud');
+    }
+
+    test('only the owner\'s send-outcomes switch goes up, through merge_row as true/false', () async {
+      await synced(
+        "INSERT INTO ad_settings (id, mode, state, send_outcomes) VALUES ('as1', 'sample', 'connected', 1)",
+      );
+      identity.setMember(_member('hala'));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.update(Tables.adSettings, 'as1', <String, Object?>{'send_outcomes': 0});
+      });
+      await connector.uploadTransaction((await next())!);
+      final _Call call = remote.calls.single;
+      expect('${call.kind}:${call.table}', 'PATCH:ad_settings');
+      expect(call.data['send_outcomes'], false);
+      expect(await queued(), 0);
+    });
+
+    test('any other ad column or table is the server\'s: parked, never sent', () async {
+      await synced(
+        "INSERT INTO ad_settings (id, mode, state, send_outcomes) VALUES ('as1', 'off', 'not_connected', 1)",
+      );
+      identity.setMember(_member('hala'));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.update(Tables.adSettings, 'as1', <String, Object?>{'mode': 'live'});
+      });
+      await connector.uploadTransaction((await next())!);
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.adSettings, <String, Object?>{'mode': 'live', 'send_outcomes': 1});
+      });
+      await connector.uploadTransaction((await next())!);
+      expect(remote.calls, isEmpty);
+      final List<DbRow> issues = await db.getAll('SELECT reason_code FROM ${Tables.syncIssues}');
+      expect(issues, hasLength(2));
+    });
+  });
 }

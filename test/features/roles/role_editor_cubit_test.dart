@@ -95,4 +95,23 @@ void main() {
     await cubit.submit();
     expect(repo.saved, isNull);
   });
+
+  test('reports.money_ads cannot be turned on and is never sent (specs/018 R25)', () async {
+    cubit.toggle('reports.money_ads', on: true);
+    expect(cubit.state.permissions.contains('reports.money_ads'), isFalse);
+    final RoleEditorCubit copy = RoleEditorCubit(
+      original: const Role(
+        id: 'r2',
+        name: 'Copied owner',
+        isSystem: false,
+        permissions: <String>{'reports.view', 'reports.money_ads'},
+        limits: RoleLimits(),
+        memberCount: 0,
+      ),
+      save: SaveRoleUsecase(repo: repo, member: owner),
+    );
+    await copy.submit();
+    expect(repo.saved!.permissions, <String>{'reports.view'});
+    await copy.close();
+  });
 }

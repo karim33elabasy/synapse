@@ -1,0 +1,12 @@
+{
+ "error": {
+  "message": "Invalid parameter",
+  "type": "OAuthException",
+  "code": 100,
+  "error_subcode": 2804066,
+  "is_transient": false,
+  "error_user_title": "Event not allowed",
+  "error_user_msg": "The event QualifiedLead is restricted for this dataset because of data sharing restrictions.",
+  "fbtrace_id": "SAMPLE"
+ }
+}

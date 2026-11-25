@@ -2470,6 +2470,30 @@ driven by `growth_tick`), **send** (one planned message of a run, `flow_sends`),
 activated rule would have caught in the last days), **claim** (`ai-rate` taking a batch of conversations for five
 minutes), **intent weight** (how much the AI rating counts in the temperature; 0 until trial T5).
 
+## Shared terms for ad spend and the ad-to-cash report (spec 018, 2026-11-25)
+
+The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA) / Modern Standard (ar). The keys are
+under `adcash` (every figure has its explanation under `*_help`) and `permissions.reports.money_ads`. Spend, costs and
+ROAS are shown only to the clinic owner and the Synapse team.
+
+| English | ar-EG | ar-SA | ar |
+| --- | --- | --- | --- |
+| From ad to cash (the owner's report) | من الإعلان للخزنة | من الإعلان للخزنة | من الإعلان إلى الخزنة |
+| Spend (what Meta charged for the ads) | الصرف | المصروف | الإنفاق |
+| ROAS (money paid in the first 90 days ÷ spend, shown as ×2.4) | العائد على الإعلان | العائد على الإعلان | العائد على الإعلان |
+| Cost per paying patient (spend ÷ new leads who paid) | تكلفة المريض اللي دفع | تكلفة المراجع اللي دفع | تكلفة المريض الذي دفع |
+| Tracking rate (of the new people: known ad · direct message · unknown) | التتبع | التتبع | التتبع |
+| First touch (the first ad a person came from; it gets the credit) | أول إعلان | أول إعلان | أول إعلان |
+| Conversion rate (of the new leads, how many booked, came or paid) | نسبة التحويل | نسبة التحويل | نسبة التحويل |
+| Outcome (qualified, booked, came or paid, told to Meta) | النتيجة | النتيجة | النتيجة |
+| Dataset (where Meta receives the clinic's outcomes) | مجموعة الأحداث | مجموعة الأحداث | مجموعة الأحداث |
+| Test mode (outcomes go to Meta's test page only; Synapse team) | وضع التجربة | وضع التجربة | وضع التجربة |
+| Returning via ad (had a visit or payment before the ad) | رجعوا من إعلان | رجعوا عن طريق إعلان | العائدون عن طريق إعلان |
+
+Words the team uses but the screens do not show: **pull** (the nightly read of spend from Meta's Insights, the last 28
+days replaced each night), **sample account** (the recorded Meta answers used before a live account exists),
+**Conversions API** (how outcomes reach Meta), **event map** (the Meta event name of each outcome, a platform setting).
+
 ## Shared terms for the Desk, booking policies and setup (reviewed 2026-11-18)
 
 The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA) / Modern Standard (ar):
@@ -6194,3 +6218,136 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tags.system.ai_low_confidence_why` | الذكاء الاصطناعي ماكانش متأكد ولسه محدش راجعه | The AI was not sure and nobody checked it yet |
 | `tags.system.in_flow_why` | الشخص جوه مسار شغال | The person is inside a running flow |
 | `tags.system.service_no_next_step_why` | عمل خدمة في آخر 90 يوم ومن غير حجز بعدها ولا مسار | Had a service in the last 90 days, with no booking after it and no flow |
+| `permissions.reports.money_ads.title` | صرف الإعلانات وفلوسها | See ad spend and its money |
+| `permissions.reports.money_ads.hint` | فتح «من الإعلان للخزنة»: كل إعلان كلّف كام وناسه دفعوا كام. والإعدادات › الإعلانات: إرسال النتايج لميتا. | Open "From ad to cash": what each ad cost and what its people paid. Settings › Ads: send outcomes to Meta. |
+| `permissions.owner_only_lock` | لصاحب العيادة وفريق سينابس بس | Only the clinic owner and the Synapse team |
+| `adcash.title` | من الإعلان للخزنة | From ad to cash |
+| `adcash.subtitle` | كل إعلان كلّف كام، والناس اللي جم منه دفعوا كام | What each ad cost and what the people it brought paid |
+| `adcash.period.label` | الفترة | Period |
+| `adcash.period.help` | الناس بتتحسب بيوم أول مرة جم فيها من إعلان، وفلوسهم في أول 90 يوم وفي الإجمالي. | People are counted by the day of their first ad touch; their money in their first 90 days and in total. |
+| `adcash.period.from` | من | From |
+| `adcash.period.to` | لحد | To |
+| `adcash.period.from_help` | أول يوم في الفترة، بأيام العيادة. | The first day of the period, in the clinic's days. |
+| `adcash.period.to_help` | آخر يوم في الفترة، وبيتحسب. | The last day of the period, included. |
+| `adcash.period.last_month` | الشهر اللي فات | Last month |
+| `adcash.period.this_month` | الشهر ده | This month |
+| `adcash.period.last_3_months` | آخر 3 شهور | Last 3 months |
+| `adcash.who.label` | مين بيتحسب | Who is counted |
+| `adcash.who.new` | الناس الجديدة | New people |
+| `adcash.who.with_returning` | الجديدة واللي رجعوا من إعلان | New and returning via ad |
+| `adcash.who.help` | اللي رجعوا من إعلان: ناس كان ليهم زيارة أو دفع قبل الإعلان. بتتحسب فلوسهم من بعد الإعلان بس. | Returning via ad: people who had a visit or a payment before the ad. Only their money from the ad on counts. |
+| `adcash.spend_updated` | الصرف اتحدّث {} | Spend updated {} |
+| `adcash.spend_updated_help` | الصرف بييجي من ميتا كل ليلة. من غير نت، الجهاز ده بيعرض آخر أرقام وصلته. | Spend comes from Meta every night. Without internet, this PC shows the figures it last received. |
+| `adcash.mark.sample` | بيانات تجربة | Sample data |
+| `adcash.mark.sample_help` | الأرقام دي من حساب تجربة متسجّل، مش من إعلانات حقيقية. | These numbers come from a recorded sample account, not from real ads. |
+| `adcash.mark.may_change` | ممكن يتغيّر | May still change |
+| `adcash.mark.may_change_help` | ميتا ممكن تصحّح صرف آخر 7 أيام، وبنقراه تاني كل ليلة. | Meta can still correct spend of the last 7 days; it is read again every night. |
+| `adcash.mark.still_counting` | لسه بيتحسب | Still counting |
+| `adcash.mark.still_counting_help` | فيه ناس في الفترة دي لسه مكمّلوش 90 يوم من أول إعلان، فالرقم ممكن يزيد. | Some people of this period are not 90 days past their first ad yet, so this number can still grow. |
+| `adcash.mark.last_month_rate` | سعر الشهر اللي فات | Last month's rate |
+| `adcash.mark.last_month_rate_help` | مفيش سعر صرف للشهر ده، فاستخدمنا سعر آخر شهر قبله. | No rate was entered for this month, so the latest earlier month's rate is used. |
+| `adcash.mark.no_rate` | سعر الصرف مش متسجّل | Rate not entered |
+| `adcash.mark.no_rate_help` | حساب الإعلانات بيدفع بعملة تانية وفريق سينابس لسه مدخّلش سعر الصرف، فمينفعش نعرض التكلفة والعائد. | The ad account pays in another currency and the Synapse team has not entered a rate yet, so costs and ROAS cannot be shown. |
+| `adcash.mark.removed` | اتشال من ميتا | Removed at Meta |
+| `adcash.mark.removed_help` | الإعلان ده اتمسح أو اتأرشف في مدير الإعلانات. صرفه القديم وناسه محفوظين. | This ad was deleted or archived in Ads Manager. Its past spend and people are kept. |
+| `adcash.kpi.spend` | الصرف | Spend |
+| `adcash.kpi.spend_help` | اللي ميتا حاسبت عليه في الإعلانات في الفترة دي، بعملة حساب الإعلانات. | What Meta charged for the ads in this period, in the ad account's currency. |
+| `adcash.kpi.leads` | ليدز جديدة | New leads |
+| `adcash.kpi.leads_help` | الناس اللي أول مرة جم فيها من إعلان كانت في الفترة دي. | People whose first ad touch was in this period. |
+| `adcash.kpi.booked` | حجزوا | Booked |
+| `adcash.kpi.booked_help` | الليدز الجديدة اللي حجزت مرة على الأقل بعد أول إعلان. | New leads who booked at least once after their first ad touch. |
+| `adcash.kpi.came` | جم | Came |
+| `adcash.kpi.came_help` | الليدز الجديدة اللي جت العيادة مرة على الأقل بعد أول إعلان. | New leads who arrived at the clinic at least once after their first ad touch. |
+| `adcash.kpi.paying` | مرضى دفعوا | Paying patients |
+| `adcash.kpi.paying_help` | الليدز الجديدة اللي دفعت أكتر من اللي رجعلها في أول 90 يوم. | New leads who paid more than they got back in refunds in their first 90 days. |
+| `adcash.kpi.paid_90` | الدفع في 90 يوم | Paid in 90 days |
+| `adcash.kpi.paid_90_help` | المدفوعات والعرابين ناقص المرتجع، من أول إعلان لحد 90 يوم بعده. الرصيد والرصيد الافتتاحي مبيتحسبوش. | Payments and deposits less refunds, from the first ad touch to 90 days after it. Credit use and opening balances never count. |
+| `adcash.kpi.paid_total` | الدفع كله | Paid in total |
+| `adcash.kpi.paid_total_help` | نفس الفلوس من أول إعلان لحد النهارده. | The same money from the first ad touch until today. |
+| `adcash.kpi.roas` | العائد على الإعلان | ROAS |
+| `adcash.kpi.roas_help` | الدفع في 90 يوم مقسوم على الصرف: ×2 يعني كل 1 اتصرف رجّع 2. | Paid in 90 days divided by spend: ×2 means every 1 spent brought back 2. |
+| `adcash.kpi.tracking` | التتبع | Tracking |
+| `adcash.kpi.tracking_help` | من الناس الجديدة في الفترة دي: كام جم من إعلان معروف، وكام رسالة مباشرة، وكام مش عارفين جم منين. | Of the new people in this period: how many came with a known ad, a direct message, or from somewhere we do not know. |
+| `adcash.tracking.known_ad` | إعلان معروف | Known ad |
+| `adcash.tracking.direct` | رسالة مباشرة | Direct message |
+| `adcash.tracking.unknown` | مش معروف | Unknown |
+| `adcash.col.name` | حملة / مجموعة / إعلان | Campaign / ad set / ad |
+| `adcash.col.name_help` | كل حملة مجموع مجموعاتها، وكل مجموعة مجموع إعلاناتها. الأسامي زي مدير الإعلانات. | Each campaign is the sum of its ad sets, each ad set the sum of its ads. Names as in Ads Manager. |
+| `adcash.col.conversations` | محادثات (ميتا) | Conversations (Meta) |
+| `adcash.col.conversations_help` | كل محادثة بدأت من الإعلان في الفترة دي، حتى من ناس معروفين. رقم ميتا بين القوسين. | Every chat started from the ad in this period, people already known included. Meta's own count is in brackets. |
+| `adcash.col.cost_lead` | تكلفة الليد | Cost per lead |
+| `adcash.col.cost_lead_help` | الصرف مقسوم على الليدز الجديدة، بعملة العيادة. | Spend divided by new leads, in the clinic's currency. |
+| `adcash.col.cost_booking` | تكلفة الحجز | Cost per booking |
+| `adcash.col.cost_booking_help` | الصرف مقسوم على الليدز اللي حجزت. | Spend divided by the new leads who booked. |
+| `adcash.col.cost_paying` | تكلفة المريض اللي دفع | Cost per paying patient |
+| `adcash.col.cost_paying_help` | الصرف مقسوم على المرضى اللي دفعوا. | Spend divided by paying patients. |
+| `adcash.level.campaign` | حملة | Campaign |
+| `adcash.level.adset` | مجموعة إعلانات | Ad set |
+| `adcash.level.ad` | إعلان | Ad |
+| `adcash.bucket.not_connected` | إعلان مش في حساب متوصّل | Ad not in a connected account |
+| `adcash.bucket.not_connected_help` | ناس أول إعلان ليهم تبع حساب إعلانات مش متوصّل. نتايجهم بتتحسب ومفيش تكلفة. | People whose first ad belongs to an ad account that is not connected. Their outcomes count; there is no cost. |
+| `adcash.bucket.post` | من بوست ممول | From a boosted post |
+| `adcash.bucket.post_help` | ناس جم من بوست ممول مش إعلان. ميتا مبتديش رقم إعلان ليهم. | People who came from a boosted post, not an ad. Meta gives no ad id for them. |
+| `adcash.bucket.direct` | رسالة مباشرة | Direct message |
+| `adcash.bucket.direct_help` | ناس كتبوا من غير ما يدوسوا على إعلان. | People who wrote without clicking an ad. |
+| `adcash.bucket.unknown` | مش معروف | Unknown |
+| `adcash.bucket.unknown_help` | ناس من غير رسالة ولا إعلان: جم على طول، أو اتصلوا، أو اتضافوا بالإيد. | People with no message and no ad: walk-ins, calls, or added by hand. |
+| `adcash.also_touched` | كمان وصل لـ {} من الناس (أول إعلان ليهم كان غيره) | Also touched {} people (their first ad was another) |
+| `adcash.also_touched_help` | الناس دول بيتحسبوا لأول إعلان ليهم، مش هنا ولا في الإجمالي. | These people count for their first ad, never here and never in the totals. |
+| `adcash.dash.no_spend` | مفيش صرف في الفترة دي | No spend in this period |
+| `adcash.dash.no_leads` | لسه مفيش ليدز جديدة | No new leads yet |
+| `adcash.dash.no_bookings` | لسه مفيش حجوزات | No bookings yet |
+| `adcash.dash.no_paying` | لسه محدش دفع | No paying patients yet |
+| `adcash.dash.no_rate` | مفيش سعر صرف للشهر ده | No rate for this month |
+| `adcash.rate_line` | 1 {} = {} {} (سعر {}) | 1 {} = {} {} ({} rate) |
+| `adcash.rate_line_help` | الصرف بيفضل بعملة حساب الإعلانات، والتكلفة والعائد بيستخدموا سعر الشهر ده اللي فريق سينابس بيدخّله. | Spend stays in the ad account's currency; costs and ROAS use this monthly rate, entered by the Synapse team. |
+| `adcash.zone_line` | أيام الإعلانات ماشية بتوقيت حساب الإعلانات ({})، مش توقيت العيادة. | Ad days follow the ad account's time zone ({}), not the clinic's. |
+| `adcash.people.open` | الناس | People |
+| `adcash.people.title` | ناس {} | People of {} |
+| `adcash.people.stage` | المرحلة | Stage |
+| `adcash.people.first_touch` | أول إعلان | First ad |
+| `adcash.people.empty` | مفيش ناس جديدة من الإعلان ده في الفترة دي. | No new people from this ad in this period. |
+| `adcash.stage.lead` | ليد | Lead |
+| `adcash.stage.booked` | حجز | Booked |
+| `adcash.stage.came` | جه | Came |
+| `adcash.stage.paid` | دفع | Paid |
+| `adcash.empty.not_connected` | الإعلانات لسه مش متوصّلة | Ads are not connected yet |
+| `adcash.empty.not_connected_body` | فريق سينابس بيوصّل حساب إعلانات العيادة. بعدها كل إعلان هيبان كلّف كام وجاب كام. | The Synapse team connects the clinic's ad account. Then each ad shows what it cost and what it brought. |
+| `adcash.banner.old` | الصرف متحدّثش من {}. فريق سينابس عرف. | Spend not updated since {}. The Synapse team has been told. |
+| `adcash.banner.never` | الصرف لسه موصلش من ميتا. بييجي الليلة اللي بعد توصيل حساب الإعلانات. | Spend has not arrived from Meta yet. It comes the night after the ad account is connected. |
+| `adcash.detail.open` | التفاصيل | Details |
+| `adcash.settings.title` | الإعلانات | Ads |
+| `adcash.settings.subtitle` | حساب إعلانات ميتا بتاع العيادة واللي بيتبعت لميتا | The clinic's Meta ad account and what is shared with Meta |
+| `adcash.settings.connection` | التوصيل | Connection |
+| `adcash.settings.connection_help` | فريق سينابس هو اللي بيوصّل حساب الإعلانات ويفصله. مفيش مفاتيح ولا فلوس بتظهر هنا. | The Synapse team connects, reconnects and disconnects the ad account. No key or money is shown here. |
+| `adcash.state.not_connected` | مش متوصّل | Not connected |
+| `adcash.state.connected` | متوصّل | Connected |
+| `adcash.state.sample` | متوصّل (تجربة) | Connected (sample) |
+| `adcash.state.broken` | محتاج فريق سينابس | Needs the Synapse team |
+| `adcash.reason.token_expired` | الصلاحية على ميتا خلصت. | The access to Meta has expired. |
+| `adcash.reason.token_revoked` | الصلاحية على ميتا اتشالت. | The access to Meta was removed. |
+| `adcash.reason.no_ads_read` | الصلاحية مبتقدرش تقرا الإعلانات. | The access cannot read ads. |
+| `adcash.reason.no_events_permission` | الصلاحية مبتقدرش تبعت النتايج لميتا. | The access cannot send outcomes to Meta. |
+| `adcash.reason.account_not_assigned` | حساب الإعلانات مش متشارك مع سينابس. | The ad account is not shared with Synapse. |
+| `adcash.reason.dataset_not_found` | ميتا مش لاقية مجموعة الأحداث. | Meta cannot find the events dataset. |
+| `adcash.settings.accounts` | حسابات الإعلانات | Ad accounts |
+| `adcash.settings.account_line` | {} · {} · {} | {} · {} · {} |
+| `adcash.settings.dataset` | مجموعة الأحداث | Events dataset |
+| `adcash.settings.dataset_help` | المكان اللي ميتا بتستلم فيه نتايج العيادة، مربوط بحساب الواتساب. | Where Meta receives the clinic's outcomes, linked to its WhatsApp account. |
+| `adcash.settings.last_pull` | آخر تحديث للصرف | Last spend update |
+| `adcash.settings.not_yet` | لسه | Not yet |
+| `adcash.send_outcomes.label` | إرسال النتايج لميتا | Send outcomes to Meta |
+| `adcash.send_outcomes.desc` | لما الناس اللي جم من إعلان ميتا يحجزوا أو ييجوا أو يدفعوا، العيادة بتعرّف ميتا (الأرقام بتتشفّر الأول ومفيش أي حاجة طبية بتتبعت)، علشان ميتا تلاقي ناس شبههم. | When people who came from a Meta ad book, come or pay, the clinic tells Meta (numbers are scrambled first; nothing medical is sent), so Meta finds more people like them. |
+| `adcash.send_outcomes.gulf` | مقفول لحد ما تشغّليه | Off until you turn it on |
+| `adcash.send_outcomes.owner_only` | صاحب العيادة وفريق سينابس بس اللي يغيّروا ده | Only the clinic owner and the Synapse team change this |
+| `adcash.send_outcomes.confirm_title` | نبعت النتايج لميتا؟ | Send outcomes to Meta? |
+| `adcash.send_outcomes.confirm_body` | للناس اللي جم من إعلان ميتا، ميتا هتستلم: إنهم كتبوا أو حجزوا أو جم أو دفعوا، وإمتى، والمبلغ المدفوع، وضغطة الإعلان ورقم التليفون متشفّر. عمره ما بيتبعت اسم ولا خدمة ولا دكتور ولا ملاحظة. | For people who came from a Meta ad, Meta receives: that they wrote, booked, came or paid; when; the amount paid; the ad click and the phone number scrambled. Never a name, a service, a doctor or a note. |
+| `adcash.send_outcomes.confirm_yes` | تشغيل | Turn on |
+| `adcash.send_outcomes.saved` | اتحفظ على الجهاز ده. هيوصل للسيرفر لما النت يرجع. | Saved on this PC. It reaches the server when the internet is back. |
+| `adcash.test_mode` | وضع التجربة (فريق سينابس): النتايج بتروح لصفحة التجربة في ميتا بس | Test mode (Synapse team): outcomes go to Meta's test page only |
+| `adcash.settings.list_desc` | حالة حساب الإعلانات وإرسال النتايج لميتا | The ad account's state and sending outcomes to Meta |
+| `common.tree_level` | المستوى {} | Level {} |
+| `gallery.ad_cash` | صرف الإعلانات وتقرير من الإعلان للخزنة | Ad spend and the ad-to-cash report |
+| `gallery.tree_table` | جدول بمستويات | Tree table |
+| `gallery.kpi_tile` | رقم أساسي | Key figure |
+| `gallery.value_mark` | علامات الأرقام | Value marks |

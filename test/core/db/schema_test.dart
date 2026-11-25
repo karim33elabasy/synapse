@@ -101,6 +101,11 @@ void main() {
       Tables.flowStepStats,
       Tables.priceTable,
       Tables.presets,
+      Tables.adSettings,
+      Tables.adAccounts,
+      Tables.adObjects,
+      Tables.adSpendDays,
+      Tables.adFxRates,
     });
   });
 

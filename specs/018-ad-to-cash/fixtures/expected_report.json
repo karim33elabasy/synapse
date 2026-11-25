@@ -1,0 +1,1411 @@
+{
+ "about": "Hand-worked expected figures of Reports › From ad to cash for the recorded sample account (supabase/functions/_shared/fixtures/meta_ads_sample, variant base) and the people of supabase/seed/ad_sample/sample_people.sql, October 2026 (specs/018 SC-002, research R22).",
+ "period": {
+  "from": "2026-10-01",
+  "to": "2026-10-31"
+ },
+ "clinic_currency": "EGP",
+ "account_currency": "EGP",
+ "account": {
+  "meta_account_id": "000000000000001",
+  "name": "Sample clinic ads",
+  "timezone_name": "Africa/Cairo"
+ },
+ "rules": [
+  "Money is integer minor units (piastres). Costs = spend ÷ count, rounded half away from zero to a whole piastre; null = a dash, its reason in \"dashes\".",
+  "roas_x1000 = round_half_away(paid_90_minor × 1000 ÷ spend_minor); 2484 is shown as ×2.5. With spend and no money it is 0 (×0.0), not a dash.",
+  "The ad account and the clinic both use EGP, so no rate is needed (the two-currency case is T021/Q13).",
+  "conversations = every ad touch of the ad in the period (new, returning and later touches); meta_conversations = Meta's messaging_conversation_started_7d (null for an ad without the action, campaign and ad-set sums treat null as 0).",
+  "A person counts for their first ad only; \"also_touched\" counts people whose later touch was this ad (ad level only, never in totals).",
+  "paid_total_minor equals paid_90_minor for October: no person is 90 days past the first touch before 2026-11-25. \"still_counting\" stays true until 2027-01-29.",
+  "Buckets have no spend and no costs; direct and unknown are counted with their outcomes only."
+ ],
+ "notes": {
+  "P01": "2,000 payment on 2026-10-04 and a 500 refund on 2026-10-20 → 1,500 (Q8).",
+  "P02": "A deposit of 500 and a payment of 1,500 → 2,000 (deposits count).",
+  "P04": "Booked, then no-show: counts as booked, not as came.",
+  "P09": "First ad A2 (Clinic tour video) on 2026-10-01; a second touch on A1 on 2026-10-28: A2 gets the person, A1 shows also_touched = 1 and the touch in its conversations.",
+  "P22": "Paid 300 then refunded 300: net 0, so booked and came but not a paying patient; A5 has no paying patient → cost per paying patient is a dash.",
+  "R01": "Returning via ad: a deposit of 800 on 2026-06-10 before the touch. Only in \"with_returning\", and only the 1,000 paid after the touch counts.",
+  "A4": "Renamed at Meta on 2026-10-20: \"Family plan\" → \"Family plan v2\"; the report shows the latest name with the whole month.",
+  "A6": "Not returned after 2026-10-25 (removed at Meta): 25 days of spend kept, marked removed.",
+  "A8": "Spends every day and brings nobody: leads 0, cost dashes, ROAS ×0.0 (the \"no result\" ad of Q20).",
+  "X01/X02": "Ad id not in the connected account → bucket not_connected.",
+  "B01": "source_type = post → bucket post (\"from a boosted post\").",
+  "day8_corrected": "With the corrected variant, A1 day 8 becomes 130.00 and A7 day 8 disappears: A1 spend 313,000, A7 210,000, account 1,345,550 (Q5)."
+ },
+ "new_only": {
+  "campaigns": [
+   {
+    "spend_minor": 590550,
+    "conversations": 19,
+    "meta_conversations": 23,
+    "leads": 17,
+    "booked": 10,
+    "came": 8,
+    "paying": 8,
+    "paid_90_minor": 1350000,
+    "paid_total_minor": 1350000,
+    "still_counting": true,
+    "cost_per_lead_minor": 34738,
+    "cost_per_booking_minor": 59055,
+    "cost_per_paying_minor": 73819,
+    "roas_x1000": 2286,
+    "level": "campaign",
+    "meta_id": "120000000000001",
+    "name": "New patients — Oct",
+    "adsets": [
+     {
+      "spend_minor": 465000,
+      "conversations": 15,
+      "meta_conversations": 18,
+      "leads": 13,
+      "booked": 8,
+      "came": 6,
+      "paying": 6,
+      "paid_90_minor": 1040000,
+      "paid_total_minor": 1040000,
+      "still_counting": true,
+      "cost_per_lead_minor": 35769,
+      "cost_per_booking_minor": 58125,
+      "cost_per_paying_minor": 77500,
+      "roas_x1000": 2237,
+      "level": "adset",
+      "meta_id": "120000000000011",
+      "name": "Cairo 25–55",
+      "ads": [
+       {
+        "spend_minor": 310000,
+        "conversations": 10,
+        "meta_conversations": 12,
+        "leads": 8,
+        "booked": 5,
+        "came": 4,
+        "paying": 4,
+        "paid_90_minor": 770000,
+        "paid_total_minor": 770000,
+        "still_counting": true,
+        "cost_per_lead_minor": 38750,
+        "cost_per_booking_minor": 62000,
+        "cost_per_paying_minor": 77500,
+        "roas_x1000": 2484,
+        "also_touched": 1,
+        "level": "ad",
+        "meta_id": "120000000000101",
+        "name": "First visit offer",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P01",
+          "first_touch": "2026-10-02",
+          "stage": "paid",
+          "paid_90_minor": 150000,
+          "paid_total_minor": 150000,
+          "returning": false
+         },
+         {
+          "key": "P02",
+          "first_touch": "2026-10-03",
+          "stage": "paid",
+          "paid_90_minor": 200000,
+          "paid_total_minor": 200000,
+          "returning": false
+         },
+         {
+          "key": "P03",
+          "first_touch": "2026-10-05",
+          "stage": "paid",
+          "paid_90_minor": 300000,
+          "paid_total_minor": 300000,
+          "returning": false
+         },
+         {
+          "key": "P04",
+          "first_touch": "2026-10-07",
+          "stage": "booked",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P05",
+          "first_touch": "2026-10-09",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P06",
+          "first_touch": "2026-10-12",
+          "stage": "paid",
+          "paid_90_minor": 120000,
+          "paid_total_minor": 120000,
+          "returning": false
+         },
+         {
+          "key": "P07",
+          "first_touch": "2026-10-20",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P08",
+          "first_touch": "2026-10-25",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       },
+       {
+        "spend_minor": 155000,
+        "conversations": 5,
+        "meta_conversations": 6,
+        "leads": 5,
+        "booked": 3,
+        "came": 2,
+        "paying": 2,
+        "paid_90_minor": 270000,
+        "paid_total_minor": 270000,
+        "still_counting": true,
+        "cost_per_lead_minor": 31000,
+        "cost_per_booking_minor": 51667,
+        "cost_per_paying_minor": 77500,
+        "roas_x1000": 1742,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000102",
+        "name": "Clinic tour video",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P09",
+          "first_touch": "2026-10-01",
+          "stage": "paid",
+          "paid_90_minor": 180000,
+          "paid_total_minor": 180000,
+          "returning": false
+         },
+         {
+          "key": "P10",
+          "first_touch": "2026-10-06",
+          "stage": "paid",
+          "paid_90_minor": 90000,
+          "paid_total_minor": 90000,
+          "returning": false
+         },
+         {
+          "key": "P11",
+          "first_touch": "2026-10-14",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P12",
+          "first_touch": "2026-10-22",
+          "stage": "booked",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P13",
+          "first_touch": "2026-10-29",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "spend_minor": 125550,
+      "conversations": 4,
+      "meta_conversations": 5,
+      "leads": 4,
+      "booked": 2,
+      "came": 2,
+      "paying": 2,
+      "paid_90_minor": 310000,
+      "paid_total_minor": 310000,
+      "still_counting": true,
+      "cost_per_lead_minor": 31388,
+      "cost_per_booking_minor": 62775,
+      "cost_per_paying_minor": 62775,
+      "roas_x1000": 2469,
+      "level": "adset",
+      "meta_id": "120000000000012",
+      "name": "Giza 30–60",
+      "ads": [
+       {
+        "spend_minor": 125550,
+        "conversations": 4,
+        "meta_conversations": 5,
+        "leads": 4,
+        "booked": 2,
+        "came": 2,
+        "paying": 2,
+        "paid_90_minor": 310000,
+        "paid_total_minor": 310000,
+        "still_counting": true,
+        "cost_per_lead_minor": 31388,
+        "cost_per_booking_minor": 62775,
+        "cost_per_paying_minor": 62775,
+        "roas_x1000": 2469,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000103",
+        "name": "Price list",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P14",
+          "first_touch": "2026-10-04",
+          "stage": "paid",
+          "paid_90_minor": 250000,
+          "paid_total_minor": 250000,
+          "returning": false
+         },
+         {
+          "key": "P15",
+          "first_touch": "2026-10-11",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P16",
+          "first_touch": "2026-10-18",
+          "stage": "paid",
+          "paid_90_minor": 60000,
+          "paid_total_minor": 60000,
+          "returning": false
+         },
+         {
+          "key": "P17",
+          "first_touch": "2026-10-27",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "spend_minor": 479000,
+    "conversations": 9,
+    "meta_conversations": 13,
+    "leads": 9,
+    "booked": 7,
+    "came": 6,
+    "paying": 5,
+    "paid_90_minor": 1000000,
+    "paid_total_minor": 1000000,
+    "still_counting": true,
+    "cost_per_lead_minor": 53222,
+    "cost_per_booking_minor": 68429,
+    "cost_per_paying_minor": 95800,
+    "roas_x1000": 2088,
+    "level": "campaign",
+    "meta_id": "120000000000002",
+    "name": "Treatment plans — Oct",
+    "adsets": [
+     {
+      "spend_minor": 279000,
+      "conversations": 6,
+      "meta_conversations": 9,
+      "leads": 6,
+      "booked": 4,
+      "came": 4,
+      "paying": 3,
+      "paid_90_minor": 650000,
+      "paid_total_minor": 650000,
+      "still_counting": true,
+      "cost_per_lead_minor": 46500,
+      "cost_per_booking_minor": 69750,
+      "cost_per_paying_minor": 93000,
+      "roas_x1000": 2330,
+      "level": "adset",
+      "meta_id": "120000000000013",
+      "name": "Parents",
+      "ads": [
+       {
+        "spend_minor": 186000,
+        "conversations": 4,
+        "meta_conversations": 6,
+        "leads": 4,
+        "booked": 3,
+        "came": 3,
+        "paying": 3,
+        "paid_90_minor": 650000,
+        "paid_total_minor": 650000,
+        "still_counting": true,
+        "cost_per_lead_minor": 46500,
+        "cost_per_booking_minor": 62000,
+        "cost_per_paying_minor": 62000,
+        "roas_x1000": 3495,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000104",
+        "name": "Family plan v2",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P18",
+          "first_touch": "2026-10-08",
+          "stage": "paid",
+          "paid_90_minor": 400000,
+          "paid_total_minor": 400000,
+          "returning": false
+         },
+         {
+          "key": "P19",
+          "first_touch": "2026-10-11",
+          "stage": "paid",
+          "paid_90_minor": 150000,
+          "paid_total_minor": 150000,
+          "returning": false
+         },
+         {
+          "key": "P20",
+          "first_touch": "2026-10-21",
+          "stage": "paid",
+          "paid_90_minor": 100000,
+          "paid_total_minor": 100000,
+          "returning": false
+         },
+         {
+          "key": "P21",
+          "first_touch": "2026-10-25",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       },
+       {
+        "spend_minor": 93000,
+        "conversations": 2,
+        "meta_conversations": 3,
+        "leads": 2,
+        "booked": 1,
+        "came": 1,
+        "paying": 0,
+        "paid_90_minor": 0,
+        "paid_total_minor": 0,
+        "still_counting": true,
+        "cost_per_lead_minor": 46500,
+        "cost_per_booking_minor": 93000,
+        "cost_per_paying_minor": null,
+        "roas_x1000": 0,
+        "dashes": {
+         "cost_per_paying_minor": "no_paying"
+        },
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000105",
+        "name": "Payment plan",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P22",
+          "first_touch": "2026-10-02",
+          "stage": "came",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P23",
+          "first_touch": "2026-10-16",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "spend_minor": 200000,
+      "conversations": 3,
+      "meta_conversations": 4,
+      "leads": 3,
+      "booked": 3,
+      "came": 2,
+      "paying": 2,
+      "paid_90_minor": 350000,
+      "paid_total_minor": 350000,
+      "still_counting": true,
+      "cost_per_lead_minor": 66667,
+      "cost_per_booking_minor": 66667,
+      "cost_per_paying_minor": 100000,
+      "roas_x1000": 1750,
+      "level": "adset",
+      "meta_id": "120000000000014",
+      "name": "Adults",
+      "ads": [
+       {
+        "spend_minor": 200000,
+        "conversations": 3,
+        "meta_conversations": 4,
+        "leads": 3,
+        "booked": 3,
+        "came": 2,
+        "paying": 2,
+        "paid_90_minor": 350000,
+        "paid_total_minor": 350000,
+        "still_counting": true,
+        "cost_per_lead_minor": 66667,
+        "cost_per_booking_minor": 66667,
+        "cost_per_paying_minor": 100000,
+        "roas_x1000": 1750,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000106",
+        "name": "Evening hours",
+        "removed_at_meta": true,
+        "people": [
+         {
+          "key": "P24",
+          "first_touch": "2026-10-05",
+          "stage": "paid",
+          "paid_90_minor": 220000,
+          "paid_total_minor": 220000,
+          "returning": false
+         },
+         {
+          "key": "P25",
+          "first_touch": "2026-10-13",
+          "stage": "paid",
+          "paid_90_minor": 130000,
+          "paid_total_minor": 130000,
+          "returning": false
+         },
+         {
+          "key": "P26",
+          "first_touch": "2026-10-24",
+          "stage": "booked",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "spend_minor": 279000,
+    "conversations": 6,
+    "meta_conversations": 8,
+    "leads": 6,
+    "booked": 4,
+    "came": 4,
+    "paying": 4,
+    "paid_90_minor": 100000,
+    "paid_total_minor": 100000,
+    "still_counting": true,
+    "cost_per_lead_minor": 46500,
+    "cost_per_booking_minor": 69750,
+    "cost_per_paying_minor": 69750,
+    "roas_x1000": 358,
+    "level": "campaign",
+    "meta_id": "120000000000003",
+    "name": "Seasonal — Oct",
+    "adsets": [
+     {
+      "spend_minor": 279000,
+      "conversations": 6,
+      "meta_conversations": 8,
+      "leads": 6,
+      "booked": 4,
+      "came": 4,
+      "paying": 4,
+      "paid_90_minor": 100000,
+      "paid_total_minor": 100000,
+      "still_counting": true,
+      "cost_per_lead_minor": 46500,
+      "cost_per_booking_minor": 69750,
+      "cost_per_paying_minor": 69750,
+      "roas_x1000": 358,
+      "level": "adset",
+      "meta_id": "120000000000015",
+      "name": "All Cairo",
+      "ads": [
+       {
+        "spend_minor": 217000,
+        "conversations": 6,
+        "meta_conversations": 8,
+        "leads": 6,
+        "booked": 4,
+        "came": 4,
+        "paying": 4,
+        "paid_90_minor": 100000,
+        "paid_total_minor": 100000,
+        "still_counting": true,
+        "cost_per_lead_minor": 36167,
+        "cost_per_booking_minor": 54250,
+        "cost_per_paying_minor": 54250,
+        "roas_x1000": 461,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000107",
+        "name": "50% off checkup",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P27",
+          "first_touch": "2026-10-03",
+          "stage": "paid",
+          "paid_90_minor": 25000,
+          "paid_total_minor": 25000,
+          "returning": false
+         },
+         {
+          "key": "P28",
+          "first_touch": "2026-10-10",
+          "stage": "paid",
+          "paid_90_minor": 25000,
+          "paid_total_minor": 25000,
+          "returning": false
+         },
+         {
+          "key": "P29",
+          "first_touch": "2026-10-17",
+          "stage": "paid",
+          "paid_90_minor": 25000,
+          "paid_total_minor": 25000,
+          "returning": false
+         },
+         {
+          "key": "P30",
+          "first_touch": "2026-10-26",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P31",
+          "first_touch": "2026-10-28",
+          "stage": "paid",
+          "paid_90_minor": 25000,
+          "paid_total_minor": 25000,
+          "returning": false
+         },
+         {
+          "key": "P32",
+          "first_touch": "2026-10-30",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       },
+       {
+        "spend_minor": 62000,
+        "conversations": 0,
+        "meta_conversations": null,
+        "leads": 0,
+        "booked": 0,
+        "came": 0,
+        "paying": 0,
+        "paid_90_minor": 0,
+        "paid_total_minor": 0,
+        "still_counting": true,
+        "cost_per_lead_minor": null,
+        "cost_per_booking_minor": null,
+        "cost_per_paying_minor": null,
+        "roas_x1000": 0,
+        "dashes": {
+         "cost_per_lead_minor": "no_leads",
+         "cost_per_booking_minor": "no_bookings",
+         "cost_per_paying_minor": "no_paying"
+        },
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000108",
+        "name": "Before and after",
+        "removed_at_meta": false,
+        "people": []
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "account": {
+   "spend_minor": 1348550,
+   "conversations": 34,
+   "meta_conversations": 44,
+   "leads": 32,
+   "booked": 21,
+   "came": 18,
+   "paying": 17,
+   "paid_90_minor": 2450000,
+   "paid_total_minor": 2450000,
+   "still_counting": true,
+   "cost_per_lead_minor": 42142,
+   "cost_per_booking_minor": 64217,
+   "cost_per_paying_minor": 79326,
+   "roas_x1000": 1817
+  },
+  "buckets": {
+   "not_connected": {
+    "conversations": 2,
+    "leads": 2,
+    "booked": 1,
+    "came": 1,
+    "paying": 1,
+    "paid_90_minor": 100000,
+    "paid_total_minor": 100000,
+    "still_counting": true
+   },
+   "post": {
+    "conversations": 1,
+    "leads": 1,
+    "booked": 1,
+    "came": 0,
+    "paying": 0,
+    "paid_90_minor": 0,
+    "paid_total_minor": 0,
+    "still_counting": true
+   },
+   "direct": {
+    "conversations": 2,
+    "leads": 2,
+    "booked": 1,
+    "came": 1,
+    "paying": 1,
+    "paid_90_minor": 50000,
+    "paid_total_minor": 50000,
+    "still_counting": true
+   },
+   "unknown": {
+    "leads": 2,
+    "booked": 1,
+    "came": 1,
+    "paying": 1,
+    "paid_90_minor": 70000,
+    "paid_total_minor": 70000,
+    "still_counting": true
+   }
+  },
+  "tracking": {
+   "known_ad": 35,
+   "direct": 2,
+   "unknown": 2,
+   "new_people": 39
+  },
+  "returning_people": 0
+ },
+ "with_returning": {
+  "campaigns": [
+   {
+    "spend_minor": 590550,
+    "conversations": 19,
+    "meta_conversations": 23,
+    "leads": 18,
+    "booked": 11,
+    "came": 9,
+    "paying": 9,
+    "paid_90_minor": 1450000,
+    "paid_total_minor": 1450000,
+    "still_counting": true,
+    "cost_per_lead_minor": 32808,
+    "cost_per_booking_minor": 53686,
+    "cost_per_paying_minor": 65617,
+    "roas_x1000": 2455,
+    "level": "campaign",
+    "meta_id": "120000000000001",
+    "name": "New patients — Oct",
+    "adsets": [
+     {
+      "spend_minor": 465000,
+      "conversations": 15,
+      "meta_conversations": 18,
+      "leads": 14,
+      "booked": 9,
+      "came": 7,
+      "paying": 7,
+      "paid_90_minor": 1140000,
+      "paid_total_minor": 1140000,
+      "still_counting": true,
+      "cost_per_lead_minor": 33214,
+      "cost_per_booking_minor": 51667,
+      "cost_per_paying_minor": 66429,
+      "roas_x1000": 2452,
+      "level": "adset",
+      "meta_id": "120000000000011",
+      "name": "Cairo 25–55",
+      "ads": [
+       {
+        "spend_minor": 310000,
+        "conversations": 10,
+        "meta_conversations": 12,
+        "leads": 9,
+        "booked": 6,
+        "came": 5,
+        "paying": 5,
+        "paid_90_minor": 870000,
+        "paid_total_minor": 870000,
+        "still_counting": true,
+        "cost_per_lead_minor": 34444,
+        "cost_per_booking_minor": 51667,
+        "cost_per_paying_minor": 62000,
+        "roas_x1000": 2806,
+        "also_touched": 1,
+        "level": "ad",
+        "meta_id": "120000000000101",
+        "name": "First visit offer",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P01",
+          "first_touch": "2026-10-02",
+          "stage": "paid",
+          "paid_90_minor": 150000,
+          "paid_total_minor": 150000,
+          "returning": false
+         },
+         {
+          "key": "P02",
+          "first_touch": "2026-10-03",
+          "stage": "paid",
+          "paid_90_minor": 200000,
+          "paid_total_minor": 200000,
+          "returning": false
+         },
+         {
+          "key": "P03",
+          "first_touch": "2026-10-05",
+          "stage": "paid",
+          "paid_90_minor": 300000,
+          "paid_total_minor": 300000,
+          "returning": false
+         },
+         {
+          "key": "P04",
+          "first_touch": "2026-10-07",
+          "stage": "booked",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P05",
+          "first_touch": "2026-10-09",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P06",
+          "first_touch": "2026-10-12",
+          "stage": "paid",
+          "paid_90_minor": 120000,
+          "paid_total_minor": 120000,
+          "returning": false
+         },
+         {
+          "key": "P07",
+          "first_touch": "2026-10-20",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P08",
+          "first_touch": "2026-10-25",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "R01",
+          "first_touch": "2026-10-10",
+          "stage": "paid",
+          "paid_90_minor": 100000,
+          "paid_total_minor": 100000,
+          "returning": true
+         }
+        ]
+       },
+       {
+        "spend_minor": 155000,
+        "conversations": 5,
+        "meta_conversations": 6,
+        "leads": 5,
+        "booked": 3,
+        "came": 2,
+        "paying": 2,
+        "paid_90_minor": 270000,
+        "paid_total_minor": 270000,
+        "still_counting": true,
+        "cost_per_lead_minor": 31000,
+        "cost_per_booking_minor": 51667,
+        "cost_per_paying_minor": 77500,
+        "roas_x1000": 1742,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000102",
+        "name": "Clinic tour video",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P09",
+          "first_touch": "2026-10-01",
+          "stage": "paid",
+          "paid_90_minor": 180000,
+          "paid_total_minor": 180000,
+          "returning": false
+         },
+         {
+          "key": "P10",
+          "first_touch": "2026-10-06",
+          "stage": "paid",
+          "paid_90_minor": 90000,
+          "paid_total_minor": 90000,
+          "returning": false
+         },
+         {
+          "key": "P11",
+          "first_touch": "2026-10-14",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P12",
+          "first_touch": "2026-10-22",
+          "stage": "booked",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P13",
+          "first_touch": "2026-10-29",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "spend_minor": 125550,
+      "conversations": 4,
+      "meta_conversations": 5,
+      "leads": 4,
+      "booked": 2,
+      "came": 2,
+      "paying": 2,
+      "paid_90_minor": 310000,
+      "paid_total_minor": 310000,
+      "still_counting": true,
+      "cost_per_lead_minor": 31388,
+      "cost_per_booking_minor": 62775,
+      "cost_per_paying_minor": 62775,
+      "roas_x1000": 2469,
+      "level": "adset",
+      "meta_id": "120000000000012",
+      "name": "Giza 30–60",
+      "ads": [
+       {
+        "spend_minor": 125550,
+        "conversations": 4,
+        "meta_conversations": 5,
+        "leads": 4,
+        "booked": 2,
+        "came": 2,
+        "paying": 2,
+        "paid_90_minor": 310000,
+        "paid_total_minor": 310000,
+        "still_counting": true,
+        "cost_per_lead_minor": 31388,
+        "cost_per_booking_minor": 62775,
+        "cost_per_paying_minor": 62775,
+        "roas_x1000": 2469,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000103",
+        "name": "Price list",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P14",
+          "first_touch": "2026-10-04",
+          "stage": "paid",
+          "paid_90_minor": 250000,
+          "paid_total_minor": 250000,
+          "returning": false
+         },
+         {
+          "key": "P15",
+          "first_touch": "2026-10-11",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P16",
+          "first_touch": "2026-10-18",
+          "stage": "paid",
+          "paid_90_minor": 60000,
+          "paid_total_minor": 60000,
+          "returning": false
+         },
+         {
+          "key": "P17",
+          "first_touch": "2026-10-27",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "spend_minor": 479000,
+    "conversations": 9,
+    "meta_conversations": 13,
+    "leads": 9,
+    "booked": 7,
+    "came": 6,
+    "paying": 5,
+    "paid_90_minor": 1000000,
+    "paid_total_minor": 1000000,
+    "still_counting": true,
+    "cost_per_lead_minor": 53222,
+    "cost_per_booking_minor": 68429,
+    "cost_per_paying_minor": 95800,
+    "roas_x1000": 2088,
+    "level": "campaign",
+    "meta_id": "120000000000002",
+    "name": "Treatment plans — Oct",
+    "adsets": [
+     {
+      "spend_minor": 279000,
+      "conversations": 6,
+      "meta_conversations": 9,
+      "leads": 6,
+      "booked": 4,
+      "came": 4,
+      "paying": 3,
+      "paid_90_minor": 650000,
+      "paid_total_minor": 650000,
+      "still_counting": true,
+      "cost_per_lead_minor": 46500,
+      "cost_per_booking_minor": 69750,
+      "cost_per_paying_minor": 93000,
+      "roas_x1000": 2330,
+      "level": "adset",
+      "meta_id": "120000000000013",
+      "name": "Parents",
+      "ads": [
+       {
+        "spend_minor": 186000,
+        "conversations": 4,
+        "meta_conversations": 6,
+        "leads": 4,
+        "booked": 3,
+        "came": 3,
+        "paying": 3,
+        "paid_90_minor": 650000,
+        "paid_total_minor": 650000,
+        "still_counting": true,
+        "cost_per_lead_minor": 46500,
+        "cost_per_booking_minor": 62000,
+        "cost_per_paying_minor": 62000,
+        "roas_x1000": 3495,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000104",
+        "name": "Family plan v2",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P18",
+          "first_touch": "2026-10-08",
+          "stage": "paid",
+          "paid_90_minor": 400000,
+          "paid_total_minor": 400000,
+          "returning": false
+         },
+         {
+          "key": "P19",
+          "first_touch": "2026-10-11",
+          "stage": "paid",
+          "paid_90_minor": 150000,
+          "paid_total_minor": 150000,
+          "returning": false
+         },
+         {
+          "key": "P20",
+          "first_touch": "2026-10-21",
+          "stage": "paid",
+          "paid_90_minor": 100000,
+          "paid_total_minor": 100000,
+          "returning": false
+         },
+         {
+          "key": "P21",
+          "first_touch": "2026-10-25",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       },
+       {
+        "spend_minor": 93000,
+        "conversations": 2,
+        "meta_conversations": 3,
+        "leads": 2,
+        "booked": 1,
+        "came": 1,
+        "paying": 0,
+        "paid_90_minor": 0,
+        "paid_total_minor": 0,
+        "still_counting": true,
+        "cost_per_lead_minor": 46500,
+        "cost_per_booking_minor": 93000,
+        "cost_per_paying_minor": null,
+        "roas_x1000": 0,
+        "dashes": {
+         "cost_per_paying_minor": "no_paying"
+        },
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000105",
+        "name": "Payment plan",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P22",
+          "first_touch": "2026-10-02",
+          "stage": "came",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P23",
+          "first_touch": "2026-10-16",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "spend_minor": 200000,
+      "conversations": 3,
+      "meta_conversations": 4,
+      "leads": 3,
+      "booked": 3,
+      "came": 2,
+      "paying": 2,
+      "paid_90_minor": 350000,
+      "paid_total_minor": 350000,
+      "still_counting": true,
+      "cost_per_lead_minor": 66667,
+      "cost_per_booking_minor": 66667,
+      "cost_per_paying_minor": 100000,
+      "roas_x1000": 1750,
+      "level": "adset",
+      "meta_id": "120000000000014",
+      "name": "Adults",
+      "ads": [
+       {
+        "spend_minor": 200000,
+        "conversations": 3,
+        "meta_conversations": 4,
+        "leads": 3,
+        "booked": 3,
+        "came": 2,
+        "paying": 2,
+        "paid_90_minor": 350000,
+        "paid_total_minor": 350000,
+        "still_counting": true,
+        "cost_per_lead_minor": 66667,
+        "cost_per_booking_minor": 66667,
+        "cost_per_paying_minor": 100000,
+        "roas_x1000": 1750,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000106",
+        "name": "Evening hours",
+        "removed_at_meta": true,
+        "people": [
+         {
+          "key": "P24",
+          "first_touch": "2026-10-05",
+          "stage": "paid",
+          "paid_90_minor": 220000,
+          "paid_total_minor": 220000,
+          "returning": false
+         },
+         {
+          "key": "P25",
+          "first_touch": "2026-10-13",
+          "stage": "paid",
+          "paid_90_minor": 130000,
+          "paid_total_minor": 130000,
+          "returning": false
+         },
+         {
+          "key": "P26",
+          "first_touch": "2026-10-24",
+          "stage": "booked",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "spend_minor": 279000,
+    "conversations": 6,
+    "meta_conversations": 8,
+    "leads": 6,
+    "booked": 4,
+    "came": 4,
+    "paying": 4,
+    "paid_90_minor": 100000,
+    "paid_total_minor": 100000,
+    "still_counting": true,
+    "cost_per_lead_minor": 46500,
+    "cost_per_booking_minor": 69750,
+    "cost_per_paying_minor": 69750,
+    "roas_x1000": 358,
+    "level": "campaign",
+    "meta_id": "120000000000003",
+    "name": "Seasonal — Oct",
+    "adsets": [
+     {
+      "spend_minor": 279000,
+      "conversations": 6,
+      "meta_conversations": 8,
+      "leads": 6,
+      "booked": 4,
+      "came": 4,
+      "paying": 4,
+      "paid_90_minor": 100000,
+      "paid_total_minor": 100000,
+      "still_counting": true,
+      "cost_per_lead_minor": 46500,
+      "cost_per_booking_minor": 69750,
+      "cost_per_paying_minor": 69750,
+      "roas_x1000": 358,
+      "level": "adset",
+      "meta_id": "120000000000015",
+      "name": "All Cairo",
+      "ads": [
+       {
+        "spend_minor": 217000,
+        "conversations": 6,
+        "meta_conversations": 8,
+        "leads": 6,
+        "booked": 4,
+        "came": 4,
+        "paying": 4,
+        "paid_90_minor": 100000,
+        "paid_total_minor": 100000,
+        "still_counting": true,
+        "cost_per_lead_minor": 36167,
+        "cost_per_booking_minor": 54250,
+        "cost_per_paying_minor": 54250,
+        "roas_x1000": 461,
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000107",
+        "name": "50% off checkup",
+        "removed_at_meta": false,
+        "people": [
+         {
+          "key": "P27",
+          "first_touch": "2026-10-03",
+          "stage": "paid",
+          "paid_90_minor": 25000,
+          "paid_total_minor": 25000,
+          "returning": false
+         },
+         {
+          "key": "P28",
+          "first_touch": "2026-10-10",
+          "stage": "paid",
+          "paid_90_minor": 25000,
+          "paid_total_minor": 25000,
+          "returning": false
+         },
+         {
+          "key": "P29",
+          "first_touch": "2026-10-17",
+          "stage": "paid",
+          "paid_90_minor": 25000,
+          "paid_total_minor": 25000,
+          "returning": false
+         },
+         {
+          "key": "P30",
+          "first_touch": "2026-10-26",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         },
+         {
+          "key": "P31",
+          "first_touch": "2026-10-28",
+          "stage": "paid",
+          "paid_90_minor": 25000,
+          "paid_total_minor": 25000,
+          "returning": false
+         },
+         {
+          "key": "P32",
+          "first_touch": "2026-10-30",
+          "stage": "lead",
+          "paid_90_minor": 0,
+          "paid_total_minor": 0,
+          "returning": false
+         }
+        ]
+       },
+       {
+        "spend_minor": 62000,
+        "conversations": 0,
+        "meta_conversations": null,
+        "leads": 0,
+        "booked": 0,
+        "came": 0,
+        "paying": 0,
+        "paid_90_minor": 0,
+        "paid_total_minor": 0,
+        "still_counting": true,
+        "cost_per_lead_minor": null,
+        "cost_per_booking_minor": null,
+        "cost_per_paying_minor": null,
+        "roas_x1000": 0,
+        "dashes": {
+         "cost_per_lead_minor": "no_leads",
+         "cost_per_booking_minor": "no_bookings",
+         "cost_per_paying_minor": "no_paying"
+        },
+        "also_touched": 0,
+        "level": "ad",
+        "meta_id": "120000000000108",
+        "name": "Before and after",
+        "removed_at_meta": false,
+        "people": []
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "account": {
+   "spend_minor": 1348550,
+   "conversations": 34,
+   "meta_conversations": 44,
+   "leads": 33,
+   "booked": 22,
+   "came": 19,
+   "paying": 18,
+   "paid_90_minor": 2550000,
+   "paid_total_minor": 2550000,
+   "still_counting": true,
+   "cost_per_lead_minor": 40865,
+   "cost_per_booking_minor": 61298,
+   "cost_per_paying_minor": 74919,
+   "roas_x1000": 1891
+  },
+  "buckets": {
+   "not_connected": {
+    "conversations": 2,
+    "leads": 2,
+    "booked": 1,
+    "came": 1,
+    "paying": 1,
+    "paid_90_minor": 100000,
+    "paid_total_minor": 100000,
+    "still_counting": true
+   },
+   "post": {
+    "conversations": 1,
+    "leads": 1,
+    "booked": 1,
+    "came": 0,
+    "paying": 0,
+    "paid_90_minor": 0,
+    "paid_total_minor": 0,
+    "still_counting": true
+   },
+   "direct": {
+    "conversations": 2,
+    "leads": 2,
+    "booked": 1,
+    "came": 1,
+    "paying": 1,
+    "paid_90_minor": 50000,
+    "paid_total_minor": 50000,
+    "still_counting": true
+   },
+   "unknown": {
+    "leads": 2,
+    "booked": 1,
+    "came": 1,
+    "paying": 1,
+    "paid_90_minor": 70000,
+    "paid_total_minor": 70000,
+    "still_counting": true
+   }
+  },
+  "tracking": {
+   "known_ad": 36,
+   "direct": 2,
+   "unknown": 2,
+   "new_people": 40
+  },
+  "returning_people": 1
+ }
+}

@@ -8,4 +8,5 @@ abstract class CommonStrings {
   static const String save = 'common.save';
   static const String infoAbout = 'common.info.about';
   static const String infoOpen = 'common.info.open';
+  static const String treeLevel = 'common.tree_level';
 }

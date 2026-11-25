@@ -68,4 +68,8 @@ abstract class GalleryStrings {
   static const String stepFunnel = 'gallery.step_funnel';
   static const String ratingCard = 'gallery.rating_card';
   static const String templateStatus = 'gallery.template_status';
+  static const String adCash = 'gallery.ad_cash';
+  static const String treeTable = 'gallery.tree_table';
+  static const String kpiTile = 'gallery.kpi_tile';
+  static const String valueMark = 'gallery.value_mark';
 }

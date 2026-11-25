@@ -112,7 +112,7 @@ class RoleEditorCubit extends Cubit<RoleEditorState> {
 
   /// Turning a key on also turns on what it needs; turning it off also turns off what needs it.
   void toggle(String key, {required bool on}) {
-    if (locked) {
+    if (locked || PermissionCatalogue.ownerOnly.contains(key)) {
       return;
     }
     final Set<String> next = <String>{...state.permissions};
@@ -182,7 +182,8 @@ class RoleEditorCubit extends Cubit<RoleEditorState> {
       params: SaveRoleParams(
         id: original?.id,
         name: state.name.trim(),
-        permissions: state.permissions,
+        // Owner-only keys (reports.money_ads) are never sent: the server refuses them in any role it saves.
+        permissions: state.permissions.difference(PermissionCatalogue.ownerOnly),
         limits: state.limits,
       ),
     );

@@ -115,6 +115,14 @@ abstract class Tables {
   static const String flowStepStats = 'flow_step_stats';
   static const String priceTable = 'price_table';
   static const String presets = 'presets';
+  // Ad spend and the ad-to-cash report (specs/018). Only ad_settings.send_outcomes goes up (merge_row,
+  // reports.money_ads); the rest is made on the server and only downloaded. Spend, objects and rates reach only
+  // members whose role holds reports.money_ads.
+  static const String adSettings = 'ad_settings';
+  static const String adAccounts = 'ad_accounts';
+  static const String adObjects = 'ad_objects';
+  static const String adSpendDays = 'ad_spend_days';
+  static const String adFxRates = 'ad_fx_rates';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -195,5 +203,6 @@ abstract class Tables {
     flowSteps,
     rules,
     flowTasks,
+    adSettings,
   };
 }

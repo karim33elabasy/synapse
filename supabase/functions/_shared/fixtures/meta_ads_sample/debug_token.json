@@ -1,0 +1,35 @@
+{
+ "data": {
+  "app_id": "000000000000007",
+  "type": "SYSTEM_USER",
+  "application": "Synapse sample",
+  "is_valid": true,
+  "expires_at": 0,
+  "data_access_expires_at": 0,
+  "scopes": [
+   "ads_read",
+   "whatsapp_business_management",
+   "whatsapp_business_manage_events"
+  ],
+  "granular_scopes": [
+   {
+    "scope": "ads_read",
+    "target_ids": [
+     "000000000000001"
+    ]
+   },
+   {
+    "scope": "whatsapp_business_management",
+    "target_ids": [
+     "000000000000008"
+    ]
+   },
+   {
+    "scope": "whatsapp_business_manage_events",
+    "target_ids": [
+     "000000000000008"
+    ]
+   }
+  ]
+ }
+}

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/auth/domain/entities/permission_catalogue.dart';
+import 'package:synapse/core/strings/permission_strings.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -92,9 +93,16 @@ class _PermissionGroupSectionState extends State<PermissionGroupSection> {
                       key: ValueKey<String>('perm_${d.key}'),
                       value: widget.selected.contains(d.key),
                       label: 'permissions.${d.key}.title'.tr(),
-                      onChanged: widget.enabled ? (bool v) => widget.onToggle(d.key, v) : null,
+                      onChanged: widget.enabled && !d.isOwnerOnly
+                          ? (bool v) => widget.onToggle(d.key, v)
+                          : null,
                     ),
                   ),
+                  if (d.isOwnerOnly)
+                    Tooltip(
+                      message: PermissionStrings.permissionsOwnerOnlyLock.tr(),
+                      child: Icon(AppIcons.lock, size: 18, color: context.colors.textMuted),
+                    ),
                   if (d.isSensitive)
                     Tooltip(
                       message: RolesStrings.rolesSensitiveHint.tr(),
@@ -105,7 +113,9 @@ class _PermissionGroupSectionState extends State<PermissionGroupSection> {
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: AppSizes.s32, bottom: AppSizes.s8),
                 child: Text(
-                  'permissions.${d.key}.hint'.tr(),
+                  d.isOwnerOnly
+                      ? '${'permissions.${d.key}.hint'.tr()} ${PermissionStrings.permissionsOwnerOnlyLock.tr()}.'
+                      : 'permissions.${d.key}.hint'.tr(),
                   style: context.type.caption.copyWith(color: context.colors.textMuted),
                 ),
               ),

@@ -94,4 +94,7 @@ abstract class PermissionStrings {
   static const String permissionsAutomationManageTitle = 'permissions.automation.manage.title';
   static const String permissionsAutomationManageHint = 'permissions.automation.manage.hint';
   static const String permissionGroupsAutomation = 'permission_groups.automation';
+  static const String permissionsReportsMoneyAdsTitle = 'permissions.reports.money_ads.title';
+  static const String permissionsReportsMoneyAdsHint = 'permissions.reports.money_ads.hint';
+  static const String permissionsOwnerOnlyLock = 'permissions.owner_only_lock';
 }

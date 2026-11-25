@@ -148,4 +148,11 @@ abstract class AppIcons {
   static const IconData archived = LucideIcons.archive;
   static const IconData moveUp = LucideIcons.arrowUp;
   static const IconData moveDown = LucideIcons.arrowDown;
+
+  // Ad spend and the ad-to-cash report (specs/018): value marks.
+  static const IconData mayChange = LucideIcons.refreshCw;
+  static const IconData stillCounting = LucideIcons.hourglass;
+  static const IconData sampleData = LucideIcons.flaskConical;
+  static const IconData removedAtMeta = LucideIcons.archiveX;
+  static const IconData rate = LucideIcons.arrowLeftRight;
 }

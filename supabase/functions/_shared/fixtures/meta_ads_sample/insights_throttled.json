@@ -1,0 +1,12 @@
+{
+ "error": {
+  "message": "There have been too many calls from this ad-account. Please wait a bit and try again.",
+  "type": "OAuthException",
+  "code": 80000,
+  "error_subcode": 2446079,
+  "fbtrace_id": "SAMPLE"
+ },
+ "_headers": {
+  "x-fb-ads-insights-throttle": "{\"app_id_util_pct\":12.5,\"acc_id_util_pct\":100,\"ads_api_access_tier\":\"development_access\"}"
+ }
+}

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:powersync/powersync.dart';
+import 'package:synapse/core/db/cols/ad_cols.dart';
+import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
@@ -460,6 +462,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
         } else {
           throw const ChangeNotSendable('delete_not_allowed');
         }
+      case Tables.adSettings:
+        await _sendAdSettings(memberId, e);
+      case Tables.adAccounts:
+      case Tables.adObjects:
+      case Tables.adSpendDays:
+      case Tables.adFxRates:
       case Tables.channelIdentities:
       case Tables.adTouches:
       case Tables.appConfig:
@@ -474,6 +482,36 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
         throw const ChangeNotSendable('unknown_table');
     }
   }
+
+  /// The only ad column a PC writes (specs/018): the owner's "send outcomes to Meta" switch, through merge_row
+  /// (which checks reports.money_ads and records who and when). Anything else of the row is the server's.
+  Future<void> _sendAdSettings(String memberId, CrudEntry e) async {
+    final Map<String, dynamic> data = _mergeData(e);
+    final bool onlySwitch =
+        data.containsKey(AdSettingsCols.sendOutcomes) &&
+        data.keys.every(_adSettingsWritable.contains);
+    if (e.op != UpdateType.patch || !onlySwitch) {
+      throw const ChangeNotSendable('server_only');
+    }
+    final DateTime? at = await remote.mergeRow(
+      memberId: memberId,
+      table: e.table,
+      id: e.id,
+      op: e.op.toJson(),
+      data: data,
+      deviceTime: _deviceTime(e) ?? DateTime.now().toUtc(),
+    );
+    if (at != null) {
+      await serverTime.raise(at);
+    }
+  }
+
+  static const Set<String> _adSettingsWritable = <String>{
+    AdSettingsCols.sendOutcomes,
+    CommonCols.updatedAt,
+    CommonCols.updatedBy,
+    CommonCols.deviceId,
+  };
 
   /// Columns the server reads as JSON objects or arrays, and as booleans: the app keeps the first
   /// as text and the second as 0/1.
@@ -503,6 +541,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     'show_statement',
     'reply_stops',
     'engine_paused',
+    'send_outcomes',
   };
 
   /// The data `merge_row` receives: JSON columns decoded, booleans sent as true/false. A value that

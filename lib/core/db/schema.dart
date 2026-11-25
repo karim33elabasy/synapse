@@ -1,4 +1,5 @@
 import 'package:powersync/powersync.dart';
+import 'package:synapse/core/db/ad_schema.dart';
 import 'package:synapse/core/db/cols/absence_cols.dart';
 import 'package:synapse/core/db/cols/approvals_cols.dart';
 import 'package:synapse/core/db/cols/audit_log_cols.dart';
@@ -101,6 +102,8 @@ const Schema appSchema = Schema(<Table>[
       Index('contacts_updated', <IndexedColumn>[IndexedColumn(CommonCols.updatedAt)]),
       Index('contacts_merged_into', <IndexedColumn>[IndexedColumn(ContactsCols.mergedIntoId)]),
       Index('contacts_national_id', <IndexedColumn>[IndexedColumn(ContactsCols.nationalId)]),
+      // The ad-to-cash report finds the people of an ad by their first touch (specs/018 R23).
+      Index('contacts_first_touch', <IndexedColumn>[IndexedColumn(ContactsCols.firstTouchId)]),
     ],
   ),
   Table(
@@ -610,6 +613,11 @@ const Schema appSchema = Schema(<Table>[
         IndexedColumn(AppointmentsCols.contactId),
         IndexedColumn(AppointmentsCols.starts),
       ]),
+      // A person's first booking made at or after their first ad touch (specs/018 R23).
+      Index('appointments_contact_created', <IndexedColumn>[
+        IndexedColumn(AppointmentsCols.contactId),
+        IndexedColumn(CommonCols.createdAt),
+      ]),
       Index('appointments_period_no', <IndexedColumn>[
         IndexedColumn(AppointmentsCols.doctorId),
         IndexedColumn(AppointmentsCols.branchId),
@@ -838,6 +846,11 @@ const Schema appSchema = Schema(<Table>[
       Index('payments_cash_day', <IndexedColumn>[IndexedColumn(PaymentsCols.cashDayId)]),
       // Reports read a period of money by its date (specs/015 T046).
       Index('payments_paid_at', <IndexedColumn>[IndexedColumn(PaymentsCols.paidAt)]),
+      // A person's money from their first ad touch on (specs/018 R23).
+      Index('payments_contact_paid', <IndexedColumn>[
+        IndexedColumn(PaymentsCols.contactId),
+        IndexedColumn(PaymentsCols.paidAt),
+      ]),
     ],
   ),
   // Made on the server; the PC only reads it.
@@ -1226,6 +1239,7 @@ const Schema appSchema = Schema(<Table>[
   ),
   ...doctorPayTables,
   ...engineTables,
+  ...adTables,
   // Growth engine (specs/016).
   Table(Tables.channelConnections, <Column>[
     Column.text(ChannelConnectionsCols.channel),
@@ -1303,6 +1317,7 @@ const Schema appSchema = Schema(<Table>[
     ],
     indexes: <Index>[
       Index('ad_touches_contact', <IndexedColumn>[IndexedColumn(AdTouchesCols.contactId)]),
+      Index('ad_touches_ad', <IndexedColumn>[IndexedColumn(AdTouchesCols.adId)]),
     ],
   ),
   Table(

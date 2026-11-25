@@ -14,7 +14,8 @@
     "info": {
       "about": "About: {}",
       "open": "Explanation"
-    }
+    },
+    "tree_level": "Level {}"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -600,7 +601,11 @@
     "coach_panel": "Coach panel",
     "step_funnel": "Funnel by step",
     "rating_card": "Rating card",
-    "template_status": "Template status chips"
+    "template_status": "Template status chips",
+    "ad_cash": "Ad spend and the ad-to-cash report",
+    "tree_table": "Tree table",
+    "kpi_tile": "Key figure",
+    "value_mark": "Value marks"
   },
   "auth": {
     "errors": {
@@ -3531,6 +3536,10 @@
       "view": {
         "title": "See reports",
         "hint": "Open the Reports tab and the day's summary, with every doctor's figures."
+      },
+      "money_ads": {
+        "title": "See ad spend and its money",
+        "hint": "Open \"From ad to cash\": what each ad cost and what its people paid. Settings › Ads: send outcomes to Meta."
       }
     },
     "inbox": {
@@ -3558,7 +3567,8 @@
         "title": "Manage automation",
         "hint": "Edit and switch on flows and rules, send templates to Meta for review, and change the messaging rules."
       }
-    }
+    },
+    "owner_only_lock": "Only the clinic owner and the Synapse team"
   },
   "permission_groups": {
     "patients": "Patients",
@@ -7537,5 +7547,168 @@
       "err_not_found": "That preset or flow is no longer there.",
       "err_key_taken": "Another preset already uses this key."
     }
+  },
+  "adcash": {
+    "title": "From ad to cash",
+    "subtitle": "What each ad cost and what the people it brought paid",
+    "period": {
+      "label": "Period",
+      "help": "People are counted by the day of their first ad touch; their money in their first 90 days and in total.",
+      "from": "From",
+      "to": "To",
+      "from_help": "The first day of the period, in the clinic's days.",
+      "to_help": "The last day of the period, included.",
+      "last_month": "Last month",
+      "this_month": "This month",
+      "last_3_months": "Last 3 months"
+    },
+    "who": {
+      "label": "Who is counted",
+      "new": "New people",
+      "with_returning": "New and returning via ad",
+      "help": "Returning via ad: people who had a visit or a payment before the ad. Only their money from the ad on counts."
+    },
+    "spend_updated": "Spend updated {}",
+    "spend_updated_help": "Spend comes from Meta every night. Without internet, this PC shows the figures it last received.",
+    "mark": {
+      "sample": "Sample data",
+      "sample_help": "These numbers come from a recorded sample account, not from real ads.",
+      "may_change": "May still change",
+      "may_change_help": "Meta can still correct spend of the last 7 days; it is read again every night.",
+      "still_counting": "Still counting",
+      "still_counting_help": "Some people of this period are not 90 days past their first ad yet, so this number can still grow.",
+      "last_month_rate": "Last month's rate",
+      "last_month_rate_help": "No rate was entered for this month, so the latest earlier month's rate is used.",
+      "no_rate": "Rate not entered",
+      "no_rate_help": "The ad account pays in another currency and the Synapse team has not entered a rate yet, so costs and ROAS cannot be shown.",
+      "removed": "Removed at Meta",
+      "removed_help": "This ad was deleted or archived in Ads Manager. Its past spend and people are kept."
+    },
+    "kpi": {
+      "spend": "Spend",
+      "spend_help": "What Meta charged for the ads in this period, in the ad account's currency.",
+      "leads": "New leads",
+      "leads_help": "People whose first ad touch was in this period.",
+      "booked": "Booked",
+      "booked_help": "New leads who booked at least once after their first ad touch.",
+      "came": "Came",
+      "came_help": "New leads who arrived at the clinic at least once after their first ad touch.",
+      "paying": "Paying patients",
+      "paying_help": "New leads who paid more than they got back in refunds in their first 90 days.",
+      "paid_90": "Paid in 90 days",
+      "paid_90_help": "Payments and deposits less refunds, from the first ad touch to 90 days after it. Credit use and opening balances never count.",
+      "paid_total": "Paid in total",
+      "paid_total_help": "The same money from the first ad touch until today.",
+      "roas": "ROAS",
+      "roas_help": "Paid in 90 days divided by spend: ×2 means every 1 spent brought back 2.",
+      "tracking": "Tracking",
+      "tracking_help": "Of the new people in this period: how many came with a known ad, a direct message, or from somewhere we do not know."
+    },
+    "tracking": {
+      "known_ad": "Known ad",
+      "direct": "Direct message",
+      "unknown": "Unknown"
+    },
+    "col": {
+      "name": "Campaign / ad set / ad",
+      "name_help": "Each campaign is the sum of its ad sets, each ad set the sum of its ads. Names as in Ads Manager.",
+      "conversations": "Conversations (Meta)",
+      "conversations_help": "Every chat started from the ad in this period, people already known included. Meta's own count is in brackets.",
+      "cost_lead": "Cost per lead",
+      "cost_lead_help": "Spend divided by new leads, in the clinic's currency.",
+      "cost_booking": "Cost per booking",
+      "cost_booking_help": "Spend divided by the new leads who booked.",
+      "cost_paying": "Cost per paying patient",
+      "cost_paying_help": "Spend divided by paying patients."
+    },
+    "level": {
+      "campaign": "Campaign",
+      "adset": "Ad set",
+      "ad": "Ad"
+    },
+    "bucket": {
+      "not_connected": "Ad not in a connected account",
+      "not_connected_help": "People whose first ad belongs to an ad account that is not connected. Their outcomes count; there is no cost.",
+      "post": "From a boosted post",
+      "post_help": "People who came from a boosted post, not an ad. Meta gives no ad id for them.",
+      "direct": "Direct message",
+      "direct_help": "People who wrote without clicking an ad.",
+      "unknown": "Unknown",
+      "unknown_help": "People with no message and no ad: walk-ins, calls, or added by hand."
+    },
+    "also_touched": "Also touched {} people (their first ad was another)",
+    "also_touched_help": "These people count for their first ad, never here and never in the totals.",
+    "dash": {
+      "no_spend": "No spend in this period",
+      "no_leads": "No new leads yet",
+      "no_bookings": "No bookings yet",
+      "no_paying": "No paying patients yet",
+      "no_rate": "No rate for this month"
+    },
+    "rate_line": "1 {} = {} {} ({} rate)",
+    "rate_line_help": "Spend stays in the ad account's currency; costs and ROAS use this monthly rate, entered by the Synapse team.",
+    "zone_line": "Ad days follow the ad account's time zone ({}), not the clinic's.",
+    "people": {
+      "open": "People",
+      "title": "People of {}",
+      "stage": "Stage",
+      "first_touch": "First ad",
+      "empty": "No new people from this ad in this period."
+    },
+    "stage": {
+      "lead": "Lead",
+      "booked": "Booked",
+      "came": "Came",
+      "paid": "Paid"
+    },
+    "empty": {
+      "not_connected": "Ads are not connected yet",
+      "not_connected_body": "The Synapse team connects the clinic's ad account. Then each ad shows what it cost and what it brought."
+    },
+    "banner": {
+      "old": "Spend not updated since {}. The Synapse team has been told.",
+      "never": "Spend has not arrived from Meta yet. It comes the night after the ad account is connected."
+    },
+    "detail": {
+      "open": "Details"
+    },
+    "settings": {
+      "title": "Ads",
+      "subtitle": "The clinic's Meta ad account and what is shared with Meta",
+      "connection": "Connection",
+      "connection_help": "The Synapse team connects, reconnects and disconnects the ad account. No key or money is shown here.",
+      "accounts": "Ad accounts",
+      "account_line": "{} · {} · {}",
+      "dataset": "Events dataset",
+      "dataset_help": "Where Meta receives the clinic's outcomes, linked to its WhatsApp account.",
+      "last_pull": "Last spend update",
+      "not_yet": "Not yet",
+      "list_desc": "The ad account's state and sending outcomes to Meta"
+    },
+    "state": {
+      "not_connected": "Not connected",
+      "connected": "Connected",
+      "sample": "Connected (sample)",
+      "broken": "Needs the Synapse team"
+    },
+    "reason": {
+      "token_expired": "The access to Meta has expired.",
+      "token_revoked": "The access to Meta was removed.",
+      "no_ads_read": "The access cannot read ads.",
+      "no_events_permission": "The access cannot send outcomes to Meta.",
+      "account_not_assigned": "The ad account is not shared with Synapse.",
+      "dataset_not_found": "Meta cannot find the events dataset."
+    },
+    "send_outcomes": {
+      "label": "Send outcomes to Meta",
+      "desc": "When people who came from a Meta ad book, come or pay, the clinic tells Meta (numbers are scrambled first; nothing medical is sent), so Meta finds more people like them.",
+      "gulf": "Off until you turn it on",
+      "owner_only": "Only the clinic owner and the Synapse team change this",
+      "confirm_title": "Send outcomes to Meta?",
+      "confirm_body": "For people who came from a Meta ad, Meta receives: that they wrote, booked, came or paid; when; the amount paid; the ad click and the phone number scrambled. Never a name, a service, a doctor or a note.",
+      "confirm_yes": "Turn on",
+      "saved": "Saved on this PC. It reaches the server when the internet is back."
+    },
+    "test_mode": "Test mode (Synapse team): outcomes go to Meta's test page only"
   }
 }

@@ -29,6 +29,7 @@ expenses.record
 expenses.manage
 doctors.pay
 reports.view
+reports.money_ads
 inbox.view
 inbox.reply
 tags.manage

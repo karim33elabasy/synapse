@@ -1,0 +1,13 @@
+{
+ "id": "act_000000000000001",
+ "account_id": "000000000000001",
+ "name": "Sample clinic ads",
+ "currency": "EGP",
+ "timezone_name": "Africa/Cairo",
+ "timezone_offset_hours_utc": 3,
+ "account_status": 1,
+ "business": {
+  "id": "000000000000009",
+  "name": "Sample clinic"
+ }
+}

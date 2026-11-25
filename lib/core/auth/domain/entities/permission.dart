@@ -36,6 +36,10 @@ enum Permission {
   /// The Reports tab and the day's summary (specs/015).
   reportsView('reports.view'),
 
+  /// Ad spend, costs, ROAS and money per ad (specs/018): Reports › From ad to cash and the owner's "send outcomes"
+  /// switch. Only the owner and the Synapse team hold it; no custom role may (the server refuses it).
+  reportsMoneyAds('reports.money_ads'),
+
   /// The inbox (specs/016): see conversations, reply to them, and manage tags.
   inboxView('inbox.view'),
   inboxReply('inbox.reply'),

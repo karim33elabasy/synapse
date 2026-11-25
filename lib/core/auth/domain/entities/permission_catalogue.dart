@@ -20,12 +20,17 @@ class PermissionDef {
     this.group, {
     this.requires = const <String>[],
     this.isSensitive = false,
+    this.isOwnerOnly = false,
   });
 
   final String key;
   final PermissionGroup group;
   final List<String> requires;
   final bool isSensitive;
+
+  /// Held only by the owner and the Synapse team: shown locked in the role editor and never sent in a role
+  /// (the server refuses it with `owner_only_permission`, specs/018 R25).
+  final bool isOwnerOnly;
 }
 
 /// Why a set of keys cannot be saved.
@@ -133,6 +138,12 @@ abstract final class PermissionCatalogue {
     ),
     PermissionDef('admin.view_audit_log', PermissionGroup.approvalsAudit, isSensitive: true),
     PermissionDef('reports.view', PermissionGroup.reports, isSensitive: true),
+    PermissionDef(
+      'reports.money_ads',
+      PermissionGroup.reports,
+      isSensitive: true,
+      isOwnerOnly: true,
+    ),
     PermissionDef('inbox.view', PermissionGroup.messages),
     PermissionDef('inbox.reply', PermissionGroup.messages, requires: <String>['inbox.view']),
     PermissionDef(
@@ -149,6 +160,12 @@ abstract final class PermissionCatalogue {
       isSensitive: true,
     ),
   ];
+
+  /// Keys no custom role may hold.
+  static final Set<String> ownerOnly = <String>{
+    for (final PermissionDef d in all)
+      if (d.isOwnerOnly) d.key,
+  };
 
   static final Map<String, PermissionDef> byKey = <String, PermissionDef>{
     for (final PermissionDef d in all) d.key: d,
