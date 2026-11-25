@@ -214,6 +214,11 @@ import 'package:synapse/features/expenses/data/expenses_repo_impl.dart';
 import 'package:synapse/features/expenses/data/local_expenses_datasource.dart';
 import 'package:synapse/features/expenses/domain/expenses_repo.dart';
 import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
+import 'package:synapse/features/growth/data/growth_remote.dart';
+import 'package:synapse/features/growth/data/growth_repo_impl.dart';
+import 'package:synapse/features/growth/data/local_growth_datasource.dart';
+import 'package:synapse/features/growth/domain/repo/growth_repo.dart';
+import 'package:synapse/features/growth/domain/usecases/growth_usecases.dart';
 import 'package:synapse/features/guide/data/guide_datasource.dart';
 import 'package:synapse/features/guide/data/guide_repo_impl.dart';
 import 'package:synapse/features/guide/data/help_remote.dart';
@@ -818,6 +823,18 @@ void registerDependencies({
   getIt.registerLazySingleton<AdCashRepo>(() => AdCashRepoImpl(local: getIt()));
   getIt.registerLazySingleton(() => WatchAdReportUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAdConnectionUsecase(repo: getIt()));
+  // Reports › Growth (specs/019 T012): the settings, the online calls for older ranges; the figures come with
+  // their stories.
+  getIt.registerLazySingleton(() => LocalGrowthDatasource(db: getIt()));
+  getIt.registerLazySingleton<GrowthRemote>(() => SupabaseGrowthRemote(pool: getIt()));
+  getIt.registerLazySingleton<GrowthRepo>(
+    () => GrowthRepoImpl(local: getIt(), remote: getIt(), identity: getIt()),
+  );
+  getIt.registerLazySingleton(() => WatchGrowthSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => LoadEarnedOnlineUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(
+    () => LoadGrowthReportOnlineUsecase(repo: getIt(), member: workingMember),
+  );
   // Settings › Temperature (specs/016 T042).
   getIt.registerLazySingleton(
     () => LocalTemperatureSettingsDatasource(db: getIt(), identity: getIt(), clock: getIt()),

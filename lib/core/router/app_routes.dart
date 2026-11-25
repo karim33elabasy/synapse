@@ -144,6 +144,16 @@ abstract class AppRoutes {
   /// Reports › From ad to cash (specs/018): `reports.money_ads` only. Matched before [reportPage].
   static const String adToCash = '/reports/ad-to-cash';
 
+  /// The Growth section (specs/019): reports.growth; the earned detail and weekly reports also need
+  /// reports.money_ads. Matched before [reportPage].
+  static const String growth = '/reports/growth';
+  static const String growthEarned = '/reports/growth/earned';
+  static const String growthFunnel = '/reports/growth/funnel';
+  static const String growthFlows = '/reports/growth/flows';
+  static const String growthWeekly = '/reports/growth/weekly';
+  static const String growthWeekPage = '/reports/growth/weekly/:week';
+  static String growthWeek(String week) => '/reports/growth/weekly/$week';
+
   /// One report (`daily_summary`, `income`, …).
   static const String reportPage = '/reports/:id';
 

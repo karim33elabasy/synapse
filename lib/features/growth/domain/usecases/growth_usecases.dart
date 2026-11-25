@@ -1,0 +1,66 @@
+import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/growth_strings.dart';
+import 'package:synapse/features/growth/domain/entities/growth_period.dart';
+import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
+import 'package:synapse/features/growth/domain/repo/growth_repo.dart';
+
+/// The clinic's Growth settings (every member).
+class WatchGrowthSettingsUsecase {
+  const WatchGrowthSettingsUsecase({required this.repo});
+
+  final GrowthRepo repo;
+
+  Stream<Either<Failure, GrowthSettings>> call() => repo.watchSettings();
+}
+
+/// "Synapse earned you" from the server for a range the PC does not hold (reports.money_ads only; checked here and
+/// again by the server).
+class LoadEarnedOnlineUsecase {
+  const LoadEarnedOnlineUsecase({required this.repo, required this.member});
+
+  final GrowthRepo repo;
+  final CurrentMember? Function() member;
+
+  Future<Either<Failure, Map<String, dynamic>>> call(
+    GrowthPeriod period, {
+    String? branchId,
+    bool withPeople = false,
+  }) async {
+    if (!(member()?.can(Permission.reportsMoneyAds) ?? false)) {
+      return const Left<Failure, Map<String, dynamic>>(NotAllowedFailure());
+    }
+    if (!period.isValid) {
+      return const Left<Failure, Map<String, dynamic>>(
+        ValidationFailure(field: 'period', messageKey: GrowthStrings.periodTooLong),
+      );
+    }
+    return repo.earnedOnline(period, branchId: branchId, withPeople: withPeople);
+  }
+}
+
+/// The Growth report sections from the server (reports.growth; money keys only reach reports.money_ads).
+class LoadGrowthReportOnlineUsecase {
+  const LoadGrowthReportOnlineUsecase({required this.repo, required this.member});
+
+  final GrowthRepo repo;
+  final CurrentMember? Function() member;
+
+  Future<Either<Failure, Map<String, dynamic>>> call(
+    GrowthPeriod period, {
+    required List<String> sections,
+    String? branchId,
+  }) async {
+    if (!(member()?.can(Permission.reportsGrowth) ?? false)) {
+      return const Left<Failure, Map<String, dynamic>>(NotAllowedFailure());
+    }
+    if (!period.isValid) {
+      return const Left<Failure, Map<String, dynamic>>(
+        ValidationFailure(field: 'period', messageKey: GrowthStrings.periodTooLong),
+      );
+    }
+    return repo.reportOnline(period, sections: sections, branchId: branchId);
+  }
+}
