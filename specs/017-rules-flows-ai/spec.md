@@ -110,6 +110,28 @@ the requirements, the data model, the contracts and the tasks.
 10. **Backfill on activating a service or diagnosis rule.** A dialog asks "N patients had this in the last [30 / 60 /
     90] days — add them?"; the period is selectable, the count is shown first, and the default answer is **No**.
 
+## Decided (owner, 2026-11-25)
+
+11. **The AI call log (changes the earlier rule "nothing of a conversation's text or Gemini's answer is stored").** So
+    the team can evaluate the AI, every call Synapse makes to Gemini is kept **in full, nothing removed**: the original
+    source data (for rating: the real conversation messages with their ids, direction, kind, text and times, the names
+    that were removed and the clinic's service list), exactly what was sent (system instruction, user text,
+    generation config — never the key) and Gemini's full raw answer or error body, with the model, latency, tokens,
+    HTTP status and outcome. The log is one **generic table for any Gemini use** (`ai_calls`, a `purpose` per use;
+    rating is `conversation_rating`), each call linked to the conversations and clinics it was about. It is server
+    only and read by the Synapse team in the admin console's **AI log** page, where a reviewer grades conversations by
+    hand and the console shows the AI's agreement with them per model. **Retention:** kept at least one year
+    (`retention_until`), and **nothing is deleted automatically**; a later admin "data center" (its own spec) lists
+    rows past retention for a manual hard delete, soft delete or archive to Cloudflare R2 (`deleted_at`,
+    `archived_at`, `archive_ref` exist now for it). A console switch (`ai_settings.log_calls`, on by default) stops
+    keeping new calls. What leaves for Gemini is unchanged (FR-051: still cleaned).
+12. **The clinic's own AI rating switch.** The clinic owner can turn AI rating off for the clinic in Settings ›
+    Temperature ("تقييم المحادثات بالـ AI"). It sits under the platform: a clinic is rated only when Synapse's AI
+    rating is on (`ai_settings.enabled` with a key), the platform switch `ai` (all clinics and the clinic's row of
+    `app_config`) is on, **and** the clinic's switch is on. When Synapse has it off, the app shows the switch off and
+    disabled with "فريق Synapse قافل الخاصية دي". Off: nothing waits for or is sent to the AI from that clinic and Rate
+    now is refused; on again, the last 30 days' conversations are selected again.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sherif builds a flow and tries it on his own number (Priority: P1)
@@ -674,7 +696,9 @@ clinic wrote); press Rate now; see the first Ready with a reason, the second Int
 - **SMS and e-mail** are visible methods marked "not ready yet"; a flow with them and no ready fallback cannot be
   activated.
 - **Gemini** is called with Synapse's key, not the clinic's; on the free tier Google may use the text, which is why
-  names and numbers are removed first (the owner agreed to the free tier, plan §18.2). A paid key is a setting.
+  names and numbers are removed first (the owner agreed to the free tier, plan §18.2). A paid key is a setting. Since
+  decision 11 (2026-11-25) Synapse itself keeps every call in full (the real conversation, what was sent, the answer)
+  for at least a year, server only, for the team's evaluation.
 - **The AI accuracy trial** on real conversations (plan §9.10) is run before ratings change temperatures in a real
   clinic; until it passes, ratings are shown but not joined into the temperature.
 - **Treatment plans and dental mode** are the last station; station 4 here uses only visits, services and

@@ -198,7 +198,8 @@ grade, confidence, concerns and service keys. Ids are short batch-local labels (
 names (from `contacts.full_name`, `members` and `doctors`), e-mail and links are replaced by `[رقم]`, `[اسم]`, `[لينك]`;
 media by `[صورة]`, `[رسالة صوتية]`, `[ملف]`; each message cut to 400 characters; the last 50 messages or the messages
 since the person's last start of conversation; on a re-rating, the previous rating's reason and the new messages
-only. Nothing of the text or of Gemini's answer is stored.
+only. ~~Nothing of the text or of Gemini's answer is stored.~~ Superseded by the owner on 2026-11-25 (R33): what
+leaves is still cleaned this way, but Synapse keeps every call in full in `ai_calls`.
 
 **R25. The service list** (decided by the owner, 2026-11-24). The clinic's catalogue items of kind `service` (names in the clinic's language, at most 60,
 grouped by department), plus `general_checkup` and `unclear`. The result's service is mapped back to `catalog_items.id`.
@@ -233,6 +234,32 @@ stays 0 until then).
   7-day booking rule. The codes stay; the display names become Ready (`hot`), Interested (`warm`), Quiet (`cold`),
   Not interested, Can't reach (`unreachable`), New (`not_yet`); Egyptian جاهز، مهتم، هادي، مش مهتم، مش بنوصله، جديد;
   Gulf and Modern Standard جاهز، مهتم، هادئ، غير مهتم، لا يمكن الوصول إليه، جديد.
+
+**R33. The AI call log and the clinic's switch (owner's decision 2026-11-25, spec decisions 11–12).**
+- *Decision:* one generic server-only table `ai_calls` for every Gemini call (`purpose`; rating =
+  `conversation_rating`; `subject_kind` + `subject_ids` = the conversations, `org_ids` = the clinics, both GIN-indexed
+  for the reviewer's filters), holding `source` (the original data in full: the claimed conversations with their real
+  messages — `ai_claim_batch` now gives each message's id and time after the three values the cleaner reads — the names
+  removed and the services), `request` (the exact body sent; the key is in the `x-goog-api-key` header and is also
+  scrubbed from any error text), `response` (Gemini's whole JSON answer, or the error body), `http_status`, `outcome`
+  (`ok`, `refused` = some results failed R26's checks, `bad_json`, `throttled` = 429, `overloaded` = 503/529,
+  `error`), `latency_ms`, tokens in / out / thinking (`thoughtsTokenCount`), `meta` (rating: label → conversation map,
+  the cleaned lines sent, the parsed results, Rate now, the instruction's SHA-256). `ai-rate` writes one row per
+  generateContent call (each retry and each split half is its own row) through `ai_call_log`, which never raises; the
+  rating never waits on or fails with the log. `ai_call_reviews` keeps a reviewer's grade (and optional service and
+  note) per call and conversation; `ai_agreement` compares it with the AI's grade per model, overall and per grade,
+  with counts, and the service when the reviewer picked one.
+- *Retention:* `retention_until = created_at + 1 year`; no automatic deletion. `deleted_at`, `archived_at`,
+  `archive_ref` are for the future data center (manual hard delete, soft delete, archive to Cloudflare R2).
+- *The clinic's switch:* `engagement_settings.ai_rating` (synced; written through `merge_row` with `tags.manage`,
+  the Temperature screen's permission; last writer wins by field time; audit row `ai_rating_set` once
+  `20270110100100_ai_log_audit` is applied). The devices cannot read `ai_settings`, so the server mirrors "on with a
+  key" on every clinic's row as `engagement_settings.ai_platform_on` (read-only); the app joins it with `app_config`'s
+  `ai` switch. `_ai_rating_on(org)` = `_engine_switch_on(org,'ai')` and the clinic's switch, read by
+  `_engine_ai_due`, `ai_claim_batch` and `engine_rate_now` (with `ai_settings.enabled` checked there as before);
+  `ai_mark` reads the clinic's switch so nothing waits while it is off.
+- *Why generic:* later Gemini uses (reply drafts, summaries) log to the same table with their own `purpose` and
+  `meta`, and the same review and retention tools apply.
 
 ## F. The app
 

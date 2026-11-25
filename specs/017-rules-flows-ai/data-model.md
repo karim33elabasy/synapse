@@ -195,7 +195,31 @@ console.
 ### `ai_settings` (one row; server only, shown in the admin console)
 
 `model`, `key_secret_id` (Vault), `daily_requests`, `daily_conversations`, `per_clinic_share`, `batch_size`,
-`batch_tokens`, `rpm`, `rate_now_daily`, `enabled`, `paused_until` (set on 429).
+`batch_tokens`, `rpm`, `rate_now_daily`, `enabled`, `paused_until` (set on 429), `log_calls` (default true; owner's
+decision 2026-11-25: keep every Gemini call in `ai_calls`).
+
+### `ai_calls` (server only; owner's decision 2026-11-25, research R33)
+
+One row per Gemini call, for any use: `id`, `created_at`, `purpose` (`conversation_rating`, later others),
+`subject_kind` (`conversation`), `subject_ids` uuid[] (GIN), `org_ids` uuid[] (GIN), `model`, `item_count`,
+`source` jsonb (the original data in full: the conversations' real messages with id, direction, kind, text and time;
+the names removed; the services), `request` jsonb (the exact body sent; never the key), `response` jsonb (Gemini's
+whole answer or the error body), `http_status`, `outcome` (`ok`, `refused`, `bad_json`, `throttled`, `overloaded`,
+`error`), `latency_ms`, `tokens_in`, `tokens_out`, `tokens_thinking`, `meta` jsonb (rating: `items` label →
+conversation, `sent` cleaned lines, `results` parsed, `rate_now`, `instruction_sha256`), `retention_until`
+(created_at + 1 year), `deleted_at`, `archived_at`, `archive_ref` (for the future data center). RLS on, no policy,
+revoked from anon and authenticated; read through `ai_calls_list` / `ai_call_get` (platform admins).
+
+### `ai_call_reviews` (server only)
+
+`call_id` → `ai_calls`, `subject_id` (the conversation), `label`, `grade` (`hot`, `warm`, `cold`), `service` (a key of
+the call's list, `general_checkup`, `unclear` or null), `note` (≤ 500), `reviewer_id` (the platform admin),
+`reviewed_at`; unique per call and conversation. Feeds `ai_agreement`.
+
+### `engagement_settings` additions (synced)
+
+`ai_rating` (default true): the clinic's own AI rating switch (`merge_row`, `tags.manage`). `ai_platform_on`
+(read-only, kept by the server): `ai_settings` is on with a key.
 
 ### `price_table` (synced through the `platform` stream)
 
@@ -262,6 +286,7 @@ console.
 | `flow_step_stats` | all | 24 months |
 | `conversation_ratings` | never | 12 months, then monthly counts |
 | `ai_usage` | never | 24 months |
+| `ai_calls`, `ai_call_reviews` | never | at least 12 months (`retention_until`); never deleted automatically — a later data center acts by hand |
 | `message_templates`, `flows`, `flow_versions`, `flow_steps`, `rules`, `flow_tasks` | all (`flow_tasks` 90 days after done) | kept |
 
 ## Sync streams changed

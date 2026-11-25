@@ -1883,6 +1883,44 @@ and platform additions). pgTAP: `supabase/tests/017_engine.test.sql` through `to
 | 2026-11-24 | 017 | US8 (T047–T053): `…100500_engine_ai` written (not applied; dry-run on dev rolled back): rating selection, claim/save/release/usage/pause, Rate now, hand ratings through merge_row, `temperature_of` with intent, computed tags on the server; `ai-rate` and `_shared/ai_batch.ts` written (not deployed), Deno test written (not run); admin AI card; Inbox rating card, reason line, Settings › Temperature weight and minimums, computed tags; pgTAP 017 plan 128 (not run) |
 | 2026-11-24 | 017 | Polish (T054–T057): `…100700_engine_polish` applied to dev (pgTAP 017 128/128, 016 30/30; dry-run on dev twice in one transaction, rolled back): `create_clinic` seeds `engagement_settings` (+ backfill), call task titles fall back to the other language, 24 FK indexes from the performance advisor; advisor findings left on purpose listed under Phase 11; help rule covers the 017 screens outside Automation; glossary, growth-engine plan and backlog updated |
 
+**Slice 017 — AI call log and the clinic's AI switch (owner's decision 2026-11-25; spec decisions 11–12, research
+R33).** This changes 017's earlier rule that nothing of a conversation's text or of Gemini's answer is stored.
+
+- `20270110100000_ai_log.sql` (**applied to dev 2026-11-25**; no drop, delete or truncate). `public.ai_calls`: one row
+  per Gemini call for any use (`purpose`; rating = `conversation_rating`), linked by `subject_ids` (conversations) and
+  `org_ids` (clinics), kept **in full**: `source` (the real messages with ids, direction, kind, text and times, the
+  names removed, the services), `request` (the exact body sent; the key is only in a header), `response` (Gemini's
+  whole answer or the error body), status, outcome, latency, tokens in / out / thinking, `meta`. Retention: at least
+  one year (`retention_until`), **no automatic deletion**; `deleted_at`, `archived_at`, `archive_ref` wait for a later
+  admin data center (manual hard delete, soft delete or archive to Cloudflare R2). `public.ai_call_reviews`: a
+  reviewer's hand grade per call and conversation. Both server only (RLS on, no policy, revoked from anon and
+  authenticated). `ai_settings.log_calls` (default true) switches the writing off. `ai_call_log(jsonb)` (service role;
+  never raises). Platform admins only, through `platform-admin`: `ai_calls_list` (clinic, outcome, purpose, model,
+  UTC days, reviewed or not, paging), `ai_call_get`, `ai_review_set`, `ai_agreement` (per model and all, per grade,
+  service). `platform_ai_set` accepts `log_calls`. The clinic's switch: `engagement_settings.ai_rating` (default true,
+  synced, `merge_row` with `tags.manage`) and `engagement_settings.ai_platform_on` (read-only mirror of
+  `ai_settings.enabled` with a key, kept by triggers on `ai_settings` and on insert). `_ai_clinic_on(org)`,
+  `_ai_rating_on(org)` (= `_engine_switch_on(org,'ai')` and the clinic's switch). Anchor patches (marker `(ai_log)`):
+  `ai_mark` (clinic off → nothing waits), `_engine_ai_due`, `ai_claim_batch` (also: each message carries its id and
+  time), `engine_rate_now` (`ai_off` while off), `merge_row` (`ai_rating`). Turning the clinic's switch off clears its
+  queue; on again re-runs the selection over the last 30 days (2,000 conversations at most).
+- `20270110100100_ai_log_audit.sql` (**to apply after review**: rebuilds `audit_log_action_check` /
+  `audit_log_entity_check` from the live lists, adding `ai_rating_set` / `engagement_settings`, then the audit trigger
+  on `engagement_settings.ai_rating`). Dry-run on dev in a rolled-back transaction: one audit row written. Until it is
+  applied the switch works and writes no audit row.
+- Edge Functions (deployed to dev 2026-11-25, verify_jwt off): `ai-rate` (with `_shared/ai_batch.ts`) writes one
+  `ai_calls` row after every generateContent call, errors included, without waiting on or failing the rating;
+  `platform-admin` (with `_shared/wa_health.ts`, 019's `wa_health` included) gains `ai_calls_list`, `ai_call_get`,
+  `ai_review_set`, `ai_agreement`.
+- Sync: `powersync/sync-config.yaml` adds `ai_rating`, `ai_platform_on` to `engagement_settings` — deploy it after
+  the migration (the columns exist on dev; deploying the sync rules is the owner's step).
+- Admin console: an **AI log** page (filters, the call list, a side panel with each conversation's real messages, the
+  cleaned lines sent and Gemini's result side by side, the reviewer's grade picker, the raw request and answer) and
+  the agreement table per model; the AI card shows the log switch and its settings dialog has "Keep a log of every
+  call".
+- pgTAP: `supabase/tests/017_engine.test.sql` group 4 adds 4.28–4.37 (plan 138); 4.1 now checks the shipped default
+  (dev has the AI on).
+
 ### Slice 018: ad spend, the owner's ad-to-cash report and outcomes sent to Meta (growth engine part 3), Phase 2 foundation
 
 Spec `specs/018-ad-to-cash/`. Spend per ad per day is pulled from Meta by a new Edge Function (`meta-ads`, a later
