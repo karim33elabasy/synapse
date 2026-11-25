@@ -167,7 +167,7 @@ class _SendAgain extends StatelessWidget {
     final String label = InboxStrings.messageSendAgain.tr();
     return AppPressable(
       onPressed: onPressed,
-      radius: AppSizes.r6,
+      radius: AppSizes.rSm,
       semanticLabel: label,
       builder: (BuildContext context, PressState s) => Container(
         padding: const EdgeInsetsDirectional.symmetric(
@@ -176,7 +176,7 @@ class _SendAgain extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: s.hovered ? c.surface : AppColors.transparent,
-          borderRadius: BorderRadius.circular(AppSizes.r6),
+          borderRadius: BorderRadius.circular(AppSizes.rSm),
         ),
         child: Text(
           label,
@@ -274,7 +274,7 @@ class AppMessageBubble extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: BorderRadius.circular(AppSizes.r12),
+              borderRadius: BorderRadius.circular(AppSizes.rLg),
               border: Border.all(color: border),
               boxShadow: ours
                   ? null
@@ -316,7 +316,7 @@ class AppMessageBubble extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: c.surface,
-                            borderRadius: BorderRadius.circular(AppSizes.r8),
+                            borderRadius: BorderRadius.circular(AppSizes.rMd),
                             border: Border.all(color: c.border),
                           ),
                           child: Text(

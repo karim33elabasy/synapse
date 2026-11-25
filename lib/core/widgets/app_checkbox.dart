@@ -51,7 +51,7 @@ class AppCheckbox extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: enabled ? fill : c.surfaceSunken,
-                borderRadius: BorderRadius.circular(AppSizes.r6),
+                borderRadius: BorderRadius.circular(AppSizes.rSm),
                 border: Border.all(color: value ? c.primary : c.borderControl, width: 1.5),
               ),
               child: value ? Icon(AppIcons.check, size: 14, color: c.onPrimary) : null,

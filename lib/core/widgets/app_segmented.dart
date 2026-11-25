@@ -62,7 +62,7 @@ class AppSegmented<T> extends StatelessWidget {
             padding: const EdgeInsets.all(AppSizes.s2),
             decoration: BoxDecoration(
               color: c.surfaceSunken,
-              borderRadius: BorderRadius.circular(AppSizes.r8),
+              borderRadius: BorderRadius.circular(AppSizes.rMd),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -71,7 +71,7 @@ class AppSegmented<T> extends StatelessWidget {
                   AppPressable(
                     key: ValueKey<String>('segment_${s.value}'),
                     onPressed: () => onChanged(s.value),
-                    radius: AppSizes.r6,
+                    radius: AppSizes.rSm,
                     semanticLabel: s.label,
                     builder: (BuildContext context, PressState state) {
                       final bool on = s.value == value;
@@ -82,7 +82,7 @@ class AppSegmented<T> extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: on ? c.surface : AppColors.transparent,
-                          borderRadius: BorderRadius.circular(AppSizes.r6),
+                          borderRadius: BorderRadius.circular(AppSizes.rSm),
                           border: Border.all(color: on ? c.border : AppColors.transparent),
                         ),
                         child: Text(

@@ -18,6 +18,13 @@ final List<UiRule> uiRules = <UiRule>[
   UiRule('left/right inset', RegExp(r'EdgeInsets\.(only\(\s*(left|right)\s*:|fromLTRB\()')),
   UiRule('left/right alignment', RegExp(r'Alignment\.(center|top|bottom)(Left|Right)\b')),
   UiRule('literal text in Text()', RegExp('''\\bText\\(\\s*['"]''')),
+  // Glass and gradients come only from `AppGlass`, the gradient helpers and the components
+  // (specs/020 contracts section 3).
+  UiRule(
+    'blur in a feature',
+    RegExp(r'\b(BackdropFilter\(|BackdropFilter\.grouped\(|ImageFilter\.blur\()'),
+  ),
+  UiRule('gradient in a feature', RegExp(r'\b(Linear|Radial|Sweep)Gradient\(')),
 ];
 
 /// Returns "path:line: rule" for every violation in [source].

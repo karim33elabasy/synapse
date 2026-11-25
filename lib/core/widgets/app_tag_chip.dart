@@ -51,7 +51,7 @@ class AppTagChip extends StatelessWidget {
         top: AppSizes.s4,
         bottom: AppSizes.s4,
       ),
-      decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.r6)),
+      decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.rSm)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -66,7 +66,7 @@ class AppTagChip extends StatelessWidget {
             const SizedBox(width: AppSizes.s2),
             AppPressable(
               onPressed: remove,
-              radius: AppSizes.r6,
+              radius: AppSizes.rSm,
               semanticLabel: '${TagStrings.pickerRemove.tr()}: $label',
               builder: (BuildContext context, PressState s) => Container(
                 width: AppSizes.s16,
@@ -74,7 +74,7 @@ class AppTagChip extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: s.hovered ? c.surface.withValues(alpha: 0.6) : AppColors.transparent,
-                  borderRadius: BorderRadius.circular(AppSizes.r6),
+                  borderRadius: BorderRadius.circular(AppSizes.rSm),
                 ),
                 child: Icon(AppIcons.close, size: AppSizes.chipIcon - 2, color: tc.fg),
               ),
@@ -106,7 +106,7 @@ class AppTagAddChip extends StatelessWidget {
     final String? key = shortcut;
     return AppPressable(
       onPressed: onPressed,
-      radius: AppSizes.r6,
+      radius: AppSizes.rSm,
       semanticLabel: label,
       builder: (BuildContext context, PressState s) => Container(
         padding: const EdgeInsetsDirectional.symmetric(
@@ -115,7 +115,7 @@ class AppTagAddChip extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: s.hovered ? c.surface : c.surfaceSunken,
-          borderRadius: BorderRadius.circular(AppSizes.r6),
+          borderRadius: BorderRadius.circular(AppSizes.rSm),
           border: Border.all(color: c.borderControl),
         ),
         child: Row(
@@ -132,7 +132,7 @@ class AppTagAddChip extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s4),
                 decoration: BoxDecoration(
                   color: c.surface,
-                  borderRadius: BorderRadius.circular(AppSizes.r6 - 1),
+                  borderRadius: BorderRadius.circular(AppSizes.rSm - 1),
                   border: Border.all(color: c.border),
                 ),
                 child: Text(

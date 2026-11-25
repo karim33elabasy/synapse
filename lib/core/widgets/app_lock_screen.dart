@@ -135,7 +135,7 @@ class _LockCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSizes.s32),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.r16),
+        borderRadius: BorderRadius.circular(AppSizes.rXl),
         border: Border.all(color: c.border),
         boxShadow: AppShadows.level2(c),
       ),
@@ -272,7 +272,7 @@ class _Promise extends StatelessWidget {
           height: AppSizes.s40,
           decoration: BoxDecoration(
             color: c.onRailStrong.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(AppSizes.r12),
+            borderRadius: BorderRadius.circular(AppSizes.rLg),
             border: Border.all(color: c.onRailStrong.withValues(alpha: 0.12)),
           ),
           child: Icon(icon, size: AppSizes.iconDesktop, color: c.signal),

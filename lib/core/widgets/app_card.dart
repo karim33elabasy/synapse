@@ -21,7 +21,7 @@ class AppSectionIcon extends StatelessWidget {
       width: AppSizes.s32,
       height: AppSizes.s32,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: t.bg, borderRadius: BorderRadius.circular(AppSizes.r8)),
+      decoration: BoxDecoration(color: t.bg, borderRadius: BorderRadius.circular(AppSizes.rMd)),
       child: Icon(icon, size: AppSizes.iconDesktop, color: t.fg),
     );
   }
@@ -77,7 +77,7 @@ class AppCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.r12),
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
         border: Border.all(color: c.border),
         boxShadow: <BoxShadow>[
           BoxShadow(

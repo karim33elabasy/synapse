@@ -43,7 +43,7 @@ class AppKpiTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surface,
         border: Border.all(color: c.border),
-        borderRadius: BorderRadius.circular(AppSizes.r12),
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
         boxShadow: AppShadows.level1(c),
       ),
       child: Column(
@@ -74,7 +74,7 @@ class AppKpiTile extends StatelessWidget {
                 margin: const EdgeInsetsDirectional.symmetric(vertical: AppSizes.s2 + AppSizes.s2),
                 decoration: BoxDecoration(
                   color: c.surfaceSunken,
-                  borderRadius: BorderRadius.circular(AppSizes.r6),
+                  borderRadius: BorderRadius.circular(AppSizes.rSm),
                 ),
               ),
             )

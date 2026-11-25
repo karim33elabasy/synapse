@@ -231,7 +231,7 @@ class _IconTile extends StatelessWidget {
     alignment: AlignmentDirectional.center,
     decoration: BoxDecoration(
       color: context.colors.primarySoft,
-      borderRadius: BorderRadius.circular(AppSizes.r8),
+      borderRadius: BorderRadius.circular(AppSizes.rMd),
     ),
     child: Icon(AppIcons.coach, size: AppSizes.s16 + AppSizes.s2, color: context.colors.primary),
   );

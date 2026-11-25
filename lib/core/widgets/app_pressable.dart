@@ -25,7 +25,7 @@ class AppPressable extends StatefulWidget {
   const AppPressable({
     required this.builder,
     this.onPressed,
-    this.radius = AppSizes.r8,
+    this.radius = AppSizes.rMd,
     this.focusNode,
     this.autofocus = false,
     this.semanticLabel,

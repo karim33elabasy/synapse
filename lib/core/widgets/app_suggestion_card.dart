@@ -54,7 +54,7 @@ class AppSuggestionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.surface,
         border: Border.all(color: c.border),
-        borderRadius: BorderRadius.circular(AppSizes.r12),
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
         boxShadow: AppShadows.level1(c),
       ),
       child: Row(
@@ -66,7 +66,7 @@ class AppSuggestionCard extends StatelessWidget {
             height: AppSizes.s32 + AppSizes.s4,
             decoration: BoxDecoration(
               color: c.primarySoft,
-              borderRadius: BorderRadius.circular(AppSizes.r8),
+              borderRadius: BorderRadius.circular(AppSizes.rMd),
             ),
             alignment: AlignmentDirectional.center,
             child: Icon(icon, size: AppSizes.s16 + AppSizes.s2, color: c.primary),
@@ -134,7 +134,7 @@ class AppSuggestionCard extends StatelessWidget {
     width: width,
     decoration: BoxDecoration(
       color: c.surfaceSunken,
-      borderRadius: BorderRadius.circular(AppSizes.r6),
+      borderRadius: BorderRadius.circular(AppSizes.rSm),
     ),
   );
 }

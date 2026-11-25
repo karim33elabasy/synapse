@@ -98,7 +98,7 @@ class _AppSearchOverlayState extends State<AppSearchOverlay> {
               child: Container(
                 decoration: BoxDecoration(
                   color: c.surfaceRaised,
-                  borderRadius: BorderRadius.circular(AppSizes.r16),
+                  borderRadius: BorderRadius.circular(AppSizes.rXl),
                   border: Border.all(color: c.border),
                   boxShadow: AppShadows.level3(c),
                 ),
@@ -195,7 +195,7 @@ class _Row extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: selected ? c.primarySoft : AppColors.transparent,
-          borderRadius: BorderRadius.circular(AppSizes.r8),
+          borderRadius: BorderRadius.circular(AppSizes.rMd),
         ),
         child: Row(
           children: <Widget>[

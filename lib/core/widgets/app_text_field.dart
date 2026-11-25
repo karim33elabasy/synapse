@@ -176,7 +176,7 @@ class _AppTextFieldState extends State<AppTextField> {
           padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
           decoration: BoxDecoration(
             color: widget.enabled ? c.surface : c.surfaceSunken,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
             border: Border.all(color: borderColor, width: _node.hasFocus || hasError ? 2 : 1),
           ),
           child: Row(

@@ -55,7 +55,7 @@ class AppStatusChip extends StatelessWidget {
         horizontal: AppSizes.s8,
         vertical: AppSizes.s4,
       ),
-      decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.r6)),
+      decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.rSm)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -101,7 +101,7 @@ class AppChip extends StatelessWidget {
     final AppColors c = context.colors;
     return AppPressable(
       onPressed: onPressed,
-      radius: AppSizes.r6,
+      radius: AppSizes.rSm,
       semanticLabel: label,
       builder: (BuildContext context, PressState s) {
         final Color fg = selected ? c.primary : c.textSecondary;
@@ -112,7 +112,7 @@ class AppChip extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: selected ? c.primarySoft : (s.hovered ? c.surfaceSunken : c.surface),
-            borderRadius: BorderRadius.circular(AppSizes.r6),
+            borderRadius: BorderRadius.circular(AppSizes.rSm),
             border: Border.all(color: selected ? c.primary : c.border),
           ),
           child: Row(

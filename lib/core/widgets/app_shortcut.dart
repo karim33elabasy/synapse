@@ -22,7 +22,7 @@ class AppShortcut extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.r6),
+        borderRadius: BorderRadius.circular(AppSizes.rSm),
         border: Border.all(color: c.border),
       ),
       child: Text(

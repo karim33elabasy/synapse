@@ -163,7 +163,7 @@ class _AppPinFieldState extends State<AppPinField> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: _active ? c.surface : c.surfaceSunken,
-                          borderRadius: BorderRadius.circular(AppSizes.r8),
+                          borderRadius: BorderRadius.circular(AppSizes.rMd),
                           border: Border.all(
                             color: border,
                             width: (_node.hasFocus && i == filled) || hasError ? 2 : 1,

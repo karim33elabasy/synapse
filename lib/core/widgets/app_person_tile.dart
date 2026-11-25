@@ -53,7 +53,7 @@ class AppPersonTile extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: selected ? c.primarySoft : (s.hovered ? c.surfaceSunken : c.surface),
-            borderRadius: BorderRadius.circular(AppSizes.r8),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
             border: Border.all(color: selected ? c.primary : c.border),
           ),
           child: Row(

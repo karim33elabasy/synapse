@@ -261,7 +261,7 @@ class _AppInfoTipState extends State<AppInfoTip> {
                 padding: const EdgeInsets.all(AppSizes.s12),
                 decoration: BoxDecoration(
                   color: c.surface,
-                  borderRadius: BorderRadius.circular(AppSizes.r12),
+                  borderRadius: BorderRadius.circular(AppSizes.rLg),
                   border: Border.all(color: c.border),
                   boxShadow: AppShadows.level2(c),
                 ),

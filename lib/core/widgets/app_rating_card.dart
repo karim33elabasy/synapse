@@ -63,7 +63,7 @@ class AppRatingCard extends StatelessWidget {
       padding: const EdgeInsets.all(AppSizes.s16),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(AppSizes.r12),
+        borderRadius: BorderRadius.circular(AppSizes.rLg),
         border: Border.all(color: c.border),
       ),
       child: Column(

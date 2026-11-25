@@ -129,7 +129,7 @@ class AppButton extends StatelessWidget {
           padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
           decoration: BoxDecoration(
             color: tones.bg,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
             border: Border.all(color: tones.border),
           ),
           child: Row(

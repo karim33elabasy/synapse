@@ -105,7 +105,7 @@ class AppWindowChip extends StatelessWidget {
           horizontal: AppSizes.s8 + AppSizes.s2,
           vertical: AppSizes.s4 + 1,
         ),
-        decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.r6)),
+        decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.rSm)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[

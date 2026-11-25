@@ -38,7 +38,7 @@ class AppIconButton extends StatelessWidget {
               color: isActive
                   ? c.primarySoft
                   : (s.hovered || s.pressed ? c.surfaceSunken : AppColors.transparent),
-              borderRadius: BorderRadius.circular(AppSizes.r8),
+              borderRadius: BorderRadius.circular(AppSizes.rMd),
             ),
             child: Icon(
               icon,

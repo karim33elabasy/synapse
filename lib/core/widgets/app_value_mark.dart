@@ -35,7 +35,7 @@ class AppValueMark extends StatelessWidget {
           horizontal: AppSizes.s4 + AppSizes.s2,
           vertical: AppSizes.s2,
         ),
-        decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.r12)),
+        decoration: BoxDecoration(color: tc.bg, borderRadius: BorderRadius.circular(AppSizes.rLg)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: AppSizes.s4,

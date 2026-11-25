@@ -127,7 +127,7 @@ class AppStepCard extends StatelessWidget {
     final String numberLabel = AutomationStrings.stepNumber.tr(args: <String>['$number']);
     return AppPressable(
       onPressed: onPressed,
-      radius: AppSizes.r8,
+      radius: AppSizes.rMd,
       semanticLabel: <String>[
         numberLabel,
         kind.word,
@@ -144,11 +144,11 @@ class AppStepCard extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
             border: Border.all(color: selected ? c.primary : c.border, width: selected ? 2 : 1),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppSizes.r8),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
             child: Container(
               decoration: edge == null
                   ? null
@@ -186,7 +186,7 @@ class AppStepCard extends StatelessWidget {
                     alignment: AlignmentDirectional.center,
                     decoration: BoxDecoration(
                       color: iconBg,
-                      borderRadius: BorderRadius.circular(AppSizes.r8),
+                      borderRadius: BorderRadius.circular(AppSizes.rMd),
                     ),
                     child: Icon(kind.icon, size: AppSizes.s16, color: iconFg),
                   ),

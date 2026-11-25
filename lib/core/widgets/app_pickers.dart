@@ -211,7 +211,7 @@ Future<int?> showAppTimePicker(BuildContext context, {int? initial, int step = 1
                     for (int m = from; m < to; m += step)
                       AppPressable(
                         key: ValueKey<String>('time_$m'),
-                        radius: AppSizes.r6,
+                        radius: AppSizes.rSm,
                         onPressed: () => Navigator.of(dialog).pop(m),
                         builder: (BuildContext _, PressState s) => Container(
                           width: 76,
@@ -221,7 +221,7 @@ Future<int?> showAppTimePicker(BuildContext context, {int? initial, int step = 1
                             color: m == initial
                                 ? c.primary
                                 : (s.hovered ? c.surfaceSunken : c.surface),
-                            borderRadius: BorderRadius.circular(AppSizes.r6),
+                            borderRadius: BorderRadius.circular(AppSizes.rSm),
                             border: Border.all(color: m == initial ? c.primary : c.border),
                           ),
                           child: Text(

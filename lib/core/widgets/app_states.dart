@@ -70,7 +70,7 @@ class _AppSkeletonState extends State<AppSkeleton> with SingleTickerProviderStat
         height: 12,
         decoration: BoxDecoration(
           color: c.surfaceSunken,
-          borderRadius: BorderRadius.circular(AppSizes.r6),
+          borderRadius: BorderRadius.circular(AppSizes.rSm),
         ),
       ),
     );
@@ -121,7 +121,7 @@ class AppBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppSizes.s12),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppSizes.r8)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppSizes.rMd)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

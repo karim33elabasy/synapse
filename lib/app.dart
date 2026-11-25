@@ -87,26 +87,30 @@ class _SynapseAppState extends State<SynapseApp> {
         return MediaQuery(
           data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: maxSystemTextScale)),
           // Effects level and reduce motion of this PC, read through `AppEffects.of(context)`.
-          child: EffectsScope(
-            // The whole interface, lock screen, dialogs and menus included, at this PC's display
-            // size (Settings › This PC).
-            child: AppZoomScope(
-              chosen: context.watch<DisplaySizeCubit>().state,
-              onChanged: context.read<DisplaySizeCubit>().setSize,
-              child: DensityScope(
-                child: widget.lockEnabled
-                    ? LockLayer(
-                        navigatorContext: () => _router.routerDelegate.navigatorKey.currentContext,
-                        backButtonDispatcher: _router.backButtonDispatcher,
-                        registration: getIt.isRegistered<RegistrationGate>()
-                            ? getIt<RegistrationGate>()
-                            : null,
-                        onPersonPicked: getIt.isRegistered<MemberLanguage>()
-                            ? (String id) => getIt<MemberLanguage>().follow(id)
-                            : null,
-                        child: child ?? const SizedBox.shrink(),
-                      )
-                    : (child ?? const SizedBox.shrink()),
+          // One shared backdrop read for every blurred floating layer (`AppGlass`, specs/020 R4).
+          child: BackdropGroup(
+            child: EffectsScope(
+              // The whole interface, lock screen, dialogs and menus included, at this PC's display
+              // size (Settings › This PC).
+              child: AppZoomScope(
+                chosen: context.watch<DisplaySizeCubit>().state,
+                onChanged: context.read<DisplaySizeCubit>().setSize,
+                child: DensityScope(
+                  child: widget.lockEnabled
+                      ? LockLayer(
+                          navigatorContext: () =>
+                              _router.routerDelegate.navigatorKey.currentContext,
+                          backButtonDispatcher: _router.backButtonDispatcher,
+                          registration: getIt.isRegistered<RegistrationGate>()
+                              ? getIt<RegistrationGate>()
+                              : null,
+                          onPersonPicked: getIt.isRegistered<MemberLanguage>()
+                              ? (String id) => getIt<MemberLanguage>().follow(id)
+                              : null,
+                          child: child ?? const SizedBox.shrink(),
+                        )
+                      : (child ?? const SizedBox.shrink()),
+                ),
               ),
             ),
           ),

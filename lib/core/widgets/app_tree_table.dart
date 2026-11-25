@@ -346,7 +346,7 @@ class _AppTreeTableState extends State<AppTreeTable> {
                     width: AppSizes.s24,
                     child: parent
                         ? InkWell(
-                            borderRadius: BorderRadius.circular(AppSizes.r6),
+                            borderRadius: BorderRadius.circular(AppSizes.rSm),
                             onTap: () => _toggle(r.id),
                             child: ExcludeSemantics(
                               child: Icon(

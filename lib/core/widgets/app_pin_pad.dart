@@ -115,7 +115,7 @@ class _Key extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
             border: Border.all(color: emphasized ? bg : c.borderControl),
           ),
           child: DefaultTextStyle(

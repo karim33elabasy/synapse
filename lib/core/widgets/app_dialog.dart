@@ -67,7 +67,7 @@ class AppDialog extends StatelessWidget {
               padding: const EdgeInsets.all(AppSizes.s24),
               decoration: BoxDecoration(
                 color: c.surfaceRaised,
-                borderRadius: BorderRadius.circular(AppSizes.r16),
+                borderRadius: BorderRadius.circular(AppSizes.rXl),
                 border: Border.all(color: c.border),
                 boxShadow: AppShadows.level3(c),
               ),

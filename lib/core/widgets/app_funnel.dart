@@ -106,7 +106,7 @@ class _RowState extends State<_Row> {
               vertical: AppSizes.s4,
             ),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppSizes.r6),
+              borderRadius: BorderRadius.circular(AppSizes.rSm),
               border: Border.all(
                 color: _focused ? c.primary : c.surface.withValues(alpha: 0),
                 width: 2,
@@ -121,7 +121,7 @@ class _RowState extends State<_Row> {
                 ),
                 Expanded(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppSizes.r6),
+                    borderRadius: BorderRadius.circular(AppSizes.rSm),
                     child: Container(
                       height: AppSizes.s20,
                       color: c.surfaceSunken,

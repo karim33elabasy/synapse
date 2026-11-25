@@ -103,7 +103,7 @@ class AppSelect<T> extends StatelessWidget {
           padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
           decoration: BoxDecoration(
             color: c.surface,
-            borderRadius: BorderRadius.circular(AppSizes.r8),
+            borderRadius: BorderRadius.circular(AppSizes.rMd),
             border: Border.all(color: s.focused ? c.primary : c.borderControl),
           ),
           child: Row(
