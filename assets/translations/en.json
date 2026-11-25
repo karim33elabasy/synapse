@@ -7560,7 +7560,9 @@
       "to_help": "The last day of the period, included.",
       "last_month": "Last month",
       "this_month": "This month",
-      "last_3_months": "Last 3 months"
+      "last_3_months": "Last 3 months",
+      "custom": "Other dates",
+      "invalid": "The first day must be on or before the last, and the period at most 400 days."
     },
     "who": {
       "label": "Who is counted",
@@ -7653,7 +7655,11 @@
       "title": "People of {}",
       "stage": "Stage",
       "first_touch": "First ad",
-      "empty": "No new people from this ad in this period."
+      "empty": "No new people from this ad in this period.",
+      "returning": "Returning via ad",
+      "more": "Show 50 more",
+      "count": "{} people",
+      "open_profile": "Open the profile"
     },
     "stage": {
       "lead": "Lead",
@@ -7663,7 +7669,8 @@
     },
     "empty": {
       "not_connected": "Ads are not connected yet",
-      "not_connected_body": "The Synapse team connects the clinic's ad account. Then each ad shows what it cost and what it brought."
+      "not_connected_body": "The Synapse team connects the clinic's ad account. Then each ad shows what it cost and what it brought.",
+      "period": "No ads and no new people in this period."
     },
     "banner": {
       "old": "Spend not updated since {}. The Synapse team has been told.",
@@ -7715,6 +7722,14 @@
       "help": "Only people whose first message came from a Meta ad are counted. Nothing is sent for people marked “do not message” or who asked to stop. Turning it off stops new outcomes at once.",
       "turned_off": "Sending outcomes to Meta is off. Saved on this PC; it reaches the server when the internet is back."
     },
-    "test_mode": "Test mode (Synapse team): outcomes go to Meta's test page only"
+    "test_mode": "Test mode (Synapse team): outcomes go to Meta's test page only",
+    "totals": "All ads",
+    "buckets": {
+      "title": "New people outside the connected ads",
+      "help": "Counted with their bookings, visits and money, but with no cost: these did not come from a connected ad. They are never in the totals above."
+    },
+    "failed": "The report could not be worked out on this PC.",
+    "retry": "Try again",
+    "reports_entry_hint": "Per ad: what it cost and what the people it brought paid. Only the owner sees it."
   }
 }

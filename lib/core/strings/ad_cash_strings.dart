@@ -132,4 +132,17 @@ abstract class AdCashStrings {
   static const String sendOutcomesHelp = 'adcash.send_outcomes.help';
   static const String sendOutcomesOff = 'adcash.send_outcomes.turned_off';
   static const String settingsState = 'adcash.settings.state';
+  static const String periodCustom = 'adcash.period.custom';
+  static const String periodInvalid = 'adcash.period.invalid';
+  static const String totals = 'adcash.totals';
+  static const String bucketsTitle = 'adcash.buckets.title';
+  static const String bucketsHelp = 'adcash.buckets.help';
+  static const String failed = 'adcash.failed';
+  static const String retry = 'adcash.retry';
+  static const String peopleReturning = 'adcash.people.returning';
+  static const String peopleMore = 'adcash.people.more';
+  static const String peopleCount = 'adcash.people.count';
+  static const String peopleOpenProfile = 'adcash.people.open_profile';
+  static const String noSpendYet = 'adcash.empty.period';
+  static const String reportsEntryHint = 'adcash.reports_entry_hint';
 }

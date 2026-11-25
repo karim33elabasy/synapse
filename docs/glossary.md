@@ -6357,3 +6357,16 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `adcash.send_outcomes.help` | بيتحسب بس الناس اللي أول رسالة ليهم جت من إعلان ميتا. مفيش حاجة بتتبعت عن اللي عليهم «ما تبعتلوش» أو اللي طلبوا يوقفوا. لما يتقفل، النتايج الجديدة بتقف على طول. | Only people whose first message came from a Meta ad are counted. Nothing is sent for people marked “do not message” or who asked to stop. Turning it off stops new outcomes at once. |
 | `adcash.send_outcomes.turned_off` | إرسال النتايج لميتا اتقفل. اتحفظ على الجهاز ده وهيوصل للسيرفر لما النت يرجع. | Sending outcomes to Meta is off. Saved on this PC; it reaches the server when the internet is back. |
 | `adcash.settings.state` | الحالة | State |
+| `adcash.period.custom` | تواريخ تانية | Other dates |
+| `adcash.period.invalid` | أول يوم لازم يكون قبل آخر يوم أو هو نفسه، والمدة 400 يوم بالكتير. | The first day must be on or before the last, and the period at most 400 days. |
+| `adcash.totals` | كل الإعلانات | All ads |
+| `adcash.buckets.title` | ناس جديدة من بره الإعلانات المربوطة | New people outside the connected ads |
+| `adcash.buckets.help` | بنعد حجوزاتهم وزياراتهم وفلوسهم من غير تكلفة: دول مجوش من إعلان مربوط، وعمرهم ما بيدخلوا في الإجمالي اللي فوق. | Counted with their bookings, visits and money, but with no cost: these did not come from a connected ad. They are never in the totals above. |
+| `adcash.failed` | مقدرناش نطلع التقرير على الجهاز ده. | The report could not be worked out on this PC. |
+| `adcash.retry` | جرّب تاني | Try again |
+| `adcash.people.returning` | راجع من إعلان | Returning via ad |
+| `adcash.people.more` | اعرض 50 كمان | Show 50 more |
+| `adcash.people.count` | {} شخص | {} people |
+| `adcash.people.open_profile` | افتح الملف | Open the profile |
+| `adcash.empty.period` | مفيش إعلانات ولا ناس جديدة في المدة دي. | No ads and no new people in this period. |
+| `adcash.reports_entry_hint` | لكل إعلان: كلّف كام والناس اللي جابهم دفعوا كام. صاحب العيادة بس اللي بيشوفه. | Per ad: what it cost and what the people it brought paid. Only the owner sees it. |
