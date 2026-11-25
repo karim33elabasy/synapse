@@ -180,15 +180,25 @@ class GrowthRepoImpl with RepoExecutor implements GrowthRepo {
     final GrowthClinic c = await local.clinic();
     final GrowthSettings s = await local.settings();
     final DateTime today = local.today(c.zone);
-    final EarnedSummary current = await _period(period, branchId, c, s, today);
     final DateTime? start = s.startDate;
     if (start == null) {
-      return EarnedCard(period: current, preparedAt: s.monthsPreparedAt);
+      return EarnedCard(
+        period: await _period(period, branchId, c, s, today),
+        preparedAt: s.monthsPreparedAt,
+      );
     }
     final (List<EarnedMonth> months, DateTime? pcFrom) = await _sinceStartPieces(s, today);
+    // The period and since the start are worked out side by side (PowerSync reads on its pool); Future.wait passes
+    // the first error on as it is (offline stays "needs the internet").
+    final List<EarnedSummary?> both = await Future.wait<EarnedSummary?>(<Future<EarnedSummary?>>[
+      _period(period, branchId, c, s, today),
+      if (pcFrom != null) _pc(GrowthPeriod(from: pcFrom, to: today), c, s, today),
+    ]);
+    final EarnedSummary current = both[0]!;
+    final EarnedSummary? mine = pcFrom == null ? null : both[1];
     final List<EarnedSummary> pieces = <EarnedSummary>[
       for (final EarnedMonth m in months) m.summary,
-      if (pcFrom != null) await _pc(GrowthPeriod(from: pcFrom, to: today), c, s, today),
+      ?mine,
     ];
     return EarnedCard(
       period: current,

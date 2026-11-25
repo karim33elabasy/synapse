@@ -192,6 +192,8 @@ class LocalDashboardDatasource {
       _args(p, zone, now, branchId),
     )) {
       final List<String>? lost = _text(r['lost'])?.split('|');
+      final DateTime? lostAt = lost == null || lost.length < 2 ? null : _at(lost[1]);
+      final DateTime? lastBooked = _jd(r['last_booked_j']);
       out.add(
         FunnelFact(
           lead: _lead(r),
@@ -201,8 +203,8 @@ class LocalDashboardDatasource {
           arrived: _bool(r['arrived']),
           paidNetMinor: _int(r['paid']),
           lostCode: lost?.first,
-          lostAt: lost == null || lost.length < 2 ? null : _at(lost[1]),
-          bookedAfterLost: _bool(r['booked_after_lost']),
+          lostAt: lostAt,
+          bookedAfterLost: lostAt != null && lastBooked != null && !lastBooked.isBefore(lostAt),
           stopped: _bool(r['stopped']),
           cantReach: _bool(r['cant_reach']),
           lastActivity: _jd(r['last_j']),

@@ -17,12 +17,12 @@ abstract final class FunnelSql {
       'AND julianday(q.arrived_at) >= julianday(ld.at)) AS arrived, '
       '(SELECT COALESCE(SUM(p.amount_minor), 0) FROM ${Tables.payments} p WHERE p.contact_id = ld.cid '
       "AND p.kind IN ('payment', 'deposit', 'refund') AND julianday(p.paid_at) >= julianday(ld.at)) AS paid, "
+      // The person's latest lost journey (by person, never by stage: there may be thousands of lost journeys).
       "(SELECT COALESCE(o.lost_reason_code, 'other_written') || '|' || COALESCE(o.stage_at, '') "
-      "FROM ${Tables.opportunities} o WHERE o.contact_id = ld.cid AND o.deleted_at IS NULL AND o.stage = 'lost' "
-      'ORDER BY julianday(o.stage_at) DESC, o.id LIMIT 1) AS lost, '
-      'EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.contact_id = ld.cid AND a.deleted_at IS NULL '
-      'AND julianday(a.created_at) >= (SELECT MAX(julianday(o.stage_at)) FROM ${Tables.opportunities} o '
-      "WHERE o.contact_id = ld.cid AND o.deleted_at IS NULL AND o.stage = 'lost')) AS booked_after_lost, "
+      'FROM ${Tables.opportunities} o WHERE o.contact_id = ld.cid AND o.deleted_at IS NULL '
+      "AND o.stage || '' = 'lost' ORDER BY julianday(o.stage_at) DESC, o.id LIMIT 1) AS lost, "
+      '(SELECT MAX(julianday(a.created_at)) FROM ${Tables.appointments} a WHERE a.contact_id = ld.cid '
+      'AND a.deleted_at IS NULL) AS last_booked_j, '
       "(c.temperature = 'not_interested' OR EXISTS (SELECT 1 FROM ${Tables.channelIdentities} ci "
       'WHERE ci.contact_id = ld.cid AND ci.deleted_at IS NULL '
       "AND ci.permission_source IN ('stop', 'not_interested'))) AS stopped, "

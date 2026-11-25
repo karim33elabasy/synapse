@@ -107,8 +107,12 @@ class DashboardAssembler {
           (_) => null,
           (AdReport r) => r.account,
         );
-    final AdFigures? a = await of(p);
-    final AdFigures? b = await of(prev);
+    final List<AdFigures?> ab = await Future.wait<AdFigures?>(<Future<AdFigures?>>[
+      of(p),
+      of(prev),
+    ]);
+    final AdFigures? a = ab[0];
+    final AdFigures? b = ab[1];
     return (
       TileValue(current: a?.spendClinicMinor, previous: b?.spendClinicMinor),
       TileValue(current: a?.roasX1000, previous: b?.roasX1000),
@@ -124,8 +128,31 @@ class DashboardAssembler {
     final DateTime now = growth.clock.now().toUtc();
     final DateTime today = growth.today(c.zone);
     final GrowthPeriod prev = period.previous();
-    PeriodFigures a = await _figures(period, c, today, now, branchId);
-    PeriodFigures b = await _figures(prev, c, today, now, branchId);
+    // The independent pieces are read side by side (PowerSync reads on its pool); Future.wait passes the first
+    // error on as it is.
+    final List<Object?> got = await Future.wait<Object?>(<Future<Object?>>[
+      _figures(period, c, today, now, branchId),
+      _figures(prev, c, today, now, branchId),
+      if (money)
+        _ads(period, prev)
+      else
+        Future<Object?>.value((const TileValue(), const TileValue())),
+      _reportSum(const IncomeSpec(), 'income', period.from, period.to, branchId),
+      _reportSum(const IncomeSpec(), 'income', prev.from, prev.to, branchId),
+      _reportSum(const DebtsSpec(), 'owed', today, today, branchId),
+      local.waiting(now, branchId: branchId),
+      local.planned(branchId: branchId),
+      local.whatsApp(),
+    ]);
+    PeriodFigures a = got[0]! as PeriodFigures;
+    PeriodFigures b = got[1]! as PeriodFigures;
+    final (TileValue spend, TileValue roas) = got[2]! as (TileValue, TileValue);
+    final int? revenue = got[3] as int?;
+    final int? revenueBefore = got[4] as int?;
+    final int? debts = got[5] as int?;
+    final (int waiting, int late) = got[6]! as (int, int);
+    final (int planned, int withoutItem) = got[7]! as (int, int);
+    final WhatsAppHealth? whatsApp = got[8] as WhatsAppHealth?;
     int? lateBefore = b.lateSharePermille;
     // What the PC does not hold (runs beyond 80 days, messages beyond 30) comes from the server (R6).
     if (a.recallNotBooked == null ||
@@ -161,11 +188,6 @@ class DashboardAssembler {
         // Offline or refused: those tiles keep their dash ("this period needs the internet").
       }
     }
-    final (int waiting, int late) = await local.waiting(now, branchId: branchId);
-    final (int planned, int withoutItem) = await local.planned(branchId: branchId);
-    final (TileValue spend, TileValue roas) = money
-        ? await _ads(period, prev)
-        : (const TileValue(), const TileValue());
     TileValue tile(int? x, int? y) => x == null
         ? const TileValue.dash(TileDash.needsInternet)
         : TileValue(current: x, previous: y);
@@ -179,13 +201,10 @@ class DashboardAssembler {
       arrivals: TileValue(current: a.arrivals, previous: b.arrivals),
       arrivalsNew: a.arrivalsNew,
       arrivalsExisting: a.arrivals - a.arrivalsNew,
-      revenueMinor: tile(
-        await _reportSum(const IncomeSpec(), 'income', period.from, period.to, branchId),
-        await _reportSum(const IncomeSpec(), 'income', prev.from, prev.to, branchId),
-      ),
+      revenueMinor: tile(revenue, revenueBefore),
       spendMinor: money ? spend : null,
       roasX1000: money ? roas : null,
-      debtsMinor: await _reportSum(const DebtsSpec(), 'owed', today, today, branchId),
+      debtsMinor: debts,
       plannedMinor: planned,
       plannedWithoutItem: withoutItem,
       recallNotBooked: tile(a.recallNotBooked, b.recallNotBooked),
@@ -195,7 +214,7 @@ class DashboardAssembler {
           ? const TileValue.dash(TileDash.needsInternet)
           : TileValue(current: a.lateSharePermille, previous: lateBefore),
       medianReplyMinutes: a.medianReplyMinutes,
-      whatsApp: await local.whatsApp(),
+      whatsApp: whatsApp,
       branchChosen: branchId != null,
       leadIds: a.leadIds,
       recallIds: a.recallIds,

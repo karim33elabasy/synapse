@@ -61,8 +61,8 @@ abstract final class DashboardSql {
       'AND julianday(x.arrived_at) < q1.jf)) AS existing '
       'FROM q1 LEFT JOIN ${Tables.contacts} c ON c.id = q1.cid';
 
-  /// Bring-back and next-treatment runs entered before the period's end with their person's first booking at or
-  /// after the entry (the rules decide which count).
+  /// Reached, real bring-back and next-treatment runs entered before the period's end and not ended before it
+  /// began, with their person's first booking at or after the entry (the rules decide which count).
   static String recallRuns({required bool branch}) =>
       'SELECT r.contact_id AS cid, r.entered_at AS entered_at, r.ended_at AS ended_at, r.status AS status, '
       "COALESCE(r.report_group, 'care') AS report_group, r.reached_at IS NOT NULL AS reached, "
@@ -71,6 +71,8 @@ abstract final class DashboardSql {
       'AND julianday(a.created_at) >= julianday(r.entered_at) ORDER BY julianday(a.created_at) LIMIT 1) AS booked_at '
       'FROM ${Tables.flowRuns} r JOIN ${Tables.contacts} c ON c.id = r.contact_id '
       "WHERE r.report_group IN ('bring_back', 'next_treatment') AND julianday(r.entered_at) < julianday(?2) "
+      'AND r.reached_at IS NOT NULL AND COALESCE(r.is_test, 0) = 0 '
+      'AND (r.ended_at IS NULL OR julianday(r.ended_at) >= julianday(?1)) '
       'AND $_live${_br(branch, 'c.first_branch_id')}';
 
   /// Per conversation, its first inbound message of the period, the first reply after it and the reply limit.
