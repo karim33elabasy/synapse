@@ -6374,3 +6374,5 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `adcash.people.open_profile` | افتح الملف | Open the profile |
 | `adcash.empty.period` | مفيش إعلانات ولا ناس جديدة في المدة دي. | No ads and no new people in this period. |
 | `adcash.reports_entry_hint` | لكل إعلان: كلّف كام والناس اللي جابهم دفعوا كام. صاحب العيادة بس اللي بيشوفه. | Per ad: what it cost and what the people it brought paid. Only the owner sees it. |
+| `permissions.reports.growth.title` | تقارير النمو | Growth reports |
+| `permissions.reports.growth.hint` | داشبورد النمو والقمع والـ flows من غير فلوس (لا صرف إعلانات ولا «Synapse كسّبك»). صلاحية الرسايل والأتمتة بتتفعّل معاها لأن الشاشات دي بتقرا بياناتهم. | The Growth dashboard, funnel and flows, without money (no ad spend, no "Synapse earned you"). The Inbox and Automation permissions are turned on with it: these screens read their rows. |

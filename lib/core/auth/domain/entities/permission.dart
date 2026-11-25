@@ -40,6 +40,11 @@ enum Permission {
   /// switch. Only the owner and the Synapse team hold it; no custom role may (the server refuses it).
   reportsMoneyAds('reports.money_ads'),
 
+  /// The Growth section without money (specs/019): dashboard, funnel, flows and messages, alerts and suggestions of
+  /// its audience. Any role may hold it, but only with inbox.view and automation.view (its screens read their rows;
+  /// the server refuses it otherwise with `growth_needs_inbox_automation`).
+  reportsGrowth('reports.growth'),
+
   /// The inbox (specs/016): see conversations, reply to them, and manage tags.
   inboxView('inbox.view'),
   inboxReply('inbox.reply'),

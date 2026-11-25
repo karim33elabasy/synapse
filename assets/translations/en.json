@@ -3540,6 +3540,10 @@
       "money_ads": {
         "title": "See ad spend and its money",
         "hint": "Open \"From ad to cash\": what each ad cost and what its people paid. Settings › Ads: send outcomes to Meta."
+      },
+      "growth": {
+        "title": "Growth reports",
+        "hint": "The Growth dashboard, funnel and flows, without money (no ad spend, no \"Synapse earned you\"). The Inbox and Automation permissions are turned on with it: these screens read their rows."
       }
     },
     "inbox": {

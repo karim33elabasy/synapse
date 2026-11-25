@@ -144,6 +144,13 @@ abstract final class PermissionCatalogue {
       isSensitive: true,
       isOwnerOnly: true,
     ),
+    // Specs/019: needs the Inbox and Automation permissions (decision 17); the role editor turns them on with it.
+    PermissionDef(
+      'reports.growth',
+      PermissionGroup.reports,
+      requires: <String>['inbox.view', 'automation.view'],
+      isSensitive: true,
+    ),
     PermissionDef('inbox.view', PermissionGroup.messages),
     PermissionDef('inbox.reply', PermissionGroup.messages, requires: <String>['inbox.view']),
     PermissionDef(

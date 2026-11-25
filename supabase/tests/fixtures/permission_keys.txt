@@ -30,6 +30,7 @@ expenses.manage
 doctors.pay
 reports.view
 reports.money_ads
+reports.growth
 inbox.view
 inbox.reply
 tags.manage

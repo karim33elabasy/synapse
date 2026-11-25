@@ -96,6 +96,25 @@ void main() {
     expect(repo.saved, isNull);
   });
 
+  test('reports.growth turns on the Inbox and Automation views and says so (specs/019 R13)', () {
+    cubit.toggle('reports.growth', on: true);
+    expect(
+      cubit.state.permissions,
+      containsAll(<String>['reports.growth', 'inbox.view', 'automation.view']),
+    );
+    expect(cubit.state.alsoOn, containsAll(<String>['inbox.view', 'automation.view']));
+  });
+
+  test('turning off the Inbox or Automation view turns reports.growth off', () {
+    cubit.toggle('reports.growth', on: true);
+    cubit.toggle('automation.view', on: false);
+    expect(cubit.state.permissions.contains('reports.growth'), isFalse);
+    expect(cubit.state.alsoOff, contains('reports.growth'));
+    cubit.toggle('reports.growth', on: true);
+    cubit.toggle('inbox.view', on: false);
+    expect(cubit.state.permissions.contains('reports.growth'), isFalse);
+  });
+
   test('reports.money_ads cannot be turned on and is never sent (specs/018 R25)', () async {
     cubit.toggle('reports.money_ads', on: true);
     expect(cubit.state.permissions.contains('reports.money_ads'), isFalse);
