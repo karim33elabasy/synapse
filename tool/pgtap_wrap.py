@@ -2,8 +2,14 @@
 # Wraps a pgTAP test file so it can run through the Supabase MCP execute_sql call:
 # the whole run is one transaction that ends with an exception carrying the TAP output,
 # so nothing is kept. Usage: python3 tool/pgtap_wrap.py supabase/tests/<name>.test.sql > /tmp/run.sql
+# A line `--@include <file> org=<sql expression>` is replaced by that file (a psql script such as a seed), with its
+# psql variable :'org' replaced by the expression as text (specs/018 group 1 loads the ad sample's people).
 import re,sys
 src=open(sys.argv[1],encoding='utf-8').read()
+def _include(m):
+    body=open(m.group(1),encoding='utf-8').read()
+    return body.replace(":'org'",'('+m.group(2)+')::text')
+src=re.sub(r'^--@include (\S+) org=(.+)$',_include,src,flags=re.M)
 src=re.sub(r'^begin;\s*','',src,flags=re.M)
 src=re.sub(r'^rollback;\s*','',src,flags=re.M)
 pat=re.compile(r'^select (?:\* from )?(plan|ok|is|isnt|is_empty|isnt_empty|throws_ok|lives_ok|results_eq|cmp_ok|finish|pass|fail|skip)\(',re.M)

@@ -1,13 +1,16 @@
--- specs/018 server contract, tests (few, by the owner's instruction): 1 attribution (T026, needs M5 ads_report and
--- the sample seed), 2 spend saves (T021, against M2 20261230100100_ads_connect and M3 20261230100200_ads_pull),
--- 3 outcomes (T034, needs M6), 4 visibility and isolation (against M1 20261230100000_ads_tables). Groups 1 and 3 are
--- added by their tasks; the plan grows with them.
+-- specs/018 server contract, tests (few, by the owner's instruction): 1 attribution (T026, against M5
+-- 20261230100400_ads_report and the sample seed; run through tool/pgtap_wrap.py, which loads the seed), 2 spend
+-- saves (T021, against M2 20261230100100_ads_connect and M3 20261230100200_ads_pull), 3 outcomes (T034, needs
+-- M6), 4 visibility and isolation (against M1 20261230100000_ads_tables). Group 3 is added by its task; the plan
+-- grows with it.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). Phone numbers are fake.
 begin;
-select plan(36);
+select plan(53);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
+create temp table fx_j (k text primary key, j jsonb);
+grant all on fx_j to public;
 create function pg_temp.v(p_k text) returns uuid language sql as $$ select v from fx where k = p_k $$;
 grant execute on function pg_temp.v(text) to public;
 create function pg_temp.org() returns uuid language sql as $$ select pg_temp.v('orgA') $$;
@@ -204,6 +207,103 @@ select public.ads_pull_end(pg_temp.v('run5'), 'failed', 'network');
 select is(public.ads_pull_now_allowed(pg_temp.v('orgB')) || ' / ' || pg_temp.spend_b()
           || ' / ' || coalesce((select count(*) from public.ads_pull_targets(pg_temp.v('orgB')))::text, '0'),
   '0 / 1344550 / 0', '2.12 four Pull now an hour; a throttled or failed run writes nothing and waits an hour');
+
+-- (1) Attribution (T026): clinic B with the sample's base month saved again and the people of
+-- supabase/seed/ad_sample/sample_people.sql (loaded by tool/pgtap_wrap.py's include line below), against
+-- specs/018-ad-to-cash/fixtures/expected_report.json for October 2026. ads_report is read as clinic B's owner.
+select public.ads_set_variant(pg_temp.v('orgB'), 'base');
+update public.organizations set currency = 'EGP' where id = pg_temp.v('orgB');
+insert into fx select 'run6', public.ads_pull_start(pg_temp.v('accB'), 'gap', date '2026-10-01', date '2026-10-31');
+select public.ads_pull_save(pg_temp.v('run6'), pg_temp.sample('base', 1, 31), '{120000000000106}', 3);
+--@include supabase/seed/ad_sample/sample_people.sql org=pg_temp.v('orgB')
+create function pg_temp.fig(r jsonb) returns text language sql as $$
+  select concat_ws(',', r ->> 'spend_minor', r ->> 'conversations', coalesce(r ->> 'meta_conversations', 'n'),
+    r ->> 'leads', r ->> 'booked', r ->> 'came', r ->> 'paying', r ->> 'paid_90_minor', r ->> 'paid_total_minor',
+    coalesce(r ->> 'cost_per_lead_minor', 'n'), coalesce(r ->> 'cost_per_booking_minor', 'n'),
+    coalesce(r ->> 'cost_per_paying_minor', 'n'), coalesce(r ->> 'roas_x1000', 'n')) $$;
+create function pg_temp.ad(j jsonb, p_meta text) returns jsonb language sql as $$
+  select a from jsonb_path_query(j, '$.campaigns[*].adsets[*].ads[*]') a where a ->> 'meta_id' = p_meta $$;
+create function pg_temp.person(j jsonb, p_meta text, p_code text) returns jsonb language sql as $$
+  select p from jsonb_array_elements(pg_temp.ad(j, p_meta) -> 'people') p where p ->> 'code' = p_code $$;
+grant execute on function pg_temp.fig(jsonb), pg_temp.ad(jsonb, text), pg_temp.person(jsonb, text, text) to public;
+set local role authenticated;
+select pg_temp.as_user('b1800000-0000-4000-8000-00000000000b');
+insert into fx_j select 'new', public.ads_report(pg_temp.v('orgB'), date '2026-10-01', date '2026-10-31', false);
+insert into fx_j select 'ret', public.ads_report(pg_temp.v('orgB'), date '2026-10-01', date '2026-10-31', true);
+select pg_temp.as_user('a1800000-0000-4000-8000-0000000000a1');
+select throws_ok($$select public.ads_report(pg_temp.org(), date '2026-10-01', date '2026-10-31', false)$$,
+  'P0001', 'not_allowed', '1.1 a receptionist cannot call ads_report');
+reset role;
+reset request.jwt.claims;
+
+select is(pg_temp.fig((select j -> 'account' from fx_j where k = 'new')),
+  '1348550,34,44,32,21,18,17,2450000,2450000,42142,64217,79326,1817',
+  '1.2 the account line, new people only, equals the expected sheet');
+select is((select concat_ws(',', j -> 'tracking' ->> 'known_ad', j -> 'tracking' ->> 'direct', j -> 'tracking' ->> 'unknown',
+                  j -> 'tracking' ->> 'new_people', j ->> 'returning_people') from fx_j where k = 'new'),
+  '35,2,2,39,0', '1.3 the tracking rate: 35 known ad, 2 direct, 2 unknown of 39 new people');
+select is((select string_agg(b.key || '=' || concat_ws(',', b.value ->> 'conversations', b.value ->> 'leads',
+                  b.value ->> 'booked', b.value ->> 'came', b.value ->> 'paying', b.value ->> 'paid_90_minor'), ';' order by b.key)
+             from fx_j, jsonb_each(j -> 'buckets') b where fx_j.k = 'new'),
+  'direct=2,2,1,1,1,50000;not_connected=2,2,1,1,1,100000;post=1,1,1,0,0,0;unknown=2,1,1,1,70000',
+  '1.4 buckets: ad not in a connected account, boosted post, direct and unknown, outcomes only');
+select is((select pg_temp.fig(c) from fx_j, jsonb_array_elements(j -> 'campaigns') c
+            where fx_j.k = 'new' and c ->> 'meta_id' = '120000000000001'),
+  '590550,19,23,17,10,8,8,1350000,1350000,34738,59055,73819,2286', '1.5 a campaign is the sum of its ads');
+select is((select pg_temp.fig(a) || ' also ' || (a ->> 'also_touched') from fx_j, pg_temp.ad(j, '120000000000101') a where fx_j.k = 'new'),
+  '310000,10,12,8,5,4,4,770000,770000,38750,62000,77500,2484 also 1',
+  '1.6 ad A1: the later touch of P09 counts in its conversations and "also touched", never in its leads or money');
+select is((select pg_temp.fig(a) from fx_j, pg_temp.ad(j, '120000000000102') a where fx_j.k = 'new'),
+  '155000,5,6,5,3,2,2,270000,270000,31000,51667,77500,1742', '1.7 ad A2 keeps P09 (first ad decides)');
+select is((select (p ->> 'paid_90_minor') || '/' || (p ->> 'stage') from fx_j, pg_temp.person(j, '120000000000101', 'ADS-P01') p
+            where fx_j.k = 'new'), '150000/paid', '1.8 a 2,000 payment and a 500 refund give 1,500 (refunds net)');
+select is((select (a -> 'dashes' ->> 'cost_per_paying_minor') || '/' || coalesce(a ->> 'cost_per_paying_minor', 'null') || '/'
+                  || (pg_temp.person(j, '120000000000105', 'ADS-P22') ->> 'stage')
+             from fx_j, pg_temp.ad(j, '120000000000105') a where fx_j.k = 'new'),
+  'no_paying/null/came', '1.9 paid then refunded in full: came, not paying; cost per paying patient is a dash');
+select is((select pg_temp.fig(a) || ' ' || (a -> 'dashes')::text from fx_j, pg_temp.ad(j, '120000000000108') a where fx_j.k = 'new'),
+  '62000,0,n,0,0,0,0,0,0,n,n,n,0 {"cost_per_lead_minor": "no_leads", "cost_per_paying_minor": "no_paying", "cost_per_booking_minor": "no_bookings"}',
+  '1.10 an ad that spends and brings nobody: dashes with reasons, ROAS 0, no Meta count');
+select is((select (a ->> 'name') || '/' || (a ->> 'spend_minor') || ' ' || (b ->> 'removed_at_meta') || '/' || (b ->> 'spend_minor')
+             from fx_j, pg_temp.ad(j, '120000000000104') a, pg_temp.ad(j, '120000000000106') b where fx_j.k = 'new'),
+  'Family plan v2/186000 true/200000', '1.11 a renamed ad shows its new name over the month; a removed ad keeps its spend');
+select is(pg_temp.fig((select j -> 'account' from fx_j where k = 'ret')),
+  '1348550,34,44,33,22,19,18,2550000,2550000,40865,61298,74919,1891',
+  '1.12 with returning people: the account line equals the expected sheet');
+select is((select (p ->> 'returning') || '/' || (p ->> 'paid_90_minor') || ' ' || (j ->> 'returning_people') || ' '
+                  || (j -> 'tracking' ->> 'new_people')
+             from fx_j, pg_temp.person(j, '120000000000101', 'ADS-R01') p where fx_j.k = 'ret'),
+  'true/100000 1 40', '1.13 returning via ad: only with the switch, and only the money paid after the touch');
+select is((select (j ->> 'still_counting') || '/' || (j ->> 'may_change') from fx_j where k = 'new'),
+  ((current_date < date '2027-01-29')::text || '/false'), '1.14 "still counting" until 90 days after the period');
+
+-- 90 days against total, money kinds, and the rate (R21).
+insert into public.payments (id, org_id, receipt_no, group_id, kind, contact_id, branch_id, payment_method_id, amount_minor,
+                             currency, received_by, paid_at, created_at)
+select gen_random_uuid(), x.org_id, 'ADS-Z-R990301', gen_random_uuid(), 'deposit', x.contact_id, x.branch_id,
+       x.payment_method_id, 40000, 'EGP', x.received_by, timestamptz '2027-01-13 12:00+00', now()
+  from public.payments x where x.org_id = pg_temp.v('orgB') and x.receipt_no = 'ADS-Z-R000300';
+insert into public.payments (id, org_id, receipt_no, group_id, kind, contact_id, branch_id, amount_minor, currency,
+                             received_by, paid_at, created_at)
+select gen_random_uuid(), x.org_id, 'ADS-Z-R990302', gen_random_uuid(), 'opening_balance', x.contact_id, x.branch_id,
+       99900, 'EGP', x.received_by, timestamptz '2026-10-06 12:00+00', now()
+  from public.payments x where x.org_id = pg_temp.v('orgB') and x.receipt_no = 'ADS-Z-R000300';
+set local request.jwt.claims to '{"role":"service_role"}';
+select is((select (p ->> 'paid_90_minor') || '/' || (p ->> 'paid_total_minor')
+             from pg_temp.person(public.ads_report(pg_temp.v('orgB'), date '2026-10-01', date '2026-10-31', false),
+                                 '120000000000101', 'ADS-P03') p),
+  '300000/340000', '1.15 money after 90 days counts in the total only; an opening balance never counts');
+update public.ad_accounts set currency = 'USD' where id = pg_temp.v('accB');
+insert into fx_j select 'norate', public.ads_report(pg_temp.v('orgB'), date '2026-10-01', date '2026-10-31', false);
+select public.ads_set_rate(pg_temp.v('orgB'), date '2026-09-01', 'USD', 50000000, null, null);
+insert into fx_j select 'rate', public.ads_report(pg_temp.v('orgB'), date '2026-10-01', date '2026-10-31', false);
+reset request.jwt.claims;
+select is((select coalesce(a ->> 'roas_x1000', 'null') || '/' || (a -> 'dashes' ->> 'roas_x1000') || '/' || (a ->> 'spend_minor')
+             from fx_j, pg_temp.ad(j, '120000000000101') a where fx_j.k = 'norate'),
+  'null/no_rate/310000', '1.16 an account in another currency with no rate: spend in its own currency, costs and ROAS dashes');
+select is((select (a ->> 'cost_per_lead_minor') || '/' || (a ->> 'roas_x1000') || ' ' || (j -> 'rates' -> 0 ->> 'rate_month')
+             from fx_j, pg_temp.ad(j, '120000000000101') a where fx_j.k = 'rate'),
+  '1937500/50 2026-09-01', '1.17 September''s rate used for October ("last month''s rate"), converted before dividing');
 
 select * from finish();
 rollback;
