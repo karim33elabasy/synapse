@@ -487,6 +487,7 @@ List<DoNowItem> messageItems(
           detail: f.note,
           topic: f.topic,
           flow: f.flow,
+          suggestion: f.suggestionKey,
         ),
       );
     }

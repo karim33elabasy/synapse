@@ -12,16 +12,17 @@ import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/presentation/manager/earned_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_filter_cubit.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_section.dart';
-import 'package:synapse/features/growth/presentation/widgets/growth_alerts_strip.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_tiles_view.dart';
 import 'package:synapse/features/growth/presentation/widgets/earned_card.dart';
+import 'package:synapse/features/growth/presentation/widgets/growth_alerts_strip.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_filter_bar.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_format.dart';
+import 'package:synapse/features/growth/presentation/widgets/growth_suggestions_section.dart';
 
 /// Reports › Growth (`/reports/growth`, specs/019 T018, T022, ui-contract "Growth dashboard"): the period and branch
 /// bar, for `reports.money_ads` the "Synapse earned you" card, and the ten tiles. Needs a [GrowthFilterCubit], a
-/// `DashboardCubit` and, when [showMoney], an [EarnedCubit]. The alerts (T034) and suggestions (T036) join between
-/// the card and the tiles.
+/// `DashboardCubit` and, when [showMoney], an [EarnedCubit]; the alerts (T034) sit above the tiles and the
+/// suggestions (T036) under them.
 class GrowthScreen extends StatelessWidget {
   const GrowthScreen({
     required this.today,
@@ -30,6 +31,8 @@ class GrowthScreen extends StatelessWidget {
     required this.onOpenEarned,
     required this.onOpenTile,
     this.onOpenAlert,
+    this.onOpenSuggestion,
+    this.canManageFlows = false,
     this.branches = const <GrowthBranch>[],
     super.key,
   });
@@ -48,6 +51,13 @@ class GrowthScreen extends StatelessWidget {
 
   /// Opens an alert's place (its route); null when the alerts are not shown (no GrowthAlertsCubit above).
   final ValueChanged<String>? onOpenAlert;
+
+  /// Opens a suggestion's place (its route); null when the suggestions are not shown (no GrowthSuggestionsCubit
+  /// above).
+  final ValueChanged<String>? onOpenSuggestion;
+
+  /// automation.manage: a suggestion's "Turn on" opens the paused flow.
+  final bool canManageFlows;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +88,12 @@ class GrowthScreen extends StatelessWidget {
                 if (onOpenAlert != null)
                   GrowthAlertsStrip(currency: currency, onOpen: onOpenAlert!),
                 DashboardSection(currency: currency, onOpenTile: onOpenTile),
+                if (onOpenSuggestion != null)
+                  GrowthSuggestionsSection(
+                    currency: currency,
+                    onOpen: onOpenSuggestion!,
+                    canManageFlows: canManageFlows,
+                  ),
               ],
             ),
           ),

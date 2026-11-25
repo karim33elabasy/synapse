@@ -45,6 +45,7 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/automation_routes.dart';
 import 'package:synapse/core/router/doctor_pay_route.dart';
 import 'package:synapse/core/router/growth_routes.dart';
+import 'package:synapse/core/router/growth_weekly_routes.dart';
 import 'package:synapse/core/router/inbox_routes.dart';
 import 'package:synapse/core/router/money_routes.dart';
 import 'package:synapse/core/router/quick_expense_route.dart';
@@ -738,6 +739,7 @@ abstract class AppRouter {
                       today: _clinicToday(),
                       adToCash: canOpenAdToCash((Permission p) => !lock || _can(c, p)),
                       growth: GrowthRoutes.listed((Permission p) => !lock || _can(c, p)),
+                      weekly: GrowthRoutes.canOpenMoney((Permission p) => !lock || _can(c, p)),
                     );
                   },
                 ),
@@ -746,6 +748,7 @@ abstract class AppRouter {
             // Before `/reports/:id`, which would take `ad-to-cash` or `growth` as a report id.
             ...adToCashRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
             ...growthRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
+            ...growthWeeklyRoutes(lock: lock, page: _page, can: _can),
             GoRoute(
               path: AppRoutes.reportPage,
               pageBuilder: (BuildContext c, GoRouterState s) => _page(

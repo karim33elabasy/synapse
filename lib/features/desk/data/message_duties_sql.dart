@@ -94,7 +94,7 @@ abstract final class MessageDutiesSql {
       't.${FlowTasksCols.titleEn} AS title_en, t.${FlowTasksCols.titleAr} AS title_ar, '
       't.${FlowTasksCols.note} AS note, t.${FlowTasksCols.roleId} AS role_id, '
       't.${FlowTasksCols.dueAt} AS due_at, f.${FlowsCols.nameEn} AS flow_en, '
-      'f.${FlowsCols.nameAr} AS flow_ar '
+      'f.${FlowsCols.nameAr} AS flow_ar, t.${FlowTasksCols.suggestionKey} AS suggestion_key '
       'FROM ${Tables.flowTasks} t '
       'JOIN ${Tables.contacts} p ON p.$_id = t.${FlowTasksCols.contactId} '
       'LEFT JOIN ${Tables.flows} f ON f.$_id = t.${FlowTasksCols.flowId} '

@@ -8062,7 +8062,9 @@
       "change_message": "{} messages need a look: people stop or do not answer",
       "change_message_action": "Open the message",
       "old_balances": "{} people owe money for more than {} days",
-      "old_balances_action": "Make call tasks"
+      "old_balances_action": "Make call tasks",
+      "service_open": "Open Next steps",
+      "debts_open": "Open the debts"
     },
     "calls": {
       "ask": "Make {} call tasks for reception?",
@@ -8072,7 +8074,11 @@
       "none": "Everyone already has a call task"
     },
     "task": {
-      "title": "Call {} — {} (suggestion)"
+      "title": "Call {} — {} (suggestion)",
+      "topic_ready": "ready and not booked",
+      "topic_recall": "recall not booked",
+      "topic_plan": "treatment not done",
+      "topic_other": "a suggestion"
     },
     "weekly": {
       "title": "Weekly reports",
@@ -8088,7 +8094,13 @@
       "alerts": "Alerts of the week",
       "empty": "The first weekly report is prepared on the first morning of next week.",
       "notice_title": "Your weekly report is ready",
-      "notice_body": "Week of {}: Synapse earned you {}"
+      "notice_body": "Week of {}: Synapse earned you {}",
+      "noshow": "No-show rate",
+      "noshow_help": "People who did not come ÷ appointments due in the week (cancellations left out).",
+      "no_alerts": "No alert was open this week",
+      "not_here": "This week's report is not on this PC",
+      "clinic_off_body": "Synapse's growth work was off for the clinic that week, so nothing was worked out.",
+      "no_activity_body": "No lead, booking, arrival or payment in this week."
     },
     "loading": "Counting…",
     "error": {

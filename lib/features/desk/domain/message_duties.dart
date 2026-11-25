@@ -162,6 +162,7 @@ class FlowCallDuty extends Equatable {
     this.note,
     this.roleId,
     this.flow,
+    this.suggestionKey,
   });
 
   final String taskId;
@@ -178,6 +179,9 @@ class FlowCallDuty extends Equatable {
   final String? roleId;
   final BothNames? flow;
 
+  /// Made from a Growth suggestion (specs/019 FR-037): its rule key; the Desk says "(suggestion)".
+  final String? suggestionKey;
+
   @override
   List<Object?> get props => <Object?>[
     taskId,
@@ -189,6 +193,7 @@ class FlowCallDuty extends Equatable {
     note,
     roleId,
     flow,
+    suggestionKey,
   ];
 }
 

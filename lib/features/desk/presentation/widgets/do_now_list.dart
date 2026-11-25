@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -294,6 +295,11 @@ class DoNowRow extends StatelessWidget {
           DoNowKind.sendByHand ||
           DoNowKind.checkRating:
         return doNowTextKey(i.kind).tr(args: <String>[name]);
+      case DoNowKind.flowCall when i.suggestion != null:
+        // "Call Ali — recall not booked (suggestion)" (specs/019 ui-contract "Desk").
+        return GrowthStrings.taskTitle.tr(
+          args: <String>[name, _suggestionTopic(i.suggestion).tr()],
+        );
       case DoNowKind.flowCall:
         final String lang = context.locale.languageCode;
         final String flow = i.flow?.inLang(lang) ?? '';
@@ -451,3 +457,11 @@ class DoNowRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _row(context, item);
 }
+
+/// The reason of a call task made from a Growth suggestion (specs/019), by its rule key.
+String _suggestionTopic(String? key) => switch (key) {
+  'call_ready' => GrowthStrings.taskTopicReady,
+  'recall_not_booked' => GrowthStrings.taskTopicRecall,
+  'plan_not_done' => GrowthStrings.taskTopicPlan,
+  _ => GrowthStrings.taskTopicOther,
+};

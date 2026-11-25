@@ -15,6 +15,7 @@ import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 import 'package:synapse/features/growth/domain/usecases/dashboard_usecases.dart';
 import 'package:synapse/features/growth/domain/usecases/growth_usecases.dart';
+import 'package:synapse/features/growth/domain/usecases/suggestion_usecases.dart';
 import 'package:synapse/features/growth/presentation/earned_screen.dart';
 import 'package:synapse/features/growth/presentation/flows_report_screen.dart';
 import 'package:synapse/features/growth/presentation/funnel_screen.dart';
@@ -26,6 +27,7 @@ import 'package:synapse/features/growth/presentation/manager/flows_report_cubit.
 import 'package:synapse/features/growth/presentation/manager/funnel_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_alerts_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_filter_cubit.dart';
+import 'package:synapse/features/growth/presentation/manager/growth_suggestions_cubit.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_tiles_view.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_filter_bar.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_people_sheet.dart';
@@ -83,6 +85,7 @@ List<RouteBase> growthRoutes({
         }
         final bool money = !lock || can(c, Permission.reportsMoneyAds);
         final bool alerts = getIt.isRegistered<WatchGrowthAlertsUsecase>();
+        final bool suggestions = getIt.isRegistered<WatchSuggestionsUsecase>();
         return page(
           s,
           FutureBuilder<(GrowthSettings, List<GrowthBranch>)>(
@@ -113,6 +116,14 @@ List<RouteBase> growthRoutes({
                     BlocProvider<GrowthAlertsCubit>(
                       create: (_) => GrowthAlertsCubit(watch: getIt(), hideAlert: getIt())..start(),
                     ),
+                  if (suggestions)
+                    BlocProvider<GrowthSuggestionsCubit>(
+                      create: (_) => GrowthSuggestionsCubit(
+                        watch: getIt(),
+                        markUsecase: getIt(),
+                        makeCalls: getIt(),
+                      )..start(),
+                    ),
                 ],
                 child: GrowthScreen(
                   today: today(),
@@ -123,6 +134,8 @@ List<RouteBase> growthRoutes({
                   onOpenTile: (GrowthTile t, DashboardTiles tiles, GrowthFilter f) =>
                       _openTile(c, t, tiles, f),
                   onOpenAlert: alerts ? c.go : null,
+                  onOpenSuggestion: suggestions ? c.go : null,
+                  canManageFlows: !lock || can(c, Permission.automationManage),
                 ),
               );
             },

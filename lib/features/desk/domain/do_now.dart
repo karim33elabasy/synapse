@@ -138,6 +138,7 @@ class DoNowItem {
     this.until,
     this.topic,
     this.flow,
+    this.suggestion,
   });
 
   final DoNowKind kind;
@@ -173,6 +174,9 @@ class DoNowItem {
   /// What a flow's call is about, and the flow that asked for the line (specs/017).
   final BothNames? topic;
   final BothNames? flow;
+
+  /// A call task made from a Growth suggestion: its rule key (specs/019 FR-037).
+  final String? suggestion;
 
   /// Stable: the same cause keeps the same id, so the list does not flicker.
   String get id => '${kind.value}:$subjectId';

@@ -299,4 +299,16 @@ abstract class GrowthStrings {
   static const String sortReplied = 'growth.messages.sort_replied';
   static const String alertsHelp = 'growth.alerts.help';
   static const String alertNotice = 'growth.alert.notice';
+  static const String suggServiceOpen = 'growth.sugg.service_open';
+  static const String suggDebtsOpen = 'growth.sugg.debts_open';
+  static const String taskTopicReady = 'growth.task.topic_ready';
+  static const String taskTopicRecall = 'growth.task.topic_recall';
+  static const String taskTopicPlan = 'growth.task.topic_plan';
+  static const String taskTopicOther = 'growth.task.topic_other';
+  static const String weeklyNoShow = 'growth.weekly.noshow';
+  static const String weeklyNoShowHelp = 'growth.weekly.noshow_help';
+  static const String weeklyNoAlerts = 'growth.weekly.no_alerts';
+  static const String weeklyNotHere = 'growth.weekly.not_here';
+  static const String weeklyClinicOffBody = 'growth.weekly.clinic_off_body';
+  static const String weeklyNoActivityBody = 'growth.weekly.no_activity_body';
 }

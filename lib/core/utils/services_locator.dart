@@ -107,6 +107,10 @@ import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/features/ad_cash/data/ad_cash_repo_impl.dart';
+import 'package:synapse/features/ad_cash/data/local_ad_cash_datasource.dart';
+import 'package:synapse/features/ad_cash/domain/repo/ad_cash_repo.dart';
+import 'package:synapse/features/ad_cash/domain/usecases/ad_cash_usecases.dart';
 import 'package:synapse/features/audit/data/audit_local.dart';
 import 'package:synapse/features/audit/domain/usecases/audit_usecases.dart';
 import 'package:synapse/features/automation/data/automation_remote.dart';
@@ -219,10 +223,15 @@ import 'package:synapse/features/growth/data/growth_remote.dart';
 import 'package:synapse/features/growth/data/growth_repo_impl.dart';
 import 'package:synapse/features/growth/data/local_dashboard_datasource.dart';
 import 'package:synapse/features/growth/data/local_growth_datasource.dart';
+import 'package:synapse/features/growth/data/local_suggestions_datasource.dart';
+import 'package:synapse/features/growth/data/local_weekly_datasource.dart';
+import 'package:synapse/features/growth/data/suggestions_repo_impl.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/repo/growth_repo.dart';
+import 'package:synapse/features/growth/domain/repo/suggestions_repo.dart';
 import 'package:synapse/features/growth/domain/usecases/dashboard_usecases.dart';
 import 'package:synapse/features/growth/domain/usecases/growth_usecases.dart';
+import 'package:synapse/features/growth/domain/usecases/suggestion_usecases.dart';
 import 'package:synapse/features/guide/data/guide_datasource.dart';
 import 'package:synapse/features/guide/data/guide_repo_impl.dart';
 import 'package:synapse/features/guide/data/help_remote.dart';
@@ -305,10 +314,6 @@ import 'package:synapse/features/roles/domain/repo/roles_repo.dart';
 import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
 import 'package:synapse/features/room/data/room_repository_impl.dart';
 import 'package:synapse/features/room/domain/room_repository.dart';
-import 'package:synapse/features/ad_cash/data/ad_cash_repo_impl.dart';
-import 'package:synapse/features/ad_cash/data/local_ad_cash_datasource.dart';
-import 'package:synapse/features/ad_cash/domain/repo/ad_cash_repo.dart';
-import 'package:synapse/features/ad_cash/domain/usecases/ad_cash_usecases.dart';
 import 'package:synapse/features/settings/data/ads_settings_datasource.dart';
 import 'package:synapse/features/settings/data/ads_settings_repo_impl.dart';
 import 'package:synapse/features/settings/data/clinic_settings_repo_impl.dart';
@@ -864,6 +869,24 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchFlowsReportUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => WatchGrowthAlertsUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => HideGrowthAlertUsecase(repo: getIt(), member: workingMember));
+  // The suggestions and the weekly reports (T036, T039), on this PC.
+  getIt.registerLazySingleton<SuggestionsRepo>(
+    () => SuggestionsRepoImpl(
+      local: LocalSuggestionsDatasource(db: getIt(), growth: getIt()),
+      weekly: LocalWeeklyDatasource(db: getIt()),
+      identity: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton(() => WatchSuggestionsUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => RecheckSuggestionUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => MarkSuggestionUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(
+    () => MakeSuggestionCallsUsecase(repo: getIt(), member: workingMember),
+  );
+  getIt.registerLazySingleton(
+    () => WatchWeeklyReportsUsecase(repo: getIt(), member: workingMember),
+  );
+  getIt.registerLazySingleton(() => WatchWeeklyReportUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(
     () => GetGrowthCampaignsUsecase(repo: getIt(), member: workingMember),
   );

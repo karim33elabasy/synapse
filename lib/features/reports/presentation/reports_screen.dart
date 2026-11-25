@@ -31,6 +31,7 @@ class ReportsScreen extends StatelessWidget {
     this.onOpenGrowth,
     this.onOpenFunnel,
     this.onOpenFlows,
+    this.onOpenWeekly,
     super.key,
   });
 
@@ -49,6 +50,9 @@ class ReportsScreen extends StatelessWidget {
 
   /// Growth › Flows and messages (reports.growth, specs/019 T029).
   final VoidCallback? onOpenFlows;
+
+  /// Growth › Weekly reports (reports.money_ads only, specs/019 T039).
+  final VoidCallback? onOpenWeekly;
 
   /// Opens a report by its id (the summary opens on its day and branch).
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
@@ -73,6 +77,7 @@ class ReportsScreen extends StatelessWidget {
                 onOpenGrowth: onOpenGrowth,
                 onOpenFunnel: onOpenFunnel,
                 onOpenFlows: onOpenFlows,
+                onOpenWeekly: onOpenWeekly,
               );
               if (box.maxWidth < 960) {
                 return SingleChildScrollView(
@@ -177,6 +182,7 @@ class _List extends StatelessWidget {
     this.onOpenGrowth,
     this.onOpenFunnel,
     this.onOpenFlows,
+    this.onOpenWeekly,
   });
 
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
@@ -184,6 +190,7 @@ class _List extends StatelessWidget {
   final VoidCallback? onOpenGrowth;
   final VoidCallback? onOpenFunnel;
   final VoidCallback? onOpenFlows;
+  final VoidCallback? onOpenWeekly;
 
   Widget _entry(
     BuildContext context,
@@ -219,41 +226,45 @@ class _List extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _entry(
-                  context,
-                  'report_growth_dashboard',
-                  GrowthStrings.entryDashboard.tr(),
-                  GrowthStrings.entryDashboardHelp.tr(),
-                  AppIcons.reports,
-                  onOpenGrowth!,
-                ),
-                if (onOpenFunnel != null)
-                  _entry(
-                    context,
-                    'report_growth_funnel',
-                    GrowthStrings.entryFunnel.tr(),
-                    GrowthStrings.entryFunnelHelp.tr(),
-                    AppIcons.reports,
-                    onOpenFunnel!,
-                  ),
-                if (onOpenFlows != null)
-                  _entry(
-                    context,
-                    'report_growth_flows',
-                    GrowthStrings.entryFlows.tr(),
-                    GrowthStrings.entryFlowsHelp.tr(),
-                    AppIcons.automation,
-                    onOpenFlows!,
-                  ),
-                if (onOpenAdToCash != null)
-                  _entry(
-                    context,
-                    'report_ad_to_cash',
-                    AdCashStrings.title.tr(),
-                    AdCashStrings.reportsEntryHint.tr(),
-                    AppIcons.megaphone,
-                    onOpenAdToCash!,
-                  ),
+                for (final (String key, String title, String hint, IconData icon, VoidCallback? go)
+                    in <(String, String, String, IconData, VoidCallback?)>[
+                      (
+                        'report_growth_dashboard',
+                        GrowthStrings.entryDashboard,
+                        GrowthStrings.entryDashboardHelp,
+                        AppIcons.reports,
+                        onOpenGrowth,
+                      ),
+                      (
+                        'report_growth_funnel',
+                        GrowthStrings.entryFunnel,
+                        GrowthStrings.entryFunnelHelp,
+                        AppIcons.reports,
+                        onOpenFunnel,
+                      ),
+                      (
+                        'report_growth_flows',
+                        GrowthStrings.entryFlows,
+                        GrowthStrings.entryFlowsHelp,
+                        AppIcons.automation,
+                        onOpenFlows,
+                      ),
+                      (
+                        'report_growth_weekly',
+                        GrowthStrings.entryWeekly,
+                        GrowthStrings.entryWeeklyHelp,
+                        AppIcons.reports,
+                        onOpenWeekly,
+                      ),
+                      (
+                        'report_ad_to_cash',
+                        AdCashStrings.title,
+                        AdCashStrings.reportsEntryHint,
+                        AppIcons.megaphone,
+                        onOpenAdToCash,
+                      ),
+                    ])
+                  if (go != null) _entry(context, key, title.tr(), hint.tr(), icon, go),
               ],
             ),
           ),

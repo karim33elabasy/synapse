@@ -278,6 +278,7 @@ class LocalDutiesDatasource {
           note: r['note'] as String?,
           roleId: r['role_id'] as String?,
           flow: BothNames.of(r['flow_en'] as String?, r['flow_ar'] as String?),
+          suggestionKey: r['suggestion_key'] as String?,
         ),
     ],
     ratingChecks: <RatingCheckDuty>[

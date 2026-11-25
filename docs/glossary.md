@@ -6691,3 +6691,15 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.temperature.ai_platform_off` | فريق Synapse قافل الخاصية دي | The Synapse team has turned this feature off |
 | `inbox.temperature.ai_on` | تقييم الـ AI اشتغل للعيادة. | AI rating is on for the clinic. |
 | `inbox.temperature.ai_off` | تقييم الـ AI اتقفل للعيادة. | AI rating is off for the clinic. |
+| `growth.sugg.service_open` | افتحي الخطوات الجاية | Open Next steps |
+| `growth.sugg.debts_open` | افتحي المديونيات | Open the debts |
+| `growth.task.topic_ready` | جاهز وما حجزش | ready and not booked |
+| `growth.task.topic_recall` | متابعة ما اتحجزتش | recall not booked |
+| `growth.task.topic_plan` | علاج ما اتعملش | treatment not done |
+| `growth.task.topic_other` | مقترح | a suggestion |
+| `growth.weekly.noshow` | نسبة اللي ما جوش | No-show rate |
+| `growth.weekly.noshow_help` | اللي ما جوش ÷ المواعيد المستحقة في الأسبوع (من غير الملغية). | People who did not come ÷ appointments due in the week (cancellations left out). |
+| `growth.weekly.no_alerts` | ما كانش فيه تنبيه مفتوح الأسبوع ده | No alert was open this week |
+| `growth.weekly.not_here` | تقرير الأسبوع ده مش على الجهاز ده | This week's report is not on this PC |
+| `growth.weekly.clinic_off_body` | شغل النمو في Synapse كان مقفول للعيادة الأسبوع ده، فما اتحسبش حاجة. | Synapse's growth work was off for the clinic that week, so nothing was worked out. |
+| `growth.weekly.no_activity_body` | ما كانش فيه عملاء جداد ولا حجوزات ولا حضور ولا دفع الأسبوع ده. | No lead, booking, arrival or payment in this week. |

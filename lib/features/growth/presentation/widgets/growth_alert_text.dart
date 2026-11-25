@@ -78,7 +78,7 @@ abstract final class GrowthAlertText {
   }.tr();
 
   /// Where the action goes: the ad in From ad to cash, the Inbox, the reminder flows, Settings › Ads or Messages,
-  /// the messages sorted by stops, the weekly report.
+  /// the messages sorted by stops, the week's report.
   static String route(GrowthAlert a) => switch (a.kind) {
     GrowthAlertKind.adNoResult => Uri(
       path: AppRoutes.adToCash,
@@ -91,6 +91,9 @@ abstract final class GrowthAlertText {
       path: AppRoutes.growthFlows,
       queryParameters: <String, String>{'sort': 'stops'},
     ).toString(),
-    GrowthAlertKind.weeklyReady => AppRoutes.growthWeekly,
+    GrowthAlertKind.weeklyReady =>
+      DateTime.tryParse(a.subjectKey) == null
+          ? AppRoutes.growthWeekly
+          : AppRoutes.growthWeek(a.subjectKey),
   };
 }

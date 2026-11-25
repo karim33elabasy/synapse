@@ -38,6 +38,7 @@ abstract class ReportsRoutes {
     required DateTime today,
     bool adToCash = false,
     bool growth = false,
+    bool weekly = false,
   }) {
     final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
     return BlocProvider<ReportsHomeCubit>(
@@ -56,6 +57,8 @@ abstract class ReportsRoutes {
         onOpenGrowth: growth ? () => context.go(AppRoutes.growth) : null,
         onOpenFunnel: growth ? () => context.go(AppRoutes.growthFunnel) : null,
         onOpenFlows: growth ? () => context.go(AppRoutes.growthFlows) : null,
+        // Weekly reports: reports.money_ads only (specs/019 FR-003).
+        onOpenWeekly: growth && weekly ? () => context.go(AppRoutes.growthWeekly) : null,
       ),
     );
   }
