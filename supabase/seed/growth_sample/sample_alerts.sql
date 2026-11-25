@@ -34,7 +34,11 @@ begin
   select a.id into v_account from public.ad_accounts a where a.org_id = v_org and a.is_sample and a.state = 'connected'
    order by a.connected_at limit 1;
   v_doctor := public._uuid_v5(v_org::text || 'growth_alerts|doctor');
-  insert into public.doctors (id, org_id, name) values (v_doctor, v_org, 'Sample doctor (alerts)')
+  insert into public.departments (id, org_id, name)
+  values (public._uuid_v5(v_org::text || 'growth_alerts|department'), v_org, 'Sample department (alerts)')
+  on conflict (id) do nothing;
+  insert into public.doctors (id, org_id, name, department_id)
+  values (v_doctor, v_org, 'Sample doctor (alerts)', public._uuid_v5(v_org::text || 'growth_alerts|department'))
   on conflict (id) do nothing;
 
   -- wa_quality: the connection and two readings (no Meta call: source 'sample').
