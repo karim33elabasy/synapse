@@ -695,6 +695,7 @@ results so everything rolls back.
 | 2026-11-25 | 018 | Watching (US5): M8 `20261230100700_ads_checks` (nightly alerts, one per kind per clinic per day) and M9 `20261230100800_ads_console` (console read functions) written, not applied; dry run not completed (confirmation unanswered); `meta-ads` status / outcomes switched to them (not deployed); console Ads card and clinic alerts; pgTAP `018_ads` group 5 (not run). Details in "Slice 018" › US5 |
 | 2026-11-25 | 018 | Owner's choices (decisions 2 and 15): M10 `20261230100900_ads_owner_choices` **applied** on dev (`ads_owner_choices`). Gulf clinics send by default like Egypt (no `gulf_off`; the owner's switch stays); Meta names qualified `QualifiedLead`, booked `OrderCreated`, arrived `OrderDelivered` (now sent), paid `Purchase`. pgTAP on dev: `018_ads` 100/100, `017_engine` 128/128, `016_growth` 30/30. Advisors: no new WARN from ads objects. `meta-ads` not yet deployed (its sample fixtures, ~280 KB, are too large to send inline in this session) |
 | 2026-11-25 | 018 | Sample store and deploy: M11 `20261230101000_ads_sample_store` (`ad_sample_files`, `ads_sample_file`, service role only) and M12 `20261230101100`…`20261230101140_ads_sample_data` (the 13 recorded files, five parts) **applied** on dev; `_shared/meta_ads.ts` reads the sample through an injected loader (no JSON in the bundle); `meta-ads` **deployed** on dev (verify_jwt off, version 2). pgTAP `018_ads` 100/100. Details in "Slice 018" › Sample store |
+| 2026-11-25 | 019 | Growth reports, Phase 1–2 foundation: M1 `20270105100000_growth_tables` and M2 `20270105100100_growth_marks` **applied** on dev (`growth_tables`, `growth_marks`); `20270105100110_growth_audit_actions` (audit_log check rebuild, has a drop) written and dry-run inside the pgTAP run, **not applied** — apply it right after M2; `growth` sync stream and the `ads` / `automation` / `clinic` additions (deploy); pgTAP `019_growth` group 5 **40/40** (with the audit file in the same rolled-back run). Details in "Slice 019" at the end of this file |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2331,3 +2332,98 @@ The MCP deploy could not carry `_shared/meta_ads.ts` while its sample transport 
 - **Checks on dev:** a rolled-back smoke run as `service_role`: `ads_sample_file` answers all 13 names, null for an
   unknown one, account id `000000000000001`, 242 rows over the three base pages; `anon` / `authenticated` cannot
   execute it or select the table; RLS on. pgTAP `018_ads` through `tool/pgtap_wrap.py`: **100/100**.
+
+### Slice 019: growth reports ("Synapse earned you", dashboard, funnel, flows, alerts, suggestions, weekly reports), Phase 1–2 foundation
+
+Spec `specs/019-reports/`. "Synapse earned you" and every Growth figure are worked out in SQL (`growth_*` functions,
+later migrations M3–M10) and on the PC from synced rows with a Dart copy of the same rules, both checked against
+`specs/019-reports/fixtures/expected_growth.json`. Small milestones stamped once by the server replace the PC's 30-day
+message window. Money (earned, spend, message cost, weekly reports) reaches only `reports.money_ads`; the new
+permission `reports.growth` opens the rest and requires `inbox.view` and `automation.view`.
+
+**Migrations** (2026-11-25):
+
+- `20270105100000_growth_tables.sql` (M1, **applied** on dev as `growth_tables`; purely additive, no drop). New
+  tables, RLS on in the same file, select policies created only when missing:
+  - `growth_settings` (every member, `clinic` stream; one row per clinic, id `_uuid_v5(org || 'growth_settings')`):
+    `start_date` (seeded from the earliest WhatsApp connection with a phone number id or first activated flow, as a
+    clinic date; null until one exists), `start_set_by/at`, `week_start` (ISO 1–7, default 6 = Saturday),
+    `thresholds` (per-clinic overrides, console only), `last_daily_at/day`, `months_prepared_at`. Seeded for every
+    clinic and in `create_clinic` (anchor patch before `return v_org;`, marker `(growth)`).
+  - `growth_months` (closed months; `kind` `earned` (parts ads, flows_new, brought_back, spend_ads,
+    spend_messages) / `counts` (brought_back_people, leads, bookings, arrivals, funnel); unique
+    `(org_id, month, kind, part)`; select policy row by row: `earned` needs `reports.money_ads`, `counts`
+    `reports.growth`).
+  - `growth_alerts` (kinds `ad_no_result`, `late_messages`, `noshow_rising`, `tracking`, `wa_quality`, `weekly_ready`;
+    `audience` `money_ads` / `growth` with a kind–audience check; unique `(org_id, kind, subject_key) where closed_at
+    is null`; `hidden_until/by` written by devices; select by audience permission).
+  - `growth_suggestion_marks` (insert only; the ten rule keys; `mark` done / not_now; `until`; `reports.growth`).
+  - `growth_weekly_reports` (unique `(org_id, week_start)`, `week_end = week_start + 6`, `state` ready / no_activity /
+    clinic_off, `figures`, `alerts`, `suggestions` ≤ 3, `late_entries`, `is_recent`; `reports.money_ads`).
+  - `wa_quality_readings` (server only: RLS on, no policy, grants of `anon` / `authenticated` revoked).
+  - New columns: `contacts.talked_at`, `ready_at`; `opportunities.lost_reason_code` (nine codes); `flows.report_group`
+    (`not null default 'care'`, check in new_leads / bring_back / next_treatment / care) with `report_group_by/at`;
+    `flow_runs.report_group`, `reached_at`, `stopped_at`, `in_reports` (index `where in_reports`, and
+    `(contact_id, entered_at)`); `flow_step_stats.stopped`; `flow_tasks.suggestion_key` (ten keys) with the partial
+    unique index `(org_id, contact_id, suggestion_key) where status = 'open' and suggestion_key is not null`.
+  - Permission `reports.growth` (group reports, sensitive, `requires {inbox.view, automation.view}`) in
+    `permission_catalogue()` (anchor after `reports.money_ads`); `_check_role_input` raises
+    `growth_needs_inbox_automation` before `role_permissions_valid`; `copy_role` keeps it only with the two; owner and
+    Synapse team roles backfilled (templates and `platform_team_member` give every catalogue key).
+  - `platform_settings.growth_thresholds` (the 35 defaults of the data model) and `growth_thresholds(org)` (defaults
+    with the clinic's numeric overrides; server only).
+  - Report groups: `_growth_group_of_event`, `_growth_preset_group` (the preset flow of the same key, a `_n` copy, or
+    the only flow), `_growth_suggest_group` (preset → first rule entering the flow → `care`); existing flows
+    backfilled where nobody set one; the six presets' `content.flows[].report_group` (dev's `presets` table is empty;
+    `tool/seed_presets.py` loads them with it); `preset_apply` copies a flow's group (anchors on the flows insert),
+    `preset_save` keeps it.
+- `20270105100100_growth_marks.sql` (M2, **applied** on dev as `growth_marks`; purely additive). The milestones are
+  set by triggers, not inside 017's engine functions (every path that delivers, closes a task or stops a person goes
+  through the rows), each catching its own errors into one `platform_audit growth_error` an hour per clinic
+  (`_growth_error`, never raises): `messages_growth_talked` (inbound after the clinic's first outbound →
+  `contacts.talked_at`), `contacts_growth_ready` (before: `hot` → `ready_at`; earliest kept), `messages_growth_reached`
+  and `flow_tasks_growth_reached` (first delivered/read message of a run, or its call task done with outcome booked,
+  reached or not_interested → `reached_at`), `channel_identities_growth_stopped` and `contacts_growth_stopped`
+  ("stop" or not interested within 72 h after a send of the run → `stopped_at` once and `flow_step_stats.stopped + 1`
+  on that send's step and day, `_growth_mark_stopped`), `flows_growth_group` (suggested at insert),
+  `rules_growth_group` (re-suggested when a rule entering a flow nobody set appears, while it has no real run),
+  `flow_runs_growth_group` (group at entry; `in_reports = not is_test` within 200 days),
+  `opportunities_growth_lost_code` (the code is kept only while `stage = 'lost'`). Backfill of all five from history.
+  `merge_contacts` (anchor patches): earliest `talked_at` / `ready_at`; the merged person's open suggestion tasks the
+  survivor already has are cancelled (`duplicate_after_merge`) before the move. `merge_row` dispatches after 018's
+  `ad_settings` route: the Growth tables → `_growth_merge_row` (`growth_alerts` PATCH of `hidden_until` only, audience
+  permission, at most `now + hide_alert_days`, `audit_log growth_alert_hidden`; `growth_suggestion_marks` PUT,
+  `reports.growth` (`weak_ad` also `reports.money_ads`), `until = now + hide_suggestion_days`,
+  `growth_suggestion_marked`; anything else `server_only`); a new `flow_tasks` row with a `suggestion_key` →
+  `_growth_merge_task` (`reports.growth`, call kind, open, no run/send/outcome, the person in the clinic; ignored
+  without an error when the person already has an open task for that suggestion; `growth_tasks_made` once per member
+  and rule per 10 minutes); `opportunities.lost_reason_code` → the existing route for the other columns, then
+  `_growth_merge_lost_reason` (`patients.edit`, only on a lost journey, `journey_lost_reason`); `flows.report_group`
+  → the existing route, then `_growth_merge_report_group` (`automation.manage`, `report_group_by/at`,
+  `flow_report_group_set`). Milestone columns sent by a device are ignored (not in any column list).
+- `20270105100110_growth_audit_actions.sql` (**not applied**: it rebuilds `audit_log_action_check` and
+  `audit_log_entity_check` from their live lists, a drop and add, as 018 did). Adds the actions
+  `growth_alert_hidden`, `growth_suggestion_marked`, `growth_tasks_made`, `flow_report_group_set`,
+  `journey_lost_reason` and the entities `growth_alerts`, `growth_suggestion_marks`, `flow_tasks`, `opportunities`.
+  **Apply it right after M2**: until then the routes that write these audit rows fail on the check (the refusals and
+  the trigger-written milestones work). Dry-run inside the rolled-back pgTAP run below. `platform_audit`'s action check
+  is a length only (no change for `growth_error` and the later console actions).
+
+**Sync** (`powersync/sync-config.yaml`, owner deploys after M1–M2, with 018's streams if still pending): `clinic`
+gains `growth_settings` (never `start_set_by`) and the new columns of `contacts`, `opportunities`, `flows`,
+`flow_tasks`; `automation` gains the new `flow_runs` / `flow_step_stats` columns and a second `flow_runs` query
+`WHERE in_reports`; a new `growth` stream (`reports.growth` compared with `= 1`) with `growth_alerts` of audience
+`growth` (`is_recent`), `growth_suggestion_marks` and `growth_months` `counts`; `ads` gains `growth_months` `earned`,
+`growth_alerts` of audience `money_ads` (`is_recent`) and `growth_weekly_reports` (`is_recent`).
+
+**Sample** (never on a live clinic): `supabase/seed/growth_sample/sample_flows.sql` (after 018's
+`sample_people.sql` on a sample-mode clinic: start date 2026-09-01, the October USD rate, the test number, four flows
+activated through 017's own trigger with draft rules, the E/L/T people, runs with milestones, bookings, arrivals,
+money, step statistics and 017's "after the flow" money recomputed, talked / Ready marks, four lost journeys) and
+`supabase/seed/growth_sample/sample_alerts.sql` (a second sample clinic: the five alert conditions for 2026-11-24,
+with undo blocks selected by `growth_sample.undo`). Both dry-run on dev (rolled back).
+
+**Tests:** `supabase/tests/019_growth.test.sql` group 5 (visibility and isolation, the routes and refusals; it loads
+both 018's and 019's samples through `tool/pgtap_wrap.py` `--@include`): **40/40** on dev in one rolled-back run that
+also applied the audit file. Groups 1–4 come with M3–M9.
+
