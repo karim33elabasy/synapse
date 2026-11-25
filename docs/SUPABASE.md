@@ -697,6 +697,7 @@ results so everything rolls back.
 | 2026-11-25 | 018 | Sample store and deploy: M11 `20261230101000_ads_sample_store` (`ad_sample_files`, `ads_sample_file`, service role only) and M12 `20261230101100`…`20261230101140_ads_sample_data` (the 13 recorded files, five parts) **applied** on dev; `_shared/meta_ads.ts` reads the sample through an injected loader (no JSON in the bundle); `meta-ads` **deployed** on dev (verify_jwt off, version 2). pgTAP `018_ads` 100/100. Details in "Slice 018" › Sample store |
 | 2026-11-25 | 019 | Growth reports, Phase 1–2 foundation: M1 `20270105100000_growth_tables` and M2 `20270105100100_growth_marks` **applied** on dev (`growth_tables`, `growth_marks`); `20270105100110_growth_audit_actions` (audit_log check rebuild, has a drop) written and dry-run inside the pgTAP run, **not applied** — apply it right after M2; `growth` sync stream and the `ads` / `automation` / `clinic` additions (deploy); pgTAP `019_growth` group 5 **40/40** (with the audit file in the same rolled-back run). Details in "Slice 019" at the end of this file |
 | 2026-11-25 | 019 | "Synapse earned you" (US1): M3 `20270105100200_growth_earned` and M3b `20270105100210_growth_earned_speed` **applied** on dev (`growth_earned`, `growth_earned_speed`; additive, no drop/delete); pgTAP `019_growth` **65/65** (group 1 against `expected_growth.json` and the SC-003 property check, group 5); `018_ads` **100/100** before M3 and after it; `017_engine` **128/128** after it. Details in "Slice 019 — US1" at the end of this file |
+| 2026-11-25 | 019 | Dashboard and funnel (US2, US3): M4 `20270105100300_growth_report` **applied** on dev (`growth_report`; additive, no drop/delete; applied text md5 = the file); `growth_report(org, from, to, branch, sections, source, campaign)` with the `dashboard`, `funnel`, `flows`, `messages` sections and `growth_prepare_months` replaced to write the `counts` months; pgTAP `019_growth` group 2 written (92 checks in the file); its figures dry-run on dev against the sheet (every one equal; see "Slice 019 — US2, US3") |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2488,4 +2489,77 @@ over 1,000 generated payments and refunds); `test/features/growth/growth_report_
 offline, including since the start from prepared months) and `growth_screen_test.dart`. Regressions after M3–M3b:
 `017_engine` **128/128**, `018_ads` **100/100** on dev; the whole Flutter suite passes but the known flaky
 `bulk_speed_test`.
+
+### Slice 019 — US2, US3: the dashboard and the funnel (M4)
+
+- `20270105100300_growth_report.sql` (M4, `growth_report`, **applied**; additive: functions and the index
+  `ad_touches_contact_touched_idx`):
+  - `_growth_leads(org, from_ts, to_ts, branch)` (server only): live people (not deleted or merged, not a test number)
+    whose first `ad_touches` row (any, with or without an ad) is in the period and who were not known before it (a
+    visit, a queue ticket or a payment / deposit), bucket `ad` (an ad id, source type ad or none), `post` (boosted
+    post), `direct` (no ad id); plus `unknown`: a `lead` with no touch at all, made in the period, whose source is a
+    message channel (walk-ins are never "unknown" leads). A branch: the person's first branch.
+  - `_growth_period_figures(org, from, to, branch, money, now)` (server only): leads by bucket; bookings (appointments
+    made in the period, test numbers out; new = no visit or arrived ticket before; cancellations apart; the
+    appointment's branch); arrivals (distinct people with a ticket arrived in the period; new / existing by their first
+    arrival; the ticket's branch); revenue = the Income report's rule (every money row but credit use, on its cash
+    day's date or the UTC date of `paid_at`, as `ReportsSql.payments`); recall not booked (people with a reached, real
+    bring-back / next-treatment run entered by the period's end, not ended before it began, not ended with its goal
+    inside it, no appointment from the entry until the period's end or now); first replies of the period (late share
+    in permille, median minutes); with money: spend (`_growth_spend`, 018's conversion) and `ads_report`'s account
+    ROAS, or `ads_not_connected`.
+  - `_growth_funnel(org, from, to, branch, source, campaign, now)` (server only): the cohort (the period's leads, one
+    source or one campaign: ad → ad set → campaign) through talked (`talked_at`), Ready (`ready_at`), booked (an
+    appointment made at or after the first touch), arrived (a ticket arrived after it), paid (net money after it above
+    zero); skipped = reached a later step without it; overall permille rounded down; median minutes first touch →
+    booking (`percentile_disc`, the lower middle); the loss table as of `now`, one reason per person with no booking
+    after the reason's moment: the latest lost journey's code (`other_written` for old text), `stop` (asked to stop
+    or not interested), `cant_reach` (unreachable or no WhatsApp), `went_quiet` (no booking and nothing from them —
+    touches, `last_inbound_at` — for more than `went_quiet_days` clinic days); `ai_concern` apart (people who did not
+    book with an AI concern on a conversation); `loss_people` lists each reason's people.
+  - `_growth_flows(org, from, to, money)`: per flow (runs entered, step statistics of the period's days incl.
+    `stopped`, booked / arrived within the flow window after entering, 017's money after the flow; message µUSD for
+    money) and per report group (sums); `_growth_messages(org, from, to)`: per step and template with the warnings
+    `many_stop` / `read_not_answered` from the clinic's thresholds (≥ 40 sent); `_growth_brought_back_people`
+    (FR-026: existing patients who arrived within the window after entering a reached bring-back / next-treatment run).
+  - `_growth_report(org, from, to, branch, sections, money, now, source, campaign)` (server only; pgTAP passes a fixed
+    `now`) and `growth_report(org, from, to, branch default null, sections default {dashboard}, source default null,
+    campaign default null)` for the app, the weekly job and the console: `reports.growth` or `reports.money_ads`,
+    platform admins, service role, else `not_allowed`; the campaign filter `reports.money_ads` only; at most 400 days.
+    `dashboard`: each tile with `this`, `before` (the period of the same length before), `change`, `percent_x10`;
+    `pending_money` (now: the Debts report's total, planned items at list price (the branch's price with a branch),
+    plans without an item); `unanswered` (waiting and late now, the period's late share and median); `whatsapp` (the
+    connection's quality, limit, read time); money keys (`spend_minor`, `roas_x1000`, `ads_connected`, flows' message
+    µUSD, `flows.brought_back.amount_minor`) only with money. Spend, ROAS and the number carry `whole_clinic` when a
+    branch is chosen.
+  - `growth_prepare_months(org)` replaced: M3's `earned` rows plus the `counts` rows per closed month
+    (`brought_back_people`, `leads` / `bookings` / `arrivals` with their splits in `details`, `funnel` with steps,
+    skipped and median; the loss table moves with time and is not stored), written only when changed.
+
+**PC** (`lib/features/growth/`): `data/dashboard_sql.dart` and `data/funnel_sql.dart` (per-person facts over the
+synced tables), `domain/rules/dashboard_rules.dart` and `funnel_rules.dart` (the same definitions), 
+`LocalDashboardDatasource`, `DashboardAssembler` (revenue and debts through the Reports domain's Income and Debts
+reports, spend and ROAS through 018's `AdCashRepo`; recall beyond 90 days and reply times beyond the 30 days of
+messages from online `growth_report`, else a dash "this period needs the internet"), use cases
+`WatchDashboardUsecase` (`reports.growth`; spend and ROAS only computed for `reports.money_ads`), `WatchFunnelUsecase`
+(the campaign filter `reports.money_ads` only), `GetGrowthCampaignsUsecase`, `GetGrowthPeopleUsecase`. Screens: the
+ten tiles on `/reports/growth` (now opened by `reports.growth`; the card only for `reports.money_ads`), each opening
+its list (people sheets for leads and recall, Appointments / Income / Debts reports on the same range
+(`/reports/:id?day&to&branch`), From ad to cash on the same period (`/reports/ad-to-cash?from&to`), the Inbox,
+Settings › Messages); `/reports/growth/funnel` (source filter, campaign for `reports.money_ads`, `AppFunnel`, the loss
+table opening its people). The journey dialog asks the lost reason from the nine (`opportunities.lost_reason_code`,
+written offline with the stage through 016's `merge_row` route widened by M2) with an optional note; older journeys
+show "Other (written)".
+
+**Tests:** `019_growth` group 2 (2.1–2.27: October's tiles and September's, spend / ROAS equal `ads_report`, revenue =
+the Income rule, debts = the Debts rule, the week of 11-07 against the week before, a branch, the funnel all / ads /
+direct / post and its loss people, a campaign, a lost person who books leaves the table, the lost-reason route,
+who sees money keys, flows per flow and group, brought back 3 / 3 / 4,000, the two message warnings, the counts
+months). Its figures were dry-run on dev in a rolled-back run (15 checks, every value equal to the sheet); the whole
+file (92) is to be run once more by the main session with `017_engine` and `018_ads`.
+`test/features/growth/growth_report_test.dart` now also checks October's tiles, the week of 11-07, no money for
+`reports.growth`, the funnel for all four sources and a campaign against the sheet (18 tests, offline);
+`growth_speed_test.dart` is trial T3 (20,000 people, 200 ads, 12 months, 30 flows, 40,000 runs, 60,000 payments:
+dashboard ≈ 1.2 s, card ≈ 1.2 s, funnel ≈ 0.3 s); `growth_screen_test.dart` (tiles, lists equal tiles, no money for
+`reports.growth`, the funnel screen); `journeys_test.dart` (the reason from the list, offline).
 
