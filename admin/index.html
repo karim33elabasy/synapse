@@ -172,6 +172,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="activity">Admin activity</button>
     <button data-view="switches">Switches</button>
     <button data-view="engine">Engine and spend</button>
+    <button data-view="adsevents">Ads events</button>
     <button data-view="admins">Synapse team</button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
@@ -299,6 +300,19 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
           <thead><tr><th>Preset</th><th class="hide-sm">Specialty</th><th>Holds</th><th class="num">Version</th><th>Wording</th><th></th></tr></thead>
           <tbody id="presetRows"></tbody>
         </table></div>
+      </div>
+    </section>
+
+    <section data-page="adsevents" class="hidden">
+      <h1>Ads events</h1>
+      <p class="sub">The Meta event name each outcome is sent under, for every clinic (specs/018 research R12). Meta's business-messaging list is fixed and has no "booked" or "arrived", so each outcome is mapped to one of its names or not sent. A change applies to outcomes made from now on; what was already queued keeps its name.</p>
+      <div class="card">
+        <form id="evForm" novalidate>
+          <div class="grid2" id="evFields"></div>
+          <p class="hint">Only people who came from a Meta ad are ever sent, with the hashed phone and the ad's click id; never a name, a service or a note. A name Meta refuses for a clinic's dataset is blocked for that clinic automatically (clinic › Ads › Outcomes).</p>
+          <div class="err" id="evErr" role="alert"></div>
+          <div class="row" style="margin-top:8px"><span class="grow muted" id="evNote"></span><button class="btn primary" type="submit" id="evSave">Save event names</button></div>
+        </form>
       </div>
     </section>
 
@@ -522,6 +536,7 @@ function go(view) {
   if (view === 'admins') loadAdmins();
   if (view === 'switches') loadSwitches();
   if (view === 'engine') loadEngine();
+  if (view === 'adsevents') loadEventMap();
 }
 
 // ------------------------------------------------------------------------------------- overview
@@ -1259,7 +1274,8 @@ function drawAds(body, c, st) {
       <button type="button" class="btn" id="adsSending">${s.send_outcomes ? 'Turn sending off' : 'Turn sending on'}</button>
       <button type="button" class="btn" id="adsTest">Test mode…</button>
     </div>
-    <p class="hint">Outcomes are sent from a later part of spec 018; these switches are kept now. A Gulf clinic starts with sending off until the owner turns it on.</p>
+    <p class="hint">Qualified, booked, arrived and paid of people who came from a Meta ad go to the clinic's dataset within the hour, once each, with the hashed phone and the click id only. A Gulf clinic starts with sending off until the owner turns it on. A sample clinic records Meta's sample answers and never reaches Meta.</p>
+    <div id="adsOutcomes"><div class="empty">Loading the outcomes…</div></div>
     <h3>Monthly rates</h3>
     <div class="row" style="margin-bottom:6px"><span class="grow muted">Only when an ad account's currency differs from the clinic's (${esc(st.clinic_currency || '')}). A month without a rate uses the last month's.</span><button type="button" class="btn" id="adsRateAdd">+ Add rate</button></div>
     <table><thead><tr><th>Month</th><th>Rate</th><th>Entered by</th><th class="hide-sm">Note</th><th></th></tr></thead><tbody>${rateRows || '<tr><td colspan="5" class="empty">No rate yet.</td></tr>'}</tbody></table>
@@ -1267,6 +1283,7 @@ function drawAds(body, c, st) {
     <table><thead><tr><th>Started</th><th>Kind</th><th>Days</th><th>State</th><th>Code</th><th class="num">Rows</th></tr></thead><tbody>${runRows || '<tr><td colspan="6" class="empty">No pull yet.</td></tr>'}</tbody></table>
   </div>`;
   const reload = () => { if (tab === 'ads' && current && current.clinic.id === c.id) loadAds($('pBody'), c); };
+  loadAdsOutcomes(c);
   const pullBtn = $('adsPull');
   pullBtn.addEventListener('click', async () => {
     pullBtn.disabled = true; $('adsPullWhy').textContent = 'Pulling…';
@@ -1377,6 +1394,101 @@ function drawAds(body, c, st) {
     rateDialog(rates.find((x) => x.month === m && x.from_currency === from));
   }));
 }
+
+// ------------------------------------------------------------------- clinic › ads › outcomes (specs/018 US4, T035)
+// What was sent to Meta for this clinic this week, per state and reason, and the last refusals with the hashed
+// fields only (the click id is shown as present or not, never its value). Nothing here can change an outcome.
+
+const OUTCOME_KIND = { qualified: 'Qualified', booked: 'Booked', arrived: 'Arrived', paid: 'Paid' };
+const OUTCOME_STATE = { waiting: ['Waiting', 'grace'], claimed: ['Sending', 'grace'], sent: ['Sent', 'grace'],
+  accepted: ['Accepted', 'active'], refused: ['Refused', 'expired'], skipped: ['Not sent', 'off'], too_late: ['Too late for Meta', 'off'] };
+const OUTCOME_REASON = {
+  not_from_ad: 'did not come from a Meta ad', do_not_message: 'marked "do not message"', stopped: 'said "stop"',
+  sending_off: 'sending is off for the clinic', gulf_off: 'Gulf clinic, the owner has not turned sending on',
+  no_meta_event: 'no Meta event name for this outcome', blocked_event: 'Meta refuses this event name for the dataset',
+  switched_off: 'the "ads" switch is off', licence: 'the licence cannot write',
+};
+const outcomeReason = (r) => !r ? '' : OUTCOME_REASON[r] || (/^meta_/.test(r) ? `Meta code ${r.slice(5).replace('_', ' / ')}` : r);
+
+async function loadAdsOutcomes(c) {
+  const box = $('adsOutcomes');
+  if (!box) return;
+  try {
+    const r = await adsAction({ action: 'outcomes', org_id: c.id, limit: 10 });
+    if (tab !== 'ads' || !current || current.clinic.id !== c.id || !$('adsOutcomes')) return;
+    drawAdsOutcomes($('adsOutcomes'), r.outcomes || {});
+  } catch (e) { box.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; }
+}
+
+function drawAdsOutcomes(box, o) {
+  const week = o.week || [], refused = o.refused || [];
+  const total = (st) => week.filter((w) => w.state === st).reduce((n, w) => n + Number(w.count || 0), 0);
+  const map = o.event_map || {};
+  const tiles = [['Accepted', total('accepted')], ['Refused', total('refused')], ['Waiting', total('waiting') + total('claimed') + total('sent')],
+    ['Not sent', total('skipped')], ['Too late', total('too_late')]];
+  const rows = week.map((w) => {
+    const [label, chip] = OUTCOME_STATE[w.state] || [w.state, ''];
+    return `<tr style="cursor:default"><td>${esc(OUTCOME_KIND[w.kind] || w.kind)}</td><td><span class="chip ${chip}">${esc(label)}</span></td>
+      <td>${esc(outcomeReason(w.reason))}</td><td class="num">${esc(Number(w.count).toLocaleString())}</td></tr>`;
+  }).join('');
+  const sample = refused.map((x) => {
+    const e = x.event || {}, u = e.user_data || {};
+    const ph = Array.isArray(u.ph) && u.ph[0] ? `${u.ph[0].slice(0, 12)}…` : '—';
+    return `<tr style="cursor:default"><td>${esc(fmtWhen(x.answered_at))}</td><td>${esc(OUTCOME_KIND[x.kind] || x.kind)} · ${esc(e.event_name || '')}${x.is_test ? ' <span class="chip grace">test</span>' : ''}</td>
+      <td class="mono" title="SHA-256 of the phone">${esc(ph)}</td><td>${e.has_click_id ? 'yes' : 'no'}</td>
+      <td>${esc(outcomeReason(x.reason))}<div class="muted">${esc(x.meta_message || '')}</div></td></tr>`;
+  }).join('');
+  box.innerHTML = `
+    <div class="stats" style="margin:10px 0">${tiles.map(([l, v]) => `<div class="card stat"><div class="label">${esc(l)}, 7 days</div><div class="value">${esc(Number(v).toLocaleString())}</div></div>`).join('')}</div>
+    <p class="muted" style="margin:0 0 8px">Event names: ${['qualified', 'booked', 'arrived', 'paid'].map((k) => `${esc(OUTCOME_KIND[k])} → <b>${esc(map[k] || 'not sent')}</b>`).join(' · ')}${o.blocked_events ? ` · <span class="chip expired">Blocked for this dataset: ${esc(o.blocked_events)}</span>` : ''}${o.test_mode ? ' · <span class="chip grace">Test mode: Events Manager › Test events only</span>' : ''}</p>
+    <table><thead><tr><th>Outcome</th><th>State</th><th>Why</th><th class="num">This week</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" class="empty">No outcome this week.</td></tr>'}</tbody></table>
+    <h3>Last refusals</h3>
+    <p class="hint">Hashed fields only: the phone as its SHA-256 (first characters), whether a click id was sent. Meta's short message is kept 12 months, its full answer 7 days.</p>
+    <table><thead><tr><th>Answered</th><th>Outcome</th><th>Phone (hashed)</th><th>Click id</th><th>Reason</th></tr></thead>
+      <tbody>${sample || '<tr><td colspan="5" class="empty">No refusal.</td></tr>'}</tbody></table>`;
+}
+
+// ---------------------------------------------------------------------------- ads events (specs/018 R12, T035)
+
+const META_EVENT_NAMES = ['LeadSubmitted', 'QualifiedLead', 'Purchase', 'InitiateCheckout', 'AddToCart', 'ViewContent',
+  'OrderCreated', 'OrderShipped', 'OrderDelivered', 'OrderCanceled', 'OrderReturned', 'CartAbandoned', 'RatingProvided',
+  'ReviewProvided'];
+const EVENT_HELP = {
+  qualified: 'The first time the person becomes Ready, or reception marks them qualified. Suggested: LeadSubmitted.',
+  booked: 'The first booking after the ad. Meta has no "booked"; suggested: QualifiedLead.',
+  arrived: 'The first arrival after the ad. Meta has no "arrived"; suggested: not sent (counted in the app only).',
+  paid: 'Each payment or deposit with its amount; refunds are never sent. Only Purchase carries a value.',
+};
+
+async function loadEventMap() {
+  $('evFields').innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const r = await adsAction({ action: 'event_map' });
+    const map = r.map || {};
+    $('evFields').innerHTML = ['qualified', 'booked', 'arrived', 'paid'].map((k) => `<div>
+      <label for="ev_${k}">${esc(OUTCOME_KIND[k])}</label>
+      <select id="ev_${k}" name="${k}" aria-describedby="ev_${k}_hint"><option value="">Not sent</option>${META_EVENT_NAMES.map((n) => `<option ${map[k] === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <p class="hint" id="ev_${k}_hint">${esc(EVENT_HELP[k])}</p></div>`).join('');
+    $('evNote').textContent = '';
+  } catch (e) { $('evFields').innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; }
+}
+
+$('evForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target.elements, btn = $('evSave');
+  $('evErr').textContent = '';
+  const map = {};
+  for (const k of ['qualified', 'booked', 'arrived', 'paid']) map[k] = f[k] && f[k].value ? f[k].value : null;
+  if (map.paid && map.paid !== 'Purchase') { $('evErr').textContent = 'Paid carries the amount; only Purchase takes a value at Meta.'; f.paid.focus(); return; }
+  btn.disabled = true;
+  try {
+    await adsAction({ action: 'set_event_map', map });
+    $('evNote').textContent = 'Saved. Outcomes made from now on use these names.';
+    toast('Event names saved.');
+  } catch (x) { $('evErr').textContent = ERRORS[x.message] || ERRORS.server_error; }
+  finally { btn.disabled = false; }
+});
 
 // rate_ppm (minor units of the clinic's currency per minor unit of the account's, × 10^6) as "50.10".
 const CUR_EXP = { KWD: 3, BHD: 3, OMR: 3, JPY: 0 };
