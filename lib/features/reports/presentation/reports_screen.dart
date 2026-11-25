@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/ad_cash_strings.dart';
+import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -27,6 +28,7 @@ class ReportsScreen extends StatelessWidget {
     required this.currency,
     required this.onOpen,
     this.onOpenAdToCash,
+    this.onOpenGrowth,
     super.key,
   });
 
@@ -35,6 +37,10 @@ class ReportsScreen extends StatelessWidget {
   /// Opens Reports › From ad to cash (specs/018); given only to `reports.money_ads`, so the entry is listed first
   /// in the Money section for the owner and the Synapse team only.
   final VoidCallback? onOpenAdToCash;
+
+  /// Opens Reports › Growth (specs/019); given only to the members its routes let in. Then the Growth section is
+  /// listed first, holding From ad to cash too (Money keeps a link to it).
+  final VoidCallback? onOpenGrowth;
 
   /// Opens a report by its id (the summary opens on its day and branch).
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
@@ -53,7 +59,11 @@ class ReportsScreen extends StatelessWidget {
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints box) {
               final Widget today = _Today(text: text, onOpen: onOpen);
-              final Widget list = _List(onOpen: onOpen, onOpenAdToCash: onOpenAdToCash);
+              final Widget list = _List(
+                onOpen: onOpen,
+                onOpenAdToCash: onOpenAdToCash,
+                onOpenGrowth: onOpenGrowth,
+              );
               if (box.maxWidth < 960) {
                 return SingleChildScrollView(
                   child: Column(
@@ -151,10 +161,30 @@ class _Today extends StatelessWidget {
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.onOpen, this.onOpenAdToCash});
+  const _List({required this.onOpen, this.onOpenAdToCash, this.onOpenGrowth});
 
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
   final VoidCallback? onOpenAdToCash;
+  final VoidCallback? onOpenGrowth;
+
+  Widget _entry(
+    BuildContext context,
+    String key,
+    String title,
+    String hint,
+    IconData icon,
+    VoidCallback onPressed,
+  ) {
+    final AppColors c = context.colors;
+    return AppListTile(
+      key: ValueKey<String>(key),
+      title: title,
+      description: hint,
+      leading: Icon(icon, size: 20, color: c.primary),
+      trailing: Icon(AppIcons.chevronEnd(context), size: 16, color: c.textMuted),
+      onPressed: onPressed,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +193,34 @@ class _List extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s16,
       children: <Widget>[
+        if (onOpenGrowth != null)
+          AppSection(
+            key: const ValueKey<String>('reports_section_growth'),
+            title: GrowthStrings.section.tr(),
+            icon: AppIcons.suggestion,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _entry(
+                  context,
+                  'report_growth_dashboard',
+                  GrowthStrings.entryDashboard.tr(),
+                  GrowthStrings.entryDashboardHelp.tr(),
+                  AppIcons.reports,
+                  onOpenGrowth!,
+                ),
+                if (onOpenAdToCash != null)
+                  _entry(
+                    context,
+                    'report_ad_to_cash',
+                    AdCashStrings.title.tr(),
+                    AdCashStrings.reportsEntryHint.tr(),
+                    AppIcons.megaphone,
+                    onOpenAdToCash!,
+                  ),
+              ],
+            ),
+          ),
         for (final ReportSection section in ReportSection.values)
           AppSection(
             key: ValueKey<String>('reports_section_${section.name}'),
@@ -172,13 +230,15 @@ class _List extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 if (section == ReportSection.money && onOpenAdToCash != null)
-                  AppListTile(
-                    key: const ValueKey<String>('report_ad_to_cash'),
-                    title: AdCashStrings.title.tr(),
-                    description: AdCashStrings.reportsEntryHint.tr(),
-                    leading: Icon(AppIcons.megaphone, size: 20, color: c.primary),
-                    trailing: Icon(AppIcons.chevronEnd(context), size: 16, color: c.textMuted),
-                    onPressed: onOpenAdToCash,
+                  _entry(
+                    context,
+                    onOpenGrowth == null ? 'report_ad_to_cash' : 'report_ad_to_cash_moved',
+                    AdCashStrings.title.tr(),
+                    onOpenGrowth == null
+                        ? AdCashStrings.reportsEntryHint.tr()
+                        : GrowthStrings.entryAdCashMoved.tr(),
+                    AppIcons.megaphone,
+                    onOpenAdToCash!,
                   ),
                 for (final ReportSpec<Object?> spec in ReportCatalogue.of(section))
                   if (spec.id != 'daily_summary')

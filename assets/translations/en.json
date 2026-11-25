@@ -7820,7 +7820,15 @@
       "people": "People",
       "source": "Came through",
       "also": "Also: {}",
-      "payments": "Counted payments and refunds"
+      "payments": "Counted payments and refunds",
+      "more": "Show 50 more",
+      "nobody": "Nobody's money counts in this period yet.",
+      "from_pc": "Counted on this PC",
+      "from_pc_help": "This month is counted on this PC from its own records; the server prepares it the night after it ends.",
+      "months_help": "Every month since the start, with its three parts, what was spent through Synapse and the figure after it. A month opens the people behind it.",
+      "people_of": "People behind {}",
+      "open_detail": "Months and people",
+      "open_detail_help": "Every month since the start, and the people behind each figure with their payments."
     },
     "tiles": {
       "title": "At a glance"

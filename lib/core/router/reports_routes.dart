@@ -33,7 +33,12 @@ abstract class ReportsRoutes {
       m != null && (m.roleKey == RoleKey.owner || m.can(Permission.reportsView));
 
   /// `/reports`: today's summary and the list.
-  static Widget home(BuildContext context, {required DateTime today, bool adToCash = false}) {
+  static Widget home(
+    BuildContext context, {
+    required DateTime today,
+    bool adToCash = false,
+    bool growth = false,
+  }) {
     final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
     return BlocProvider<ReportsHomeCubit>(
       create: (_) => ReportsHomeCubit(
@@ -47,6 +52,8 @@ abstract class ReportsRoutes {
             context.go(AppRoutes.reportOf(id, day: day, branchId: branchId)),
         // Listed only for reports.money_ads (specs/018 FR-024).
         onOpenAdToCash: adToCash ? () => context.go(AppRoutes.adToCash) : null,
+        // The Growth section (specs/019), listed first for the members its routes let in.
+        onOpenGrowth: growth ? () => context.go(AppRoutes.growth) : null,
       ),
     );
   }

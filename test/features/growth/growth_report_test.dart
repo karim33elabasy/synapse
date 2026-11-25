@@ -78,33 +78,32 @@ void main() {
     },
   );
 
-  test(
-    'since the start = the server\'s months (September, October) + this PC\'s November',
-    () async {
-      final EarnedCard oct = await card(DateTime(2026, 10), DateTime(2026, 10, 31));
-      // September is beyond this PC's 80 days (R6): offline it needs the internet; the server prepared it at zero.
-      expect(
-        (await repo.watchEarned(GrowthPeriod(from: DateTime(2026, 9), to: DateTime(2026, 9, 30))).first)
-            .fold((Failure f) => f, (_) => null),
-        const NeedsInternetFailure(),
-      );
-      await _prepareMonth(t.db, DateTime(2026, 9), EarnedSummary.empty);
-      await _prepareMonth(t.db, DateTime(2026, 10), oct.period);
-      final EarnedCard c = await card(DateTime(2026, 11), DateTime(2026, 11, 25));
-      expect(c.sinceStartFromPc, DateTime(2026, 11));
-      expect(_sheet(c.sinceStart!), _expected(earned['since_start']! as Map<String, Object?>));
-      final List<EarnedMonth> months = (await repo.watchEarnedMonths().first).getOrElse(
-        () => <EarnedMonth>[],
-      );
-      expect(
-        <Object?>[
-          for (final EarnedMonth m in months)
-            '${m.month.month}:${m.fromServer}:${m.summary.totalMinor}',
-        ],
-        <Object?>['9:true:0', '10:true:3000000', '11:false:200000'],
-      );
-    },
-  );
+  test('since the start = the server\'s months (September, October) + this PC\'s November', () async {
+    final EarnedCard oct = await card(DateTime(2026, 10), DateTime(2026, 10, 31));
+    // September is beyond this PC's 80 days (R6): offline it needs the internet; the server prepared it at zero.
+    expect(
+      (await repo
+              .watchEarned(GrowthPeriod(from: DateTime(2026, 9), to: DateTime(2026, 9, 30)))
+              .first)
+          .fold((Failure f) => f, (_) => null),
+      const NeedsInternetFailure(),
+    );
+    await _prepareMonth(t.db, DateTime(2026, 9), EarnedSummary.empty);
+    await _prepareMonth(t.db, DateTime(2026, 10), oct.period);
+    final EarnedCard c = await card(DateTime(2026, 11), DateTime(2026, 11, 25));
+    expect(c.sinceStartFromPc, DateTime(2026, 11));
+    expect(_sheet(c.sinceStart!), _expected(earned['since_start']! as Map<String, Object?>));
+    final List<EarnedMonth> months = (await repo.watchEarnedMonths().first).getOrElse(
+      () => <EarnedMonth>[],
+    );
+    expect(
+      <Object?>[
+        for (final EarnedMonth m in months)
+          '${m.month.month}:${m.fromServer}:${m.summary.totalMinor}',
+      ],
+      <Object?>['9:true:0', '10:true:3000000', '11:false:200000'],
+    );
+  });
 
   test('the people of October with their sources and "also" (Q4, Q5)', () async {
     final List<EarnedPerson> people = (await repo.earnedPeople(

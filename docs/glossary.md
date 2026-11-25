@@ -6662,3 +6662,11 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `gallery.delta_chip` | التغيير عن الفترة اللي قبلها | Change against the period before |
 | `gallery.funnel` | القمع | Funnel |
 | `gallery.suggestion_card` | كارت المقترح | Suggestion card |
+| `growth.earned.more` | اعرض 50 كمان | Show 50 more |
+| `growth.earned.nobody` | لسه مفيش فلوس حد محسوبة في الفترة دي. | Nobody's money counts in this period yet. |
+| `growth.earned.from_pc` | محسوب على الجهاز ده | Counted on this PC |
+| `growth.earned.from_pc_help` | الشهر ده بيتحسب على الجهاز ده من بياناته، والسيرفر بيجهّزه الليلة اللي بعد ما يخلص. | This month is counted on this PC from its own records; the server prepares it the night after it ends. |
+| `growth.earned.months_help` | كل شهر من ساعة ما بدأ، بالتلات أجزاء، واللي اتصرف عن طريق Synapse، والرقم بعده. الشهر بيفتح الناس اللي وراه. | Every month since the start, with its three parts, what was spent through Synapse and the figure after it. A month opens the people behind it. |
+| `growth.earned.people_of` | الناس اللي ورا {} | People behind {} |
+| `growth.earned.open_detail` | الشهور والناس | Months and people |
+| `growth.earned.open_detail_help` | كل شهر من ساعة ما بدأ، والناس اللي ورا كل رقم بدفعاتهم. | Every month since the start, and the people behind each figure with their payments. |

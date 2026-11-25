@@ -264,4 +264,12 @@ abstract class GrowthStrings {
   static const String errorTitle = 'growth.error.title';
   static const String errorRetry = 'growth.error.retry';
   static const String notAllowed = 'growth.not_allowed';
+  static const String earnedMore = 'growth.earned.more';
+  static const String earnedNobody = 'growth.earned.nobody';
+  static const String earnedFromPc = 'growth.earned.from_pc';
+  static const String earnedFromPcHelp = 'growth.earned.from_pc_help';
+  static const String earnedMonthsHelp = 'growth.earned.months_help';
+  static const String earnedPeopleOf = 'growth.earned.people_of';
+  static const String earnedOpenDetail = 'growth.earned.open_detail';
+  static const String earnedOpenDetailHelp = 'growth.earned.open_detail_help';
 }

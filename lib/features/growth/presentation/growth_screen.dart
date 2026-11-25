@@ -1,0 +1,115 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/growth_strings.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/widgets/app_empty_state.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_page_header.dart';
+import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/features/growth/presentation/manager/earned_cubit.dart';
+import 'package:synapse/features/growth/presentation/manager/growth_filter_cubit.dart';
+import 'package:synapse/features/growth/presentation/widgets/earned_card.dart';
+import 'package:synapse/features/growth/presentation/widgets/growth_filter_bar.dart';
+import 'package:synapse/features/growth/presentation/widgets/growth_format.dart';
+
+/// Reports › Growth (`/reports/growth`, specs/019 T018, ui-contract "Growth dashboard"): the period and branch bar
+/// and, for `reports.money_ads`, the "Synapse earned you" card. Needs a [GrowthFilterCubit] and, when [showMoney],
+/// an [EarnedCubit]. The tiles, alerts and suggestions of US2, US5 and US6 join below the card.
+class GrowthScreen extends StatelessWidget {
+  const GrowthScreen({
+    required this.today,
+    required this.currency,
+    required this.showMoney,
+    required this.onOpenEarned,
+    this.branches = const <GrowthBranch>[],
+    super.key,
+  });
+
+  /// The clinic's day today.
+  final DateTime today;
+  final String currency;
+
+  /// The member holds `reports.money_ads`: only then is the card built (FR-003, FR-004), not merely hidden.
+  final bool showMoney;
+  final VoidCallback onOpenEarned;
+  final List<GrowthBranch> branches;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        AppPageHeader(
+          title: GrowthStrings.entryDashboard.tr(),
+          subtitle: GrowthStrings.entryDashboardHelp.tr(),
+          help: GrowthStrings.sectionHelp.tr(),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: AppSizes.s24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSizes.s16,
+              children: <Widget>[
+                BlocBuilder<GrowthFilterCubit, GrowthFilter>(
+                  builder: (BuildContext context, GrowthFilter f) => GrowthFilterBar(
+                    filter: f,
+                    today: today,
+                    cubit: context.read<GrowthFilterCubit>(),
+                    branches: branches,
+                  ),
+                ),
+                if (showMoney) _EarnedSection(currency: currency, onOpenEarned: onOpenEarned),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EarnedSection extends StatelessWidget {
+  const _EarnedSection({required this.currency, required this.onOpenEarned});
+
+  final String currency;
+  final VoidCallback onOpenEarned;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<EarnedCubit, EarnedState>(
+      builder: (BuildContext context, EarnedState s) {
+        final Failure? f = s.failure;
+        if (f is NeedsInternetFailure) {
+          return AppEmptyState(
+            key: const ValueKey<String>('growth_earned_needs_internet'),
+            icon: AppIcons.syncOffline,
+            title: GrowthStrings.dashNeedsInternet.tr(),
+            body: GrowthStrings.periodHelp.tr(),
+          );
+        }
+        if (f is NotAllowedFailure) {
+          return AppEmptyState(icon: AppIcons.info, title: GrowthStrings.notAllowed.tr());
+        }
+        if (f != null) {
+          return AppErrorState(
+            message: GrowthStrings.errorTitle.tr(),
+            retryLabel: GrowthStrings.errorRetry.tr(),
+            onRetry: context.read<EarnedCubit>().retry,
+          );
+        }
+        if (s.card == null) {
+          return Semantics(label: GrowthStrings.loading.tr(), child: const AppSkeleton(rows: 4));
+        }
+        return EarnedCardView(
+          card: s.card!,
+          periodLabel: GrowthFormat.period(s.filter.period, context.locale.languageCode),
+          currency: currency,
+          onOpenDetail: onOpenEarned,
+        );
+      },
+    );
+  }
+}
