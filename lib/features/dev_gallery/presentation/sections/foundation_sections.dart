@@ -16,43 +16,164 @@ class FoundationSections extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppColors c = context.colors;
-    final AppTypography t = context.type;
-    final Map<String, TextStyle> styles = <String, TextStyle>{
-      'display 32': t.display,
-      'headline 24': t.headline,
-      'title 18': t.title,
-      'subtitle 16': t.subtitle,
-      'body 14': t.body,
-      'bodyStrong 14': t.bodyStrong,
-      'label 13': t.label,
-      'caption 12': t.caption,
-    };
     return Column(
       children: <Widget>[
         GallerySection(title: GalleryStrings.colors.tr(), child: const _TokenSwatches()),
-        GallerySection(
-          title: GalleryStrings.type.tr(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              for (final MapEntry<String, TextStyle> e in styles.entries)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
-                  child: Text(
-                    '${e.key} · ${GalleryStrings.sampleName.tr()} 0123456789',
-                    style: e.value.copyWith(color: c.textPrimary),
-                  ),
+        GallerySection(title: GalleryStrings.type.tr(), child: const _TypographySpecimen()),
+      ],
+    );
+  }
+}
+
+// Specimen text: fixed samples in each script, shown in both languages on purpose (not interface copy).
+const String _englishParagraph =
+    'Reception keeps the day moving: check in, collect, and move on. Every figure lines up, '
+    'so a column of money reads at a glance.';
+const String _arabicParagraph =
+    'الاستقبال بيحافظ على إيقاع اليوم: تسجيل الحضور والتحصيل بسرعة. كل رقم في مكانه، '
+    'فعمود الفلوس بيتقري من أول نظرة.';
+const String _mixedTitle = 'Synapse كسّبك';
+const List<(String, int)> _amountRows = <(String, int)>[
+  ('Consultation', 35000),
+  ('Laser session', 120050),
+  ('Follow-up', 8888),
+  ('Product', 111111),
+];
+
+/// The type scale in both scripts, the figure and mono styles, the numerals demo, a mixed-script
+/// title and two paragraphs side by side (the direction page's type block).
+class _TypographySpecimen extends StatelessWidget {
+  const _TypographySpecimen();
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    final AppTypography en = AppTypography.forLocale(const Locale('en'));
+    final AppTypography ar = AppTypography.forLocale(const Locale('ar'));
+    final Map<String, TextStyle Function(AppTypography)> scale =
+        <String, TextStyle Function(AppTypography)>{
+          'display 40/46': (AppTypography t) => t.display,
+          'headline 26/34': (AppTypography t) => t.headline,
+          'title 18/26': (AppTypography t) => t.title,
+          'subtitle 16/24': (AppTypography t) => t.subtitle,
+          'body 14/24': (AppTypography t) => t.body,
+          'bodyStrong 14/24': (AppTypography t) => t.bodyStrong,
+          'label 13/18': (AppTypography t) => t.label,
+          'caption 12/16': (AppTypography t) => t.caption,
+          'figure 44/48': (AppTypography t) => t.figure,
+          'mono 13/18': (AppTypography t) => t.mono,
+        };
+    final TextStyle tokenName = en.mono.copyWith(color: c.textMuted);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        for (final MapEntry<String, TextStyle Function(AppTypography)> e in scale.entries)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSizes.s16,
+              runSpacing: AppSizes.s4,
+              children: <Widget>[
+                SizedBox(width: 132, child: Text(e.key, style: tokenName)),
+                Text(
+                  'Synapse 0123456789',
+                  textDirection: ui.TextDirection.ltr,
+                  style: e.value(en).copyWith(color: c.textPrimary),
                 ),
-              Text(
-                '0101 234 5678 · LOC-A-000123',
-                textDirection: ui.TextDirection.ltr,
-                style: t.numeric(t.title).copyWith(color: c.textPrimary),
-              ),
-            ],
+                Text(
+                  GalleryStrings.sampleName.tr(),
+                  textDirection: ui.TextDirection.rtl,
+                  style: e.value(ar).copyWith(color: c.textPrimary),
+                ),
+              ],
+            ),
           ),
+        const SizedBox(height: AppSizes.s16),
+        Text(
+          '0101 234 5678 · LOC-A-000123',
+          textDirection: ui.TextDirection.ltr,
+          style: en.numeric(en.title).copyWith(color: c.textPrimary),
+        ),
+        const SizedBox(height: AppSizes.s16),
+        Wrap(
+          spacing: AppSizes.s32,
+          runSpacing: AppSizes.s16,
+          children: <Widget>[
+            const _AmountColumn(rows: _amountRows),
+            Directionality(
+              textDirection: ui.TextDirection.ltr,
+              child: Text(_mixedTitle, style: en.headline.copyWith(color: c.textPrimary)),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSizes.s16),
+        Wrap(
+          spacing: AppSizes.s32,
+          runSpacing: AppSizes.s16,
+          children: <Widget>[
+            SizedBox(
+              width: 340,
+              child: Text(
+                _englishParagraph,
+                textDirection: ui.TextDirection.ltr,
+                style: en.body.copyWith(color: c.textPrimary),
+              ),
+            ),
+            SizedBox(
+              width: 340,
+              child: Text(
+                _arabicParagraph,
+                textDirection: ui.TextDirection.rtl,
+                style: ar.body.copyWith(color: c.textPrimary),
+              ),
+            ),
+          ],
         ),
       ],
+    );
+  }
+}
+
+/// An amount column with a total, to show that tabular digits line up.
+class _AmountColumn extends StatelessWidget {
+  const _AmountColumn({required this.rows});
+
+  final List<(String, int)> rows;
+
+  static String _fmt(int minor) {
+    final String whole = (minor ~/ 100).toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (Match m) => ',',
+    );
+    return '$whole.${(minor % 100).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    final AppTypography t = context.type;
+    final int total = rows.fold<int>(0, (int a, (String, int) r) => a + r.$2);
+    Widget line(String name, int minor, {bool strong = false}) => Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: <Widget>[
+        Text(name, style: (strong ? t.bodyStrong : t.body).copyWith(color: c.textSecondary)),
+        Text(
+          _fmt(minor),
+          textDirection: ui.TextDirection.ltr,
+          style: t.numeric(strong ? t.bodyStrong : t.body).copyWith(color: c.textPrimary),
+        ),
+      ],
+    );
+    return SizedBox(
+      width: 280,
+      child: Column(
+        children: <Widget>[
+          for (final (String, int) r in rows) line(r.$1, r.$2),
+          Divider(color: c.border, height: AppSizes.s16),
+          line('Total', total, strong: true),
+        ],
+      ),
     );
   }
 }

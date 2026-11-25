@@ -223,6 +223,12 @@ same width in `numeric(body)`.
 **Rationale**: aligned money is a hard requirement (DESIGN_SYSTEM §6.3); the fallback is decided now so the plan does
 not stall.
 
+**As verified (T025)**: fontTools reads a `tnum` GSUB feature in all three shipped Space Grotesk files (Regular, Medium,
+SemiBold; also `pnum`). Applying its lookup substitutes all ten digits, and every digit then has the same advance
+(620 units in all three weights; without it the digits range 418-646). Inter also carries `tnum` (1328 / 1327 / 1325).
+**Chosen**: `numeric()` and `figure` use Space Grotesk + `tnum`; the Inter fallback is not needed. Noto Kufi Arabic and
+JetBrains Mono have equal-width digits by design (572 / 600).
+
 ## R10. Token architecture: same names, new values
 
 **Decision**: keep every existing `AppColors` field and value name (screens and components already use them); change
