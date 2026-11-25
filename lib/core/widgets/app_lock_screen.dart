@@ -234,11 +234,11 @@ class _BrandPanel extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSizes.s40),
-                  _Promise(icon: AppIcons.syncOffline, text: AuthStrings.brandOffline.tr()),
+                  _Promise(icon: AppIcons.chat, text: AuthStrings.brandOnePlace.tr()),
                   const SizedBox(height: AppSizes.s16),
-                  _Promise(icon: AppIcons.privacy, text: AuthStrings.brandPrivate.tr()),
+                  _Promise(icon: AppIcons.reports, text: AuthStrings.brandWhereFrom.tr()),
                   const SizedBox(height: AppSizes.s16),
-                  _Promise(icon: AppIcons.lock, text: AuthStrings.brandPin.tr()),
+                  _Promise(icon: AppIcons.privacy, text: AuthStrings.brandOwnData.tr()),
                   // The vault walks through its answer by itself (the lock screen is one of the
                   // three places a figure plays, FR-040); a pointer over it takes the dial.
                   Expanded(

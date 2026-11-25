@@ -734,10 +734,10 @@
       "switch_user": "Switch user"
     },
     "brand": {
-      "tagline": "The calm front desk for your clinic.",
-      "offline": "Keeps working when the internet is down.",
-      "private": "Each clinic's records stay private to it.",
-      "pin": "Unlock with your own PIN on this PC."
+      "tagline": "Everything in your clinic, connected.",
+      "one_place": "Patients, WhatsApp and follow-ups in one place.",
+      "where_from": "Where every patient came from, and what they brought in.",
+      "own_data": "Works offline. Each clinic's data stays its own."
     },
     "panel": {
       "title": "My panel",

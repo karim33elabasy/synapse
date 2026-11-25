@@ -21,9 +21,9 @@ abstract class AuthStrings {
   static const String pinTooSimple = 'auth.validation.pin_too_simple';
 
   static const String brandTagline = 'auth.brand.tagline';
-  static const String brandOffline = 'auth.brand.offline';
-  static const String brandPrivate = 'auth.brand.private';
-  static const String brandPin = 'auth.brand.pin';
+  static const String brandOnePlace = 'auth.brand.one_place';
+  static const String brandWhereFrom = 'auth.brand.where_from';
+  static const String brandOwnData = 'auth.brand.own_data';
 
   static const String welcomeTitle = 'auth.welcome.title';
   static const String welcomeIntro = 'auth.welcome.intro';
