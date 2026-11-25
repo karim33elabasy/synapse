@@ -701,6 +701,7 @@ results so everything rolls back.
 | 2026-11-25 | 019 | Flows page and alerts (US4, US5): M5 `20270105100400_growth_quality`, M6 `20270105100500_growth_checks` and M7 `20270105100600_growth_jobs` **applied** on dev (`growth_quality`, `growth_checks`, `growth_jobs`; additive, no drop/delete); M7b `20270105100610_growth_nightly` (growth_nightly patch with the life rules: has deletes) written, **not applied**; `_shared/wa_health.ts`, `platform-admin` `wa_health` and `wa-send` `refresh_health` through it written, **not deployed**; pgTAP `019_growth` group 3 (30 checks) and 2.28 written (plan 123), **not run on dev** (the dry run timed out on a confirmation). Details in "Slice 019 — US4, US5" at the end of this file |
 | 2026-11-25 | 019 | Suggestions and weekly reports (US6, US7): M8 `20270105100700_growth_suggestions` and M9 `20270105100800_growth_weekly` **applied** on dev (`growth_suggestions`, `growth_weekly`; additive, nothing removed; applied text md5 = the files); pgTAP `019_growth` 3.31–3.66 and 4.1–4.18 written (plan 178), **not run on dev** (the rolled-back run timed out on a confirmation caused by a test-only delete, since removed). Details in "Slice 019 — US6, US7" at the end of this file |
 | 2026-11-25 | 019 | Slice 019 complete (US8, polish): whole-file pgTAP `019_growth` **178/178** on dev (one rolled-back run); it found a product bug fixed forward by M9b `20270105100810_growth_weekly_cron` (**applied**, `growth_weekly_cron`): the weekly report failed from the nightly job for clinics with an ad account; M10 `20270105100900_growth_console` **applied** (`growth_console`); `platform-admin` `growth_status` / `growth_set` / `growth_prepare` written, **not deployed**; console Growth card and clinic › Growth tab. Details in "Slice 019 complete" at the end of this file |
+| 2026-11-25 | 019 | Review fixes: M11 `20270120100000_review_fixes` **applied** on dev (`review_fixes`): no money on any suggestion without `reports.money_ads`; people filters, clinic day and weak-ad bookings; `platform_growth_set` / `platform_growth_prepare` for a real platform admin only (start date ≤ the clinic's today). `platform-admin` unchanged. Details in "Slice 019 — review fixes" at the end of this file |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2753,3 +2754,42 @@ tables; no unindexed foreign key on a 019 table).
 **Owner steps.** Deploy `platform-admin` (the `wa_health` entry and the `growth_*` actions) and `wa-send`
 (`refresh_health`), and the sync streams; the signed-in visibility walk Q25; the quickstart walk Q1–Q26 with Karim or
 Sherif on the sample clinic; the doctor feedback round (B5, SC-010) in `specs/019-reports/feedback.md`.
+
+
+### Slice 019 — review fixes (M11 `20270120100000_review_fixes`, 2026-11-25)
+
+**Applied on dev** (`review_fixes`; `create or replace` of three functions, grants unchanged, no drop/delete/truncate;
+the applied bodies' md5 equal the file's). M8 and M10 stay as applied; this forward migration replaces:
+
+- `_growth_suggestions(org, now, money, include_marked)`:
+  - **Without money no rule carries money (FR-003).** Before, only `weak_ad` was held back, so a member with
+    `reports.growth` but not `reports.money_ads` saw the clinic's old balances, the plans' list prices and every
+    estimate. Now, when `money` is false, `money_minor` is null on every rule before the order, and the order is the
+    rule order alone (money cannot leak through it). `growth_suggestions` passes `money` true only for
+    `reports.money_ads`, platform admins and the service role (unchanged).
+  - **People** (the filters of rules 4–6): `answer_faster` leaves out conversations of deleted or merged contacts and
+    of test numbers (a conversation with no contact yet still counts); `service_no_next_step` and `old_balances` leave
+    out deleted / merged contacts and test numbers.
+  - `service_no_next_step`: "a booking after the latest visit" compares the booking's day with the visit's day **in
+    the clinic's time zone** (was the UTC day).
+  - `weak_ad`: the bookings total is `sum(ad.n)` over the ads that spent in the window, as the spend is (was every
+    booking from ads, which lowered the account's cost per booking and raised the multiple).
+- `platform_growth_set(org, changes)` and `platform_growth_prepare(org)`: **a real platform admin only**
+  (`auth.uid()` set and in `platform_admins`); the service role is refused `not_allowed`, so every `platform_audit`
+  row names its admin (on dev `platform_audit.admin_id` is nullable, so a service-role call wrote rows with no admin).
+  These are console actions; `platform-admin` already calls them with the admin's own token (`growth_set`,
+  `growth_prepare` use the caller client), so the Edge Function is unchanged and not redeployed.
+  `platform_growth_list` / `platform_growth_clinic` (read only) keep `_growth_console_ok()` (platform admin or service
+  role). The start date may be at most **the clinic's own today** (its time zone; was UTC today + 1).
+
+**The PC mirrors it** (`lib/features/growth/`): `GrowthSuggestionRules.evaluate` drops every money at stake without
+`reports.money_ads` (and orders by rule then), leaves out test numbers' questions (`ReplyWaitFact.phone`), and counts
+the weak ad's bookings over the ads with spend only; `SuggestionsSql.replies` leaves out deleted / merged contacts,
+`SuggestionsSql.services` returns one row per service and live patient and
+`LocalSuggestionsDatasource.servicesFrom` works out "no next step" with the visit's clinic day and leaves out test
+numbers; old balances leave out test numbers.
+
+**Tests.** `019_growth.test.sql` plan 193: 3.33b, 3.56b–c, 3.58b, 3.63b (people filters, clinic day, weak-ad
+bookings), 3.66b–e (no money without `reports.money_ads` on every rule that held, rule order, a `reports.growth`-only
+member through `growth_suggestions`), 6.1–6.6 (service role refused for set and prepare; a platform admin sets the
+start date to the clinic's today, tomorrow refused, prepares now; both audited with the admin). RESULT_PLACEHOLDER

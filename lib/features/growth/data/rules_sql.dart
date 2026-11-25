@@ -7,7 +7,8 @@ import 'package:synapse/core/db/tables.dart';
 abstract final class SuggestionsSql {
   static const String _live = 'c.deleted_at IS NULL AND c.merged_into_id IS NULL';
 
-  /// Rule 1: per conversation, its first question from `?1` to `?2` and the first reply after it (before `?2`).
+  /// Rule 1: per conversation, its first question from `?1` to `?2` and the first reply after it (before `?2`), with
+  /// its person's phone; a deleted or merged person's conversation is left out (one with no person yet counts).
   static const String replies =
       'WITH fi AS (SELECT m.conversation_id AS conv, MIN(julianday(m.occurred_at)) AS ja FROM ${Tables.messages} m '
       "WHERE m.direction = 'in' AND m.deleted_at IS NULL AND julianday(m.occurred_at) >= julianday(?1) "
@@ -15,8 +16,11 @@ abstract final class SuggestionsSql {
       'SELECT fi.ja AS asked, (SELECT MIN(julianday(o.occurred_at)) FROM ${Tables.messages} o '
       "WHERE o.conversation_id = fi.conv AND o.direction = 'out' AND o.deleted_at IS NULL "
       'AND julianday(o.occurred_at) > fi.ja AND julianday(o.occurred_at) < julianday(?2)) AS replied, '
-      'COALESCE(cc.reply_limit_minutes, 30) AS lim FROM fi JOIN ${Tables.conversations} cv ON cv.id = fi.conv '
-      'LEFT JOIN ${Tables.channelConnections} cc ON cc.id = cv.connection_id WHERE cv.deleted_at IS NULL';
+      'COALESCE(cc.reply_limit_minutes, 30) AS lim, c.phone_e164 AS phone FROM fi '
+      'JOIN ${Tables.conversations} cv ON cv.id = fi.conv '
+      'LEFT JOIN ${Tables.channelConnections} cc ON cc.id = cv.connection_id '
+      'LEFT JOIN ${Tables.contacts} c ON c.id = cv.contact_id '
+      'WHERE cv.deleted_at IS NULL AND (cv.contact_id IS NULL OR (c.id IS NOT NULL AND $_live))';
 
   /// The flows and the event keys and actions of the rules (rule 2, 3: which flow a rule enters).
   static const String flows =
@@ -74,24 +78,29 @@ abstract final class SuggestionsSql {
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.flowTasks} k WHERE k.contact_id = o.contact_id AND k.deleted_at IS NULL '
       "AND k.status = 'open' AND k.suggestion_key = 'plan_not_done')";
 
-  /// Rule 7: per service or diagnosis recorded in the last `?2` days with no switched-on rule on it, the times
-  /// recorded and the patients with no next step (017's report: no booking after their latest visit with it, no
-  /// live run).
+  /// Rule 7: per service or diagnosis recorded in the last `?2` days with no switched-on rule on it, and per live
+  /// patient: the phone, the times recorded, the latest visit with it, the latest day of a booking of theirs (not
+  /// cancelled, not a no-show), whether one was made after that visit and whether a run of theirs is live. The
+  /// datasource leaves out test numbers and works out "no next step" (017's report: no booking after their latest
+  /// visit with it, on a later clinic day or made later, and no live run) with the clinic's day of the visit.
   static const String services =
-      'WITH rec AS (SELECT vi.item_id AS item_id, vi.kind AS kind, v.contact_id AS cid, COUNT(*) AS n, '
-      'MAX(v.visited_at) AS last_at FROM ${Tables.visitItems} vi JOIN ${Tables.visits} v ON v.id = vi.visit_id '
-      "WHERE vi.deleted_at IS NULL AND v.deleted_at IS NULL AND vi.kind IN ('service', 'diagnosis') "
+      'WITH rec AS (SELECT vi.item_id AS item_id, vi.kind AS kind, v.contact_id AS cid, c.phone_e164 AS phone, '
+      'COUNT(*) AS n, MAX(julianday(v.visited_at)) AS last_jd FROM ${Tables.visitItems} vi '
+      'JOIN ${Tables.visits} v ON v.id = vi.visit_id JOIN ${Tables.contacts} c ON c.id = v.contact_id '
+      "WHERE vi.deleted_at IS NULL AND v.deleted_at IS NULL AND vi.kind IN ('service', 'diagnosis') AND $_live "
       'AND julianday(v.visited_at) >= julianday(?1) - ?2 AND julianday(v.visited_at) < julianday(?1) '
       'GROUP BY vi.item_id, vi.kind, v.contact_id) '
-      'SELECT r.item_id AS item_id, SUM(r.n) AS recorded, SUM(CASE WHEN NOT EXISTS (SELECT 1 FROM ${Tables.appointments} a '
-      "WHERE a.contact_id = r.cid AND a.deleted_at IS NULL AND a.status NOT IN ('cancelled', 'no_show') "
-      'AND (a.date > substr(r.last_at, 1, 10) OR julianday(a.created_at) > julianday(r.last_at))) '
-      'AND NOT EXISTS (SELECT 1 FROM ${Tables.flowRuns} fr WHERE fr.contact_id = r.cid '
-      "AND fr.status IN ('active', 'waiting') AND COALESCE(fr.is_test, 0) = 0) THEN 1 ELSE 0 END) AS no_next, "
+      'SELECT r.item_id AS item_id, r.cid AS cid, r.phone AS phone, r.n AS n, r.last_jd AS last_jd, '
+      '(SELECT MAX(a.date) FROM ${Tables.appointments} a WHERE a.contact_id = r.cid AND a.deleted_at IS NULL '
+      "AND a.status NOT IN ('cancelled', 'no_show')) AS last_booked_day, "
+      'EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.contact_id = r.cid AND a.deleted_at IS NULL '
+      "AND a.status NOT IN ('cancelled', 'no_show') AND julianday(a.created_at) > r.last_jd) AS booked_after, "
+      'EXISTS (SELECT 1 FROM ${Tables.flowRuns} fr WHERE fr.contact_id = r.cid '
+      "AND fr.status IN ('active', 'waiting') AND COALESCE(fr.is_test, 0) = 0) AS live_run, "
       '(SELECT ci.name FROM ${Tables.catalogItems} ci WHERE ci.id = r.item_id) AS name FROM rec r '
       'WHERE NOT EXISTS (SELECT 1 FROM ${Tables.rules} ru WHERE ru.deleted_at IS NULL AND ru.state = \'active\' '
       "AND ru.event_item_id = r.item_id AND ru.event_key = CASE r.kind WHEN 'diagnosis' THEN 'diagnosis_recorded' "
-      "ELSE 'service_recorded' END) GROUP BY r.item_id";
+      "ELSE 'service_recorded' END)";
 
   /// Rule 8: the window's ad spend per ad (`?1`–`?2` clinic dates) of connected accounts in the clinic's currency
   /// `?3`.
@@ -120,9 +129,10 @@ abstract final class SuggestionsSql {
       'LEFT JOIN ${Tables.flowSteps} fs ON fs.id = s.step_id LEFT JOIN ${Tables.flows} f ON f.id = s.flow_id '
       'WHERE s.day >= ?1 AND s.day <= ?2 GROUP BY s.flow_id, s.step_id';
 
-  /// Rule 10: the unpaid balance of each invoice issued at least `?2` days ago (the Debts report's rule).
+  /// Rule 10: the unpaid balance of each invoice issued at least `?2` days ago (the Debts report's rule), with the
+  /// person's phone (the datasource leaves out test numbers).
   static const String balances =
-      'SELECT i.contact_id AS cid, i.total_minor - COALESCE((SELECT SUM(p.amount_minor) FROM ${Tables.payments} p '
+      'SELECT i.contact_id AS cid, c.phone_e164 AS phone, i.total_minor - COALESCE((SELECT SUM(p.amount_minor) FROM ${Tables.payments} p '
       'WHERE p.invoice_id = i.id), 0) AS owed FROM ${Tables.invoices} i JOIN ${Tables.contacts} c ON c.id = i.contact_id '
       'WHERE julianday(i.issued_at) <= julianday(?1) - ?2 AND $_live '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} x WHERE x.invoice_id = i.id)';

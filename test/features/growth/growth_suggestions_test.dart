@@ -9,7 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/growth/data/local_suggestions_datasource.dart';
 import 'package:synapse/features/growth/data/local_weekly_datasource.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 import 'package:synapse/features/growth/domain/entities/suggestion.dart';
@@ -314,6 +316,111 @@ void main() {
       );
       expect(_eval(marked), isEmpty);
       expect(_eval(marked, marked: true).single.marked, isTrue);
+    });
+  });
+
+  // The review fixes (server 20270120100000_review_fixes, pgTAP 3.33b, 3.56b-c, 3.58b, 3.63b, 3.66b-e).
+  group('review fixes', () {
+    test('without reports.money_ads no suggestion carries money, in the rule order', () {
+      final SuggestionFacts f = _with(
+        replies: <ReplyWaitFact>[
+          ReplyWaitFact(askedAt: _now.subtract(const Duration(hours: 2)), limitMinutes: 30),
+        ],
+        leads: <String?>['1', '2', '3', '4', '5'],
+        due: 6,
+        noShows: 1,
+        ready: _people(1),
+        recall: _people(5),
+        plans: const <SuggestionPersonFact>[
+          SuggestionPersonFact(contactId: 'e8', priceMinor: 150000),
+        ],
+        services: const <ServiceFact>[ServiceFact(itemId: 'i', recorded: 10, noNext: 1)],
+        spend: const <String, int>{'120000000000101': 10000, '120000000000102': 30000},
+        bookings: const <String, int>{'120000000000101': 2},
+        steps: const <StepFact>[StepFact(stepId: 's', sent: 50, read: 20, replied: 5, stopped: 5)],
+        balances: const <String, int>{'e5': 6700000},
+      );
+      // With money: ordered by money at stake (the balances first).
+      expect(_eval(f).first.rule, SuggestionRule.oldBalances);
+      final List<Suggestion> none = _eval(f, money: false);
+      expect(none.map((Suggestion s) => s.rule).toList(), <SuggestionRule>[
+        SuggestionRule.answerFaster,
+        SuggestionRule.turnOnRace,
+        SuggestionRule.turnOnReminders,
+        SuggestionRule.callReady,
+        SuggestionRule.recallNotBooked,
+        SuggestionRule.planNotDone,
+        SuggestionRule.serviceNoNextStep,
+        SuggestionRule.changeMessage,
+        SuggestionRule.oldBalances,
+      ]);
+      expect(none.every((Suggestion s) => s.moneyAtStakeMinor == null), isTrue);
+    });
+
+    test('a test number\'s question does not count for answer faster', () {
+      final DateTime asked = _now.subtract(const Duration(hours: 2));
+      expect(
+        _eval(
+          _with(
+            replies: <ReplyWaitFact>[
+              ReplyWaitFact(askedAt: asked, limitMinutes: 30, phone: '+2010000190014'),
+            ],
+          ),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('bookings of an ad that spent nothing are not in the cost per booking', () {
+      final Suggestion weak = _eval(
+        _with(
+          spend: const <String, int>{'120000000000101': 10000, '120000000000102': 30000},
+          bookings: const <String, int>{'120000000000101': 2, '120000000000103': 2},
+        ),
+      ).single;
+      expect(
+        <Object?>[
+          weak.moneyAtStakeMinor,
+          weak.numbers['multiple'],
+          weak.numbers['cost_per_booking_minor'],
+        ],
+        <Object?>[30000, 1.5, 20000],
+      );
+    });
+
+    test('services: the visit\'s clinic day, test numbers left out', () {
+      // 2026-11-19 22:30 UTC is 00:30 on 20 Nov in Cairo.
+      const double visit = 2440587.5 + 1795127400 / 86400; // 2026-11-19T22:30:00Z
+      DbRow row(String cid, {String? phone, String? booked, int after = 0, int run = 0}) =>
+          <String, Object?>{
+            'item_id': 'i',
+            'cid': cid,
+            'phone': phone,
+            'n': 5,
+            'last_jd': visit,
+            'last_booked_day': booked,
+            'booked_after': after,
+            'live_run': run,
+            'name': 'Sample service',
+          };
+      final List<ServiceFact> s = LocalSuggestionsDatasource.servicesFrom(
+        <DbRow>[
+          // Booked for the visit's own clinic day (a later UTC day): no next step.
+          row('a', booked: '2026-11-20'),
+          // Booked for the next clinic day: a next step.
+          row('b', booked: '2026-11-21'),
+          // A live run: a next step.
+          row('c', run: 1),
+          // A test number: not counted at all.
+          row('t', phone: '+2010000190014'),
+        ],
+        'Africa/Cairo',
+        <String>{'2010000190014'},
+      );
+      expect(
+        <Object?>[s.single.itemId, s.single.name, s.single.recorded, s.single.noNext],
+        <Object?>['i', 'Sample service', 15, 1],
+      );
     });
   });
 

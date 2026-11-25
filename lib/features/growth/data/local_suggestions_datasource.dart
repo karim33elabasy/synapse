@@ -5,6 +5,7 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/growth_report_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/features/growth/data/dashboard_sql.dart';
 import 'package:synapse/features/growth/data/local_growth_datasource.dart';
@@ -71,6 +72,39 @@ class LocalSuggestionsDatasource {
     return out;
   }
 
+  static String _digits(String s) => s.replaceAll(RegExp('[^0-9]'), '');
+
+  static bool _test(Object? phone, Set<String> tests) {
+    final String d = _digits(_text(phone) ?? '');
+    return d.isNotEmpty && tests.contains(d);
+  }
+
+  /// Rule 7's facts from [SuggestionsSql.services]' rows (one per service and live patient): test numbers left out;
+  /// a patient has no next step without a booking on a later clinic day than their latest visit with it (the visit's
+  /// day in [zone]), none made after that visit and no live run.
+  static List<ServiceFact> servicesFrom(List<DbRow> rows, String zone, Set<String> tests) {
+    final Map<String, (String?, int, int)> by = <String, (String?, int, int)>{};
+    for (final DbRow r in rows) {
+      if (_test(r['phone'], tests)) {
+        continue;
+      }
+      final DateTime? last = _jd(r['last_jd']);
+      final String? booked = _text(r['last_booked_day']);
+      final bool later =
+          booked != null &&
+          last != null &&
+          booked.compareTo(_iso(ClinicTime.at(last, zone).date)) > 0;
+      final bool noNext = !later && _int(r['booked_after']) == 0 && _int(r['live_run']) == 0;
+      final String id = r['item_id']! as String;
+      final (String?, int, int) cur = by[id] ?? (_text(r['name']), 0, 0);
+      by[id] = (cur.$1, cur.$2 + _int(r['n']), cur.$3 + (noNext ? 1 : 0));
+    }
+    return <ServiceFact>[
+      for (final MapEntry<String, (String?, int, int)> e in by.entries)
+        ServiceFact(itemId: e.key, name: e.value.$1, recorded: e.value.$2, noNext: e.value.$3),
+    ];
+  }
+
   static List<SuggestionPersonFact> _people(List<DbRow> rows) => <SuggestionPersonFact>[
     for (final DbRow r in rows)
       SuggestionPersonFact(
@@ -95,7 +129,7 @@ class LocalSuggestionsDatasource {
     final DbRow? arrivals = await db.getOptional(SuggestionsSql.arrivals, <Object?>[nowIso]);
     final Map<String, Set<String>> entering = _entering(await db.getAll(SuggestionsSql.rules));
     final int adDays = n('sugg_weak_ad_days') < 1 ? 1 : n('sugg_weak_ad_days');
-    final Map<String, int> balances = await _balances(nowIso, n('sugg_debt_days'));
+    final Map<String, int> balances = await _balances(nowIso, n('sugg_debt_days'), c.testDigits);
     return SuggestionFacts(
       replies: <ReplyWaitFact>[
         for (final DbRow r in await db.getAll(SuggestionsSql.replies, <Object?>[
@@ -107,6 +141,7 @@ class LocalSuggestionsDatasource {
               askedAt: asked,
               repliedAt: _jd(r['replied']),
               limitMinutes: _int(r['lim']),
+              phone: _text(r['phone']),
             ),
       ],
       adLeadPhones: <String?>[
@@ -141,18 +176,11 @@ class LocalSuggestionsDatasource {
         ]),
       ),
       plans: _people(await db.getAll(SuggestionsSql.plans, <Object?>[nowIso, n('sugg_plan_days')])),
-      services: <ServiceFact>[
-        for (final DbRow r in await db.getAll(SuggestionsSql.services, <Object?>[
-          nowIso,
-          n('sugg_service_days'),
-        ]))
-          ServiceFact(
-            itemId: r['item_id']! as String,
-            name: _text(r['name']),
-            recorded: _int(r['recorded']),
-            noNext: _int(r['no_next']),
-          ),
-      ],
+      services: servicesFrom(
+        await db.getAll(SuggestionsSql.services, <Object?>[nowIso, n('sugg_service_days')]),
+        c.zone,
+        c.testDigits,
+      ),
       adSpend: <String, int>{
         for (final DbRow r in await db.getAll(SuggestionsSql.adSpend, <Object?>[
           _iso(day(adDays - 1)),
@@ -203,12 +231,12 @@ class LocalSuggestionsDatasource {
     );
   }
 
-  /// Per person, the unpaid balance of the invoices issued at least [days] days ago.
-  Future<Map<String, int>> _balances(String nowIso, int days) async {
+  /// Per person (not a test number), the unpaid balance of the invoices issued at least [days] days ago.
+  Future<Map<String, int>> _balances(String nowIso, int days, Set<String> tests) async {
     final Map<String, int> out = <String, int>{};
     for (final DbRow r in await db.getAll(SuggestionsSql.balances, <Object?>[nowIso, days])) {
       final int owed = _int(r['owed']);
-      if (owed > 0) {
+      if (owed > 0 && !_test(r['phone'], tests)) {
         final String cid = r['cid']! as String;
         out[cid] = (out[cid] ?? 0) + owed;
       }

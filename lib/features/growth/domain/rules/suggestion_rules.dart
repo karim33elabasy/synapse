@@ -2,13 +2,20 @@ import 'package:synapse/features/growth/domain/entities/flow_report_row.dart';
 import 'package:synapse/features/growth/domain/entities/suggestion.dart';
 import 'package:synapse/features/growth/domain/rules/flows_report_rules.dart';
 
-/// A conversation's first question in the window and its first reply (null while unanswered).
+/// A conversation's first question in the window and its first reply (null while unanswered), with its person's
+/// phone (a test number never counts; null with no person yet).
 class ReplyWaitFact {
-  const ReplyWaitFact({required this.askedAt, required this.limitMinutes, this.repliedAt});
+  const ReplyWaitFact({
+    required this.askedAt,
+    required this.limitMinutes,
+    this.repliedAt,
+    this.phone,
+  });
 
   final DateTime askedAt;
   final DateTime? repliedAt;
   final int limitMinutes;
+  final String? phone;
 }
 
 /// A flow with the event keys of the rules that enter it (a rule's `enter_flow` action).
@@ -152,7 +159,8 @@ abstract final class GrowthSuggestionRules {
   }
 
   /// The suggestions that hold at [now], ordered by money at stake then rule order. [money]: reports.money_ads
-  /// (`weak_ad` only then). [today] is the clinic's day of [now]; [testDigits] the test numbers' digits.
+  /// (`weak_ad` only then); without it no suggestion carries money and the order is the rule order alone (FR-003, as
+  /// the server's review fix 20270120100000). [testDigits] the test numbers' digits.
   static List<Suggestion> evaluate(
     SuggestionFacts f, {
     required DateTime now,
@@ -165,13 +173,18 @@ abstract final class GrowthSuggestionRules {
     int? est(int people) => avg == null ? null : people * avg;
     final List<Suggestion> out = <Suggestion>[];
 
-    // 1. Answer faster: the median wait for a first reply in the last 7 days is over the limit.
-    if (f.replies.isNotEmpty) {
+    // 1. Answer faster: the median wait for a first reply in the last 7 days is over the limit (test numbers left
+    // out).
+    final List<ReplyWaitFact> replies = <ReplyWaitFact>[
+      for (final ReplyWaitFact r in f.replies)
+        if (_realPerson(SuggestionPersonFact(contactId: '', phone: r.phone), testDigits)) r,
+    ];
+    if (replies.isNotEmpty) {
       final List<int> mins = <int>[];
       final List<int> over = <int>[];
       int late = 0;
       int lim = 0;
-      for (final ReplyWaitFact r in f.replies) {
+      for (final ReplyWaitFact r in replies) {
         final int m = (r.repliedAt ?? now).difference(r.askedAt).inSeconds ~/ 60;
         mins.add(m);
         over.add(m - r.limitMinutes);
@@ -420,7 +433,7 @@ abstract final class GrowthSuggestionRules {
     );
     final List<Suggestion> shown = <Suggestion>[
       for (final Suggestion s in out)
-        if (includeMarked || !isMarked(s)) _withMark(s, isMarked(s)),
+        if (includeMarked || !isMarked(s)) _withMark(s, isMarked(s), money: money),
     ]..sort(order);
     return shown;
   }
@@ -437,7 +450,9 @@ abstract final class GrowthSuggestionRules {
     return a.rule.rank.compareTo(b.rule.rank);
   }
 
-  static Suggestion _withMark(Suggestion s, bool marked) => marked == s.marked
+  /// [s] with its mark; without [money] its money at stake dropped (never shown, never ordering).
+  static Suggestion _withMark(Suggestion s, bool marked, {required bool money}) =>
+      marked == s.marked && (money || s.moneyAtStakeMinor == null)
       ? s
       : Suggestion(
           rule: s.rule,
@@ -445,7 +460,7 @@ abstract final class GrowthSuggestionRules {
           button: s.button,
           subjectKey: s.subjectKey,
           subjectLabel: s.subjectLabel,
-          moneyAtStakeMinor: s.moneyAtStakeMinor,
+          moneyAtStakeMinor: money ? s.moneyAtStakeMinor : null,
           estimate: s.estimate,
           contactIds: s.contactIds,
           numbers: s.numbers,
@@ -453,10 +468,11 @@ abstract final class GrowthSuggestionRules {
         );
 
   /// The weak ad: spent at least the account's cost per booking from ads and costs more than the multiple of it per
-  /// booking (or has none); the one with most spend over its bookings' worth, with the best ad of the window.
+  /// booking (or has none); the one with most spend over its bookings' worth, with the best ad of the window. The
+  /// bookings are those of the ads that spent in the window, as the spend is.
   static Suggestion? _weakAd(SuggestionFacts f, Map<String, num> t) {
     final int s = f.adSpend.values.fold<int>(0, (int a, int v) => a + v);
-    final int b = f.adBookings.values.fold<int>(0, (int a, int v) => a + v);
+    final int b = f.adSpend.keys.fold<int>(0, (int a, String k) => a + (f.adBookings[k] ?? 0));
     if (s <= 0 || b <= 0) {
       return null;
     }

@@ -3,11 +3,12 @@
 -- suggestions (T033/T037, M5-M8, on a second clinic with sample_alerts.sql), 4 weekly report (T040, M9), 5 visibility
 -- and isolation (against M1 20270105100000_growth_tables, M2 20270105100100_growth_marks and the audit actions of
 -- 20270105100110_growth_audit_actions); group 3 also holds the suggestions (3.31-3.66, M8) and group 4 the weekly
--- report (M9), both at the end of the file. The shared setup: a throwaway sample clinic A with the 018 sample people and the 019 growth sample (loaded by
+-- report (M9), both at the end of the file, and group 6 the console's actions (M10); the review fixes of
+-- 20270120100000_review_fixes are checked in groups 3 and 6 (3.33b, 3.56b-c, 3.58b, 3.63b, 3.66b-e, 6.1-6.6). The shared setup: a throwaway sample clinic A with the 018 sample people and the 019 growth sample (loaded by
 -- tool/pgtap_wrap.py's include lines), and clinic B.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). Phone numbers are fake.
 begin;
-select plan(178);
+select plan(193);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -790,6 +791,11 @@ grant execute on function pg_temp.sg(boolean, boolean) to public;
 create function pg_temp.sgrule(p_rule text) returns jsonb language sql as $$
   select e from jsonb_array_elements(public._growth_suggestions(pg_temp.org(), now(), true, true)) e
    where e ->> 'rule' = p_rule $$;
+-- Without money (reports.growth only) every rule that holds is collected, to check none carries money (3.66e).
+create temp table sg_nm (rule text, money text);
+create function pg_temp.nm() returns void language sql as $$
+  insert into sg_nm select e ->> 'rule', e ->> 'money_minor'
+    from jsonb_array_elements(public._growth_suggestions(pg_temp.org(), now(), false, true)) e $$;
 create function pg_temp.th(p jsonb) returns void language sql as $$
   update public.growth_settings set thresholds = thresholds || p where org_id = pg_temp.org() $$;
 
@@ -807,6 +813,16 @@ insert into public.messages (id, org_id, conversation_id, direction, kind, body,
 values (gen_random_uuid(), pg_temp.org(), pg_temp.v('convP01'), 'in', 'text', 'Sample question', 'received',
         now() - interval '2 hours', now() - interval '2 hours');
 select is(pg_temp.sg(), 'answer_faster:1:121000:est:open_list', '3.33 answer faster: one late reply, the waiting list');
+select pg_temp.nm();
+-- T01 (a test number) also asked two hours ago, unanswered: not a person, so still one late (review fix).
+insert into fx values ('convT01', gen_random_uuid());
+insert into public.conversations (id, org_id, identity_id, contact_id, connection_id, created_at)
+values (pg_temp.v('convT01'), pg_temp.org(), pg_temp.person('growth_sample', 'identity|T01'),
+        pg_temp.person('growth_sample', 'T01'), pg_temp.v('conn'), now() - interval '2 hours');
+insert into public.messages (id, org_id, conversation_id, direction, kind, body, state, occurred_at, created_at)
+values (gen_random_uuid(), pg_temp.org(), pg_temp.v('convT01'), 'in', 'text', 'Sample question', 'received',
+        now() - interval '2 hours', now() - interval '2 hours');
+select is(pg_temp.sg(), 'answer_faster:1:121000:est:open_list', '3.33b a test number''s question does not count');
 insert into public.messages (id, org_id, conversation_id, direction, kind, body, state, sent_via, occurred_at, sent_at, created_at)
 values (gen_random_uuid(), pg_temp.org(), pg_temp.v('convP01'), 'out', 'text', 'Sample answer', 'sent', 'api',
         now() - interval '110 minutes', now() - interval '110 minutes', now() - interval '110 minutes');
@@ -826,6 +842,7 @@ update public.flows set state = 'paused' where id = pg_temp.flow('sample_race_72
 select is(pg_temp.sg() || '/' || (pg_temp.sgrule('turn_on_race') ->> 'subject'),
   'turn_on_race:5:605000:est:turn_on_flow/' || pg_temp.flow('sample_race_72h'),
   '3.36 turn on the race: 5 leads, the paused flow to turn on (no preset is applied by a button)');
+select pg_temp.nm();
 select pg_temp.th('{"sugg_race_min_leads": 6}'::jsonb);
 select is(pg_temp.sg(), 'none', '3.37 under the clinic''s minimum of leads: gone');
 
@@ -833,6 +850,7 @@ select is(pg_temp.sg(), 'none', '3.37 under the clinic''s minimum of leads: gone
 update public.appointments set status = 'no_show' where id = pg_temp.person('growth_sample', 'appt|L02|0');
 select is(pg_temp.sg() || '/' || (pg_temp.sgrule('turn_on_reminders') #>> '{numbers,rate_pct}'),
   'turn_on_reminders:1:121000:est:turn_on_flow/17', '3.38 turn on reminders: 1 no-show of 6 due (17 %), the paused flow');
+select pg_temp.nm();
 update public.flows set report_group = 'bring_back' where id = pg_temp.flow('sample_reminders');
 select is(pg_temp.sgrule('turn_on_reminders') ->> 'button', 'ask_team',
   '3.39 with no reminder flow to turn on, the button asks the Synapse team (US6-3)');
@@ -846,11 +864,13 @@ update public.channel_identities set permission = 'withdrawn', permission_source
  where id = pg_temp.person('ad_sample', 'identity|P07');
 select is(pg_temp.sg(), 'call_ready:1:121000:est:make_call_tasks',
   '3.41 call the Ready leads: one person, even one who asked for no messages (a call, never a message; FR-037)');
+select pg_temp.nm();
 
 -- 5. Recall not booked: E03-E07 (reached in October, no booking since), at the clinic's minimum of 5.
 select pg_temp.th('{"sugg_recall_min": 5}'::jsonb);
 select is(pg_temp.sg(), 'recall_not_booked:5:605000:est:make_call_tasks,call_ready:1:121000:est:make_call_tasks',
   '3.42 recall not booked: 5 people; ordered by money at stake');
+select pg_temp.nm();
 
 -- Make call tasks (the device route): one open task per person and suggestion; a second press and a second PC add none.
 -- The people are read first, as the server (the suggestions' inner function is server only; the app reads them online).
@@ -912,6 +932,7 @@ values (gen_random_uuid(), pg_temp.org(), pg_temp.person('growth_sample', 'E08')
         now() - interval '40 days', now() - interval '40 days', now() - interval '40 days');
 select is(pg_temp.sg(), 'plan_not_done:2:150000:make_call_tasks',
   '3.53 treatment not done: 2 people, money at stake the planned items'' list prices (not an estimate)');
+select pg_temp.nm();
 update public.opportunities set stage_at = now() - interval '20 days' where org_id = pg_temp.org() and stage = 'plan';
 select is(pg_temp.sg(), 'none', '3.54 plans under 30 days: gone');
 
@@ -929,6 +950,31 @@ values (gen_random_uuid(), pg_temp.org(), pg_temp.v('visitL03'), pg_temp.v('item
 select is(pg_temp.sg() || '/' || (pg_temp.sgrule('service_no_next_step') ->> 'label'),
   'service_no_next_step:1:121000:est:open_next_steps/Sample service',
   '3.56 services with no next step: the service named, 1 patient, the Next steps tab');
+select pg_temp.nm();
+-- T01 (a test number) gets the service once: not a patient, so still 10 times and 1 patient (review fix); 3.57 then
+-- shows it is not counted against the minimum of 11 either.
+insert into fx values ('visitT01', gen_random_uuid());
+insert into public.visits (id, org_id, contact_id, branch_id, doctor_id, visited_at, created_at)
+values (pg_temp.v('visitT01'), pg_temp.org(), pg_temp.person('growth_sample', 'T01'),
+        (select id from public.branches where org_id = pg_temp.org() limit 1),
+        public._uuid_v5(pg_temp.org()::text || 'ad_sample|doctor'), now() - interval '5 days', now() - interval '5 days');
+insert into public.visit_items (id, org_id, visit_id, item_id, kind)
+values (gen_random_uuid(), pg_temp.org(), pg_temp.v('visitT01'), pg_temp.v('item'), 'service');
+select is(pg_temp.sg() || '/' || (pg_temp.sgrule('service_no_next_step') #>> '{numbers,recorded}'),
+  'service_no_next_step:1:121000:est:open_next_steps/10', '3.56b a test number''s visit does not count');
+-- L03's visit at 00:30 Cairo (22:30 UTC the day before) and the booking it came from, made before it on that same
+-- clinic day: a booking on the visit's own clinic day is not a next step (the UTC day would have counted it).
+update public.visits set visited_at = ((now() at time zone 'Africa/Cairo')::date - 5)::timestamp at time zone 'Africa/Cairo'
+                                      + interval '30 minutes'
+ where id = pg_temp.v('visitL03');
+insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, starts, ends, status,
+                                 booking_mode, created_at)
+values (gen_random_uuid(), pg_temp.org(), (select id from public.branches where org_id = pg_temp.org() limit 1),
+        public._uuid_v5(pg_temp.org()::text || 'ad_sample|doctor'), pg_temp.person('growth_sample', 'L03'), 'new', 'whatsapp',
+        (now() at time zone 'Africa/Cairo')::date - 5, '00:15', '00:45', 'done', 'fixed_time',
+        ((now() at time zone 'Africa/Cairo')::date - 5)::timestamp at time zone 'Africa/Cairo');
+select is(pg_temp.sg(), 'service_no_next_step:1:121000:est:open_next_steps',
+  '3.56c the visit''s day is the clinic''s day: the booking of that same day is not a next step');
 select pg_temp.th('{"sugg_service_min": 11}'::jsonb);
 select is(pg_temp.sg(), 'none', '3.57 under the clinic''s minimum of times: gone');
 
@@ -948,6 +994,25 @@ values (gen_random_uuid(), pg_temp.org(), pg_temp.v('acc'), '120000000000101', '
 select is(pg_temp.sg() || '/' || (pg_temp.sgrule('weak_ad') ->> 'subject') || '/' || (pg_temp.sgrule('weak_ad') #>> '{numbers,best_ad_id}'),
   'weak_ad:1:30000:open_ad/120000000000102/120000000000101',
   '3.58 weak ad: A2 with 300.00 at stake, the best ad of the period named');
+-- Two bookings from ad A3, which spent nothing in the window: they are left out of the cost per booking, as their
+-- spend is (review fix; with them the account's cost per booking would be 100.00 and A2's multiple 3.0).
+insert into public.contacts (id, org_id, code, full_name, phone_e164, source, lifecycle, created_at, first_branch_id)
+select pg_temp.person('growth_test', 'M' || i), pg_temp.org(), 'GRT-M' || i, 'Sample lead M' || i, '+2010000198' || lpad(i::text, 3, '0'),
+       'whatsapp', 'lead', now() - interval '40 days', (select id from public.branches where org_id = pg_temp.org() limit 1)
+  from generate_series(1, 2) i;
+insert into public.ad_touches (id, org_id, contact_id, channel, ad_id, click_id, headline, source_type, touched_at, created_at)
+select gen_random_uuid(), pg_temp.org(), pg_temp.person('growth_test', 'M' || i), 'whatsapp', '120000000000103',
+       'SAMPLE-CLID-M' || i, 'Sample third ad', 'ad', now() - interval '40 days', now() - interval '40 days'
+  from generate_series(1, 2) i;
+insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, starts, ends, status,
+                                 booking_mode, created_at)
+select gen_random_uuid(), pg_temp.org(), (select id from public.branches where org_id = pg_temp.org() limit 1),
+       public._uuid_v5(pg_temp.org()::text || 'ad_sample|doctor'), pg_temp.person('growth_test', 'M' || i), 'new', 'whatsapp',
+       current_date + 4, '1' || i || ':00', '1' || i || ':15', 'booked', 'fixed_time', now() - interval '1 day'
+  from generate_series(1, 2) i;
+select is(pg_temp.sg() || '/' || (pg_temp.sgrule('weak_ad') #>> '{numbers,multiple}') || '/'
+          || (pg_temp.sgrule('weak_ad') #>> '{numbers,cost_per_booking_minor}'),
+  'weak_ad:1:30000:open_ad/1.5/20000', '3.58b bookings of an ad with no spend in the window are not in the cost per booking');
 select is(pg_temp.sg(false), 'none', '3.59 never for a member without reports.money_ads');
 update public.ad_spend_days set spend_minor = 0 where org_id = pg_temp.org() and day = (now() at time zone 'Africa/Cairo')::date - 1;
 select is(pg_temp.sg(), 'none', '3.60 no spend: gone');
@@ -961,6 +1026,7 @@ values (gen_random_uuid(), pg_temp.org(), pg_temp.flow('sample_recall_6m'),
 select is(pg_temp.sg() || '/' || (pg_temp.sgrule('change_message') ->> 'subject'),
   'change_message:1:-:open_message/' || pg_temp.person('growth_sample', 'step|sample_recall_6m'),
   '3.61 change a message: the step with the warning (no money at stake)');
+select pg_temp.nm();
 update public.flow_step_stats set stopped = 0 where step_id = pg_temp.person('growth_sample', 'step|sample_recall_6m')
    and day = (now() at time zone 'Africa/Cairo')::date - 3;
 select is(pg_temp.sg(), 'none', '3.62 no warning: gone');
@@ -972,6 +1038,14 @@ values (gen_random_uuid(), pg_temp.org(), 'GRT-Z-I000001', pg_temp.person('growt
         (select id from public.branches where org_id = pg_temp.org() limit 1), 'EGP', 70000, 70000, 1,
         now() - interval '40 days', pg_temp.v('owner'));
 select is(pg_temp.sg(), 'old_balances:1:70000:open_debts', '3.63 collect old balances: 1 person, 700.00, the Debts report');
+select pg_temp.nm();
+-- T01 (a test number) owes 500.00 on an invoice of 40 days: not a person, so not counted (review fix).
+insert into public.invoices (id, org_id, number, contact_id, branch_id, currency, subtotal_minor, total_minor, line_count,
+                             issued_at, issued_by)
+values (gen_random_uuid(), pg_temp.org(), 'GRT-Z-I000003', pg_temp.person('growth_sample', 'T01'),
+        (select id from public.branches where org_id = pg_temp.org() limit 1), 'EGP', 50000, 50000, 1,
+        now() - interval '40 days', pg_temp.v('owner'));
+select is(pg_temp.sg(), 'old_balances:1:70000:open_debts', '3.63b a test number''s balance does not count');
 
 -- Together, ordered by money at stake then the rule order.
 select pg_temp.th('{"sugg_race_min_leads": 5}'::jsonb);
@@ -987,6 +1061,31 @@ select throws_ok($$select public.growth_suggestions(pg_temp.org(), current_date)
   '3.66 a receptionist may not read the suggestions');
 reset role;
 reset request.jwt.claims;
+
+-- Without reports.money_ads no rule carries money, and the order is the rule order alone (review fix): E05 owes
+-- 6,000.00 more, so with money the balances (6,700.00) come before the race (6,050.00).
+insert into fx values ('inv2', gen_random_uuid());
+insert into public.invoices (id, org_id, number, contact_id, branch_id, currency, subtotal_minor, total_minor, line_count,
+                             issued_at, issued_by)
+values (pg_temp.v('inv2'), pg_temp.org(), 'GRT-Z-I000002', pg_temp.person('growth_sample', 'E05'),
+        (select id from public.branches where org_id = pg_temp.org() limit 1), 'EGP', 600000, 600000, 1,
+        now() - interval '40 days', pg_temp.v('owner'));
+select is(pg_temp.sg(), 'old_balances:1:670000:open_debts,turn_on_race:5:605000:est:turn_on_flow',
+  '3.66b with money: ordered by money at stake');
+select is(pg_temp.sg(false), 'turn_on_race:5:-:est:turn_on_flow,old_balances:1:-:open_debts',
+  '3.66c without money: no money on any rule, in the rule order');
+set local role authenticated;
+select pg_temp.as_user('a1900000-0000-4000-8000-0000000000a4');
+select is((select string_agg((e ->> 'rule') || ':' || coalesce(e ->> 'money_minor', '-'), ',')
+             from jsonb_array_elements(public.growth_suggestions(pg_temp.org(), current_date)) e),
+  'turn_on_race:-,old_balances:-', '3.66d a reports.growth-only member sees no balances and no estimates (FR-003)');
+reset role;
+reset request.jwt.claims;
+select is((select string_agg(distinct rule, ',' order by rule) || '/' || count(*) filter (where money is not null)
+             from sg_nm),
+  'answer_faster,call_ready,change_message,old_balances,plan_not_done,recall_not_booked,service_no_next_step,turn_on_race,turn_on_reminders/0',
+  '3.66e every rule but the weak ad held without money above, none with money');
+update public.invoices set issued_at = now() where id = pg_temp.v('inv2');
 
 -- (4) Weekly report (T040, against M9 20270105100800_growth_weekly): the week of 2026-11-07 against the sheet
 -- (specs/019-reports/fixtures/expected_growth.json `weekly_2026_11_07`). (The setup's hand-made row is the week of
@@ -1074,6 +1173,31 @@ select is((select count(*)::int from public.growth_weekly_reports where org_id =
   '4.18 a reports.growth branch manager reads none');
 reset role;
 reset request.jwt.claims;
+
+-- (6) The console's actions (M10, review fix 20270120100000): platform_growth_set and platform_growth_prepare for a
+-- real platform admin only, so every platform_audit row names its admin; the start date at most the clinic's today.
+insert into auth.users (id, email) values ('a1900000-0000-4000-8000-0000000000ad', 'e19.platform@staff.synapse.invalid');
+insert into public.platform_admins (user_id, display_name) values ('a1900000-0000-4000-8000-0000000000ad', 'Sample admin');
+set local request.jwt.claims to '{"role":"service_role"}';
+select throws_ok(format('select public.platform_growth_set(%L, %L::jsonb)', pg_temp.org(), '{"week_start": 1}'),
+  'P0001', 'not_allowed', '6.1 the service role may not set a clinic''s Growth settings (no admin to audit)');
+select throws_ok(format('select public.platform_growth_prepare(%L)', pg_temp.org()),
+  'P0001', 'not_allowed', '6.2 nor prepare now');
+reset request.jwt.claims;
+set local role authenticated;
+select pg_temp.as_user('a1900000-0000-4000-8000-0000000000ad');
+select throws_ok(format('select public.platform_growth_set(%L, %L::jsonb)', pg_temp.org(),
+                        jsonb_build_object('start_date', (now() at time zone 'Africa/Cairo')::date + 1, 'reason', 'Sample')),
+  'P0001', 'invalid_value', '6.3 a start date after the clinic''s today is refused');
+select is(public.platform_growth_set(pg_temp.org(), jsonb_build_object('start_date', (now() at time zone 'Africa/Cairo')::date,
+                                                                    'reason', 'Sample start')) ->> 'changed',
+  '["start_date"]', '6.4 a platform admin sets the start date to the clinic''s today');
+select is((public.platform_growth_prepare(pg_temp.org()) ? 'day')::text, 'true', '6.5 and prepares now');
+reset role;
+reset request.jwt.claims;
+select is((select string_agg(action || ':' || (admin_id = 'a1900000-0000-4000-8000-0000000000ad')::text, ',' order by action)
+             from public.platform_audit where org_id = pg_temp.org() and action in ('growth_start_set', 'growth_prepare_now')),
+  'growth_prepare_now:true,growth_start_set:true', '6.6 each audited with the admin');
 
 select * from finish();
 rollback;
