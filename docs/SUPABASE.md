@@ -696,6 +696,7 @@ results so everything rolls back.
 | 2026-11-25 | 018 | Owner's choices (decisions 2 and 15): M10 `20261230100900_ads_owner_choices` **applied** on dev (`ads_owner_choices`). Gulf clinics send by default like Egypt (no `gulf_off`; the owner's switch stays); Meta names qualified `QualifiedLead`, booked `OrderCreated`, arrived `OrderDelivered` (now sent), paid `Purchase`. pgTAP on dev: `018_ads` 100/100, `017_engine` 128/128, `016_growth` 30/30. Advisors: no new WARN from ads objects. `meta-ads` not yet deployed (its sample fixtures, ~280 KB, are too large to send inline in this session) |
 | 2026-11-25 | 018 | Sample store and deploy: M11 `20261230101000_ads_sample_store` (`ad_sample_files`, `ads_sample_file`, service role only) and M12 `20261230101100`…`20261230101140_ads_sample_data` (the 13 recorded files, five parts) **applied** on dev; `_shared/meta_ads.ts` reads the sample through an injected loader (no JSON in the bundle); `meta-ads` **deployed** on dev (verify_jwt off, version 2). pgTAP `018_ads` 100/100. Details in "Slice 018" › Sample store |
 | 2026-11-25 | 019 | Growth reports, Phase 1–2 foundation: M1 `20270105100000_growth_tables` and M2 `20270105100100_growth_marks` **applied** on dev (`growth_tables`, `growth_marks`); `20270105100110_growth_audit_actions` (audit_log check rebuild, has a drop) written and dry-run inside the pgTAP run, **not applied** — apply it right after M2; `growth` sync stream and the `ads` / `automation` / `clinic` additions (deploy); pgTAP `019_growth` group 5 **40/40** (with the audit file in the same rolled-back run). Details in "Slice 019" at the end of this file |
+| 2026-11-25 | 019 | "Synapse earned you" (US1): M3 `20270105100200_growth_earned` and M3b `20270105100210_growth_earned_speed` **applied** on dev (`growth_earned`, `growth_earned_speed`; additive, no drop/delete); pgTAP `019_growth` **65/65** (group 1 against `expected_growth.json` and the SC-003 property check, group 5); `018_ads` **100/100** before M3 and after it; `017_engine` **128/128** after it. Details in "Slice 019 — US1" at the end of this file |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2430,4 +2431,61 @@ Regressions after M1–M2: `017_engine` **128/128** on dev. `018_ads` was not re
 about 70 KB); the two 018 paths M2 touches were checked in a rolled-back script instead: a contact going hot → warm →
 hot keeps its first Ready moment, and `merge_contacts` keeps the earliest `talked_at` / `ready_at` and cancels the
 merged person's duplicate open suggestion task. Re-run `018_ads` (100) when convenient.
+
+### Slice 019 — US1: "Synapse earned you" (M3, M3b)
+
+**Migrations** (2026-11-25, both **applied** on dev; additive: functions and indexes, no drop, delete or truncate):
+
+- `20270105100200_growth_earned.sql` (M3, `growth_earned`). Indexes `payments (org_id, paid_at)`,
+  `appointments (org_id, contact_id, created_at)`, `queue_tickets (org_id, contact_id, arrived_at)`.
+  - `growth_attributed_payments(org, from, to)` (server only): every `payment` / `deposit` / `refund` paid in the
+    clinic days `[from, to]` (the clinic's zone, no day-change hour, as 017's spend days and 018) with `part` (`ads`,
+    `flows_new`, `brought_back` or null), `source_kind` (`ad` / `run`), `source_id`, `source_ref` (ad id / flow id),
+    `source_label`(`_ar`), `also` (eligible runs not used: run, flow, names, group). Order (R1): ads when the
+    payer's first touch has an ad id with `source_type` `ad` or null, the payer had no visit / queue ticket /
+    payment or deposit before it, and the payment is within `ad_window_days` (90); else the eligible run with the
+    latest `entered_at` (ties: smaller run id) — group at entry new_leads / bring_back / next_treatment, reached, not
+    a test run, `entered_at ≤` the booking the payment pays for (R3: invoice's appointment → its visit's appointment
+    → its visit → the payer's latest appointment made by then → the payment), `paid_at < entered_at +
+    flow_window_days` (120); `brought_back` when a visit or an arrived queue ticket precedes the entry. A refund takes
+    its reversed payment's attribution (worked out as of that payment) in its own period; a refund that reverses
+    nothing never counts. A test number (digits of `messaging_settings.test_numbers`) never counts.
+  - `_growth_earned(org, from, to, branch, people)` (server only) / `growth_earned(...)` (`reports.money_ads`,
+    platform admins, service role; else `not_allowed`; at most 3,660 days): `parts` (amount, people = payers with a
+    positive net, still counting: ads while the period began under 90 days ago, flows under 120), `total` (people
+    distinct over the parts), `spend_ads_minor` (018's spend, whole clinic, per ad and month with the month's rate or
+    the latest earlier one; null when a month has none), `message_usd_micro` / `message_cost_minor` (per month with the
+    clinic's USD rate or the latest earlier one, `round(usd × rate_ppm ÷ 10^10)`), `message_rate`
+    (none / month / last_month / missing), `after_spend_minor`, `start_date`; `people` on request (each payer's
+    parts and counted rows with source and also). The branch filters the parts only.
+  - `growth_prepare_months(org)` (server only; called by M7's `growth_daily`): every closed month from the start
+    date's month as `growth_months` `earned` rows — the three parts with `details.by_person` (each counted person's
+    net, so a PC joins months exactly), `spend_ads` (`details.missing_rate`), `spend_messages` (`details.usd_micro`,
+    `rate`, `rates`); the start month counts from the start date; a row is written only when a value changed
+    (`_growth_month_put`); `growth_settings.months_prepared_at`. The `counts` rows follow the dashboard's definitions
+    and come with M4 (it replaces this function).
+- `20270105100210_growth_earned_speed.sql` (M3b, `growth_earned_speed`): the same `growth_attributed_payments` with
+  every step `materialized` — found by the dry run: the planner re-did the attribution per money row (1,000 rows over
+  a minute); now 1,000 rows in 0.3 s.
+
+**PC** (`lib/features/growth/`): `domain/rules/attribution.dart` (the rules above as pure Dart), `data/earned_sql.dart`
+(money rows, their bases with anchor, phone, first touch and "known before", the payers' runs, message cost, rates,
+prepared months), `LocalGrowthDatasource`, `GrowthRepoImpl` (this PC for periods within 80 days, the prepared months
+for older whole months, else online `growth_earned`; since the start = the prepared months that follow the start
+month + this PC from the first month not prepared; ad spend through 018's `AdCashRepo`), use cases
+`WatchEarnedUsecase`, `GetEarnedPeopleUsecase`, `GetEarnedMonthsUsecase` (`reports.money_ads`). Screens
+`/reports/growth` (period and branch bar, the card) and `/reports/growth/earned` (months, people sheet); the
+Reports tab lists the Growth section first (with From ad to cash; Money keeps a link). Until US2's tiles, the
+dashboard is opened by `reports.money_ads` only.
+
+**Sheet:** the week of 2026-10-31 in `expected_growth.json` first had ad spend 0; the sample spends on 31 October
+(370.50 EGP), so after spend is −870.50 (corrected, noted in the sheet's `checks`).
+
+**Tests:** `019_growth` **65/65** on dev (group 1: October, November to the 25th, since the start and both weeks equal
+the sheet; US1 cases P02, D01, E02, E09, X01 and the never-counted E08, E10, L02, T01, R01, U01; still counting;
+permissions; `growth_prepare_months` equals `growth_earned` and a second run writes nothing; SC-003 property check
+over 1,000 generated payments and refunds); `test/features/growth/growth_report_test.dart` (the PC equals the sheet,
+offline, including since the start from prepared months) and `growth_screen_test.dart`. Regressions after M3–M3b:
+`017_engine` **128/128**, `018_ads` **100/100** on dev; the whole Flutter suite passes but the known flaky
+`bulk_speed_test`.
 

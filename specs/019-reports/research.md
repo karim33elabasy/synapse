@@ -311,7 +311,7 @@ To be filled by the trials of the quickstart (T1–T4).
 - **T1 (the number's fields on v26.0)** — not run (needs the test number's token through the console; Synapse team).
 - **T2 (weekly timing on dev)** — not run (after M1–M9 are applied).
 - **T3 (dashboard speed, 20,000 people)** — not run (T018/T027).
-- **T4 (PC equals server on the sample)** — not run (T019).
+- **T4 (PC equals server on the sample)** — run 2026-11-25 as the pgTAP group 1 (M1–M3 on dev, rolled back) and the Dart test T017: `growth_earned` and the PC equal the sheet for October, November to the 25th, since the start and both weeks. One disagreement, resolved in the sheet: the week of 2026-10-31 holds October 31st's ad spend (370.50 EGP: A1 100, A2 50, A3 40.50, A4 60, A5 30, A7 70, A8 20), so after spend is −870.50 (the sheet had spend 0, −500). The first dry run also showed the attribution query re-done per money row; M3b materialises its steps (1,000 rows in 0.3 s).
 - **Desk research 2026-11-25** — R16/R17 and §A rows 1–2 from Meta's pages listed below; the quality colours and the
   older webhook events are third party only.
 
