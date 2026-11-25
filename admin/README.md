@@ -9,6 +9,15 @@ The web console for platform admins (see `specs/admin-console/plan.md`).
    (Supabase › Project Settings › API Keys). They are public values and stay in that browser.
 3. Sign in with your platform-admin email and password.
 
+## Look (specs/020 Obsidian Glass)
+
+The console wears the app's look: dark by default with a light toggle in the side menu (kept in this browser),
+the same colours, radii and motion (`tokens.css`, generated: `flutter test test/tool/export_tokens_test.dart`
+then `dart run tool/gen_admin_tokens.dart`), and the app's fonts from bundled files in `fonts/` (no font host;
+refresh with `python3 tool/build_admin_site.py --fonts`). Empty states show Hairline figures
+(`vendor/hairline/`, MIT) when the page is hosted; a double-clicked `file://` copy shows the words only because
+browsers do not load ES modules from files.
+
 ## Host it (free)
 
 Supabase cannot serve web pages on its own domain, so host this folder on a static host:
