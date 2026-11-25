@@ -106,6 +106,11 @@ void main() {
       Tables.adObjects,
       Tables.adSpendDays,
       Tables.adFxRates,
+      Tables.growthSettings,
+      Tables.growthMonths,
+      Tables.growthAlerts,
+      Tables.growthSuggestionMarks,
+      Tables.growthWeeklyReports,
     });
   });
 
