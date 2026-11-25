@@ -111,6 +111,15 @@ tbody tr:hover td { background: var(--sunken); }
 .copyrow input { flex: 1; }
 .cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 12px; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ai-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 14px; }
+.ai-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ai-cols h4 { margin: 0 0 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ai-msgs { max-height: 320px; overflow: auto; font-size: 13px; }
+.ai-msg { padding: 4px 8px; border-radius: 8px; margin: 3px 0; background: var(--sunken); white-space: pre-wrap; word-break: break-word; }
+.ai-msg.in { margin-inline-end: 18%; }
+.ai-msg.out { margin-inline-start: 18%; background: var(--primary-soft); }
+.ai-msg small { display: block; color: var(--muted); font-size: 11px; }
+pre.raw { background: var(--sunken); border-radius: 8px; padding: 10px; max-height: 280px; overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
 legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
 @media (max-width: 820px) {
   .app { grid-template-columns: 1fr; }
@@ -119,6 +128,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
   main { padding: 16px; }
   .hide-sm { display: none; }
   .grid2 { grid-template-columns: 1fr; }
+  .ai-cols { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -172,6 +182,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="activity">Admin activity</button>
     <button data-view="switches">Switches</button>
     <button data-view="engine">Engine and spend</button>
+    <button data-view="ailog">AI log</button>
     <button data-view="adsevents">Ads events</button>
     <button data-view="admins">Synapse team</button>
     <div class="spacer"></div>
@@ -287,7 +298,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
         <div class="row" style="margin-bottom:8px"><strong class="grow">AI rating</strong><button class="btn" id="aiRefresh">Refresh</button><button class="btn" id="aiKey">Set key</button><button class="btn primary" id="aiEdit">Change settings</button></div>
         <p class="hint" style="margin:0 0 10px">Gemini rates conversations at each clinic's end of day and on Rate now (specs/017 US8). The model, the budgets and the pace are settings here; the key goes to Vault and is never shown again. A 429 or two failures in a row pause the rating until the next midnight Pacific and land in Admin activity.</p>
         <div class="stats" id="aiStats" style="margin-bottom:8px"></div>
-        <p class="hint" id="aiFreeNote" style="margin:0 0 10px"><strong>Free tier:</strong> on Google's free tier, what is sent may be used to improve Google's products. Names, phone numbers, links and media are removed before anything leaves, and nothing of a conversation or of the answer is stored. The real free limits of our project are visible only in AI Studio; set the daily budgets below them.</p>
+        <p class="hint" id="aiFreeNote" style="margin:0 0 10px"><strong>Free tier:</strong> on Google's free tier, what is sent may be used to improve Google's products. Names, phone numbers, links and media are removed before anything leaves. The real free limits of our project are visible only in AI Studio; set the daily budgets below them. <strong>Log:</strong> with "Keep a log of every call" on (owner's decision 2026-11-25), each call is kept in full in the AI log page — the real conversation, what was sent and Gemini's answer — for at least a year.</p>
         <div style="overflow:auto"><table>
           <thead><tr><th>Day</th><th>Clinic</th><th class="num">Requests</th><th class="num">Conversations</th><th class="num hide-sm">Tokens in · out</th><th class="num">Errors</th><th class="num">Rate now</th></tr></thead>
           <tbody id="aiUsageRows"></tbody>
@@ -308,6 +319,35 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
           <thead><tr><th>Preset</th><th class="hide-sm">Specialty</th><th>Holds</th><th class="num">Version</th><th>Wording</th><th></th></tr></thead>
           <tbody id="presetRows"></tbody>
         </table></div>
+      </div>
+    </section>
+
+    <section data-page="ailog" class="hidden">
+      <h1>AI log</h1>
+      <p class="sub">Every call Synapse made to Gemini, kept in full for evaluation (owner's decision 2026-11-25): the conversation as it really was, exactly what was sent, and Gemini's whole answer. Grade a conversation by hand to measure how often the AI agrees. Rows are kept at least one year; nothing is removed automatically. Only the Synapse team sees this.</p>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Agreement with the reviewers' grades</strong><button class="btn" id="agreeRefresh">Refresh</button></div>
+        <p class="hint" style="margin:0 0 10px">Per model, for the calls matching the clinic and dates below. Agree = the AI's grade is the reviewer's grade; a conversation the AI gave no result for counts as reviewed but not compared. The aim before ratings change temperatures (trial T5) is 80% or more.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Model</th><th class="num">Reviewed</th><th class="num">Agree</th><th class="num">Ready</th><th class="num">Interested</th><th class="num">Quiet</th><th class="num">Service</th></tr></thead>
+          <tbody id="agreeRows"></tbody>
+        </table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <form id="alFilter" class="cfg-grid" novalidate>
+          <div><label for="alOrg">Clinic</label><select id="alOrg" name="org"><option value="">All clinics</option></select></div>
+          <div><label for="alOutcome">Outcome</label><select id="alOutcome" name="outcome"><option value="">Any outcome</option><option value="ok">ok</option><option value="refused">refused (some results not usable)</option><option value="bad_json">bad_json</option><option value="throttled">throttled (429)</option><option value="overloaded">overloaded (503)</option><option value="error">error</option></select></div>
+          <div><label for="alReviewed">Review</label><select id="alReviewed" name="reviewed"><option value="">Reviewed or not</option><option value="false">Still to review</option><option value="true">Fully reviewed</option></select></div>
+          <div><label for="alFrom">From (UTC day)</label><input id="alFrom" name="from" type="date"></div>
+          <div><label for="alTo">To (UTC day)</label><input id="alTo" name="to" type="date"></div>
+          <div><label for="alModel">Model</label><input id="alModel" name="model" maxlength="80" placeholder="Any model" autocomplete="off"></div>
+        </form>
+        <p class="hint">The filters apply at once. The newest 50 calls show first; "Older calls" loads the next 50.</p>
+        <div style="overflow:auto;margin-top:8px"><table>
+          <thead><tr><th>When</th><th>Clinic</th><th class="hide-sm">Model</th><th>Outcome</th><th class="num">Conversations</th><th class="num">Reviewed</th><th class="num hide-sm">Latency</th><th class="num hide-sm">Tokens in · out · thinking</th></tr></thead>
+          <tbody id="alRows"></tbody>
+        </table></div>
+        <div class="row" style="margin-top:10px"><span class="grow muted" id="alCount"></span><button class="btn" id="alMore" disabled>Older calls</button></div>
       </div>
     </section>
 
@@ -366,6 +406,18 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     </div>
     <div id="pBody"></div>
   </div>
+</aside>
+
+<!-- AI call panel -->
+<aside id="aiPanel" class="panel hidden" aria-label="AI call">
+  <header>
+    <div class="grow">
+      <h1 id="aiPTitle" style="font-size:20px">AI call</h1>
+      <div class="muted" id="aiPMeta"></div>
+    </div>
+    <button class="btn ghost" id="aiPClose" aria-label="Close">✕</button>
+  </header>
+  <div class="body" id="aiPBody"></div>
 </aside>
 
 <div id="dialogs"></div>
@@ -545,6 +597,7 @@ function go(view) {
   if (view === 'switches') loadSwitches();
   if (view === 'engine') loadEngine();
   if (view === 'adsevents') loadEventMap();
+  if (view === 'ailog') loadAiLog();
 }
 
 // ------------------------------------------------------------------------------------- overview
@@ -1804,7 +1857,8 @@ async function loadAi() {
     const items = [['Model', esc(a.model)], ['Requests today', `${sum('requests').toLocaleString()} / ${Number(a.daily_requests).toLocaleString()}`],
       ['Conversations today', `${sum('conversations').toLocaleString()} / ${Number(a.daily_conversations).toLocaleString()}`],
       ['Batch', `${esc(a.batch_size)} · ${Number(a.batch_tokens).toLocaleString()} tokens`], ['Pace', `${esc(a.rpm)} a minute`],
-      ['Share of a clinic', `${esc(a.per_clinic_share)}%`], ['Rate now a day', esc(a.rate_now_daily)]];
+      ['Share of a clinic', `${esc(a.per_clinic_share)}%`], ['Rate now a day', esc(a.rate_now_daily)],
+      ['Call log', a.log_calls === false ? '<span class="chip off">off</span>' : '<span class="chip ok">on</span>']];
     $('aiStats').innerHTML = `<div class="card stat"><div class="label">State</div><div class="value" style="font-size:18px">${state}</div>${a.has_key ? '<div class="muted">Key saved in Vault</div>' : '<div class="muted">No key yet</div>'}${paused ? '<div><button class="btn" id="aiResume" style="margin-top:6px">Resume now</button></div>' : ''}</div>`
       + items.map(([l, v]) => `<div class="card stat"><div class="label">${esc(l)}</div><div class="value" style="font-size:18px">${v}</div></div>`).join('');
     if (paused) $('aiResume').addEventListener('click', () => dialog('Resume the AI rating now?', 'The pause came from Google (429) or from failures. Resume only when the quota is back.', '', 'Resume', async () => {
@@ -1828,13 +1882,15 @@ $('aiEdit').addEventListener('click', () => {
   if (!a) return;
   dialog('AI rating settings', 'Changes apply to the next batch. Keep the budgets under the free limits AI Studio shows for our project.', `
     <label class="row" style="gap:6px"><input type="checkbox" name="enabled" style="width:auto" ${a.enabled ? 'checked' : ''}> Rate conversations (needs a key; switch on after trial T5)</label>
+    <label class="row" style="gap:6px"><input type="checkbox" name="log_calls" style="width:auto" ${a.log_calls === false ? '' : 'checked'}> Keep a log of every call</label>
+    <p class="hint">Each Gemini call is kept in full in the AI log (the real conversation, what was sent, the whole answer) for at least a year, so the team can review it. Turn off to stop keeping new calls; kept ones stay.</p>
     <label for="aiModel">Model</label>
     <input id="aiModel" name="model" maxlength="80" value="${esc(a.model)}" required>
     <p class="hint">Gemini model name, for example gemini-3.1-flash-lite.</p>
     <div class="grid2">${AI_FIELDS.map(([k, l, min, max, h]) => `<div><label for="ai_${k}">${esc(l)}</label>
       <input id="ai_${k}" name="${k}" type="number" min="${min}" max="${max}" step="1" value="${esc(a[k])}" required><p class="hint">${esc(h)}</p></div>`).join('')}</div>`,
     'Save settings', async (f) => {
-      const settings = { enabled: f.elements.enabled.checked, model: val(f, 'model') };
+      const settings = { enabled: f.elements.enabled.checked, log_calls: f.elements.log_calls.checked, model: val(f, 'model') };
       if (!/^[a-z0-9][a-z0-9.\-]{2,79}$/.test(settings.model)) throw new Error('invalid_value');
       for (const [k, , min, max] of AI_FIELDS) {
         const v = Number(f.elements[k].value);
@@ -1862,6 +1918,165 @@ $('aiKey').addEventListener('click', () => {
     });
 });
 $('aiRefresh').addEventListener('click', loadAi);
+
+// ------------------------------------------------------------- AI log (owner's decision 2026-11-25, specs/017 R31)
+// ai_calls through platform-admin: ai_calls_list, ai_call_get, ai_review_set, ai_agreement (platform admins only).
+
+const GRADE_WORD = { hot: 'Ready (hot)', warm: 'Interested (warm)', cold: 'Quiet (cold)' };
+const OUTCOME_TONE = { ok: 'ok', refused: 'warn', bad_json: 'warn', throttled: 'off', overloaded: 'off', error: 'off' };
+let aiLogRows = [];
+let aiLogClinicsLoaded = false;
+
+function aiLogFilters() {
+  const f = $('alFilter');
+  const reviewed = val(f, 'reviewed');
+  return { org_id: val(f, 'org') || null, outcome: val(f, 'outcome') || null, from: val(f, 'from') || null,
+    to: val(f, 'to') || null, model: val(f, 'model') || null, reviewed: reviewed === '' ? null : reviewed === 'true' };
+}
+
+async function loadAiLog() {
+  if (!aiLogClinicsLoaded) {
+    try {
+      const list = clinics.length ? clinics : await rpc('admin_list_clinics', { p_search: null });
+      clinics = list;
+      $('alOrg').innerHTML = '<option value="">All clinics</option>' + list.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+      aiLogClinicsLoaded = true;
+    } catch (_) { /* the list still loads without the clinic names */ }
+  }
+  await Promise.all([loadAiCalls(false), loadAgreement()]);
+}
+
+async function loadAiCalls(more) {
+  const before = more && aiLogRows.length ? aiLogRows[aiLogRows.length - 1].created_at : null;
+  try {
+    const { calls } = await action({ action: 'ai_calls_list', ...aiLogFilters(), before, limit: 50 });
+    aiLogRows = more ? aiLogRows.concat(calls || []) : (calls || []);
+    $('alMore').disabled = (calls || []).length < 50;
+    $('alCount').textContent = aiLogRows.length ? `${aiLogRows.length} call${aiLogRows.length === 1 ? '' : 's'} shown` : '';
+    $('alRows').innerHTML = aiLogRows.length ? aiLogRows.map((c) => `<tr data-call="${esc(c.id)}" tabindex="0">
+      <td>${esc(fmtWhen(c.created_at))}${c.rate_now ? ' <span class="chip">Rate now</span>' : ''}</td>
+      <td>${esc((c.clinics || []).join(', ') || '—')}</td>
+      <td class="hide-sm mono">${esc(c.model)}</td>
+      <td><span class="chip ${OUTCOME_TONE[c.outcome] || ''}">${esc(c.outcome)}</span>${c.http_status && c.http_status !== 200 ? ` <span class="muted">${esc(c.http_status)}</span>` : ''}</td>
+      <td class="num">${esc(c.subjects)}</td>
+      <td class="num">${c.reviewed >= c.subjects && c.subjects > 0 ? '<span class="chip ok">all</span>' : `${esc(c.reviewed)} / ${esc(c.subjects)}`}</td>
+      <td class="num hide-sm">${c.latency_ms == null ? '—' : esc((c.latency_ms / 1000).toFixed(1)) + ' s'}</td>
+      <td class="num hide-sm">${esc(c.tokens_in ?? '—')} · ${esc(c.tokens_out ?? '—')} · ${esc(c.tokens_thinking ?? '—')}</td></tr>`).join('')
+      : '<tr><td colspan="8" class="empty">No AI calls match these filters. Calls appear here after the next rating (each clinic\'s end of day, or Rate now).</td></tr>';
+    $('alRows').querySelectorAll('[data-call]').forEach((r) => {
+      r.addEventListener('click', () => openAiCall(r.dataset.call));
+      r.addEventListener('keydown', (e) => { if (e.key === 'Enter') openAiCall(r.dataset.call); });
+    });
+  } catch (e) {
+    $('alRows').innerHTML = `<tr><td colspan="8" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`;
+  }
+}
+
+async function loadAgreement() {
+  const f = aiLogFilters();
+  const pct = (n, a) => n ? `${Math.round(1000 * a / n) / 10}% <span class="muted">(${a}/${n})</span>` : '<span class="muted">—</span>';
+  try {
+    const { agreement } = await action({ action: 'ai_agreement', from: f.from, to: f.to, org_id: f.org_id });
+    $('agreeRows').innerHTML = (agreement || []).length ? agreement.map((a) => `<tr>
+      <td>${a.model === 'all' ? '<strong>All models</strong>' : `<span class="mono">${esc(a.model)}</span>`}</td>
+      <td class="num">${esc(a.reviewed)}</td><td class="num">${pct(a.n, a.agree)}</td>
+      ${['hot', 'warm', 'cold'].map((g) => `<td class="num">${pct(a.by_grade[g].n, a.by_grade[g].agree)}</td>`).join('')}
+      <td class="num">${pct(a.service_n, a.service_agree)}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="empty">No reviewed conversations yet. Open a call below and grade its conversations.</td></tr>';
+  } catch (e) {
+    $('agreeRows').innerHTML = `<tr><td colspan="7" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`;
+  }
+}
+
+const msgTime = (t) => t ? new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+
+function renderSource(src) {
+  const msgs = (src && Array.isArray(src.msgs)) ? src.msgs : [];
+  if (!msgs.length) return '<p class="muted">No messages kept for this conversation.</p>';
+  return `<div class="ai-msgs">${msgs.map((m) => `<div class="ai-msg ${m[0] === 'in' ? 'in' : 'out'}" dir="auto"><small>${m[0] === 'in' ? 'Person' : 'Clinic'} · ${esc(m[2] || 'text')}${m[4] ? ' · ' + esc(msgTime(m[4])) : ''}</small>${esc(m[1] || '')}</div>`).join('')}</div>
+    ${src.previous ? `<p class="hint">Earlier rating's reason: ${esc(src.previous)}</p>` : ''}`;
+}
+
+function renderSent(sent) {
+  if (!sent) return '<p class="muted">Not in this call.</p>';
+  return `<div class="ai-msgs">${(sent.msgs || []).map((m) => `<div class="ai-msg ${m[0] === 'in' ? 'in' : 'out'}" dir="auto">${esc(m[1] || '')}</div>`).join('')}</div>
+    ${sent.previous ? `<p class="hint">Sent as the earlier summary: ${esc(sent.previous)}</p>` : ''}`;
+}
+
+function renderAi(ai, services) {
+  if (!ai) return '<p class="muted">Gemini gave no result for this conversation (see the outcome and the raw answer).</p>';
+  const svc = (services || []).find((s) => s.key === ai.service);
+  return `<div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div>Grade<b>${esc(GRADE_WORD[ai.grade] || ai.grade)}</b></div><div>Score<b>${esc(ai.score)}</b></div>
+      <div>Confidence<b>${esc(ai.confidence)}</b></div><div>Service<b style="font-size:14px">${esc(svc ? svc.name : ai.service)}</b></div></div>
+    <p style="margin:0" dir="auto">${esc(ai.reason || '')}</p>
+    ${(ai.concerns || []).length ? `<p class="hint">Concerns: ${esc(ai.concerns.join(', '))}</p>` : ''}`;
+}
+
+async function openAiCall(id) {
+  try {
+    const { call: c } = await action({ action: 'ai_call_get', id });
+    const services = (c.source && c.source.services) || [];
+    $('aiPTitle').textContent = `AI call · ${(c.clinics || []).map((x) => x.name).join(', ') || 'no clinic'}`;
+    $('aiPMeta').innerHTML = `${esc(fmtDate(c.created_at))} ${esc(new Date(c.created_at).toLocaleTimeString())} · <span class="mono">${esc(c.model)}</span> · <span class="chip ${OUTCOME_TONE[c.outcome] || ''}">${esc(c.outcome)}</span> · HTTP ${esc(c.http_status ?? '—')} · ${c.latency_ms == null ? '—' : esc((c.latency_ms / 1000).toFixed(1)) + ' s'} · tokens ${esc(c.tokens_in ?? '—')} / ${esc(c.tokens_out ?? '—')} / ${esc(c.tokens_thinking ?? '—')} · kept until ${esc(fmtDate(c.retention_until))}`;
+    const svcOptions = (sel) => ['<option value="">No service picked</option>']
+      .concat(services.map((s) => `<option value="${esc(s.key)}" ${sel === s.key ? 'selected' : ''}>${esc(s.name)}${s.department ? ' · ' + esc(s.department) : ''}</option>`))
+      .concat([['general_checkup', 'General check-up'], ['unclear', 'Unclear']].map(([k, l]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${l}</option>`)).join('');
+    $('aiPBody').innerHTML = (c.items || []).map((it) => {
+      const r = it.review || {};
+      return `<div class="ai-item">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">${esc(it.label)} · conversation <span class="mono">${esc(it.conversation_id)}</span></strong></div>
+        <div class="ai-cols">
+          <div><h4>The real conversation</h4>${renderSource(it.source)}</div>
+          <div><h4>What was sent</h4>${renderSent(it.sent)}</div>
+          <div><h4>Gemini's result</h4>${renderAi(it.ai, services)}</div>
+        </div>
+        <form class="grid2" data-review="${esc(it.conversation_id)}" novalidate style="margin-top:10px">
+          <div><label for="rg_${esc(it.label)}">Your grade</label>
+            <select id="rg_${esc(it.label)}" name="grade" required><option value="">Pick a grade</option>${['hot', 'warm', 'cold'].map((g) => `<option value="${g}" ${r.grade === g ? 'selected' : ''}>${esc(GRADE_WORD[g])}</option>`).join('')}</select>
+            <p class="hint">How likely this person is to book, from reading the real conversation. Counted in the agreement.</p></div>
+          <div><label for="rs_${esc(it.label)}">Service asked about</label>
+            <select id="rs_${esc(it.label)}" name="service">${svcOptions(r.service)}</select>
+            <p class="hint">Optional. Compared with the AI's service.</p></div>
+          <div style="grid-column:1/-1"><label for="rn_${esc(it.label)}">Note</label>
+            <input id="rn_${esc(it.label)}" name="note" maxlength="500" value="${esc(r.note || '')}" placeholder="Why, if the AI got it wrong">
+            <p class="hint">Optional, up to 500 characters; only the Synapse team sees it.</p></div>
+          <div class="err" role="alert"></div>
+          <div class="row" style="grid-column:1/-1"><span class="grow muted">${r.reviewed_at ? 'Graded ' + esc(fmtWhen(r.reviewed_at)) : 'Not graded yet'}</span><button class="btn primary" type="submit">${r.grade ? 'Save grade' : 'Grade'}</button></div>
+        </form></div>`;
+    }).join('') + `<details><summary>Exactly what was sent (request)</summary><pre class="raw">${esc(JSON.stringify(c.request, null, 2))}</pre></details>
+      <details style="margin-top:8px"><summary>Gemini's whole answer</summary><pre class="raw">${esc(JSON.stringify(c.response, null, 2))}</pre></details>
+      <details style="margin-top:8px"><summary>Source data</summary><pre class="raw">${esc(JSON.stringify(c.source, null, 2))}</pre></details>`;
+    $('aiPBody').querySelectorAll('form[data-review]').forEach((f) => f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = f.querySelector('.err'), btn = f.querySelector('[type=submit]');
+      err.textContent = '';
+      if (!val(f, 'grade')) { err.textContent = 'Pick a grade first.'; return; }
+      btn.disabled = true;
+      try {
+        await action({ action: 'ai_review_set', call_id: c.id, conversation_id: f.dataset.review, grade: val(f, 'grade'),
+          service: val(f, 'service') || null, note: val(f, 'note') || null });
+        toast('Grade saved.');
+        f.querySelector('.muted').textContent = 'Graded just now';
+        btn.textContent = 'Save grade';
+        loadAgreement();
+      } catch (x) { err.textContent = ERRORS[x.message] || ERRORS.server_error; }
+      finally { btn.disabled = false; }
+    }));
+    $('aiPanel').classList.remove('hidden');
+    $('aiPClose').focus();
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+function closeAiPanel() {
+  $('aiPanel').classList.add('hidden');
+  if (!$('alRows').closest('section').classList.contains('hidden')) loadAiCalls(false);
+}
+$('aiPClose').addEventListener('click', closeAiPanel);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('dialogs').children.length && !$('aiPanel').classList.contains('hidden')) closeAiPanel(); });
+$('alFilter').addEventListener('change', () => { loadAiCalls(false); loadAgreement(); });
+$('alMore').addEventListener('click', () => loadAiCalls(true));
+$('agreeRefresh').addEventListener('click', loadAgreement);
 $('presetArchived').addEventListener('change', loadPresets);
 $('engineRefresh').addEventListener('click', loadEngineStatus);
 $('spendRefresh').addEventListener('click', loadSpend);
