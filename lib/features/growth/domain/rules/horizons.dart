@@ -6,6 +6,9 @@ enum GrowthFigure {
   /// "Synapse earned you" and the flows page: runs entered within 200 days, minus the 120-day window.
   earned,
 
+  /// Recall not booked: runs active, or ended in the last 90 days (017's `is_recent`), are on the PC.
+  recall,
+
   /// Ad spend and return on ad spend: the PC keeps 13 months of spend.
   spend,
 
@@ -35,6 +38,7 @@ abstract final class GrowthHorizons {
   /// How many days back from today the PC holds what [figure] needs; null = no limit.
   static int? daysBack(GrowthFigure figure) => switch (figure) {
     GrowthFigure.earned => 200 - 120,
+    GrowthFigure.recall => 90,
     GrowthFigure.spend => 395,
     GrowthFigure.messages => 30,
     GrowthFigure.other => null,

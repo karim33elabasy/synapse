@@ -5,15 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/features/ad_cash/data/ad_cash_repo_impl.dart';
 import 'package:synapse/features/ad_cash/data/local_ad_cash_datasource.dart';
+import 'package:synapse/features/doctor_pay/data/doctor_pay_repo_impl.dart';
+import 'package:synapse/features/doctor_pay/data/local_doctor_pay_datasource.dart';
+import 'package:synapse/features/growth/data/dashboard_assembler.dart';
 import 'package:synapse/features/growth/data/growth_remote.dart';
 import 'package:synapse/features/growth/data/growth_repo_impl.dart';
+import 'package:synapse/features/growth/data/local_dashboard_datasource.dart';
 import 'package:synapse/features/growth/data/local_growth_datasource.dart';
+import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/earned_row.dart';
 import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
+import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/rules/attribution.dart';
+import 'package:synapse/features/reports/data/local_reports_datasource.dart';
+import 'package:synapse/features/reports/data/reports_repo_impl.dart';
 
 import '../../helpers/test_database.dart';
 
@@ -37,12 +46,33 @@ void main() {
     // 2026-11-25 12:00 in Cairo, the sheet's clock.
     t.clock.current = DateTime.utc(2026, 11, 25, 10);
     await _loadSample(t.db);
+    final LocalGrowthDatasource growth = LocalGrowthDatasource(db: t.db, clock: t.clock);
+    final AdCashRepoImpl adCash = AdCashRepoImpl(
+      local: LocalAdCashDatasource(db: t.db, clock: t.clock),
+    );
     repo = GrowthRepoImpl(
-      local: LocalGrowthDatasource(db: t.db, clock: t.clock),
+      local: growth,
       remote: const _Offline(),
       identity: const TemporaryIdentity(),
-      adCash: AdCashRepoImpl(
-        local: LocalAdCashDatasource(db: t.db, clock: t.clock),
+      adCash: adCash,
+      dashboard: DashboardAssembler(
+        local: LocalDashboardDatasource(db: t.db),
+        growth: growth,
+        adCash: adCash,
+        reports: ReportsRepoImpl(
+          local: LocalReportsDatasource(
+            db: t.db,
+            pay: DoctorPayRepoImpl(
+              local: LocalDoctorPayDatasource(
+                db: t.db,
+                identity: const TemporaryIdentity(),
+                clock: t.clock,
+              ),
+            ),
+            settings: LocalDeviceSettingsDatasource(db: t.db),
+          ),
+        ),
+        online: (GrowthPeriod p, String? b) => throw const SocketException('offline'),
       ),
     );
   });
@@ -123,6 +153,173 @@ void main() {
     expect(of('E02').name, 'Sample person E02');
     expect(people.map((EarnedPerson p) => p.contactId), isNot(contains('E08')));
     expect(people.map((EarnedPerson p) => p.contactId), isNot(contains('R01')));
+  });
+
+  // T023 (US2): October's tiles on this PC, offline, equal the sheet and the server's growth_report (pgTAP 2.1–2.6).
+  Future<DashboardTiles> tiles(DateTime from, DateTime to) async =>
+      (await repo.watchDashboard(GrowthPeriod(from: from, to: to), money: true).first).fold(
+        (Failure f) => throw StateError('$f'),
+        (DashboardTiles d) => d,
+      );
+  String tb(TileValue v) => '${v.current ?? 'n'}/${v.previous ?? 'n'}';
+  String sheetTb(Object? m) {
+    final Map<String, Object?> v = m! as Map<String, Object?>;
+    return '${v['this']}/${v['before']}';
+  }
+
+  test(
+    'October\'s tiles equal the sheet (leads by source, bookings, arrivals, revenue, spend, ROAS, recall)',
+    () async {
+      final Map<String, Object?> d = sheet['dashboard']! as Map<String, Object?>;
+      final Map<String, Object?> leads = d['leads']! as Map<String, Object?>;
+      final Map<String, Object?> book = d['bookings']! as Map<String, Object?>;
+      final Map<String, Object?> arr = d['arrivals']! as Map<String, Object?>;
+      final DashboardTiles x = await tiles(DateTime(2026, 10), DateTime(2026, 10, 31));
+      expect(
+        <Object?>[
+          tb(x.leads),
+          x.leadsBySource[LeadSource.ad],
+          x.leadsBySource[LeadSource.post],
+          x.leadsBySource[LeadSource.direct],
+          x.leadsBySource[LeadSource.unknown],
+          tb(x.bookings),
+          x.bookingsNew,
+          x.bookingsExisting,
+          x.bookingsCancelled,
+          tb(x.arrivals),
+          x.arrivalsNew,
+          x.arrivalsExisting,
+          tb(x.revenueMinor),
+          x.spendMinor!.current,
+          x.roasX1000!.current,
+          tb(x.recallNotBooked),
+          x.plannedMinor,
+          x.plannedWithoutItem,
+        ],
+        <Object?>[
+          sheetTb(leads['total']),
+          leads['from_ad'],
+          leads['boosted_post'],
+          leads['direct'],
+          leads['unknown'],
+          sheetTb(book['total']),
+          book['new'],
+          book['existing'],
+          book['cancelled'],
+          sheetTb(arr['total']),
+          arr['new'],
+          arr['existing'],
+          sheetTb(d['revenue_minor']),
+          (d['spend_minor']! as Map<String, Object?>)['this'],
+          d['roas_x1000'],
+          sheetTb((d['recall_not_booked']! as Map<String, Object?>)['total']),
+          (d['pending_money']! as Map<String, Object?>)['planned_minor'],
+          (d['pending_money']! as Map<String, Object?>)['planned_without_item'],
+        ],
+      );
+      // Offline, October's reply times are beyond this PC's 30 days of messages: a dash, never a zero (FR-021).
+      expect(x.lateShare.dash, TileDash.needsInternet);
+      expect(x.waitingNow, 0);
+    },
+  );
+
+  test('the week of 2026-11-07 against the week before (the weekly report\'s figures)', () async {
+    final Map<String, Object?> w = sheet['weekly_2026_11_07']! as Map<String, Object?>;
+    final DashboardTiles x = await tiles(DateTime(2026, 11, 7), DateTime(2026, 11, 13));
+    expect(
+      <String>[
+        tb(x.leads),
+        tb(x.bookings),
+        tb(x.arrivals),
+        tb(x.revenueMinor),
+        tb(x.recallNotBooked),
+      ],
+      <String>[
+        sheetTb(w['leads']),
+        sheetTb(w['bookings']),
+        sheetTb(w['arrivals']),
+        sheetTb(w['revenue_minor']),
+        '5/5',
+      ],
+    );
+  });
+
+  test('a member without reports.money_ads gets no spend or ROAS (never computed)', () async {
+    final DashboardTiles x =
+        (await repo
+                .watchDashboard(
+                  GrowthPeriod(from: DateTime(2026, 10), to: DateTime(2026, 10, 31)),
+                  money: false,
+                )
+                .first)
+            .getOrElse(() => throw StateError('no tiles'));
+    expect(x.spendMinor, isNull);
+    expect(x.roasX1000, isNull);
+  });
+
+  // T026 (US3): October's funnel on this PC equals the sheet for every source (pgTAP 2.9–2.11).
+  final Map<String, Object?> funnel = sheet['funnel_october']! as Map<String, Object?>;
+  for (final (String key, LeadSource? source) in <(String, LeadSource?)>[
+    ('all', null),
+    ('ad', LeadSource.ad),
+    ('direct', LeadSource.direct),
+    ('post', LeadSource.post),
+  ]) {
+    test(
+      'October\'s funnel ($key) equals the sheet: steps, skipped, shares, median, loss and its people',
+      () async {
+        final FunnelResult f =
+            (await repo
+                    .watchFunnel(
+                      GrowthPeriod(from: DateTime(2026, 10), to: DateTime(2026, 10, 31)),
+                      FunnelFilter(source: source),
+                    )
+                    .first)
+                .getOrElse(() => throw StateError('no funnel'));
+        final Map<String, Object?> e = funnel[key]! as Map<String, Object?>;
+        expect(
+          <String, Object?>{
+            'counts': <String, int>{
+              for (final FunnelStep s in FunnelStep.values) s.name: f.count(s),
+            },
+            'skipped': <String, int>{
+              for (final FunnelStep s in FunnelStep.values) s.name: f.skipped[s] ?? 0,
+            },
+            'overall_permille': <String, int?>{
+              for (final FunnelStep s in FunnelStep.values) s.name: f.overallPermille(s),
+            },
+            'median_minutes_to_booking': f.medianMinutesToBooking,
+            'loss': <String, int>{
+              for (final MapEntry<LossReason, int> l in f.loss.entries) l.key.key: l.value,
+            },
+            'loss_people': <String, List<String>>{
+              for (final MapEntry<LossReason, List<String>> l in f.lossPeople.entries)
+                l.key.key: l.value,
+            },
+          },
+          <String, Object?>{
+            'counts': e['counts'],
+            'skipped': e['skipped'],
+            'overall_permille': e['overall_permille'],
+            'median_minutes_to_booking': e['median_minutes_to_booking'],
+            'loss': e['loss'],
+            'loss_people': e['loss_people'],
+          },
+        );
+      },
+    );
+  }
+
+  test('a campaign keeps the people whose first ad is in it (New patients: 17 leads)', () async {
+    final FunnelResult f =
+        (await repo
+                .watchFunnel(
+                  GrowthPeriod(from: DateTime(2026, 10), to: DateTime(2026, 10, 31)),
+                  const FunnelFilter(campaignId: '120000000000001'),
+                )
+                .first)
+            .getOrElse(() => throw StateError('no funnel'));
+    expect(f.count(FunnelStep.lead), 17);
   });
 
   group('rules', () {
@@ -453,12 +650,14 @@ Future<void> _loadSample(AppDatabase db) async {
       final String touched = _ts(p[6]! as String);
       final String created = p[9] == null ? touched : _ts(p[9]! as String);
       await run(
-        "INSERT INTO contacts (id, code, full_name, phone_e164, lifecycle, created_at, first_touch_id) VALUES (?, ?, ?, ?, 'lead', ?, ?)",
+        'INSERT INTO contacts (id, code, full_name, phone_e164, source, lifecycle, created_at, first_touch_id) '
+        "VALUES (?, ?, ?, ?, ?, 'lead', ?, ?)",
         <Object?>[
           key,
           'ADS-$key',
           'Sample person $key',
           '+2010000180${(p[1]! as int).toString().padLeft(2, '0')}',
+          kind == 'unknown' ? 'walk_in' : 'whatsapp',
           created,
           p[3] == null ? null : 't|$key',
         ],
@@ -531,12 +730,13 @@ Future<void> _loadSample(AppDatabase db) async {
       final String phone = '+20100001900${(p[1]! as int).toString().padLeft(2, '0')}';
       final String created = _ts((p[4] ?? p[3])! as String);
       await run(
-        'INSERT INTO contacts (id, code, full_name, phone_e164, lifecycle, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        'INSERT INTO contacts (id, code, full_name, phone_e164, source, lifecycle, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         <Object?>[
           key,
           'GRW-$key',
           'Sample person $key',
           phone,
+          p[2] == 'existing' ? 'walk_in' : 'whatsapp',
           p[2] == 'existing' ? 'active' : 'lead',
           created,
         ],
@@ -560,8 +760,8 @@ Future<void> _loadSample(AppDatabase db) async {
       final String who = (r[0]! as String).split('|')[1];
       final String entered = _ts(r[2]! as String);
       await run(
-        'INSERT INTO flow_runs (id, flow_id, contact_id, status, is_test, entered_at, reached_at, report_group, in_reports) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT report_group FROM flows WHERE id = ?), 1)',
+        'INSERT INTO flow_runs (id, flow_id, contact_id, status, is_test, entered_at, ended_at, reached_at, report_group, '
+        'in_reports) VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT report_group FROM flows WHERE id = ?), 1)',
         <Object?>[
           'r|$who|${r[1]}',
           r[1],
@@ -569,6 +769,7 @@ Future<void> _loadSample(AppDatabase db) async {
           r[3],
           r[6] == true ? 1 : 0,
           entered,
+          r[4] == null ? null : _ts(r[4]! as String),
           r[5] == true ? entered : null,
           r[1],
         ],
@@ -613,6 +814,38 @@ Future<void> _loadSample(AppDatabase db) async {
           m[2] == 'payment' ? 'gi|$key|${m[1]}' : null,
           m[6] == null ? null : 'g|$key|${m[6]}',
         ],
+      );
+    }
+    // The milestones and losses of the seed's step 7: talked P01–P20 (30 minutes after writing), Ready P01–P12
+    // (45 minutes), L01 both; L03 asked to stop; four lost journeys (price ×2, later, one with only the old text).
+    for (int i = 1; i <= 20; i++) {
+      final String k = 'P${i.toString().padLeft(2, '0')}';
+      await run(
+        "UPDATE contacts SET talked_at = (SELECT strftime('%Y-%m-%d %H:%M:%SZ', touched_at, '+30 minutes') "
+        "FROM ad_touches WHERE id = 't|' || contacts.id), ready_at = CASE WHEN ? <= 12 THEN "
+        "(SELECT strftime('%Y-%m-%d %H:%M:%SZ', touched_at, '+45 minutes') FROM ad_touches WHERE id = 't|' || contacts.id) "
+        'END WHERE id = ?',
+        <Object?>[i, k],
+      );
+    }
+    await run(
+      "UPDATE contacts SET talked_at = '2026-11-08 10:20:00Z', ready_at = '2026-11-08 10:40:00Z' WHERE id = 'L01'",
+    );
+    await run(
+      "INSERT INTO channel_identities (id, contact_id, channel, permission, permission_source) "
+      "VALUES ('ci|L03', 'L03', 'whatsapp', 'withdrawn', 'stop')",
+    );
+    for (final (String k, String? code, String? note, String at)
+        in <(String, String?, String?, String)>[
+          ('P05', 'price', null, '2026-10-11 10:00:00Z'),
+          ('P07', 'price', null, '2026-10-22 10:00:00Z'),
+          ('P08', 'later', null, '2026-10-27 10:00:00Z'),
+          ('P11', null, 'Said it is too expensive for now', '2026-10-16 10:00:00Z'),
+        ]) {
+      await run(
+        "INSERT INTO opportunities (id, contact_id, subject_kind, stage, lost_reason, lost_reason_code, stage_at) "
+        "VALUES (?, ?, 'free', 'lost', ?, ?, ?)",
+        <Object?>['j|$k', k, note, code, at],
       );
     }
     for (final List<Object?> s in _tuples(flows, 'growth_sample_stats')) {

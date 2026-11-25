@@ -6,11 +6,14 @@ import 'package:synapse/features/ad_cash/domain/entities/ad_connection.dart';
 import 'package:synapse/features/ad_cash/domain/entities/ad_report_filter.dart';
 import 'package:synapse/features/ad_cash/domain/entities/ad_report_row.dart';
 import 'package:synapse/features/ad_cash/domain/repo/ad_cash_repo.dart';
+import 'package:synapse/features/growth/data/dashboard_assembler.dart';
 import 'package:synapse/features/growth/data/earned_online.dart';
 import 'package:synapse/features/growth/data/growth_remote.dart';
 import 'package:synapse/features/growth/data/local_growth_datasource.dart';
+import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/earned_row.dart';
 import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
+import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 import 'package:synapse/features/growth/domain/repo/growth_repo.dart';
@@ -27,12 +30,14 @@ class GrowthRepoImpl with RepoExecutor implements GrowthRepo {
     required this.remote,
     required this.identity,
     required this.adCash,
+    required this.dashboard,
   });
 
   final LocalGrowthDatasource local;
   final GrowthRemote remote;
   final CurrentIdentity identity;
   final AdCashRepo adCash;
+  final DashboardAssembler dashboard;
 
   @override
   Stream<Either<Failure, GrowthSettings>> watchSettings() => executeStream(local.watchSettings);
@@ -76,6 +81,41 @@ class GrowthRepoImpl with RepoExecutor implements GrowthRepo {
       return <EarnedMonth>[...months, ...mine];
     }),
   );
+
+  @override
+  Stream<Either<Failure, DashboardTiles>> watchDashboard(
+    GrowthPeriod period, {
+    String? branchId,
+    required bool money,
+  }) => executeStream(
+    () => dashboard.local.watchChanges().asyncMap(
+      (_) => dashboard.dashboard(period, branchId: branchId, money: money),
+    ),
+  );
+
+  @override
+  Stream<Either<Failure, FunnelResult>> watchFunnel(
+    GrowthPeriod period,
+    FunnelFilter filter, {
+    String? branchId,
+  }) => executeStream(
+    () => dashboard.local.watchChanges().asyncMap(
+      (_) => dashboard.funnel(period, filter, branchId: branchId),
+    ),
+  );
+
+  @override
+  Future<Either<Failure, List<({String id, String name})>>> campaigns(GrowthPeriod period) =>
+      execute(
+        () async =>
+            (await adCash.watchReport(AdReportFilter(from: period.from, to: period.to)).first).fold(
+              (_) => const <({String id, String name})>[],
+              (AdReport r) => <({String id, String name})>[
+                for (final AdReportRow c in r.campaigns)
+                  if (c.metaId.isNotEmpty) (id: c.metaId, name: c.name),
+              ],
+            ),
+      );
 
   @override
   Future<Either<Failure, Map<String, dynamic>>> earnedOnline(

@@ -1,7 +1,9 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/earned_row.dart';
 import 'package:synapse/features/growth/domain/entities/earned_summary.dart';
+import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
 import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 
@@ -34,4 +36,22 @@ abstract class GrowthRepo {
     required List<String> sections,
     String? branchId,
   });
+
+  /// The dashboard's tiles for [period] with the period before (T021, R11): this PC, the server for what it does
+  /// not hold; spend and ROAS only when [money]. Again whenever its data changes.
+  Stream<Either<Failure, DashboardTiles>> watchDashboard(
+    GrowthPeriod period, {
+    String? branchId,
+    required bool money,
+  });
+
+  /// The funnel of [period]'s leads and the loss table (T026, R12), on this PC. Again whenever its data changes.
+  Stream<Either<Failure, FunnelResult>> watchFunnel(
+    GrowthPeriod period,
+    FunnelFilter filter, {
+    String? branchId,
+  });
+
+  /// The campaigns of 018's report for [period] (the funnel's campaign filter; reports.money_ads).
+  Future<Either<Failure, List<({String id, String name})>>> campaigns(GrowthPeriod period);
 }

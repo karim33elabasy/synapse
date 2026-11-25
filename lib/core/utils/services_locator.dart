@@ -214,10 +214,14 @@ import 'package:synapse/features/expenses/data/expenses_repo_impl.dart';
 import 'package:synapse/features/expenses/data/local_expenses_datasource.dart';
 import 'package:synapse/features/expenses/domain/expenses_repo.dart';
 import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
+import 'package:synapse/features/growth/data/dashboard_assembler.dart';
 import 'package:synapse/features/growth/data/growth_remote.dart';
 import 'package:synapse/features/growth/data/growth_repo_impl.dart';
+import 'package:synapse/features/growth/data/local_dashboard_datasource.dart';
 import 'package:synapse/features/growth/data/local_growth_datasource.dart';
+import 'package:synapse/features/growth/domain/entities/growth_period.dart';
 import 'package:synapse/features/growth/domain/repo/growth_repo.dart';
+import 'package:synapse/features/growth/domain/usecases/dashboard_usecases.dart';
 import 'package:synapse/features/growth/domain/usecases/growth_usecases.dart';
 import 'package:synapse/features/guide/data/guide_datasource.dart';
 import 'package:synapse/features/guide/data/guide_repo_impl.dart';
@@ -827,10 +831,39 @@ void registerDependencies({
   // AdCashRepo), the online calls for older ranges.
   getIt.registerLazySingleton(() => LocalGrowthDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton<GrowthRemote>(() => SupabaseGrowthRemote(pool: getIt()));
-  getIt.registerLazySingleton<GrowthRepo>(
-    () => GrowthRepoImpl(local: getIt(), remote: getIt(), identity: getIt(), adCash: getIt()),
-  );
+  // The dashboard and the funnel (T021, T026): this PC, revenue and debts through the Reports domain, the server
+  // online for what the PC does not hold.
+  getIt.registerLazySingleton(() => LocalDashboardDatasource(db: getIt()));
+  getIt.registerLazySingleton<GrowthRepo>(() {
+    final GrowthRemote remote = getIt();
+    final CurrentIdentity identity = getIt();
+    return GrowthRepoImpl(
+      local: getIt(),
+      remote: remote,
+      identity: identity,
+      adCash: getIt(),
+      dashboard: DashboardAssembler(
+        local: getIt(),
+        growth: getIt(),
+        adCash: getIt(),
+        reports: getIt(),
+        online: (GrowthPeriod p, String? branchId) => remote.report(
+          memberId: identity.memberId,
+          orgId: identity.orgId,
+          from: p.from,
+          to: p.to,
+          sections: const <String>['dashboard'],
+          branchId: branchId,
+        ),
+      ),
+    );
+  });
   getIt.registerLazySingleton(() => WatchEarnedUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => WatchDashboardUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => WatchFunnelUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(
+    () => GetGrowthCampaignsUsecase(repo: getIt(), member: workingMember),
+  );
   getIt.registerLazySingleton(() => GetEarnedPeopleUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => GetEarnedMonthsUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => WatchGrowthSettingsUsecase(repo: getIt()));
