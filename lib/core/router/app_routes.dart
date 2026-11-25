@@ -120,6 +120,9 @@ abstract class AppRoutes {
   /// Settings › Messaging rules (specs/017 T031): quiet hours, weekly limits, test numbers, the emergency stop.
   static const String messagingRules = '/settings/messaging-rules';
 
+  /// Settings › Ads (specs/018 T016): the ad account's state and the owner's "Send outcomes to Meta" switch.
+  static const String adsSettings = '/settings/ads';
+
   /// Staff tasks and daily routines (tasks.manage).
   static const String tasks = '/tasks';
   static const String syncAttention = '/sync/attention';

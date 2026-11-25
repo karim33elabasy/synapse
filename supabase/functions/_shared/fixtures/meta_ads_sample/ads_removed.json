@@ -1,0 +1,14 @@
+{
+ "data": [
+  {
+   "id": "120000000000106",
+   "effective_status": "DELETED"
+  }
+ ],
+ "paging": {
+  "cursors": {
+   "before": "SAMPLE_R1",
+   "after": "SAMPLE_R1"
+  }
+ }
+}

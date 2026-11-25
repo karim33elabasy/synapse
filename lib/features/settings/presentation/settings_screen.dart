@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/ad_cash_strings.dart';
 import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
@@ -37,6 +38,7 @@ class SettingsScreen extends StatelessWidget {
     this.canMessages = false,
     this.canTags = false,
     this.canMessagingRules = false,
+    this.canAds = false,
     super.key,
   });
 
@@ -58,6 +60,9 @@ class SettingsScreen extends StatelessWidget {
 
   /// Settings › Messaging rules: `automation.view` (edited with `automation.manage`, specs/017).
   final bool canMessagingRules;
+
+  /// Settings › Ads: `settings.clinic` or `reports.money_ads` (specs/018).
+  final bool canAds;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +167,15 @@ class SettingsScreen extends StatelessWidget {
                           leading: const Icon(AppIcons.automation, size: 20),
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.messagingRules),
+                        ),
+                      if (canAds)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_ads'),
+                          title: AdCashStrings.settingsTitle.tr(),
+                          description: AdCashStrings.settingsListDesc.tr(),
+                          leading: const Icon(AppIcons.megaphone, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.adsSettings),
                         ),
                       if (canReview)
                         AppListTile(

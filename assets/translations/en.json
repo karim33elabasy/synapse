@@ -7683,7 +7683,11 @@
       "dataset_help": "Where Meta receives the clinic's outcomes, linked to its WhatsApp account.",
       "last_pull": "Last spend update",
       "not_yet": "Not yet",
-      "list_desc": "The ad account's state and sending outcomes to Meta"
+      "list_desc": "The ad account's state and sending outcomes to Meta",
+      "accounts_help": "The Meta ad accounts whose spend is read every night, with their currency and time zone.",
+      "last_pull_help": "When the spend last came from Meta. It is read every night; Meta keeps correcting the last 28 days, so they are read again too.",
+      "not_connected_body": "The Synapse team connects the clinic's ad account and its events dataset. Nothing to do here until then.",
+      "state": "State"
     },
     "state": {
       "not_connected": "Not connected",
@@ -7707,7 +7711,9 @@
       "confirm_title": "Send outcomes to Meta?",
       "confirm_body": "For people who came from a Meta ad, Meta receives: that they wrote, booked, came or paid; when; the amount paid; the ad click and the phone number scrambled. Never a name, a service, a doctor or a note.",
       "confirm_yes": "Turn on",
-      "saved": "Saved on this PC. It reaches the server when the internet is back."
+      "saved": "Saved on this PC. It reaches the server when the internet is back.",
+      "help": "Only people whose first message came from a Meta ad are counted. Nothing is sent for people marked “do not message” or who asked to stop. Turning it off stops new outcomes at once.",
+      "turned_off": "Sending outcomes to Meta is off. Saved on this PC; it reaches the server when the internet is back."
     },
     "test_mode": "Test mode (Synapse team): outcomes go to Meta's test page only"
   }

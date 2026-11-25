@@ -126,4 +126,10 @@ abstract class AdCashStrings {
   static const String sendOutcomesSaved = 'adcash.send_outcomes.saved';
   static const String testMode = 'adcash.test_mode';
   static const String settingsListDesc = 'adcash.settings.list_desc';
+  static const String settingsAccountsHelp = 'adcash.settings.accounts_help';
+  static const String settingsLastPullHelp = 'adcash.settings.last_pull_help';
+  static const String settingsNotConnectedBody = 'adcash.settings.not_connected_body';
+  static const String sendOutcomesHelp = 'adcash.send_outcomes.help';
+  static const String sendOutcomesOff = 'adcash.send_outcomes.turned_off';
+  static const String settingsState = 'adcash.settings.state';
 }

@@ -1,9 +1,10 @@
 -- specs/018 server contract, tests (few, by the owner's instruction): 1 attribution (T026, needs M5 ads_report and
--- the sample seed), 2 spend saves (T021, needs M3), 3 outcomes (T034, needs M6), 4 visibility and isolation (written
--- now against M1 20261230100000_ads_tables). Groups 1-3 are added by their tasks; the plan grows with them.
+-- the sample seed), 2 spend saves (T021, against M2 20261230100100_ads_connect and M3 20261230100200_ads_pull),
+-- 3 outcomes (T034, needs M6), 4 visibility and isolation (against M1 20261230100000_ads_tables). Groups 1 and 3 are
+-- added by their tasks; the plan grows with them.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). Phone numbers are fake.
 begin;
-select plan(24);
+select plan(36);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -132,6 +133,77 @@ select throws_ok($$insert into public.ad_accounts (org_id, meta_account_id, curr
 select ok(not has_table_privilege('authenticated', 'public.ad_outcomes', 'select')
           and not has_table_privilege('anon', 'public.ad_secrets', 'select'),
   '4.24 no client role holds a grant on the server-only tables');
+
+-- (2) Spend saves (T021), on clinic B with the recorded sample account, as the meta-ads function would (service
+-- role). pg_temp.sample() is the sample's Insights rows in our shape (supabase/functions/_shared/fixtures/
+-- meta_ads_sample: 8 ads; A4 renamed from day 20; A6 not returned after day 25; A8 without Meta's conversations;
+-- variant 'corr' = day8_corrected: A1 130.00 and A7 absent on day 8).
+create function pg_temp.sample(p_var text, p_from int, p_to int) returns jsonb language sql as $f$
+  select jsonb_agg(jsonb_build_object('campaign_id', a.c, 'campaign_name', a.cn, 'adset_id', a.s, 'adset_name', a.sn,
+    'ad_id', a.id, 'ad_name', case when a.id = '120000000000104' and d >= 20 then 'Family plan v2' else a.n end,
+    'day', make_date(2026, 10, d)::text,
+    'spend_minor', case when p_var = 'corr' and d = 8 and a.id = '120000000000101' then 13000 else a.sp end,
+    'meta_conversations', case when d = 10 then a.cv end, 'impressions', 1000, 'clicks', 20))
+  from generate_series(p_from, p_to) d,
+   (values ('120000000000001', 'New patients', '120000000000011', 'Cairo 25-55', '120000000000101', 'First visit offer', 10000, 12),
+           ('120000000000001', 'New patients', '120000000000011', 'Cairo 25-55', '120000000000102', 'Clinic tour video', 5000, 6),
+           ('120000000000001', 'New patients', '120000000000012', 'Giza 30-60', '120000000000103', 'Price list', 4050, 5),
+           ('120000000000002', 'Treatment plans', '120000000000013', 'Parents', '120000000000104', 'Family plan', 6000, 6),
+           ('120000000000002', 'Treatment plans', '120000000000013', 'Parents', '120000000000105', 'Payment plan', 3000, 3),
+           ('120000000000002', 'Treatment plans', '120000000000014', 'Adults', '120000000000106', 'Evening hours', 8000, 4),
+           ('120000000000003', 'Seasonal', '120000000000015', 'All Cairo', '120000000000107', '50% off checkup', 7000, 8),
+           ('120000000000003', 'Seasonal', '120000000000015', 'All Cairo', '120000000000108', 'Before and after', 2000, null))
+     a(c, cn, s, sn, id, n, sp, cv)
+  where not (a.id = '120000000000106' and d > 25) and not (p_var = 'corr' and d = 8 and a.id = '120000000000107')
+$f$;
+create function pg_temp.spend_b() returns bigint language sql as $$
+  select coalesce(sum(spend_minor), 0) from public.ad_spend_days where org_id = pg_temp.v('orgB') $$;
+create function pg_temp.sample_account() returns jsonb language sql as $$
+  select '[{"meta_account_id": "000000000000001", "name": "Sample clinic ads", "currency": "EGP",
+            "timezone_name": "Africa/Cairo", "meta_status": 1}]'::jsonb $$;
+
+select public.ads_connect_sample(pg_temp.v('orgB'), 'base', pg_temp.sample_account(), '000000000000005',
+                                 'Sample clinic WhatsApp events');
+select is((select t.kind || ' ' || t.from_day || '…' || t.to_day from public.ads_pull_targets(pg_temp.v('orgB')) t),
+  'first 2026-10-01…2026-10-31', '2.1 a sample clinic''s first pull is October, in one piece');
+insert into fx select 'accB', id from public.ad_accounts where org_id = pg_temp.v('orgB') and meta_account_id = '000000000000001';
+insert into fx select 'run1', public.ads_pull_start(pg_temp.v('accB'), 'first', date '2026-10-01', date '2026-10-31');
+select is(public.ads_pull_save(pg_temp.v('run1'), pg_temp.sample('base', 1, 31), '{120000000000106}', 3) ->> 'result', 'done',
+  '2.2 the pulled range is saved');
+select is(pg_temp.spend_b() || ' / ' || (select count(*) from public.ad_spend_days where org_id = pg_temp.v('orgB')),
+  '1348550 / 242', '2.3 October totals 13,485.50 EGP in 242 ad days, as the sample file');
+insert into fx select 'run2', public.ads_pull_start(pg_temp.v('accB'), 'now', date '2026-10-04', date '2026-10-31');
+select public.ads_pull_save(pg_temp.v('run2'), pg_temp.sample('base', 4, 31), '{120000000000106}', 3);
+select is(pg_temp.spend_b() || ' / ' || (select count(*) from public.ad_spend_days where org_id = pg_temp.v('orgB')),
+  '1348550 / 242', '2.4 a range saved twice gives the same totals (nothing added on top)');
+select public.ads_set_variant(pg_temp.v('orgB'), 'day8_corrected');
+insert into fx select 'run3', public.ads_pull_start(pg_temp.v('accB'), 'now', date '2026-10-04', date '2026-10-31');
+select public.ads_pull_save(pg_temp.v('run3'), pg_temp.sample('corr', 4, 31), '{120000000000106}', 3);
+select is(pg_temp.spend_b(), 1344550::bigint, '2.5 the corrected day replaces the old one: the corrected file''s total');
+select is((select string_agg(right(ad_meta_id, 3) || '=' || spend_minor, ',' order by ad_meta_id)
+             from public.ad_spend_days where org_id = pg_temp.v('orgB') and day = '2026-10-08'
+              and ad_meta_id in ('120000000000101', '120000000000107')),
+  '101=13000,107=0', '2.6 day 8: ad A1 raised, ad A7 no longer returned by Meta is zero');
+select is((select o.name || ' / ' || (select count(*) from public.ad_spend_days d where d.org_id = o.org_id
+                                       and d.ad_meta_id = o.meta_id)
+             from public.ad_objects o where o.org_id = pg_temp.v('orgB') and o.level = 'ad' and o.meta_id = '120000000000104'),
+  'Family plan v2 / 31', '2.7 a renamed ad keeps its whole history under its new name');
+select is((select (o.removed_at_meta is not null) || ' / ' || (select sum(d.spend_minor) from public.ad_spend_days d
+                                                          where d.org_id = o.org_id and d.ad_meta_id = o.meta_id)
+             from public.ad_objects o where o.org_id = pg_temp.v('orgB') and o.level = 'ad' and o.meta_id = '120000000000106'),
+  'true / 200000', '2.8 an ad removed at Meta is marked and keeps its spend');
+select is(public.ads_pull_save(pg_temp.v('run1'), pg_temp.sample('base', 4, 4), '{}', 1) ->> 'result', 'not_running',
+  '2.9 a run that is not running writes nothing');
+select is(pg_temp.spend_b(), 1344550::bigint, '2.10 and the totals are unchanged');
+select throws_ok(format($q$select public.ads_connect_sample(%L, 'base', pg_temp.sample_account(), null, null)$q$, pg_temp.v('orgA')),
+  'P0001', 'account_in_other_clinic', '2.11 an ad account connected to clinic B is refused for clinic A (FR-004)');
+insert into fx select 'run4', public.ads_pull_start(pg_temp.v('accB'), 'now', date '2026-10-04', date '2026-10-31');
+select public.ads_pull_end(pg_temp.v('run4'), 'throttled', 'meta_80000');
+insert into fx select 'run5', public.ads_pull_start(pg_temp.v('accB'), 'now', date '2026-10-04', date '2026-10-31');
+select public.ads_pull_end(pg_temp.v('run5'), 'failed', 'network');
+select is(public.ads_pull_now_allowed(pg_temp.v('orgB')) || ' / ' || pg_temp.spend_b()
+          || ' / ' || coalesce((select count(*) from public.ads_pull_targets(pg_temp.v('orgB')))::text, '0'),
+  '0 / 1344550 / 0', '2.12 four Pull now an hour; a throttled or failed run writes nothing and waits an hour');
 
 select * from finish();
 rollback;

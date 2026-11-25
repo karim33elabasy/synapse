@@ -6351,3 +6351,9 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `gallery.tree_table` | جدول بمستويات | Tree table |
 | `gallery.kpi_tile` | رقم أساسي | Key figure |
 | `gallery.value_mark` | علامات الأرقام | Value marks |
+| `adcash.settings.accounts_help` | حسابات إعلانات ميتا اللي صرفها بيتقري كل ليلة، بعملتها وتوقيتها. | The Meta ad accounts whose spend is read every night, with their currency and time zone. |
+| `adcash.settings.last_pull_help` | آخر مرة الصرف جه من ميتا. بيتقري كل ليلة، وميتا بتصحح آخر ٢٨ يوم فبيتقروا تاني. | When the spend last came from Meta. It is read every night; Meta keeps correcting the last 28 days, so they are read again too. |
+| `adcash.settings.not_connected_body` | فريق سينابس هو اللي بيوصّل حساب إعلانات العيادة ومكان استلام النتايج. مفيش حاجة تتعمل هنا لحد كده. | The Synapse team connects the clinic's ad account and its events dataset. Nothing to do here until then. |
+| `adcash.send_outcomes.help` | بيتحسب بس الناس اللي أول رسالة ليهم جت من إعلان ميتا. مفيش حاجة بتتبعت عن اللي عليهم «ما تبعتلوش» أو اللي طلبوا يوقفوا. لما يتقفل، النتايج الجديدة بتقف على طول. | Only people whose first message came from a Meta ad are counted. Nothing is sent for people marked “do not message” or who asked to stop. Turning it off stops new outcomes at once. |
+| `adcash.send_outcomes.turned_off` | إرسال النتايج لميتا اتقفل. اتحفظ على الجهاز ده وهيوصل للسيرفر لما النت يرجع. | Sending outcomes to Meta is off. Saved on this PC; it reaches the server when the internet is back. |
+| `adcash.settings.state` | الحالة | State |

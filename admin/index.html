@@ -239,6 +239,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
               <div><label for="swTags">Tags</label><select id="swTags" data-switch="tags"></select></div>
               <div><label for="swEngine">Automation engine</label><select id="swEngine" data-switch="engine"></select></div>
               <div><label for="swAi">AI rating</label><select id="swAi" data-switch="ai"></select></div>
+              <div><label for="swAds">Ad spend pulls and outcomes</label><select id="swAds" data-switch="ads"></select></div>
             </div>
             <p class="hint">A paused part shows "This part is paused for maintenance" with the message below.</p>
           </fieldset>
@@ -337,6 +338,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
       <button data-tab="billing">Billing health</button>
       <button data-tab="activity">Clinic activity</button>
       <button data-tab="whatsapp">WhatsApp</button>
+      <button data-tab="ads">Ads</button>
       <button data-tab="admin">Admin log</button>
       <button data-tab="danger" style="color:var(--danger)">Delete</button>
     </div>
@@ -717,6 +719,8 @@ function renderPanel() {
     }).catch((e) => { body.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; });
   } else if (tab === 'whatsapp') {
     loadWhatsapp(body, c);
+  } else if (tab === 'ads') {
+    loadAds(body, c);
   } else if (tab === 'activity') {
     body.innerHTML = `<table><thead><tr><th>When</th><th>Action</th><th>By</th><th class="hide-sm">Reason</th></tr></thead><tbody>${
       d.activity.map((a) => `<tr style="cursor:default"><td>${fmtWhen(a.at)}</td><td>${esc(a.action)} <span class="muted">${esc(a.entity)}</span></td><td>${esc(a.by || '—')}</td><td class="hide-sm">${esc(a.reason || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nothing yet.</td></tr>'}</tbody></table>`;
@@ -1138,6 +1142,249 @@ function disconnectDialog(c) {
 async function copyField(input) {
   try { await navigator.clipboard.writeText(input.value); toast('Copied.'); }
   catch (_) { input.select(); toast('Selected. Press Ctrl+C to copy.'); }
+}
+
+// ------------------------------------------------------------------------------- clinic › ads (specs/018 US1, US2)
+// Every action goes to the meta-ads function, which checks the platform admin, talks to Meta and writes the admin
+// log. The token and the test event code are read from their inputs straight into the request, the inputs are
+// cleared right after, and neither is ever shown again. Spend is shown here and in the owner's report only.
+
+const ADS_ERRORS = {
+  token_expired: 'The token has expired. Make a new one (Business Settings › System users) and use Reconnect.',
+  token_revoked: 'The token is not valid any more (removed or changed). Make a new one.',
+  no_ads_read: 'The token cannot read ads. Generate it with the ads_read permission.',
+  no_events_permission: 'The token cannot send outcomes. Generate it with whatsapp_business_manage_events.',
+  account_not_assigned: 'The ad account is not assigned to the system user. Assign it with "View performance".',
+  dataset_not_found: 'Meta cannot find the events dataset. Check its ID, or link a dataset to the WhatsApp account.',
+  account_in_other_clinic: 'This ad account belongs to another clinic.',
+  no_whatsapp: 'Connect the clinic\'s WhatsApp first, or type the dataset ID.',
+  unknown_currency: 'The ad account\'s currency is not supported yet.',
+  currency_changed: 'Meta answered in another currency than the ad account\'s.',
+  network: 'Meta could not be reached. Try again.',
+  sample_mode: 'The clinic uses the sample account. Press Go live first.',
+  live_clinic: 'The clinic has live ad spend, so it cannot switch to the sample.',
+  not_sample: 'Only a clinic on the sample account can do that.',
+  not_live: 'The clinic is not connected to a live ad account.',
+  too_many_accounts: 'A clinic can connect at most 5 ad accounts.',
+  no_test_code: 'Enter the test event code first.',
+  same_currency: 'The ad account uses the clinic\'s currency; no rate is needed.',
+  invalid_rate: 'Write the rate as a number, like 50.10.',
+  pull_now_limit: 'Pull now is used up: 4 an hour.',
+  busy: 'A pull is already running for this account. Try again in a few minutes.',
+  invalid_rows: 'Meta\'s answer could not be saved. Nothing was changed.',
+};
+Object.assign(ERRORS, ADS_ERRORS);
+const ADS_REASON = {
+  token_expired: 'the access to Meta has expired', token_revoked: 'the access to Meta was removed',
+  no_ads_read: 'the token cannot read ads', no_events_permission: 'the token cannot send outcomes',
+  account_not_assigned: 'the ad account is not shared with Synapse', dataset_not_found: 'Meta cannot find the dataset',
+};
+const ADS_VARIANTS = [['base', 'Base (October 2026)'], ['day8_corrected', 'Day 8 corrected by Meta'], ['broken_token', 'Broken token'], ['throttled', 'Meta busy (throttled)']];
+const RUN_STATE = { done: 'active', running: 'grace', throttled: 'grace', failed: 'expired' };
+
+async function adsAction(body) {
+  const { data, error } = await sb.functions.invoke('meta-ads', { body });
+  if (error) {
+    let code = 'server_error';
+    try { code = (await error.context.json()).code || code; } catch (_) {}
+    throw new Error(code);
+  }
+  return data;
+}
+
+function loadAds(body, c) {
+  body.innerHTML = '<div class="empty">Loading…</div>';
+  adsAction({ action: 'status', org_id: c.id }).then((r) => {
+    if (tab !== 'ads' || !current || current.clinic.id !== c.id) return;
+    drawAds(body, c, r.status || {});
+  }).catch((e) => { body.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; });
+}
+
+function adsStateChip(s) {
+  if (!s || s.mode === 'off' || s.state === 'not_connected') return '<span class="chip">not connected</span>';
+  if (s.state === 'broken') return `<span class="chip expired">broken</span> <span class="muted">${esc(ADS_REASON[s.broken_reason] || s.broken_reason || '')}</span>`;
+  return s.mode === 'sample' ? '<span class="chip grace">connected (sample)</span>' : '<span class="chip active">connected</span>';
+}
+
+function drawAds(body, c, st) {
+  const s = st.settings || {}, accounts = st.accounts || [], runs = st.runs || [], rates = st.rates || [];
+  const live = s.mode === 'live', sample = s.mode === 'sample';
+  const connected = accounts.filter((a) => a.state === 'connected');
+  const left = Number(st.pull_now_left ?? 0);
+  const canPull = connected.length > 0 && s.state !== 'broken' && left > 0;
+  const pullReason = !connected.length ? 'No ad account is connected.' : s.state === 'broken' ? 'Reconnect first.' : left <= 0 ? 'Used up: 4 an hour.' : `${left} left this hour.`;
+  const accRows = accounts.map((a) => `<tr style="cursor:default"><td class="mono">act_${esc(a.meta_account_id)}</td><td>${esc(a.name)}${a.is_sample ? ' <span class="chip grace">sample</span>' : ''}</td>
+      <td>${esc(a.currency)}</td><td>${esc(a.timezone_name)}</td><td>${a.state === 'connected' ? '<span class="chip active">connected</span>' : '<span class="chip off">disconnected</span>'}</td>
+      <td>${esc(a.pulled_through ? fmtDate(a.pulled_through) : '—')}</td>
+      <td class="num">${a.state === 'connected' ? `<button class="btn ghost danger" data-adsoff="${esc(a.meta_account_id)}">Disconnect…</button>` : ''}</td></tr>`).join('');
+  const runRows = runs.map((r) => `<tr style="cursor:default"><td>${fmtWhen(r.started_at)}</td><td>${esc(r.kind)}${r.by_admin ? ' <span class="muted">(Pull now)</span>' : ''}</td>
+      <td>${esc(fmtDate(r.from_day))} – ${esc(fmtDate(r.to_day))}</td><td><span class="chip ${RUN_STATE[r.state] || ''}">${esc(r.state)}</span></td>
+      <td class="mono">${esc(r.error_code || '')}</td><td class="num">${esc(r.rows)}</td></tr>`).join('');
+  const rateRows = rates.map((f) => `<tr style="cursor:default"><td>${esc(String(f.month).slice(0, 7))}</td><td>1 ${esc(f.from_currency)} = ${esc(rateText(f))} ${esc(f.to_currency)}</td>
+      <td>${esc(f.entered_by || '—')}</td><td class="hide-sm muted">${esc(f.note || '')}</td>
+      <td class="num"><button class="btn ghost" data-rate="${esc(f.month)}|${esc(f.from_currency)}">Change</button></td></tr>`).join('');
+  body.innerHTML = `<div class="wa">
+    <div class="row" style="margin-bottom:10px"><span class="grow">${adsStateChip(s)}</span>
+      <button type="button" class="btn" id="adsPull" ${canPull ? '' : 'disabled'} title="${esc(pullReason)}" aria-describedby="adsPullWhy">Pull now</button>
+      <span class="muted" id="adsPullWhy">${esc(pullReason)}</span></div>
+    <div class="kv">${[['Mode', s.mode || 'off'], ['Dataset', s.dataset_name ? `${s.dataset_name} (${s.dataset_id})` : (s.dataset_id || '—')],
+      ['Page ID', s.page_id || '—'], ['Token', live ? (st.has_token ? 'stored in Vault' : 'missing') : '—'],
+      ['Token expires', s.token_expires_at ? fmtDate(s.token_expires_at) : (live ? 'never' : '—')],
+      ['Last pull', s.last_pull_at ? `${fmtWhen(s.last_pull_at)} · ${s.last_pull_state || ''}` : 'not yet'],
+      ['Spend updated', s.spend_updated_at ? fmtWhen(s.spend_updated_at) : 'not yet'],
+      ['Sample variant', sample ? s.sample_variant : '—']].map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b style="font-size:15px">${esc(v)}</b></div>`).join('')}</div>
+    ${accounts.length ? `<h3>Ad accounts</h3><table><thead><tr><th>Account</th><th>Name</th><th>Currency</th><th>Time zone</th><th>State</th><th>Pulled through</th><th></th></tr></thead><tbody>${accRows}</tbody></table>` : ''}
+    <div class="row" style="margin:12px 0;flex-wrap:wrap;gap:8px">
+      ${live ? '' : `<label for="adsVariant" class="muted">Sample variant</label><select id="adsVariant" style="max-width:240px">${ADS_VARIANTS.map(([k, n]) => `<option value="${k}" ${s.sample_variant === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <button type="button" class="btn" id="adsSample">${sample ? 'Use this variant' : 'Connect sample account'}</button>`}
+      ${sample ? '<button type="button" class="btn danger" id="adsGoLive">Go live…</button>' : ''}
+      ${live ? '<button type="button" class="btn" id="adsReconnect">Reconnect with a new token</button>' : ''}
+      ${connected.length ? '<button type="button" class="btn danger" id="adsDisconnectAll">Disconnect all…</button>' : ''}
+    </div>
+    ${sample ? '' : `<form id="adsForm" class="card ${live ? 'hidden' : ''}" novalidate autocomplete="off" style="box-shadow:none">
+      <h3>Connect the clinic's ad account</h3>
+      <p class="hint">The system user of the clinic's own business, assigned to the ad account ("View performance") and to the dataset; a token with ads_read, whatsapp_business_management and whatsapp_business_manage_events. Steps: <span class="mono">docs/whatsapp-setup.md</span> › Ad account and dataset.</p>
+      <label for="adsIds">Ad account IDs (1–5, separated by commas)</label><input id="adsIds" name="ids" autocomplete="off" placeholder="act_123…, 456…" aria-describedby="adsIdsHint"><p class="hint" id="adsIdsHint">From Ads Manager › the account menu. "act_" may be left out.</p>
+      <div class="grid2">
+        <div><label for="adsDataset">Dataset ID (optional)</label><input id="adsDataset" name="dataset" inputmode="numeric" autocomplete="off" aria-describedby="adsDatasetHint"><p class="hint" id="adsDatasetHint">Empty: the dataset linked to the clinic's WhatsApp account.</p></div>
+        <div><label for="adsPage">Facebook page ID (optional)</label><input id="adsPage" name="page" inputmode="numeric" autocomplete="off" aria-describedby="adsPageHint"><p class="hint" id="adsPageHint">For outcomes of people whose ad had no click ID (Status ads).</p></div>
+      </div>
+      <label for="adsToken">Access token (system user)</label><input id="adsToken" name="token" type="password" autocomplete="new-password" spellcheck="false">
+      <div class="err" id="adsErr" role="alert"></div>
+      <div class="row" style="margin-top:8px"><span class="grow"></span>${live ? '<button type="button" class="btn ghost" id="adsCancel">Cancel</button>' : ''}<button class="btn primary" type="submit" id="adsConnect">Check and connect</button></div>
+    </form>`}
+    <h3>Outcomes to Meta</h3>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <span class="grow">Sending: <b>${s.send_outcomes ? 'on' : 'off'}</b>${s.send_outcomes_at ? ` <span class="muted">(changed ${esc(fmtWhen(s.send_outcomes_at))})</span>` : ''} · Test mode: <b>${s.test_mode ? 'on' : 'off'}</b>${st.has_test_code ? ' <span class="muted">(test code stored)</span>' : ''}</span>
+      <button type="button" class="btn" id="adsSending">${s.send_outcomes ? 'Turn sending off' : 'Turn sending on'}</button>
+      <button type="button" class="btn" id="adsTest">Test mode…</button>
+    </div>
+    <p class="hint">Outcomes are sent from a later part of spec 018; these switches are kept now. A Gulf clinic starts with sending off until the owner turns it on.</p>
+    <h3>Monthly rates</h3>
+    <div class="row" style="margin-bottom:6px"><span class="grow muted">Only when an ad account's currency differs from the clinic's (${esc(st.clinic_currency || '')}). A month without a rate uses the last month's.</span><button type="button" class="btn" id="adsRateAdd">+ Add rate</button></div>
+    <table><thead><tr><th>Month</th><th>Rate</th><th>Entered by</th><th class="hide-sm">Note</th><th></th></tr></thead><tbody>${rateRows || '<tr><td colspan="5" class="empty">No rate yet.</td></tr>'}</tbody></table>
+    <h3>Pulls, last 14 days</h3>
+    <table><thead><tr><th>Started</th><th>Kind</th><th>Days</th><th>State</th><th>Code</th><th class="num">Rows</th></tr></thead><tbody>${runRows || '<tr><td colspan="6" class="empty">No pull yet.</td></tr>'}</tbody></table>
+  </div>`;
+  const reload = () => { if (tab === 'ads' && current && current.clinic.id === c.id) loadAds($('pBody'), c); };
+  const pullBtn = $('adsPull');
+  pullBtn.addEventListener('click', async () => {
+    pullBtn.disabled = true; $('adsPullWhy').textContent = 'Pulling…';
+    try {
+      const r = await adsAction({ action: 'pull_now', org_id: c.id });
+      toast(r.done ? `Pulled: ${r.rows} rows.` : r.throttled ? 'Meta is busy; the pull is tried again within the hour.' : r.broken ? 'The connection is broken. Reconnect.' : 'Nothing was due, or the pull failed. See the pulls below.');
+    } catch (x) { toast(ERRORS[x.message] || ERRORS.server_error); }
+    reload();
+  });
+  const sampleBtn = $('adsSample');
+  if (sampleBtn) sampleBtn.addEventListener('click', async () => {
+    sampleBtn.disabled = true;
+    try {
+      const variant = $('adsVariant').value;
+      await adsAction({ action: sample ? 'set_variant' : 'connect_sample', org_id: c.id, variant });
+      toast(sample ? 'Variant changed. Press Pull now to read it.' : 'Sample account connected. Its first pull runs now.');
+    } catch (x) { toast(ERRORS[x.message] || ERRORS.server_error); }
+    reload();
+  });
+  if ($('adsGoLive')) $('adsGoLive').addEventListener('click', () => {
+    const f = dialog('Go live', `${c.name} leaves the sample account: its sample spend, pulls and outcomes are deleted for good. Then connect the clinic's own ad account.`, '', 'Delete the sample and go live', async () => {
+      await adsAction({ action: 'go_live', org_id: c.id });
+      toast('Sample removed. Connect the live ad account.');
+      reload();
+    });
+    const b = f.querySelector('[type=submit]'); b.classList.remove('primary'); b.classList.add('danger-fill');
+  });
+  const disconnect = (account) => {
+    const f = dialog('Disconnect ad account', `${account ? 'act_' + account : 'Every ad account'} of ${c.name} stops being pulled. The spend already stored stays in the report. ${account ? '' : 'The token and test code are deleted from the server.'}`, '', 'Disconnect', async () => {
+      await adsAction({ action: 'disconnect', org_id: c.id, ad_account_id: account || null });
+      toast('Disconnected.');
+      reload();
+    });
+    const b = f.querySelector('[type=submit]'); b.classList.remove('primary'); b.classList.add('danger-fill');
+  };
+  body.querySelectorAll('[data-adsoff]').forEach((b) => b.addEventListener('click', () => disconnect(b.dataset.adsoff)));
+  if ($('adsDisconnectAll')) $('adsDisconnectAll').addEventListener('click', () => disconnect(null));
+  if ($('adsReconnect')) $('adsReconnect').addEventListener('click', () => {
+    dialog('Reconnect with a new token', 'The same checks run with the new token; only the token changes. The missing days come back with the next pull.', `
+      <label for="adsNewToken">Access token (system user)</label><input id="adsNewToken" name="token" type="password" autocomplete="new-password" spellcheck="false" required>`, 'Check and reconnect', async (f) => {
+        const token = f.elements.token.value.trim(); f.elements.token.value = '';
+        if (token.length < 20) throw new Error('invalid_input');
+        await adsAction({ action: 'reconnect', org_id: c.id, token });
+        toast('Reconnected.');
+        reload();
+      });
+  });
+  const form = $('adsForm');
+  if (form) {
+    if ($('adsCancel')) $('adsCancel').addEventListener('click', () => { form.reset(); form.classList.add('hidden'); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = form.elements, err = $('adsErr'), btn = $('adsConnect');
+      err.textContent = '';
+      const ids = f.ids.value.split(/[\s,]+/).map((x) => x.trim().replace(/^act_/, '')).filter(Boolean);
+      const token = f.token.value.trim();
+      if (!ids.length || ids.length > 5 || ids.some((x) => !/^[0-9]{1,30}$/.test(x))) { err.textContent = 'Type 1 to 5 ad account IDs (digits, "act_" may be left out).'; f.ids.focus(); return; }
+      if (f.dataset.value.trim() && !/^[0-9]{1,30}$/.test(f.dataset.value.trim())) { err.textContent = 'The dataset ID is digits only.'; f.dataset.focus(); return; }
+      if (f.page.value.trim() && !/^[0-9]{1,30}$/.test(f.page.value.trim())) { err.textContent = 'The page ID is digits only.'; f.page.focus(); return; }
+      if (token.length < 20) { err.textContent = 'Paste the whole access token.'; f.token.focus(); return; }
+      btn.disabled = true; btn.textContent = 'Checking with Meta…';
+      try {
+        const r = await adsAction({ action: 'connect', org_id: c.id, ad_account_ids: ids, dataset_id: f.dataset.value.trim() || null, page_id: f.page.value.trim() || null, token });
+        form.reset();
+        toast(`Connected: ${(r.accounts || []).map((a) => `${a.name} (${a.currency}, ${a.timezone_name})`).join(', ')}. The first pull runs now.`);
+        reload();
+      } catch (x) {
+        f.token.value = '';
+        err.textContent = (ERRORS[x.message] || ERRORS.server_error) + ' Paste the token again.';
+      } finally { btn.disabled = false; btn.textContent = 'Check and connect'; }
+    });
+  }
+  $('adsSending').addEventListener('click', async () => {
+    try { await adsAction({ action: 'set_sending', org_id: c.id, on: !s.send_outcomes }); toast(s.send_outcomes ? 'Sending turned off.' : 'Sending turned on.'); }
+    catch (x) { toast(ERRORS[x.message] || ERRORS.server_error); }
+    reload();
+  });
+  $('adsTest').addEventListener('click', () => {
+    dialog('Test mode', 'In test mode the outcomes go to Events Manager › Test events only, never to the ads. The code is written to Vault and never shown again; leave it empty to keep the stored one.', `
+      <label for="adsTestCode">Test event code (from Events Manager › Test events)</label><input id="adsTestCode" name="code" type="password" autocomplete="off" spellcheck="false" maxlength="64">
+      <label class="row" style="gap:8px;margin-top:8px"><input type="checkbox" name="on" ${s.test_mode ? 'checked' : ''}> Test mode on</label>`, 'Save', async (f) => {
+        const code = f.elements.code.value.trim(); f.elements.code.value = '';
+        if (code && !/^[A-Za-z0-9_-]{4,64}$/.test(code)) throw new Error('invalid_input');
+        await adsAction({ action: 'set_test', org_id: c.id, on: f.elements.on.checked, test_event_code: code || null });
+        toast('Test mode saved.');
+        reload();
+      });
+  });
+  const rateDialog = (r) => {
+    const month = r ? String(r.month).slice(0, 7) : new Date().toISOString().slice(0, 7);
+    dialog(r ? `Rate · ${month}` : 'Add rate', `How much one unit of the ad account's currency is worth in the clinic's currency (${st.clinic_currency || ''}) for that month.`, `
+      <div class="grid2">
+        <div><label for="adsRateMonth">Month</label><input id="adsRateMonth" name="month" type="month" value="${esc(month)}" required></div>
+        <div><label for="adsRateFrom">Ad account currency</label><select id="adsRateFrom" name="from">${CURRENCIES.filter((x) => x !== st.clinic_currency).map((x) => `<option ${r && r.from_currency === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      </div>
+      <label for="adsRateValue">Rate (1 unit = … ${esc(st.clinic_currency || '')})</label><input id="adsRateValue" name="rate" inputmode="decimal" value="${r ? esc(rateText(r)) : ''}" placeholder="50.10" required style="max-width:180px">
+      <label for="adsRateNote">Note (source)</label><input id="adsRateNote" name="note" maxlength="200" placeholder="Central bank, month average">`, 'Save rate', async (f) => {
+        const rate = val(f, 'rate');
+        if (!/^[0-9]+(\.[0-9]+)?$/.test(rate)) throw new Error('invalid_rate');
+        await adsAction({ action: 'set_rate', org_id: c.id, month: val(f, 'month'), from_currency: val(f, 'from'), rate, note: val(f, 'note') });
+        toast('Rate saved.');
+        reload();
+      });
+  };
+  $('adsRateAdd').addEventListener('click', () => rateDialog(null));
+  body.querySelectorAll('[data-rate]').forEach((b) => b.addEventListener('click', () => {
+    const [m, from] = b.dataset.rate.split('|');
+    rateDialog(rates.find((x) => x.month === m && x.from_currency === from));
+  }));
+}
+
+// rate_ppm (minor units of the clinic's currency per minor unit of the account's, × 10^6) as "50.10".
+const CUR_EXP = { KWD: 3, BHD: 3, OMR: 3, JPY: 0 };
+function rateText(f) {
+  const shift = 6 + (CUR_EXP[f.to_currency] ?? 2) - (CUR_EXP[f.from_currency] ?? 2);
+  const s = String(f.rate_ppm).padStart(shift + 1, '0');
+  const whole = s.slice(0, s.length - shift), frac = s.slice(s.length - shift).replace(/0+$/, '');
+  return frac ? `${whole}.${frac}` : whole;
 }
 
 // ------------------------------------------------------------------------------------- switches

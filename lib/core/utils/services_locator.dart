@@ -296,6 +296,8 @@ import 'package:synapse/features/roles/domain/repo/roles_repo.dart';
 import 'package:synapse/features/roles/domain/usecases/roles_usecases.dart';
 import 'package:synapse/features/room/data/room_repository_impl.dart';
 import 'package:synapse/features/room/domain/room_repository.dart';
+import 'package:synapse/features/settings/data/ads_settings_datasource.dart';
+import 'package:synapse/features/settings/data/ads_settings_repo_impl.dart';
 import 'package:synapse/features/settings/data/clinic_settings_repo_impl.dart';
 import 'package:synapse/features/settings/data/messages_remote.dart';
 import 'package:synapse/features/settings/data/messages_settings_datasource.dart';
@@ -304,10 +306,12 @@ import 'package:synapse/features/settings/data/messaging_rules_datasource.dart';
 import 'package:synapse/features/settings/data/messaging_rules_repo_impl.dart';
 import 'package:synapse/features/settings/data/settings_remote.dart';
 import 'package:synapse/features/settings/data/staff_repo_impl.dart';
+import 'package:synapse/features/settings/domain/repo/ads_settings_repo.dart';
 import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
 import 'package:synapse/features/settings/domain/repo/messages_settings_repo.dart';
 import 'package:synapse/features/settings/domain/repo/messaging_rules_repo.dart';
 import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
+import 'package:synapse/features/settings/domain/usecases/ads_settings_usecases.dart';
 import 'package:synapse/features/settings/domain/usecases/messages_settings_usecases.dart';
 import 'package:synapse/features/settings/domain/usecases/messaging_rules_usecases.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
@@ -800,6 +804,11 @@ void registerDependencies({
   getIt.registerLazySingleton(
     () => PauseAutomaticMessagesUsecase(repo: getIt(), member: workingMember),
   );
+  // Settings › Ads (specs/018 T016).
+  getIt.registerLazySingleton(() => LocalAdsSettingsDatasource(db: getIt()));
+  getIt.registerLazySingleton<AdsSettingsRepo>(() => AdsSettingsRepoImpl(local: getIt()));
+  getIt.registerLazySingleton(() => WatchAdsSettingsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetSendOutcomesUsecase(repo: getIt(), member: workingMember));
   // Settings › Temperature (specs/016 T042).
   getIt.registerLazySingleton(
     () => LocalTemperatureSettingsDatasource(db: getIt(), identity: getIt(), clock: getIt()),

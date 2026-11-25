@@ -1936,6 +1936,92 @@ its broken copy, dataset, Insights pages of the `base` and `day8_corrected` vari
 accepted / refused), `supabase/seed/ad_sample/sample_people.sql` (40 people for a throwaway sample clinic; run with
 `psql -v org=…`), and the hand-worked sheet `specs/018-ad-to-cash/fixtures/expected_report.json`.
 
-**Tests.** `supabase/tests/018_ads.test.sql`, group 4 (visibility and isolation, 24 checks) written against M1; not
-run yet (run with `tool/pgtap_wrap.py` after M1 is applied). Groups 1–3 come with T026, T021 and T034.
+**Tests.** `supabase/tests/018_ads.test.sql`, group 4 (visibility and isolation, 24 checks) written against M1 and
+group 2 (spend saves, 12 checks, T021) against M2/M3; plan 36. Not run yet (run with `tool/pgtap_wrap.py` after
+M1–M4 are applied). Groups 1 and 3 come with T026 and T034.
+
+#### US1 and US2: connecting an ad account (or the sample) and the daily spend pull (T012–T023)
+
+**Migrations** (written 2026-11-25; **not applied** — they follow M1, which waits for the owner's approval):
+
+- `20261230100100_ads_connect.sql` (M2). All functions security definer, `search_path = ''`, revoked from public,
+  anon and authenticated; granted to `service_role` only (the meta-ads function is their only caller):
+  `ads_token_for(org)` (token and test code from Vault, the WABA id from `channel_connections.business_id`, dataset,
+  page, mode, test flag, sample variant); `ads_connect(org, accounts, dataset, dataset_name, page, token, expires)`
+  (refuses `sample_mode`, `account_in_other_clinic`, more than 5 accounts; Vault `ads_token:<org>` created or
+  replaced; accounts upserted; `mode = live`, `state = connected`; `first_pull_from` = the clinic's earliest ad
+  touch, at most 12 months back); `ads_set_token` (reconnect: only the token); `ads_connect_sample(org, variant,
+  accounts, dataset, dataset_name)` (refuses `live_clinic` while live accounts or live spend exist;
+  `first_pull_from` = 2026-10-01, the sample's month); `ads_set_variant` (sample only; heals a sample's broken state);
+  `ads_go_live` (deletes the clinic's sample outcomes, runs, spend, objects and accounts in one transaction; refused
+  `not_sample`); `ads_disconnect(org, account?)` (accounts `disconnected`, history kept; the Vault secrets are deleted
+  when no account is left); `ads_mark_broken(org, reason)` (one `platform_audit ads_token_broken` a day);
+  `ads_set_test(org, on, code?)` (code to Vault `ads_test_code:<org>`, write-only; `no_test_code`);
+  `ads_set_sending(org, on)` (the team's side of the switch); `ads_status(org)` (the console's read; never a secret).
+  Helpers `_ads_sample_first_day/last_day`, `_ads_broken_reason_ok`, `_ads_vault_put`, `_ads_accounts_ok/put`.
+- `20261230100200_ads_pull.sql` (M3): `ads_pull_targets(org?, force?)` (one row per connected account of live or
+  sample clinics that are not broken, switch `ads` on, licence writable: `first` from `first_pull_from` in 31-day
+  pieces, `gap` from `pulled_through + 1` at most 90 days back, `nightly` = yesterday − 27 … yesterday in the
+  account's zone, `retry` after a throttled or failed run tonight, `now` when forced; skips an account with a
+  running run, 4 failed tries today or one in the last 55 minutes; a run older than 10 minutes is ended
+  `failed / timeout`; a sample account's yesterday never passes 2026-10-31, so its 28-day window is 4–31 October);
+  `ads_pull_start` (refuses `busy`), `ads_pull_end` (throttled / failed, writes nothing), `ads_pull_save(run, rows,
+  removed, pages)` (one transaction; only a `running` run writes; upserts campaigns, ad sets and ads with the name
+  of their latest day; marks `removed_at_meta` for ads Meta lists as deleted or archived and that are no longer
+  returned at the end of the range; upserts the days by their stable id and **zeroes** a stored day of the range
+  that Meta no longer returns — the range is replaced without a delete, and a replaced day keeps its id on the PCs;
+  sets `pulled_through`, `spend_updated_at`, `state = connected`), `ads_pull_now_allowed(org)` (how many of the 4
+  an hour are left), `ads_set_rate(org, month, from, rate_ppm, note, admin)`; `ads_status` grows the runs of the last
+  14 days, the rates and Pull now left.
+- `20261230100300_ads_pull_jobs.sql` (M4): anchor patches (marker `(ads) pull`), each in its own `begin … exception`
+  block writing one `platform_audit ads_error` an hour: `growth_nightly` (after the `spend_reconcile` call):
+  `ad_spend_days.is_recent` cleared past 13 months, spend older than 25 months, runs and outcomes older than 12
+  months deleted, `ad_outcomes.meta_answer` cleared after 7 days, then `_engine_call('ads_pull', 'meta-ads',
+  {"action":"pull"})`; `growth_tick` (before its last `end;`): once an hour while a `retry`, `first` or `gap` target
+  is due, the same call (a nightly range waits for the night).
+- **Drops and deletes:** none run when the files are applied. Inside function bodies: `ads_go_live` (sample rows),
+  `ads_disconnect` (the clinic's two Vault secrets) and the night's life rules (M4). No drop, no truncate.
+- **Dry run on dev (2026-11-25)**, one transaction ended by a forced raise: M1 without section 7 and without its
+  `drop … if exists` lines, then M2–M4 with the delete lines above replaced by no-ops, then a check on two throwaway
+  clinics: sample connect; first target `first 2026-10-01…31`; save of the sample's 242 rows = 1,348,550 piastres,
+  3 campaigns / 5 ad sets / 8 ads, A4 named "Family plan v2", A6 removed, A8 31 days without Meta's count; nothing
+  left to pull after; a done run writes nothing (`not_running`); forced target `now 2026-10-04…31`; the same range
+  saved again leaves the total; the corrected variant gives 1,344,550 with A1 day 8 = 13,000 and A7 day 8 = 0; Pull
+  now left 2 after two runs; the sample account refused for the second clinic (`account_in_other_clinic`); a live
+  connect on a sample clinic refused (`sample_mode`); `ads_mark_broken` twice → one audit row; no target while
+  broken; `go_live` → mode off; test code to Vault and back through `ads_token_for`; test mode without a code refused
+  (`no_test_code`); both jobs patched; `authenticated` cannot call `ads_pull_save`. All as expected; rolled back.
+
+**Edge Function `meta-ads`** (written; **not deployed** — it needs M1–M4). Deploy with `verify_jwt` off; it checks
+every caller itself. Shared code `supabase/functions/_shared/meta_ads.ts`: the `MetaTransport` seam with
+`liveTransport(token, GRAPH_VERSION)` (the token only in the Authorization header) and `sampleTransport(variant)`
+(the recorded files, imported as JSON, plus `ads_removed.json`: the sample's deleted ad), `checkAccess` (debug_token
+scopes, each `act_{id}`, the dataset given or `GET /{WABA}/dataset`, never a POST), `readInsights` (R1 with paging,
+`parseSpend` by the exponent table without floats, Meta's conversations action, throttling at 75% or codes 4, 17,
+613, 80000–80014, 190/102 → broken), `removedAds`, `rateToPpm`, and `runPulls` (one account at a time until done or
+the budget). Entry 1 (`x-engine-secret`): `pull` (110 s), `send` answers `not_ready_yet` until T033. Entry 2 (a
+platform admin): `connect`, `reconnect`, `connect_sample`, `set_variant`, `go_live`, `disconnect`, `status`,
+`set_test`, `set_sending`, `pull_now` (`pull_now_limit` after 4 an hour), `set_rate` (decimal string → `rate_ppm`;
+`same_currency`, `invalid_rate`); each writes `platform_audit` (`ads_connected`, `ads_mode_changed`,
+`ads_disconnected`, `ads_test_mode`, `ads_sending_set`, `ads_pull_now`, `ads_rate_set`) with the admin's id and never
+the token or the code. Test: `supabase/functions/_shared/meta_ads_test.ts` (15 cases; Deno is not installed in the
+build container, so it was run once under Node with a small assert shim: 15/15).
+
+**Admin console** (`admin/index.html`): clinic › **Ads** (state with the broken reason in words, mode, dataset, token
+stored or not, last pull, accounts with currency, zone and pulled-through; the connect form with the check's answer
+in words; Connect sample account with the variant picker; Go live, Reconnect, Disconnect one or all (each asks once);
+Pull now, disabled with "Used up: 4 an hour"; Sending and Test mode (code write-only); the monthly rates table with
+add / change; the pulls of the last 14 days). The Switches page gains `ads`.
+
+**App** (`lib/features/settings/`): Settings › Ads (`/settings/ads`, for `settings.clinic` or `reports.money_ads`):
+state chip and reason in words, accounts with currency and zone, dataset, last spend update, the owner's **Send
+outcomes to Meta** switch (`reports.money_ads` only; asks once before turning on; written offline; the `merge_row`
+route arrives with M6 (T031), until then the server refuses the switch), the Gulf line and the test-mode line. No
+token and no money.
+
+**Owner steps, in order:** apply M1 `20261230100000`, then `20261230100100`, `…100200`, `…100300` (each through the
+Supabase MCP; the dry run above passed); deploy `meta-ads` with `verify_jwt` off (it uses `GRAPH_VERSION`, default
+`v26.0`, and the existing `engine_secret` / `engine_functions_url`); deploy `powersync/sync-config.yaml`; run
+`supabase/tests/018_ads.test.sql` through `tool/pgtap_wrap.py` (36 checks); then console › a throwaway clinic › Ads ›
+**Connect sample account** (quickstart Q1–Q6).
 

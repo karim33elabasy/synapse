@@ -193,6 +193,47 @@ The token and app secret are typed **only in the admin console** (WhatsApp tab);
 6. **رقم تجربة:** في التطبيق › **الإعدادات › الرسايل** حط رقم تليفون (لحد 5 أرقام) عشان تجرّب الـ flows عليه
    قبل ما تشغّلها.
 
+### 11. حساب الإعلانات ومكان استلام النتايج (Ad account و dataset) — specs/018
+
+الهدف: صاحب العيادة يشوف في **التقارير › من الإعلان للخزنة** كل إعلان صرف كام وجاب كام، وMeta تعرف مين من الإعلانات حجز
+وجه ودفع. ده كله على نفس البيزنس ونفس الـ system user بتوع الخطوات 1–4. الوقت المتوقع: أقل من 20 دقيقة.
+
+1. **نربط الـ system user بحساب الإعلانات:** `business.facebook.com` › **Business settings › Users › System users** ›
+   نختار الـ system user › **Assign assets** › **Ad accounts** › نختار حساب إعلانات العيادة › صلاحية
+   **View performance** (كفاية؛ مش محتاجين Manage). لو العيادة عندها أكتر من حساب إعلانات (لحد 5) نربطهم كلهم.
+2. **مكان استلام النتايج (Dataset):** في **Events Manager** › **Connect data sources** › **WhatsApp** نربط dataset
+   بحساب الواتساب بتاع العيادة (لو مش موجود؛ Synapse مبتعملوش لوحدها). بعدين نرجع لـ **System users › Assign assets** ›
+   **Datasets** (أو Pixels) › نختار الـ dataset › صلاحية **Manage**.
+3. **توكن جديد للإعلانات:** على نفس الـ system user › **Generate new token** › نختار الـ App › الصلاحيات:
+   `ads_read`، `whatsapp_business_management`، `whatsapp_business_manage_events` › مدة **Never** لو متاحة.
+   ننسخ التوكن مرة واحدة ونحطه في لوحة التحكم على طول (ميتحفظش في أي مكان تاني).
+4. **قيود مشاركة البيانات:** في **Events Manager** › الـ dataset › **Settings** › لو فيه تنبيه «Data sharing
+   restrictions» أو «restricted events» (بيحصل مع العيادات والصحة) **ناخد صورة للشاشة** ونبعتها لصاحب Synapse؛
+   الأحداث الممنوعة بتتقفل للعيادة دي ومبتتبعتش.
+5. **الأحداث التلقائية مقفولة:** في **Business Suite › WhatsApp accounts › Privacy and data sharing** نتأكد إن
+   **Automatic events** **مقفولة** (بتقرا المحادثات وبتعدّ الدفع مرتين جنب اللي Synapse بتبعته).
+6. **كود التجربة (Test event code):** في **Events Manager** › الـ dataset › **Test events** ننسخ الكود (زي `TEST12345`).
+7. **في لوحة التحكم:** العيادة › تبويب **Ads**:
+   - **Ad account IDs:** من Ads Manager (رقم الحساب، `act_` ممكن يتشال). لحد 5 مفصولين بفاصلة.
+   - **Dataset ID:** اختياري؛ لو فاضي Synapse بتقرا الـ dataset المربوط بحساب الواتساب.
+   - **Facebook page ID:** اختياري؛ للنتايج اللي ملهاش click id (إعلانات الـ Status).
+   - **Access token:** التوكن بتاع خطوة 3 › **Check and connect**. Synapse بتتأكد من الصلاحيات والحساب والـ dataset،
+     وبعدين بتقرا صرف الإعلانات (لحد 12 شهر لورا من أول لمسة إعلان) في الخلفية.
+   - **Test mode…:** نحط كود التجربة ونشغّل وضع التجربة لحد ما نشوف الأحداث في **Test events**، وبعدين نقفله.
+   - عيادة لسه ملهاش حساب إعلانات: **Connect sample account** بيوصّل الحساب التجريبي المسجّل (أكتوبر 2026) عشان
+     نجرّب كل حاجة؛ ولما الحساب الحقيقي يجهز: **Go live** (بيمسح بيانات التجربة) وبعدين الربط العادي.
+8. **العيادات في الخليج:** إرسال النتايج لـ Meta **مقفول** لحد ما صاحب العيادة يشغّله من **الإعدادات › الإعلانات**
+   (أو فريق Synapse من اللوحة بعد موافقته).
+9. **لما الربط يترفض — يعني إيه:**
+   - `no_ads_read` — التوكن من غير `ads_read`: نعمل توكن جديد (خطوة 3).
+   - `no_events_permission` — التوكن من غير `whatsapp_business_manage_events`: توكن جديد؛ لو Meta مش بتديها من غير
+     App Review، الصرف والتقرير بيشتغلوا عادي والنتايج بتستنى.
+   - `account_not_assigned` — حساب الإعلانات مش مربوط بالـ system user (خطوة 1)، أو الرقم غلط.
+   - `dataset_not_found` — الـ dataset مش مربوط بالواتساب أو مش متاح للـ system user (خطوة 2)، أو الرقم غلط.
+   - `account_in_other_clinic` — الحساب ده متوصّل بعيادة تانية في Synapse؛ لازم يتفصل منها الأول.
+   - `no_whatsapp` — العيادة لسه ملهاش واتساب متوصّل: نوصّله الأول أو نكتب الـ Dataset ID.
+   - `token_expired` / `token_revoked` — نعمل توكن جديد ونستخدم **Reconnect** (الأيام اللي فاتت بترجع مع السحب الجاي).
+
 ### لما Synapse تتسجل كشركة / Tech Provider — إيه اللي هيتغير
 
 - **ربط بضغطة واحدة (Embedded Signup):** العيادة تدوس «Connect WhatsApp» جوه Synapse، تدخل بحساب فيسبوك،
@@ -387,6 +428,51 @@ step 7 is done. If it was closed before copying them, use **Connect again with n
    day and free ones still go.
 6. **A test number:** in the app › **Settings › Messages**, add a phone number (up to five) to try flows on before
    activating them.
+
+### 11. The ad account and the events dataset — specs/018
+
+The goal: the clinic owner sees in **Reports › From ad to cash** what each ad cost and what it brought, and Meta learns
+which people from the ads booked, came and paid. Everything uses the business and the system user of steps 1–4.
+Expected time: under 20 minutes.
+
+1. **Assign the ad account to the system user:** `business.facebook.com` › **Business settings › Users › System users**
+   › choose the system user › **Assign assets** › **Ad accounts** › the clinic's ad account › **View performance**
+   (enough; Manage is not needed). A clinic with several ad accounts (up to 5) assigns each.
+2. **The events dataset:** in **Events Manager** › **Connect data sources** › **WhatsApp**, link a dataset to the
+   clinic's WhatsApp account (if there is none; Synapse never creates one by itself). Then **System users › Assign
+   assets** › **Datasets** (or Pixels) › the dataset › **Manage**.
+3. **A new token for ads:** on the same system user › **Generate new token** › the app › permissions `ads_read`,
+   `whatsapp_business_management`, `whatsapp_business_manage_events` › expiry **Never** when offered. Copy it once and
+   paste it in the console straight away (never keep it anywhere else).
+4. **Data-sharing restrictions:** in **Events Manager** › the dataset › **Settings**, if a "Data sharing restrictions"
+   or "restricted events" notice shows (common for clinics and health), **take a screenshot** and send it to the
+   Synapse owner; the restricted events are turned off for that clinic and never sent.
+5. **Automatic events off:** in **Business Suite › WhatsApp accounts › Privacy and data sharing**, make sure
+   **Automatic events** is **off** (it reads the chats and would count payments twice beside Synapse's).
+6. **The test event code:** in **Events Manager** › the dataset › **Test events**, copy the code (like `TEST12345`).
+7. **In the admin console:** the clinic › **Ads** tab:
+   - **Ad account IDs:** from Ads Manager (the account number; `act_` may be left out), up to 5, separated by commas.
+   - **Dataset ID:** optional; empty means the dataset linked to the WhatsApp account.
+   - **Facebook page ID:** optional; for outcomes without a click id (Status ads).
+   - **Access token:** the token of step 3 › **Check and connect**. Synapse checks the permissions, the accounts and
+     the dataset, then reads the ads' spend (up to 12 months back from the first ad touch) in the background.
+   - **Test mode…:** enter the test code and turn test mode on until the events show in **Test events**, then off.
+   - A clinic without an ad account yet: **Connect sample account** connects the recorded sample (October 2026) so
+     everything can be tried; when the real account is ready: **Go live** (deletes the sample data), then the usual
+     connect.
+8. **Gulf clinics:** sending outcomes to Meta stays **off** until the clinic owner turns it on in **Settings › Ads**
+   (or the Synapse team in the console, with the owner's agreement).
+9. **When the connect is refused — what it means:**
+   - `no_ads_read` — the token lacks `ads_read`: make a new token (step 3).
+   - `no_events_permission` — the token lacks `whatsapp_business_manage_events`: a new token; if Meta does not grant
+     it without App Review, spend and the report still work and the outcomes wait.
+   - `account_not_assigned` — the ad account is not assigned to the system user (step 1), or the number is wrong.
+   - `dataset_not_found` — the dataset is not linked to WhatsApp or not assigned to the system user (step 2), or the
+     number is wrong.
+   - `account_in_other_clinic` — the account is connected to another Synapse clinic; disconnect it there first.
+   - `no_whatsapp` — the clinic has no WhatsApp connected yet: connect it first, or type the dataset ID.
+   - `token_expired` / `token_revoked` — make a new token and use **Reconnect** (the missed days come back with the
+     next pull).
 
 ### What changes when Synapse registers as a company / Tech Provider
 

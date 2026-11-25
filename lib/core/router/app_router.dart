@@ -39,6 +39,7 @@ import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/policy_repository.dart';
+import 'package:synapse/core/router/ads_routes.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/automation_routes.dart';
 import 'package:synapse/core/router/doctor_pay_route.dart';
@@ -905,6 +906,7 @@ abstract class AppRouter {
                           getIt.isRegistered<WatchMessagingRulesUsecase>() &&
                           (!getIt.isRegistered<AppConfigWatcher>() ||
                               getIt<AppConfigWatcher>().value.isOn(AppConfig.engine)),
+                      canAds: lock && canOpenAdsSettings((Permission p) => _can(c, p)),
                     );
                   },
                 ),
@@ -1746,6 +1748,7 @@ abstract class AppRouter {
             ),
             ...moneyRoutes(lock: lock, page: _page, member: _currentMember),
             ...automationRoutes(lock: lock, page: _page, can: _can, member: _currentMember),
+            ...adsRoutes(lock: lock, page: _page, can: _can),
             ...inboxRoutes(
               lock: lock,
               // `/inbox` and `/inbox/<id>` are one page, so the list stays while conversations open.
