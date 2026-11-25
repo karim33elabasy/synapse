@@ -272,6 +272,20 @@ To be filled by the trials of the quickstart (T1–T6).
   3. `paid_total` is "from the touch until today": future-dated rows (none in real life) are not cut at today.
 
 - **T6 (spend parity with Ads Manager, SC-003)** — after the first live month + 7 days.
+- **Local full run of M1–M9 and the pgTAP files (T040–T042 prep, 2026-11-25).** The repository's migration files
+  cannot rebuild dev by replaying them (dev's history has other timestamps and a few files were changed after they
+  reached dev, so anchor patches such as `merge_row_booking` and `payers_flags` miss on a replay). Method instead:
+  dev's current schema (through 017) read from the catalogue with `execute_sql` (one composite type, 101 tables with
+  defaults, 1,273 constraints, indexes, 317 functions with their grants, 7 views, 147 triggers, RLS and 87 policies,
+  table grants, the `powersync` publication, the platform-wide settings rows) and loaded into a local PostgreSQL 16
+  beside a stand-in for Supabase (roles, `auth`, `storage`, `vault`, `extensions` with `pgcrypto` / `uuid-ossp` /
+  pgTAP 1.3.2, small `pg_cron` / `pg_net` stand-ins). pgTAP through `tool/pgtap_wrap.py` (its `--@include` line
+  loads the sample people). Results: before M1–M9, 016 **30/30** and 017 **128/128**; M1–M9 apply cleanly; after,
+  018 **97/97**, 017 128/128, 016 30/30, and every other test file has the same result as before; a second apply of
+  M1–M9 is clean and leaves functions, policies, indexes, settings and publication identical (checksums), and the
+  tests pass again. Five bugs in the test file fixed (none in the migrations). Limits: PostgreSQL 16 locally, 17 on
+  dev (the 017 `MAINTAIN` grants were dropped from the copy); Vault, `pg_net` and `pg_cron` are stand-ins, so nothing
+  about real HTTP calls or the cron schedule is proven here.
 
 ## Sources
 
