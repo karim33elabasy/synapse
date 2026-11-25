@@ -140,6 +140,9 @@ abstract class OpportunitiesCols {
   static const String touchId = 'touch_id';
   static const String openedAt = 'opened_at';
   static const String stageAt = 'stage_at';
+  // One of the nine reasons of a lost journey (specs/019 FR-023); null unless stage = 'lost'. `lost_reason` stays
+  // the optional note.
+  static const String lostReasonCode = 'lost_reason_code';
 }
 
 /// `lead_links` (upload only): the lead [leadId] joins the patient [patientId] (`link_lead`).

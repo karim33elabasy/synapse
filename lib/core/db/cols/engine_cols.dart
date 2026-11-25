@@ -70,6 +70,11 @@ abstract class FlowsCols {
   static const String presetId = 'preset_id';
   static const String activatedAt = 'activated_at';
   static const String activatedBy = 'activated_by';
+  // Report group (specs/019 R14): new_leads, bring_back, next_treatment, care. Written by automation.manage through
+  // merge_row; by and at are the server's.
+  static const String reportGroup = 'report_group';
+  static const String reportGroupBy = 'report_group_by';
+  static const String reportGroupAt = 'report_group_at';
 }
 
 abstract class FlowVersionsCols {
@@ -158,6 +163,10 @@ abstract class FlowTasksCols {
 
   /// The flow that asked for the task (filled by the server from the run).
   static const String flowId = 'flow_id';
+
+  /// The Growth suggestion that made the task (specs/019 FR-037), or null for a flow's task. A PC may insert a call
+  /// task with it (merge_row, reports.growth); the server keeps one open task per person and suggestion.
+  static const String suggestionKey = 'suggestion_key';
 }
 
 /// One person inside one flow version (downloaded for `automation.view`; written by the server only).
@@ -186,6 +195,11 @@ abstract class FlowRunsCols {
   static const String endReason = 'end_reason';
   static const String enteredBy = 'entered_by';
   static const String enteredByRef = 'entered_by_ref';
+  // Specs/019 R5: the flow's group at entry, the milestones, and "real run of the last 200 days" (server only).
+  static const String reportGroup = 'report_group';
+  static const String reachedAt = 'reached_at';
+  static const String stoppedAt = 'stopped_at';
+  static const String inReports = 'in_reports';
 }
 
 /// The flow screen's numbers per step and day (written by the server only).
@@ -207,6 +221,8 @@ abstract class FlowStepStatsCols {
   static const String paidMinor = 'paid_minor';
   static const String costUsdMicro = 'cost_usd_micro';
   static const String freeCount = 'free_count';
+  // Specs/019: people who wrote "stop" or became not interested within 72 hours of this step's send.
+  static const String stopped = 'stopped';
 }
 
 /// Meta's prices (global, downloaded through the platform stream).

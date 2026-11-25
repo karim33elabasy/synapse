@@ -123,6 +123,13 @@ abstract class Tables {
   static const String adObjects = 'ad_objects';
   static const String adSpendDays = 'ad_spend_days';
   static const String adFxRates = 'ad_fx_rates';
+  // Growth reports (specs/019). A PC writes only an alert's hidden_until / hidden_by and inserts suggestion marks
+  // (merge_row); months, alerts, weekly reports and settings are made on the server and only downloaded.
+  static const String growthSettings = 'growth_settings';
+  static const String growthMonths = 'growth_months';
+  static const String growthAlerts = 'growth_alerts';
+  static const String growthSuggestionMarks = 'growth_suggestion_marks';
+  static const String growthWeeklyReports = 'growth_weekly_reports';
   // Never leave the PC.
   static const String localCounters = 'local_counters';
   static const String deviceSettings = 'device_settings';
@@ -204,5 +211,7 @@ abstract class Tables {
     rules,
     flowTasks,
     adSettings,
+    growthAlerts,
+    growthSuggestionMarks,
   };
 }

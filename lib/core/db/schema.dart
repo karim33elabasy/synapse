@@ -34,6 +34,7 @@ import 'package:synapse/core/db/cols/subscriptions_cols.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/engine_schema.dart';
+import 'package:synapse/core/db/growth_report_schema.dart';
 import 'package:synapse/core/db/tables.dart';
 
 const List<Column> _stamps = <Column>[
@@ -90,6 +91,8 @@ const Schema appSchema = Schema(<Table>[
       Column.text(ContactsCols.temperatureAt),
       Column.integer(ContactsCols.doNotMessage),
       Column.integer(ContactsCols.liveFlows),
+      Column.text(ContactsCols.talkedAt),
+      Column.text(ContactsCols.readyAt),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -104,6 +107,9 @@ const Schema appSchema = Schema(<Table>[
       Index('contacts_national_id', <IndexedColumn>[IndexedColumn(ContactsCols.nationalId)]),
       // The ad-to-cash report finds the people of an ad by their first touch (specs/018 R23).
       Index('contacts_first_touch', <IndexedColumn>[IndexedColumn(ContactsCols.firstTouchId)]),
+      // The funnel's talked and Ready steps (specs/019 R24).
+      Index('contacts_talked', <IndexedColumn>[IndexedColumn(ContactsCols.talkedAt)]),
+      Index('contacts_ready', <IndexedColumn>[IndexedColumn(ContactsCols.readyAt)]),
     ],
   ),
   Table(
@@ -665,6 +671,11 @@ const Schema appSchema = Schema(<Table>[
       Index('queue_tickets_contact', <IndexedColumn>[
         IndexedColumn(QueueTicketsCols.contactId),
         IndexedColumn(CommonCols.createdAt),
+      ]),
+      // "Visited before" and arrivals per person (specs/019 R24).
+      Index('queue_tickets_contact_arrived', <IndexedColumn>[
+        IndexedColumn(QueueTicketsCols.contactId),
+        IndexedColumn(QueueTicketsCols.arrivedAt),
       ]),
     ],
   ),
@@ -1240,6 +1251,7 @@ const Schema appSchema = Schema(<Table>[
   ...doctorPayTables,
   ...engineTables,
   ...adTables,
+  ...growthReportTables,
   // Growth engine (specs/016).
   Table(Tables.channelConnections, <Column>[
     Column.text(ChannelConnectionsCols.channel),
@@ -1415,6 +1427,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(OpportunitiesCols.subjectText),
       Column.text(OpportunitiesCols.stage),
       Column.text(OpportunitiesCols.lostReason),
+      Column.text(OpportunitiesCols.lostReasonCode),
       Column.text(OpportunitiesCols.touchId),
       Column.text(OpportunitiesCols.openedAt),
       Column.text(OpportunitiesCols.stageAt),
@@ -1425,6 +1438,7 @@ const Schema appSchema = Schema(<Table>[
     trackMetadata: true,
     indexes: <Index>[
       Index('opportunities_contact', <IndexedColumn>[IndexedColumn(OpportunitiesCols.contactId)]),
+      Index('opportunities_stage', <IndexedColumn>[IndexedColumn(OpportunitiesCols.stage)]),
     ],
   ),
   // Upload only (specs/016 T032): the server has no such table; the connector turns each row into

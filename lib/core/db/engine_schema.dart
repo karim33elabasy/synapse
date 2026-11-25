@@ -98,6 +98,9 @@ const List<Table> engineTables = <Table>[
     Column.text(FlowsCols.presetId),
     Column.text(FlowsCols.activatedAt),
     Column.text(FlowsCols.activatedBy),
+    Column.text(FlowsCols.reportGroup),
+    Column.text(FlowsCols.reportGroupBy),
+    Column.text(FlowsCols.reportGroupAt),
     ..._stamps,
   ], trackMetadata: true),
   Table(
@@ -210,6 +213,7 @@ const List<Table> engineTables = <Table>[
       Column.text(FlowTasksCols.doneBy),
       Column.text(FlowTasksCols.doneAt),
       Column.text(FlowTasksCols.flowId),
+      Column.text(FlowTasksCols.suggestionKey),
       ..._stamps,
     ],
     trackMetadata: true,
@@ -247,12 +251,21 @@ const List<Table> engineTables = <Table>[
       Column.text(FlowRunsCols.endReason),
       Column.text(FlowRunsCols.enteredBy),
       Column.text(FlowRunsCols.enteredByRef),
+      Column.text(FlowRunsCols.reportGroup),
+      Column.text(FlowRunsCols.reachedAt),
+      Column.text(FlowRunsCols.stoppedAt),
+      Column.integer(FlowRunsCols.inReports),
       Column.text(CommonCols.createdAt),
       Column.text(CommonCols.updatedAt),
       Column.text(CommonCols.serverReceivedAt),
     ],
     indexes: <Index>[
       Index('flow_runs_contact', <IndexedColumn>[IndexedColumn(FlowRunsCols.contactId)]),
+      // The Growth figures read runs per person in entry order (specs/019 R24).
+      Index('flow_runs_contact_entered', <IndexedColumn>[
+        IndexedColumn(FlowRunsCols.contactId),
+        IndexedColumn(FlowRunsCols.enteredAt),
+      ]),
       Index('flow_runs_flow_status', <IndexedColumn>[
         IndexedColumn(FlowRunsCols.flowId),
         IndexedColumn(FlowRunsCols.status),
@@ -280,6 +293,7 @@ const List<Table> engineTables = <Table>[
       Column.integer(FlowStepStatsCols.paidMinor),
       Column.integer(FlowStepStatsCols.costUsdMicro),
       Column.integer(FlowStepStatsCols.freeCount),
+      Column.integer(FlowStepStatsCols.stopped),
       Column.text(CommonCols.createdAt),
       Column.text(CommonCols.updatedAt),
       Column.text(CommonCols.serverReceivedAt),

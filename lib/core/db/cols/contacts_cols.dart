@@ -37,6 +37,9 @@ abstract class ContactsCols {
 
   /// How many live flows the person is in (specs/017), written by the server for members without automation.view.
   static const String liveFlows = 'live_flows';
+  // Milestones stamped once by the server (specs/019 R5); never written by a PC.
+  static const String talkedAt = 'talked_at';
+  static const String readyAt = 'ready_at';
 }
 
 abstract class ContactAlertsCols {

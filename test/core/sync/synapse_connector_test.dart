@@ -867,4 +867,118 @@ void main() {
       expect(issues, hasLength(2));
     });
   });
+
+  group('growth reports (specs/019)', () {
+    Future<void> synced(String sql, [List<Object?> args = const <Object?>[]]) async {
+      await db.writeTransaction((DbTransaction tx) => tx.executeLocal(sql, args));
+      await db.powerSync.execute('DELETE FROM ps_crud');
+    }
+
+    test('hiding an alert sends only its hidden columns through merge_row', () async {
+      await synced(
+        "INSERT INTO growth_alerts (id, kind, audience, subject_key) VALUES ('al1', 'late_messages', 'growth', 'clinic')",
+      );
+      identity.setMember(_member('hala'));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.update(Tables.growthAlerts, 'al1', <String, Object?>{
+          'hidden_until': '2026-12-02T10:00:00Z',
+          'hidden_by': 'hala',
+        });
+      });
+      await connector.uploadTransaction((await next())!);
+      final _Call call = remote.calls.single;
+      expect('${call.kind}:${call.table}', 'PATCH:growth_alerts');
+      expect(call.data['hidden_until'], '2026-12-02T10:00:00Z');
+      expect(call.data.containsKey('closed_at'), isFalse);
+      expect(await queued(), 0);
+    });
+
+    test('a suggestion mark goes up as an insert; a server row of the Growth tables never', () async {
+      identity.setMember(_member('hala'));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.growthSuggestionMarks, <String, Object?>{
+          'id': 'gm1',
+          'org_id': 'o1',
+          'rule_key': 'recall_not_booked',
+          'subject_key': '',
+          'mark': 'not_now',
+        });
+      });
+      await connector.uploadTransaction((await next())!);
+      expect(
+        '${remote.calls.single.kind}:${remote.calls.single.table}',
+        'PUT:growth_suggestion_marks',
+      );
+      await synced(
+        "INSERT INTO growth_months (id, kind, part, amount_minor) VALUES ('gmo', 'earned', 'ads', 1)",
+      );
+      await db.powerSync.execute("UPDATE growth_months SET amount_minor = 2 WHERE id = 'gmo'");
+      await connector.uploadTransaction((await next())!);
+      await synced(
+        "INSERT INTO growth_alerts (id, kind, audience, subject_key) VALUES ('al2', 'tracking', 'growth', 'clinic')",
+      );
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.update(Tables.growthAlerts, 'al2', <String, Object?>{
+          'closed_at': '2026-11-25T00:00:00Z',
+        });
+      });
+      await connector.uploadTransaction((await next())!);
+      expect(remote.calls, hasLength(1));
+      final List<DbRow> issues = await db.getAll('SELECT reason_code FROM ${Tables.syncIssues}');
+      expect(issues, hasLength(2));
+    });
+
+    test(
+      'a suggestion call task carries only the columns of its route; a flow its group but never who set it',
+      () async {
+        identity.setMember(_member('hala'));
+        await db.writeTransaction((DbTransaction tx) async {
+          await tx.insert(Tables.flowTasks, <String, Object?>{
+            'id': 't1',
+            'org_id': 'o1',
+            'contact_id': 'c1',
+            'kind': 'call',
+            'status': 'open',
+            'suggestion_key': 'recall_not_booked',
+            'title_en': 'Call: recall not booked',
+            'run_id': null,
+            'outcome': null,
+          });
+        });
+        await connector.uploadTransaction((await next())!);
+        final _Call task = remote.calls.single;
+        expect('${task.kind}:${task.table}', 'PUT:flow_tasks');
+        expect(
+          task.data.keys.toSet().difference(<String>{
+            'org_id',
+            'contact_id',
+            'kind',
+            'status',
+            'suggestion_key',
+            'title_en',
+            'created_at',
+            'created_by',
+            'updated_at',
+            'updated_by',
+            'device_id',
+          }),
+          isEmpty,
+        );
+        await synced(
+          "INSERT INTO flows (id, key, state, report_group) VALUES ('f1', 'recall', 'active', 'care')",
+        );
+        await db.writeTransaction((DbTransaction tx) async {
+          await tx.update(Tables.flows, 'f1', <String, Object?>{
+            'report_group': 'bring_back',
+            'report_group_by': 'hala',
+          });
+        });
+        await connector.uploadTransaction((await next())!);
+        final _Call flow = remote.calls.last;
+        expect('${flow.kind}:${flow.table}', 'PATCH:flows');
+        expect(flow.data['report_group'], 'bring_back');
+        expect(flow.data.containsKey('report_group_by'), isFalse);
+      },
+    );
+  });
 }

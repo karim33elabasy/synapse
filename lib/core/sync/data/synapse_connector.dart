@@ -6,7 +6,9 @@ import 'package:synapse/core/db/cols/ad_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
+import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
+import 'package:synapse/core/db/cols/growth_report_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/sync/data/issue_replayer.dart';
 import 'package:synapse/core/sync/data/server_time_service.dart';
@@ -337,7 +339,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           table: e.table,
           id: e.id,
           op: e.op.toJson(),
-          data: _mergeData(e),
+          data: _growthColumns(e, _mergeData(e)),
           deviceTime: _deviceTime(e) ?? DateTime.now().toUtc(),
         );
         if (at != null) {
@@ -464,6 +466,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
         }
       case Tables.adSettings:
         await _sendAdSettings(memberId, e);
+      case Tables.growthAlerts:
+      case Tables.growthSuggestionMarks:
+        await _sendGrowth(memberId, e);
+      case Tables.growthSettings:
+      case Tables.growthMonths:
+      case Tables.growthWeeklyReports:
       case Tables.adAccounts:
       case Tables.adObjects:
       case Tables.adSpendDays:
@@ -505,6 +513,96 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       await serverTime.raise(at);
     }
   }
+
+  /// The two Growth rows a PC writes (specs/019): hiding an alert (its audience's permission) and marking a
+  /// suggestion (insert only). Everything else of the Growth tables is the server's.
+  Future<void> _sendGrowth(String memberId, CrudEntry e) async {
+    final Map<String, dynamic> data = _mergeData(e)
+      ..removeWhere((String _, dynamic v) => v == null);
+    final bool ok = e.table == Tables.growthAlerts
+        ? e.op == UpdateType.patch &&
+              e.opData?.containsKey(GrowthAlertsCols.hiddenUntil) == true &&
+              data.keys.every(_growthAlertWritable.contains)
+        : e.op == UpdateType.put && data.keys.every(_growthMarkWritable.contains);
+    if (!ok) {
+      throw const ChangeNotSendable('server_only');
+    }
+    if (e.table == Tables.growthAlerts && !data.containsKey(GrowthAlertsCols.hiddenUntil)) {
+      // "Show again": the hide is cleared.
+      data[GrowthAlertsCols.hiddenUntil] = null;
+    }
+    final DateTime? at = await remote.mergeRow(
+      memberId: memberId,
+      table: e.table,
+      id: e.id,
+      op: e.op.toJson(),
+      data: data,
+      deviceTime: _deviceTime(e) ?? DateTime.now().toUtc(),
+    );
+    if (at != null) {
+      await serverTime.raise(at);
+    }
+  }
+
+  static const Set<String> _growthAlertWritable = <String>{
+    GrowthAlertsCols.hiddenUntil,
+    GrowthAlertsCols.hiddenBy,
+    CommonCols.updatedAt,
+    CommonCols.updatedBy,
+    CommonCols.deviceId,
+  };
+
+  static const Set<String> _growthMarkWritable = <String>{
+    CommonCols.orgId,
+    GrowthSuggestionMarksCols.ruleKey,
+    GrowthSuggestionMarksCols.subjectKey,
+    GrowthSuggestionMarksCols.mark,
+    GrowthSuggestionMarksCols.until,
+    CommonCols.createdAt,
+    CommonCols.createdBy,
+    CommonCols.updatedAt,
+    CommonCols.updatedBy,
+    CommonCols.deviceId,
+  };
+
+  /// The Growth columns of rows that already go up through merge_row (specs/019): a flow's report group goes up
+  /// only when it has a value (who and when are the server's), and a call task made from a suggestion goes up as
+  /// exactly the columns of merge_row's suggestion-task route (a new row with no run, send or outcome).
+  static Map<String, dynamic> _growthColumns(CrudEntry e, Map<String, dynamic> data) {
+    if (e.table == Tables.flows) {
+      data
+        ..remove(FlowsCols.reportGroupBy)
+        ..remove(FlowsCols.reportGroupAt);
+      if (data[FlowsCols.reportGroup] == null) {
+        data.remove(FlowsCols.reportGroup);
+      }
+    } else if (e.table == Tables.flowTasks) {
+      if (data[FlowTasksCols.suggestionKey] == null) {
+        data.remove(FlowTasksCols.suggestionKey);
+      } else if (e.op == UpdateType.put) {
+        data.removeWhere((String k, dynamic v) => v == null || !_suggestionTaskColumns.contains(k));
+      }
+    }
+    return data;
+  }
+
+  static const Set<String> _suggestionTaskColumns = <String>{
+    CommonCols.orgId,
+    FlowTasksCols.suggestionKey,
+    FlowTasksCols.contactId,
+    FlowTasksCols.kind,
+    FlowTasksCols.titleEn,
+    FlowTasksCols.titleAr,
+    FlowTasksCols.note,
+    FlowTasksCols.roleId,
+    FlowTasksCols.dueAt,
+    FlowTasksCols.status,
+    CommonCols.createdAt,
+    CommonCols.createdBy,
+    CommonCols.updatedAt,
+    CommonCols.updatedBy,
+    CommonCols.deviceId,
+  };
 
   static const Set<String> _adSettingsWritable = <String>{
     AdSettingsCols.sendOutcomes,
