@@ -2,12 +2,12 @@
 -- 20270105100200_growth_earned and the sample seeds), 2 dashboard, funnel and flows (T020/T024/T028, M4), 3 alerts and
 -- suggestions (T033/T037, M5-M8, on a second clinic with sample_alerts.sql), 4 weekly report (T040, M9), 5 visibility
 -- and isolation (against M1 20270105100000_growth_tables, M2 20270105100100_growth_marks and the audit actions of
--- 20270105100110_growth_audit_actions). Groups 2-4 are added by their tasks; this file holds groups 1 and 5 and the
+-- 20270105100110_growth_audit_actions). Group 4 is added by its task; this file holds groups 1, 2, 3 and 5 and the
 -- shared setup: a throwaway sample clinic A with the 018 sample people and the 019 growth sample (loaded by
 -- tool/pgtap_wrap.py's include lines), and clinic B.
 -- Run with tool/pgtap_wrap.py through the Supabase MCP (nothing is kept). Phone numbers are fake.
 begin;
-select plan(92);
+select plan(123);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -577,7 +577,7 @@ select lives_ok(format($q$select public.merge_row('opportunities', %L, 'PATCH',
   '2.15 marking it lost with a reason and a note in one change (the journey dialog, offline)');
 reset role;
 set local request.jwt.claims to '{"role":"service_role"}';
-select is((select pg_temp.rep('2026-10-01', '2026-10-31', array['funnel']) #>> '{funnel,loss,other_clinic}')), '1',
+select is((select pg_temp.rep('2026-10-01', '2026-10-31', array['funnel']) #>> '{funnel,loss,other_clinic}'), '1',
   '2.16 the loss table counts it under its reason (Q13)');
 
 -- Who sees what.
@@ -625,11 +625,152 @@ select is((select string_agg((e ->> 'flow_key') || ':' || (e -> 'warnings')::tex
   'sample_crown_after_rc:[] sample_race_72h:["read_not_answered"] sample_recall_6m:["many_stop"] sample_reminders:[]',
   '2.25 the two message warnings (read but not answered; many stop) and none under 40 sent');
 
+-- A flow's report group changed after the period: its runs keep the group they entered with (Q15), so the card and
+-- the brought-back line stay; the flows page lists the flow under its group now.
+update public.flows set report_group = 'bring_back' where id = pg_temp.flow('sample_reminders');
+select is((select concat_ws('/', (public._growth_earned(pg_temp.org(), date '2026-10-01', date '2026-10-31', null, false) #>> '{total,amount_minor}'),
+                  r #>> '{flows,brought_back,people}', (select e ->> 'group' from jsonb_array_elements(r -> 'flows' -> 'per_flow') e
+                                                         where e ->> 'key' = 'sample_reminders'))
+             from (select pg_temp.rep('2026-10-01', '2026-10-31', array['flows']) as r) x),
+  '3000000/3/bring_back', '2.28 a changed report group leaves October''s card and brought-back line as they were (Q15)');
+update public.flows set report_group = 'care' where id = pg_temp.flow('sample_reminders');
+
 -- The prepared months' counts (growth_prepare_months, replaced by M4).
 select lives_ok($$select public.growth_prepare_months(pg_temp.org())$$, '2.26 the months are prepared again with their counts');
 select is((select string_agg(m.part || '=' || m.people, ',' order by m.part) from public.growth_months m
             where m.org_id = pg_temp.org() and m.kind = 'counts' and m.month = '2026-10-01'),
   'arrivals=26,bookings=30,brought_back_people=3,funnel=37,leads=37', '2.27 October''s counts equal the dashboard');
+
+-- (3) Alerts (T033, against M5 20270105100400_growth_quality, M6 20270105100500_growth_checks and M7
+-- 20270105100600_growth_jobs) on a second throwaway sample clinic C with supabase/seed/growth_sample/sample_alerts.sql
+-- only (its own people; the 018 people would add October appointments to the no-show base); "yesterday" is 2026-11-24.
+insert into auth.users (id, email) values
+  ('c1900000-0000-4000-8000-00000000000c', 'e19.c@staff.synapse.invalid'),
+  ('c1900000-0000-4000-8000-0000000000c4', 'e19.cmgr@staff.synapse.invalid');
+set local request.jwt.claims to '{"role":"service_role"}';
+insert into fx select 'orgC', public.create_clinic('Growth C', '[{"name":"Main","code":"GC"}]'::jsonb,
+  'c1900000-0000-4000-8000-00000000000c', 'Owner C', 'e19.c');
+reset request.jwt.claims;
+update public.organizations set settings = coalesce(settings, '{}'::jsonb) || '{"country":"EG"}'::jsonb,
+       timezone = 'Africa/Cairo', currency = 'EGP'
+ where id = pg_temp.v('orgC');
+insert into public.members (org_id, user_id, role_id, display_name, sign_in_name)
+select pg_temp.v('orgC'), 'c1900000-0000-4000-8000-0000000000c4',
+       (select r.id from public.roles r where r.org_id = pg_temp.v('orgC') and r.key = 'branch_manager'), 'Staff C', 'e19.cmgr';
+update public.roles set permissions = permissions || '{"reports.growth": true}'::jsonb
+ where org_id = pg_temp.v('orgC') and key = 'branch_manager';
+select public.ads_connect_sample(pg_temp.v('orgC'), 'base',
+  '[{"meta_account_id": "000000000000039", "name": "Sample clinic ads C", "currency": "EGP", "timezone_name": "Africa/Cairo", "meta_status": 1}]'::jsonb,
+  '000000000000007', 'Sample clinic C WhatsApp events');
+--@include supabase/seed/growth_sample/sample_alerts.sql org=pg_temp.v('orgC')
+insert into fx values ('connC', public._uuid_v5(pg_temp.v('orgC')::text || 'growth_alerts|connection'));
+create function pg_temp.open_alerts(p_org uuid) returns text language sql as $$
+  select coalesce(string_agg(a.kind || '/' || a.audience || '/' || coalesce(a.reason, '-'), ',' order by a.kind, a.subject_key), '-')
+    from public.growth_alerts a where a.org_id = p_org and a.closed_at is null $$;
+grant execute on function pg_temp.open_alerts(uuid) to public;
+create function pg_temp.ran(j jsonb) returns text language sql as $$
+  select concat_ws('/', j ->> 'opened', j ->> 'kept', j ->> 'closed') $$;
+
+-- Under 4 weeks of history before the window the no-show check stays silent (US5-5): 12 weeks asked here.
+update public.growth_settings set thresholds = '{"noshow_min_weeks": 12}'::jsonb where org_id = pg_temp.v('orgC');
+select is(pg_temp.ran(public.growth_checks(pg_temp.v('orgC'), date '2026-11-24')), '4/0/0',
+  '3.1 the first check opens four alerts while the no-show history is too short for the clinic''s setting');
+select is(pg_temp.open_alerts(pg_temp.v('orgC')),
+  'ad_no_result/money_ads/no_lead,late_messages/growth/-,tracking/money_ads/ad_ids_missing,wa_quality/growth/medium',
+  '3.2 ad with no result, late messages, tracking and the number''s quality, each with its audience (FR-030)');
+update public.growth_settings set thresholds = '{}'::jsonb where org_id = pg_temp.v('orgC');
+select is(pg_temp.ran(public.growth_checks(pg_temp.v('orgC'), date '2026-11-24')), '1/4/0',
+  '3.3 with the default 4 weeks the rising no-shows open too; the four others are kept, not opened again');
+select is(pg_temp.ran(public.growth_checks(pg_temp.v('orgC'), date '2026-11-24')), '0/5/0',
+  '3.4 a second check the same day adds nothing (SC-005)');
+select is((select count(*)::int from public.growth_alerts where org_id = pg_temp.v('orgC')), 5,
+  '3.5 five rows: one per kind and subject');
+select is((select concat_ws(' ',
+    (select (numbers ->> 'conversations') || ',' || (numbers ->> 'late') || ',' || (numbers ->> 'share_pct') || ',' || (numbers ->> 'limit_minutes')
+       from public.growth_alerts where org_id = pg_temp.v('orgC') and kind = 'late_messages'),
+    (select (numbers ->> 'no_shows') || ',' || (numbers ->> 'due') || ',' || (numbers ->> 'rate_pct')
+       from public.growth_alerts where org_id = pg_temp.v('orgC') and kind = 'noshow_rising'),
+    (select (numbers ->> 'with_ad') || ',' || (numbers ->> 'whatsapp_new')
+       from public.growth_alerts where org_id = pg_temp.v('orgC') and kind = 'tracking'),
+    (select subject_key || ',' || (numbers ->> 'spend_minor') || ',' || (numbers ->> 'days')
+       from public.growth_alerts where org_id = pg_temp.v('orgC') and kind = 'ad_no_result'),
+    (select (subject_key = pg_temp.v('connC')::text) || ',' || (numbers ->> 'quality') || ',' || (numbers ->> 'before')
+       from public.growth_alerts where org_id = pg_temp.v('orgC') and kind = 'wa_quality'))),
+  '20,6,30,60 6,24,25 2,10 120000000000108,6000,3 true,medium,high',
+  '3.6 each alert carries its numbers (6 of 20 late; 6 of 24 no-shows; 2 of 10 leads with an ad id; A8 spent 3 days; high → medium)');
+select is((select (numbers ->> 'base_no_shows') || ',' || (numbers ->> 'base_due') || ',' || (numbers ->> 'base_rate_pct')
+             from public.growth_alerts where org_id = pg_temp.v('orgC') and kind = 'noshow_rising'),
+  '8,100,8', '3.7 against the 8 weeks before (8 of 100, 8 %)');
+select is((select count(*)::int from public.platform_audit where org_id = pg_temp.v('orgC') and action like 'ads\_%'), 0,
+  '3.8 the team''s 018 alerts are neither read nor written: no second team alert (FR-033)');
+
+-- Who sees them, and hiding.
+set local role authenticated;
+select pg_temp.as_user('c1900000-0000-4000-8000-0000000000c4');
+select is((select string_agg(kind, ',' order by kind) from public.growth_alerts where org_id = pg_temp.v('orgC')),
+  'late_messages,noshow_rising,wa_quality', '3.9 a reports.growth member reads the three growth alerts, never the ad ones (US5-4)');
+select pg_temp.as_user('c1900000-0000-4000-8000-00000000000c');
+select is((select count(*)::int from public.growth_alerts where org_id = pg_temp.v('orgC')), 5, '3.10 the owner reads all five');
+select lives_ok(format($q$select public.merge_row('growth_alerts', %L, 'PATCH',
+    jsonb_build_object('hidden_until', now() + interval '7 days'), now())$q$,
+    (select id from public.growth_alerts where org_id = pg_temp.v('orgC') and kind = 'late_messages')),
+  '3.11 the owner hides the late-messages alert for 7 days');
+select throws_ok($$select public.growth_checks(pg_temp.v('orgC'), date '2026-11-24')$$, '42501', null,
+  '3.12 the checks are server only');
+select throws_ok(format($q$select public.wa_health_save(%L, '{"quality_raw": "GREEN"}'::jsonb)$q$, pg_temp.v('connC')),
+  '42501', null, '3.13 and so is saving a reading');
+reset role;
+reset request.jwt.claims;
+select is(pg_temp.ran(public.growth_checks(pg_temp.v('orgC'), date '2026-11-24')), '0/5/0',
+  '3.14 the hidden alert stays open while its condition holds');
+select ok((select hidden_until > now() + interval '6 days' and closed_at is null from public.growth_alerts
+            where org_id = pg_temp.v('orgC') and kind = 'late_messages'),
+  '3.15 and stays hidden (US5-3)');
+
+-- Each condition removed (the seed's undo blocks): the next day's check closes all five, kept in history.
+select set_config('growth_sample.undo', 'all', true);
+--@include supabase/seed/growth_sample/sample_alerts.sql org=pg_temp.v('orgC')
+select is(pg_temp.ran(public.growth_checks(pg_temp.v('orgC'), date '2026-11-25')), '0/0/5',
+  '3.16 the next day every alert closes by itself (US5-2)');
+select is((select count(*) filter (where closed_at is not null)::text || '/' || count(*)::text
+             from public.growth_alerts where org_id = pg_temp.v('orgC')), '5/5',
+  '3.17 and stays in the history');
+select is(pg_temp.ran(public.growth_checks(pg_temp.v('orgC'), date '2026-11-25')), '0/0/0',
+  '3.18 a second check that day reopens nothing');
+
+-- The number's reading (wa_health_save, as platform-admin's wa_health and wa-send refresh_health call it).
+set local request.jwt.claims to '{"role":"service_role"}';
+select is((select (public.wa_health_save(pg_temp.v('connC'), '{"quality_raw": "RED", "limit_tier": "TIER_1K", "throughput": "STANDARD", "status": "CONNECTED", "source": "team"}'::jsonb)) ->> 'quality'),
+  'low', '3.19 a reading maps Meta''s colour (RED → low)');
+select is((select c.quality || '/' || c.messaging_limit || '/' || (c.checked_at > now() - interval '1 minute')::text
+                  || '/' || (select r.source || ',' || r.limit_tier from public.wa_quality_readings r
+                              where r.connection_id = c.id order by r.read_at desc, r.created_at desc limit 1)
+             from public.channel_connections c where c.id = pg_temp.v('connC')),
+  'low/TIER_1K/true/team,TIER_1K', '3.20 and is kept as a reading and copied to the connection');
+select is((select string_agg(public.wa_health_save(pg_temp.v('connC'), '{"code": "meta_100"}'::jsonb) ->> 'code', ',')
+             from generate_series(1, 2)), 'meta_100,meta_100', '3.21 a failed reading answers with its code');
+select is((select count(*)::int from public.platform_audit where org_id = pg_temp.v('orgC') and action = 'wa_health_failed'), 1,
+  '3.22 and writes wa_health_failed once a day per clinic');
+select is((select count(*)::int from public.wa_health_targets() t where t.connection_id = pg_temp.v('connC')), 0,
+  '3.23 a number read in the last 20 hours is not read again');
+select is((public.wa_health_save(pg_temp.v('connC'), '{"code": "token_expired"}'::jsonb) ->> 'broken')
+          || '/' || (select status || ',' || broken_reason from public.channel_connections where id = pg_temp.v('connC')),
+  'true/broken,token_expired', '3.24 an expired token (190 / 102) marks the connection broken as 016 does');
+reset request.jwt.claims;
+select is(pg_temp.ran(public.growth_checks(pg_temp.v('orgC'), date '2026-11-26')), '1/0/0',
+  '3.25 a broken WhatsApp connection opens one alert the next day');
+select is((select reason || '/' || audience from public.growth_alerts
+            where org_id = pg_temp.v('orgC') and kind = 'tracking' and closed_at is null),
+  'whatsapp_broken/growth', '3.26 a tracking alert about WhatsApp, for reports.growth');
+
+-- The daily work (M7).
+select is((select public.growth_daily(pg_temp.v('orgC'), true) ?& array['day', 'on', 'months', 'checks']), true,
+  '3.27 growth_daily prepares the months and runs the checks');
+select is((select (last_daily_day = (now() at time zone 'Africa/Cairo')::date)::text || '/' || public._growth_daily_due(org_id, now())::text
+             from public.growth_settings where org_id = pg_temp.v('orgC')),
+  'true/false', '3.28 and records the day, so it is not due again today');
+select is(public.growth_daily(pg_temp.v('orgC'), false) ->> 'skipped', 'not_due', '3.29 a second call the same day does nothing');
+select ok((select pg_get_functiondef('public.growth_tick()'::regprocedure) like '%(growth) daily%'), '3.30 growth_tick runs the due clinics');
 
 select * from finish();
 rollback;

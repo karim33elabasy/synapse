@@ -3,6 +3,7 @@
 // test, refresh_health. The token never leaves the server; errors are
 // { "code": "<code>" } only. Sending is the one online exception of the offline-first app (constitution II).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readHealth } from "../_shared/wa_health.ts";
 
 const GRAPH = `https://graph.facebook.com/${Deno.env.get("GRAPH_VERSION") ?? "v26.0"}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -251,30 +252,19 @@ async function testSend(ctx: Ctx) {
   return json(200, { ok: true });
 }
 
-// Reads the number's quality, status and limit from Meta into the connection row.
+// Reads the number's quality, status and limit from Meta into the connection row, through the shared reader of
+// specs/019 (R16) and wa_health_save (a reading with source `team`); the answer to the console is unchanged.
 async function refreshHealth(ctx: Ctx) {
   const t = await teamConnection(ctx);
   if ("error" in t) return t.error;
-  const res = await fetch(
-    `${GRAPH}/${t.tok.phone_number_id}?fields=quality_rating,status,name_status,messaging_limit_tier,display_phone_number`,
-    { headers: { Authorization: `Bearer ${t.tok.token}` } },
-  );
-  const info = await res.json().catch(() => ({})) as Record<string, string | undefined>;
-  if (!res.ok) {
-    const code = metaCode(info);
-    if (code === "token_expired") {
-      await ctx.admin.from("channel_connections").update({ status: "broken", broken_reason: "token_expired", checked_at: new Date().toISOString() })
-        .eq("id", t.connectionId);
-    }
-    return fail(502, code);
-  }
-  const update = {
-    quality: info.quality_rating ?? null,
-    messaging_limit: info.messaging_limit_tier ?? null,
-    display_phone: info.display_phone_number ?? undefined,
-    checked_at: new Date().toISOString(),
-  };
-  await ctx.admin.from("channel_connections").update(update).eq("id", t.connectionId);
-  return json(200, { quality: update.quality, status: info.status ?? null, name_status: info.name_status ?? null,
-    messaging_limit: update.messaging_limit });
+  const reading = await readHealth(fetch, Deno.env.get("GRAPH_VERSION") ?? "v26.0", t.tok.phone_number_id, t.tok.token);
+  const { data: saved, error } = await ctx.admin.rpc("wa_health_save", {
+    p_connection: t.connectionId,
+    p_reading: { ...reading, source: "team" },
+  });
+  if ("code" in reading) return fail(502, reading.code);
+  if (error) return fail(500, "server_error");
+  const s = (saved ?? {}) as Record<string, string | null>;
+  return json(200, { quality: s.quality ?? null, status: reading.status, name_status: reading.name_status,
+    messaging_limit: s.messaging_limit ?? reading.limit_tier });
 }

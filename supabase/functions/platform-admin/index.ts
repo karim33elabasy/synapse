@@ -9,7 +9,10 @@
 // preset_archive, price_list, price_set, ai_get, ai_set, ai_set_key, ai_usage, engine_status, spend_list,
 // spend_set_cap; these run as the caller (the database checks who may) and write their own platform_audit rows.
 // spend_reconcile is called by growth_nightly with the engine secret (x-engine-secret) and no user token.
+// Growth reports (specs/019 M5, research R18): wa_health, also with the engine secret: the daily reading of every
+// connected WhatsApp number through _shared/wa_health.ts, saved by wa_health_save.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readHealth } from "../_shared/wa_health.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
 
 // Internal address for sign-in names; the same as staff-admin and the app.
@@ -54,12 +57,14 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // The nightly job: no user, the engine secret instead; only spend_reconcile.
+    // The nightly job: no user, the engine secret instead; only spend_reconcile and wa_health.
     const engineSecret = req.headers.get("x-engine-secret");
     if (engineSecret !== null) {
       const { data: ok } = await admin.rpc("engine_secret_ok", { p_secret: engineSecret });
-      if (ok !== true || body.action !== "spend_reconcile") return fail(403, "not_allowed");
-      return await spendReconcile(admin);
+      if (ok !== true) return fail(403, "not_allowed");
+      if (body.action === "spend_reconcile") return await spendReconcile(admin);
+      if (body.action === "wa_health") return await waHealth(admin);
+      return fail(403, "not_allowed");
     }
 
     const caller = createClient(url, anonKey, {
@@ -579,4 +584,40 @@ async function metaDayCost(admin: Admin, t: Target): Promise<number | string> {
     }
   }
   return Math.round(total * 1_000_000);
+}
+
+// ---- Growth reports (specs/019 US5) ----
+
+type HealthTarget = { connection_id: string; org_id: string; phone_number_id: string };
+
+// The nightly reading of each connected WhatsApp number (R16, R18): at most 5 calls a second, until done or 110 s
+// (the rest are read the next night). wa_health_save maps and stores each reading; an expired token (190 / 102)
+// marks the connection broken as 016 does; any other failure writes wa_health_failed once a day per clinic.
+async function waHealth(admin: Admin) {
+  const { data, error } = await admin.rpc("wa_health_targets");
+  if (error) return fail(500, "server_error");
+  const targets = (Array.isArray(data) ? data : []) as HealthTarget[];
+  const version = Deno.env.get("GRAPH_VERSION") ?? "v26.0";
+  const started = Date.now();
+  let saved = 0;
+  let failed = 0;
+  for (const t of targets) {
+    if (Date.now() - started > 110_000) break;
+    const tick = Date.now();
+    const { data: tok } = await admin.rpc("wa_token_for", { p_connection: t.connection_id });
+    const row = Array.isArray(tok) ? tok[0] : tok;
+    const token = row?.token ? String(row.token) : "";
+    const reading = token
+      ? await readHealth(fetch, version, t.phone_number_id, token)
+      : { code: "no_token" };
+    const { error: saveError } = await admin.rpc("wa_health_save", {
+      p_connection: t.connection_id,
+      p_reading: { ...reading, source: "poll" },
+    });
+    if (saveError || "code" in reading) failed++;
+    else saved++;
+    const wait = 200 - (Date.now() - tick); // 5 a second
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  }
+  return json(200, { checked: targets.length, saved, failed });
 }
