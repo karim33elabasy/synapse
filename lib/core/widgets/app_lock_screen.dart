@@ -9,6 +9,7 @@ import 'package:synapse/core/widgets/app_ambient_canvas.dart';
 import 'package:synapse/core/widgets/app_glass.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/brand_logo.dart';
+import 'package:synapse/core/widgets/hairline/hairline_figure.dart';
 
 /// The full-window frame of every screen shown while nobody is working: sign-in, set-up and
 /// the lock screen. It is opaque: nothing of the app underneath shows through (privacy:
@@ -200,14 +201,9 @@ class _BrandPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: <Color>[c.rail, Color.lerp(c.rail, c.railActive, 0.45)!],
-        ),
-      ),
+    // A flat rail colour: the vault figure's plates are filled with it, so it must be one colour.
+    return ColoredBox(
+      color: c.rail,
       child: Stack(
         children: <Widget>[
           // Soft light in the corners; decoration only.
@@ -243,7 +239,29 @@ class _BrandPanel extends StatelessWidget {
                   _Promise(icon: AppIcons.privacy, text: AuthStrings.brandPrivate.tr()),
                   const SizedBox(height: AppSizes.s16),
                   _Promise(icon: AppIcons.lock, text: AuthStrings.brandPin.tr()),
-                  const Spacer(),
+                  // The vault walks through its answer by itself (the lock screen is one of the
+                  // three places a figure plays, FR-040); a pointer over it takes the dial.
+                  Expanded(
+                    flex: 3,
+                    child: LayoutBuilder(
+                      builder: (BuildContext context, BoxConstraints box) {
+                        final double w = (box.maxHeight * 1.25).clamp(0, AppSizes.figureMaxWidth);
+                        if (w < 140) {
+                          return const SizedBox.shrink();
+                        }
+                        return Align(
+                          alignment: AlignmentDirectional.bottomEnd,
+                          child: HairlineFigure(
+                            kind: HairlineFigureKind.vault,
+                            play: true,
+                            plate: c.rail,
+                            colors: AppColors.dark.hairline,
+                            maxWidth: w,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ),
             ),

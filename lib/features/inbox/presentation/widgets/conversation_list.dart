@@ -14,6 +14,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/core/widgets/hairline/hairline_figure.dart';
 import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_filter.dart';
 import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dart';
@@ -259,6 +260,7 @@ class _Empty extends StatelessWidget {
     final VoidCallback? connect = onHowToConnect;
     return AppEmptyState(
       icon: AppIcons.chat,
+      figure: HairlineFigureKind.phone,
       title: InboxStrings.stateEmpty.tr(),
       body: neverConnected && connect == null ? InboxStrings.stateEmptyOthers.tr() : null,
       action: neverConnected && connect != null

@@ -1,7 +1,5 @@
 // Hairline © Lucas Marques, MIT. Tests of the ported geometry and motion helpers.
 
-import 'dart:ui' show Offset;
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/widgets/hairline/hairline_geometry.dart';
 import 'package:synapse/core/widgets/hairline/hairline_motion.dart';

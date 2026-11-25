@@ -23,6 +23,7 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_table.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/hairline/hairline_figure.dart';
 import 'package:synapse/features/automation/domain/entities/flow.dart';
 import 'package:synapse/features/automation/domain/rules/flow_rules.dart';
 import 'package:synapse/features/automation/presentation/flows/manager/flows_cubit.dart';
@@ -103,6 +104,7 @@ class FlowsList extends StatelessWidget {
     if (s.flows.isEmpty) {
       return AppEmptyState(
         icon: AppIcons.automation,
+        figure: HairlineFigureKind.hub,
         title: AutomationStrings.flowsEmpty.tr(),
         body: AutomationStrings.flowsEmptyBody.tr(),
         action: context.read<FlowsCubit>().canManage

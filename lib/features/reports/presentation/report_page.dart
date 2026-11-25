@@ -11,6 +11,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/core/widgets/hairline/hairline_figure.dart';
 import 'package:synapse/features/reports/domain/report_source.dart';
 import 'package:synapse/features/reports/domain/report_spec.dart';
 import 'package:synapse/features/reports/presentation/manager/report_cubit.dart';
@@ -127,6 +128,7 @@ class _ReportPageState extends State<ReportPage> {
       return AppEmptyState(
         key: const ValueKey<String>('report_empty'),
         icon: reportIcon(widget.spec.id),
+        figure: HairlineFigureKind.plot,
         title: ReportStrings.empty.tr(),
         body: ReportStrings.emptyHint.tr(),
       );

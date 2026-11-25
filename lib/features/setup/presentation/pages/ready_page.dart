@@ -17,6 +17,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/hairline/hairline_figure.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/presentation/practice/practice_launcher.dart';
 import 'package:synapse/features/setup/presentation/setup_screen.dart';
@@ -56,6 +57,11 @@ class ReadyPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s12,
       children: <Widget>[
+        if (!status.reviewMode)
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: HairlineHero(kind: HairlineFigureKind.terrain, width: 200),
+          ),
         Text(
           SetupStrings.finishSummary.tr(),
           style: context.type.subtitle.copyWith(color: c.textPrimary),

@@ -15,7 +15,14 @@
       "about": "About: {}",
       "open": "Explanation"
     },
-    "tree_level": "Level {}"
+    "tree_level": "Level {}",
+    "hairline": {
+      "terrain": "A field of pillars that rises around the pointer",
+      "vault": "A vault door: turn the dial with the pointer and the bolts draw back on the right number",
+      "phone": "A phone in layers: glass, board, battery and shell move apart with the pointer",
+      "hub": "A hub with eight tiles on dashed links: the tile under the pointer rises",
+      "plot": "A bar chart with no data yet: seven flat tabs that lift a little when the pointer brushes them"
+    }
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -631,7 +638,15 @@
     "motion": "Motion",
     "motion_intro": "Press Play to run the three durations on both curves. With Reduce motion on, nothing slides and a card only fades.",
     "motion_play": "Play",
-    "motion_card": "A card enters"
+    "motion_card": "A card enters",
+    "hairline": "Hairline figures",
+    "hairline_intro": "Line figures for empty moments only: empty states, the lock screen, section heroes and onboarding. Move the pointer over them. Never on a screen that shows data.",
+    "hairline_intensity": "Intensity",
+    "hairline_play": "Play by itself",
+    "hairline_surfaces": "The plate matches the surface beneath",
+    "hairline_surface_canvas": "Canvas",
+    "hairline_surface_card": "Card",
+    "hairline_surface_sunken": "Sunken"
   },
   "auth": {
     "errors": {

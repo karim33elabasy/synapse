@@ -131,13 +131,33 @@ class HairlineEnv {
       t.set(to, now, delay, reduced: reduced);
   bool tdone(HairlineTween t, double now) => t.done(now, reduced: reduced);
 
+  final List<HairlineBoard> _boards = <HairlineBoard>[];
+
   /// Registers a figure's tick; the scene is told to repaint after every tick.
   HairlineBoard register(HairlineTick tick) {
-    return loop.register((double dt, double now) {
+    final HairlineBoard b = loop.register((double dt, double now) {
       final bool moving = tick(dt, now);
       scene.changed();
       return keepFades ? (moving || scene.fading(now)) : moving;
     });
+    _boards.add(b);
+    return b;
+  }
+
+  /// Hides or shows the figure (a route that is not on top, a tab that is not selected): hidden
+  /// boards are skipped by the loop; showing wakes them.
+  void setVisible(bool visible) {
+    for (final HairlineBoard b in _boards) {
+      b.vis = visible;
+      if (visible) b.wake();
+    }
+  }
+
+  /// Wakes every board (the motion setting changed).
+  void wakeAll() {
+    for (final HairlineBoard b in _boards) {
+      b.wake();
+    }
   }
 
   /// Sets the caption (the original's `read.textContent`).

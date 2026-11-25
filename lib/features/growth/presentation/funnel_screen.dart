@@ -16,6 +16,7 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_table.dart';
+import 'package:synapse/core/widgets/hairline/hairline_figure.dart';
 import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/funnel_result.dart';
 import 'package:synapse/features/growth/presentation/manager/funnel_cubit.dart';
@@ -175,7 +176,11 @@ class FunnelScreen extends StatelessWidget {
       return Semantics(label: GrowthStrings.loading.tr(), child: const AppSkeleton(rows: 6));
     }
     if (r.count(FunnelStep.lead) == 0) {
-      return AppEmptyState(icon: AppIcons.info, title: GrowthStrings.funnelEmpty.tr());
+      return AppEmptyState(
+        icon: AppIcons.info,
+        figure: HairlineFigureKind.plot,
+        title: GrowthStrings.funnelEmpty.tr(),
+      );
     }
     final int? median = r.medianMinutesToBooking;
     return Column(

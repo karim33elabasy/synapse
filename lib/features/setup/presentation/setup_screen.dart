@@ -15,6 +15,7 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/hairline/hairline_figure.dart';
 import 'package:synapse/features/settings/presentation/manager/clinic_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 import 'package:synapse/features/setup/domain/clinic_kind.dart';
@@ -144,6 +145,11 @@ class _SetupScreenState extends State<SetupScreen> {
                   ? SetupStrings.reviewSubtitle.tr()
                   : SetupStrings.stepOfDuration.tr(args: <String>['${at + 1}', '${pages.length}']),
               help: SetupStrings.finishHint.tr(),
+              // The first step welcomes with the terrain, which plays by itself (FR-040); the
+              // other steps keep their room for the form.
+              hero: !review && at == 0
+                  ? const HairlineHero(kind: HairlineFigureKind.terrain, width: 180)
+                  : null,
               primaryAction: !review && s.dismissed
                   ? AppButton(
                       key: const ValueKey<String>('setup_remind'),

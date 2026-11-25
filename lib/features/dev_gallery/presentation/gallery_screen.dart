@@ -13,6 +13,7 @@ import 'package:synapse/features/dev_gallery/presentation/sections/frame_meter_s
 import 'package:synapse/features/dev_gallery/presentation/sections/glass_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/growth_component_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/growth_report_component_sections.dart';
+import 'package:synapse/features/dev_gallery/presentation/sections/hairline_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/input_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/surface_sections.dart';
 import 'package:synapse/features/dev_gallery/presentation/sections/test_tools_section.dart';
@@ -42,6 +43,7 @@ class GalleryScreen extends StatelessWidget {
           const CatalogWidgetSections(),
           const SurfaceSections(),
           const GlassSections(),
+          const HairlineSections(),
           const GrowthComponentSections(),
           const EngineComponentSections(),
           const AdCashComponentSections(),

@@ -42,4 +42,15 @@ void main() {
   test('comments are ignored', () {
     expect(checkSource('c.dart', "// Color(0xFF000000) is fine in a comment"), isEmpty);
   });
+
+  test('a Hairline figure is allowed only in the empty-moment files', () {
+    const String use =
+        "AppEmptyState(figure: HairlineFigureKind.hub, icon: i, title: t);\n"
+        "const HairlineHero(kind: HairlineFigureKind.terrain);";
+    expect(checkSource('lib/features/patients/presentation/patients_screen.dart', use), <String>[
+      'lib/features/patients/presentation/patients_screen.dart:1: Hairline figure outside the empty-moment files',
+      'lib/features/patients/presentation/patients_screen.dart:2: Hairline figure outside the empty-moment files',
+    ]);
+    expect(checkSource('lib/features/automation/presentation/flows/flows_list.dart', use), isEmpty);
+  });
 }

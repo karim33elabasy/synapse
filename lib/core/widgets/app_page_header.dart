@@ -14,6 +14,7 @@ class AppPageHeader extends StatelessWidget {
     this.primaryAction,
     this.leading,
     this.help,
+    this.hero,
     super.key,
   });
 
@@ -24,6 +25,10 @@ class AppPageHeader extends StatelessWidget {
 
   /// The explanation behind the info icon after the title: what this screen is for.
   final String? help;
+
+  /// A Hairline figure in a frame ([HairlineHero]) at the end side of the title, for the
+  /// onboarding screens (set-up, ready, practice run) only; never on a screen that shows data.
+  final Widget? hero;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +71,7 @@ class AppPageHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (hero != null) ...<Widget>[const SizedBox(width: AppSizes.s16), hero!],
           if (primaryAction != null) ...<Widget>[
             const SizedBox(width: AppSizes.s16),
             primaryAction!,

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/widgets/app_gradient_badge.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';

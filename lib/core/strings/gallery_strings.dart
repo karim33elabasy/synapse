@@ -98,4 +98,12 @@ abstract class GalleryStrings {
   static const String motionIntro = 'gallery.motion_intro';
   static const String motionPlay = 'gallery.motion_play';
   static const String motionCard = 'gallery.motion_card';
+  static const String hairline = 'gallery.hairline';
+  static const String hairlineIntro = 'gallery.hairline_intro';
+  static const String hairlineIntensity = 'gallery.hairline_intensity';
+  static const String hairlinePlay = 'gallery.hairline_play';
+  static const String hairlineSurfaces = 'gallery.hairline_surfaces';
+  static const String hairlineSurfaceCanvas = 'gallery.hairline_surface_canvas';
+  static const String hairlineSurfaceCard = 'gallery.hairline_surface_card';
+  static const String hairlineSurfaceSunken = 'gallery.hairline_surface_sunken';
 }

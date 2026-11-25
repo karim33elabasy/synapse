@@ -448,8 +448,8 @@ Screens never use raw `Scaffold`, `ElevatedButton`, `TextFormField`, `DataTable`
   (phone, clock, check) do not.
 - Every daily action shows icon and label together. Icon-only buttons are allowed for row actions
   and always have a tooltip.
-- Illustrations are simple line drawings in `textMuted` with one `signal` accent, used only in empty
-  states, onboarding and the practice run.
+- Icons are Lucide at weight 300 (20 px and up); the active rail icon gets a soft accent glow, nothing more.
+- Illustrations are **Hairline figures** (section 7.2), never ad-hoc line drawings.
 
 ### 7.1 The brand mark
 
@@ -462,6 +462,46 @@ The brand kit lives in `assets/images/brandkit/` (read its `README-Brand-Guideli
 Scale by height only. Never stretch, rotate, recolour, shadow or outline the mark, and never redraw it with icons or text.
 
 Platform icons come from the same kit: Windows `app_icon.ico`, macOS and iOS app icon sets, Android adaptive icon (foreground on #0B0F17, plus a monochrome layer for themed icons), web icons and favicon, Linux window icon, and the admin console favicon. The installed name is SYNAPSE everywhere; the Windows installer script is `windows/installer/synapse.iss`.
+
+### 7.2 Hairline figures (specs/020, US6)
+
+Isometric line figures that answer the pointer, for the quiet moments of the app. They are a Dart port of
+the `@lucasmarkes/hairline` 0.5.1 engine (`lib/core/widgets/hairline/`: geometry, springs, scene, one shared
+frame loop, painter, widget) with five figures:
+
+| Figure | Used for | How |
+| --- | --- | --- |
+| `terrain` | onboarding: the first set-up step, the ready step; section heroes | `HairlineHero` through `AppPageHeader(hero:)`, plays by itself |
+| `vault` | the lock screen's brand panel | plays by itself, plates are the rail colour, dark strokes in both themes |
+| `phone` | Inbox: WhatsApp not connected / first use | `AppEmptyState(figure:)`, rests and answers the pointer |
+| `hub` | Automation: no flows yet | `AppEmptyState(figure:)` |
+| `plot` | Reports and funnel: a period with no figures | `AppEmptyState(figure:)` |
+
+Rules:
+
+- **Where they live**: empty states whose emptiness is the whole story, the lock screen, onboarding and
+  section heroes. **Where they never appear**: any screen that shows data (Desk, Queue, Patients, Money, tables,
+  KPI areas), "no results" states (they keep their icon), dialogs and forms. A debug assertion stops a figure
+  inside an `AppTable`; the UI rules test lists the only files that may use one.
+- **Play or pointer only**: a figure animates by itself (`play: true`) only on the lock screen, in onboarding and in
+  section heroes. Everywhere else it rests and answers the pointer (hover, touch drag). The pointer takes over
+  from a playing figure and the figure resumes after it leaves.
+- **Reduce motion and effects**: with "Reduce motion" on, or the Off effects level, a figure keeps its rest pose,
+  never plays, and still answers the pointer without springs (it jumps). A figure under a route that is not on top
+  (`TickerMode` off) does not run. At rest no frame is requested at all.
+- **Colours and plate**: strokes are the four `hairline` tokens (`hi`, `edge`, `mid`, `lo`) at 0.8 px at any
+  size, round joins; a colour change fades over 260 ms. Every plate is filled with the **solid colour of the
+  surface beneath** (`plate:`, the card `surface` by default). A figure on glass or on a gradient is wrong:
+  give it a solid surface of its own (`HairlineHero` does). Figures are objects and are not mirrored in RTL.
+- **Words**: each figure has an accessible description (`common.hairline.<figure>`, Arabic and English) read as an
+  image; the figure draws no text.
+- **Licence**: Hairline, MIT, (c) Lucas Marques. Every ported file carries the credit in its header and the
+  licence text is on the app's licences page (`assets/licenses/hairline-LICENSE.txt`, `registerAppLicenses()`).
+- **Proof**: `tool/hairline/reference.mjs` (developer-only, needs Node and the npm package in a scratch folder)
+  loads the original under a tiny fake DOM and writes `test/fixtures/hairline/<figure>.json`;
+  `hairline_parity_test.dart` replays the same pointer script on the Dart figures and compares every mark and
+  every point within 0.05 view-box units (it matches to 0.0000). To add a figure, port its `mount` function the same
+  way, add it to the reference script and the enum, and run both.
 
 ## 8. Keyboard and focus
 

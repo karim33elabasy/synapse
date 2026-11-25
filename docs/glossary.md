@@ -6739,3 +6739,16 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `gallery.motion_intro` | دوس شغّل عشان تشوف المدد التلاتة على المنحنيين. لو تقليل الحركة شغّال، مفيش حاجة بتنزلق والكارت بيتلاشى بس. | Press Play to run the three durations on both curves. With Reduce motion on, nothing slides and a card only fades. |
 | `gallery.motion_play` | شغّل | Play |
 | `gallery.motion_card` | كارت بيدخل | A card enters |
+| `common.hairline.terrain` | حقل من الأعمدة بيطلع حوالين الماوس | A field of pillars that rises around the pointer |
+| `common.hairline.vault` | باب خزنة: لفّ القرص بالماوس والمزاليج بترجع لما توصل للرقم الصح | A vault door: turn the dial with the pointer and the bolts draw back on the right number |
+| `common.hairline.phone` | موبايل طبقات: الزجاج واللوحة والبطارية والغلاف بيتباعدوا مع حركة الماوس | A phone in layers: glass, board, battery and shell move apart with the pointer |
+| `common.hairline.hub` | مركز بتمان بلاطات على خطوط متقطعة: البلاطة اللي تحت الماوس بتعلى | A hub with eight tiles on dashed links: the tile under the pointer rises |
+| `common.hairline.plot` | رسم أعمدة لسه من غير بيانات: سبع ألسنة مسطحة بتعلى شوية لما الماوس يعدّي عليها | A bar chart with no data yet: seven flat tabs that lift a little when the pointer brushes them |
+| `gallery.hairline` | رسومات Hairline | Hairline figures |
+| `gallery.hairline_intro` | رسومات خطية للحظات الفاضية بس: الحالات الفاضية وشاشة القفل وأغلفة الأقسام والبداية. حرّك الماوس عليها. عمرها ما تبقى على شاشة فيها بيانات. | Line figures for empty moments only: empty states, the lock screen, section heroes and onboarding. Move the pointer over them. Never on a screen that shows data. |
+| `gallery.hairline_intensity` | الشدة | Intensity |
+| `gallery.hairline_play` | تتحرك لوحدها | Play by itself |
+| `gallery.hairline_surfaces` | لون اللوح زي السطح اللي تحته | The plate matches the surface beneath |
+| `gallery.hairline_surface_canvas` | خلفية الصفحة | Canvas |
+| `gallery.hairline_surface_card` | كارت | Card |
+| `gallery.hairline_surface_sunken` | سطح غاطس | Sunken |

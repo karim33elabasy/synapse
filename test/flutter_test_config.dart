@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:synapse/core/widgets/hairline/hairline_clock.dart';
 
 /// Golden pictures differ by a few pixels between Flutter versions (anti-aliasing). A change
 /// of up to 1% of the pixels is accepted; a real layout, colour or text change is far larger.
@@ -45,6 +46,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     }
     await loader.load();
   }
+  // Hairline figures stay at their rest pose in tests: no ticker, so goldens are deterministic and
+  // `pumpAndSettle` does not wait for a figure that plays. The figure tests switch it off.
+  HairlineClockScope.debugFreeze = true;
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
   await testMain();

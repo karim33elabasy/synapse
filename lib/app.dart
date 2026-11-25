@@ -22,6 +22,7 @@ import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/core/widgets/hairline/hairline_clock.dart';
 import 'package:synapse/features/sign_in/presentation/lock_layer.dart';
 
 /// Root widget: themes from the tokens, both languages, one router.
@@ -91,28 +92,31 @@ class _SynapseAppState extends State<SynapseApp> {
           data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: maxSystemTextScale)),
           // Effects level and reduce motion of this PC, read through `AppEffects.of(context)`.
           // One shared backdrop read for every blurred floating layer (`AppGlass`, specs/020 R4).
-          child: BackdropGroup(
-            child: EffectsScope(
-              // The whole interface, lock screen, dialogs and menus included, at this PC's display
-              // size (Settings › This PC).
-              child: AppZoomScope(
-                chosen: context.watch<DisplaySizeCubit>().state,
-                onChanged: context.read<DisplaySizeCubit>().setSize,
-                child: DensityScope(
-                  child: widget.lockEnabled
-                      ? LockLayer(
-                          navigatorContext: () =>
-                              _router.routerDelegate.navigatorKey.currentContext,
-                          backButtonDispatcher: _router.backButtonDispatcher,
-                          registration: getIt.isRegistered<RegistrationGate>()
-                              ? getIt<RegistrationGate>()
-                              : null,
-                          onPersonPicked: getIt.isRegistered<MemberLanguage>()
-                              ? (String id) => getIt<MemberLanguage>().follow(id)
-                              : null,
-                          child: child ?? const SizedBox.shrink(),
-                        )
-                      : (child ?? const SizedBox.shrink()),
+          // One shared ticker for the Hairline figures (it runs only while one moves).
+          child: HairlineClockScope(
+            child: BackdropGroup(
+              child: EffectsScope(
+                // The whole interface, lock screen, dialogs and menus included, at this PC's display
+                // size (Settings › This PC).
+                child: AppZoomScope(
+                  chosen: context.watch<DisplaySizeCubit>().state,
+                  onChanged: context.read<DisplaySizeCubit>().setSize,
+                  child: DensityScope(
+                    child: widget.lockEnabled
+                        ? LockLayer(
+                            navigatorContext: () =>
+                                _router.routerDelegate.navigatorKey.currentContext,
+                            backButtonDispatcher: _router.backButtonDispatcher,
+                            registration: getIt.isRegistered<RegistrationGate>()
+                                ? getIt<RegistrationGate>()
+                                : null,
+                            onPersonPicked: getIt.isRegistered<MemberLanguage>()
+                                ? (String id) => getIt<MemberLanguage>().follow(id)
+                                : null,
+                            child: child ?? const SizedBox.shrink(),
+                          )
+                        : (child ?? const SizedBox.shrink()),
+                  ),
                 ),
               ),
             ),
