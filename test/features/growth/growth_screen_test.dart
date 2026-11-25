@@ -246,6 +246,26 @@ void main() {
     }
   }
 
+  // Display sizes 80% and 125% are the same screen at 1366 / 0.8 and 1366 / 1.25 logical pixels
+  // (specs/020 T087): Arabic, both themes, nothing overflows.
+  for (final double width in <double>[1366 / 0.8, 1366 / 1.25]) {
+    for (final bool dark in <bool>[false, true]) {
+      testWidgets('Growth dashboard in Arabic at ${width.round()} wide, dark: $dark', (
+        WidgetTester tester,
+      ) async {
+        await pump(
+          tester,
+          money: true,
+          locale: const Locale('ar'),
+          dark: dark,
+          size: Size(width, 1000),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.byType(GrowthScreen), findsOneWidget);
+      });
+    }
+  }
+
   testWidgets(
     'the owner sees the card: October, since the start, the three parts and what was spent',
     (WidgetTester tester) async {

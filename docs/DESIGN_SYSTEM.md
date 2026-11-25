@@ -1,6 +1,6 @@
 # SYNAPSE Design System
 
-Nov 11, 2026 · v1.0
+Nov 25, 2026 · v2.0 (Obsidian Glass, specs/020; v1.0 was Nov 11, 2026)
 
 The single source for how SYNAPSE looks, moves and speaks. Every screen is built from the tokens and
 components here. If a screen needs something that is missing, the token or component is added here
@@ -8,8 +8,11 @@ first, then used. The constitution (Principle VI) makes this file binding.
 
 ## 1. Character
 
-SYNAPSE should feel like a precise medical instrument: calm, exact, quietly expensive. A receptionist
-looks at it for ten hours a day, so nothing shouts.
+SYNAPSE is a night cockpit, calm in the details: a precise medical instrument drawn on dark glass.
+Dark is the default (a PC that never chose opens dark) and light is its matching twin. A receptionist
+looks at it for ten hours a day, so nothing shouts: depth comes from a few glass layers over a quiet
+ambient canvas, data sits on solid surfaces, and the details (tabular numbers, a glowing active item,
+a halo on focus, one figure that follows the pointer in an empty moment) carry the premium feel.
 
 | Principle | What it means on screen |
 | --- | --- |
@@ -554,6 +557,21 @@ lib/core/widgets/        App* components
 lib/features/dev_gallery/  Every component in every state, switchable AR/EN and light/dark
 ```
 
+Added by Obsidian Glass (specs/020):
+
+```text
+lib/core/theme/app_gradients.dart       the only place gradients are built (primary, brand, thread)
+lib/core/theme/effects/                 AppEffects scope, FrameStats, EffectsGovernor (Full / Light / Off)
+lib/core/theme/window_chrome.dart       the Windows and Linux title bar follows the theme
+lib/core/widgets/app_glass.dart         the one door to blur, glass fill, glow and the top highlight
+lib/core/widgets/app_ambient_canvas.dart the two soft pools behind the shell
+lib/core/widgets/hairline/              the Hairline engine port and the five figures
+assets/fonts/                           Space Grotesk, Inter, Noto Kufi Arabic, JetBrains Mono (+ OFL texts)
+admin/tokens.css, admin/fonts/          the admin console's tokens (generated) and fonts
+tool/golden_review.dart [--all]         old beside new for every changed (or every) picture
+tool/gen_admin_tokens.dart              build/tokens.json -> admin/tokens.css
+```
+
 - The **component gallery** is a real screen in every build (the clinic PCs need its Speech test);
   its sample-data tools stay debug-only. A component is added to the gallery in
   the same task that creates it, so the design system can be seen running from slice 001.
@@ -576,11 +594,31 @@ lib/features/dev_gallery/  Every component in every state, switchable AR/EN and 
 - Icons are Lucide (see section 7).
 - The gallery (`/dev/gallery`) and its pictures (`test/goldens/images`) are the visual record.
 
+## 12.2 As built in slice 020 (Obsidian Glass)
+
+- Tokens: both palettes, glass, gradient, chart, temperature and Hairline colours in `AppColors`; radii
+  `rXs..rFull` (the v1.0 names `r6/r8/r12/r16` are deprecated aliases and unused); depth levels with a solid
+  set for data surfaces; motion `instant/quick/gentle` with the `sheet` overshoot only for sheets and dialogs.
+- Type: Space Grotesk for display and numerals, Inter for text, Noto Kufi Arabic for Arabic, JetBrains Mono for
+  codes; tabular LTR numerals; IBM Plex stays bundled as the one-constant fallback if Kufi is judged harder to read.
+- Effects: Automatic, Full, Light, Off in Settings > This PC; the governor steps down on slow frames; Reduce motion
+  follows the system and the PC choice. Glass is read only through `AppGlass`.
+- Shell and screens: ambient canvas, glass top bar and panes, rail with sheen and glowing active pill; Desk "Do
+  now" and the Growth "earned" card are the hero cards (one per screen).
+- Figures: terrain, vault, phone, hub, plot in empty states, the lock screen and onboarding heroes only.
+- Admin console: same tokens and fonts, dark default with a light toggle, Hairline figures in empty states.
+- Proof: token contrast test (every pair AA), typography test, effects governor and cubit tests, Hairline parity
+  test, UI rules, and goldens (light and dark, Arabic and English; glass at Full, Light and Off; figures at rest;
+  Growth and lock at 1100/1024/800).
+- Owner steps still open: frame meter on the reference PC (baseline and final), the hallway test, the eye-comfort
+  shift and the Kufi readability question, and the Windows/Linux title-bar run (specs/020 tasks T013, T051, T088, T089).
+
 ## 13. Screen checklist ("is it premium?")
 
 A screen is not done until every line is true:
 
 - [ ] Built only from `App*` components and tokens; passes the lint check.
+- [ ] Glass only through `AppGlass`; data surfaces (tables, forms, lists) are solid; at most one hero card per screen; the neon budget of three is not exceeded.
 - [ ] One primary action; it is visible at 1366 × 768 without scrolling.
 - [ ] Looks right in Arabic and English, light and dark, at 1366, 1024 and 800 wide.
 - [ ] All five data states exist and were looked at.
@@ -592,6 +630,8 @@ A screen is not done until every line is true:
 - [ ] Sensitive actions ask for a reason; destructive ones repeat the object name.
 
 ## Sections that stand apart (reception feedback, Nov 2026)
+
+> Values in this section are from v1.0; the current colours and depth are in sections 2, 2.2a and 4. The idea (sections stand apart, named zones, a header on every block) stands.
 
 Reception said the PC screens "run into each other". From now on:
 

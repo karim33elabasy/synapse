@@ -14,6 +14,8 @@ void main() {
   const List<({String tag, Size size})> sizes = <({String tag, Size size})>[
     (tag: '1024', size: Size(1024, 768)),
     (tag: '800', size: Size(800, 600)),
+    (tag: '1707', size: Size(1707, 900)),
+    (tag: '1093', size: Size(1093, 800)),
   ];
   for (final ({String tag, Size size}) s in sizes) {
     for (final ({String name, Locale locale, bool dark}) combo in fourCombos) {
@@ -54,6 +56,10 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
         expect(tester.takeException(), isNull);
+        // 80% and 125% display sizes are only checked for overflow, not pictured.
+        if (s.tag == '1707' || s.tag == '1093') {
+          return;
+        }
         await expectLater(
           find.byType(MaterialApp),
           matchesGoldenFile('images/lock_screen_${s.tag}_${combo.name}.png'),

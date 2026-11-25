@@ -169,3 +169,15 @@ One line each: the idea, where it came from, and the slice or release it might j
 - Causal measures (holdout groups) instead of "earned you" attribution rules.
 - A phone push for the weekly report and alerts (today an in-app notice only).
 
+
+## From slice 020 (Obsidian Glass)
+
+- More Hairline figures (relay, settle, drawer, stack, rail...) for other empty moments and section covers.
+- A pre-blurred snapshot fallback for overlays, if Full fails on more PCs than the governor's step-down covers.
+- Chip glow as an opt-in for non-data screens (data chips stay flat; budget of three neon items).
+- A dedicated print theme review: printed documents keep the v1.0 look (section 11) and were not re-checked against
+  the new type.
+- Hairline goldens redraw with sub-tolerance pixel noise on every `--update-goldens`; pin the stroke antialiasing or
+  mask the figure region so a regeneration is a no-op.
+- The admin console's Hairline figures need http(s) hosting (ES modules do not load from `file://`); a classic-script
+  build of the package would also work from a double-clicked copy.
