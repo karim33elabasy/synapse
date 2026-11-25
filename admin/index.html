@@ -208,6 +208,14 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
         </table></div>
       </div>
       <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Growth</strong><button class="btn" id="growthCardRefresh">Refresh</button></div>
+        <p class="hint" style="margin:0 0 10px">Every clinic's Growth reports (specs/019): "Synapse earned you" this month (whole clinic, still counting while payments can still come in), the alerts open now by kind, the last weekly report and the last daily run. Click a clinic for its Growth tab.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Clinic</th><th class="num">Earned you, this month</th><th>Open alerts</th><th class="hide-sm">Last weekly report</th><th class="hide-sm">Last daily run</th></tr></thead>
+          <tbody id="growthCardRows"></tbody>
+        </table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
         <div class="row"><strong class="grow">Renewal contact shown in the apps</strong><button class="btn" id="editContact">Edit</button></div>
         <p class="sub" style="margin:6px 0 0">Phone, WhatsApp and payment methods clinics see when they renew.</p>
       </div>
@@ -401,6 +409,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
       <button data-tab="activity">Clinic activity</button>
       <button data-tab="whatsapp">WhatsApp</button>
       <button data-tab="ads">Ads</button>
+      <button data-tab="growth">Growth</button>
       <button data-tab="admin">Admin log</button>
       <button data-tab="danger" style="color:var(--danger)">Delete</button>
     </div>
@@ -621,6 +630,7 @@ async function loadOverview() {
     $('ending').querySelectorAll('tr[data-id]').forEach((r) => r.addEventListener('click', () => openClinic(r.dataset.id)));
   } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
   loadAdsCard();
+  loadGrowthCard();
 }
 
 // -------------------------------------------------------------------------------------- clinics
@@ -798,6 +808,8 @@ function renderPanel() {
     loadWhatsapp(body, c);
   } else if (tab === 'ads') {
     loadAds(body, c);
+  } else if (tab === 'growth') {
+    loadGrowth(body, c);
   } else if (tab === 'activity') {
     body.innerHTML = `<table><thead><tr><th>When</th><th>Action</th><th>By</th><th class="hide-sm">Reason</th></tr></thead><tbody>${
       d.activity.map((a) => `<tr style="cursor:default"><td>${fmtWhen(a.at)}</td><td>${esc(a.action)} <span class="muted">${esc(a.entity)}</span></td><td>${esc(a.by || '—')}</td><td class="hide-sm">${esc(a.reason || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nothing yet.</td></tr>'}</tbody></table>`;
@@ -1513,6 +1525,100 @@ function drawAds(body, c, st) {
   body.querySelectorAll('[data-rate]').forEach((b) => b.addEventListener('click', () => {
     const [m, from] = b.dataset.rate.split('|');
     rateDialog(rates.find((x) => x.month === m && x.from_currency === from));
+  }));
+}
+
+// ------------------------------------------------------------------- growth (specs/019 US8, T042)
+// The Growth card on Overview and the clinic › Growth tab, through platform-admin growth_status / growth_set /
+// growth_prepare (M10). Clinic staff see none of this; every change is audited with old and new.
+
+const GROWTH_ALERT = { ad_no_result: 'Ad with no result', late_messages: 'Late replies', noshow_rising: 'No-shows rising',
+  tracking: 'Tracking', wa_quality: 'WhatsApp quality', weekly_ready: 'Weekly report ready' };
+const WEEK_DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const growthAlertsText = (o) => { const k = Object.keys(o || {}); return k.length ? k.map((x) => `${GROWTH_ALERT[x] || x} ${o[x]}`).join(' · ') : 'none'; };
+const earnedText = (e, ccy) => !e ? '—' : `${minor(e.amount_minor, ccy)}${e.still_counting ? ' (still counting)' : ''}`;
+
+async function loadGrowthCard() {
+  const rows = $('growthCardRows');
+  rows.innerHTML = '<tr><td colspan="5" class="muted">Loading…</td></tr>';
+  try {
+    const { clinics: list } = await action({ action: 'growth_status' });
+    rows.innerHTML = (list || []).length ? list.map((c) => `<tr data-growth="${esc(c.org_id)}">
+      <td>${esc(c.name)}${c.growth_on ? '' : ' <span class="chip off">off</span>'}</td>
+      <td class="num">${esc(earnedText(c.earned_month, c.currency))}</td>
+      <td>${esc(growthAlertsText(c.open_alerts))}</td>
+      <td class="hide-sm">${c.last_weekly ? `${esc(fmtDate(c.last_weekly.week_start))} <span class="muted">${esc(c.last_weekly.state)}</span>` : '—'}</td>
+      <td class="hide-sm">${c.last_daily_at ? esc(fmtWhen(c.last_daily_at)) : 'not yet'}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="muted">No clinic has Growth settings yet.</td></tr>';
+    rows.querySelectorAll('tr[data-growth]').forEach((r) => r.addEventListener('click', async () => { await openClinic(r.dataset.growth); if (current) { tab = 'growth'; renderPanel(); } }));
+  } catch (e) { rows.innerHTML = `<tr><td colspan="5" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`; }
+}
+$('growthCardRefresh').addEventListener('click', loadGrowthCard);
+
+function loadGrowth(body, c) {
+  body.innerHTML = '<div class="empty">Loading…</div>';
+  action({ action: 'growth_status', org_id: c.id }).then((r) => {
+    if (tab !== 'growth' || !current || current.clinic.id !== c.id) return;
+    drawGrowth(body, c, r.growth || {});
+  }).catch((e) => { body.innerHTML = `<div class="empty">${esc(ERRORS[e.message] || ERRORS.server_error)}</div>`; });
+}
+
+function drawGrowth(body, c, g) {
+  const s = g.settings || {}, ccy = g.currency, reload = () => { if (tab === 'growth' && current && current.clinic.id === c.id) loadGrowth(body, c); };
+  const thr = (g.thresholds || []).map((t) => `<tr style="cursor:default"><td class="mono">${esc(t.key)}</td><td class="num">${esc(t.default)}</td>
+      <td class="num">${t.clinic == null ? '<span class="muted">default</span>' : `<b>${esc(t.clinic)}</b>`}</td>
+      <td class="num"><button class="btn ghost" data-thr="${esc(t.key)}">Change</button>${t.clinic == null ? '' : ` <button class="btn ghost" data-thrreset="${esc(t.key)}">Reset</button>`}</td></tr>`).join('');
+  const months = (g.months || []).map((m) => `<tr style="cursor:default"><td>${esc(String(m.month).slice(0, 7))}</td><td>${esc(m.kind)}</td><td>${esc(m.part)}</td>
+      <td class="num">${m.amount_minor == null ? '—' : esc(minor(m.amount_minor, ccy))}</td><td class="num">${esc(m.people ?? '—')}</td>
+      <td class="hide-sm">${m.still_counting ? 'still counting' : ''}</td></tr>`).join('');
+  const alerts = (g.alerts || []).map((a) => `<tr style="cursor:default"><td>${esc(GROWTH_ALERT[a.kind] || a.kind)}</td><td>${esc(a.audience)}</td>
+      <td>${esc(a.subject_label || a.subject_key || '')}${a.reason ? ` <span class="muted">${esc(a.reason)}</span>` : ''}</td>
+      <td>${esc(fmtDate(a.opened_day))}</td><td>${a.closed_at ? `closed ${esc(fmtWhen(a.closed_at))}` : '<span class="chip grace">open</span>'}${a.hidden_until ? ' <span class="muted">hidden</span>' : ''}</td></tr>`).join('');
+  const weeks = (g.weekly || []).map((w) => `<tr style="cursor:default"><td>${esc(fmtDate(w.week_start))} – ${esc(fmtDate(w.week_end))}</td><td>${esc(w.state)}</td>
+      <td class="num">${w.earned_minor == null ? '—' : esc(minor(w.earned_minor, ccy))}</td><td class="num">${esc(w.late_entries ?? 0)}</td>
+      <td class="hide-sm">${esc(fmtWhen(w.prepared_at))}</td></tr>`).join('');
+  body.innerHTML = `<div class="wa">
+    <div class="row" style="margin-bottom:10px"><span class="grow">${g.growth_on ? '<span class="chip active">on</span>' : '<span class="chip off">switched off</span>'}</span>
+      <button type="button" class="btn" id="growthPrepare">Prepare now</button></div>
+    <div class="kv">${[['Earned you, this month', earnedText(g.earned_month, ccy)],
+      ['Start date', s.start_date ? fmtDate(s.start_date) : 'not set'], ['Start set by', s.start_set_by ? `${s.start_set_by} · ${fmtWhen(s.start_set_at)}` : '—'],
+      ['Week starts on', WEEK_DAYS[s.week_start] || '—'], ['Last daily run', s.last_daily_at ? fmtWhen(s.last_daily_at) : 'not yet'],
+      ['Months prepared', s.months_prepared_at ? fmtWhen(s.months_prepared_at) : 'not yet']].map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b style="font-size:15px">${esc(v)}</b></div>`).join('')}</div>
+    <div class="row" style="margin:12px 0"><button type="button" class="btn" id="growthStart">Change start date…</button><button type="button" class="btn" id="growthWeek">Change week start…</button></div>
+    <h3>Thresholds</h3><p class="hint">The platform default, this clinic's value, and Reset back to the default. Whole numbers; percentages 0–100.</p>
+    <div style="overflow:auto"><table><thead><tr><th>Key</th><th class="num">Default</th><th class="num">This clinic</th><th></th></tr></thead><tbody>${thr}</tbody></table></div>
+    <h3>Prepared months</h3><div style="overflow:auto"><table><thead><tr><th>Month</th><th>Kind</th><th>Part</th><th class="num">Amount</th><th class="num">People</th><th class="hide-sm"></th></tr></thead>
+      <tbody>${months || '<tr><td colspan="6" class="empty">No month prepared yet.</td></tr>'}</tbody></table></div>
+    <h3>Alerts, last 30 days</h3><div style="overflow:auto"><table><thead><tr><th>Alert</th><th>For</th><th>About</th><th>Opened</th><th>State</th></tr></thead>
+      <tbody>${alerts || '<tr><td colspan="5" class="empty">No alert in the last 30 days.</td></tr>'}</tbody></table></div>
+    <h3>Weekly reports</h3><div style="overflow:auto"><table><thead><tr><th>Week</th><th>State</th><th class="num">Earned you</th><th class="num">Late entries</th><th class="hide-sm">Prepared</th></tr></thead>
+      <tbody>${weeks || '<tr><td colspan="5" class="empty">No weekly report yet.</td></tr>'}</tbody></table></div></div>`;
+  const set = async (changes) => { await action({ action: 'growth_set', org_id: c.id, changes }); toast('Saved.'); reload(); };
+  $('growthPrepare').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try { await action({ action: 'growth_prepare', org_id: c.id }); toast('Prepared.'); reload(); }
+    catch (x) { toast(ERRORS[x.message] || ERRORS.server_error); e.target.disabled = false; }
+  });
+  $('growthStart').addEventListener('click', () => dialog('Change the start date', '"Since you started with Synapse" counts from this day. The months are prepared again on the next daily run.',
+    `<label>Start date<input name="start" type="date" value="${esc(s.start_date || '')}"></label><label>Reason (required)<input name="reason" maxlength="300" required></label>`,
+    'Save', async (f) => {
+      if (!val(f, 'reason')) throw new Error('A reason is required.');
+      await set({ start_date: val(f, 'start') || null, reason: val(f, 'reason') });
+    }));
+  $('growthWeek').addEventListener('click', () => dialog('Change the week start', 'The weekly report covers seven days from this day.',
+    `<label>Week starts on<select name="week">${WEEK_DAYS.slice(1).map((d, i) => `<option value="${i + 1}" ${s.week_start === i + 1 ? 'selected' : ''}>${d}</option>`).join('')}</select></label>`,
+    'Save', async (f) => set({ week_start: Number(val(f, 'week')) })));
+  body.querySelectorAll('[data-thr]').forEach((b) => b.addEventListener('click', () => {
+    const t = (g.thresholds || []).find((x) => x.key === b.dataset.thr);
+    dialog(`Change ${t.key}`, `Default ${t.default}.`, `<label>This clinic's value<input name="v" type="number" min="0" step="1" value="${esc(t.effective)}"></label>`,
+      'Save', async (f) => {
+        const v = Number(val(f, 'v'));
+        if (!Number.isInteger(v) || v < 0) throw new Error('Enter a whole number, 0 or more.');
+        await set({ thresholds: { [t.key]: v } });
+      });
+  }));
+  body.querySelectorAll('[data-thrreset]').forEach((b) => b.addEventListener('click', async () => {
+    try { await set({ thresholds: { [b.dataset.thrreset]: null } }); } catch (x) { toast(ERRORS[x.message] || ERRORS.server_error); }
   }));
 }
 

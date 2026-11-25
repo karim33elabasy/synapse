@@ -13,6 +13,9 @@
 // connected WhatsApp number through _shared/wa_health.ts, saved by wa_health_save.
 // AI call log (owner's decision 2026-11-25, specs/017 decision 13, migration 20270110100000_ai_log): ai_calls_list,
 // ai_call_get, ai_review_set, ai_agreement; they run as the caller and the database checks the platform admin.
+// Growth reports console (specs/019 US8, M10 20270105100900_growth_console): growth_status (list, or one clinic with
+// org_id), growth_set (start date with a reason, week start, thresholds), growth_prepare (the clinic's daily work
+// now); they run as the caller and the database checks the platform admin and writes platform_audit.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { readHealth } from "../_shared/wa_health.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
@@ -196,6 +199,18 @@ Deno.serve(async (req: Request) => {
         }, "agreement");
       case "engine_status":
         return await rpc(caller, "platform_engine_status", {}, "status");
+      // specs/019 US8: the Growth card and clinic › Growth tab (M10). Each function checks the platform admin itself.
+      case "growth_status":
+        if (body.org_id !== undefined && body.org_id !== null && !isUuid(body.org_id)) return fail(400, "invalid_input");
+        return isUuid(body.org_id)
+          ? await rpc(caller, "platform_growth_clinic", { p_org: body.org_id }, "growth")
+          : await rpc(caller, "platform_growth_list", {}, "clinics");
+      case "growth_set":
+        if (!isUuid(body.org_id) || !body.changes || typeof body.changes !== "object") return fail(400, "invalid_input");
+        return await rpc(caller, "platform_growth_set", { p_org: body.org_id, p_changes: body.changes }, "result");
+      case "growth_prepare":
+        if (!isUuid(body.org_id)) return fail(400, "invalid_input");
+        return await rpc(caller, "platform_growth_prepare", { p_org: body.org_id }, "result");
       case "spend_list":
         return await rpc(caller, "platform_spend_list", {}, "clinics");
       case "spend_set_cap":
@@ -526,7 +541,7 @@ async function rpc(caller: Admin, fn: string, args: Record<string, unknown>, key
   const { data, error } = await caller.rpc(fn, args);
   if (error) {
     const code = /^[a-z_]+/.exec(error.message ?? "")?.[0] ?? "server_error";
-    const known = ["not_allowed", "not_found", "invalid_value", "key_taken"];
+    const known = ["not_allowed", "not_found", "invalid_value", "invalid_input", "key_taken"];
     return fail(code === "not_allowed" ? 403 : code === "not_found" ? 404 : 400,
       known.includes(code) ? code : "server_error");
   }
