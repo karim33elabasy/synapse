@@ -692,6 +692,7 @@ results so everything rolls back.
 | 2026-11-23 | 016 | Growth engine part 1: migrations `20261215100000` to `…100710`, Edge Functions `wa-webhook`, `wa-send`, `team-enter` and `platform-admin` (growth actions), cron jobs `growth-nightly` and `growth-tick`, WhatsApp keys in Vault, the `inbox` sync stream. Details in "Slice 016" at the end of this file |
 | 2026-11-25 | 018 | Ad spend and the ad-to-cash report, Phase 2 foundation: M1 `20261230100000_ads_tables` written and dry-run on dev (rolled back), not applied; `ads` sync stream and `ad_settings` / `ad_accounts` in `clinic`; pgTAP `018_ads` group 4 written (not run). Details in "Slice 018" at the end of this file |
 | 2026-11-25 | 018 | Outcomes to Meta (US4): M6 `20261230100500_ads_outcomes` and M7 `20261230100600_ads_send_wake` written and dry-run on dev (rolled back), not applied; `meta-ads` send entry (not deployed); pgTAP `018_ads` group 3 written (not run). Details in "Slice 018" › US4 |
+| 2026-11-25 | 018 | Watching (US5): M8 `20261230100700_ads_checks` (nightly alerts, one per kind per clinic per day) and M9 `20261230100800_ads_console` (console read functions) written, not applied; dry run not completed (confirmation unanswered); `meta-ads` status / outcomes switched to them (not deployed); console Ads card and clinic alerts; pgTAP `018_ads` group 5 (not run). Details in "Slice 018" › US5 |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2146,3 +2147,72 @@ Platform › Ads events (the four names, "Not sent" allowed; paid only `Purchase
 **Owner steps:** apply M6 `20261230100500` and M7 `20261230100600` after M1–M5; run `018_ads.test.sql` through
 `tool/pgtap_wrap.py` (79 checks); deploy `meta-ads` (verify_jwt off); walk quickstart Q14–Q18 on the sample clinic;
 for Q21 (T036) set test mode with the test event code (B4) and check Events Manager › Test events.
+
+#### US5: the Synapse team watches connections and tracking, with alerts (T037–T039)
+
+**Migrations** (written 2026-11-25; **not applied** — after M1–M7):
+
+- `20261230100700_ads_checks.sql` (M8):
+  - Unique partial index `platform_audit_ads_alert_day (org_id, action, detail ->> 'day')` for the seven alert kinds
+    when `detail` carries `day`, and `platform_audit (org_id, action, at desc)`. `_ads_alert(org, action, detail)`
+    writes one alert for the clinic's UTC day (adds `day`), unless a row of that kind was already written today (also
+    M2's and M6's rows, which have no day key); a unique violation is a no-op. The same rule as 017's `spend_80` /
+    `spend_100` (one a day), as a key instead of a column.
+  - `ads_nightly_checks()` (service role; from `growth_nightly`), per clinic in `live` or `sample` mode, each clinic in
+    its own `begin … exception` (`_ads_error`):
+    - `ads_token_expiring` — live, connected, `token_expires_at` within 14 days (`expires_at`, `days_left`); an ended
+      token → `ads_mark_broken(org, 'token_expired')` (M2 writes `ads_token_broken`);
+    - `ads_token_broken` — every night while the connection stays broken (`reason`, `reminder: true`);
+    - `ads_pull_failed` — only where pulls are meant to run (connected, switch `ads` on, licence can write): an account
+      with failed / throttled runs in the last 26 hours and no run `done` in that time; per account `tries`, `nights`
+      (24-hour stretches in a row with a failure and no success), last `error_code`, `pulled_through`;
+    - `ads_spend_stale` — same conditions, an account 2+ of its days behind (`pulled_through < yesterday − 1`, or
+      nothing stored 36 hours after connecting) with no failing pull to explain it; a sample account's "yesterday" stops
+      at 31 October, so a sample is never stale;
+    - `ads_no_result` — an ad with spend on each of the account's last 3 stored days (up to `pulled_through`) and no
+      new person whose first touch is that ad in those days (account zone); up to 20 ads with name and spend;
+    - `ads_tracking_broken` — the clinic's latest stored spend day with spend, and fewer than half of that day's new
+      WhatsApp people (clinic zone; `_ads_tracking`: first touch with an ad id vs. a first message without one, the
+      buckets of `ads_report`) came with an ad id (`with_ad`, `whatsapp_new`, `rate_pct`);
+    - `ads_outcomes_refused` — outcomes refused with `answered_at` yesterday (UTC), counts per reason (top 5).
+  - `growth_nightly` anchor patch (marker `(ads) checks`, before M4's `(ads) pull` block, own `begin … exception`), so
+    the checks read last night's pulls before tonight's starts. The cron runs at 01:15 UTC.
+  - Helpers `_ads_account_yday(tz, is_sample)`, `_ads_tracking(org, from, to)` (new people per bucket, new and
+    returning together), revoked from every client role.
+- `20261230100800_ads_console.sql` (M9): `platform_ads_list()`, `platform_ads_clinic(org)`,
+  `platform_ads_outcomes(org, state, limit)` — `_platform_need(null, false)` (platform admins and the service role;
+  a clinic owner gets `not_allowed`), granted to `authenticated` and `service_role`. Per clinic: mode, state and
+  reason, last pull, spend yesterday and this month **per ad account currency** (the account's own days), tracking of
+  the last 30 days, outcomes of the last 7 days per state, `match_quality` (null: Meta's dataset quality is not read
+  yet, backlog), alerts (48 hours in the list, 14 days on the clinic). `platform_ads_clinic` = `ads_status` (settings,
+  accounts, pulls, rates, Pull now left) plus those figures. `platform_ads_outcomes`: this week per state, outcome and
+  reason, the top 5 refusal reasons, and `items` of one state (refused by default) with hashed fields only (`ph` as
+  SHA-256, `has_click_id` instead of the click id). M6's `ads_outcomes_summary` stays but the console no longer calls it.
+- **Drops and deletes:** none (no drop, delete or truncate in either file or in the function bodies).
+- **Dry run on dev (2026-11-25): not completed.** The trimmed transaction (the parts of M1–M7 that M8/M9 need: M1's
+  tables, seed and `create_clinic` patch; M2's `ads_mark_broken` and helpers; M3's `ads_status`; M4's
+  `growth_nightly` patch; M6's `_ads_error` and `_ads_event`; then M8, M9 and a functional check of each alert on three
+  throwaway clinics, ended by a forced raise) waited for the SQL tool's confirmation question, which got no answer
+  within the time limit; it was not retried. Nothing reached dev. The same checks are pgTAP group 5.
+- **Tests:** `018_ads.test.sql` group 5 (18 checks, 5.1–5.18; plan 97) on clinics C and D: the unique key, the patch
+  order, one alert of each kind after two runs, a second run writes nothing, an ended token breaks the connection,
+  details (days left, nights and tries, days behind, the silent ad only, 1 of 3 with an ad id, yesterday's refusals per
+  reason), a duplicate day row refused (23505), the checks server only, the console's clinic and outcomes (hashed
+  fields, no click id), the list, and a clinic owner refused. Not run yet.
+
+**Edge Function** `meta-ads` (not deployed): console `status` without `org_id` → `platform_ads_list` (`clinics`);
+with `org_id` → `platform_ads_clinic` (`status`); `outcomes` → `platform_ads_outcomes` (`state` optional, default
+`refused`).
+
+**Console** (`admin/index.html`): Overview › **Ads** card (every clinic with an ad account: state, sample / test
+marks, last pull, spend yesterday and this month in the account's currency, tracking, outcomes of 7 days, alerts with
+their time and the details as a tooltip; a row opens the clinic on its Ads tab); clinic › Ads gains spend yesterday /
+this month, tracking (30 days), Meta match quality ("not reported") and **Alerts, last 14 days** with each alert in
+words; Outcomes shows the top refusal reasons. Nothing on clinic staff screens.
+
+**Owner steps:** apply M8 `20261230100700` and M9 `20261230100800` after M1–M7 (dry run first: the confirmation
+question must be answered); run `018_ads.test.sql` through `tool/pgtap_wrap.py` (97 checks); redeploy `meta-ads`;
+walk quickstart Q19 (variant `broken_token`, Pull now → broken and `ads_token_broken`; the next night a reminder) and
+Q20 (the sample's ads with spend on 29–31 October and no new person then, A8 among them → `ads_no_result` the next morning; the sample seed has no
+day where most new people lack an ad id inside the checked day, so for `ads_tracking_broken` add two direct messages
+on 31 October to the throwaway clinic, or run `ads_nightly_checks()` by hand after the seed).

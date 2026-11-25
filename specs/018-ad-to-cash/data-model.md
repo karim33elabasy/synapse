@@ -14,7 +14,7 @@ computed (plan §16): the report is a query ([research.md](research.md) R22).
 | `roles` | Permission `reports.money_ads` (group `reports`): the `owner` template and, by backfill, every `owner` and `synapse_team` role. Refused in any other role by `_check_role_input` (R25) |
 | `contacts` | none (016's `first_touch_id` decides credit). New local index on devices `contacts (first_touch_id)` |
 | `ad_touches` | none on the server. Also synced in the new `ads` stream (R26). Local index `ad_touches (ad_id)` |
-| `platform_audit` | new actions: `ads_connected`, `ads_disconnected`, `ads_mode_changed`, `ads_rate_set`, `ads_test_mode`, `ads_pull_now`, `ads_token_broken`, `ads_token_expiring`, `ads_pull_failed`, `ads_no_result`, `ads_tracking_broken`, `ads_outcomes_refused`, `ads_event_map_set` (read the live check first, as 017) |
+| `platform_audit` | new actions: `ads_connected`, `ads_disconnected`, `ads_mode_changed`, `ads_rate_set`, `ads_test_mode`, `ads_pull_now`, `ads_token_broken`, `ads_token_expiring`, `ads_pull_failed`, `ads_no_result`, `ads_tracking_broken`, `ads_outcomes_refused`, `ads_spend_stale` (US5), `ads_event_map_set` (read the live check first, as 017). The nightly alerts carry `detail.day`; unique `(org_id, action, detail ->> 'day')` for the alert kinds (M8) |
 | `audit_log` | new action `ads_send_outcomes_set` (entity `ad_settings`): the owner's switch, with who and when |
 | `platform_settings` | key `ads_event_map` (R12), default `{"qualified":"LeadSubmitted","booked":"QualifiedLead","arrived":null,"paid":"Purchase"}` |
 | `app_config.switches` | new switch name `ads` (016's remote switch): off stops pulls and sends for every clinic or one |
