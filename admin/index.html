@@ -189,6 +189,14 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
         <div id="ending"></div>
       </div>
       <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Ads</strong><button class="btn" id="adsCardRefresh">Refresh</button></div>
+        <p class="hint" style="margin:0 0 10px">Every clinic with an ad account (specs/018). Spend is in each ad account's own currency, on its own days; tracking is the share of the last 30 days' new people who came with an ad id. Alerts come from the night's checks and stay here 48 hours (also in Admin activity); clinic staff never see them. Click a clinic for its Ads tab.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Clinic</th><th>State</th><th class="hide-sm">Last pull</th><th class="num">Spend yesterday</th><th class="num">This month</th><th class="num">Tracking</th><th class="hide-sm">Outcomes, 7 days</th><th>Alerts</th></tr></thead>
+          <tbody id="adsCardRows"></tbody>
+        </table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
         <div class="row"><strong class="grow">Renewal contact shown in the apps</strong><button class="btn" id="editContact">Edit</button></div>
         <p class="sub" style="margin:6px 0 0">Phone, WhatsApp and payment methods clinics see when they renew.</p>
       </div>
@@ -559,6 +567,7 @@ async function loadOverview() {
       : '<div class="empty">No licence needs attention.</div>';
     $('ending').querySelectorAll('tr[data-id]').forEach((r) => r.addEventListener('click', () => openClinic(r.dataset.id)));
   } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+  loadAdsCard();
 }
 
 // -------------------------------------------------------------------------------------- clinics
@@ -1197,6 +1206,57 @@ const ADS_REASON = {
 const ADS_VARIANTS = [['base', 'Base (October 2026)'], ['day8_corrected', 'Day 8 corrected by Meta'], ['broken_token', 'Broken token'], ['throttled', 'Meta busy (throttled)']];
 const RUN_STATE = { done: 'active', running: 'grace', throttled: 'grace', failed: 'expired' };
 
+// The night's alerts (specs/018 US5, M8): words and a tone for each kind; the details in words.
+const ADS_ALERT = {
+  ads_token_expiring: ['Token ends soon', 'grace'], ads_token_broken: ['Connection broken', 'expired'],
+  ads_pull_failed: ['Pulls failing', 'expired'], ads_spend_stale: ['Spend not updated', 'grace'],
+  ads_no_result: ['Ad with no result', 'grace'], ads_tracking_broken: ['Tracking may be broken', 'expired'],
+  ads_outcomes_refused: ['Outcomes refused', 'expired'],
+};
+function adsAlertText(a) {
+  const d = a.detail || {};
+  switch (a.action) {
+    case 'ads_token_expiring': return `The token ends ${fmtDate(d.expires_at)} (${d.days_left} day${d.days_left === 1 ? '' : 's'}). Make a new one and use Reconnect.`;
+    case 'ads_token_broken': return `${ADS_REASON[d.reason] ? ADS_REASON[d.reason].replace(/^./, (x) => x.toUpperCase()) : 'The connection is broken'}. Pulls and outcomes wait until Reconnect.${d.reminder ? ' (reminder)' : ''}`;
+    case 'ads_pull_failed': return (d.accounts || []).map((x) => `act_${x.meta_account_id}: ${x.nights} night${x.nights === 1 ? '' : 's'} in a row, ${x.tries} tr${x.tries === 1 ? 'y' : 'ies'}, last code ${x.error_code || '—'}`).join('; ');
+    case 'ads_spend_stale': return (d.accounts || []).map((x) => `act_${x.meta_account_id}: ${x.pulled_through ? `stored through ${fmtDate(x.pulled_through)} (${x.days_behind} days behind)` : 'nothing stored yet'}, no failing pull`).join('; ');
+    case 'ads_no_result': return `${d.count} ad${d.count === 1 ? '' : 's'} spent on each of the last ${d.days || 3} days with no new person: ${(d.ads || []).slice(0, 5).map((x) => `${x.name || x.ad_meta_id} (${minor(x.spend_minor, x.currency)})`).join(', ')}${d.count > 5 ? '…' : ''}`;
+    case 'ads_tracking_broken': return `${fmtDate(d.clinic_day)}: ${d.with_ad} of ${d.whatsapp_new} new WhatsApp people came with an ad id (${d.rate_pct}%) while ads were spending.`;
+    case 'ads_outcomes_refused': return d.refused != null ? `${d.refused} refused ${d.on ? 'on ' + fmtDate(d.on) : ''}: ${(d.reasons || []).map((r) => `${outcomeReason(r.reason)} × ${r.count}`).join(', ')}` : `Meta refused ${d.event_name || 'an outcome'}: ${outcomeReason(d.reason)}${d.restricted ? ' (blocked for this dataset)' : ''}`;
+    default: return '';
+  }
+}
+const adsAlertChip = (a) => { const [l, t] = ADS_ALERT[a.action] || [a.action, '']; return `<span class="chip ${t}">${esc(l)}</span>`; };
+// Minor units in a currency, as "1,234.50 EGP".
+function minor(m, ccy) {
+  if (m == null) return '—';
+  const e = CUR_EXP[ccy] ?? 2;
+  return `${(Number(m) / 10 ** e).toLocaleString(undefined, { minimumFractionDigits: e, maximumFractionDigits: e })} ${ccy || ''}`.trim();
+}
+const trackingText = (t) => !t || !Number(t.new_people) ? '—' : `${Math.round(100 * Number(t.known_ad) / Number(t.new_people))}%`;
+const trackingTitle = (t) => !t ? '' : `${t.known_ad} of ${t.new_people} new people with an ad id, ${fmtDate(t.from)} – ${fmtDate(t.to)} (direct ${t.direct}, unknown ${t.unknown})`;
+const spendCell = (list, key) => (list || []).length ? list.map((x) => esc(minor(x[key], x.currency))).join('<br>') : '—';
+const outcomesText = (o) => !o ? '—' : `${o.sent + o.accepted} sent · ${o.accepted} accepted · ${o.refused} refused · ${o.skipped} not sent · ${o.too_late} too late${o.waiting ? ` · ${o.waiting} waiting` : ''}`;
+
+async function loadAdsCard() {
+  const rows = $('adsCardRows');
+  rows.innerHTML = '<tr><td colspan="8" class="muted">Loading…</td></tr>';
+  try {
+    const { clinics: list } = await adsAction({ action: 'status' });
+    rows.innerHTML = (list || []).length ? list.map((c) => `<tr data-ads="${esc(c.org_id)}">
+      <td>${esc(c.name)}${c.mode === 'sample' ? ' <span class="chip grace">sample</span>' : ''}${c.test_mode ? ' <span class="chip">test mode</span>' : ''}</td>
+      <td>${adsStateChip(c)}</td>
+      <td class="hide-sm">${c.last_pull_at ? `${esc(fmtWhen(c.last_pull_at))}<div class="muted">${esc(c.last_pull_state || '')}</div>` : '—'}</td>
+      <td class="num">${spendCell(c.spend, 'yesterday_minor')}</td><td class="num">${spendCell(c.spend, 'month_minor')}</td>
+      <td class="num" title="${esc(trackingTitle(c.tracking))}">${esc(trackingText(c.tracking))}</td>
+      <td class="hide-sm">${esc(outcomesText(c.outcomes_week))}</td>
+      <td>${(c.alerts || []).length ? c.alerts.map((a) => `<div title="${esc(adsAlertText(a))}">${adsAlertChip(a)} <span class="muted">${esc(fmtWhen(a.at))}</span></div>`).join('') : '<span class="muted">none</span>'}</td></tr>`).join('')
+      : '<tr><td colspan="8" class="muted">No clinic has an ad account yet. Connect one from a clinic\'s Ads tab.</td></tr>';
+    rows.querySelectorAll('tr[data-ads]').forEach((r) => r.addEventListener('click', async () => { await openClinic(r.dataset.ads); if (current) { tab = 'ads'; renderPanel(); } }));
+  } catch (e) { rows.innerHTML = `<tr><td colspan="8" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`; }
+}
+$('adsCardRefresh').addEventListener('click', loadAdsCard);
+
 async function adsAction(body) {
   const { data, error } = await sb.functions.invoke('meta-ads', { body });
   if (error) {
@@ -1247,7 +1307,15 @@ function drawAds(body, c, st) {
       ['Token expires', s.token_expires_at ? fmtDate(s.token_expires_at) : (live ? 'never' : '—')],
       ['Last pull', s.last_pull_at ? `${fmtWhen(s.last_pull_at)} · ${s.last_pull_state || ''}` : 'not yet'],
       ['Spend updated', s.spend_updated_at ? fmtWhen(s.spend_updated_at) : 'not yet'],
-      ['Sample variant', sample ? s.sample_variant : '—']].map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b style="font-size:15px">${esc(v)}</b></div>`).join('')}</div>
+      ['Sample variant', sample ? s.sample_variant : '—'],
+      ['Spend yesterday', (st.spend || []).map((x) => minor(x.yesterday_minor, x.currency)).join(' · ') || '—'],
+      ['Spend this month', (st.spend || []).map((x) => minor(x.month_minor, x.currency)).join(' · ') || '—'],
+      ['Tracking, 30 days', trackingText(st.tracking)],
+      ['Meta match quality', st.match_quality == null ? 'not reported' : String(st.match_quality)]].map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b style="font-size:15px">${esc(v)}</b></div>`).join('')}</div>
+    ${st.tracking && Number(st.tracking.new_people) ? `<p class="hint">${esc(trackingTitle(st.tracking))}.</p>` : ''}
+    <h3>Alerts, last 14 days</h3>
+    <p class="hint">From the night's checks (one of each kind a day) and from pulls and sends as they happen. Only the Synapse team sees these.</p>
+    <table><thead><tr><th>When</th><th>Alert</th><th>What</th></tr></thead><tbody>${(st.alerts || []).map((a) => `<tr style="cursor:default"><td>${esc(fmtWhen(a.at))}</td><td>${adsAlertChip(a)}</td><td>${esc(adsAlertText(a))}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No alert.</td></tr>'}</tbody></table>
     ${accounts.length ? `<h3>Ad accounts</h3><table><thead><tr><th>Account</th><th>Name</th><th>Currency</th><th>Time zone</th><th>State</th><th>Pulled through</th><th></th></tr></thead><tbody>${accRows}</tbody></table>` : ''}
     <div class="row" style="margin:12px 0;flex-wrap:wrap;gap:8px">
       ${live ? '' : `<label for="adsVariant" class="muted">Sample variant</label><select id="adsVariant" style="max-width:240px">${ADS_VARIANTS.map(([k, n]) => `<option value="${k}" ${s.sample_variant === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
@@ -1421,7 +1489,7 @@ async function loadAdsOutcomes(c) {
 }
 
 function drawAdsOutcomes(box, o) {
-  const week = o.week || [], refused = o.refused || [];
+  const week = o.week || [], refused = o.items || o.refused || [], top = o.top_reasons || [];
   const total = (st) => week.filter((w) => w.state === st).reduce((n, w) => n + Number(w.count || 0), 0);
   const map = o.event_map || {};
   const tiles = [['Accepted', total('accepted')], ['Refused', total('refused')], ['Waiting', total('waiting') + total('claimed') + total('sent')],
@@ -1443,6 +1511,7 @@ function drawAdsOutcomes(box, o) {
     <p class="muted" style="margin:0 0 8px">Event names: ${['qualified', 'booked', 'arrived', 'paid'].map((k) => `${esc(OUTCOME_KIND[k])} → <b>${esc(map[k] || 'not sent')}</b>`).join(' · ')}${o.blocked_events ? ` · <span class="chip expired">Blocked for this dataset: ${esc(o.blocked_events)}</span>` : ''}${o.test_mode ? ' · <span class="chip grace">Test mode: Events Manager › Test events only</span>' : ''}</p>
     <table><thead><tr><th>Outcome</th><th>State</th><th>Why</th><th class="num">This week</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="4" class="empty">No outcome this week.</td></tr>'}</tbody></table>
+    ${top.length ? `<p class="muted" style="margin:8px 0">Top refusal reasons this week: ${top.map((t) => `${esc(outcomeReason(t.reason))} × ${esc(t.count)}`).join(' · ')}</p>` : ''}
     <h3>Last refusals</h3>
     <p class="hint">Hashed fields only: the phone as its SHA-256 (first characters), whether a click id was sent. Meta's short message is kept 12 months, its full answer 7 days.</p>
     <table><thead><tr><th>Answered</th><th>Outcome</th><th>Phone (hashed)</th><th>Click id</th><th>Reason</th></tr></thead>
