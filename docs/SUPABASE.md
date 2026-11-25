@@ -697,7 +697,7 @@ results so everything rolls back.
 | 2026-11-25 | 018 | Sample store and deploy: M11 `20261230101000_ads_sample_store` (`ad_sample_files`, `ads_sample_file`, service role only) and M12 `20261230101100`…`20261230101140_ads_sample_data` (the 13 recorded files, five parts) **applied** on dev; `_shared/meta_ads.ts` reads the sample through an injected loader (no JSON in the bundle); `meta-ads` **deployed** on dev (verify_jwt off, version 2). pgTAP `018_ads` 100/100. Details in "Slice 018" › Sample store |
 | 2026-11-25 | 019 | Growth reports, Phase 1–2 foundation: M1 `20270105100000_growth_tables` and M2 `20270105100100_growth_marks` **applied** on dev (`growth_tables`, `growth_marks`); `20270105100110_growth_audit_actions` (audit_log check rebuild, has a drop) written and dry-run inside the pgTAP run, **not applied** — apply it right after M2; `growth` sync stream and the `ads` / `automation` / `clinic` additions (deploy); pgTAP `019_growth` group 5 **40/40** (with the audit file in the same rolled-back run). Details in "Slice 019" at the end of this file |
 | 2026-11-25 | 019 | "Synapse earned you" (US1): M3 `20270105100200_growth_earned` and M3b `20270105100210_growth_earned_speed` **applied** on dev (`growth_earned`, `growth_earned_speed`; additive, no drop/delete); pgTAP `019_growth` **65/65** (group 1 against `expected_growth.json` and the SC-003 property check, group 5); `018_ads` **100/100** before M3 and after it; `017_engine` **128/128** after it. Details in "Slice 019 — US1" at the end of this file |
-| 2026-11-25 | 019 | Dashboard and funnel (US2, US3): M4 `20270105100300_growth_report` **applied** on dev (`growth_report`; additive, no drop/delete; applied text md5 = the file); `growth_report(org, from, to, branch, sections, source, campaign)` with the `dashboard`, `funnel`, `flows`, `messages` sections and `growth_prepare_months` replaced to write the `counts` months; pgTAP `019_growth` group 2 written (92 checks in the file); its figures dry-run on dev against the sheet (every one equal; see "Slice 019 — US2, US3") |
+| 2026-11-25 | 019 | Dashboard and funnel (US2, US3): M4 `20270105100300_growth_report` **applied** on dev (`growth_report`; additive, no drop/delete; applied text md5 = the file); `growth_report(org, from, to, branch, sections, source, campaign)` with the `dashboard`, `funnel`, `flows`, `messages` sections and `growth_prepare_months` replaced to write the `counts` months; pgTAP `019_growth` group 2 (27 checks; 92 in the file) run on dev in two rolled-back runs, every figure equal to the sheet (see "Slice 019 — US2, US3"); whole-file run and 017/018 regressions left for the main session |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2555,8 +2555,10 @@ show "Other (written)".
 the Income rule, debts = the Debts rule, the week of 11-07 against the week before, a branch, the funnel all / ads /
 direct / post and its loss people, a campaign, a lost person who books leaves the table, the lost-reason route,
 who sees money keys, flows per flow and group, brought back 3 / 3 / 4,000, the two message warnings, the counts
-months). Its figures were dry-run on dev in a rolled-back run (15 checks, every value equal to the sheet); the whole
-file (92) is to be run once more by the main session with `017_engine` and `018_ads`.
+months). Every group-2 check was run on dev in two rolled-back runs with M4 applied (the 15 figure checks: every value
+equal to the sheet; the other 12 — the branch, the lost-reason route, who sees money keys, the inner report server
+only, group totals, the counts months, and 1.21 again with the counts — pass; 2.17's expected text corrected to
+PostgreSQL's `t`/`f`). The whole file (92) in one run, `017_engine` and `018_ads` are left for the main session.
 `test/features/growth/growth_report_test.dart` now also checks October's tiles, the week of 11-07, no money for
 `reports.growth`, the funnel for all four sources and a campaign against the sheet (18 tests, offline);
 `growth_speed_test.dart` is trial T3 (20,000 people, 200 ads, 12 months, 30 flows, 40,000 runs, 60,000 payments:

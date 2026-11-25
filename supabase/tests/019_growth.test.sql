@@ -588,7 +588,7 @@ select is((select concat_ws('/', r ? 'dashboard', (r -> 'dashboard') ? 'spend_mi
                   r ->> 'money')
              from (select public.growth_report(pg_temp.org(), date '2026-10-01', date '2026-10-31', null,
                                                array['dashboard', 'flows']) as r) x),
-  'true/false/false/false/false/false', '2.17 a branch manager with reports.growth gets the tiles but no money keys');
+  't/f/f/f/f/false', '2.17 a branch manager with reports.growth gets the tiles but no money keys');
 select throws_ok($$select public.growth_report(pg_temp.org(), date '2026-10-01', date '2026-10-31', null, array['funnel'], null, '120000000000001')$$,
   'P0001', 'not_allowed', '2.18 nor the campaign filter (reports.money_ads)');
 select pg_temp.as_user('a1900000-0000-4000-8000-0000000000a1');
