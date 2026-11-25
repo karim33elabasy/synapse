@@ -1,4 +1,5 @@
 import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
@@ -49,6 +50,48 @@ class LocalTemperatureSettingsDatasource {
       await tx.insert(Tables.engagementSettings, <String, Object?>{
         CommonCols.id: rowId(identity.orgId),
         ...s.toRow(),
+      });
+    }
+  });
+
+  /// The clinic's AI rating switch and the platform side: the row's two columns and the two `app_config` rows.
+  static const String _ai =
+      'SELECT (SELECT ${EngagementSettingsCols.aiRating} FROM ${Tables.engagementSettings} '
+      'WHERE ${CommonCols.deletedAt} IS NULL ORDER BY ${CommonCols.updatedAt} DESC LIMIT 1) AS clinic, '
+      '(SELECT ${EngagementSettingsCols.aiPlatformOn} FROM ${Tables.engagementSettings} '
+      'WHERE ${CommonCols.deletedAt} IS NULL ORDER BY ${CommonCols.updatedAt} DESC LIMIT 1) AS platform, '
+      '(SELECT ${AppConfigCols.switches} FROM ${Tables.appConfig} WHERE ${CommonCols.orgId} IS NULL LIMIT 1) AS g, '
+      '(SELECT ${AppConfigCols.switches} FROM ${Tables.appConfig} WHERE ${CommonCols.orgId} IS NOT NULL LIMIT 1) AS c';
+
+  static bool _on(Object? v) => <Object?>[1, '1', true, 'true'].contains(v);
+
+  /// The switch from one row of [_ai]: the clinic's choice is on until a row says otherwise; the platform side is
+  /// off until the server has said it is on (and the "ai" switch of `app_config` is not off).
+  static AiRatingSwitch aiFromRow(DbRow? r) {
+    final AppConfig config = AppConfig.fromRows(<DbRow>[
+      <String, Object?>{CommonCols.orgId: null, AppConfigCols.switches: r?['g']},
+      <String, Object?>{CommonCols.orgId: 'clinic', AppConfigCols.switches: r?['c']},
+    ]);
+    return AiRatingSwitch(
+      clinicOn: r?['clinic'] == null || _on(r?['clinic']),
+      platformOn: _on(r?['platform']) && config.isOn(AppConfig.ai),
+    );
+  }
+
+  Stream<AiRatingSwitch> watchAi() =>
+      db.watch(_ai).map((List<DbRow> rows) => aiFromRow(rows.isEmpty ? null : rows.first));
+
+  /// Writes the clinic's own switch on its row (or the row with the server's id), uploaded through `merge_row`.
+  Future<void> saveAi({required bool on}) => db.writeTransaction((DbTransaction tx) async {
+    final DbRow? row = await tx.getOptional(_row);
+    if (row != null) {
+      await tx.update(Tables.engagementSettings, row[CommonCols.id]! as String, <String, Object?>{
+        EngagementSettingsCols.aiRating: on ? 1 : 0,
+      });
+    } else {
+      await tx.insert(Tables.engagementSettings, <String, Object?>{
+        CommonCols.id: rowId(identity.orgId),
+        EngagementSettingsCols.aiRating: on ? 1 : 0,
       });
     }
   });

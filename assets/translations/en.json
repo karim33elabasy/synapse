@@ -5897,7 +5897,13 @@
       "hot_min_desc": "With the AI rating counted, a person with this score or more is Ready.",
       "warm_min": "Interested from (score)",
       "warm_min_desc": "Below Ready and at this score or more, a person is Interested; under it, Quiet.",
-      "min_order": "Interested must start below Ready"
+      "min_order": "Interested must start below Ready",
+      "ai_switch": "Rate conversations with AI",
+      "ai_switch_desc": "At the end of the clinic's day the AI reads the conversations where both sides wrote and suggests how close each person is to booking. Off: nothing is sent to the AI from this clinic and ratings are by hand only.",
+      "ai_switch_help": "This is the clinic's own switch. The Synapse team can also turn AI rating off for every clinic; then this switch stays off until the team turns it on again. Names and phone numbers are removed before a conversation is sent. Rating now from the Inbox follows this switch too.",
+      "ai_platform_off": "The Synapse team has turned this feature off",
+      "ai_on": "AI rating is on for the clinic.",
+      "ai_off": "AI rating is off for the clinic."
     },
     "engagement": {
       "engaged": "Engaged",

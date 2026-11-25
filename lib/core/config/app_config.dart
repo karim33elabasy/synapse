@@ -32,6 +32,9 @@ class AppConfig {
   /// Rules, flows and messages (specs/017).
   static const String engine = 'engine';
 
+  /// Conversation rating by the AI (specs/017 US8), under the platform's ai_settings and the clinic's own switch.
+  static const String ai = 'ai';
+
   bool isOn(String feature) => switches[feature] ?? true;
 
   /// The note written by Synapse in the reader's language, or the other one, or null.

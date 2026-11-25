@@ -1503,6 +1503,8 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(EngagementSettingsCols.intentWeight),
     Column.integer(EngagementSettingsCols.hotMin),
     Column.integer(EngagementSettingsCols.warmMin),
+    Column.integer(EngagementSettingsCols.aiRating),
+    Column.integer(EngagementSettingsCols.aiPlatformOn),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,

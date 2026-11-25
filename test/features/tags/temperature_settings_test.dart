@@ -139,5 +139,44 @@ void main() {
         const TemperatureCounts(warm: 1, cold: 1),
       );
     });
+
+    test('owner decision 2026-11-25: the clinic\'s AI switch sits under the platform', () async {
+      // Nothing synced yet: the clinic's choice is on, the platform side off (shown off and disabled).
+      expect(await ds.watchAi().first, const AiRatingSwitch());
+      expect(const AiRatingSwitch().effective, isFalse);
+      await ds.saveAi(on: false);
+      final DbRow row = (await t.db.getAll('SELECT id, ai_rating FROM engagement_settings')).single;
+      expect(row['ai_rating'], 0);
+      expect(row['id'], LocalTemperatureSettingsDatasource.rowId(const TemporaryIdentity().orgId));
+      // The server says Synapse has the AI on for the clinic.
+      await t.db.writeTransaction(
+        (DbTransaction tx) => tx.executeLocal('UPDATE engagement_settings SET ai_platform_on = 1'),
+      );
+      expect(await ds.watchAi().first, const AiRatingSwitch(clinicOn: false, platformOn: true));
+      await ds.saveAi(on: true);
+      expect((await ds.watchAi().first).effective, isTrue);
+    });
+
+    test('the remote "ai" switch of app_config turns the platform side off', () {
+      final DbRow on = <String, Object?>{'clinic': 1, 'platform': 1, 'g': '{"ai":true}', 'c': null};
+      expect(LocalTemperatureSettingsDatasource.aiFromRow(on).effective, isTrue);
+      expect(
+        LocalTemperatureSettingsDatasource.aiFromRow(<String, Object?>{
+          ...on,
+          'g': '{"ai":false}',
+        }).platformOn,
+        isFalse,
+      );
+      // A clinic row wins over the global row.
+      expect(
+        LocalTemperatureSettingsDatasource.aiFromRow(<String, Object?>{
+          ...on,
+          'g': '{"ai":false}',
+          'c': '{"ai":true}',
+        }).platformOn,
+        isTrue,
+      );
+      expect(LocalTemperatureSettingsDatasource.aiFromRow(null), const AiRatingSwitch());
+    });
   });
 }

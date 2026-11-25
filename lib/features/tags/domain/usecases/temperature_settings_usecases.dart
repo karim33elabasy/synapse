@@ -47,3 +47,28 @@ class SaveEngagementSettingsUsecase extends MainUsecase<Unit, EngagementSettings
     return repo.save(settings: params);
   }
 }
+
+class WatchAiRatingUsecase extends StreamUsecase<AiRatingSwitch, NoParams> {
+  const WatchAiRatingUsecase({required this.repo});
+
+  final TemperatureSettingsRepo repo;
+
+  @override
+  Stream<Either<Failure, AiRatingSwitch>> call({required NoParams params}) => repo.watchAi();
+}
+
+/// Turns the clinic's own AI rating on or off. Needs `tags.manage` (the server's rule for `engagement_settings`).
+class SaveAiRatingUsecase extends MainUsecase<Unit, bool> {
+  const SaveAiRatingUsecase({required this.repo, required this.member});
+
+  final TemperatureSettingsRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, Unit>> call({required bool params}) async {
+    if (!(member()?.can(Permission.tagsManage) ?? false)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.saveAi(on: params);
+  }
+}

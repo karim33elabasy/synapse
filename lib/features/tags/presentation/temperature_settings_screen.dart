@@ -12,6 +12,7 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
@@ -25,7 +26,8 @@ import 'package:synapse/features/tags/presentation/manager/temperature_settings_
 
 /// Settings › Temperature (specs/016 ui-contract, `tags.manage`): the five thresholds of the
 /// temperature with a description each, and (specs/017 T050) the weight of the AI rating and the Ready and
-/// Interested minimums; a live count ("With these numbers: 14 ready, 61 interested, 230 quiet") and **Back to
+/// Interested minimums, with the clinic's own AI rating switch (owner's decision 2026-11-25: shown off and disabled
+/// while the Synapse team has the feature off); a live count ("With these numbers: 14 ready, 61 interested, 230 quiet") and **Back to
 /// defaults**. Saving writes the clinic's row; the clinic then recomputes everyone's temperature.
 class TemperatureSettingsScreen extends StatelessWidget {
   const TemperatureSettingsScreen({super.key});
@@ -161,6 +163,17 @@ class _FormState extends State<_Form> {
     cubit.edited(_text);
   }
 
+  Future<void> _setAi(TemperatureSettingsCubit cubit, bool on) async {
+    final bool ok = await cubit.setAi(on);
+    if (ok && mounted) {
+      AppToast.show(
+        context,
+        message: (on ? InboxStrings.temperatureAiOn : InboxStrings.temperatureAiOff).tr(),
+        tone: AppTone.success,
+      );
+    }
+  }
+
   Future<void> _save(TemperatureSettingsCubit cubit) async {
     final bool ok = await cubit.save(_text);
     if (ok && mounted) {
@@ -192,6 +205,20 @@ class _FormState extends State<_Form> {
                     InboxStrings.temperatureIntentDesc.tr(),
                     style: t.caption.copyWith(color: c.textSecondary),
                   ),
+                  if (s.ai != null)
+                    AppCheckbox(
+                      key: const ValueKey<String>('temperature_ai_rating'),
+                      value: s.ai!.effective,
+                      label: InboxStrings.temperatureAiSwitch.tr(),
+                      description: InboxStrings.temperatureAiSwitchDesc.tr(),
+                      help: InboxStrings.temperatureAiSwitchHelp.tr(),
+                      disabledReason: s.ai!.platformOn
+                          ? null
+                          : InboxStrings.temperatureAiPlatformOff.tr(),
+                      onChanged: cubit.canEdit && s.ai!.platformOn && !s.aiBusy
+                          ? (bool v) => unawaited(_setAi(cubit, v))
+                          : null,
+                    ),
                 ],
                 AppTextField(
                   key: ValueKey<String>('temperature_${f.column}'),

@@ -22,4 +22,13 @@ class TemperatureSettingsRepoImpl with RepoExecutor implements TemperatureSettin
     await local.save(settings);
     return unit;
   });
+
+  @override
+  Stream<Either<Failure, AiRatingSwitch>> watchAi() => executeStream(local.watchAi);
+
+  @override
+  Future<Either<Failure, Unit>> saveAi({required bool on}) => execute(() async {
+    await local.saveAi(on: on);
+    return unit;
+  });
 }

@@ -6685,3 +6685,9 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `growth.messages.sort_replied` | نسبة الرد | Reply rate |
 | `growth.alerts.help` | بنراجعها كل ليلة، والتنبيه بيتقفل لوحده لما المشكلة تخلص. الإخفاء بيخفيه ٧ أيام بس. | Checked every night; an alert closes by itself when the problem ends. Hiding one only hides it for 7 days. |
 | `growth.alert.notice` | تنبيه النمو | Growth alert |
+| `inbox.temperature.ai_switch` | تقييم المحادثات بالـ AI | Rate conversations with AI |
+| `inbox.temperature.ai_switch_desc` | في آخر يوم العيادة الـ AI بيقرا المحادثات اللي الطرفين كتبوا فيها ويقول الشخص قريب من الحجز قد إيه. لو مقفولة، مفيش حاجة بتتبعت للـ AI من العيادة دي والتقييم بيبقى باليد بس. | At the end of the clinic's day the AI reads the conversations where both sides wrote and suggests how close each person is to booking. Off: nothing is sent to the AI from this clinic and ratings are by hand only. |
+| `inbox.temperature.ai_switch_help` | ده مفتاح العيادة نفسها. فريق Synapse كمان يقدر يقفل تقييم الـ AI لكل العيادات، ووقتها المفتاح ده بيفضل مقفول لحد ما الفريق يفتحه تاني. الأسماء وأرقام التليفونات بتتشال قبل ما المحادثة تتبعت. زرار التقييم في الرسايل ماشي على نفس المفتاح. | This is the clinic's own switch. The Synapse team can also turn AI rating off for every clinic; then this switch stays off until the team turns it on again. Names and phone numbers are removed before a conversation is sent. Rating now from the Inbox follows this switch too. |
+| `inbox.temperature.ai_platform_off` | فريق Synapse قافل الخاصية دي | The Synapse team has turned this feature off |
+| `inbox.temperature.ai_on` | تقييم الـ AI اشتغل للعيادة. | AI rating is on for the clinic. |
+| `inbox.temperature.ai_off` | تقييم الـ AI اتقفل للعيادة. | AI rating is off for the clinic. |

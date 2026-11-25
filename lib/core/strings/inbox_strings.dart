@@ -370,4 +370,10 @@ abstract class InboxStrings {
   static const String temperatureWarmMin = 'inbox.temperature.warm_min';
   static const String temperatureWarmMinDesc = 'inbox.temperature.warm_min_desc';
   static const String temperatureMinOrder = 'inbox.temperature.min_order';
+  static const String temperatureAiSwitch = 'inbox.temperature.ai_switch';
+  static const String temperatureAiSwitchDesc = 'inbox.temperature.ai_switch_desc';
+  static const String temperatureAiSwitchHelp = 'inbox.temperature.ai_switch_help';
+  static const String temperatureAiPlatformOff = 'inbox.temperature.ai_platform_off';
+  static const String temperatureAiOn = 'inbox.temperature.ai_on';
+  static const String temperatureAiOff = 'inbox.temperature.ai_off';
 }

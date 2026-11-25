@@ -640,6 +640,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     'reply_stops',
     'engine_paused',
     'send_outcomes',
+    'ai_rating',
   };
 
   /// The data `merge_row` receives: JSON columns decoded, booleans sent as true/false. A value that

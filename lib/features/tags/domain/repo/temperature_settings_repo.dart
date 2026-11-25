@@ -12,4 +12,9 @@ abstract class TemperatureSettingsRepo {
   Future<Either<Failure, TemperatureCounts>> preview({required EngagementSettings settings});
 
   Future<Either<Failure, Unit>> save({required EngagementSettings settings});
+
+  /// The clinic's AI rating switch under the platform (owner's decision 2026-11-25).
+  Stream<Either<Failure, AiRatingSwitch>> watchAi();
+
+  Future<Either<Failure, Unit>> saveAi({required bool on});
 }

@@ -189,6 +189,11 @@ abstract class EngagementSettingsCols {
   static const String intentWeight = 'intent_weight';
   static const String hotMin = 'hot_min';
   static const String warmMin = 'warm_min';
+
+  // The clinic's own AI rating switch (owner's decision 2026-11-25), and the platform side the device cannot read
+  // (ai_settings: on with a key), kept on the row by the server; read-only here.
+  static const String aiRating = 'ai_rating';
+  static const String aiPlatformOn = 'ai_platform_on';
 }
 
 abstract class AppConfigCols {

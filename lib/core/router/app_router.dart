@@ -1297,6 +1297,8 @@ abstract class AppRouter {
                             watchUsecase: getIt(),
                             previewUsecase: getIt(),
                             saveUsecase: getIt(),
+                            watchAiUsecase: getIt(),
+                            saveAiUsecase: getIt(),
                           )..start(),
                           child: const TemperatureSettingsScreen(),
                         );

@@ -132,6 +132,25 @@ class EngagementSettings extends Equatable {
   ];
 }
 
+/// AI rating for this clinic (owner's decision 2026-11-25, specs/017 decision 13): the clinic's own switch
+/// (`engagement_settings.ai_rating`, written by a member with `tags.manage`) under the platform: Synapse's
+/// `ai_settings` (on with a key, mirrored on the row as `ai_platform_on`) and the remote switch "ai" of
+/// `app_config`. Conversations are rated only when [effective].
+class AiRatingSwitch extends Equatable {
+  const AiRatingSwitch({this.clinicOn = true, this.platformOn = false});
+
+  /// The clinic's own choice; on until the owner turns it off.
+  final bool clinicOn;
+
+  /// Synapse has the feature on for this clinic.
+  final bool platformOn;
+
+  bool get effective => clinicOn && platformOn;
+
+  @override
+  List<Object?> get props => <Object?>[clinicOn, platformOn];
+}
+
 /// How many people are hot, warm and cold with some thresholds.
 class TemperatureCounts extends Equatable {
   const TemperatureCounts({this.hot = 0, this.warm = 0, this.cold = 0});

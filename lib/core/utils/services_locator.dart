@@ -886,6 +886,8 @@ void registerDependencies({
   getIt.registerLazySingleton(
     () => SaveEngagementSettingsUsecase(repo: getIt(), member: workingMember),
   );
+  getIt.registerLazySingleton(() => WatchAiRatingUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveAiRatingUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => SetDoNotMessageUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => SetWaStateUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => AnswerPendingPhoneUsecase(repo: getIt()));

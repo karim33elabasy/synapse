@@ -15,6 +15,7 @@ class AppCheckbox extends StatelessWidget {
     this.onChanged,
     this.help,
     this.description,
+    this.disabledReason,
     super.key,
   });
 
@@ -27,6 +28,10 @@ class AppCheckbox extends StatelessWidget {
 
   /// The always-visible line under the label: what the setting is used for.
   final String? description;
+
+  /// Why the box cannot be changed now ("The Synapse team has turned this feature off"): a line under the
+  /// disabled box, and its tooltip. Ignored while the box can be changed.
+  final String? disabledReason;
 
   @override
   Widget build(BuildContext context) {
@@ -75,19 +80,26 @@ class AppCheckbox extends StatelessWidget {
             ],
           );
     final String? description = this.description;
-    if (description == null) {
+    final String? reason = enabled ? null : disabledReason;
+    if (description == null && reason == null) {
       return line;
     }
-    // The description lines up with the label text, after the box.
+    // The description and the reason line up with the label text, after the box.
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        line,
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 18 + AppSizes.s8),
-          child: AppDescription(description),
-        ),
+        if (reason == null) line else Tooltip(message: reason, child: line),
+        if (description != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 18 + AppSizes.s8),
+            child: AppDescription(description),
+          ),
+        if (reason != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 18 + AppSizes.s8, top: AppSizes.s4),
+            child: Text(reason, style: context.type.caption.copyWith(color: c.textMuted)),
+          ),
       ],
     );
   }
