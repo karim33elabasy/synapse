@@ -60,7 +60,7 @@ void main() {
     expect(find.text('Maadi Branch'), findsOneWidget);
     expect(find.text('Reception 1'), findsOneWidget);
     expect(find.text('MD-A'), findsOneWidget);
-    expect(find.text('0.2.0'), findsOneWidget);
+    expect(find.text('2.0.0'), findsOneWidget);
   });
 
   testWidgets('Settings is live in the rail and leads to This PC', (WidgetTester tester) async {

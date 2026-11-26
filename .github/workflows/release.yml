@@ -18,8 +18,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version, three numbers (for example 1.2.0)
-        required: true
+        description: Version, three numbers (for example 2.1.0). Empty = the version in pubspec.yaml
+        required: false
         type: string
       draft_release:
         description: Also draft a GitHub Release with the files
@@ -44,41 +44,39 @@ jobs:
       name: ${{ steps.v.outputs.name }}
       number: ${{ steps.v.outputs.number }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: pubspec.yaml
+          sparse-checkout-cone-mode: false
       - id: v
         shell: bash
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          raw="${INPUT_VERSION:-${GITHUB_REF_NAME}}"
+          # pubspec.yaml "version: 2.0.0+2" gives the version and the build number. A tag (v2.0.0) or the
+          # input may give the version; the build number always comes from pubspec.yaml, so raise it
+          # there for every release (Android and the Store refuse a number they have seen).
+          spec="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d '[:space:]')"
+          number="${spec#*+}"
+          if [ -n "$INPUT_VERSION" ]; then raw="$INPUT_VERSION"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then raw="$GITHUB_REF_NAME"
+          else raw="${spec%%+*}"; fi
           name="${raw#v}"
           if ! [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The version must be three numbers such as 1.2.0 (got '$raw')."
+            echo "::error::The version must be three numbers such as 2.0.0 (got '$raw')."
+            exit 1
+          fi
+          if ! [[ "$number" =~ ^[0-9]+$ ]] || [ "$number" = "$spec" ]; then
+            echo "::error::pubspec.yaml needs a build number: version: $name+<number> (got '$spec')."
             exit 1
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          # Always rising, so Android and the Store accept every new build.
-          echo "number=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-          echo "Version $name, build ${GITHUB_RUN_NUMBER}" >> "$GITHUB_STEP_SUMMARY"
-
-  test:
-    name: Analyze and test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-      - run: flutter pub get
-      - run: dart format --set-exit-if-changed .
-      - run: flutter analyze
-      - run: dart run tool/check_ui_rules.dart
-      - run: flutter test
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "Version $name, build $number" >> "$GITHUB_STEP_SUMMARY"
 
   windows:
     name: Windows ${{ matrix.arch }}
-    needs: [version, test]
+    needs: [version]
     runs-on: ${{ matrix.runner }}
     # ARM64 Windows builds are new in Flutter; a failure there must not stop the other packages.
     continue-on-error: ${{ matrix.arch == 'arm64' }}
@@ -134,7 +132,7 @@ jobs:
 
   macos:
     name: macOS (universal)
-    needs: [version, test]
+    needs: [version]
     runs-on: macos-latest
     env:
       VERSION: ${{ needs.version.outputs.name }}
@@ -207,7 +205,7 @@ jobs:
 
   linux:
     name: Linux ${{ matrix.arch }}
-    needs: [version, test]
+    needs: [version]
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.arch == 'arm64' }}
     strategy:
@@ -265,7 +263,7 @@ jobs:
 
   android:
     name: Android
-    needs: [version, test]
+    needs: [version]
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.version.outputs.name }}

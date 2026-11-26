@@ -12,14 +12,14 @@ The **Release** workflow (`.github/workflows/release.yml`) builds every package 
 | Linux x64 / ARM64 | `-linux-x64.tar.gz`, `-linux-x64.deb`, `-linux-arm64.tar.gz`, `-linux-arm64.deb` (ARM64 optional) |
 | Android | `-android-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk`, `-android-universal.apk`, `-android-play.aab` (Play Store) |
 
-Plus `SHA256SUMS.txt`. Every build carries the version (`--build-name`, `APP_VERSION`) and the run number as
-its build number, which always rises (Android and the Store need that).
+Plus `SHA256SUMS.txt`. The workflow runs no tests (the Build workflow does that on every push to main). Every build carries the version (`--build-name`, `APP_VERSION`) and takes
+its build number from `pubspec.yaml` (`version: 2.0.0+2`): raise the number after the `+` for every release (Android and the Store refuse a number they have seen).
 
 ## How to start it
 
-- **From GitHub:** Actions › Release › Run workflow › type the version (for example `1.0.0`). Tick "draft a
+- **From GitHub:** Actions › Release › Run workflow › leave the version empty to use `pubspec.yaml`, or type one (for example `2.0.0`). Tick "draft a
   GitHub Release" to also get a draft Release with all the files.
-- **With a tag:** `git tag v1.0.0 && git push origin v1.0.0` builds and drafts the Release `SYNAPSE 1.0.0`.
+- **With a tag:** `git tag v2.0.0 && git push origin v2.0.0` builds and drafts the Release `SYNAPSE 2.0.0`.
   A draft is visible only to you until you press Publish.
 
 The files are on the run's page under **Artifacts** (`SYNAPSE-<v>-all` holds everything), kept 30 days.
