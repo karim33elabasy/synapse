@@ -1,0 +1,361 @@
+# Builds every release package of SYNAPSE and (for a version tag) drafts a GitHub Release with them.
+#
+#   Windows  x64 : installer (.exe), portable .zip, Microsoft Store package (.msix)
+#   Windows arm64: portable .zip
+#   macOS        : universal app (Apple silicon + Intel) as .dmg and .zip
+#   Linux    x64 and arm64: .tar.gz and .deb
+#   Android      : one APK per processor (arm64-v8a, armeabi-v7a, x86_64), one universal APK, and the
+#                  Play Store bundle (.aab)
+#
+# Start it: push a tag such as v1.2.0 (drafts a Release), or Actions › Release › Run workflow and type
+# the version. Signing turns on by itself when its secrets exist (docs/release-builds.md); without them
+# the builds are still made: Android with the debug key, macOS ad-hoc signed and not notarised.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, three numbers (for example 1.2.0)
+        required: true
+        type: string
+      draft_release:
+        description: Also draft a GitHub Release with the files
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      number: ${{ steps.v.outputs.number }}
+    steps:
+      - id: v
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          raw="${INPUT_VERSION:-${GITHUB_REF_NAME}}"
+          name="${raw#v}"
+          if ! [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The version must be three numbers such as 1.2.0 (got '$raw')."
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          # Always rising, so Android and the Store accept every new build.
+          echo "number=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "Version $name, build ${GITHUB_RUN_NUMBER}" >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed .
+      - run: flutter analyze
+      - run: dart run tool/check_ui_rules.dart
+      - run: flutter test
+
+  windows:
+    name: Windows ${{ matrix.arch }}
+    needs: [version, test]
+    runs-on: ${{ matrix.runner }}
+    # ARM64 Windows builds are new in Flutter; a failure there must not stop the other packages.
+    continue-on-error: ${{ matrix.arch == 'arm64' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+      BUILD: ${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        shell: pwsh
+        run: flutter build windows --release --build-name $env:VERSION --build-number $env:BUILD --dart-define=APP_VERSION=$env:VERSION
+      - name: Zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path build/windows/${{ matrix.arch }}/runner/Release/* -DestinationPath "dist/SYNAPSE-$env:VERSION-windows-${{ matrix.arch }}.zip"
+      - name: Installer (Inno Setup)
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          New-Item -ItemType Directory -Force windows/installer/redist | Out-Null
+          Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile windows/installer/redist/vc_redist.x64.exe
+          & $iscc "/DAppVersion=$env:VERSION" windows\installer\synapse.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item build/installer/*.exe "dist/SYNAPSE-$env:VERSION-windows-x64-setup.exe"
+      - name: Microsoft Store package (MSIX, signed by the Store)
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        run: |
+          dart run msix:create --build-windows false --store --version "$env:VERSION.0" --output-path build/msix --output-name SYNAPSE
+          Copy-Item build/msix/SYNAPSE.msix "dist/SYNAPSE-$env:VERSION-windows-x64-store.msix"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-${{ matrix.arch }}
+          path: dist/*
+          retention-days: 30
+
+  macos:
+    name: macOS (universal)
+    needs: [version, test]
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+      BUILD: ${{ needs.version.outputs.number }}
+      MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Build (Apple silicon and Intel in one app)
+        run: flutter build macos --release --build-name "$VERSION" --build-number "$BUILD" --dart-define=APP_VERSION="$VERSION"
+      - name: Sign with Developer ID (when the certificate secret exists)
+        if: env.MACOS_CERTIFICATE_P12_BASE64 != ''
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          pass="$(uuidgen)"
+          echo "$MACOS_CERTIFICATE_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$pass" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          identity="Developer ID Application"
+          app="build/macos/Build/Products/Release/SYNAPSE.app"
+          sign() { codesign --force --timestamp --options runtime --keychain "$keychain" --sign "$identity" "$@"; }
+          # Inside out: every library and framework first, then the app with its entitlements.
+          find "$app/Contents/Frameworks" -depth \( -name "*.dylib" -o -name "*.framework" \) -print0 |
+            while IFS= read -r -d '' item; do sign "$item"; done
+          sign --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+      - name: Notarise (when the Apple ID secrets exist)
+        if: env.MACOS_CERTIFICATE_P12_BASE64 != '' && env.APPLE_ID != ''
+        run: |
+          set -euo pipefail
+          app="build/macos/Build/Products/Release/SYNAPSE.app"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/notarise.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarise.zip" --apple-id "$APPLE_ID" \
+            --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          xcrun stapler staple "$app"
+      - name: Package (.dmg and .zip)
+        run: |
+          set -euo pipefail
+          mkdir -p dist "$RUNNER_TEMP/dmg"
+          app="build/macos/Build/Products/Release/SYNAPSE.app"
+          ditto -c -k --keepParent "$app" "dist/SYNAPSE-$VERSION-macos-universal.zip"
+          cp -R "$app" "$RUNNER_TEMP/dmg/"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          hdiutil create -volname "SYNAPSE" -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO \
+            "dist/SYNAPSE-$VERSION-macos-universal.dmg"
+          lipo -info "$app/Contents/MacOS/SYNAPSE" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -z "$MACOS_CERTIFICATE_P12_BASE64" ]; then
+            echo "macOS: ad-hoc signed, not notarised (no signing secrets). First open: right-click › Open." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: dist/*
+          retention-days: 30
+
+  linux:
+    name: Linux ${{ matrix.arch }}
+    needs: [version, test]
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.arch == 'arm64' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            deb_arch: amd64
+            runner: ubuntu-22.04
+          - arch: arm64
+            deb_arch: arm64
+            runner: ubuntu-22.04-arm
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+      BUILD: ${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tools and libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev libsecret-1-dev libjsoncpp-dev libasound2-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        run: flutter build linux --release --build-name "$VERSION" --build-number "$BUILD" --dart-define=APP_VERSION="$VERSION"
+      - name: Package (.tar.gz and .deb)
+        run: |
+          set -euo pipefail
+          bundle="build/linux/${{ matrix.arch }}/release/bundle"
+          mkdir -p dist
+          tar -C "$bundle" -czf "dist/SYNAPSE-$VERSION-linux-${{ matrix.arch }}.tar.gz" .
+          root="$RUNNER_TEMP/deb"
+          mkdir -p "$root/DEBIAN" "$root/opt/synapse" "$root/usr/bin" "$root/usr/share/applications" \
+            "$root/usr/share/icons/hicolor/256x256/apps"
+          cp -R "$bundle"/. "$root/opt/synapse/"
+          ln -s /opt/synapse/synapse "$root/usr/bin/synapse"
+          cp assets/images/brandkit/SYNAPSE-app-icon-256.png "$root/usr/share/icons/hicolor/256x256/apps/com.karimelabasy.synapse.png"
+          printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=SYNAPSE' 'Comment=Clinic management' \
+            'Exec=/opt/synapse/synapse' 'Icon=com.karimelabasy.synapse' 'Categories=Office;MedicalSoftware;' \
+            'StartupWMClass=com.karimelabasy.synapse' > "$root/usr/share/applications/com.karimelabasy.synapse.desktop"
+          printf '%s\n' "Package: synapse" "Version: $VERSION" "Architecture: ${{ matrix.deb_arch }}" \
+            "Maintainer: SYNAPSE" "Depends: libgtk-3-0, libsecret-1-0, libjsoncpp25 | libjsoncpp24, libasound2 | libasound2t64" \
+            "Section: misc" "Priority: optional" "Description: SYNAPSE clinic management" > "$root/DEBIAN/control"
+          dpkg-deb --root-owner-group --build "$root" "dist/SYNAPSE-$VERSION-linux-${{ matrix.arch }}.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-${{ matrix.arch }}
+          path: dist/*
+          retention-days: 30
+
+  android:
+    name: Android
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+      BUILD: ${{ needs.version.outputs.number }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Upload key (when the keystore secret exists)
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+          printf '%s\n' "storeFile=upload-keystore.jks" "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+            "keyAlias=$ANDROID_KEY_ALIAS" "keyPassword=$ANDROID_KEY_PASSWORD" > android/key.properties
+      - name: Build
+        run: |
+          set -euo pipefail
+          args=(--release --build-name "$VERSION" --build-number "$BUILD" --dart-define=APP_VERSION="$VERSION")
+          flutter build apk "${args[@]}" --split-per-abi
+          flutter build apk "${args[@]}"
+          flutter build appbundle "${args[@]}"
+      - name: Collect
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          out=build/app/outputs
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "$out/flutter-apk/app-$abi-release.apk" "dist/SYNAPSE-$VERSION-android-$abi.apk"
+          done
+          cp "$out/flutter-apk/app-release.apk" "dist/SYNAPSE-$VERSION-android-universal.apk"
+          cp "$out/bundle/release/app-release.aab" "dist/SYNAPSE-$VERSION-android-play.aab"
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Android: signed with the DEBUG key (no keystore secret). Not for the Play Store." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Remove the key files
+        if: always()
+        run: rm -f android/upload-keystore.jks android/key.properties
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: dist/*
+          retention-days: 30
+
+  publish:
+    name: Collect (and draft the Release)
+    needs: [version, windows, macos, linux, android]
+    # Runs even when an optional ARM64 build failed; the required builds must have succeeded.
+    if: >-
+      ${{ !cancelled() && needs.windows.result == 'success' && needs.macos.result == 'success'
+      && needs.linux.result == 'success' && needs.android.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums and list
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          { echo "### SYNAPSE $VERSION"; echo; echo '```'; ls -lh | tail -n +2; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SYNAPSE-${{ env.VERSION }}-all
+          path: dist/*
+          retention-days: 30
+      - name: Draft the GitHub Release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.draft_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: SYNAPSE ${{ env.VERSION }}
+          draft: true
+          target_commitish: ${{ github.sha }}
+          files: dist/*

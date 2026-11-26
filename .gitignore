@@ -62,3 +62,9 @@ store-logos/
 
 # Per-developer macOS signing (team id); see macos/Runner/Configs/Signing.xcconfig.example
 macos/Runner/Configs/Signing.xcconfig
+
+# Android release signing (written by the Release workflow from its secrets)
+android/key.properties
+android/upload-keystore.jks
+*.jks
+*.keystore

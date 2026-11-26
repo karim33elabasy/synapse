@@ -1,0 +1,71 @@
+# Release builds (GitHub Actions)
+
+The **Release** workflow (`.github/workflows/release.yml`) builds every package of SYNAPSE.
+
+## What it makes
+
+| Platform | Files |
+|---|---|
+| Windows x64 | `SYNAPSE-<v>-windows-x64-setup.exe` (installer), `-windows-x64.zip` (portable), `-windows-x64-store.msix` (Microsoft Store; the Store signs it) |
+| Windows ARM64 | `-windows-arm64.zip` (optional: a failure here does not stop the release) |
+| macOS | `-macos-universal.dmg` and `.zip`: one app for Apple silicon and Intel |
+| Linux x64 / ARM64 | `-linux-x64.tar.gz`, `-linux-x64.deb`, `-linux-arm64.tar.gz`, `-linux-arm64.deb` (ARM64 optional) |
+| Android | `-android-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk`, `-android-universal.apk`, `-android-play.aab` (Play Store) |
+
+Plus `SHA256SUMS.txt`. Every build carries the version (`--build-name`, `APP_VERSION`) and the run number as
+its build number, which always rises (Android and the Store need that).
+
+## How to start it
+
+- **From GitHub:** Actions › Release › Run workflow › type the version (for example `1.0.0`). Tick "draft a
+  GitHub Release" to also get a draft Release with all the files.
+- **With a tag:** `git tag v1.0.0 && git push origin v1.0.0` builds and drafts the Release `SYNAPSE 1.0.0`.
+  A draft is visible only to you until you press Publish.
+
+The files are on the run's page under **Artifacts** (`SYNAPSE-<v>-all` holds everything), kept 30 days.
+
+## Signing (optional secrets)
+
+Without these secrets the builds are still made, as noted on the run's summary page. Add them in GitHub:
+Settings › Secrets and variables › Actions › New repository secret.
+
+### Android (needed for the Play Store and for updates over an installed app)
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | the upload keystore, `base64 -i upload-keystore.jks` |
+| `ANDROID_KEYSTORE_PASSWORD` | its password |
+| `ANDROID_KEY_ALIAS` | the key alias (for example `upload`) |
+| `ANDROID_KEY_PASSWORD` | the key password |
+
+Make the keystore once and keep it safe (losing it means a new Play listing):
+`keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`.
+Without it the APKs are signed with the debug key: fine for testing, not for the Play Store.
+`android/app/build.gradle.kts` reads `android/key.properties` (git-ignored); the workflow writes and then deletes it.
+
+### macOS (no "unidentified developer" warning)
+
+Needs a paid Apple Developer account.
+
+| Secret | Value |
+|---|---|
+| `MACOS_CERTIFICATE_P12_BASE64` | the "Developer ID Application" certificate with its private key, exported from Keychain Access as .p12, then `base64 -i cert.p12` |
+| `MACOS_CERTIFICATE_PASSWORD` | the .p12 export password |
+| `APPLE_TEAM_ID` | the team id (developer.apple.com › Membership) |
+| `APPLE_ID` | the Apple ID email used for notarisation |
+| `APPLE_APP_PASSWORD` | an app-specific password (appleid.apple.com › Sign-In and Security) |
+
+With the certificate the app is signed with hardened runtime; with the Apple ID too it is notarised and
+stapled. Without them it is ad-hoc signed: the first open needs right-click › Open (or
+`xattr -dr com.apple.quarantine /Applications/SYNAPSE.app`).
+
+### Windows
+
+The `.msix` is signed by Microsoft when uploaded to Partner Center (docs/windows-release.md). The installer and
+zip are not code-signed, so SmartScreen may warn until a code-signing certificate is added.
+
+## Platform notes
+
+- Linux `.deb` installs to `/opt/synapse` with a menu entry; it needs GTK 3, libsecret, jsoncpp and ALSA
+  (pulled in by apt). The `.tar.gz` runs anywhere with those libraries: extract and run `./synapse`.
+- ARM64 Windows and Linux builds use GitHub's ARM runners (free for public repositories).
