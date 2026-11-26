@@ -408,8 +408,8 @@ select ok(exists (select 1 from pg_constraint where conname = 'ad_outcomes_sourc
   '3.6 the send log''s unique key is (org_id, kind, source_key)');
 select is(pg_temp.o3('L2') || ' | ' || pg_temp.o3('L3'), 'booked:skipped:do_not_message | booked:skipped:stopped',
   '3.7 "do not message" and "stop" skip at queue time, with the reason');
-select is(pg_temp.o3('L4') || ' | ' || pg_temp.o3('L5'), 'booked:skipped:not_from_ad | -',
-  '3.8 a boosted post is not from an ad; a walk-in with no touch makes no row');
+select is(pg_temp.o3('L4') || ' | ' || pg_temp.o3('L5'), 'booked:waiting:- | booked:waiting:-',
+  '3.8 a boosted post is not from an ad and a walk-in has no touch: since specs/023 both send their first booking as an offline event');
 select is(pg_temp.o3('L6'), 'paid:too_late:-', '3.9 a payment older than Meta''s 7 days is "too late" at once');
 
 -- The sender's claim. L8 is marked "do not message" after the outcome was queued; L7's payment ages past 7 days.
@@ -428,13 +428,15 @@ select is((select string_agg(distinct kk, ',' order by kk) from fx_j, jsonb_arra
   'action_source,custom_data,event_id,event_name,event_time,messaging_channel,user_data',
   '3.11 the built event has only the allowed keys');
 select is((select string_agg(distinct kk, ',' order by kk) from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e,
-                  jsonb_object_keys(e -> 'user_data') kk where fx_j.k = 'claim'),
+                  jsonb_object_keys(e -> 'user_data') kk where fx_j.k = 'claim'
+                  and e ->> 'action_source' = 'business_messaging'),
   'ctwa_clid,ph,whatsapp_business_account_id', '3.12 user data: the WhatsApp account, the click id and the hashed phone only');
 select ok((select bool_and(e ->> 'action_source' = 'business_messaging' and e ->> 'messaging_channel' = 'whatsapp'
                            and (e #>> '{user_data,ph,0}') ~ '^[0-9a-f]{64}$')
                     and bool_or(e #>> '{user_data,ph,0}' = encode(extensions.digest('201000018301', 'sha256'), 'hex')
                                 and e #>> '{user_data,ctwa_clid}' = 'SAMPLE-CLID-O18-L1')
-             from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e where fx_j.k = 'claim'),
+             from fx_j, jsonb_array_elements(j) c, jsonb_array_elements(c -> 'events') e where fx_j.k = 'claim'
+              and e ->> 'action_source' <> 'physical_store'),
   '3.13 business messaging, the click id, and the phone as SHA-256 of its digits with the country code');
 select ok((select not (j::text ~* '(Outcome person|\+2010000183|201000018301|Offer headline|Doctor|Department)')
              from fx_j where k = 'claim'),

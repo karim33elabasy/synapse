@@ -389,6 +389,27 @@ Deno.test("only the allowed keys leave; a plain phone is hashed, never sent; not
   assertEquals(await cleanEvent({ ...event(2), event_id: "not-a-uuid" }), null);
 });
 
+Deno.test("an offline event (specs/023) keeps physical_store and only hashed ph, external_id and country", async () => {
+  const c = await cleanEvent({
+    event_name: "Schedule", event_time: 1795500000, event_id: EV_ID(7), action_source: "physical_store",
+    messaging_channel: "whatsapp", full_name: "Sample person", doctor: "Dr X",
+    user_data: { ph: ["+20 100 001 8901"], external_id: ["0d4f0a6e-1111-4c4c-8888-000000000023"], country: ["EG"],
+      ctwa_clid: "SAMPLE-CLID-7", whatsapp_business_account_id: SAMPLE_WABA_ID, fn: "sample" },
+    custom_data: { currency: "EGP", value: 300, content_name: "Root canal" },
+  });
+  assert(c);
+  assertEquals(c!.action_source, "physical_store");
+  assertEquals(Object.keys(c!).sort(), ["action_source", "custom_data", "event_id", "event_name", "event_time", "user_data"]);
+  const u = c!.user_data as Record<string, string[]>;
+  assertEquals(Object.keys(u).sort(), ["country", "external_id", "ph"]);
+  assertEquals(u.ph, [PH_P01]);
+  for (const k of ["country", "external_id", "ph"]) assert(/^[0-9a-f]{64}$/.test(u[k][0]), k);
+  const eg = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("eg")))]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+  assertEquals(u.country, [eg]);
+  assertFalse(JSON.stringify(c).match(/Sample person|Dr X|Root canal|SAMPLE-CLID|\+20/) !== null);
+});
+
 Deno.test("a batch goes in one request with the test code in test mode; the token only in the header", async () => {
   const g = fakeEvents((data) => ({ status: 200, body: { events_received: data.length, fbtrace_id: "T" } }));
   const r = await sendBatch(liveTransport(SECRET, "v26.0", g.fetchFn), "000000000000005", [event(1), event(2)],

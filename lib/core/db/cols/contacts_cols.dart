@@ -35,6 +35,10 @@ abstract class ContactsCols {
   static const String temperatureAt = 'temperature_at';
   static const String doNotMessage = 'do_not_message';
 
+  /// "Share with Meta" (specs/023): on unless the owner turned it off for this person; written by the PC through
+  /// `merge_contact`'s own route (reports.money_ads). Null on a PC that has not synced it yet means on.
+  static const String adsShare = 'ads_share';
+
   /// How many live flows the person is in (specs/017), written by the server for members without automation.view.
   static const String liveFlows = 'live_flows';
   // Milestones stamped once by the server (specs/019 R5); never written by a PC.

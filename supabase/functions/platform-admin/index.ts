@@ -10,21 +10,21 @@
 // spend_set_cap; these run as the caller (the database checks who may) and write their own platform_audit rows.
 // spend_reconcile is called by growth_nightly with the engine secret (x-engine-secret) and no user token.
 // Growth reports (specs/019 M5, research R18): wa_health, also with the engine secret: the daily reading of every
-// connected WhatsApp number through _shared/wa_health.ts, saved by wa_health_save.
+// connected WhatsApp number through _shared/wa_health.ts, saved by wa_health_save. Both live in _shared/wa_nightly.ts
+// since specs/023 and run each night inside meta-ads `nightly` (growth_nightly's one call); these actions stay.
 // AI call log (owner's decision 2026-11-25, specs/017 decision 13, migration 20270110100000_ai_log): ai_calls_list,
 // ai_call_get, ai_review_set, ai_agreement; they run as the caller and the database checks the platform admin.
 // Growth reports console (specs/019 US8, M10 20270105100900_growth_console): growth_status (list, or one clinic with
 // org_id), growth_set (start date with a reason, week start, thresholds), growth_prepare (the clinic's daily work
 // now); they run as the caller and the database checks the platform admin and writes platform_audit.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { readHealth } from "../_shared/wa_health.ts";
+import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
 
 // Internal address for sign-in names; the same as staff-admin and the app.
 const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
 const SIGN_IN_NAME = /^[a-z][a-z0-9.-]{2,31}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const GRAPH = `https://graph.facebook.com/${Deno.env.get("GRAPH_VERSION") ?? "v26.0"}`;
 // Actions a clinic's hidden Synapse team member may call too (the database checks the clinic).
 const TEAM_ACTIONS = new Set(["preset_list", "preset_get", "preset_save", "preset_apply"]);
 
@@ -67,8 +67,10 @@ Deno.serve(async (req: Request) => {
     if (engineSecret !== null) {
       const { data: ok } = await admin.rpc("engine_secret_ok", { p_secret: engineSecret });
       if (ok !== true) return fail(403, "not_allowed");
-      if (body.action === "spend_reconcile") return await spendReconcile(admin);
-      if (body.action === "wa_health") return await waHealth(admin);
+      // The same steps run each night inside meta-ads `nightly` (specs/023); these stay for the console and by hand.
+      const night = { budgetMs: 100_000, graphVersion: Deno.env.get("GRAPH_VERSION") ?? undefined };
+      if (body.action === "spend_reconcile") return json(200, await spendReconcile(admin as unknown as NightDb, night));
+      if (body.action === "wa_health") return json(200, await waHealth(admin as unknown as NightDb, night));
       return fail(403, "not_allowed");
     }
 
@@ -548,123 +550,3 @@ async function rpc(caller: Admin, fn: string, args: Record<string, unknown>, key
   return json(200, { [key]: data ?? (key === "ok" ? true : null) });
 }
 
-type Target = { org_id: string; connection_id: string; business_id: string; day: string; day_start: string; day_end: string };
-
-// The nightly reconciliation (R13a): for each connected clinic, Meta's pricing analytics of its WhatsApp account for
-// the clinic's previous day, summed over pricing categories, against our own total. A failure of any kind (no
-// token, Meta refuses, an unexpected shape, a currency other than USD) never overwrites anything: it writes one
-// platform_audit row and the clinic is tried again the next night. To verify live: the field
-// `pricing_analytics` with HALF_HOUR granularity and its `cost` in the account's currency (Graph API v26.0), and
-// that the token's whatsapp_business_management permission can read it.
-async function spendReconcile(admin: Admin) {
-  const { data, error } = await admin.rpc("spend_reconcile_targets");
-  if (error) return fail(500, "server_error");
-  const targets = (Array.isArray(data) ? data : []) as Target[];
-  const started = Date.now();
-  let saved = 0;
-  let failed = 0;
-  for (const t of targets) {
-    if (Date.now() - started > 100_000) break; // the rest wait for tomorrow night
-    const result = await metaDayCost(admin, t);
-    if (typeof result === "string") {
-      failed++;
-      await admin.from("platform_audit").insert({
-        admin_id: null,
-        action: "spend_reconcile_failed",
-        org_id: t.org_id,
-        detail: { day: t.day, code: result },
-      });
-      continue;
-    }
-    const { data: diff, error: saveError } = await admin.rpc("spend_reconcile_save", {
-      p_org: t.org_id,
-      p_day: t.day,
-      p_meta_usd_micro: result,
-    });
-    if (saveError) {
-      failed++;
-      continue;
-    }
-    saved++;
-    console.log(JSON.stringify({ spend_reconcile: t.day, org: t.org_id, meta_usd_micro: result, diff_usd_micro: diff }));
-  }
-  return json(200, { checked: targets.length, saved, failed });
-}
-
-// Meta's cost of one clinic day in µUSD, or a failure code.
-async function metaDayCost(admin: Admin, t: Target): Promise<number | string> {
-  const { data } = await admin.rpc("wa_token_for", { p_connection: t.connection_id });
-  const row = Array.isArray(data) ? data[0] : data;
-  const token = row?.token ? String(row.token) : "";
-  if (!token) return "no_token";
-  const since = Math.floor(Date.parse(t.day_start) / 1000);
-  const until = Math.floor(Date.parse(t.day_end) / 1000);
-  if (!Number.isFinite(since) || !Number.isFinite(until) || until <= since) return "bad_day";
-  const fields = `currency,pricing_analytics.start(${since}).end(${until}).granularity(HALF_HOUR)` +
-    `.dimensions(["PRICING_CATEGORY"])`;
-  let body: Record<string, unknown>;
-  try {
-    const res = await fetch(`${GRAPH}/${encodeURIComponent(t.business_id)}?fields=${encodeURIComponent(fields)}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(15_000),
-    });
-    body = await res.json();
-    if (!res.ok) {
-      const code = (body?.error as Record<string, unknown> | undefined)?.code;
-      return `meta_${typeof code === "number" ? code : res.status}`;
-    }
-  } catch {
-    return "network";
-  }
-  const currency = typeof body.currency === "string" ? body.currency : null;
-  if (currency !== null && currency !== "USD") return `currency_${currency.slice(0, 3)}`;
-  const analytics = body.pricing_analytics as { data?: unknown } | undefined;
-  if (!analytics || !Array.isArray(analytics.data)) return "no_analytics";
-  let total = 0;
-  for (const group of analytics.data as Array<{ data_points?: unknown }>) {
-    if (!Array.isArray(group?.data_points)) return "bad_shape";
-    for (const p of group.data_points as Array<{ cost?: unknown }>) {
-      if (p.cost === undefined || p.cost === null) continue;
-      const cost = Number(p.cost);
-      if (!Number.isFinite(cost) || cost < 0) return "bad_cost";
-      total += cost;
-    }
-  }
-  return Math.round(total * 1_000_000);
-}
-
-// ---- Growth reports (specs/019 US5) ----
-
-type HealthTarget = { connection_id: string; org_id: string; phone_number_id: string };
-
-// The nightly reading of each connected WhatsApp number (R16, R18): at most 5 calls a second, until done or 110 s
-// (the rest are read the next night). wa_health_save maps and stores each reading; an expired token (190 / 102)
-// marks the connection broken as 016 does; any other failure writes wa_health_failed once a day per clinic.
-async function waHealth(admin: Admin) {
-  const { data, error } = await admin.rpc("wa_health_targets");
-  if (error) return fail(500, "server_error");
-  const targets = (Array.isArray(data) ? data : []) as HealthTarget[];
-  const version = Deno.env.get("GRAPH_VERSION") ?? "v26.0";
-  const started = Date.now();
-  let saved = 0;
-  let failed = 0;
-  for (const t of targets) {
-    if (Date.now() - started > 110_000) break;
-    const tick = Date.now();
-    const { data: tok } = await admin.rpc("wa_token_for", { p_connection: t.connection_id });
-    const row = Array.isArray(tok) ? tok[0] : tok;
-    const token = row?.token ? String(row.token) : "";
-    const reading = token
-      ? await readHealth(fetch, version, t.phone_number_id, token)
-      : { code: "no_token" };
-    const { error: saveError } = await admin.rpc("wa_health_save", {
-      p_connection: t.connection_id,
-      p_reading: { ...reading, source: "poll" },
-    });
-    if (saveError || "code" in reading) failed++;
-    else saved++;
-    const wait = 200 - (Date.now() - tick); // 5 a second
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  }
-  return json(200, { checked: targets.length, saved, failed });
-}

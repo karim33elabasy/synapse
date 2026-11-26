@@ -5,6 +5,10 @@
 // Authorization header). Body { "action": "pull" } from growth_nightly / growth_tick: pulls every due range of every
 // connected ad account until none is left or 110 s. { "action": "send" } from growth_tick (outcomes waiting, at most
 // every 10 minutes): claims, sends and records outcomes until none is left or 110 s (research R14–R17).
+// { "action": "nightly" } from growth_nightly (specs/023 US3), the night's ONE Edge call: pull → send (the day's
+// outcomes) → spend_reconcile → wa_health through _shared/nightly.ts, each step on its own within one budget; the
+// answer reports every step. growth_tick no longer wakes `send`; `pull` and `send` stay for the hourly pull retry
+// and by hand.
 //
 // Entry 2, the admin console: a platform admin's session (is_platform_admin). Actions: connect, connect_sample,
 // set_variant, go_live, reconnect, disconnect, status (platform_ads_clinic; without org_id platform_ads_list),
@@ -13,6 +17,8 @@
 // platform_audit with the admin's id; no token or test code is ever written there, logged or answered.
 // Errors are { "code": … } only.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { type NightStep, runNightly } from "../_shared/nightly.ts";
+import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts";
 import {
   cachedSampleLoader,
   checkAccess,
@@ -34,6 +40,12 @@ const OUTCOME_STATES = new Set(["waiting", "claimed", "sent", "accepted", "refus
 const GRAPH_VERSION = Deno.env.get("GRAPH_VERSION") ?? undefined;
 /** The contract's 120 seconds, less a margin for the last Meta call and the answer. */
 const BUDGET_MS = 110_000;
+/**
+ * The night's one call (specs/023): the whole run and each step's cap. Pull first (spend for the report), then the
+ * day's outcomes, then the WhatsApp side; what does not fit waits for the next night (and the hourly pull retry).
+ */
+const NIGHT_BUDGET_MS = 130_000;
+const NIGHT_CAPS = { pull: 50_000, send: 40_000, spend_reconcile: 20_000, wa_health: 25_000 } as const;
 /** "Pull now" and the first pull after a connect answer the console sooner. */
 const CONSOLE_BUDGET_MS = 90_000;
 
@@ -112,6 +124,9 @@ Deno.serve(async (req: Request) => {
         return json(200, await runSends(admin, {
           budgetMs: BUDGET_MS, graphVersion: GRAPH_VERSION, sampleFiles: sampleFiles(admin),
         }));
+      }
+      if (body.action === "nightly") {
+        return json(200, await runNightly(nightSteps(admin), { budgetMs: NIGHT_BUDGET_MS }));
       }
       return fail(400, "invalid_input");
     }
@@ -207,6 +222,22 @@ Deno.serve(async (req: Request) => {
     return fail(500, "server_error");
   }
 });
+
+/** The night's steps in order (specs/023 US3); the logic of each lives in _shared. */
+function nightSteps(admin: Admin): NightStep[] {
+  const files = sampleFiles(admin);
+  const db = admin as unknown as NightDb;
+  return [
+    { name: "pull", capMs: NIGHT_CAPS.pull,
+      run: (budgetMs) => runPulls(admin, { budgetMs, graphVersion: GRAPH_VERSION, sampleFiles: files }) },
+    { name: "send", capMs: NIGHT_CAPS.send,
+      run: (budgetMs) => runSends(admin, { budgetMs, graphVersion: GRAPH_VERSION, sampleFiles: files }) },
+    { name: "spend_reconcile", capMs: NIGHT_CAPS.spend_reconcile,
+      run: (budgetMs) => spendReconcile(db, { budgetMs, graphVersion: GRAPH_VERSION }) },
+    { name: "wa_health", capMs: NIGHT_CAPS.wa_health,
+      run: (budgetMs) => waHealth(db, { budgetMs, graphVersion: GRAPH_VERSION }) },
+  ];
+}
 
 async function log(admin: Admin, adminId: string, action: string, orgId: string | null,
   detail: Record<string, unknown>) {

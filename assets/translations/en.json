@@ -7775,14 +7775,14 @@
     },
     "send_outcomes": {
       "label": "Send outcomes to Meta",
-      "desc": "When people who came from a Meta ad book, come or pay, the clinic tells Meta (numbers are scrambled first; nothing medical is sent), so Meta finds more people like them.",
+      "desc": "Once a night the clinic tells Meta who booked for the first time and who paid, and how much (numbers are scrambled first; nothing medical is sent), so Meta can show what the ads bring and find more people like them.",
       "gulf": "Off until you turn it on",
       "owner_only": "Only the clinic owner and the Synapse team change this",
       "confirm_title": "Send outcomes to Meta?",
-      "confirm_body": "For people who came from a Meta ad, Meta receives: that they wrote, booked, came or paid; when; the amount paid; the ad click and the phone number scrambled. Never a name, a service, a doctor or a note.",
+      "confirm_body": "Meta receives, once a night: a first booking or a payment, when, the amount paid, and the phone number scrambled (and the ad click for people who came from an ad). Never a name, a service, a doctor or a note. You can turn it off for one patient in their profile.",
       "confirm_yes": "Turn on",
       "saved": "Saved on this PC. It reaches the server when the internet is back.",
-      "help": "Only people whose first message came from a Meta ad are counted. Nothing is sent for people marked “do not message” or who asked to stop. Turning it off stops new outcomes at once.",
+      "help": "Every patient counts, not only people from ads. Nothing is sent for people marked “do not message”, who asked to stop, or whose “Share with Meta” is off in their profile. Turning it off stops new outcomes at once.",
       "turned_off": "Sending outcomes to Meta is off. Saved on this PC; it reaches the server when the internet is back."
     },
     "test_mode": "Test mode (Synapse team): outcomes go to Meta's test page only",
@@ -7793,7 +7793,13 @@
     },
     "failed": "The report could not be worked out on this PC.",
     "retry": "Try again",
-    "reports_entry_hint": "Per ad: what it cost and what the people it brought paid. Only the owner sees it."
+    "reports_entry_hint": "Per ad: what it cost and what the people it brought paid. Only the owner sees it.",
+    "share": {
+      "label": "Share with Meta",
+      "desc": "Tells Meta, once a night, when this patient books for the first time or pays, so you see what your ads bring. Only a scrambled phone, the date and the amount; never a name or anything medical. Off: nothing is sent for this patient.",
+      "on_saved": "Sharing with Meta is on for this patient. Saved on this PC.",
+      "off_saved": "Nothing more will be sent to Meta for this patient. Saved on this PC."
+    }
   },
   "growth": {
     "section": "Growth",
@@ -8166,6 +8172,33 @@
       "help": "The people this figure counts for the same period and branch. Open one to see their profile.",
       "none": "Nobody here for this period.",
       "from_server": "This figure came from the server; its list opens when the period is on this PC."
+    },
+    "roas": {
+      "title": "What your ads brought back · {}",
+      "sentence": "Every 1 {} you spent on ads brought you back {} {}.",
+      "spent_paid": "Spent on ads {} · new patients from ads paid {}",
+      "help": "What new patients who came from an ad paid within 90 days, divided by what the ads cost in this period, for the whole clinic. The same figures as From ad to cash.",
+      "still_counting": "Some of these patients are still inside their 90 days, so what the ads brought back can still grow.",
+      "campaigns": "By campaign, best return first",
+      "col_campaign": "Campaign",
+      "col_spent": "Spent",
+      "col_back": "Brought back",
+      "col_return": "Return",
+      "more": "{} more campaigns in From ad to cash",
+      "open": "Open From ad to cash",
+      "not_connected": "Meta isn't connected yet",
+      "not_connected_body": "When the Synapse team connects the clinic's Meta ad account, this card shows what every pound spent on ads brought back, and which campaign did best.",
+      "no_spend": "No ad spend in this period, so there is nothing to compare yet.",
+      "no_rate": "The ad account spends in another currency and a month of this period has no exchange rate yet; the Synapse team enters it.",
+      "currency": {
+        "egp": "EGP",
+        "sar": "SAR",
+        "aed": "AED",
+        "qar": "QAR",
+        "omr": "OMR",
+        "dinar": "dinars",
+        "usd": "USD"
+      }
     }
   }
 }

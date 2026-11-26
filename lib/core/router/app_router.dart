@@ -62,6 +62,7 @@ import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_watch_builder.dart';
+import 'package:synapse/features/ad_cash/domain/usecases/ads_share_usecases.dart';
 import 'package:synapse/features/audit/presentation/audit_screen.dart';
 import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
@@ -173,6 +174,7 @@ import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.
 import 'package:synapse/features/patients/presentation/manager/link_lead_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/patient_ads_share_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_flows_cubit.dart';
@@ -851,6 +853,8 @@ abstract class AppRouter {
                       ),
                     ],
                     child: _patientGrowth(
+                      contactId: s.pathParameters['id'] ?? '',
+                      lock: lock,
                       child: _patientFlows(
                         s.pathParameters['id'] ?? '',
                         lock: lock,
@@ -1807,15 +1811,21 @@ abstract class AppRouter {
   }
 
   /// The profile's "Came from" and "Journeys" (specs/016 US2), and its temperature, WhatsApp
-  /// state and "Do not message" (US4), when the growth part is set up.
-  static Widget _patientGrowth({required Widget child}) {
+  /// state and "Do not message" (US4), when the growth part is set up; "Share with Meta" (specs/023)
+  /// for `reports.money_ads`.
+  static Widget _patientGrowth({
+    required String contactId,
+    required bool lock,
+    required Widget child,
+  }) {
     final PatientsFactory f = patientsFactory();
     final CameFromCubit Function()? cameFrom = f.createCameFromCubit;
     final JourneysCubit Function()? journeys = f.createJourneysCubit;
     final bool reach =
         getIt.isRegistered<WatchInboxPersonUsecase>() && getIt.isRegistered<SetWaStateUsecase>();
+    final Widget shared = _patientAdsShare(contactId, lock: lock, child: child);
     if (cameFrom == null || journeys == null) {
-      return child;
+      return shared;
     }
     return MultiBlocProvider(
       providers: <SingleChildWidget>[
@@ -1830,7 +1840,26 @@ abstract class AppRouter {
             ),
           ),
       ],
-      child: child,
+      child: shared,
+    );
+  }
+
+  /// The profile's "Share with Meta" (specs/023 US1): only for members who hold `reports.money_ads`.
+  static Widget _patientAdsShare(String contactId, {required bool lock, required Widget child}) {
+    if (!getIt.isRegistered<WatchAdsShareUsecase>()) {
+      return child;
+    }
+    return Builder(
+      builder: (BuildContext c) => !lock || _can(c, Permission.reportsMoneyAds)
+          ? BlocProvider<PatientAdsShareCubit>(
+              create: (_) => PatientAdsShareCubit(
+                contactId: contactId,
+                watchUsecase: getIt(),
+                setUsecase: getIt(),
+              )..start(),
+              child: child,
+            )
+          : child,
     );
   }
 

@@ -570,6 +570,8 @@ export const SEND_BACKOFF_MS = [1_000, 4_000] as const;
 const EVENT_KEYS = ["event_name", "event_time", "event_id", "action_source", "messaging_channel", "user_data",
   "custom_data"] as const;
 const USER_KEYS = ["whatsapp_business_account_id", "ctwa_clid", "page_id", "ph"] as const;
+/** Offline events (specs/023: walk-ins, phone bookings): hashed phone, hashed person id, hashed country; nothing else. */
+const STORE_USER_KEYS = ["ph", "external_id", "country"] as const;
 const HEX64 = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -584,33 +586,47 @@ export async function hashPhone(phone: string): Promise<string | null> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** SHA-256 of a text as lowercase hex (external_id and country of an offline event, specs/023). */
+export async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /**
- * The event as Meta may receive it: only the allowed keys, `action_source` business_messaging, a `ph` that is a
- * SHA-256 hash (a plain value is hashed here, never sent), value and currency only in `custom_data`. Null when the
- * event lacks its name, id or time.
+ * The event as Meta may receive it: only the allowed keys, value and currency only in `custom_data`, every customer
+ * field a SHA-256 hash (a plain value is hashed here, never sent). Business messaging (018) carries the WhatsApp
+ * account, the click id, the page and `ph`; an offline event (`action_source` physical_store, specs/023) carries only
+ * `ph`, `external_id` and `country`, and no `messaging_channel`. Null when the event lacks its name, id or time.
  */
 export async function cleanEvent(ev: Json): Promise<Record<string, unknown> | null> {
   if (!ev || typeof ev !== "object") return null;
   if (typeof ev.event_name !== "string" || !/^[A-Za-z]{2,40}$/.test(ev.event_name)) return null;
   if (typeof ev.event_id !== "string" || !UUID.test(ev.event_id)) return null;
   if (typeof ev.event_time !== "number" || !Number.isSafeInteger(ev.event_time) || ev.event_time <= 0) return null;
+  const store = ev.action_source === "physical_store";
   const out: Record<string, unknown> = {};
   for (const k of EVENT_KEYS) if (ev[k] !== undefined && ev[k] !== null) out[k] = ev[k];
-  out.action_source = "business_messaging";
-  out.messaging_channel = "whatsapp";
+  if (store) {
+    out.action_source = "physical_store";
+    delete out.messaging_channel;
+  } else {
+    out.action_source = "business_messaging";
+    out.messaging_channel = "whatsapp";
+  }
   const user: Record<string, unknown> = {};
   const u = (ev.user_data ?? {}) as Json;
-  for (const k of USER_KEYS) {
+  for (const k of store ? STORE_USER_KEYS : USER_KEYS) {
     const val = u[k];
     if (val === undefined || val === null || val === "") continue;
-    if (k === "ph") {
+    if (k === "ph" || k === "external_id" || k === "country") {
       const list: string[] = [];
       for (const p of Array.isArray(val) ? val : [val]) {
-        const s = String(p).toLowerCase();
-        const h = HEX64.test(s) ? s : await hashPhone(s);
+        const s = String(p).trim().toLowerCase();
+        if (!s) continue;
+        const h = HEX64.test(s) ? s : k === "ph" ? await hashPhone(s) : await sha256Hex(s);
         if (h) list.push(h);
       }
-      if (list.length) user.ph = list;
+      if (list.length) user[k] = list;
     } else if (/^[\x21-\x7e]{1,500}$/.test(String(val))) {
       user[k] = String(val);
     }

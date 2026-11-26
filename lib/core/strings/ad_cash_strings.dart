@@ -147,4 +147,8 @@ abstract class AdCashStrings {
   static const String peopleOpenProfile = 'adcash.people.open_profile';
   static const String noSpendYet = 'adcash.empty.period';
   static const String reportsEntryHint = 'adcash.reports_entry_hint';
+  static const String shareLabel = 'adcash.share.label';
+  static const String shareDesc = 'adcash.share.desc';
+  static const String shareOnSaved = 'adcash.share.on_saved';
+  static const String shareOffSaved = 'adcash.share.off_saved';
 }

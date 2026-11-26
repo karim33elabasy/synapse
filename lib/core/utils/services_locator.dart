@@ -109,9 +109,13 @@ import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/secure_store.dart';
 import 'package:synapse/features/ad_cash/data/ad_cash_repo_impl.dart';
+import 'package:synapse/features/ad_cash/data/ads_share_repo_impl.dart';
 import 'package:synapse/features/ad_cash/data/local_ad_cash_datasource.dart';
+import 'package:synapse/features/ad_cash/data/local_ads_share_datasource.dart';
 import 'package:synapse/features/ad_cash/domain/repo/ad_cash_repo.dart';
+import 'package:synapse/features/ad_cash/domain/repo/ads_share_repo.dart';
 import 'package:synapse/features/ad_cash/domain/usecases/ad_cash_usecases.dart';
+import 'package:synapse/features/ad_cash/domain/usecases/ads_share_usecases.dart';
 import 'package:synapse/features/audit/data/audit_local.dart';
 import 'package:synapse/features/audit/domain/usecases/audit_usecases.dart';
 import 'package:synapse/features/automation/data/automation_remote.dart';
@@ -232,6 +236,7 @@ import 'package:synapse/features/growth/domain/repo/growth_repo.dart';
 import 'package:synapse/features/growth/domain/repo/suggestions_repo.dart';
 import 'package:synapse/features/growth/domain/usecases/dashboard_usecases.dart';
 import 'package:synapse/features/growth/domain/usecases/growth_usecases.dart';
+import 'package:synapse/features/growth/domain/usecases/roas_usecases.dart';
 import 'package:synapse/features/growth/domain/usecases/suggestion_usecases.dart';
 import 'package:synapse/features/guide/data/guide_datasource.dart';
 import 'package:synapse/features/guide/data/guide_repo_impl.dart';
@@ -833,6 +838,12 @@ void registerDependencies({
   getIt.registerLazySingleton<AdCashRepo>(() => AdCashRepoImpl(local: getIt()));
   getIt.registerLazySingleton(() => WatchAdReportUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAdConnectionUsecase(repo: getIt()));
+  // A patient's "Share with Meta" (specs/023 US1), on this PC.
+  getIt.registerLazySingleton<AdsShareRepo>(
+    () => AdsShareRepoImpl(local: LocalAdsShareDatasource(db: getIt())),
+  );
+  getIt.registerLazySingleton(() => WatchAdsShareUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetAdsShareUsecase(repo: getIt(), member: workingMember));
   // Reports › Growth (specs/019 T012, T016): the settings, "Synapse earned you" on this PC (ad spend through 018's
   // AdCashRepo), the online calls for older ranges.
   getIt.registerLazySingleton(() => LocalGrowthDatasource(db: getIt(), clock: getIt()));
@@ -865,6 +876,8 @@ void registerDependencies({
     );
   });
   getIt.registerLazySingleton(() => WatchEarnedUsecase(repo: getIt(), member: workingMember));
+  // The plain-language ROAS card (specs/023 US4), from 018's report on this PC.
+  getIt.registerLazySingleton(() => WatchRoasCardUsecase(adCash: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => WatchDashboardUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => WatchFunnelUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => WatchFlowsReportUsecase(repo: getIt(), member: workingMember));

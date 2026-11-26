@@ -6752,3 +6752,30 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `gallery.hairline_surface_canvas` | خلفية الصفحة | Canvas |
 | `gallery.hairline_surface_card` | كارت | Card |
 | `gallery.hairline_surface_sunken` | سطح غاطس | Sunken |
+| `growth.roas.title` | الإعلانات رجّعتلك كام · {} | What your ads brought back · {} |
+| `growth.roas.sentence` | كل 1 {} صرفتيه على الإعلانات رجّعلك {} {}. | Every 1 {} you spent on ads brought you back {} {}. |
+| `growth.roas.spent_paid` | المصروف على الإعلانات {} · المرضى الجداد من الإعلانات دفعوا {} | Spent on ads {} · new patients from ads paid {} |
+| `growth.roas.help` | اللي دفعه المرضى الجداد اللي جم من إعلان خلال 90 يوم، مقسوم على اللي الإعلانات كلّفته في الفترة دي، للعيادة كلها. نفس أرقام «من الإعلان للخزنة». | What new patients who came from an ad paid within 90 days, divided by what the ads cost in this period, for the whole clinic. The same figures as From ad to cash. |
+| `growth.roas.still_counting` | فيه مرضى من دول لسه جوه الـ 90 يوم بتوعهم، فاللي الإعلانات رجّعته ممكن يزيد. | Some of these patients are still inside their 90 days, so what the ads brought back can still grow. |
+| `growth.roas.campaigns` | حسب الحملة، الأحسن الأول | By campaign, best return first |
+| `growth.roas.col_campaign` | الحملة | Campaign |
+| `growth.roas.col_spent` | المصروف | Spent |
+| `growth.roas.col_back` | رجّعت | Brought back |
+| `growth.roas.col_return` | المضاعف | Return |
+| `growth.roas.more` | {} حملات تانية في «من الإعلان للخزنة» | {} more campaigns in From ad to cash |
+| `growth.roas.open` | افتح «من الإعلان للخزنة» | Open From ad to cash |
+| `growth.roas.not_connected` | ميتا لسه مش مربوطة | Meta isn't connected yet |
+| `growth.roas.not_connected_body` | لما فريق سينابس يربط حساب إعلانات ميتا بتاع العيادة، الكارت ده هيوريكي كل جنيه اتصرف على الإعلانات رجّع كام، وأنهي حملة كانت الأحسن. | When the Synapse team connects the clinic's Meta ad account, this card shows what every pound spent on ads brought back, and which campaign did best. |
+| `growth.roas.no_spend` | مفيش صرف على الإعلانات في الفترة دي، فلسه مفيش حاجة نقارنها. | No ad spend in this period, so there is nothing to compare yet. |
+| `growth.roas.no_rate` | حساب الإعلانات بيصرف بعملة تانية وفيه شهر في الفترة دي لسه من غير سعر صرف؛ فريق سينابس بيدخّله. | The ad account spends in another currency and a month of this period has no exchange rate yet; the Synapse team enters it. |
+| `growth.roas.currency.egp` | جنيه | EGP |
+| `growth.roas.currency.sar` | ريال | SAR |
+| `growth.roas.currency.aed` | درهم | AED |
+| `growth.roas.currency.qar` | ريال | QAR |
+| `growth.roas.currency.omr` | ريال | OMR |
+| `growth.roas.currency.dinar` | دينار | dinars |
+| `growth.roas.currency.usd` | دولار | USD |
+| `adcash.share.label` | المشاركة مع ميتا | Share with Meta |
+| `adcash.share.desc` | بتعرّف ميتا مرة كل ليلة لما المريض ده يحجز لأول مرة أو يدفع، علشان تشوفي الإعلانات بتجيب إيه. بس رقم متشفّر والتاريخ والمبلغ؛ عمره ما بيتبعت اسم أو حاجة طبية. لو مقفولة: مفيش حاجة بتتبعت عن المريض ده. | Tells Meta, once a night, when this patient books for the first time or pays, so you see what your ads bring. Only a scrambled phone, the date and the amount; never a name or anything medical. Off: nothing is sent for this patient. |
+| `adcash.share.on_saved` | المشاركة مع ميتا اشتغلت للمريض ده. اتحفظ على الجهاز ده. | Sharing with Meta is on for this patient. Saved on this PC. |
+| `adcash.share.off_saved` | مفيش حاجة تانية هتتبعت لميتا عن المريض ده. اتحفظ على الجهاز ده. | Nothing more will be sent to Meta for this patient. Saved on this PC. |

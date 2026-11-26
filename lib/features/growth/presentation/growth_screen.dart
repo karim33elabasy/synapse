@@ -11,6 +11,7 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/presentation/manager/earned_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_filter_cubit.dart';
+import 'package:synapse/features/growth/presentation/manager/roas_cubit.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_section.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_tiles_view.dart';
 import 'package:synapse/features/growth/presentation/widgets/earned_card.dart';
@@ -18,6 +19,7 @@ import 'package:synapse/features/growth/presentation/widgets/growth_alerts_strip
 import 'package:synapse/features/growth/presentation/widgets/growth_filter_bar.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_format.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_suggestions_section.dart';
+import 'package:synapse/features/growth/presentation/widgets/roas_card.dart';
 
 /// Reports › Growth (`/reports/growth`, specs/019 T018, T022, ui-contract "Growth dashboard"): the period and branch
 /// bar, for `reports.money_ads` the "Synapse earned you" card, and the ten tiles. Needs a [GrowthFilterCubit], a
@@ -34,6 +36,7 @@ class GrowthScreen extends StatelessWidget {
     this.onOpenSuggestion,
     this.canManageFlows = false,
     this.branches = const <GrowthBranch>[],
+    this.onOpenAdToCash,
     super.key,
   });
 
@@ -58,6 +61,9 @@ class GrowthScreen extends StatelessWidget {
 
   /// automation.manage: a suggestion's "Turn on" opens the paused flow.
   final bool canManageFlows;
+
+  /// Opens From ad to cash from the ROAS card (specs/023); null hides the button.
+  final VoidCallback? onOpenAdToCash;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +91,8 @@ class GrowthScreen extends StatelessWidget {
                   ),
                 ),
                 if (showMoney) _EarnedSection(currency: currency, onOpenEarned: onOpenEarned),
+                if (showMoney && _RoasSection._maybe(context) != null)
+                  _RoasSection(currency: currency, onOpen: onOpenAdToCash),
                 if (onOpenAlert != null)
                   GrowthAlertsStrip(currency: currency, onOpen: onOpenAlert!),
                 DashboardSection(currency: currency, onOpenTile: onOpenTile),
@@ -143,5 +151,53 @@ class _EarnedSection extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// The plain ROAS card (specs/023 US4), when the route provided a [RoasCubit] (reports.money_ads).
+class _RoasSection extends StatelessWidget {
+  const _RoasSection({required this.currency, this.onOpen});
+
+  final String currency;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final RoasCubit? cubit = _maybe(context);
+    if (cubit == null) {
+      return const SizedBox.shrink();
+    }
+    return BlocBuilder<RoasCubit, RoasState>(
+      bloc: cubit,
+      builder: (BuildContext context, RoasState s) {
+        if (s.failure is NotAllowedFailure) {
+          return const SizedBox.shrink();
+        }
+        if (s.failure != null && s.card == null) {
+          return AppErrorState(
+            message: GrowthStrings.errorTitle.tr(),
+            retryLabel: GrowthStrings.errorRetry.tr(),
+            onRetry: cubit.retry,
+          );
+        }
+        if (s.card == null) {
+          return Semantics(label: GrowthStrings.loading.tr(), child: const AppSkeleton(rows: 3));
+        }
+        return RoasCardView(
+          card: s.card!,
+          periodLabel: GrowthFormat.period(s.filter.period, context.locale.languageCode),
+          currency: currency,
+          onOpenDetail: onOpen,
+        );
+      },
+    );
+  }
+
+  static RoasCubit? _maybe(BuildContext context) {
+    try {
+      return BlocProvider.of<RoasCubit>(context);
+    } on Object {
+      return null;
+    }
   }
 }

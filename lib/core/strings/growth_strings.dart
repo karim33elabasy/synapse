@@ -311,4 +311,27 @@ abstract class GrowthStrings {
   static const String weeklyNotHere = 'growth.weekly.not_here';
   static const String weeklyClinicOffBody = 'growth.weekly.clinic_off_body';
   static const String weeklyNoActivityBody = 'growth.weekly.no_activity_body';
+  static const String roasTitle = 'growth.roas.title';
+  static const String roasSentence = 'growth.roas.sentence';
+  static const String roasSpentPaid = 'growth.roas.spent_paid';
+  static const String roasHelp = 'growth.roas.help';
+  static const String roasStillCounting = 'growth.roas.still_counting';
+  static const String roasCampaigns = 'growth.roas.campaigns';
+  static const String roasColCampaign = 'growth.roas.col_campaign';
+  static const String roasColSpent = 'growth.roas.col_spent';
+  static const String roasColBack = 'growth.roas.col_back';
+  static const String roasColReturn = 'growth.roas.col_return';
+  static const String roasMore = 'growth.roas.more';
+  static const String roasOpen = 'growth.roas.open';
+  static const String roasNotConnected = 'growth.roas.not_connected';
+  static const String roasNotConnectedBody = 'growth.roas.not_connected_body';
+  static const String roasNoSpend = 'growth.roas.no_spend';
+  static const String roasNoRate = 'growth.roas.no_rate';
+  static const String roasCurrencyEgp = 'growth.roas.currency.egp';
+  static const String roasCurrencySar = 'growth.roas.currency.sar';
+  static const String roasCurrencyAed = 'growth.roas.currency.aed';
+  static const String roasCurrencyQar = 'growth.roas.currency.qar';
+  static const String roasCurrencyOmr = 'growth.roas.currency.omr';
+  static const String roasCurrencyDinar = 'growth.roas.currency.dinar';
+  static const String roasCurrencyUsd = 'growth.roas.currency.usd';
 }

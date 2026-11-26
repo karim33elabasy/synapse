@@ -15,6 +15,7 @@ import 'package:synapse/features/growth/domain/entities/dashboard_tiles.dart';
 import 'package:synapse/features/growth/domain/entities/growth_settings.dart';
 import 'package:synapse/features/growth/domain/usecases/dashboard_usecases.dart';
 import 'package:synapse/features/growth/domain/usecases/growth_usecases.dart';
+import 'package:synapse/features/growth/domain/usecases/roas_usecases.dart';
 import 'package:synapse/features/growth/domain/usecases/suggestion_usecases.dart';
 import 'package:synapse/features/growth/presentation/earned_screen.dart';
 import 'package:synapse/features/growth/presentation/flows_report_screen.dart';
@@ -28,6 +29,7 @@ import 'package:synapse/features/growth/presentation/manager/funnel_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_alerts_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_filter_cubit.dart';
 import 'package:synapse/features/growth/presentation/manager/growth_suggestions_cubit.dart';
+import 'package:synapse/features/growth/presentation/manager/roas_cubit.dart';
 import 'package:synapse/features/growth/presentation/widgets/dashboard_tiles_view.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_filter_bar.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_people_sheet.dart';
@@ -112,6 +114,12 @@ List<RouteBase> growthRoutes({
                           EarnedCubit(watchEarned: getIt(), filters: b.read<GrowthFilterCubit>())
                             ..start(),
                     ),
+                  if (money && getIt.isRegistered<WatchRoasCardUsecase>())
+                    BlocProvider<RoasCubit>(
+                      create: (BuildContext b) =>
+                          RoasCubit(watchRoas: getIt(), filters: b.read<GrowthFilterCubit>())
+                            ..start(),
+                    ),
                   if (alerts)
                     BlocProvider<GrowthAlertsCubit>(
                       create: (_) => GrowthAlertsCubit(watch: getIt(), hideAlert: getIt())..start(),
@@ -131,6 +139,7 @@ List<RouteBase> growthRoutes({
                   showMoney: money,
                   branches: data.$2,
                   onOpenEarned: () => c.go(AppRoutes.growthEarned),
+                  onOpenAdToCash: money ? () => c.go(AppRoutes.adToCash) : null,
                   onOpenTile: (GrowthTile t, DashboardTiles tiles, GrowthFilter f) =>
                       _openTile(c, t, tiles, f),
                   onOpenAlert: alerts ? c.go : null,

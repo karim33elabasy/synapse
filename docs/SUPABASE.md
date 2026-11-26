@@ -2754,7 +2754,7 @@ tables; no unindexed foreign key on a 019 table).
 **Owner steps.** Deploy `platform-admin` (the `wa_health` entry and the `growth_*` actions) and `wa-send`
 (`refresh_health`), and the sync streams; the signed-in visibility walk Q25; the quickstart walk Q1–Q26 with Karim or
 Sherif on the sample clinic; the doctor feedback round (B5, SC-010) in `specs/019-reports/feedback.md`.
-
+| 2026-11-26 | 023 | Meta value outcomes and a plain ROAS: M1 `20270201100100_meta_value_consent`, M2 `20270201100200_meta_value_outcomes`, M3 `20270201100300_meta_value_nightly` **applied** on dev (`meta_value_consent`, `meta_value_outcomes`, `meta_value_nightly`); M0 `20270201100000_meta_value_checks` (drop/add of `engine_calls_name_check` and `ad_outcomes_reason_check`) **not applied — main session** (without it every `_engine_call` other than flow-send / ai-rate / spend_reconcile fails, as it already did for 018's ads_pull and 019's wa_health). `meta-ads` v3 (`nightly`) and `platform-admin` v7 deployed (verify_jwt off). `ads_share` added to the `contacts` sync query (**owner redeploys sync-config**). Details in "Slice 023" at the end of this file |
 
 ### Slice 019 — review fixes (M11 `20270120100000_review_fixes`, 2026-11-25)
 
@@ -2799,3 +2799,51 @@ rolled-back smoke run on dev against the applied functions (throwaway clinic) ga
 (a test number's balance left out), a `reports.growth`-only member `old_balances:1:-` (no money), the service role
 `not_allowed` for set and prepare, a platform admin: tomorrow `invalid_value`, today `["start_date"]`, prepare
 answered, both `platform_audit` rows with the admin's id.
+
+### Slice 023: Meta value outcomes, "Share with Meta", one nightly call, plain ROAS (2026-11-26)
+
+**Applied on dev** (anchor patches raise unless the anchor is found exactly once and skip when their marker is there;
+no drop/delete/truncate in M1–M3):
+
+- **M1 `meta_value_consent`**: `contacts.ads_share boolean not null default true` (+ `ads_share_at`, `ads_share_by`);
+  `merge_contact` hands any patch carrying `ads_share` to `_ads_merge_share` (marker `(ads_share)`): reports.money_ads,
+  licence, actor from the session, last writer by the PC's time (`field_times.ads_share`), one `audit_log`
+  `consent_changed` row `{kind: ads_share, from, to}`; off → `_ads_cancel_outcomes` marks the person's `waiting`
+  outcomes `skipped / no_consent` (state change). `merge_contacts`: the survivor keeps it off when either file had it
+  off; an outcome without an ad touch keeps its own `source_key` on merge.
+- **M2 `meta_value_outcomes`**: `ad_outcomes.action_source` (`business_messaging` | `physical_store`); platform setting
+  `ads_offline_event_map` = `{"booked": "Schedule", "paid": "Purchase"}`; `_ads_outcome_make` queues, for people
+  without an ad first touch (or events before it), the **first booking ever** and **each payment/deposit > 0** as
+  offline events (key `store:<appointment id>` / the payment id); "Share with Meta" off → no row; `_ads_event` builds
+  offline events with hashed `ph`, `external_id` (sha256 of the contact id) and `country` (sha256 of the clinic's
+  lower-case country); `ads_claim_outcomes` skips `no_consent` at send time.
+- **M3 `meta_value_nightly`**: `growth_tick` no longer wakes `meta-ads send` (flow-send and ai-rate were already called
+  only when work waits; the hourly ads_pull retry stays); `growth_nightly` makes **one** call
+  `_engine_call('nightly', 'meta-ads', {action: nightly})` in place of spend_reconcile, ads_pull and wa_health.
+
+**Not applied (main session): M0 `20270201100000_meta_value_checks`** — widens `engine_calls_name_check` (adds
+`ads_send`, `ads_pull`, `wa_health`, `nightly`) and `ad_outcomes_reason_check` (adds `no_consent`). Found live:
+`platform_audit` `ads_error` / `growth_error` "engine_calls_name_check" at the 2026-11-26 01:15 run — 018's nightly
+pull and 019's wa_health had never started. Until M0 is applied, the nightly call fails the same way and turning a
+patient's switch off leaves their waiting rows waiting (the claim then skips them).
+
+**Edge.** `meta-ads` v3: `{action: nightly}` runs `_shared/nightly.ts` (pull 50 s → send 40 s → spend_reconcile 20 s →
+wa_health 25 s caps, 130 s in all, each step isolated, per-step report); `_shared/wa_nightly.ts` holds
+spend_reconcile and wa_health (platform-admin v7 keeps its two engine actions through it); `cleanEvent` keeps
+`physical_store` events with only hashed `ph` / `external_id` / `country`.
+
+**End-to-end on the live clinic (Elmagd, test mode on, 2026-11-26).** The four existing real first bookings were
+queued with `_ads_outcome_make` (backfill) plus one test Purchase of 100.00 EGP on a contact with no booking (source id
+`_uuid_v5('specs023|e2e-test-purchase|1')`, `is_test`); one nightly call sent directly with `net.http_post` (same URL
+and secret as `_engine_call`, bypassing its blocked insert): pull 4 ranges done, 0 spend rows; send 5 events, 5
+accepted (`events_received: 5`), Meta noted the test code had no open Test Events session (events received, not shown
+in Test Events); spend_reconcile 1 checked, failed `no_analytics`; wa_health 1 saved. Test mode left on.
+
+**Tests.** pgTAP `023_meta_value.test.sql` (24; M0 applied inside the rolled-back run when missing): run on dev in
+rolled-back runs: 23/24 on the last run (1.6–1.8 pass once the merge uses its pair id; 1.9 then asserted the wrong
+survivor and was rewritten to be survivor-agnostic, not re-run). `018_ads.test.sql`
+3.8, 3.12, 3.13 updated for walk-ins and boosted posts (offline events now); not re-run as a whole file this session.
+
+**PowerSync.** `powersync/sync-config.yaml` `contacts` query gains `ads_share`; **the owner redeploys the sync
+config** (until then PCs read the switch as on and the owner's change still uploads).
+

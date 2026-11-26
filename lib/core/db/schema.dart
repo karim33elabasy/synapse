@@ -90,6 +90,7 @@ const Schema appSchema = Schema(<Table>[
       Column.text(ContactsCols.temperature),
       Column.text(ContactsCols.temperatureAt),
       Column.integer(ContactsCols.doNotMessage),
+      Column.integer(ContactsCols.adsShare),
       Column.integer(ContactsCols.liveFlows),
       Column.text(ContactsCols.talkedAt),
       Column.text(ContactsCols.readyAt),
