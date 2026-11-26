@@ -21,10 +21,11 @@ on:
         description: Version, three numbers (for example 2.1.0). Empty = the version in pubspec.yaml
         required: false
         type: string
-      draft_release:
-        description: Also draft a GitHub Release with the files
-        type: boolean
-        default: false
+      release:
+        description: GitHub Release with the files (published = anyone with the link can download)
+        type: choice
+        options: [none, draft, published]
+        default: none
 
 concurrency:
   group: release-${{ github.ref }}-${{ inputs.version }}
@@ -322,10 +323,9 @@ jobs:
   publish:
     name: Collect (and draft the Release)
     needs: [version, windows, macos, linux, android]
-    # Runs even when an optional ARM64 build failed; the required builds must have succeeded.
-    if: >-
-      ${{ !cancelled() && needs.windows.result == 'success' && needs.macos.result == 'success'
-      && needs.linux.result == 'success' && needs.android.result == 'success' }}
+    # Collects whatever was built: a failed platform leaves its files out instead of stopping the
+    # others (the run's page still shows it as failed).
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -340,6 +340,7 @@ jobs:
       - name: Checksums and list
         run: |
           set -euo pipefail
+          if [ -z "$(ls -A dist 2>/dev/null)" ]; then echo "::error::No platform was built."; exit 1; fi
           cd dist
           sha256sum * > SHA256SUMS.txt
           { echo "### SYNAPSE $VERSION"; echo; echo '```'; ls -lh | tail -n +2; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -348,12 +349,13 @@ jobs:
           name: SYNAPSE-${{ env.VERSION }}-all
           path: dist/*
           retention-days: 30
-      - name: Draft the GitHub Release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.draft_release }}
+      - name: GitHub Release
+        # A tag push drafts it; Run workflow drafts or publishes it as chosen.
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || (inputs.release != '' && inputs.release != 'none') }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
           name: SYNAPSE ${{ env.VERSION }}
-          draft: true
+          draft: ${{ inputs.release != 'published' }}
           target_commitish: ${{ github.sha }}
           files: dist/*

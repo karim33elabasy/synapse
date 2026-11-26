@@ -17,8 +17,8 @@ its build number from `pubspec.yaml` (`version: 2.0.0+2`): raise the number afte
 
 ## How to start it
 
-- **From GitHub:** Actions › Release › Run workflow › leave the version empty to use `pubspec.yaml`, or type one (for example `2.0.0`). Tick "draft a
-  GitHub Release" to also get a draft Release with all the files.
+- **From GitHub:** Actions › Release › Run workflow › leave the version empty to use `pubspec.yaml`, or type one (for example `2.0.0`). Choose "release": draft (only you see it) or published (anyone with the
+  link can download every file).
 - **With a tag:** `git tag v2.0.0 && git push origin v2.0.0` builds and drafts the Release `SYNAPSE 2.0.0`.
   A draft is visible only to you until you press Publish.
 
