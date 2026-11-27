@@ -61,7 +61,8 @@ class StatementScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             AppPageHeader(
-              title: DoctorPayStrings.stmtTitle.tr(args: <String>[doctorName]),
+              overline: DoctorPayStrings.stmtHeading.tr(),
+              title: doctorName,
               help: DoctorPayStrings.stmtHelp.tr(),
               leading: leading,
               primaryAction: st == null || f == null ? null : _actions(context, f, s, st),

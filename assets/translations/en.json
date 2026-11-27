@@ -3465,8 +3465,8 @@
     "review": {
       "opening": "Opening",
       "cash_in": "Cash taken",
-      "cash_out": "Cash refunded",
-      "transfers": "Moved out of the drawer",
+      "cash_out": "Cash refunded to patients",
+      "transfers": "Moved from the drawer",
       "expected": "Expected",
       "counted": "Counted",
       "difference": "Difference",
@@ -3506,7 +3506,7 @@
       "other": "Other"
     },
     "transfer": {
-      "title": "Move cash out of the drawer",
+      "title": "Take money out of the drawer (bank, owner, safe)",
       "to": "Where does it go?",
       "amount": "Amount",
       "note": "Note (optional)",
@@ -3603,7 +3603,7 @@
       "count": "How many notes or coins of this value are in the drawer. Example: 3 notes of 100.",
       "reason": "Why the count is not what was left at the last closing. Example: 20 taken for change.",
       "open_reason_missing": "Write why the count differs to open the day.",
-      "transfer_note": "A few words on why the money moved. Example: Paid the electricity bill.",
+      "transfer_note": "A few words on why the money moved. Example: deposit at the bank, or handed to the owner.",
       "transfer_pick_to": "Choose where the money goes.",
       "transfer_amount": "Enter the amount to move.",
       "transfer_no_day": "Open the cash day first."
@@ -4968,8 +4968,8 @@
         "desc": "A monthly bill whose day has come. Nothing is paid by itself."
       },
       "doctor_pay_setup": {
-        "title": "Set how each doctor is paid",
-        "desc": "Doctors without a pay arrangement earn nothing until one is set."
+        "title": "Set the doctors' pay arrangement",
+        "desc": "A doctor with no pay arrangement earns nothing until one is set."
       }
     },
     "steps": {
@@ -5004,7 +5004,7 @@
       "renew_licence": "The licence ends in {} days",
       "record_expense": "Record {}: {}",
       "pay_doctors": "Pay the doctors who are due",
-      "set_doctor_pay": "Set the pay of {} doctors"
+      "set_doctor_pay": "Set the pay arrangement of Dr {}"
     },
     "hints": {
       "practice_register": "Press New patient and write any name, for example \"Practice patient\".",
@@ -5055,7 +5055,7 @@
       "att_cash_not_opened": "A fee is due but the drawer is closed.",
       "record_expense": "Opens the expense form filled in from the monthly bill. Change the amount if the bill differs.",
       "pay_doctors": "Some doctors have money due. Pay each one from the Money tab; the drawer's expected cash goes down by what is paid.",
-      "set_doctor_pay": "Opens the first doctor with no pay set. Done when every working doctor has one.",
+      "set_doctor_pay": "Opens this doctor's page. The card is done when every working doctor has a pay arrangement.",
       "att_reply": "Someone has waited past the reply limit. Open the conversation and answer.",
       "att_hot_lead": "This lead answers fast. Call now, then pick what came of the call.",
       "att_confirm_number": "A number was typed in the chat. Say whether it is this person's.",
@@ -5156,7 +5156,7 @@
       "categories": "Expense items",
       "categories_desc": "What each expense was for. Drag a row to change the order.",
       "categories_help": "Every expense picks one item, and the month page totals expenses by item. An item is never deleted: turn it off and past expenses keep it.",
-      "desk": "Reception may use",
+      "desk": "Shows in the quick expense",
       "desk_help": "Shown as a quick choice when reception pays petty cash from the drawer, like tea or cleaning.",
       "on": "In use",
       "on_help": "Turned off, the item is no longer offered for new expenses. Past expenses and the month page still show it.",
@@ -5197,10 +5197,10 @@
       "reversal": "Reversal"
     },
     "quick": {
-      "title": "Record an expense · from this PC's drawer",
+      "title": "Expense from the drawer",
       "what_for": "What was it for?",
       "what_for_help": "Pick what the money was spent on, for example cleaning or tea. The ones you use most come first; \"Other…\" shows the whole list.",
-      "other": "Other…",
+      "other": "Other items…",
       "other_title": "All expense items",
       "amount": "Amount",
       "amount_help": "How much money left the drawer, for example 150. Press Enter to save.",
@@ -5247,7 +5247,7 @@
       "not_image": "This file is not a picture. Choose a JPG or PNG photo.",
       "too_large": "This picture is still too large after shrinking. Take it again from a little farther away.",
       "waiting": "Photo waiting",
-      "not_uploaded": "On PC {}, not uploaded yet",
+      "not_uploaded": "The photo is still on PC {}; it uploads once that PC is online",
       "not_uploaded_any_pc": "The photo is not uploaded yet"
     },
     "list": {
@@ -5294,7 +5294,7 @@
       "reason": "Why it was reversed",
       "photo": "Bill photo",
       "photo_none": "No photo.",
-      "photo_on_pc": "On the PC that recorded it, not uploaded yet.",
+      "photo_on_pc": "The photo is still on the PC that recorded it; it uploads once that PC is online.",
       "photo_uploaded": "Uploaded to the clinic's storage.",
       "reverses": "This row reverses an earlier expense.",
       "open_original": "Open the original",
@@ -5358,7 +5358,7 @@
       "title": "Add an expense",
       "title_template": "Record {}",
       "close": "Close",
-      "category": "What it was for",
+      "category": "Item",
       "category_help": "The expense item. The month page totals expenses by item.",
       "amount": "Amount",
       "amount_help": "What was paid, in the clinic's currency. Above your limit it needs a manager's approval.",
@@ -5384,7 +5384,7 @@
       "tax_no": "Supplier tax number",
       "tax_no_help": "As printed on the supplier's bill. Up to 30 letters.",
       "use_amount": "Use this amount from now on",
-      "use_amount_help": "Changes the monthly bill's usual amount to this one. Left off, only this expense uses it.",
+      "use_amount_help": "Changes the monthly bill's usual amount to this one. Left unticked, the amount is for this time only.",
       "optional": "optional",
       "save": "Save expense",
       "ask": "Ask for approval (limit {})",
@@ -5410,11 +5410,11 @@
     },
     "preset": {
       "per_shift": "Per shift",
-      "percent": "Percent of what is collected",
+      "percent": "Percent of what is paid",
       "percent_after_lab": "Percent after lab",
       "per_visit": "Per check-up",
       "salary_percent": "Salary + percent",
-      "guarantee_percent": "The higher of a guarantee or a percent",
+      "guarantee_percent": "Percent with a guaranteed minimum",
       "none": "No pay",
       "custom": "Custom"
     },
@@ -5437,19 +5437,19 @@
       "percent": "Type a percent from 0 to the most allowed, for example 50 or 12.5."
     },
     "money": {
-      "help": "Each doctor's balance from their pay arrangement: what they earned, less what was paid. Pay them from the drawer at the end of the shift.",
+      "help": "Each doctor's balance: what they earned, less what was paid to them. Each doctor is paid on their own schedule (daily or monthly).",
       "filter_branch": "Branch",
       "filter_branch_help": "Shows the doctors who work in this branch.",
       "all_branches": "All branches",
       "filter_due": "Only doctors with money due",
-      "due": "Due today",
+      "due": "Due so far",
       "balance": "Balance",
       "advance_left": "Advance left",
       "pay": "Pay",
       "statement": "Statement",
       "give_advance": "Give advance",
-      "no_plan_strip": "No pay arrangement yet:",
-      "set_pay": "Set pay",
+      "no_plan_strip": "Doctors with no pay arrangement yet:",
+      "set_pay": "Set pay arrangement",
       "no_plan": "No pay arrangement",
       "empty": "No doctors to show"
     },
@@ -5460,7 +5460,7 @@
       "per_day": "{} a day",
       "per_month": "{} a month",
       "guarantee": "at least {}",
-      "not_set": "No pay set",
+      "not_set": "No pay arrangement yet",
       "percent_after_lab": "{}% after lab",
       "per_visit": "{} a check-up",
       "salary_percent": "Salary {} + {}%",
@@ -5481,7 +5481,7 @@
       "account_help": "This PC's drawer. Another account needs the permission to oversee money.",
       "drawer": "This PC's drawer",
       "cash_after": "The drawer will hold {} after this",
-      "withholding": "Withholding {}%: {} · Paid {}",
+      "withholding": "Withholding {}%: {} · Net to the doctor {}",
       "advance_part": "{} of this is an advance",
       "instalments": "Take it back over (months)",
       "instalments_help": "From 1 to 24 months. A month that earns less carries the rest forward.",
@@ -5489,7 +5489,7 @@
       "save": "Pay {}",
       "save_ask": "Ask for approval and pay",
       "advance_save": "Give advance {}",
-      "no_day": "This PC's drawer is not open.",
+      "no_day": "This PC's cash day is closed.",
       "no_day_hint": "A payout from the drawer joins today's cash day. Open the day, or pay from another account.",
       "nothing": "Type the amount.",
       "over_limit": "Above the payout limit of {}: the owner will see it to review.",
@@ -5516,7 +5516,7 @@
       "up_to": "For the work up to",
       "gross": "Amount",
       "withheld": "Withheld",
-      "net": "Paid",
+      "net": "Net received",
       "advance": "Advance",
       "instalments": "Taken back over {} months",
       "from": "Paid from",
@@ -5552,10 +5552,10 @@
       "tot_fixed": "Fixed amounts",
       "tot_top_up": "Guarantee top-ups",
       "tot_adjustments": "Adjustments",
-      "tot_paid": "Paid",
+      "tot_paid": "Paid out",
       "tot_withheld": "Withheld",
       "tot_advances": "Advances",
-      "tot_recovered": "Advance taken back",
+      "tot_recovered": "Advance instalments",
       "tot_advance_left": "Advance left",
       "print": "Print",
       "pdf": "PDF",
@@ -5564,11 +5564,12 @@
       "empty": "Nothing in this period.",
       "reversed": "Reversed",
       "mine": "My statement",
-      "excel": "Excel"
+      "excel": "Excel",
+      "heading": "Statement"
     },
     "kind": {
       "share": "Share",
-      "take_back": "Taken back (refund)",
+      "take_back": "Refund taken back",
       "cost_adjust": "Lab bill",
       "shift": "Shifts attended: {}",
       "day": "Day attended",
@@ -5577,15 +5578,15 @@
       "adjustment": "Adjustment",
       "payout": "Payout",
       "advance": "Advance",
-      "recovery": "Advance taken back: {}",
+      "recovery": "Advance instalment: {}",
       "reversal": "Reversed"
     },
     "adj": {
       "title": "Adjust {}'s balance",
-      "direction": "Direction",
+      "direction": "Kind of change",
       "direction_help": "Plus is owed to the doctor (a bonus); minus is taken from the doctor (a penalty).",
-      "plus": "Add (+)",
-      "minus": "Take off (−)",
+      "plus": "Bonus or addition (+)",
+      "minus": "Penalty or deduction (−)",
       "amount": "Amount",
       "amount_help": "No money moves; only the balance changes.",
       "reason": "Reason",
@@ -5611,14 +5612,14 @@
       "arrived": "Doctor arrived",
       "undo_arrived": "Undo \"Doctor arrived\"",
       "arrived_done": "Marked: the doctor arrived for this shift",
-      "menu": "More for this doctor"
+      "menu": "More choices"
     },
     "closing": {
       "paid_to_doctors": "Paid to doctors"
     },
     "plan": {
       "title": "Pay arrangement",
-      "help": "How this doctor is paid. Pick a ready way, type its numbers and check the sample day. A change starts from a date, so earlier months keep the rules they were earned under.",
+      "help": "Pick a ready way and type its numbers, then check the example below. A change starts from the date you pick; earlier months keep their old arrangement.",
       "back": "Back to the doctor",
       "save": "Save pay",
       "saved": "Pay arrangement saved",
@@ -5661,13 +5662,13 @@
       "nothing": "Nothing"
     },
     "preview": {
-      "title": "A sample day",
+      "title": "Example: one working day",
       "help": "Change the sample to see what the doctor would earn. It is worked out exactly like the real shares.",
       "checkups": "{} check-ups at {}",
       "procedure": "A procedure at {}, lab {}",
       "fixed": "Fixed for the shifts or day",
       "top_up": "Added to reach the guarantee",
-      "total": "The doctor earns",
+      "total": "Doctor's share",
       "monthly": "Plus the monthly salary of {}, earned through the month."
     },
     "sample": {
@@ -5676,7 +5677,7 @@
       "checkup_price": "Check-up price",
       "help": "A made-up price for the sample; nothing is saved.",
       "procedure": "Procedure price",
-      "lab": "Its lab cost",
+      "lab": "Lab or materials cost",
       "lab_help": "Taken off before the percent when the plan deducts the lab.",
       "shifts": "Shifts attended",
       "shifts_help": "For amounts per shift or day, and for the guarantee."
@@ -5692,34 +5693,34 @@
       "empty": "Every service earns the same share. Add a rule for a service, a category or a branch that earns differently.",
       "add": "Add a rule",
       "dialog_title": "A different share",
-      "scope": "For",
+      "scope": "This rate is for",
       "scope_help": "The most specific rule wins: a service, then its category, then the branch, then the doctor's share.",
       "scope_service": "A service",
       "scope_category": "A category",
       "scope_branch": "A branch",
-      "target": "Which one",
+      "target": "Pick the service, specialty or branch",
       "target_help": "The service, category or branch this share is for.",
       "share_help": "A percent, a fixed amount, or nothing (for example free follow-ups).",
       "why_target": "Choose which service, category or branch.",
-      "keep": "Keep",
+      "keep": "Save rate",
       "remove": "Remove"
     },
     "discount": {
-      "rule": "Who carries a discount",
+      "rule": "Who a patient's discount comes off",
       "rule_help": "Shared: the percent is on the price after the discount. Clinic: on the price before it. Doctor: the whole discount comes off the doctor's share.",
-      "shared": "Shared",
+      "shared": "Both, by the same share",
       "clinic": "The clinic",
       "doctor": "The doctor"
     },
     "basis": {
-      "title": "When the share is earned",
+      "title": "When the doctor earns the share",
       "help": "When the patient pays (the usual way), or as soon as the invoice is made, whether paid or not.",
       "collection": "When the patient pays",
       "production": "When the invoice is made"
     },
     "card_fee": "Card fee",
     "card_fee_help": "The bank's percent on card payments, taken off before the doctor's percent. Up to 10.",
-    "withholding": "Withholding",
+    "withholding": "Tax withheld at source",
     "withholding_help": "A percent kept back from each payout (for example tax). The app applies what you type and gives no tax advice. Up to 50.",
     "assist": "When this doctor assists",
     "assist_help": "What this doctor earns on a service where they are marked as the assistant.",
@@ -5770,7 +5771,7 @@
     "assisted_by": "Assisted by",
     "assisted_by_help": "A second doctor on this service (an assistant or an anaesthetist). They earn by their own arrangement.",
     "assisted_none": "No one",
-    "set_pay": "Pay",
+    "set_pay": "Pay arrangement",
     "month": {
       "doctors_hint": "Shares earned and fixed amounts of the month.",
       "net_after": "Net after doctors",
@@ -5791,7 +5792,7 @@
       "seen": "Patients seen",
       "new": "New patients",
       "no_shows": "No-shows",
-      "drawers": "Drawers' differences",
+      "drawers": "Count difference per drawer",
       "patients": "Patients",
       "last_week": "Last week:",
       "no_income": "No money in yet.",
@@ -5929,14 +5930,14 @@
       "received": "Received",
       "refunded": "Refunded",
       "income": "Income",
-      "share": "Share",
+      "share": "Share of total",
       "expenses": "Expenses",
       "doctor_shares": "Doctors' shares",
       "net": "Net",
       "opening": "Start balance",
       "earned": "Earned",
       "adjustments": "Adjustments",
-      "paid": "Paid",
+      "paid": "Paid out",
       "advances": "Advances",
       "balance": "Balance",
       "advance_left": "Advance left",
@@ -5983,7 +5984,7 @@
       "service": "Other service",
       "category": "No specialty",
       "branch": "Other branch",
-      "source": "Not asked",
+      "source": "Not recorded",
       "member": "Not known",
       "drawer": "A drawer"
     },

@@ -45,8 +45,10 @@ class PayPlanScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             AppPageHeader(
-              title: DoctorPayStrings.planTitle.tr(),
-              subtitle: lookups.doctorName.isEmpty ? null : lookups.doctorName,
+              overline: lookups.doctorName.isEmpty ? null : DoctorPayStrings.planTitle.tr(),
+              title: lookups.doctorName.isEmpty
+                  ? DoctorPayStrings.planTitle.tr()
+                  : lookups.doctorName,
               help: DoctorPayStrings.planHelp.tr(),
               leading: AppIconButton(
                 icon: AppIcons.chevronStart(context),

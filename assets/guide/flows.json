@@ -907,7 +907,7 @@
      "condition": "every_doctor_has_plan",
      "action": "open_doctor_pay",
      "args": [
-      "count"
+      "doctor"
      ],
      "needs": "doctors.manage"
     }

@@ -312,4 +312,5 @@ abstract class DoctorPayStrings {
   static const String monthDoctorsHint = 'doctor_pay.month.doctors_hint';
   static const String monthNetAfter = 'doctor_pay.month.net_after';
   static const String monthNetAfterHint = 'doctor_pay.month.net_after_hint';
+  static const String stmtHeading = 'doctor_pay.stmt.heading';
 }

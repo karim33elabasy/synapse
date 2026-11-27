@@ -11,6 +11,7 @@ class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
     required this.title,
     this.subtitle,
+    this.overline,
     this.primaryAction,
     this.leading,
     this.help,
@@ -20,6 +21,10 @@ class AppPageHeader extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+
+  /// For a screen about one record (a doctor, a patient): the screen's purpose as a small line
+  /// above, while [title] carries the record's name (review C item 7).
+  final String? overline;
   final Widget? primaryAction;
   final Widget? leading;
 
@@ -48,13 +53,15 @@ class AppPageHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
+                if (overline != null)
+                  Text(overline!, style: context.type.label.copyWith(color: c.textSecondary)),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Flexible(
                       child: Text(
                         title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context.type.headline.copyWith(color: c.textPrimary),
                       ),
