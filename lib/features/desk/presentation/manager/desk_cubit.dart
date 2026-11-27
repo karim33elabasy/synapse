@@ -43,7 +43,19 @@ import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
 
 /// What the page should tell the receptionist after an action.
-enum DeskNotice { none, done, outDone, changed, queueEmpty, called, wentIn, pastClosed }
+enum DeskNotice {
+  none,
+  done,
+  outDone,
+  changed,
+  queueEmpty,
+  called,
+  wentIn,
+  pastClosed,
+
+  /// Ctrl+Z with no room change to undo (the 5 seconds passed, or nothing was done).
+  nothingToUndo,
+}
 
 /// Result of pressing [Arrived].
 enum ArrivedOutcome { arrived, needsProfile, failed }
@@ -582,6 +594,8 @@ class DeskCubit extends Cubit<DeskState> {
   Future<bool> undo({String? token}) async {
     token ??= state.undoToken;
     if (token == null) {
+      // Never silent (review E, B7): say there is nothing to undo and where corrections live.
+      _notice(DeskNotice.nothingToUndo);
       return false;
     }
     if (token == state.undoToken) {

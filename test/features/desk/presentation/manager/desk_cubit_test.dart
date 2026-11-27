@@ -158,6 +158,8 @@ void main() {
     expect(await cubit.undo(), isTrue);
     expect(cubit.state.undoToken, isNull);
     expect(await cubit.undo(), isFalse);
+    // Ctrl+Z with nothing left to undo says so instead of doing nothing (review E, B7).
+    expect(cubit.state.notice, DeskNotice.nothingToUndo);
     verify(() => repo.undo('tok')).called(1);
   });
 

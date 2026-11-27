@@ -228,6 +228,8 @@ class _DeskPageState extends State<DeskPage> {
         AppToast.show(context, message: DeskStrings.deskAlreadyChanged.tr(), tone: AppTone.warning);
       case DeskNotice.queueEmpty:
         AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
+      case DeskNotice.nothingToUndo:
+        AppToast.show(context, message: DeskStrings.deskNothingToUndo.tr(), tone: AppTone.info);
       case DeskNotice.pastClosed:
         AppToast.show(
           context,
@@ -1125,9 +1127,6 @@ class _DeskPageState extends State<DeskPage> {
         onUndoCalled: called == null || !_cubit.canUndoStep
             ? null
             : () => unawaited(_undoStep(called)),
-        onUndoNext: after.isEmpty || !_cubit.canUndoStep
-            ? null
-            : () => unawaited(_undoStep(after.first)),
         waiting: waiting.length,
         ready: s.signalOf(d.id) != null,
         dayStatus: dayStatusLook(s.dayStatuses[d.id]),

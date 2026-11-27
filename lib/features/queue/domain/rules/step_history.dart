@@ -40,8 +40,9 @@ class LastStep extends Equatable {
 ///
 /// The newest step row not already undone is used when it led to the stage the ticket is in now;
 /// otherwise (rows from before steps were kept, or a stage set by checkout) the stage itself is
-/// stepped back one: called → waiting, in room → called, done → in room, left → waiting, and a
-/// waiting patient's arrival is undone. Null for an undone ticket.
+/// stepped back one: called → waiting, in room → called, done → in room, left → waiting. A waiting
+/// patient with no step left has nothing to undo (null): "Undo last step" never undoes an arrival
+/// (review E, B2); that is "Undo arrival", with a reason. Null for an undone ticket.
 LastStep? lastStep(TicketEntity t, Iterable<QueueMoveEntity> moves) {
   final Set<String> undone = <String>{
     for (final QueueMoveEntity m in moves)
@@ -81,7 +82,7 @@ LastStep? lastStep(TicketEntity t, Iterable<QueueMoveEntity> moves) {
   }
   String? at(DateTime? d) => d?.toUtc().toIso8601String();
   return switch (t.status) {
-    TicketStatus.waiting => const LastStep(kind: StepKind.arrived, backTo: TicketStatus.undone),
+    TicketStatus.waiting => null,
     TicketStatus.called => const LastStep(
       kind: StepKind.called,
       backTo: TicketStatus.waiting,

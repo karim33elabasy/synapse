@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/room_signals_cols.dart';
@@ -17,10 +18,13 @@ import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 /// one transaction that re-checks the stored stages first (compare-and-set), so two PCs never put
 /// two patients in one room or finish the same patient twice. The rules are in [QueueSteps].
 class QueueRoomWriter {
-  const QueueRoomWriter({required this.db, required this.clock});
+  const QueueRoomWriter({required this.db, required this.clock, this.identity});
 
   final AppDatabase db;
   final ClockService clock;
+
+  /// Who acts, for the audit row of an Undo (review E, B7). Null in tests that do not check it.
+  final CurrentIdentity? identity;
 
   static const String ticketById = QueueStepLog.ticketById;
 
@@ -284,6 +288,31 @@ class QueueRoomWriter {
         final Map<String, Object?> m = (s! as Map<Object?, Object?>).cast<String, Object?>();
         await tx.update(Tables.roomSignals, m['id']! as String, <String, Object?>{
           RoomSignalsCols.clearedAt: m['clearedAt'],
+        });
+      }
+      // One audit row for the whole room change undone (every ticket it put back).
+      final CurrentIdentity? who = identity;
+      if (who != null && back.isNotEmpty) {
+        await tx.insert(Tables.auditLog, <String, Object?>{
+          'actor_member_id': who.memberId,
+          'entity': 'queue_tickets',
+          'entity_id': back.first['id'],
+          // An existing audit action (no constraint change): `undo: room_action` tells it from the
+          // per-ticket "Undo last step".
+          'action': 'queue_step_undone',
+          'diff': jsonEncode(<String, Object?>{
+            'undo': 'room_action',
+            'tickets': <Object?>[
+              for (final Map<String, Object?> b in back)
+                <String, Object?>{
+                  'id': b['id'],
+                  'from': b['expect'],
+                  'to': (b['from']! as Map<Object?, Object?>)[QueueTicketsCols.status],
+                },
+            ],
+            'action_at': t['at'],
+          }),
+          'at': stamp,
         });
       }
       return true;

@@ -181,6 +181,8 @@ class _QueueScreenState extends State<QueueScreen> {
         AppToast.show(context, message: DeskStrings.deskAlreadyChanged.tr(), tone: AppTone.warning);
       case QueueNotice.queueEmpty:
         AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
+      case QueueNotice.nothingToUndo:
+        AppToast.show(context, message: DeskStrings.deskNothingToUndo.tr(), tone: AppTone.info);
     }
   }
 

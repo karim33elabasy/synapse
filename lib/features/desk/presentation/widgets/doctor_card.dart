@@ -43,7 +43,6 @@ class DoctorCard extends StatelessWidget {
     this.onNotHere,
     this.onUndoInRoom,
     this.onUndoCalled,
-    this.onUndoNext,
     this.menu,
     this.payLine,
     super.key,
@@ -55,10 +54,11 @@ class DoctorCard extends StatelessWidget {
   /// "Due 1,450 · Pay" once the doctor's day is over (specs/015 T033); null shows none.
   final Widget? payLine;
 
-  /// "Undo last step" on the patient inside, the called one and the next one (any time today).
+  /// "Undo last step" on the patient inside and the called one. The next (waiting) patient has none:
+  /// a waiting patient's last step is their arrival, and the card's ↶ never undoes an arrival (review
+  /// E: repeated presses walked down the line and un-arrived patients).
   final VoidCallback? onUndoInRoom;
   final VoidCallback? onUndoCalled;
-  final VoidCallback? onUndoNext;
 
   /// The patient called and not confirmed yet (`A-12 · Mona`), with the two answers.
   final String? calledName;
@@ -257,8 +257,6 @@ class DoctorCard extends StatelessWidget {
                 key: ValueKey<String>('doctor_next_called_$doctorId'),
                 status: TicketStatus.called,
               ),
-            if (next.isNotEmpty && onUndoNext != null)
-              _UndoButton(id: 'next_$doctorId', onPressed: onUndoNext),
             Text(
               DeskStrings.deskWaiting.tr(args: <String>['$waiting']),
               style: context.type.caption.copyWith(color: c.textSecondary),

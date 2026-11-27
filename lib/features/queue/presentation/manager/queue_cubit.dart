@@ -41,7 +41,19 @@ class ArrivalResult extends Equatable {
 }
 
 /// What the screen should say after a room change; the same words as the Desk.
-enum QueueNotice { none, nextIn, wentIn, notHere, out, left, changed, queueEmpty }
+enum QueueNotice {
+  none,
+  nextIn,
+  wentIn,
+  notHere,
+  out,
+  left,
+  changed,
+  queueEmpty,
+
+  /// Ctrl+Z with no room change to undo.
+  nothingToUndo,
+}
 
 class QueueState extends Equatable {
   const QueueState({
@@ -685,6 +697,7 @@ class QueueCubit extends Cubit<QueueState> {
   Future<bool> undoRoom({String? token}) async {
     token ??= state.undoToken;
     if (token == null) {
+      _notice(QueueNotice.nothingToUndo);
       return false;
     }
     if (token == state.undoToken) {

@@ -983,7 +983,9 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ClinicRulesWatcher(watchClinicRules: getIt()));
   getIt.registerLazySingleton(() => AppConfigWatcher(database: getIt()));
   // slice 010 booking
-  getIt.registerLazySingleton(() => LocalDeskDatasource(db: getIt(), clock: getIt()));
+  getIt.registerLazySingleton(
+    () => LocalDeskDatasource(db: getIt(), clock: getIt(), identity: getIt()),
+  );
   getIt.registerLazySingleton<DeskRepository>(() => DeskRepositoryImpl(getIt()));
   // Staff tasks and reminder calls (beta)
   getIt.registerLazySingleton(

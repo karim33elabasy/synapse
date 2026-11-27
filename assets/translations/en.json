@@ -4175,7 +4175,9 @@
       "work": "Reception work",
       "money": "Money and the day"
     },
-    "day_strip_hint": "Each dot is an appointment today; grey ones are done, ringed ones are extras."
+    "day_strip_hint": "Each dot is an appointment today; grey ones are done, ringed ones are extras.",
+    "nothing_to_undo": "Nothing to undo. Undo works for 5 seconds after a room change; after that, use ↶ on the patient.",
+    "undo_step_none": "No step to undo for {}. A wrong arrival is taken back with “Undo arrival” in Queue, with a reason."
   },
   "room": {
     "title": "Room",

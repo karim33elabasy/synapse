@@ -188,16 +188,104 @@ void main() {
           ]))?['status']
           as String?;
 
-  test('wrong patient marked arrived: one undo makes the booking "booked" again', () async {
-    final TicketEntity wrong = await arrived('a', walkIn: false);
-    expect((await queue.lastStepOf(wrong.id))!.kind, StepKind.arrived);
-    await undoLast(wrong.id);
-    final DbRow? row = await t.db.getOptional(
-      'SELECT status FROM queue_tickets WHERE id = ?',
-      <Object?>[wrong.id],
+  Future<void> undoArrival(TicketEntity x) => queue.undoArrival(
+    TicketActionParams(
+      member: member,
+      ticket: x,
+      reasonCode: 'mistake',
+      reasonText: 'wrong patient',
+    ),
+  );
+
+  Future<String?> ticketStatus(TicketEntity x) async =>
+      (await t.db.getOptional('SELECT status FROM queue_tickets WHERE id = ?', <Object?>[
+            x.id,
+          ]))?['status']
+          as String?;
+
+  test('"Undo last step" never undoes an arrival (review E, B2)', () async {
+    final TicketEntity a = await arrived('a', walkIn: false);
+    expect(await queue.lastStepOf(a.id), isNull);
+    await expectLater(
+      queue.undoLastStep(UndoStepParams(member: member, ticketId: a.id, expectedKey: 'x')),
+      throwsA(isA<StepChangedFailure>()),
     );
-    expect(row!['status'], 'undone');
-    expect(await apptStatus(wrong), 'booked');
+    expect(await ticketStatus(a), 'waiting');
+    expect(await apptStatus(a), 'arrived');
+  });
+
+  test(
+    'wrong patient marked arrived: "Undo arrival" with a reason makes the booking "booked" again',
+    () async {
+      final TicketEntity wrong = await arrived('a', walkIn: false);
+      await undoArrival(wrong);
+      expect(await ticketStatus(wrong), 'undone');
+      expect(await apptStatus(wrong), 'booked');
+    },
+  );
+
+  test('undoing a walk-in arrival cancels the walk-in appointment it made (no orphan)', () async {
+    final TicketEntity k = await arrived('k');
+    await undoArrival(k);
+    final DbRow? appt = await t.db.getOptional(
+      'SELECT status, cancel_reason_code, cancel_reason_text FROM appointments WHERE id = ?',
+      <Object?>[k.appointmentId],
+    );
+    expect(appt!['status'], 'cancelled');
+    expect(appt['cancel_reason_code'], LocalQueueDatasource.arrivalUndoneReason);
+    expect(appt['cancel_reason_text'], 'wrong patient');
+  });
+
+  test(
+    'K-1/K-2 replay: repeated undo on the called patient stops at waiting; nobody is un-arrived',
+    () async {
+      final TicketEntity k1 = await arrived('k1');
+      final TicketEntity k2 = await arrived('k2');
+      await next(); // k1 called
+      await next(); // k1 done (assumed), k2 called
+      await notHere(await ticket(k2.id), NotHereChoice.backAfterN);
+      expect((await undoLast(k2.id)).kind, StepKind.notHere);
+      expect((await undoLast(k2.id)).kind, StepKind.called);
+      expect(await queue.lastStepOf(k2.id), isNull);
+      expect(await ticketStatus(k2), 'waiting');
+      expect(await apptStatus(k2), 'arrived');
+      expect(await ticketStatus(k1), 'done');
+    },
+  );
+
+  test('the 5-second room Undo writes one audit row for the whole action', () async {
+    await arrived('a');
+    await arrived('b');
+    t.clock.current = t.clock.current.add(const Duration(seconds: 30));
+    final List<TicketEntity> all = await tickets();
+    final NextInResult r = await queue.applyRoomPlan(
+      planNext(
+        tickets: all,
+        doctorId: 'd',
+        expectedInRoomTicketId: QueueLine.inRoom(all, 'd')?.id,
+        rule: QueueRule.firstDue,
+        clinicMinute: minute(),
+      ),
+    );
+    expect(r, isA<Done>());
+    expect(await queue.undoRoom((r as Done).undo), isTrue);
+    final DbRow? audit = await t.db.getOptional(
+      "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'queue_step_undone' "
+      "AND diff LIKE '%room_action%'",
+    );
+    expect(audit!['n'], 1);
+  });
+
+  test('a patient still waiting after midnight is not closed before the clinic day ends', () async {
+    // 21:46 Cairo arrival, then the Desk opens again at 00:16 Cairo (review E side finding).
+    t.clock.current = DateTime.utc(2026, 11, 26, 19, 46);
+    final TicketEntity k = await arrived('k');
+    t.clock.current = DateTime.utc(2026, 11, 26, 22, 16);
+    expect(await queue.closePastDays(), 0);
+    expect(await ticketStatus(k), 'waiting');
+    t.clock.current = DateTime.utc(2026, 11, 27, 4, 30); // 06:30 Cairo
+    expect(await queue.closePastDays(), 1);
+    expect(await ticketStatus(k), 'left');
   });
 
   test(
@@ -272,7 +360,7 @@ void main() {
         'kind': 'payment',
       });
     });
-    await expectLater(undoLast(a.id), throwsA(isA<MoneyOnVisitFailure>()));
+    await expectLater(undoArrival(a), throwsA(isA<MoneyOnVisitFailure>()));
     expect(await apptStatus(a), 'arrived');
   });
 }

@@ -76,8 +76,21 @@ class LocalQueueDatasource {
   /// Raises today's ticket counter (start of the queue screen).
   Future<void> reconcile() => numbering.reconcileTickets(_today);
 
-  /// Closes tickets left open on past days; how many were closed.
-  Future<int> closePastDays() => room.closePastDays(_today);
+  /// Clinics work past midnight: a clinic day is over only at this clinic-local hour of the next
+  /// morning. Before it, yesterday's tickets stay open (review E side finding: at 00:16 a patient
+  /// still waiting was closed as "did not come").
+  static const int clinicDayEndHour = 6;
+
+  /// Closes tickets left open on past clinic days (see [clinicDayEndHour]); how many were closed.
+  Future<int> closePastDays() => room.closePastDays(
+    ScheduleModel.formatDate(
+      DateTime(
+        _now.date.year,
+        _now.date.month,
+        _now.date.day - (_now.minutes < clinicDayEndHour * 60 ? 1 : 0),
+      ),
+    ),
+  );
 
   Future<TicketEntity> _insertTicket(
     DbTransaction tx, {
@@ -497,6 +510,14 @@ class LocalQueueDatasource {
           AppointmentsCols.status:
               (confirmed ? AppointmentStatus.confirmed : AppointmentStatus.booked).value,
         });
+      } else if (a != null) {
+        // A walk-in's appointment was made by the arrival itself: undoing the arrival cancels it, so
+        // it is never left "arrived" with no ticket, on no list (review E, B3).
+        await tx.update(Tables.appointments, t.appointmentId, <String, Object?>{
+          AppointmentsCols.status: AppointmentStatus.cancelled.value,
+          AppointmentsCols.cancelReasonCode: arrivalUndoneReason,
+          AppointmentsCols.cancelReasonText: _clip(reasonText ?? reasonCode),
+        });
       }
       await _move(tx, t, QueueMoveAction.undoArrival, t.dueKey, t.dueKey, reasonCode, reasonText);
       await _audit(tx, 'queue_arrival_undone', t.id, <String, Object?>{
@@ -505,6 +526,11 @@ class LocalQueueDatasource {
       await hooks?.undone(tx, t.appointmentId);
     }
   }
+
+  /// `cancel_reason_code` of a walk-in appointment whose arrival was undone.
+  static const String arrivalUndoneReason = 'arrival_undone';
+
+  static String? _clip(String? s) => s == null || s.length <= 200 ? s : s.substring(0, 200);
 
   /// The last step done on [ticketId] today, for the "Undo last step" question; null when none.
   Future<LastStep?> lastStepOf(String ticketId) async {
@@ -531,8 +557,9 @@ class LocalQueueDatasource {
         throw const StepChangedFailure();
       }
       if (step.isArrival) {
-        await undoArrivalIn(tx, t, 'mistake', null);
-        return step;
+        // "Undo last step" never goes past the beginning of the visit (review E, B2): an arrival is
+        // taken back only with "Undo arrival" and a reason.
+        throw const StepChangedFailure();
       }
       if (step.backTo == TicketStatus.inRoom) {
         final String doctor = (step.restore[QueueTicketsCols.doctorId] as String?) ?? t.doctorId;
@@ -600,7 +627,7 @@ class LocalQueueDatasource {
 
   /// The room writer: the one place that moves patients in and out of the room (the Desk uses it
   /// too), so both screens always agree.
-  QueueRoomWriter get room => QueueRoomWriter(db: db, clock: clock);
+  QueueRoomWriter get room => QueueRoomWriter(db: db, clock: clock, identity: identity);
 
   /// "Next in" / "Send in" / "Out" as one plan (with a 5-second Undo token).
   Future<NextInResult> applyRoomPlan(NextInPlan plan) => room.apply(plan);

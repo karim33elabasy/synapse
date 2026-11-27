@@ -6780,3 +6780,5 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `adcash.share.on_saved` | المشاركة مع ميتا اشتغلت للمريض ده. اتحفظ على الجهاز ده. | Sharing with Meta is on for this patient. Saved on this PC. |
 | `adcash.share.off_saved` | مفيش حاجة تانية هتتبعت لميتا عن المريض ده. اتحفظ على الجهاز ده. | Nothing more will be sent to Meta for this patient. Saved on this PC. |
 | `approvals.err_pin_not_here` | الرقم السري بتاع اللي هيوافق مش متسجل على الجهاز ده. يدخل على الجهاز ده مرة، أو يوافق من جهازه. | This approver's PIN isn't on this PC. They sign in here once, or approve from their own device. |
+| `desk.nothing_to_undo` | مفيش حاجة ترجع. الرجوع شغّال ٥ ثواني بعد أي تغيير في الأوضة؛ بعدها استخدمي ↶ جنب المريض. | Nothing to undo. Undo works for 5 seconds after a room change; after that, use ↶ on the patient. |
+| `desk.undo_step_none` | مفيش خطوة ترجع لـ {}. الوصول الغلط بيتلغي من «ألغي الوصول» في الطابور مع السبب. | No step to undo for {}. A wrong arrival is taken back with “Undo arrival” in Queue, with a reason. |

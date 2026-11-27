@@ -46,7 +46,13 @@ Future<void> confirmUndoStep(
     return;
   }
   if (step == null) {
-    AppToast.show(context, message: DeskStrings.deskAlreadyChanged.tr(), tone: AppTone.warning);
+    // Nothing to undo: "Undo last step" never goes past the arrival (review E); a wrong arrival is
+    // taken back with "Undo arrival" and a reason.
+    AppToast.show(
+      context,
+      message: DeskStrings.deskUndoStepNone.tr(args: <String>[ticketLabel(t)]),
+      tone: AppTone.info,
+    );
     return;
   }
   final String name = ticketLabel(t);

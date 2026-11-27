@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/room_signals_cols.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -25,13 +26,16 @@ import 'package:synapse/features/queue/domain/rules/queue_flow.dart' show QueueS
 
 /// Reads the Desk's sources from local SQLite and applies "Next in" / "Out" / Undo (slice 010 T069).
 class LocalDeskDatasource {
-  const LocalDeskDatasource({required this.db, required this.clock});
+  const LocalDeskDatasource({required this.db, required this.clock, this.identity});
 
   /// How long an Undo token stays valid.
   static const Duration undoWindow = QueueSteps.undoWindow;
 
   final AppDatabase db;
   final ClockService clock;
+
+  /// Who acts, for the audit row of an Undo.
+  final CurrentIdentity? identity;
 
   ClinicNow get _now => ClinicTime.at(clock.now(), ClinicTime.clinicZone);
 
@@ -227,7 +231,7 @@ class LocalDeskDatasource {
 
   // ---- actions: the queue's room writer is the one place that moves the room ------------------
 
-  QueueRoomWriter get _room => QueueRoomWriter(db: db, clock: clock);
+  QueueRoomWriter get _room => QueueRoomWriter(db: db, clock: clock, identity: identity);
 
   Future<NextInResult> applyNextIn(NextInPlan plan) => _room.apply(plan);
 

@@ -149,4 +149,6 @@ abstract class DeskStrings {
   static const String deskZoneWork = 'desk.zone.work';
   static const String deskZoneMoney = 'desk.zone.money';
   static const String deskDayStripHint = 'desk.day_strip_hint';
+  static const String deskNothingToUndo = 'desk.nothing_to_undo';
+  static const String deskUndoStepNone = 'desk.undo_step_none';
 }
