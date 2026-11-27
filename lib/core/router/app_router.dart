@@ -120,6 +120,8 @@ import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecase
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
 import 'package:synapse/features/dev_gallery/presentation/speech_test_screen.dart';
+import 'package:synapse/features/devices/presentation/devices_cubit.dart';
+import 'package:synapse/features/devices/presentation/devices_screen.dart';
 import 'package:synapse/features/doctor_day/presentation/absence_actions.dart';
 import 'package:synapse/features/doctor_day/presentation/absence_screen.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
@@ -912,6 +914,7 @@ abstract class AppRouter {
                     return SettingsScreen(
                       canManageStaff: staff,
                       canEditRoles: lock && _can(c, Permission.rolesEdit),
+                      canManageDevices: lock && _can(c, Permission.devicesManage),
                       canEditClinic: lock && _can(c, Permission.settingsClinic),
                       canReview: lock && _can(c, Permission.billingReview),
                       canViewAudit: lock && _can(c, Permission.adminViewAuditLog),
@@ -1126,6 +1129,30 @@ abstract class AppRouter {
                             refreshHealthUsecase: getIt(),
                           )..start(),
                           child: const MessagesSettingsScreen(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'devices',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.devicesManage)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<DevicesCubit>(
+                          create: (_) => DevicesCubit(
+                            listUsecase: getIt(),
+                            renameUsecase: getIt(),
+                            removeUsecase: getIt(),
+                          )..load(),
+                          child: DevicesScreen(
+                            thisDeviceId: _thisDeviceId(),
+                            now: () => getIt<ClockService>().now(),
+                          ),
                         );
                       },
                     ),
@@ -2380,6 +2407,15 @@ abstract class AppRouter {
   /// Settings › Messages: the connection and limits (`settings.clinic`) or my own notices (`inbox.view`).
   static bool _canMessages(BuildContext c) =>
       _can(c, Permission.settingsClinic) || _can(c, Permission.inboxView);
+
+  /// This PC's id ('' before it is registered).
+  static String _thisDeviceId() {
+    try {
+      return getIt<CurrentIdentity>().deviceId;
+    } on Object {
+      return '';
+    }
+  }
 
   static CurrentMember? _currentMember(BuildContext context) {
     final SessionState s = context.read<SessionBloc>().state;

@@ -244,6 +244,16 @@ class _Remote implements UploadRemote {
     required String deviceId,
     required String appVersion,
   }) async => serverClock;
+
+  @override
+  Future<({DateTime? now, String status})> deviceHeartbeat({
+    required String memberId,
+    required String deviceId,
+    required String appVersion,
+    required String os,
+    required String osVersion,
+    required DateTime pcTime,
+  }) async => (now: null, status: 'unknown');
 }
 
 CurrentMember _member(String id) => CurrentMember(

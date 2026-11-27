@@ -6831,3 +6831,41 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `staff.unlock.locked` | الدخول واقف بعد كلمات سر غلط | Sign-in paused after wrong passwords |
 | `staff.unlock.reason` | ليه بتفتحه؟ (مثلاً: اتأكدت إنها هي) | Why? (e.g. I checked it was her) |
 | `staff.unlock.done` | اتفتح. يقدر يدخل دلوقتي. | Unlocked. They can sign in now. |
+| `devices.manage.title` | الأجهزة | Devices |
+| `devices.manage.intro` | الأجهزة اللي بتشتغل على عيادتك، ومين داخل على كل واحد. | The PCs that work on your clinic, and who is signed in on each. |
+| `devices.manage.home` | كل أجهزة العيادة، ومين عليها، وتغيير اسم جهاز أو شيله. | Every PC of the clinic, who is on it, rename or remove one. |
+| `devices.manage.last_seen` | آخر ظهور: من {} | Last seen {} ago |
+| `devices.manage.never_seen` | لسه ماظهرش | Not seen yet |
+| `devices.manage.online_now` | متصل دلوقتي | Online now |
+| `devices.manage.version` | نسخة {} | Version {} |
+| `devices.manage.this_pc` | الجهاز ده | This PC |
+| `devices.manage.removed` | اتشال | Removed |
+| `devices.manage.wiped` | اتمسح | Erased |
+| `devices.manage.leaving` | بيبعت آخر شغل عليه | Sending its last work |
+| `devices.manage.signed_in` | داخلين: {} | Signed in: {} |
+| `devices.manage.nobody` | محدش داخل | Nobody signed in |
+| `devices.manage.last_member` | آخر واحد استخدمه: {} | Last used by {} |
+| `devices.manage.clock_off` | الساعة فرقها {} دقيقة | Clock {} minutes off |
+| `devices.manage.rename` | غيّر الاسم | Rename |
+| `devices.manage.rename_title` | اسم جديد لـ «{}» | New name for “{}” |
+| `devices.manage.remove` | شيل الجهاز من العيادة | Remove from clinic |
+| `devices.manage.remove_title` | تشيلي «{}» من العيادة؟ | Remove “{}” from the clinic? |
+| `devices.manage.remove_body` | كل اللي داخلين عليه هيخرجوا، ومش هيتزامن تاني، وأول ما يتصل بالنت بيانات العيادة هتتمسح منه. | Everyone on it is signed out, it stops syncing, and the clinic's data is erased from it the next time it connects. |
+| `devices.manage.mode_stolen` | اتسرق أو ضاع: اقفله حالاً | Lost or stolen: cut it off now |
+| `devices.manage.mode_replaced` | هيتغيّر: خليه يبعت الشغل اللي عليه الأول | Being replaced: let it send its waiting work first |
+| `devices.manage.reason_hint` | السبب (مثلاً: الجهاز اتسرق) | Reason (e.g. the PC was stolen) |
+| `devices.manage.confirm_name` | اكتبي اسم الجهاز للتأكيد | Type the PC's name to confirm |
+| `devices.manage.removed_toast` | اتشال. هيتمسح أول ما يتصل. | Removed. It will be erased when it next connects. |
+| `devices.manage.renamed_toast` | اتغيّر الاسم. | Renamed. |
+| `devices.manage.empty` | مفيش أجهزة لسه. | No PCs yet. |
+| `devices.manage.load_failed` | ماقدرناش نجيب الأجهزة. محتاجة نت. | The devices could not be loaded. They need the internet. |
+| `devices.manage.retry` | جرّبي تاني | Try again |
+| `devices.manage.cancel` | إلغاء | Cancel |
+| `devices.manage.save` | حفظ | Save |
+| `devices.manage.not_this_pc` | الجهاز ده مايقدرش يشيل نفسه. علشان تسيبيه، اخرجي من «الجهاز ده». | This PC cannot remove itself. To leave it, sign out from This PC. |
+| `devices.manage.pc_removed_notice` | الجهاز ده اتشال من {}، واتمسحت بيانات العيادة منه. | This PC was removed from {}, and the clinic's data was erased from it. |
+| `devices.manage.ago_minutes` | {} دقيقة | {} min |
+| `devices.manage.ago_hours` | {} ساعة | {} h |
+| `devices.manage.ago_days` | {} يوم | {} days |
+| `devices.manage.remove_action` | شيله | Remove |
+| `devices.manage.name_mismatch` | الاسم مش مطابق. | The name does not match. |

@@ -105,6 +105,18 @@ abstract class UploadRemote {
     required String deviceId,
     required String appVersion,
   });
+
+  /// `device_heartbeat` (review D item 19): the server time and whether this PC is still part of the clinic
+  /// (`active`, `leaving` while a replaced PC sends its last work, `revoked` once it must be erased). Sends the
+  /// OS, the app version and the PC's own time (its clock skew, review D item 23).
+  Future<({DateTime? now, String status})> deviceHeartbeat({
+    required String memberId,
+    required String deviceId,
+    required String appVersion,
+    required String os,
+    required String osVersion,
+    required DateTime pcTime,
+  });
 }
 
 class SupabaseUploadRemote implements UploadRemote {
@@ -306,5 +318,33 @@ class SupabaseUploadRemote implements UploadRemote {
       params: <String, dynamic>{'p_device_id': deviceId, 'p_app_version': appVersion},
     );
     return result is String ? DateTime.tryParse(result) : null;
+  }
+
+  @override
+  Future<({DateTime? now, String status})> deviceHeartbeat({
+    required String memberId,
+    required String deviceId,
+    required String appVersion,
+    required String os,
+    required String osVersion,
+    required DateTime pcTime,
+  }) async {
+    final dynamic result = await _client(memberId).rpc(
+      'device_heartbeat',
+      params: <String, dynamic>{
+        'p_device_id': deviceId,
+        'p_app_version': appVersion,
+        'p_os': os,
+        'p_os_version': osVersion,
+        'p_pc_time': pcTime.toUtc().toIso8601String(),
+      },
+    );
+    if (result is! Map) {
+      return (now: null, status: 'unknown');
+    }
+    return (
+      now: DateTime.tryParse((result['now'] as String?) ?? ''),
+      status: (result['status'] as String?) ?? 'unknown',
+    );
   }
 }

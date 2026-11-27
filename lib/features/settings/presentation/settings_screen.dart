@@ -31,6 +31,7 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     this.canManageStaff = false,
     this.canEditRoles,
+    this.canManageDevices = false,
     this.canEditClinic = false,
     this.canReview = false,
     this.canViewAudit = false,
@@ -48,6 +49,9 @@ class SettingsScreen extends StatelessWidget {
 
   /// `roles.edit` (review D item 21): Settings › Roles; null follows [canManageStaff].
   final bool? canEditRoles;
+
+  /// `devices.manage` (review D item 19): Settings › Devices.
+  final bool canManageDevices;
   final bool canEditClinic;
   final bool canReview;
   final bool canViewAudit;
@@ -135,6 +139,15 @@ class SettingsScreen extends StatelessWidget {
                           leading: const Icon(AppIcons.checkCircle, size: 20),
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.settingsRoles),
+                        ),
+                      if (canManageDevices)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_devices'),
+                          title: DevicesStrings.manageTitle.tr(),
+                          description: DevicesStrings.manageHome.tr(),
+                          leading: const Icon(AppIcons.pc, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.settingsDevices),
                         ),
                       if (canViewAudit)
                         AppListTile(

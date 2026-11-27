@@ -86,8 +86,7 @@ select is(
 select is(
   (select array_agg(e.key order by e.key) from mx, jsonb_each(j -> 'keys') e
    where not (e.value ->> 'server_checked')::boolean
-     and coalesce(e.value ->> 'client_only_reason', '') = ''
-     and e.key <> 'devices.manage'),
+     and coalesce(e.value ->> 'client_only_reason', '') = ''),
   null, 'a key without a server check gives its reason');
 
 -- 11. Live clinics: every owner role holds every catalogue key.

@@ -705,6 +705,7 @@ results so everything rolls back.
 | 2026-11-27 | review D | Permissions matrix (item 21): `20270215100000_permission_matrix` **applied** on dev; pgTAP `permission_matrix` 14/14. Details in "Phase 1 review fixes" at the end of this file |
 | 2026-11-27 | review D | Trusted clock (item 23): `20270215100200_clock_flags` **applied**; `20270215100100_review_flags_clock_rules` written, **not applied** (drop constraint); pgTAP `clock_flags` 7/7. The app stamps with the trusted clock and pauses money/cash/approvals/queue saves while the PC clock is wrong |
 | 2026-11-27 | review D | Sign-in and PIN brute force (item 9): `20270215100300_sign_in_security` **applied**; Edge Function `staff-sign-in` **deployed** (v1, verify_jwt off); pgTAP `sign_in_security` 18/18; Deno 9/9. Owner steps in "Phase 1 review fixes" |
+| 2026-11-27 | review D | Devices page (item 19): `20270215100400_devices_manage` **applied**; `20270215100500_device_sessions_end` written, **not applied** (removes auth.sessions rows); pgTAP `devices_manage` 17/17 |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2876,6 +2877,13 @@ config** (until then PCs read the switch as on and the owner's change still uplo
 | `20270215100200_clock_flags` | Review D item 23. `device_clock_marks` (server only) + `_clock_mark()` AFTER INSERT on the eight money tables: a row stamped > 2 min before the device's highest stamp is flagged `clock_backdated`, > 5 min after its arrival `clock_future`; always kept; the flag is skipped (check violation caught) until the rule migration above is applied | applied |
 
 | `20270215100300_sign_in_security` | Review D item 9. `security_events` (insert-only; PCs send `pin_wrong`, `pin_blocked`, `approver_pin_wrong`, `approver_pin_locked`, `clock_wrong`; read with `admin.view_audit_log`); `auth_throttle`, `auth_password_state` (server only); `sign_in_lookup` / `sign_in_record` / `sign_in_peppered` (service role, for `staff-sign-in`); `unlock_member_sign_in` and `member_sign_in_locks` (staff.manage); trigger: 10 wrong PINs for one person in 24 h clear `members.pin_hash` + owner task | applied (pgTAP `sign_in_security` 18/18) |
+
+| `20270215100400_devices_manage` | Review D item 19. `devices` + os, os_version, last_member_id, revoked_by, revoke_reason, revoke_mode (stolen / replaced), revoke_cut_at, wiped_at, clock_skew_ms, clock_checked_at; `member_devices` + auth_session_id, last_seen_at; `revoked_sessions`, `device_audit` (server only); `_session_ok()` in `my_org_ids`, `my_member_id`, `has_permission` (anchor patches) and in `stamp_server_received_at` (client inserts / device changes also refused when the stamped PC is cut off: `device_revoked`); `device_heartbeat` (replaces `server_now` in this build: OS, version, member, session id, PC-clock skew; answers active / leaving / revoked), `list_devices`, `rename_device`, `revoke_device` (devices.manage; not the PC you are on; stolen = cut now, replaced = 24 h to send waiting work) | applied (pgTAP `devices_manage` 17/17) |
+| `20270215100500_device_sessions_end` | Review D item 19. `_end_device_sessions(device)` (called by `revoke_device` for a stolen PC once present) and `_end_due_device_sessions()` + pg_cron job every 15 min: remove the revoked PCs' rows from auth.sessions so their refresh tokens die and PowerSync stops at the next token expiry | **not applied — main session** (removes rows; functions dry-run in a rolled-back transaction) |
+
+**Owner steps (item 19).** Auth › Sessions: a time-box and inactivity timeout for sessions (needs the Pro plan; today
+refresh tokens never expire); JWT expiry (Auth › JWT settings) 900–3600 s bounds how long a cut-off PC can still
+download after its refresh token is gone. No PowerSync sync-config change.
 
 **Edge Function `staff-sign-in` (review D item 9, deployed v1, verify_jwt off, own checks).** The app signs staff in
 through it (`MemberSessionPool.signInThroughFunction`) and changes a password through it (`change_password` with the

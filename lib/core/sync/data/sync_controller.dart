@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dartz/dartz.dart';
 import 'package:powersync/powersync.dart';
@@ -35,7 +36,20 @@ class SyncController {
     this.sessionLost = const Stream<String>.empty(),
     this.clinicCheckEvery = const Duration(minutes: 10),
     this.clockCheckEvery = const Duration(minutes: 15),
+    this.onRevoked,
+    this.pcNow,
+    this.platform,
   });
+
+  /// This PC was removed from the clinic (review D item 19): erase the clinic's data and go back to
+  /// registration. Receives the clinic's name for the notice.
+  final Future<void> Function(String clinicName)? onRevoked;
+
+  /// The PC's own clock (not the trusted one), sent so the server can measure its skew.
+  final DateTime Function()? pcNow;
+
+  /// The OS name and version sent with the heartbeat; the running platform when null.
+  final ({String os, String version}) Function()? platform;
 
   final PowerSyncDatabase database;
   final SynapseConnector connector;
@@ -163,16 +177,45 @@ class SyncController {
       if (member == null) {
         return;
       }
-      final DateTime? now = await remote.serverNow(
-        memberId: member,
-        deviceId: reg.deviceId,
-        appVersion: AppEnv.appVersion,
-      );
+      DateTime? now;
+      String status = 'unknown';
+      try {
+        final ({String os, String version}) p = (platform ?? _platform)();
+        final ({DateTime? now, String status}) beat = await remote.deviceHeartbeat(
+          memberId: member,
+          deviceId: reg.deviceId,
+          appVersion: AppEnv.appVersion,
+          os: p.os,
+          osVersion: p.version,
+          pcTime: (pcNow ?? DateTime.now)(),
+        );
+        now = beat.now;
+        status = beat.status;
+      } on Object {
+        // A server without the heartbeat yet: the old call.
+        now = await remote.serverNow(
+          memberId: member,
+          deviceId: reg.deviceId,
+          appVersion: AppEnv.appVersion,
+        );
+      }
       if (now != null) {
         await serverTime.raise(now);
       }
+      if (status == 'revoked' && onRevoked != null) {
+        AppLogger.warn('sync: this PC was removed from the clinic; erasing it');
+        await onRevoked!(reg.orgName);
+      }
     } on Object {
       AppLogger.error('sync: reading the server time failed');
+    }
+  }
+
+  static ({String os, String version}) _platform() {
+    try {
+      return (os: Platform.operatingSystem, version: Platform.operatingSystemVersion);
+    } on Object {
+      return (os: 'unknown', version: '');
     }
   }
 

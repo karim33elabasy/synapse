@@ -73,6 +73,8 @@ abstract class FailureMapper {
         return const CurrencyLockedFailure();
       case 'last_owner':
         return const LastOwnerFailure();
+      case 'this_device':
+        return const Failure(errorMessage: 'this_device', messageKey: 'devices.manage.not_this_pc');
       case 'wrong_credentials':
         return const WrongCredentialsFailure();
       case 'account_disabled':

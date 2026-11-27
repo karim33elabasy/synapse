@@ -74,6 +74,9 @@ abstract class AppRoutes {
 
   // Slice 007 (roles, limits and approvals).
   static const String settingsRoles = '/settings/roles';
+
+  /// Settings › Devices (review D item 19, devices.manage).
+  static const String settingsDevices = '/settings/devices';
   static const String settingsRoleEdit = '/settings/roles/:id';
   static const String settingsAudit = '/settings/audit';
   static const String settingsPolicy = '/settings/policy';

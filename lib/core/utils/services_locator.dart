@@ -192,6 +192,9 @@ import 'package:synapse/features/dev_gallery/data/datasources/test_clinic_dataso
 import 'package:synapse/features/dev_gallery/data/repo/sample_data_repo_impl.dart';
 import 'package:synapse/features/dev_gallery/domain/repo/sample_data_repo.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
+import 'package:synapse/features/devices/data/devices_repo_impl.dart';
+import 'package:synapse/features/devices/domain/devices_repo.dart';
+import 'package:synapse/features/devices/domain/devices_usecases.dart';
 import 'package:synapse/features/doctor_day/data/absence_change_writer.dart';
 import 'package:synapse/features/doctor_day/data/absence_repo_impl.dart';
 import 'package:synapse/features/doctor_day/data/doctor_day_repo_impl.dart';
@@ -1675,6 +1678,13 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetStaffRoleUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffGenderUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SignInLockedUsecase(repo: getIt()));
+  // Settings › Devices (review D item 19).
+  getIt.registerLazySingleton<DevicesRepo>(
+    () => DevicesRepoImpl(pool: getIt<MemberSessionPool>(), identity: getIt<CurrentIdentity>()),
+  );
+  getIt.registerLazySingleton(() => ListDevicesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RenameDeviceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RemoveDeviceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => UnlockSignInUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffDoctorUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClinicUsecase(repo: getIt()));
@@ -1867,6 +1877,15 @@ Future<void> startSync() async {
         await pool.forgetAll();
       },
     ),
+    // Review D item 19: this PC was removed from the clinic: the same wipe, with its own notice.
+    onRevoked: (String clinicName) async {
+      final MainDeviceDatasource device = getIt<MainDeviceDatasource>();
+      await getIt<ClinicClosedNotice>().show(clinicName, pcRemoved: true);
+      await device.clearPracticeData();
+      await device.clearRegistration();
+      await pool.forgetAll();
+    },
+    pcNow: _pcClock,
   );
   getIt<IssueReplayerRef>().current = connector;
   getIt.registerSingleton<ServerTimeService>(serverTime);

@@ -85,7 +85,7 @@ void main() {
   test('a key without a server check says why', () {
     for (final MapEntry<String, dynamic> e in keys.entries) {
       final Map<String, dynamic> v = e.value as Map<String, dynamic>;
-      if (v['server_checked'] != true && e.key != 'devices.manage') {
+      if (v['server_checked'] != true) {
         expect((v['client_only_reason'] as String?) ?? '', isNotEmpty, reason: e.key);
       }
     }

@@ -32,22 +32,31 @@ class ClinicClosedNotice {
 
   static const String key = 'clinic.closed';
 
+  /// Set (with [key]) when this PC was removed from the clinic rather than the clinic deleted (review D item 19).
+  static const String pcRemovedKey = 'clinic.pc_removed';
+
   final SecureStore _store;
 
   /// The deleted clinic's name ('' when it was not known), or null when there is nothing to say.
   final ValueNotifier<String?> clinic = ValueNotifier<String?>(null);
 
+  /// True when the notice is "this PC was removed from the clinic".
+  bool pcRemoved = false;
+
   Future<void> load() async {
     try {
+      pcRemoved = (await _store.read(pcRemovedKey)) == '1';
       clinic.value = await _store.read(key);
     } on Object {
       clinic.value = null;
     }
   }
 
-  Future<void> show(String clinicName) async {
+  Future<void> show(String clinicName, {bool pcRemoved = false}) async {
+    this.pcRemoved = pcRemoved;
     clinic.value = clinicName;
     try {
+      await _store.write(pcRemovedKey, pcRemoved ? '1' : '0');
       await _store.write(key, clinicName);
     } on Object {
       AppLogger.error('clinic notice: could not be saved');

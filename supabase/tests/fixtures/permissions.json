@@ -575,7 +575,7 @@
       "sensitive": true,
       "owner_only": false,
       "writes": false,
-      "server_checked": false,
+      "server_checked": true,
       "presets": {
         "owner": true,
         "receptionist": false,
