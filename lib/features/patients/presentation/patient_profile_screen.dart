@@ -356,8 +356,26 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
         final PatientEntity p = state.data;
         _redirectIfMerged(p);
         final bool wide = MediaQuery.sizeOf(context).width >= AppSizes.bpDesktop;
-        final Widget details = PatientDetailsSection(patient: p, hijri: widget.hijri);
+        // Review A item 13: two columns of similar height («the person» and «now and next»), every
+        // section as wide as its column, then the history full width under both.
+        final Widget details = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            PatientDetailsSection(patient: p, hijri: widget.hijri),
+            PatientPayerSection(
+              patientId: p.id,
+              memberNo: p.payerMemberNo,
+              payerKinds: widget.payerKinds,
+              canEdit: widget.canEditAlerts,
+              canAddPayer: widget.canManagePayers,
+            ),
+            FamilyPanel(patientId: p.id, onAdd: widget.canEditAlerts ? _addFamily : null),
+            PatientDiagnosesSection(contactId: p.id),
+            PatientMoneySection(contactId: p.id),
+          ],
+        );
         final Widget side = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             PatientAppointmentsSection(
               patient: PatientSummaryEntity(
@@ -371,32 +389,24 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
             ),
             PatientMessagesSection(phone: p.phone),
             PatientDoNotMessageSection(canEdit: widget.canEditAlerts),
-            PatientAdsShareSection(canWrite: LicenceWriteScope.canWrite(context)),
-            const CameFromSection(),
-            PatientJourneysSection(contactId: p.id, canEdit: widget.canEditAlerts),
-            PatientFlowsSection(personName: p.fullName),
-            PatientDiagnosesSection(contactId: p.id),
-            PatientMoneySection(contactId: p.id),
-            PatientPayerSection(
-              patientId: p.id,
-              memberNo: p.payerMemberNo,
-              payerKinds: widget.payerKinds,
-              canEdit: widget.canEditAlerts,
-              canAddPayer: widget.canManagePayers,
-            ),
             PatientConsentSection(
               patientId: p.id,
               phones: <String>[p.phone, if (p.phone2 != null) p.phone2!],
               email: p.email,
               canEdit: widget.canEditAlerts,
             ),
-            FamilyPanel(patientId: p.id, onAdd: widget.canEditAlerts ? _addFamily : null),
-            const SizedBox(height: AppSizes.s16),
-            const PatientHistorySection(),
-            const SizedBox(height: AppSizes.s16),
-            PatientTimeline(hijri: widget.hijri),
+            PatientAdsShareSection(canWrite: LicenceWriteScope.canWrite(context)),
+            const CameFromSection(),
+            PatientJourneysSection(contactId: p.id, canEdit: widget.canEditAlerts),
+            PatientFlowsSection(personName: p.fullName),
           ],
         );
+        final List<Widget> history = <Widget>[
+          const SizedBox(height: AppSizes.s16),
+          const PatientHistorySection(),
+          const SizedBox(height: AppSizes.s16),
+          PatientTimeline(hijri: widget.hijri),
+        ];
         return CallbackShortcuts(
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.escape): () => context.go(AppRoutes.patients),
@@ -448,12 +458,13 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Expanded(flex: 3, child: details),
+                      Expanded(child: details),
                       const SizedBox(width: AppSizes.s16),
-                      Expanded(flex: 2, child: side),
+                      Expanded(child: side),
                     ],
                   )
                 else ...<Widget>[details, const SizedBox(height: AppSizes.s16), side],
+                ...history,
               ],
             ),
           ),

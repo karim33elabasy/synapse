@@ -198,13 +198,17 @@ class PatientDoNotMessageSection extends StatelessWidget {
 
         return Padding(
           padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
-          child: AppCard(
-            child: AppCheckbox(
-              key: const ValueKey<String>('profile_do_not_message'),
-              value: p.doNotMessage,
-              label: InboxStrings.personDoNotMessage.tr(),
-              description: InboxStrings.personDoNotMessageDesc.tr(),
-              onChanged: canEdit && !s.busy ? (bool v) => unawaited(change(v)) : null,
+          // As wide as the column, like every section next to it (review A item 13).
+          child: SizedBox(
+            width: double.infinity,
+            child: AppCard(
+              child: AppCheckbox(
+                key: const ValueKey<String>('profile_do_not_message'),
+                value: p.doNotMessage,
+                label: InboxStrings.personDoNotMessage.tr(),
+                description: InboxStrings.personDoNotMessageDesc.tr(),
+                onChanged: canEdit && !s.busy ? (bool v) => unawaited(change(v)) : null,
+              ),
             ),
           ),
         );

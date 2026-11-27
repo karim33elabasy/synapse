@@ -8,6 +8,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
@@ -59,8 +60,18 @@ class PatientFamilySection extends StatelessWidget {
   }
 }
 
-class PatientHistorySection extends StatelessWidget {
+/// «اللي حصل»: the latest [_step] entries, then «عرض المزيد» adds [_step] more (review A item 13), so the
+/// page does not grow with every change.
+class PatientHistorySection extends StatefulWidget {
   const PatientHistorySection({super.key});
+
+  @override
+  State<PatientHistorySection> createState() => _PatientHistorySectionState();
+}
+
+class _PatientHistorySectionState extends State<PatientHistorySection> {
+  static const int _step = 5;
+  int _shown = _step;
 
   String _label(PatientHistoryType t) {
     switch (t) {
@@ -88,8 +99,9 @@ class PatientHistorySection extends StatelessWidget {
               ? state.data
               : const <PatientHistoryEntryEntity>[];
           return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              for (final PatientHistoryEntryEntity e in entries.take(20))
+              for (final PatientHistoryEntryEntity e in entries.take(_shown))
                 Padding(
                   padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
                   child: Row(
@@ -117,6 +129,16 @@ class PatientHistorySection extends StatelessWidget {
                         style: context.type.caption.copyWith(color: c.textMuted),
                       ),
                     ],
+                  ),
+                ),
+              if (entries.length > _shown)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppButton(
+                    key: const ValueKey<String>('profile_history_more'),
+                    label: PatientsStrings.timelineMore.tr(),
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () => setState(() => _shown += _step),
                   ),
                 ),
             ],
